@@ -133,8 +133,13 @@ export default function RealEstate({
       0,
     );
     const charges = state.realEstateAssets.reduce((s, a) => s + a.monthlyCharges, 0);
-    const cf = rent - loanCost - charges;
-    return { gross, credits, net, rent, loanCost, charges, cf };
+    // Cash-flow only means something for rented property; the others cost money each month.
+    const rentals = state.realEstateAssets.filter((a) => a.kind === 'Investissement locatif');
+    const cf = rentals.reduce((s, a) => s + cashFlow(a), 0);
+    const ownCost = state.realEstateAssets
+      .filter((a) => a.kind !== 'Investissement locatif')
+      .reduce((s, a) => s + a.loanMonthlyPayment + a.loanMonthlyInsurance + a.monthlyCharges, 0);
+    return { gross, credits, net, rent, loanCost, charges, cf, ownCost, hasRental: rentals.length > 0 };
   }, [state.realEstateAssets]);
 
   const openAdd = () => {
@@ -246,16 +251,27 @@ export default function RealEstate({
         </div>
         <div className="card p-4 flex items-center gap-3">
           <div
-            className={`grid h-11 w-11 place-items-center rounded-xl border shrink-0 ${totals.cf >= 0 ? 'bg-accent-blue/10 border-accent-blue/30' : 'bg-accent-red/10 border-accent-red/30'}`}
+            className={`grid h-11 w-11 place-items-center rounded-xl border shrink-0 ${!totals.hasRental || totals.cf >= 0 ? 'bg-accent-blue/10 border-accent-blue/30' : 'bg-accent-red/10 border-accent-red/30'}`}
           >
-            <TrendingUp className={`h-5 w-5 ${totals.cf >= 0 ? 'text-accent-blue' : 'text-accent-red'}`} />
+            <TrendingUp className={`h-5 w-5 ${!totals.hasRental || totals.cf >= 0 ? 'text-accent-blue' : 'text-accent-red'}`} />
           </div>
-          <div>
-            <span className="label-cap">Cash-flow mensuel</span>
-            <div className={`num text-xl font-bold mt-0.5 ${totals.cf >= 0 ? 'text-brand' : 'text-accent-red'}`}>
-              {eur0(totals.cf)}
+          {totals.hasRental ? (
+            <div>
+              <span className="label-cap">Cash-flow locatif mensuel</span>
+              <div className={`num text-xl font-bold mt-0.5 ${totals.cf >= 0 ? 'text-brand' : 'text-accent-red'}`}>
+                {eur0(totals.cf)}
+              </div>
+              {totals.ownCost > 0 && (
+                <span className="num text-[11px] text-ink-faint">Autres biens : {eur0(totals.ownCost)}/mois de coût</span>
+              )}
             </div>
-          </div>
+          ) : (
+            <div>
+              <span className="label-cap">Coût mensuel</span>
+              <div className="num text-xl font-bold mt-0.5 text-ink">{eur0(totals.ownCost)}</div>
+              <span className="text-[11px] text-ink-faint">Crédit, assurance et charges</span>
+            </div>
+          )}
         </div>
       </div>
 
@@ -366,6 +382,19 @@ export default function RealEstate({
                       </div>
                     )}
                   </div>
+
+                  {/* Ligne 3 — coût mensuel d'un bien non loué */}
+                  {!isRental && a.loanMonthlyPayment + a.loanMonthlyInsurance + a.monthlyCharges > 0 && (
+                    <div className="pl-[46px]">
+                      <div className="inline-flex items-center gap-2 rounded-lg border border-line-soft bg-bg-base px-3 py-1.5">
+                        <span className="text-[11px] text-ink-faint">Coût mensuel</span>
+                        <span className="num text-sm font-bold text-ink">{eur(a.loanMonthlyPayment + a.loanMonthlyInsurance + a.monthlyCharges)}</span>
+                        <span className="text-[11px] text-ink-faint">
+                          ({eur0(a.loanMonthlyPayment + a.loanMonthlyInsurance)} crédit + {eur0(a.monthlyCharges)} charges)
+                        </span>
+                      </div>
+                    </div>
+                  )}
 
                   {/* Ligne 3 — cash-flow locatif */}
                   {isRental && (

@@ -130,8 +130,16 @@ export interface Holding {
   name: string;
   ticker: string;
   isin?: string;
+  /** @deprecated free labels from earlier versions, read only by the migration. */
   sectors: string[];
+  /** @deprecated idem. */
   regions?: string[];
+  /** Share: GICS sector (see exposure.ts). */
+  sector?: string;
+  /** Share: country of the company. */
+  country?: string;
+  /** Fund/ETF: composition in % (sectors and countries). */
+  exposure?: import('@/exposure').Exposure;
   type: HoldingType;
   qty: number;
   pru: number;

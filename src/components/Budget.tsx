@@ -16,29 +16,15 @@ import { Panel } from '@/components/ui';
 import { useChartColors } from '@/theme';
 import { useLocalStorage } from '@/useLocalStorage';
 import SankeyDiagram from '@/components/SankeyDiagram';
+import { getMonthData, type BudgetData } from '@/budgetPlan';
 
 type SankeyView = 'global' | 'detailed';
+const LOAN_PREFIX = 'loan-';
 
 const MONTH_NAMES = [
   'Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin',
   'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre',
 ];
-
-type BudgetData = {
-  incomeSources: IncomeSource[];
-  budgetExpenses: BudgetExpense[];
-  budgetSavings: BudgetSaving[];
-};
-
-function getMonthData(state: AppState, monthIdx: number): BudgetData {
-  const md = state.budgetMonths?.[monthIdx];
-  if (md) return md;
-  return {
-    incomeSources: state.incomeSources,
-    budgetExpenses: state.budgetExpenses,
-    budgetSavings: state.budgetSavings,
-  };
-}
 
 export default function Budget({ state, set }: { state: AppState; set: (fn: (p: AppState) => AppState) => void }) {
   const cc = useChartColors();
@@ -49,7 +35,14 @@ export default function Budget({ state, set }: { state: AppState; set: (fn: (p: 
   const isCustom = !!state.budgetMonths?.[monthIdx];
 
   const incomeSources = useMemo(() => data.incomeSources ?? [], [data.incomeSources]);
-  const budgetExpenses = useMemo(() => data.budgetExpenses ?? [], [data.budgetExpenses]);
+  const manualExpenses = useMemo(() => data.budgetExpenses ?? [], [data.budgetExpenses]);
+  // Property loans (monthly payment + insurance) come from Immobilier: shown here, edited there.
+  const loanExpenses = useMemo<BudgetExpense[]>(() => (state.realEstateAssets ?? [])
+    .filter((a) => (a.loanMonthlyPayment || 0) + (a.loanMonthlyInsurance || 0) > 0 && (a.remainingCredit || 0) > 0)
+    .map((a) => ({ id: `${LOAN_PREFIX}${a.id}`, name: `Crédit ${a.name}`, category: 'Crédits', kind: 'fixe' as const, amount: (a.loanMonthlyPayment || 0) + (a.loanMonthlyInsurance || 0) })),
+  [state.realEstateAssets]);
+  const budgetExpenses = useMemo(() => [...loanExpenses, ...manualExpenses], [loanExpenses, manualExpenses]);
+  const manualLoanLike = manualExpenses.some((e) => e.kind === 'fixe' && (e.category === 'Crédits' || /cr[ée]dit|pr[êe]t|emprunt/i.test(e.name)));
   const budgetSavings = useMemo(() => data.budgetSavings ?? [], [data.budgetSavings]);
 
   const totalIncome = useMemo(
@@ -482,7 +475,23 @@ export default function Budget({ state, set }: { state: AppState; set: (fn: (p: 
             {fixedExpenses.length === 0 && (
               <div className="px-5 py-8 text-center text-ink-faint text-sm">Aucune charge fixe.</div>
             )}
-            {fixedExpenses.map((exp) => (
+            {loanExpenses.length > 0 && manualLoanLike && (
+              <div className="px-4 py-2 text-xs text-accent-amber bg-accent-amber/10">
+                Les crédits immobiliers sont repris automatiquement depuis la page Immobilier : vérifiez qu'une ligne saisie à la main ne fait pas doublon.
+              </div>
+            )}
+            {loanExpenses.map((exp) => (
+              <div key={exp.id} className="flex items-center gap-2 w-full px-3 py-2.5" title="Mensualité + assurance, modifiable dans Immobilier">
+                <div className="w-8 shrink-0 grid place-items-center">
+                  <Lock className="h-4 w-4" style={{ color: BUDGET_FIXED_COLOR }} />
+                </div>
+                <div className="flex-1 min-w-0 text-sm text-ink truncate px-1">{exp.name}</div>
+                <div className="w-36 shrink-0 text-xs text-ink-faint px-1">Depuis Immobilier</div>
+                <div className="w-28 shrink-0 text-right text-sm num text-ink px-3">{eur0(exp.amount)}</div>
+                <div className="w-8 shrink-0" />
+              </div>
+            ))}
+            {fixedExpenses.filter((e) => !e.id.startsWith(LOAN_PREFIX)).map((exp) => (
               <div key={exp.id} className="flex items-center gap-2 w-full px-3 py-2.5 group">
                 <div className="w-8 shrink-0 grid place-items-center">
                   <Lock className="h-4 w-4" style={{ color: BUDGET_FIXED_COLOR }} />

@@ -1,0 +1,195 @@
+import type { Holding } from '@/types';
+import type { ComputedPosition } from '@/positions';
+
+/**
+ * What a position is exposed to, in % of its value: sectors (GICS, 11) and
+ * countries (mutually exclusive). A share has one sector and one country; an ETF
+ * spreads over many, from the composition of the index it tracks.
+ */
+
+export const SECTORS = [
+  'Technologie', 'Finance', 'Industrie', 'Santé', 'Conso. cyclique', 'Conso. de base',
+  'Communication', 'Énergie', 'Matériaux', 'Services publics', 'Immobilier',
+] as const;
+
+export const COUNTRIES = [
+  'France', 'États-Unis', 'Allemagne', 'Pays-Bas', 'Royaume-Uni', 'Suisse', 'Italie', 'Espagne',
+  'Belgique', 'Irlande', 'Luxembourg', 'Suède', 'Danemark', 'Norvège', 'Finlande', 'Autriche',
+  'Portugal', 'Pologne', 'Grèce', 'Canada', 'Japon', 'Australie', 'Hong Kong', 'Singapour',
+  'Chine', 'Taïwan', 'Corée du Sud', 'Inde', 'Brésil', 'Mexique', 'Afrique du Sud',
+  'Arabie saoudite', 'Émirats arabes unis', 'Malaisie', 'Thaïlande', 'Indonésie',
+  'Autres pays développés', 'Autres pays émergents', 'Autres pays',
+] as const;
+
+export const UNKNOWN = 'Non renseigné';
+
+export type Weights = Record<string, number>;
+
+export interface Exposure {
+  sectors: Weights;
+  countries: Weights;
+  /** Where the figures come from, shown to the user. */
+  source?: string;
+  /** Date of the figures (AAAA-MM-JJ). */
+  asOf?: string;
+  /** Preset the figures were taken from, if any. */
+  presetId?: string;
+}
+
+export interface IndexPreset extends Exposure {
+  id: string;
+  label: string;
+  /** ISINs of ETFs checked to track this index (fund pages / factsheets). */
+  isins: string[];
+  /** Something about the figures the user should check. */
+  caveat?: string;
+}
+
+/**
+ * Index compositions taken from the official factsheets (index provider or
+ * Amundi monthly reporting), noted on 9 December 2026. Synthetic (swap) ETFs
+ * hold a basket but deliver the index: the index composition is the exposure.
+ */
+export const INDEX_PRESETS: IndexPreset[] = [
+  {
+    id: 'msci-world', label: 'MSCI World', isins: ['FR001400U5Q4', 'FR0011869353'],
+    source: 'Fiche MSCI World Index (USD), MSCI', asOf: '2026-11-30',
+    sectors: { Technologie: 27.78, Finance: 16.48, Industrie: 10.92, Santé: 10.43, 'Conso. cyclique': 9.35, Communication: 7.75, 'Conso. de base': 5.61, Énergie: 4.19, Matériaux: 3.2, 'Services publics': 2.61, Immobilier: 1.66 },
+    countries: { 'États-Unis': 72.85, Japon: 5.67, 'Royaume-Uni': 3.52, Canada: 3.42, Suisse: 2.37, 'Autres pays développés': 12.17 },
+  },
+  {
+    id: 'cac40', label: 'CAC 40', isins: ['FR0013380607', 'FR001400ZGQ9'],
+    source: 'Reporting Amundi CAC 40 UCITS ETF Acc', asOf: '2026-11-30',
+    sectors: { Industrie: 28.56, Finance: 13.72, 'Conso. cyclique': 10.78, Santé: 9.84, 'Conso. de base': 9.62, Énergie: 8.91, Matériaux: 8.05, 'Services publics': 3.78, Technologie: 3.18, Communication: 2.96, Immobilier: 0.59 },
+    countries: { France: 98.72, 'Pays-Bas': 1.28 },
+  },
+  {
+    id: 'msci-em-esg', label: 'MSCI EM (ESG Broad CTB Select)', isins: ['FR0013412020'],
+    source: 'Reporting Amundi PEA Emergent ESG Transition', asOf: '2026-07-31',
+    sectors: { Technologie: 37.83, Finance: 21.62, 'Conso. cyclique': 9.24, Communication: 6.84, Industrie: 6.35, Matériaux: 5.54, 'Conso. de base': 3.63, Énergie: 3.29, Santé: 2.55, 'Services publics': 1.66, Immobilier: 1.45 },
+    countries: { Taïwan: 26.25, Chine: 22.81, 'Corée du Sud': 17.69, Inde: 12.32, Brésil: 4.2, 'Afrique du Sud': 3.45, 'Arabie saoudite': 2.5, Mexique: 1.89, Malaisie: 1.31, 'Émirats arabes unis': 1.27, Pologne: 1.23, Thaïlande: 1.0, Grèce: 0.6, 'Autres pays émergents': 3.47 },
+  },
+  {
+    id: 'msci-water', label: 'MSCI ACWI IMI Water (ESG Filtered)', isins: ['FR0011882364'],
+    source: 'Reporting Amundi PEA Eau (MSCI Water)', asOf: '2026-07-31',
+    caveat: 'Secteurs à confirmer : la fiche ne relie pas clairement chaque secteur à son pourcentage.',
+    sectors: { Industrie: 73.82, 'Services publics': 20.49, 'Conso. de base': 3.29, Technologie: 2.39 },
+    countries: { 'États-Unis': 58.73, 'Royaume-Uni': 9.1, Japon: 6.71, Suisse: 3.81, Chine: 3.62, Brésil: 3.45, France: 2.82, Suède: 2.75, Allemagne: 2.24, Canada: 2.14, Australie: 1.61, Taïwan: 1.01, Italie: 0.91, Malaisie: 0.66, 'Autres pays': 0.43 },
+  },
+  {
+    id: 'stoxx600-insurance', label: 'STOXX Europe 600 Insurance', isins: ['LU1834987973'],
+    source: 'Reporting Amundi STOXX Europe 600 Insurance', asOf: '2026-11-30',
+    sectors: { Finance: 100 },
+    countries: { Allemagne: 32.78, Suisse: 24.44, 'Royaume-Uni': 12.25, France: 10.28, Italie: 7.08, 'Pays-Bas': 4.92, Finlande: 3.0, Norvège: 1.54, Belgique: 1.39, Pologne: 1.04, Danemark: 0.83, 'Autres pays': 0.45 },
+  },
+];
+
+export const presetById = (id?: string) => INDEX_PRESETS.find((p) => p.id === id);
+export const presetForIsin = (isin?: string | null) => {
+  const i = (isin ?? '').trim().toUpperCase();
+  return i ? INDEX_PRESETS.find((p) => p.isins.includes(i)) : undefined;
+};
+export const presetExposure = (p: IndexPreset): Exposure => ({ sectors: { ...p.sectors }, countries: { ...p.countries }, source: p.source, asOf: p.asOf, presetId: p.id });
+
+/** Former free labels → GICS sector (themes such as "Environnement" have no sector). */
+const LEGACY_SECTOR: Record<string, string> = {
+  Tech: 'Technologie', Technologie: 'Technologie', Santé: 'Santé', Énergie: 'Énergie', Matériaux: 'Matériaux',
+  Industrie: 'Industrie', Finance: 'Finance', Télécom: 'Communication', Immobilier: 'Immobilier',
+  Consommation: 'Conso. cyclique',
+};
+
+const FUND_TYPES = new Set(['ETF', 'Fonds', 'Tracker', 'SCPI']);
+export const isFund = (h?: Pick<Holding, 'type'> | null) => !!h && FUND_TYPES.has(h.type);
+
+/** Normalise weights to 100 % (missing part goes to "Non renseigné"). */
+function complete(w: Weights): Weights {
+  const out: Weights = {};
+  let sum = 0;
+  for (const [k, v] of Object.entries(w)) if (v > 0) { out[k] = v; sum += v; }
+  // Over 100, or short by rounding only (factsheets give 2 decimals): rescale to exactly 100.
+  if (sum > 100 || (sum >= 99.5 && sum > 0)) for (const k of Object.keys(out)) out[k] = (out[k] / sum) * 100;
+  else out[UNKNOWN] = (out[UNKNOWN] ?? 0) + (100 - sum);
+  return out;
+}
+
+/** Exposure of one line, from the most precise information available. */
+export function exposureOf(h?: Holding | null): Exposure {
+  if (!h) return { sectors: { [UNKNOWN]: 100 }, countries: { [UNKNOWN]: 100 } };
+  if (h.exposure) return { ...h.exposure, sectors: complete(h.exposure.sectors), countries: complete(h.exposure.countries) };
+  if (isFund(h)) {
+    const p = presetForIsin(h.isin);
+    if (p) { const e = presetExposure(p); return { ...e, sectors: complete(e.sectors), countries: complete(e.countries) }; }
+  }
+  const sector = h.sector ?? (h.sectors ?? []).map((s) => LEGACY_SECTOR[s]).find(Boolean);
+  const country = h.country ?? ((h.regions ?? []).includes('France') && (h.regions ?? []).length === 1 ? 'France' : undefined);
+  return {
+    sectors: { [sector ?? UNKNOWN]: 100 },
+    countries: { [country ?? UNKNOWN]: 100 },
+  };
+}
+
+export interface Slice { name: string; value: number; pct: number }
+
+/** Value of the positions spread over sectors or countries (each position counted once, in full). */
+export function breakdown(positions: ComputedPosition[], holdings: Holding[], axis: 'sectors' | 'countries'): Slice[] {
+  const map = new Map<string, number>();
+  let total = 0;
+  for (const p of positions) {
+    const h = holdings.find((x) => x.ticker === p.ticker && x.envelopeId === p.envelopeId);
+    const w = exposureOf(h)[axis];
+    for (const [k, pct] of Object.entries(w)) map.set(k, (map.get(k) ?? 0) + (p.value * pct) / 100);
+    total += p.value;
+  }
+  return Array.from(map.entries())
+    .map(([name, value]) => ({ name, value, pct: total > 0 ? (value / total) * 100 : 0 }))
+    .sort((a, b) => (a.name === UNKNOWN ? 1 : b.name === UNKNOWN ? -1 : b.value - a.value));
+}
+
+/** Pie data: the largest slices, the rest grouped in "Autres" ("Non renseigné" kept apart, last). */
+export function pieSlices(slices: Slice[], palette: string[], max = 8, unknownColor = '#857E73') {
+  const known = slices.filter((s) => s.name !== UNKNOWN && s.value > 0.005);
+  const unknown = slices.find((s) => s.name === UNKNOWN);
+  const head = known.slice(0, max);
+  const rest = known.slice(max);
+  const out = head.map((s, i) => ({ ...s, color: palette[i % palette.length] }));
+  if (rest.length) {
+    const value = rest.reduce((a, s) => a + s.value, 0);
+    out.push({ name: `Autres (${rest.length})`, value, pct: rest.reduce((a, s) => a + s.pct, 0), color: palette[max % palette.length] });
+  }
+  if (unknown && unknown.value > 0.005) out.push({ ...unknown, color: unknownColor });
+  return out;
+}
+
+/** Editable fields of a line (see ExposureEditor). */
+export function draftOf(h?: Holding | null): { type: Holding['type']; sector: string; country: string; exposure?: Exposure } {
+  if (!h) return { type: 'Action', sector: '', country: '' };
+  const e = exposureOf(h);
+  const one = (w: Weights) => { const k = Object.keys(w); return k.length === 1 && k[0] !== UNKNOWN ? k[0] : ''; };
+  return { type: h.type, sector: h.sector ?? (isFund(h) ? '' : one(e.sectors)), country: h.country ?? (isFund(h) ? '' : one(e.countries)), exposure: h.exposure };
+}
+
+export function draftToHolding(d: { type: Holding['type']; sector: string; country: string; exposure?: Exposure }): Pick<Holding, 'type' | 'sector' | 'country' | 'exposure'> {
+  return isFund(d)
+    ? { type: d.type, sector: undefined, country: undefined, exposure: d.exposure }
+    : { type: d.type, sector: d.sector || undefined, country: d.country || undefined, exposure: undefined };
+}
+
+/**
+ * Former free labels → structured fields, once. A line tagged "ETF" was often
+ * saved as an "Action" (the order form always did so): it becomes an ETF.
+ * "Environnement", "Services", "SCPI"… have no GICS equivalent and are left
+ * for the user to fill in ("Non renseigné" meanwhile).
+ */
+export function upgradeLegacyExposure(h: Holding): Holding {
+  const out = { ...h };
+  const tags = out.sectors ?? [];
+  if (out.type === 'Action' && tags.includes('ETF')) out.type = 'ETF';
+  if (!isFund(out)) {
+    if (!out.sector) {
+      const s = tags.map((t) => LEGACY_SECTOR[t]).find(Boolean);
+      if (s) out.sector = s;
+    }
+    if (!out.country && (out.regions ?? []).length === 1 && out.regions![0] === 'France') out.country = 'France';
+  }
+  return out;
+}

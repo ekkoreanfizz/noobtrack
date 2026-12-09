@@ -1,3 +1,4 @@
+import { plannedSavings } from '@/budgetPlan';
 import { useMemo, useState, type ReactNode } from 'react';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, AreaChart, Area, XAxis, YAxis, CartesianGrid } from 'recharts';
 import type { PieLabelRenderProps } from 'recharts';
@@ -144,6 +145,8 @@ function KpiDetailModal({ open, onClose, title, icon, total, totalLabel, breakdo
   );
 }
 
+const MONTHS_FR = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+
 export default function Dashboard({ state, year }: { state: AppState; year: number }) {
   const cc = useChartColors();
 
@@ -212,7 +215,11 @@ export default function Dashboard({ state, year }: { state: AppState; year: numb
     return slices;
   }, [state.savingsAccounts, state.envelopes, totals.investmentsTotal]);
 
-  const goalPct = state.savingsGoal > 0 ? Math.min(100, (totals.ytdContribution / state.savingsGoal) * 100) : 0;
+  // Goal = savings planned in the budget for the year; the fixed goal of the settings only if the budget has none.
+  const plan = useMemo(() => plannedSavings(state, year), [state, year]);
+  const goal = plan.year > 0 ? plan.year : state.savingsGoal;
+  const goalFromBudget = plan.year > 0;
+  const goalPct = goal > 0 ? Math.min(100, (totals.ytdContribution / goal) * 100) : 0;
 
   const [showGoalDetail, setShowGoalDetail] = useState(false);
   const [showNetWorthDetail, setShowNetWorthDetail] = useState(false);
@@ -491,7 +498,9 @@ export default function Dashboard({ state, year }: { state: AppState; year: numb
               {fr(goalPct, 0)}&nbsp;%
             </span>
           </div>
-          <span className="num text-[11px] text-ink-faint h-4">sur {eur0(state.savingsGoal)}</span>
+          <span className="num text-[11px] text-ink-faint h-4 truncate">
+            {goalFromBudget ? (plan.toDate < goal ? <>{eur0(plan.toDate)} prévus à date</> : <>sur {eur0(goal)} prévus au budget</>) : <>sur {eur0(goal)}</>}
+          </span>
         </button>
       </div>
 
@@ -517,21 +526,29 @@ export default function Dashboard({ state, year }: { state: AppState; year: numb
               </div>
               <div className="flex items-center justify-between mt-2 text-xs">
                 <span className="num text-ink-faint">{eur0(totals.ytdContribution)} versés</span>
-                <span className="num text-ink-faint">Objectif: {eur0(state.savingsGoal)}</span>
+                <span className="num text-ink-faint">{goalFromBudget ? 'Prévu au budget' : 'Objectif'} : {eur0(goal)}</span>
               </div>
+              {goalFromBudget && (
+                <div className="flex items-center justify-between mt-1 text-xs">
+                  <span className="num text-ink-faint">Prévu à fin {MONTHS_FR[Math.max(0, plan.monthsElapsed - 1)]} : {eur0(plan.toDate)}</span>
+                  <span className={`num font-semibold ${totals.ytdContribution >= plan.toDate ? 'text-brand' : 'text-accent-amber'}`}>
+                    {totals.ytdContribution >= plan.toDate ? 'En avance de ' : 'En retard de '}{eur0(Math.abs(totals.ytdContribution - plan.toDate))}
+                  </span>
+                </div>
+              )}
             </div>
             <div className="rounded-lg border border-line-soft bg-bg-panel px-3 py-2.5 flex items-center justify-between">
               <span className="text-sm font-semibold text-ink">Total versé cette année</span>
               <span className="num text-base font-bold text-brand">{eur0(totals.ytdContribution)}</span>
             </div>
-            {goalPct < 100 && state.savingsGoal > 0 && (
+            {goalPct < 100 && goal > 0 && (
               <div className="rounded-lg bg-brand-glow/40 border border-brand/20 px-3 py-2.5 text-center">
                 <span className="text-sm text-ink">Il reste </span>
-                <span className="num text-sm font-bold text-brand">{eur0(state.savingsGoal - totals.ytdContribution)}</span>
+                <span className="num text-sm font-bold text-brand">{eur0(goal - totals.ytdContribution)}</span>
                 <span className="text-sm text-ink"> pour atteindre votre objectif</span>
               </div>
             )}
-            {goalPct >= 100 && state.savingsGoal > 0 && (
+            {goalPct >= 100 && goal > 0 && (
               <div className="rounded-lg bg-brand-glow/40 border border-brand/20 px-3 py-2.5 text-center">
                 <span className="text-sm font-bold text-brand">Objectif atteint, bravo !</span>
               </div>

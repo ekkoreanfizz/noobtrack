@@ -19,17 +19,7 @@ const SECTOR_PALETTE = [
   '#0ea5e9', '#d946ef',
 ];
 
-const PRESET_SECTORS = [
-  'Tech', 'Santé', 'Énergie', 'Matériaux', 'Industrie',
-  'Environnement', 'Finance', 'Consommation', 'Télécom',
-  'Services', 'Immobilier', 'SCPI', 'Obligations', 'ETF',
-  'Crypto', 'Or',
-];
 
-const PRESET_REGIONS = [
-  'France', 'Europe', 'Amérique du Nord', 'Amérique latine',
-  'Asie', 'Moyen-Orient', 'Afrique', 'Océanie', 'Monde',
-];
 
 const GEO_PALETTE = [
   '#2563eb', '#0891b2', '#059669', '#65a30d', '#ca8a04',
@@ -42,6 +32,8 @@ import { fetchPriceByTicker, fetchPricesBatch } from '@/services/priceService';
 import { computePositions, type ComputedPosition } from '@/positions';
 import { isTtfSubject, TTF_RATE, TTF_YEAR } from '@/data/ttf2026';
 import { peaStatus, taxedAtSale } from '@/envelopeTax';
+import { breakdown, pieSlices, draftOf, draftToHolding } from '@/exposure';
+import ExposureEditor, { type ExposureDraft } from '@/components/ExposureEditor';
 
 
 const ENV_COLORS = ['#3dd68c', '#4d9eff', '#a78bfa', '#f59e0b', '#f43f5e', '#14b8a6'];
@@ -55,7 +47,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
   const [editOrderForm, setEditOrderForm] = useState({ ticker: '', name: '', isin: '' });
   const [editOrderError, setEditOrderError] = useState<string | null>(null);
   const [editingPosition, setEditingPosition] = useState<ComputedPosition | null>(null);
-  const [editPosForm, setEditPosForm] = useState({ ticker: '', name: '', isin: '', sectors: [] as string[], regions: [] as string[], sectorInput: '', regionInput: '' });
+  const [editPosForm, setEditPosForm] = useState({ ticker: '', name: '', isin: '', draft: { type: 'Action', sector: '', country: '' } as ExposureDraft });
   const [editPosError, setEditPosError] = useState<string | null>(null);
   const [positionToDelete, setPositionToDelete] = useState<ComputedPosition | null>(null);
   const [showAddOrderInEnv, setShowAddOrderInEnv] = useState(false);
@@ -108,35 +100,12 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
     return slices;
   }, [positions, state.brokerEnvelopes]);
 
-  // ── Global sector allocation across all envelopes ──
-  const globalSectorData = useMemo(() => {
-    const sectorMap = new Map<string, number>();
-    for (const p of positions) {
-      const cats = p.sectors.length > 0 ? p.sectors : ['Divers'];
-      for (const cat of cats) sectorMap.set(cat, (sectorMap.get(cat) ?? 0) + p.value);
-    }
-    const data = Array.from(sectorMap.entries())
-      .map(([name, value]) => ({ name, value, color: SECTOR_PALETTE[0] }))
-      .sort((a, b) => b.value - a.value);
-    data.forEach((d, i) => { d.color = SECTOR_PALETTE[i % SECTOR_PALETTE.length]; });
-    return data;
-  }, [positions]);
-
-  // ── Global geographic allocation across all envelopes ──
-  const globalGeoData = useMemo(() => {
-    const geoMap = new Map<string, number>();
-    for (const p of positions) {
-      const regs = p.regions.length > 0 ? p.regions : ['Non spécifié'];
-      for (const r of regs) geoMap.set(r, (geoMap.get(r) ?? 0) + p.value);
-    }
-    const data = Array.from(geoMap.entries())
-      .map(([name, value]) => ({ name, value, color: GEO_PALETTE[0] }))
-      .sort((a, b) => b.value - a.value);
-    data.forEach((d, i) => { d.color = GEO_PALETTE[i % GEO_PALETTE.length]; });
-    return data;
-  }, [positions]);
+  // ── Global sector / country exposure (each line's value spread by its composition) ──
+  const globalSectorData = useMemo(() => pieSlices(breakdown(positions, state.holdings, 'sectors'), SECTOR_PALETTE), [positions, state.holdings]);
+  const globalGeoData = useMemo(() => pieSlices(breakdown(positions, state.holdings, 'countries'), GEO_PALETTE), [positions, state.holdings]);
 
   // ── Order form state ──
+  const [orderDraft, setOrderDraft] = useState<ExposureDraft>({ type: 'Action', sector: '', country: '' });
   const [orderForm, setOrderForm] = useState({
     side: 'buy' as OrderSide,
     date: new Date().toISOString().slice(0, 10),
@@ -263,14 +232,6 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
     }
     setOrderError(null);
 
-    // Flush any pending custom sector/region text inputs
-    const pendingSector = orderForm.sectorInput.trim();
-    const pendingRegion = orderForm.regionInput.trim();
-    const finalSectors = pendingSector && !orderForm.sectors.includes(pendingSector)
-      ? [...orderForm.sectors, pendingSector] : orderForm.sectors;
-    const finalRegions = pendingRegion && !orderForm.regions.includes(pendingRegion)
-      ? [...orderForm.regions, pendingRegion] : orderForm.regions;
-
     const order: BrokerOrder = {
       id: uid(),
       date: orderForm.date,
@@ -298,19 +259,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
       const newHoldings = [...p.holdings];
       if (existingHoldingIdx >= 0) {
         const existing = newHoldings[existingHoldingIdx];
-        const hasNewSectors = finalSectors.length > 0;
-        let mergedSectors: string[];
-        if (hasNewSectors) {
-          const combined = Array.from(new Set([...existing.sectors, ...finalSectors]));
-          mergedSectors = combined.filter((s) => s !== 'Divers');
-          if (mergedSectors.length === 0) mergedSectors = ['Divers'];
-        } else {
-          mergedSectors = existing.sectors;
-        }
-        const mergedRegions = finalRegions.length > 0
-          ? Array.from(new Set([...(existing.regions ?? []), ...finalRegions]))
-          : (existing.regions ?? []);
-        newHoldings[existingHoldingIdx] = { ...existing, price, sectors: mergedSectors, regions: mergedRegions, isin: order.isin || existing.isin };
+        newHoldings[existingHoldingIdx] = { ...existing, price, isin: order.isin || existing.isin };
       } else {
         const envCount = newHoldings.filter((h) => h.envelopeId === orderForm.envelopeId).length;
         newHoldings.push({
@@ -318,9 +267,9 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
           name: order.name,
           ticker,
           isin: order.isin,
-          sectors: (finalSectors.length > 0 ? finalSectors : ['Divers']) as string[],
-          regions: finalRegions.length > 0 ? finalRegions : [],
-          type: 'Action' as const,
+          sectors: [],
+          regions: [],
+          ...draftToHolding(orderDraft),
           qty: orderForm.side === 'buy' ? qty : 0,
           pru: price,
           price,
@@ -338,6 +287,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
       };
     });
 
+    setOrderDraft({ type: 'Action', sector: '', country: '' });
     setOrderForm({
       side: 'buy',
       date: new Date().toISOString().slice(0, 10),
@@ -422,7 +372,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
   const openEditPosition = (pos: ComputedPosition) => {
     const holding = state.holdings.find((h) => h.ticker === pos.ticker && h.envelopeId === pos.envelopeId);
     setEditingPosition(pos);
-    setEditPosForm({ ticker: pos.ticker, name: pos.name, isin: pos.isin ?? '', sectors: holding?.sectors ?? pos.sectors ?? [], regions: holding?.regions ?? pos.regions ?? [], sectorInput: '', regionInput: '' });
+    setEditPosForm({ ticker: pos.ticker, name: pos.name, isin: pos.isin ?? '', draft: draftOf(holding) });
     setEditPosError(null);
   };
 
@@ -433,12 +383,6 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
     const newName = editPosForm.name.trim() || newTicker;
     const oldTicker = editingPosition.ticker;
     const envId = editingPosition.envelopeId;
-    // Flush any pending custom sector/region text
-    const pendingS = editPosForm.sectorInput.trim();
-    const pendingR = editPosForm.regionInput.trim();
-    const allSectors = pendingS && !editPosForm.sectors.includes(pendingS) ? [...editPosForm.sectors, pendingS] : editPosForm.sectors;
-    const allRegions = pendingR && !editPosForm.regions.includes(pendingR) ? [...editPosForm.regions, pendingR] : editPosForm.regions;
-    const newSectors = allSectors.length > 0 ? allSectors : ['Divers'];
     const newIsin = editPosForm.isin.trim().toUpperCase() || undefined;
     set((p) => {
       const newOrders = p.brokerOrders.map((o) =>
@@ -450,8 +394,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
             ...h,
             ticker: newTicker,
             name: newName,
-            sectors: newSectors,
-            regions: allRegions.length > 0 ? allRegions : [],
+            ...draftToHolding(editPosForm.draft),
             isin: newIsin,
             manualPrice: null,
           };
@@ -957,7 +900,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
             )}
           </Panel>
 
-          <Panel title="Secteurs" subtitle="Allocation par catégorie" bodyClass="p-4 flex-1 flex flex-col" className="flex-1">
+          <Panel title="Secteurs" subtitle="ETF répartis selon leur indice" bodyClass="p-4 flex-1 flex flex-col" className="flex-1">
             {globalSectorData.length === 0 ? (
               <div className="flex-1 grid place-items-center text-ink-faint text-sm">Aucune donnée</div>
             ) : (
@@ -996,7 +939,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
             )}
           </Panel>
 
-          <Panel title="Régions" subtitle="Exposition géographique" bodyClass="p-4 flex-1 flex flex-col" className="flex-1">
+          <Panel title="Pays" subtitle="Exposition géographique" bodyClass="p-4 flex-1 flex flex-col" className="flex-1">
             {globalGeoData.length === 0 ? (
               <div className="flex-1 grid place-items-center text-ink-faint text-sm">Aucune donnée</div>
             ) : (
@@ -1192,7 +1135,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
 
               {/* New order + broker selector row */}
               <div className="flex items-center gap-2">
-                <button onClick={() => { setOrderForm({ ...orderForm, envelopeId: selectedEnv.id, side: 'buy', ticker: '', name: '', isin: '', qty: '', price: '', fees: '', autoFees: true, autoTtf: true, ttf: '', sectors: [], regions: [], sectorInput: '', regionInput: '', isBoursoEtf: false, brokerId: '' }); setOrderError(null); setPriceFetch({ loading: false, status: null, ok: false }); setShowAddOrderInEnv(true); }} className="btn-primary shrink-0">
+                <button onClick={() => { setOrderForm({ ...orderForm, envelopeId: selectedEnv.id, side: 'buy', ticker: '', name: '', isin: '', qty: '', price: '', fees: '', autoFees: true, autoTtf: true, ttf: '', sectors: [], regions: [], sectorInput: '', regionInput: '', isBoursoEtf: false, brokerId: '' }); setOrderDraft({ type: 'Action', sector: '', country: '' }); setOrderError(null); setPriceFetch({ loading: false, status: null, ok: false }); setShowAddOrderInEnv(true); }} className="btn-primary shrink-0">
                   <Plus className="h-4 w-4" /> Nouvel ordre
                 </button>
                 <div className="flex items-center gap-2 rounded-lg bg-bg-hover px-3 py-2 text-xs text-ink-faint flex-1 min-w-0">
@@ -1224,19 +1167,11 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
               {envPositions.length > 0 && (
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               {(() => {
-                const sectorMap = new Map<string, number>();
-                for (const p of envPositions) {
-                  const cats = p.sectors.length > 0 ? p.sectors : ['Divers'];
-                  for (const cat of cats) sectorMap.set(cat, (sectorMap.get(cat) ?? 0) + p.value);
-                }
-                const sectorData = Array.from(sectorMap.entries())
-                  .map(([name, value]) => ({ name, value, color: SECTOR_PALETTE[0] }))
-                  .sort((a, b) => b.value - a.value);
-                sectorData.forEach((d, i) => { d.color = SECTOR_PALETTE[i % SECTOR_PALETTE.length]; });
+                const sectorData = pieSlices(breakdown(envPositions, state.holdings, 'sectors'), SECTOR_PALETTE);
                 const sectorTotal = sectorData.reduce((s, d) => s + d.value, 0) || 1;
                 return (
                   <div>
-                    <h4 className="text-xs font-semibold uppercase tracking-wider text-ink-faint mb-2">Répartition par catégorie</h4>
+                    <h4 className="text-xs font-semibold uppercase tracking-wider text-ink-faint mb-2">Répartition par secteur</h4>
                     <div className="flex flex-col sm:flex-row items-center gap-4">
                       <div className="w-full sm:w-1/2 h-[160px]">
                         <ResponsiveContainer width="100%" height="100%">
@@ -1274,15 +1209,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
               })()}
 
               {(() => {
-                const geoMap = new Map<string, number>();
-                for (const p of envPositions) {
-                  const regs = p.regions.length > 0 ? p.regions : ['Non spécifié'];
-                  for (const r of regs) geoMap.set(r, (geoMap.get(r) ?? 0) + p.value);
-                }
-                const geoData = Array.from(geoMap.entries())
-                  .map(([name, value]) => ({ name, value, color: GEO_PALETTE[0] }))
-                  .sort((a, b) => b.value - a.value);
-                geoData.forEach((d, i) => { d.color = GEO_PALETTE[i % GEO_PALETTE.length]; });
+                const geoData = pieSlices(breakdown(envPositions, state.holdings, 'countries'), GEO_PALETTE);
                 const geoTotal = geoData.reduce((s, d) => s + d.value, 0) || 1;
                 return (
                   <div>
@@ -1486,81 +1413,8 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
               <input type="text" value={editPosForm.isin} onChange={(e) => setEditPosForm({ ...editPosForm, isin: e.target.value.toUpperCase() })}
                 placeholder="FR0000120074" maxLength={12} className="input-base w-full" />
             </label>
-            <div className="block mb-3">
-              <span className="label-cap block mb-1.5">Secteurs</span>
-              <select
-                value=""
-                onChange={(e) => {
-                  const v = e.target.value;
-                  if (v && !editPosForm.sectors.includes(v)) setEditPosForm({ ...editPosForm, sectors: [...editPosForm.sectors, v] });
-                  e.target.value = '';
-                }}
-                className="input-base w-full mb-2"
-              >
-                <option value="" disabled>Ajouter un secteur…</option>
-                {PRESET_SECTORS.filter((s) => !editPosForm.sectors.includes(s)).map((s) => (
-                  <option key={s} value={s}>{s}</option>
-                ))}
-              </select>
-              <input type="text" value={editPosForm.sectorInput} onChange={(e) => setEditPosForm({ ...editPosForm, sectorInput: e.target.value })}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault();
-                    const v = editPosForm.sectorInput.trim();
-                    if (v && !editPosForm.sectors.includes(v)) setEditPosForm({ ...editPosForm, sectors: [...editPosForm.sectors, v], sectorInput: '' });
-                  }
-                }}
-                placeholder="Secteur personnalisé…" className="input-base w-full mb-2" />
-              {editPosForm.sectors.length > 0 && (
-                <div className="flex flex-wrap gap-1.5">
-                  {editPosForm.sectors.map((s) => (
-                    <span key={s} className="inline-flex items-center gap-1 rounded-md bg-accent-blue/10 border border-accent-blue/30 px-2 py-0.5 text-xs text-accent-blue">
-                      {s}
-                      <button type="button" onClick={() => setEditPosForm({ ...editPosForm, sectors: editPosForm.sectors.filter((x) => x !== s) })} className="hover:text-accent-red transition">
-                        <X className="h-3 w-3" />
-                      </button>
-                    </span>
-                  ))}
-                </div>
-              )}
-            </div>
-            <div className="block mb-3">
-              <span className="label-cap block mb-1.5">Régions</span>
-              <select
-                value=""
-                onChange={(e) => {
-                  const v = e.target.value;
-                  if (v && !editPosForm.regions.includes(v)) setEditPosForm({ ...editPosForm, regions: [...editPosForm.regions, v] });
-                  e.target.value = '';
-                }}
-                className="input-base w-full mb-2"
-              >
-                <option value="" disabled>Ajouter une région…</option>
-                {PRESET_REGIONS.filter((r) => !editPosForm.regions.includes(r)).map((r) => (
-                  <option key={r} value={r}>{r}</option>
-                ))}
-              </select>
-              <input type="text" value={editPosForm.regionInput} onChange={(e) => setEditPosForm({ ...editPosForm, regionInput: e.target.value })}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault();
-                    const v = editPosForm.regionInput.trim();
-                    if (v && !editPosForm.regions.includes(v)) setEditPosForm({ ...editPosForm, regions: [...editPosForm.regions, v], regionInput: '' });
-                  }
-                }}
-                placeholder="Région personnalisée…" className="input-base w-full mb-2" />
-              {editPosForm.regions.length > 0 && (
-                <div className="flex flex-wrap gap-1.5">
-                  {editPosForm.regions.map((r) => (
-                    <span key={r} className="inline-flex items-center gap-1 rounded-md bg-brand-glow/10 border border-brand/30 px-2 py-0.5 text-xs text-brand">
-                      {r}
-                      <button type="button" onClick={() => setEditPosForm({ ...editPosForm, regions: editPosForm.regions.filter((x) => x !== r) })} className="hover:text-accent-red transition">
-                        <X className="h-3 w-3" />
-                      </button>
-                    </span>
-                  ))}
-                </div>
-              )}
+            <div className="mb-3">
+              <ExposureEditor value={editPosForm.draft} onChange={(draft) => setEditPosForm({ ...editPosForm, draft })} isin={editPosForm.isin} />
             </div>
             {editPosError && (
               <div className="mb-3 rounded-lg border border-accent-red/30 bg-accent-red/10 px-3 py-2 text-sm text-accent-red">{editPosError}</div>
@@ -1759,88 +1613,12 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
                   </div>
                 )}
               </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="block">
-                  <span className="label-cap block mb-1">Secteurs</span>
-                  <div className="flex gap-1.5 mb-1">
-                    <select
-                      value=""
-                      onChange={(e) => {
-                        const v = e.target.value;
-                        if (v && !orderForm.sectors.includes(v)) setOrderForm({ ...orderForm, sectors: [...orderForm.sectors, v] });
-                        e.target.value = '';
-                      }}
-                      className="input-base flex-1 text-xs py-1"
-                    >
-                      <option value="" disabled>Ajouter…</option>
-                      {PRESET_SECTORS.filter((s) => !orderForm.sectors.includes(s)).map((s) => (
-                        <option key={s} value={s}>{s}</option>
-                      ))}
-                    </select>
-                    <input type="text" value={orderForm.sectorInput} onChange={(e) => setOrderForm({ ...orderForm, sectorInput: e.target.value })}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') {
-                          e.preventDefault();
-                          const v = orderForm.sectorInput.trim();
-                          if (v && !orderForm.sectors.includes(v)) setOrderForm({ ...orderForm, sectors: [...orderForm.sectors, v], sectorInput: '' });
-                        }
-                      }}
-                      placeholder="Perso…" className="input-base flex-1 text-xs py-1" />
-                  </div>
-                  {orderForm.sectors.length > 0 && (
-                    <div className="flex flex-wrap gap-1">
-                      {orderForm.sectors.map((s) => (
-                        <span key={s} className="inline-flex items-center gap-0.5 rounded-md bg-accent-blue/10 border border-accent-blue/30 px-1.5 py-0.5 text-xs text-accent-blue">
-                          {s}
-                          <button type="button" onClick={() => setOrderForm({ ...orderForm, sectors: orderForm.sectors.filter((x) => x !== s) })} className="hover:text-accent-red transition">
-                            <X className="h-3 w-3" />
-                          </button>
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                </div>
-                <div className="block">
-                  <span className="label-cap block mb-1">Régions</span>
-                  <div className="flex gap-1.5 mb-1">
-                    <select
-                      value=""
-                      onChange={(e) => {
-                        const v = e.target.value;
-                        if (v && !orderForm.regions.includes(v)) setOrderForm({ ...orderForm, regions: [...orderForm.regions, v] });
-                        e.target.value = '';
-                      }}
-                      className="input-base flex-1 text-xs py-1"
-                    >
-                      <option value="" disabled>Ajouter…</option>
-                      {PRESET_REGIONS.filter((r) => !orderForm.regions.includes(r)).map((r) => (
-                        <option key={r} value={r}>{r}</option>
-                      ))}
-                    </select>
-                    <input type="text" value={orderForm.regionInput} onChange={(e) => setOrderForm({ ...orderForm, regionInput: e.target.value })}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') {
-                          e.preventDefault();
-                          const v = orderForm.regionInput.trim();
-                          if (v && !orderForm.regions.includes(v)) setOrderForm({ ...orderForm, regions: [...orderForm.regions, v], regionInput: '' });
-                        }
-                      }}
-                      placeholder="Perso…" className="input-base flex-1 text-xs py-1" />
-                  </div>
-                  {orderForm.regions.length > 0 && (
-                    <div className="flex flex-wrap gap-1">
-                      {orderForm.regions.map((r) => (
-                        <span key={r} className="inline-flex items-center gap-0.5 rounded-md bg-brand-glow/10 border border-brand/30 px-1.5 py-0.5 text-xs text-brand">
-                          {r}
-                          <button type="button" onClick={() => setOrderForm({ ...orderForm, regions: orderForm.regions.filter((x) => x !== r) })} className="hover:text-accent-red transition">
-                            <X className="h-3 w-3" />
-                          </button>
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </div>
+              {(() => {
+                const t = (orderForm.ticker.trim() || orderForm.isin.trim()).toUpperCase();
+                const existing = t ? state.holdings.find((h) => h.ticker === t && h.envelopeId === orderForm.envelopeId) : undefined;
+                if (existing || orderForm.side === 'sell') return null;
+                return <ExposureEditor compact value={orderDraft} onChange={setOrderDraft} isin={orderForm.isin} />;
+              })()}
               <div className="grid grid-cols-3 gap-3">
                 <label className="block">
                   <span className="label-cap block mb-1">Quantité</span>

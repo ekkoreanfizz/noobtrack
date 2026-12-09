@@ -1,3 +1,4 @@
+import { upgradeLegacyExposure } from '@/exposure';
 import { useEffect, useRef, useState } from 'react';
 import type { AppState, BrokerEnvelope, BrokerOrder, BudgetExpense, Holding, MultiYearState } from '@/types';
 import { defaultYearState } from '@/defaults';
@@ -12,7 +13,7 @@ function migrateHolding(h: Partial<Holding>): Holding {
   }
   if (migrated.dividend === undefined) migrated.dividend = 0;
   if (!Array.isArray(migrated.regions)) migrated.regions = [];
-  return migrated as unknown as Holding;
+  return upgradeLegacyExposure(migrated as unknown as Holding);
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
