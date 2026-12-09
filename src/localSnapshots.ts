@@ -1,3 +1,4 @@
+import { employeeTotal } from '@/employee';
 import { useEffect, useState } from 'react';
 import type { AppState, Snapshot } from '@/types';
 import { portfolioTotals } from '@/positions';
@@ -63,9 +64,7 @@ export function recordDailySnapshots(s: AppState) {
   const brokerCash = pf.totalCash;
   const investments = pf.totalValue;
   const savings = s.savingsAccounts.reduce((sum, a) => sum + a.balance, 0);
-  const employeeSavings = s.envelopes
-    .filter((e) => e.kind === 'entreprise')
-    .reduce((sum, e) => sum + e.balance, 0);
+  const employeeSavings = employeeTotal(s);
   const realEstate = s.realEstateAssets.reduce((sum, a) => sum + (a.estimatedValue - a.remainingCredit), 0);
   const date = todayLocal();
 

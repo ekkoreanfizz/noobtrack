@@ -207,9 +207,9 @@ export const defaultYearState = (year: number): AppState => ({
   envelopes: [
     { id: uid(), name: 'PEA', kind: 'investissement', balance: 0 },
     { id: uid(), name: 'PER', kind: 'investissement', balance: 0 },
-    { id: uid(), name: 'PEE', kind: 'entreprise', balance: 0 },
-    { id: uid(), name: 'PER collectif', kind: 'entreprise', balance: 0 },
   ],
+  employeePlans: [],
+  employeeMoves: [],
   savingsAccounts: [],
   realEstateAssets: [],
   savingsMatrix: emptySavingsMatrix(),
@@ -239,9 +239,9 @@ const seedYear = (year: number): AppState => ({
   envelopes: [
     { id: uid(), name: 'PEA', kind: 'investissement', balance: 0 },
     { id: uid(), name: 'PER', kind: 'investissement', balance: 0 },
-    { id: uid(), name: 'PEE', kind: 'entreprise', balance: 0 },
-    { id: uid(), name: 'PERCO', kind: 'entreprise', balance: 0 },
   ],
+  employeePlans: [{ id: uid(), name: 'PEE Groupe', kind: 'PEE', manager: 'Amundi', balance: 6200, available: 1800, balanceDate: `${year}-06-30` }],
+  employeeMoves: [],
   savingsAccounts: defaultSavingsAccounts(),
   realEstateAssets: [
     {

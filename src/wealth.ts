@@ -1,3 +1,4 @@
+import { employeeTotal } from '@/employee';
 import type { AppState, RealEstateAsset } from '@/types';
 import { portfolioTotals } from '@/positions';
 import type { NetWorthSnapshot } from '@/localSnapshots';
@@ -10,7 +11,7 @@ export const isRental = (a: RealEstateAsset) => a.kind === 'Investissement locat
 export function wealthTotals(state: AppState, year: number) {
   const savingsTotal = state.savingsAccounts.reduce((s, a) => s + a.balance, 0);
   const pf = portfolioTotals(state);
-  const employeeSavingsTotal = state.envelopes.filter((e) => e.kind === 'entreprise').reduce((s, e) => s + e.balance, 0);
+  const employeeSavingsTotal = employeeTotal(state);
   const realEstateGross = state.realEstateAssets.reduce((s, a) => s + a.estimatedValue, 0);
   const realEstateDebt = state.realEstateAssets.reduce((s, a) => s + a.remainingCredit, 0);
   const realEstateNet = realEstateGross - realEstateDebt;

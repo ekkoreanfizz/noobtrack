@@ -5,6 +5,7 @@ import { computeDons66, computeDons75, computeIncomeTax } from '@/tax';
 import { yearlyPayFromBudget } from '@/budgetPlan';
 import { appliedRates, stateDifferences } from '@/rates';
 import { perCapFor, taxReview, type ReviewItem } from '@/taxReview';
+import { isRetirementPlan } from '@/employee';
 
 const STATUSES: { value: ProfessionalStatus; label: string; help: string }[] = [
   { value: 'salarie', label: 'Salarié', help: 'Salaires : abattement automatique de 10 % (ou frais réels).' },
@@ -50,9 +51,13 @@ export default function TaxSimulator({ state, set, go }: { state: AppState; set?
   const payFromBudget = yearlyPayFromBudget(state);
   const ratesOk = stateDifferences(state, rates).length === 0;
 
+  // Voluntary payments of the year on a PER collectif / PERCO (Épargne salariale): same cap as an individual PER.
+  const perCollectif = (state.employeeMoves ?? []).filter((m) => m.kind === 'versement' && m.date.startsWith(String(year))
+    && (state.employeePlans ?? []).some((p) => p.id === m.planId && isRetirementPlan(p.kind))).reduce((s, m) => s + m.amount, 0);
+
   const r = useMemo(() => {
     const inc = toNum(income) ?? 0;
-    const per = toNum(perPayment) ?? 0;
+    const per = (toNum(perPayment) ?? 0) + perCollectif;
     const d75 = toNum(dons75) ?? 0;
     const d66 = toNum(dons66) ?? 0;
     const input = { income: inc, status, parts, perPayment: per, perCapNotice: toNum(perNotice) };
@@ -70,7 +75,7 @@ export default function TaxSimulator({ state, set, go }: { state: AppState; set?
     const final = Math.max(0, avecPer.impotFinal - save75 - save66);
     const saved = sans.impotFinal - final;
     return { inc, per, d75, d66, input, capInfo, perDeductible, sans, avecPer, perSave, r75, r66, save75, save66, final, saved, verse: per + d75 + d66 };
-  }, [income, perPayment, dons75, dons66, perNotice, status, parts, params, rates, year]);
+  }, [income, perPayment, perCollectif, dons75, dons66, perNotice, status, parts, params, rates, year]);
 
   const review = useMemo(() => taxReview(state, r.input, params, rates, today), [state, r.input, params, rates]); // eslint-disable-line react-hooks/exhaustive-deps
   const bars = r.sans.brackets.filter((b) => b.taxable > 0.5).map((b, i) => ({ ...b, taxable: b.taxable * r.sans.parts, tax: b.tax * r.sans.parts, color: BRACKET_COLORS[i] ?? 'rgb(var(--brand))' }));
@@ -202,6 +207,7 @@ export default function TaxSimulator({ state, set, go }: { state: AppState; set?
             save={r.perSave} real={r.per - r.perSave}
             extra={(
               <div className="mt-2">
+                {perCollectif > 0 && <p className="num mb-1.5 text-xs text-ink-muted">+ {eur0(perCollectif)} versés sur ton PER collectif en {year} (Épargne salariale), comptés dans le total.</p>}
                 {!showNotice ? (
                   <button onClick={() => setShowNotice(true)} className="text-xs font-semibold text-brand hover:underline">Mettre le plafond de mon avis d’impôt</button>
                 ) : (

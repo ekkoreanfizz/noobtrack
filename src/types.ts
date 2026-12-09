@@ -29,6 +29,33 @@ export interface EnvelopeAccount {
   balance: number;
 }
 
+export type EmployeePlanKind = 'PEE' | 'PER collectif' | 'PERCO' | 'PEI' | 'Autre';
+
+/** An employee savings plan; amounts come from the manager's statement (Amundi, Natixis…). */
+export interface EmployeePlan {
+  id: string;
+  name: string;
+  kind: EmployeePlanKind;
+  manager?: string;
+  /** Balance on the last statement. */
+  balance: number;
+  /** Part already available (PEE: after 5 years), from the statement. */
+  available?: number;
+  /** Date of the statement (YYYY-MM-DD). */
+  balanceDate?: string;
+}
+
+export type EmployeeMoveKind = 'versement' | 'abondement' | 'interessement' | 'participation' | 'retrait' | 'releve';
+
+export interface EmployeeMove {
+  id: string;
+  date: string;
+  planId: string;
+  kind: EmployeeMoveKind;
+  /** Signed amount (a withdrawal is negative); for 'releve', the new balance. */
+  amount: number;
+}
+
 export type BrokerEnvelopeKind = 'PEA' | 'CTO' | 'PEA-PME' | 'Assurance Vie' | 'PER';
 
 export interface BrokerEnvelope {
@@ -355,6 +382,8 @@ export interface AppState {
   savingsDeposits: SavingsDeposit[];
   taxParams: TaxParams;
   taxProfile?: TaxProfile;
+  employeePlans?: EmployeePlan[];
+  employeeMoves?: EmployeeMove[];
   customFixedCategories: string[];
   customVariableCategories: string[];
 }

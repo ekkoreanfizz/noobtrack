@@ -1,6 +1,6 @@
 import { upgradeLegacyExposure } from '@/exposure';
 import { useEffect, useRef, useState } from 'react';
-import type { AppState, BrokerEnvelope, BrokerOrder, BudgetExpense, Holding, MultiYearState } from '@/types';
+import type { AppState, BrokerEnvelope, BrokerOrder, BudgetExpense, EmployeePlanKind, Holding, MultiYearState } from '@/types';
 import { defaultYearState } from '@/defaults';
 import type { DcaSchedule } from '@/types';
 
@@ -33,6 +33,15 @@ function migrateAppState(raw: unknown): AppState {
   } else {
     obj.envelopes = defaults.envelopes;
   }
+
+  // Employee savings used to be a balance on "entreprise" envelopes: they become plans.
+  if (!Array.isArray(obj.employeePlans)) {
+    const kindOf = (n: string): EmployeePlanKind => (/per\s*col|pereco|per\s*(d.)?entreprise/i.test(n) ? 'PER collectif' : /perco/i.test(n) ? 'PERCO' : /\bpee\b/i.test(n) ? 'PEE' : /\bpei\b/i.test(n) ? 'PEI' : 'Autre');
+    obj.employeePlans = (obj.envelopes ?? []).filter((e) => e.kind === 'entreprise' && (e.balance || 0) > 0)
+      .map((e) => ({ id: e.id, name: e.name, kind: kindOf(e.name), balance: e.balance }));
+    obj.envelopes = (obj.envelopes ?? []).filter((e) => e.kind !== 'entreprise');
+  }
+  if (!Array.isArray(obj.employeeMoves)) obj.employeeMoves = [];
 
   if (!Array.isArray(obj.savingsAccounts)) obj.savingsAccounts = defaults.savingsAccounts;
   if (!Array.isArray(obj.realEstateAssets)) obj.realEstateAssets = defaults.realEstateAssets;

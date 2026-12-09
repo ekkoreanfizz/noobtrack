@@ -74,7 +74,7 @@ export function computeTodos(state: AppState, opts: { ratesToReview: number }, t
 
   // Employee savings never filled while the rest is.
   const hasData = state.savingsAccounts.length + state.brokerEnvelopes.length + state.realEstateAssets.length > 0;
-  if (hasData && !state.envelopes.some((e) => e.kind === 'entreprise' && e.balance > 0)) {
+  if (hasData && !(state.employeePlans ?? []).length) {
     out.push({ id: 'employee', kind: 'info', title: 'Épargne salariale : rien de renseigné', detail: 'PEE, PER collectif : ajoute tes plans pour un patrimoine complet.', cta: 'Ajouter', go: 'employeeSavings' });
   }
   return out;

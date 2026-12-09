@@ -169,7 +169,7 @@ function AppInner() {
           {tab === 'dashboard' && <Dashboard state={state} year={year} set={set} go={go} onAction={onAction} />}
           {tab === 'savings' && <Savings state={state} set={set} year={year} />}
           {tab === 'investments' && <Portfolio state={state} set={set} />}
-          {tab === 'employeeSavings' && <EmployeeSavings state={state} set={set} />}
+          {tab === 'employeeSavings' && <EmployeeSavings state={state} set={set} year={year} />}
           {tab === 'realestate' && <RealEstate state={state} set={set} />}
           {tab === 'budget' && <Budget state={state} set={set} year={year} />}
           {tab === 'tax' && <TaxSimulator state={state} set={set} go={go} />}
