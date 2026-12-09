@@ -1,5 +1,6 @@
 // Builds release/Noobtrack.exe (Windows, nothing else to install): the server bundled in one
 // file, the built app (dist/) next to it, and Node.js itself, packed by @yao-pkg/pkg.
+// No V8 bytecode: it is built on the host and Windows rejects it when the .exe is made on Linux/macOS.
 // Run `npm run exe` (it builds the app first). Add `--linux` to also make a Linux binary for tests.
 import { execSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -18,6 +19,6 @@ fs.writeFileSync(path.join(build, 'package.json'), JSON.stringify({
 const targets = [['node22-win-x64', 'Noobtrack.exe']];
 if (process.argv.includes('--linux')) targets.push(['node22-linux-x64', 'noobtrack-linux']);
 for (const [t, out] of targets) {
-  execSync(`npx pkg . --targets ${t} --output ${path.join(root, 'release', out)}`, { cwd: build, stdio: 'inherit' });
+  execSync(`npx pkg . --no-bytecode --public-packages "*" --public --targets ${t} --output ${path.join(root, 'release', out)}`, { cwd: build, stdio: 'inherit' });
 }
 console.log('\nOK : release/Noobtrack.exe');

@@ -7,7 +7,7 @@ Il n'y a plus de compte, de connexion ni de base Supabase.
 
 `npm run exe` fabrique `release/Noobtrack.exe` : un seul fichier qui contient l'appli,
 le petit serveur des cours et Node.js. Double-clic, et Noobtrack s'ouvre dans sa propre
-fenêtre (Edge ou Chrome en mode appli). Les données sont aussi copiées à chaque
+fenêtre (Edge, Chrome, Brave ou Vivaldi en mode appli). Les données sont aussi copiées à chaque
 changement dans le dossier `donnees` à côté du `.exe`, et remises en place toutes seules
 si le navigateur a été vidé.
 

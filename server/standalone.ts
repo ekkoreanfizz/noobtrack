@@ -9,7 +9,7 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
-import { exec } from 'node:child_process';
+import { exec, spawn } from 'node:child_process';
 import { ROUTES } from './localApi';
 
 const FIRST_PORT = 5173;
@@ -122,13 +122,34 @@ function fail(msg: string): never {
 process.on('uncaughtException', (e) => fail(e?.stack ?? String(e)));
 process.on('unhandledRejection', (e) => fail(e instanceof Error ? e.stack ?? e.message : String(e)));
 
-/** Own window: Edge (always on Windows 10/11) or Chrome in "app" mode, else the default browser. */
+/** Chromium browsers that can open a page as its own window (--app), first one found wins. */
+function appBrowsers(): string[] {
+  const roots = [process.env.ProgramFiles, process.env['ProgramFiles(x86)'], process.env.LOCALAPPDATA].filter(Boolean) as string[];
+  const rel = [
+    'Microsoft\\Edge\\Application\\msedge.exe',
+    'Google\\Chrome\\Application\\chrome.exe',
+    'BraveSoftware\\Brave-Browser\\Application\\brave.exe',
+    'Vivaldi\\Application\\vivaldi.exe',
+  ];
+  return rel.flatMap((r) => roots.map((root) => path.join(root, r))).filter((f) => { try { return fs.existsSync(f); } catch { return false; } });
+}
+
+/** Own window (Edge, Chrome, Brave or Vivaldi in "app" mode), else the default browser. */
 function openWindow() {
-  log(`ouverture de la fenêtre ${URL_APP}`);
   if (process.platform === 'win32') {
-    exec(`start "" msedge --app=${URL_APP}`, (err) => {
-      if (err) exec(`start "" chrome --app=${URL_APP}`, (err2) => { if (err2) exec(`start "" ${URL_APP}`); });
-    });
+    const browser = appBrowsers()[0];
+    if (browser) {
+      log(`ouverture de la fenêtre ${URL_APP} avec ${browser}`);
+      try {
+        const child = spawn(browser, [`--app=${URL_APP}`], { detached: true, stdio: 'ignore' });
+        child.on('error', (e) => { log(`échec (${e.message}) : navigateur par défaut`); exec(`start "" "${URL_APP}"`); });
+        child.unref();
+        return;
+      } catch (e) {
+        log(`échec (${e instanceof Error ? e.message : e}) : navigateur par défaut`);
+      }
+    } else log(`aucun Edge/Chrome/Brave/Vivaldi trouvé : navigateur par défaut pour ${URL_APP}`);
+    exec(`start "" "${URL_APP}"`);
   } else if (process.platform === 'darwin') exec(`open ${URL_APP}`);
   else exec(`xdg-open ${URL_APP}`, () => {});
 }
