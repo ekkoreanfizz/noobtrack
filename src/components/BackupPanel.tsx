@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { Download, Upload, Trash2, ShieldAlert } from 'lucide-react';
 import { Panel } from '@/components/ui';
 import { exportBackup, importBackup, clearAllLocalData } from '@/backup';
+import { plural } from '@/format';
 
 export default function BackupPanel() {
   const fileRef = useRef<HTMLInputElement>(null);
@@ -12,7 +13,7 @@ export default function BackupPanel() {
     if (!window.confirm('Restaurer cette sauvegarde ? Les données actuelles de ce navigateur seront remplacées.')) return;
     try {
       const n = await importBackup(file);
-      setMsg({ ok: true, text: `${n} élément(s) restauré(s). Rechargement…` });
+      setMsg({ ok: true, text: `${plural(n, 'élément restauré', 'éléments restaurés')}. Rechargement…` });
       setTimeout(() => window.location.reload(), 600);
     } catch (e) {
       setMsg({ ok: false, text: e instanceof Error ? e.message : 'Échec de la restauration.' });

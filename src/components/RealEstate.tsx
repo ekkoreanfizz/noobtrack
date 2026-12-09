@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Home, Plus, Trash2, Building, Pencil, Landmark, TrendingUp, Wallet } from 'lucide-react';
 import type { AppState, RealEstateAsset, RealEstateKind } from '@/types';
-import { eur0, eur, uid } from '@/format';
+import { eur0, eur, uid, plural, qty } from '@/format';
 import { Panel, Modal } from '@/components/ui';
 
 const KINDS: RealEstateKind[] = [
@@ -261,7 +261,7 @@ export default function RealEstate({
 
       <Panel
         title="Mes biens immobiliers"
-        subtitle={`${state.realEstateAssets.length} bien(s) · cliquez sur une ligne pour la modifier`}
+        subtitle={`${plural(state.realEstateAssets.length, 'bien')} · clique sur une ligne pour la modifier`}
         right={
           <button onClick={openAdd} className="btn-primary text-sm">
             <Plus className="h-4 w-4" />
@@ -355,7 +355,7 @@ export default function RealEstate({
                         <div>
                           <span className="label-cap block leading-tight">Taux / Durée</span>
                           <span className="num text-sm font-semibold text-ink">
-                            {a.loanRate}% · {a.loanDurationMonths} mois
+                            {qty(a.loanRate)}&nbsp;% · {a.loanDurationMonths} mois
                           </span>
                         </div>
                       </>

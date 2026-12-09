@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { AppState, BudgetExpense, Holding, MultiYearState } from '@/types';
+import type { AppState, BrokerEnvelope, BrokerOrder, BudgetExpense, Holding, MultiYearState } from '@/types';
 import { defaultYearState } from '@/defaults';
 import type { DcaSchedule } from '@/types';
 
@@ -65,6 +65,27 @@ function migrateAppState(raw: unknown): AppState {
 
   if (!Array.isArray(obj.brokerEnvelopes)) obj.brokerEnvelopes = defaults.brokerEnvelopes;
   if (!Array.isArray(obj.brokerOrders)) obj.brokerOrders = [];
+
+  // Positions now come from the orders only. A legacy line with a quantity but no
+  // order (older versions, or the former online sync) becomes an opening buy order
+  // at its PRU, dated today, so it keeps showing everywhere with the same figures.
+  {
+    const orders = obj.brokerOrders as BrokerOrder[];
+    const envs = obj.brokerEnvelopes as BrokerEnvelope[];
+    const today = new Date().toISOString().slice(0, 10);
+    for (const h of (obj.holdings ?? []) as Holding[]) {
+      if (!(h.qty > 0)) continue;
+      let envId = h.envelopeId;
+      if (!envId || !envs.some((e) => e.id === envId)) {
+        if (envs.length === 0) envs.push({ id: crypto.randomUUID(), name: 'Compte-titres', kind: 'CTO', cash: 0 });
+        envId = envs[0].id;
+        h.envelopeId = envId;
+      }
+      if (!orders.some((o) => o.ticker === h.ticker && o.envelopeId === envId)) {
+        orders.push({ id: crypto.randomUUID(), date: today, side: 'buy', ticker: h.ticker, name: h.name, isin: h.isin, qty: h.qty, price: h.pru, envelopeId: envId, fees: 0, ttf: 0 });
+      }
+    }
+  }
   if (!Array.isArray(obj.savingsDeposits)) obj.savingsDeposits = [];
   if (!obj.brokerTaxConfig) obj.brokerTaxConfig = defaults.brokerTaxConfig;
   if (!obj.brokerFeeProfiles) obj.brokerFeeProfiles = defaults.brokerFeeProfiles;
@@ -87,8 +108,9 @@ function migrateAppState(raw: unknown): AppState {
           micro_bic: { rate: 71, min: 305, max: 0, hasMin: true, hasMax: false, label: 'Abattement Micro-BIC (vente de marchandises)' },
           reel_controlee: { rate: 0, min: 0, max: 0, hasMin: false, hasMax: false, label: "Régime réel / Déclaration contrôlée (pas d'abattement forfaitaire)" },
         },
-        decoteSeuil: typeof tp.decoteSeuil === 'number' ? tp.decoteSeuil : def.decoteSeuil,
-        decoteReducer: typeof tp.decoteReducer === 'number' ? tp.decoteReducer : def.decoteReducer,
+        decoteForfaitSeul: def.decoteForfaitSeul,
+        decoteForfaitCouple: def.decoteForfaitCouple,
+        decoteTaux: def.decoteTaux,
         socialContrib: typeof tp.socialContrib === 'number' ? tp.socialContrib : def.socialContrib,
         perCapRate: typeof tp.perCapRate === 'number' ? tp.perCapRate : def.perCapRate,
         perCapMin: typeof tp.perCapMin === 'number' ? tp.perCapMin : def.perCapMin,
@@ -101,12 +123,47 @@ function migrateAppState(raw: unknown): AppState {
     }
   }
 
+  // The former décote (seuil × fraction) no longer matches the law: switch to forfait − 45,25 %.
+  if (obj.taxParams && typeof (obj.taxParams as Partial<typeof defaults.taxParams>).decoteForfaitSeul !== 'number') {
+    obj.taxParams = {
+      ...obj.taxParams,
+      decoteForfaitSeul: defaults.taxParams.decoteForfaitSeul,
+      decoteForfaitCouple: defaults.taxParams.decoteForfaitCouple,
+      decoteTaux: defaults.taxParams.decoteTaux,
+    };
+  }
+
   // Normalise legacy non-UUID ids (kept from the former online sync; harmless locally)
   if (Array.isArray(obj.holdings)) obj.holdings = obj.holdings.map((h: Holding) => ({ ...h, id: ensureUuid(h.id) }));
   if (Array.isArray(obj.envelopes)) obj.envelopes = obj.envelopes.map((e) => ({ ...e, id: ensureUuid(e.id) }));
-  if (Array.isArray(obj.savingsAccounts)) obj.savingsAccounts = obj.savingsAccounts.map((a) => ({ ...a, id: ensureUuid(a.id) }));
+  if (Array.isArray(obj.savingsAccounts)) {
+    const remap = new Map<string, string>();
+    obj.savingsAccounts = obj.savingsAccounts.map((a) => {
+      const id = ensureUuid(a.id);
+      if (id !== a.id) remap.set(a.id, id);
+      return { ...a, id };
+    });
+    if (remap.size > 0 && Array.isArray(obj.savingsDeposits)) {
+      obj.savingsDeposits = obj.savingsDeposits.map((d) => (remap.has(d.accountId) ? { ...d, accountId: remap.get(d.accountId)! } : d));
+    }
+  }
   if (Array.isArray(obj.realEstateAssets)) obj.realEstateAssets = obj.realEstateAssets.map((a) => ({ ...a, id: ensureUuid(a.id) }));
-  if (Array.isArray(obj.brokerEnvelopes)) obj.brokerEnvelopes = obj.brokerEnvelopes.map((e) => ({ ...e, id: ensureUuid(e.id) }));
+  if (Array.isArray(obj.brokerEnvelopes)) {
+    // A regenerated envelope id must be carried to everything that points at it,
+    // or its orders, lines and DCA plans end up attached to nothing.
+    const remap = new Map<string, string>();
+    obj.brokerEnvelopes = obj.brokerEnvelopes.map((e) => {
+      const id = ensureUuid(e.id);
+      if (id !== e.id) remap.set(e.id, id);
+      return { ...e, id };
+    });
+    if (remap.size > 0) {
+      const fix = <T extends { envelopeId?: string }>(x: T): T => (x.envelopeId && remap.has(x.envelopeId) ? { ...x, envelopeId: remap.get(x.envelopeId)! } : x);
+      if (Array.isArray(obj.holdings)) obj.holdings = obj.holdings.map(fix);
+      if (Array.isArray(obj.brokerOrders)) obj.brokerOrders = obj.brokerOrders.map(fix);
+      if (Array.isArray(obj.dcaSchedules)) obj.dcaSchedules = obj.dcaSchedules.map(fix);
+    }
+  }
   if (Array.isArray(obj.brokerOrders)) obj.brokerOrders = obj.brokerOrders.map((o) => ({ ...o, id: ensureUuid(o.id) }));
   if (Array.isArray(obj.dcaSchedules)) obj.dcaSchedules = obj.dcaSchedules.map((d: DcaSchedule) => ({ ...d, id: ensureUuid(d.id) }));
 
@@ -124,6 +181,7 @@ function migrateToMultiYear(raw: unknown): MultiYearState {
     return {
       years,
       currentYear: obj.currentYear,
+      ...(obj.demo ? { demo: true } : {}),
     };
   }
 

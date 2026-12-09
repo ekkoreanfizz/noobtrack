@@ -8,7 +8,7 @@ import {
 } from 'lucide-react';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 import type { AppState, BrokerEnvelope, BrokerOrder, OrderSide, DcaSchedule, DcaFrequency } from '@/types';
-import { eur, eur0, num, pct, uid } from '@/format';
+import { eur, eur0, pct, uid, fr, qty, plural } from '@/format';
 import { Panel, Pill, Modal } from '@/components/ui';
 import { useChartColors } from '@/theme';
 
@@ -39,24 +39,10 @@ const GEO_PALETTE = [
 import PerformanceChart from '@/components/PerformanceChart';
 import { usePortfolioSnapshots } from '@/localSnapshots';
 import { fetchPriceByTicker, fetchPricesBatch } from '@/services/priceService';
+import { computePositions, type ComputedPosition } from '@/positions';
+import { isTtfSubject, TTF_RATE, TTF_YEAR } from '@/data/ttf2026';
+import { peaStatus, taxedAtSale } from '@/envelopeTax';
 
-interface ComputedPosition {
-  ticker: string;
-  name: string;
-  isin?: string;
-  envelopeId: string;
-  qty: number;
-  avgCost: number;
-  price: number;
-  value: number;
-  cost: number;
-  pnl: number;
-  pnlPct: number;
-  weight: number;
-  sectors: string[];
-  regions: string[];
-  sortOrder: number | null;
-}
 
 const ENV_COLORS = ['#3dd68c', '#4d9eff', '#a78bfa', '#f59e0b', '#f43f5e', '#14b8a6'];
 
@@ -95,57 +81,8 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
   const cc = useChartColors();
 
   // ── Computed positions from orders ──
-  const positions = useMemo<ComputedPosition[]>(() => {
-    const map = new Map<string, ComputedPosition>();
-
-    for (const o of state.brokerOrders) {
-      if (o.ticker === 'DEPOT' || o.ticker === 'DCA') continue;
-      const key = `${o.ticker}__${o.envelopeId}`;
-      let pos = map.get(key);
-      if (!pos) {
-        pos = { ticker: o.ticker, name: o.name, isin: o.isin, envelopeId: o.envelopeId, qty: 0, avgCost: 0, price: 0, value: 0, cost: 0, pnl: 0, pnlPct: 0, weight: 0, sectors: [], regions: [], sortOrder: null };
-        map.set(key, pos);
-      }
-
-      if (o.side === 'buy') {
-        const newQty = pos.qty + o.qty;
-        const newCost = pos.cost + o.qty * o.price + o.fees + (o.ttf || 0);
-        pos.avgCost = newQty > 0 ? newCost / newQty : 0;
-        pos.qty = newQty;
-        pos.cost = newCost;
-      } else {
-        pos.qty -= o.qty;
-        pos.cost = pos.qty > 0 ? pos.avgCost * pos.qty : 0;
-      }
-    }
-
-    // Apply live prices from holdings (which store the latest price)
-    for (const h of state.holdings) {
-      for (const pos of map.values()) {
-        if (pos.ticker === h.ticker && pos.envelopeId === h.envelopeId) {
-          pos.price = h.price || pos.avgCost;
-          pos.sectors = h.sectors;
-          pos.regions = h.regions ?? [];
-          pos.sortOrder = h.sortOrder ?? null;
-          if (h.isin) pos.isin = h.isin;
-        }
-      }
-    }
-    // Fallback: if no holding price, use avgCost
-    for (const pos of map.values()) {
-      if (pos.price === 0) pos.price = pos.avgCost;
-    }
-
-    const totalValue = Array.from(map.values()).reduce((s, p) => s + Math.max(0, p.qty) * p.price, 0) || 1;
-    for (const pos of map.values()) {
-      pos.value = Math.max(0, pos.qty) * pos.price;
-      pos.pnl = pos.value - pos.cost;
-      pos.pnlPct = pos.cost > 0 ? (pos.pnl / pos.cost) * 100 : 0;
-      pos.weight = (pos.value / totalValue) * 100;
-    }
-
-    return Array.from(map.values()).filter((p) => p.qty > 0.0001);
-  }, [state.brokerOrders, state.holdings]);
+  const { brokerOrders, holdings } = state;
+  const positions = useMemo(() => computePositions({ brokerOrders, holdings }), [brokerOrders, holdings]);
 
   const totals = useMemo(() => {
     const stocksValue = positions.reduce((s, p) => s + p.value, 0);
@@ -241,12 +178,14 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
     return fee;
   };
 
-  const computeAutoTtf = (qty: number, price: number, brokerId?: string, side: OrderSide = 'buy', isBoursoEtf = false) => {
+  // TTF: only purchases of the French companies on the year's official list (> 1 Md€),
+  // never ETFs, foreign shares or sales. The ISIN decides; without it, no TTF.
+  const computeAutoTtf = (qty: number, price: number, brokerId?: string, side: OrderSide = 'buy', isin?: string) => {
     if (side === 'sell') return 0;
-    if (isBoursoEtf) return 0;
+    if (!isTtfSubject(isin)) return 0;
     const profile = brokerId ? state.brokerFeeProfiles[brokerId] : null;
-    if (!profile) return 0;
-    return qty * price * profile.ttfRate / 100;
+    const rate = profile?.ttfRate ?? TTF_RATE;
+    return qty * price * rate / 100;
   };
 
   const [orderError, setOrderError] = useState<string | null>(null);
@@ -308,7 +247,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
     const env = state.brokerEnvelopes.find((e) => e.id === orderForm.envelopeId);
     const orderBrokerId = orderForm.brokerId || env?.brokerId;
     const fees = orderForm.autoFees ? computeAutoFees(qty, price, orderBrokerId, orderForm.isBoursoEtf) : (Number(orderForm.fees) || 0);
-    const ttf = orderForm.autoTtf ? computeAutoTtf(qty, price, orderBrokerId, orderForm.side, orderForm.isBoursoEtf) : (Number(orderForm.ttf) || 0);
+    const ttf = orderForm.autoTtf ? computeAutoTtf(qty, price, orderBrokerId, orderForm.side, orderForm.isin) : (Number(orderForm.ttf) || 0);
 
     if (!orderForm.ticker.trim() && !orderForm.isin.trim()) { setOrderError('Veuillez saisir un ticker ou un code ISIN.'); return; }
     if (!qty || qty <= 0) { setOrderError('Veuillez saisir une quantité valide.'); return; }
@@ -787,12 +726,12 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
         <div className="card p-4">
           <span className="label-cap">Valeur Actions</span>
           <div className="num text-2xl font-bold text-ink mt-1">{eur0(totals.stocksValue)}</div>
-          <div className="text-xs text-ink-faint mt-1">{positions.length} positions</div>
+          <div className="text-xs text-ink-faint mt-1">{plural(positions.length, 'position')}</div>
         </div>
         <div className="card p-4">
           <span className="label-cap">Cash Disponible</span>
           <div className="num text-2xl font-bold text-accent-blue mt-1">{eur0(totals.totalCash)}</div>
-          <div className="text-xs text-ink-faint mt-1">{state.brokerEnvelopes.length} enveloppes</div>
+          <div className="text-xs text-ink-faint mt-1">{plural(state.brokerEnvelopes.length, 'enveloppe')}</div>
         </div>
         <div className="card p-4">
           <span className="label-cap">Plus-value latente</span>
@@ -959,7 +898,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
                         <td className="num py-2 text-right text-sm font-semibold text-ink align-middle">{eur0(envStocksValue)}</td>
                         <td className="num py-2 text-right align-middle">
                           <div className={`text-sm font-semibold ${envPnl >= 0 ? 'text-brand' : 'text-accent-red'}`}>{envPnl >= 0 ? '+' : ''}{eur0(envPnl)}</div>
-                          <div className={`text-[10px] ${envPnlPct >= 0 ? 'text-brand' : 'text-accent-red'}`}>{envPnlPct >= 0 ? '+' : ''}{envPnlPct.toFixed(1)}%</div>
+                          <div className={`text-[10px] ${envPnlPct >= 0 ? 'text-brand' : 'text-accent-red'}`}>{envPnlPct >= 0 ? '+' : ''}{fr(envPnlPct, 1)}&nbsp;%</div>
                         </td>
                         <td className="num py-2 text-right text-sm font-bold text-ink align-middle">{eur0(envTotal)}</td>
                         <td className="py-2 pr-2 text-right align-middle">
@@ -1009,7 +948,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
                         <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ background: d.color }} />
                         <span className="text-xs text-ink flex-1 truncate">{d.name}</span>
                         <span className="num text-xs font-semibold text-ink">{eur0(d.value)}</span>
-                        <span className="num text-[11px] text-ink-faint w-12 text-right">{pctVal.toFixed(1)}%</span>
+                        <span className="num text-[11px] text-ink-faint w-12 text-right">{fr(pctVal, 1)}&nbsp;%</span>
                       </div>
                     );
                   })}
@@ -1048,7 +987,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
                         <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ background: d.color }} />
                         <span className="text-xs text-ink flex-1 truncate">{d.name}</span>
                         <span className="num text-xs font-semibold text-ink">{eur0(d.value)}</span>
-                        <span className="num text-[11px] text-ink-faint w-12 text-right">{pctVal.toFixed(1)}%</span>
+                        <span className="num text-[11px] text-ink-faint w-12 text-right">{fr(pctVal, 1)}&nbsp;%</span>
                       </div>
                     );
                   })}
@@ -1087,7 +1026,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
                         <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ background: d.color }} />
                         <span className="text-xs text-ink flex-1 truncate">{d.name}</span>
                         <span className="num text-xs font-semibold text-ink">{eur0(d.value)}</span>
-                        <span className="num text-[11px] text-ink-faint w-12 text-right">{pctVal.toFixed(1)}%</span>
+                        <span className="num text-[11px] text-ink-faint w-12 text-right">{fr(pctVal, 1)}&nbsp;%</span>
                       </div>
                     );
                   })}
@@ -1208,22 +1147,41 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
                 )}
               </div>
 
+              {(selectedEnv.kind === 'PEA' || selectedEnv.kind === 'PEA-PME') && (
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-bg-hover px-3 py-2 text-xs">
+                  <label className="flex items-center gap-2 text-ink-muted">
+                    Ouvert le
+                    <input
+                      type="date"
+                      value={selectedEnv.openedOn ?? ''}
+                      max={new Date().toISOString().slice(0, 10)}
+                      onChange={(e) => {
+                        const v = e.target.value || undefined;
+                        set((p) => ({ ...p, brokerEnvelopes: p.brokerEnvelopes.map((x) => (x.id === selectedEnv.id ? { ...x, openedOn: v } : x)) }));
+                      }}
+                      className="input-base py-1 text-xs"
+                    />
+                  </label>
+                  <span className="text-ink-faint">{peaStatus(selectedEnv, state.brokerTaxConfig[selectedEnv.kind]?.socialContrib ?? state.taxParams.socialContrib)}</span>
+                </div>
+              )}
+
               {/* Compact stats row */}
               <div className="grid grid-cols-4 gap-2">
                 <div className="rounded-lg border border-line-soft px-3 py-2 bg-bg-panel">
                   <div className="text-[11px] text-ink-faint">Cash</div>
                   <div className="num text-base font-bold text-accent-blue">{eur0(selectedEnv.cash)}</div>
-                  <div className="text-[10px] text-ink-faint">{cashPct.toFixed(1)}%</div>
+                  <div className="text-[10px] text-ink-faint">{fr(cashPct, 1)}&nbsp;%</div>
                 </div>
                 <div className="rounded-lg border border-line-soft px-3 py-2 bg-bg-panel">
                   <div className="text-[11px] text-ink-faint">Actions</div>
                   <div className="num text-base font-bold text-ink">{eur0(envStocksValue)}</div>
-                  <div className="text-[10px] text-ink-faint">{stocksPct.toFixed(1)}%</div>
+                  <div className="text-[10px] text-ink-faint">{fr(stocksPct, 1)}&nbsp;%</div>
                 </div>
                 <div className="rounded-lg border border-line-soft px-3 py-2 bg-bg-panel">
                   <div className="text-[11px] text-ink-faint">Perf.</div>
                   <div className={`num text-base font-bold ${envPnl >= 0 ? 'text-brand' : 'text-accent-red'}`}>{envPnl >= 0 ? '+' : ''}{eur0(envPnl)}</div>
-                  <div className={`text-[10px] ${envPnlPct >= 0 ? 'text-brand' : 'text-accent-red'}`}>{envPnlPct >= 0 ? '+' : ''}{envPnlPct.toFixed(1)}%</div>
+                  <div className={`text-[10px] ${envPnlPct >= 0 ? 'text-brand' : 'text-accent-red'}`}>{envPnlPct >= 0 ? '+' : ''}{fr(envPnlPct, 1)}&nbsp;%</div>
                 </div>
                 <div className="rounded-lg border border-line-soft px-3 py-2 bg-bg-panel">
                   <div className="text-[11px] text-ink-faint">Total</div>
@@ -1258,7 +1216,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
                     ))}
                   </select>
                   {brokerProfile && (
-                    <span className="shrink-0 whitespace-nowrap">TTF {brokerProfile.ttfRate}% · {eur0(brokerProfile.custodyFee)}/an</span>
+                    <span className="shrink-0 whitespace-nowrap">TTF {qty(brokerProfile.ttfRate)}&nbsp;% · {eur0(brokerProfile.custodyFee)}/an</span>
                   )}
                 </div>
               </div>
@@ -1305,7 +1263,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
                             </div>
                             <div className="flex items-center gap-2">
                               <span className="num text-ink font-medium">{eur0(d.value)}</span>
-                              <span className="num text-ink-faint text-xs w-12 text-right">{((d.value / sectorTotal) * 100).toFixed(1)}%</span>
+                              <span className="num text-ink-faint text-xs w-12 text-right">{fr(((d.value / sectorTotal) * 100), 1)}&nbsp;%</span>
                             </div>
                           </div>
                         ))}
@@ -1355,7 +1313,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
                             </div>
                             <div className="flex items-center gap-2">
                               <span className="num text-ink font-medium">{eur0(d.value)}</span>
-                              <span className="num text-ink-faint text-xs w-12 text-right">{((d.value / geoTotal) * 100).toFixed(1)}%</span>
+                              <span className="num text-ink-faint text-xs w-12 text-right">{fr(((d.value / geoTotal) * 100), 1)}&nbsp;%</span>
                             </div>
                           </div>
                         ))}
@@ -1416,14 +1374,14 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
                             <td className="py-3 px-3 font-medium text-ink whitespace-nowrap">{r.name}</td>
                             {showTickers && <td className="num py-3 px-3 text-ink-muted whitespace-nowrap">{r.ticker}</td>}
                             {showTickers && <td className="num py-3 px-3 text-ink-faint whitespace-nowrap text-xs font-mono">{r.isin || '—'}</td>}
-                            <td className="num py-3 px-3 text-right text-ink whitespace-nowrap">{num(r.qty, 3)}</td>
+                            <td className="num py-3 px-3 text-right text-ink whitespace-nowrap">{qty(r.qty)}</td>
                             <td className="num py-3 px-3 text-right text-ink-muted whitespace-nowrap">{eur(r.avgCost)}</td>
                             <td className="num py-3 px-3 text-right text-ink whitespace-nowrap">{eur(r.price)}</td>
                             <td className="num py-3 px-3 text-right font-semibold text-ink whitespace-nowrap">{eur(r.value)}</td>
                             <td className="num py-3 px-3 text-right whitespace-nowrap">
                               <Pill tone={r.pnlPct >= 0 ? 'pos' : 'neg'}>{pct(r.pnlPct)}</Pill>
                             </td>
-                            <td className="num py-3 px-3 text-right text-ink-muted whitespace-nowrap">{((r.value / (envStocksValue || 1)) * 100).toFixed(1)}%</td>
+                            <td className="num py-3 px-3 text-right text-ink-muted whitespace-nowrap">{fr(((r.value / (envStocksValue || 1)) * 100), 1)}&nbsp;%</td>
                             <td className="py-3 px-2 text-right whitespace-nowrap">
                               <button onClick={() => openEditPosition(r)} className="opacity-0 group-hover:opacity-100 transition text-ink-faint hover:text-accent-blue" title="Modifier la position">
                                 <Pencil className="h-3.5 w-3.5" />
@@ -1477,7 +1435,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
                                 </td>
                                 <td className="py-2 font-medium text-ink">{o.name}</td>
                                 <td className="num py-2 text-ink-faint whitespace-nowrap text-xs font-mono">{o.isin || '—'}</td>
-                                <td className="num py-2 text-right text-ink">{num(o.qty, 3)}</td>
+                                <td className="num py-2 text-right text-ink">{qty(o.qty)}</td>
                                 <td className="num py-2 text-right text-ink-muted">{eur(o.price)}</td>
                                 <td className={`num py-2 text-right font-semibold whitespace-nowrap pr-3 ${o.side === 'buy' ? 'text-accent-red' : 'text-brand'}`}>{o.side === 'buy' ? '-' : '+'}{eur0(net)}</td>
                                 <td className="py-2 pr-2 text-right whitespace-nowrap">
@@ -1926,10 +1884,19 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
                   <div className="flex items-center gap-2">
                     <div className="relative flex-1">
                       <span className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-faint text-sm pointer-events-none">€</span>
-                      <input type="number" step="0.01" value={orderForm.autoTtf ? computeAutoTtf(Number(orderForm.qty) || 0, Number(orderForm.price) || 0, orderForm.brokerId || selectedEnv.brokerId, orderForm.side, orderForm.isBoursoEtf).toFixed(2) : orderForm.ttf} onChange={(e) => setOrderForm({ ...orderForm, ttf: e.target.value })} disabled={orderForm.autoTtf} placeholder="0.00" className="input-base w-full pl-7 disabled:opacity-60" />
+                      <input type="number" step="0.01" value={orderForm.autoTtf ? computeAutoTtf(Number(orderForm.qty) || 0, Number(orderForm.price) || 0, orderForm.brokerId || selectedEnv.brokerId, orderForm.side, orderForm.isin).toFixed(2) : orderForm.ttf} onChange={(e) => setOrderForm({ ...orderForm, ttf: e.target.value })} disabled={orderForm.autoTtf} placeholder="0.00" className="input-base w-full pl-7 disabled:opacity-60" />
                     </div>
                     <button type="button" onClick={() => setOrderForm({ ...orderForm, autoTtf: !orderForm.autoTtf })} className={`shrink-0 px-2.5 py-2 rounded-lg text-xs font-medium border transition ${orderForm.autoTtf ? 'bg-accent-blue/10 text-accent-blue border-accent-blue/30' : 'bg-bg-panel text-ink-muted border-line-soft hover:bg-bg-hover'}`}>Auto</button>
                   </div>
+                  {orderForm.autoTtf && orderForm.side === 'buy' && (
+                    <span className="mt-1 block text-[11px] text-ink-faint">
+                      {!orderForm.isin.trim()
+                        ? 'Saisis l’ISIN : la TTF ne vise que certaines sociétés françaises.'
+                        : isTtfSubject(orderForm.isin)
+                          ? `Soumis à la TTF ${TTF_YEAR} (${fr(TTF_RATE, 1)} %)`
+                          : `Non soumis à la TTF ${TTF_YEAR}`}
+                    </span>
+                  )}
                 </label>
                 <div className="flex items-end">
                   <label className="flex items-center gap-2 text-sm text-ink-muted cursor-pointer select-none pb-2">
@@ -1946,23 +1913,32 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
               {orderForm.qty && orderForm.price && (
                 <div className="rounded-lg border border-line-soft bg-bg-panel px-3 py-2 text-xs text-ink-faint">
                   {orderForm.side === 'buy' ? (
-                    <div>Coût total: <span className="font-semibold text-ink">{eur0(Number(orderForm.qty) * Number(orderForm.price) + (orderForm.autoFees ? computeAutoFees(Number(orderForm.qty) || 0, Number(orderForm.price) || 0, orderForm.brokerId || selectedEnv.brokerId, orderForm.isBoursoEtf) : (Number(orderForm.fees) || 0)) + (orderForm.autoTtf ? computeAutoTtf(Number(orderForm.qty) || 0, Number(orderForm.price) || 0, orderForm.brokerId || selectedEnv.brokerId, orderForm.side, orderForm.isBoursoEtf) : (Number(orderForm.ttf) || 0)))}</span> déduit du cash</div>
+                    <div>Coût total: <span className="font-semibold text-ink">{eur0(Number(orderForm.qty) * Number(orderForm.price) + (orderForm.autoFees ? computeAutoFees(Number(orderForm.qty) || 0, Number(orderForm.price) || 0, orderForm.brokerId || selectedEnv.brokerId, orderForm.isBoursoEtf) : (Number(orderForm.fees) || 0)) + (orderForm.autoTtf ? computeAutoTtf(Number(orderForm.qty) || 0, Number(orderForm.price) || 0, orderForm.brokerId || selectedEnv.brokerId, orderForm.side, orderForm.isin) : (Number(orderForm.ttf) || 0)))}</span> déduit du cash</div>
                   ) : (
                     (() => {
                       const taxCfg = state.brokerTaxConfig[selectedEnv.kind];
-                      const gross = Number(orderForm.qty) * Number(orderForm.price);
+                      const sellQty = Number(orderForm.qty) || 0;
+                      const gross = sellQty * Number(orderForm.price);
                       const fees = orderForm.autoFees ? computeAutoFees(Number(orderForm.qty) || 0, Number(orderForm.price) || 0, orderForm.brokerId || selectedEnv.brokerId, orderForm.isBoursoEtf) : (Number(orderForm.fees) || 0);
                       const net = gross - fees;
-                      const tax = taxCfg ? (net * taxCfg.flatTax) / 100 + (net * taxCfg.socialContrib) / 100 : 0;
+                      // Tax is due on the gain only (proceeds − average cost), and only where a sale is taxable.
+                      const held = positions.find((p) => p.envelopeId === selectedEnv.id && p.ticker === orderForm.ticker.trim().toUpperCase());
+                      const gain = held ? net - held.avgCost * sellQty : null;
+                      const rate = taxCfg ? taxCfg.flatTax + taxCfg.socialContrib : 0;
+                      const tax = gain !== null && gain > 0 ? (gain * rate) / 100 : 0;
                       return (
                         <>
                           <div>Produit de vente: <span className="font-semibold text-ink">{eur0(net)}</span> ajouté au cash</div>
-                          {taxCfg && (
+                          {!taxedAtSale(selectedEnv) ? (
+                            <div className="text-ink-faint">Pas d’impôt à la vente : l’argent reste dans le {selectedEnv.kind}.</div>
+                          ) : taxCfg && gain !== null ? (
                             <div className="text-ink-faint">
-                              Dont impôt estimé: <span className="font-semibold text-accent-red">{eur0(tax)}</span>
-                              <span className="text-ink-faint"> ({taxCfg.flatTax.toFixed(1)}% + {taxCfg.socialContrib.toFixed(1)}% = {(taxCfg.flatTax + taxCfg.socialContrib).toFixed(1)}%)</span>
+                              Plus-value {gain >= 0 ? '' : '(moins-value) '}<span className="font-semibold text-ink">{eur0(gain)}</span>
+                              {gain > 0 && <> · impôt estimé <span className="font-semibold text-accent-red">{eur0(tax)}</span> ({fr(rate, 1)} %)</>}
                             </div>
-                          )}
+                          ) : taxCfg ? (
+                            <div className="text-ink-faint">Position introuvable : impôt non estimé.</div>
+                          ) : null}
                         </>
                       );
                     })()

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Plus, Trash2, TrendingUp, Wallet, PiggyBank, Lock, ShoppingCart, ChevronLeft, ChevronRight, Layers, ListTree } from 'lucide-react';
 import type { AppState, IncomeSource, BudgetExpense, BudgetSaving, ExpenseKind, FixedExpenseCategory, VariableExpenseCategory, BudgetMonthData } from '@/types';
-import { eur0, uid } from '@/format';
+import { eur0, uid, fr } from '@/format';
 import {
   getFixedCategories,
   getVariableCategories,
@@ -309,9 +309,9 @@ export default function Budget({ state, set }: { state: AppState; set: (fn: (p: 
       <div className="card p-4">
         <p className="text-sm text-ink-muted leading-relaxed">
           Votre taux d'épargne est de{' '}
-          <span className="num font-semibold" style={{ color: BUDGET_SAVING_COLOR }}>{savingRate.toFixed(0)} %</span>{' '}
+          <span className="num font-semibold" style={{ color: BUDGET_SAVING_COLOR }}>{fr(savingRate, 0)}&nbsp;%</span>{' '}
           (taux d'épargne possible :{' '}
-          <span className="num font-semibold" style={{ color: BUDGET_SAVING_COLOR }}>{possibleSavingRate.toFixed(0)} %</span>).{' '}
+          <span className="num font-semibold" style={{ color: BUDGET_SAVING_COLOR }}>{fr(possibleSavingRate, 0)}&nbsp;%</span>).{' '}
           Vous avez un revenu total de{' '}
           <span className="num font-semibold" style={{ color: BUDGET_INCOME_COLOR }}>{eur0(totalIncome)}</span>,{' '}
           des dépenses fixes de{' '}

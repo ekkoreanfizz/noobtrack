@@ -3,10 +3,11 @@ import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, AreaChart, Area, XAx
 import type { PieLabelRenderProps } from 'recharts';
 import { Wallet, PiggyBank, TrendingUp, Home, Target, TrendingDown, X } from 'lucide-react';
 import type { AppState } from '@/types';
-import { eur0 } from '@/format';
+import { eur0, fr, qty } from '@/format';
 import { Panel } from '@/components/ui';
 import { useChartColors } from '@/theme';
 import { useNetWorthSnapshots } from '@/localSnapshots';
+import { computePositions, portfolioTotals } from '@/positions';
 
 interface NetWorthPoint {
   date: string;
@@ -36,7 +37,7 @@ function renderSliceLabel(props: PieLabelRenderProps) {
   return (
     <text x={x} y={y} textAnchor={x > cx ? 'start' : 'end'} dominantBaseline="central" style={{ fontSize: 11, fontWeight: 600, fill: 'currentColor', opacity: 0.85 }}>
       <tspan x={x} dy="-0.5em">{String(name)}</tspan>
-      <tspan x={x} dy="1.1em" style={{ fontWeight: 700, opacity: 1 }}>{(percent * 100).toFixed(1)}%</tspan>
+      <tspan x={x} dy="1.1em" style={{ fontWeight: 700, opacity: 1 }}>{fr((percent * 100), 1)}&nbsp;%</tspan>
     </text>
   );
 }
@@ -128,7 +129,7 @@ function KpiDetailModal({ open, onClose, title, icon, total, totalLabel, breakdo
                       <div className="h-1.5 rounded-full bg-bg-hover overflow-hidden">
                         <div className={`h-full rounded-full ${item.color} transition-all duration-500`} style={{ width: `${pct}%` }} />
                       </div>
-                      <span className="num text-[10px] text-ink-faint block text-right">{pct.toFixed(1)}% du total</span>
+                      <span className="num text-[10px] text-ink-faint block text-right">{fr(pct, 1)}&nbsp;% du total</span>
                     </div>
                   </div>
                 );
@@ -148,9 +149,9 @@ export default function Dashboard({ state, year }: { state: AppState; year: numb
 
   const totals = useMemo(() => {
     const savingsTotal = state.savingsAccounts.reduce((s, a) => s + a.balance, 0);
-    const investmentsStocks = state.holdings.reduce((s, h) => s + h.qty * h.price, 0);
-    const brokerCash = (state.brokerEnvelopes ?? []).reduce((s, e) => s + (e.cash ?? 0), 0);
-    const investmentsTotal = investmentsStocks + brokerCash;
+    // Same computation as the Investissements page (orders are the source of truth).
+    const pf = portfolioTotals(state);
+    const investmentsTotal = pf.totalValue;
     const employeeSavingsTotal = state.envelopes
       .filter((e) => e.kind === 'entreprise')
       .reduce((s, e) => s + e.balance, 0);
@@ -165,9 +166,9 @@ export default function Dashboard({ state, year }: { state: AppState; year: numb
       return sum + (eff * a.rate) / 100;
     }, 0);
 
-    const investCost = state.holdings.reduce((s, h) => s + h.qty * h.pru, 0);
-    const investPv = investmentsTotal - investCost;
-    const investPvPct = investCost > 0 ? (investPv / investCost) * 100 : 0;
+    // Latent gain on securities only: cash is neither a cost nor a gain.
+    const investPv = pf.pnl;
+    const investPvPct = pf.pnlPct;
 
     const ytdContribution = Object.values(state.savingsMatrix).reduce(
       (sum, months) =>
@@ -252,13 +253,13 @@ export default function Dashboard({ state, year }: { state: AppState; year: numb
       const interest = (eff * a.rate) / 100;
       const colors = ['bg-emerald-500', 'bg-teal-500', 'bg-cyan-500', 'bg-green-500', 'bg-lime-500'];
       const chips: BreakdownChip[] = [
-        { label: 'taux', value: `${a.rate}%` },
+        { label: 'taux', value: `${qty(a.rate)}\u00a0%` },
         { label: 'intérêts/an', value: eur0(interest) },
       ];
       if (a.ceiling > 0) chips.push({ label: 'plafond', value: eur0(a.ceiling) });
       return {
         label: a.name,
-        sublabel: a.ceiling > 0 ? `${((a.balance / a.ceiling) * 100).toFixed(0)}% du plafond utilisé` : undefined,
+        sublabel: a.ceiling > 0 ? `${fr(((a.balance / a.ceiling) * 100), 0)}\u00a0% du plafond utilisé` : undefined,
         value: a.balance,
         color: colors[i % colors.length],
         chips,
@@ -268,14 +269,14 @@ export default function Dashboard({ state, year }: { state: AppState; year: numb
 
   const investBreakdown = useMemo<BreakdownItem[]>(() => {
     const byEnvelope = new Map<string, { name: string; kind: string; stocks: number; cash: number; cost: number; positions: number }>();
-    for (const h of state.holdings) {
-      const envId = h.envelopeId ?? '_sans_enveloppe';
+    for (const p of computePositions({ brokerOrders: state.brokerOrders, holdings: state.holdings })) {
+      const envId = p.envelopeId || '_sans_enveloppe';
       const env = state.brokerEnvelopes.find((e) => e.id === envId);
       const name = env?.name ?? 'Sans enveloppe';
       const kind = env?.kind ?? '';
       const cur = byEnvelope.get(envId) ?? { name, kind, stocks: 0, cash: 0, cost: 0, positions: 0 };
-      cur.stocks += h.qty * h.price;
-      cur.cost += h.qty * h.pru;
+      cur.stocks += p.value;
+      cur.cost += p.cost;
       cur.positions += 1;
       byEnvelope.set(envId, cur);
     }
@@ -295,7 +296,7 @@ export default function Dashboard({ state, year }: { state: AppState; year: numb
       ];
       if (info.cost > 0) {
         chips.push({ label: 'PV', value: `${pv >= 0 ? '+' : ''}${eur0(pv)}` });
-        chips.push({ label: 'perf', value: `${pv >= 0 ? '+' : ''}${pvPct.toFixed(1)}%` });
+        chips.push({ label: 'perf', value: `${pv >= 0 ? '+' : ''}${fr(pvPct, 1)}\u00a0%` });
       }
       if (info.positions > 0) chips.push({ label: 'positions', value: String(info.positions) });
       return {
@@ -306,7 +307,7 @@ export default function Dashboard({ state, year }: { state: AppState; year: numb
         chips,
       };
     }).filter((i) => i.value > 0);
-  }, [state.holdings, state.brokerEnvelopes]);
+  }, [state.holdings, state.brokerOrders, state.brokerEnvelopes]);
 
   const realEstateBreakdown = useMemo<BreakdownItem[]>(() => {
     const colors = ['bg-amber-500', 'bg-orange-500', 'bg-yellow-500', 'bg-amber-600', 'bg-orange-600'];
@@ -321,7 +322,7 @@ export default function Dashboard({ state, year }: { state: AppState; year: numb
         { label: 'crédit', value: eur0(a.remainingCredit) },
       ];
       if (netRent > 0) chips.push({ label: 'loyer net/mo', value: eur0(netRent) });
-      if (yieldPct > 0) chips.push({ label: 'rendement', value: `${yieldPct.toFixed(1)}%` });
+      if (yieldPct > 0) chips.push({ label: 'rendement', value: `${fr(yieldPct, 1)}\u00a0%` });
       return {
         label: a.name,
         sublabel: a.kind,
@@ -407,7 +408,7 @@ export default function Dashboard({ state, year }: { state: AppState; year: numb
               <div className="h-full rounded-full bg-emerald-500 transition-all duration-500" style={{ width: '100%' }} />
             </div>
             <span className="num text-[11px] font-semibold text-ink-muted shrink-0">
-              {totals.netWorth > 0 ? ((totals.savingsTotal / totals.netWorth) * 100).toFixed(0) : 0}%
+              {fr(totals.netWorth > 0 ? (totals.savingsTotal / totals.netWorth) * 100 : 0, 0)}&nbsp;%
             </span>
           </div>
           <span className="num text-[11px] text-ink-faint h-4">Intérêts/an {eur0(totals.savingsInterest)}</span>
@@ -432,7 +433,7 @@ export default function Dashboard({ state, year }: { state: AppState; year: numb
               />
             </div>
             <span className={`num text-[11px] font-semibold shrink-0 ${totals.investPv >= 0 ? 'text-brand' : 'text-accent-red'}`}>
-              {totals.investPvPct >= 0 ? '+' : ''}{totals.investPvPct.toFixed(1)}%
+              {totals.investPvPct >= 0 ? '+' : ''}{fr(totals.investPvPct, 1)}&nbsp;%
             </span>
           </div>
           <span className="num text-[11px] text-ink-faint h-4 flex items-center gap-0.5">
@@ -460,7 +461,7 @@ export default function Dashboard({ state, year }: { state: AppState; year: numb
               />
             </div>
             <span className="num text-[11px] font-semibold text-ink-muted shrink-0">
-              {totals.netWorth > 0 ? ((totals.realEstateNet / totals.netWorth) * 100).toFixed(0) : 0}%
+              {fr(totals.netWorth > 0 ? (totals.realEstateNet / totals.netWorth) * 100 : 0, 0)}&nbsp;%
             </span>
           </div>
           <span className="num text-[11px] text-ink-faint h-4">
@@ -487,7 +488,7 @@ export default function Dashboard({ state, year }: { state: AppState; year: numb
               />
             </div>
             <span className={`num text-[11px] font-semibold shrink-0 ${goalPct >= 100 ? 'text-brand' : 'text-ink-muted'}`}>
-              {goalPct.toFixed(0)}%
+              {fr(goalPct, 0)}&nbsp;%
             </span>
           </div>
           <span className="num text-[11px] text-ink-faint h-4">sur {eur0(state.savingsGoal)}</span>
@@ -509,7 +510,7 @@ export default function Dashboard({ state, year }: { state: AppState; year: numb
             <div className="rounded-xl border border-line-soft bg-bg-panel p-4">
               <div className="flex items-center justify-between mb-1">
                 <span className="text-sm text-ink-faint">Progression</span>
-                <span className={`num text-sm font-bold ${goalPct >= 100 ? 'text-brand' : 'text-ink'}`}>{goalPct.toFixed(0)}%</span>
+                <span className={`num text-sm font-bold ${goalPct >= 100 ? 'text-brand' : 'text-ink'}`}>{fr(goalPct, 0)}&nbsp;%</span>
               </div>
               <div className="h-2.5 rounded-full bg-bg-hover overflow-hidden">
                 <div className="h-full rounded-full bg-gradient-to-r from-accent-blue to-brand transition-all duration-500" style={{ width: `${goalPct}%` }} />
@@ -589,7 +590,7 @@ export default function Dashboard({ state, year }: { state: AppState; year: numb
           <div className="rounded-lg border border-line-soft bg-bg-panel px-3 py-2.5 flex items-center justify-between">
             <span className="text-sm font-semibold text-ink">Plus/Moins-value latente</span>
             <span className={`num text-base font-bold ${totals.investPv >= 0 ? 'text-brand' : 'text-accent-red'}`}>
-              {totals.investPv >= 0 ? '+' : ''}{eur0(totals.investPv)} ({totals.investPvPct >= 0 ? '+' : ''}{totals.investPvPct.toFixed(1)}%)
+              {totals.investPv >= 0 ? '+' : ''}{eur0(totals.investPv)} ({totals.investPvPct >= 0 ? '+' : ''}{fr(totals.investPvPct, 1)}&nbsp;%)
             </span>
           </div>
         }
@@ -682,7 +683,7 @@ export default function Dashboard({ state, year }: { state: AppState; year: numb
                         <span className="text-[11px] font-bold uppercase tracking-wider text-ink">{g}</span>
                         <div className="flex items-center gap-2">
                           <span className="num text-[11px] font-semibold text-ink-muted">{eur0(groupTotal)}</span>
-                          <span className="num text-[11px] text-ink-faint">{groupPct.toFixed(1)}%</span>
+                          <span className="num text-[11px] text-ink-faint">{fr(groupPct, 1)}&nbsp;%</span>
                         </div>
                       </div>
                       <div className="divide-y divide-line-soft">
@@ -694,7 +695,7 @@ export default function Dashboard({ state, year }: { state: AppState; year: numb
                               <span className="h-2.5 w-2.5 rounded-full shrink-0 ring-1 ring-black/10" style={{ background: PIE_COLORS[idx % PIE_COLORS.length] }} />
                               <span className="text-xs text-ink flex-1 truncate min-w-0">{d.name}</span>
                               <span className="num text-xs font-semibold text-ink shrink-0 text-right">{eur0(d.value)}</span>
-                              <span className="num text-[11px] text-ink-faint shrink-0 w-12 text-right">{pctVal.toFixed(1)}%</span>
+                              <span className="num text-[11px] text-ink-faint shrink-0 w-12 text-right">{fr(pctVal, 1)}&nbsp;%</span>
                             </div>
                           );
                         })}
@@ -746,7 +747,7 @@ export default function Dashboard({ state, year }: { state: AppState; year: numb
               <div className="flex items-center gap-2 mb-3">
                 <span className="text-xs text-ink-faint">Évolution {nwRange === 'ALL' ? 'totale' : nwRange}</span>
                 <span className={`text-sm font-bold ${nwChange >= 0 ? 'text-success' : 'text-accent-red'}`}>
-                  {nwChange >= 0 ? '+' : ''}{nwChange.toFixed(2)}%
+                  {nwChange >= 0 ? '+' : ''}{fr(nwChange, 2)}&nbsp;%
                 </span>
                 <span className="text-xs text-ink-faint">·</span>
                 <span className="num text-xs text-ink-faint">

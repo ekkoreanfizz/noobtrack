@@ -37,6 +37,8 @@ export interface BrokerEnvelope {
   kind: BrokerEnvelopeKind;
   cash: number;
   brokerId?: string;
+  /** Date d'ouverture (AAAA-MM-JJ) : décide de la fiscalité d'un PEA (moins / plus de 5 ans). */
+  openedOn?: string;
 }
 
 export interface FeeTier {
@@ -263,9 +265,13 @@ export interface AbattementConfig {
 export interface TaxParams {
   brackets: TaxBracket[];
   abattements: Record<ProfessionalStatus, AbattementConfig>;
-  decoteSeuil: number;      // seuil d'impôt pour la décote (€)
-  decoteReducer: number;    // paramètre de calcul de la décote (fraction du seuil moins impôt)
+  /** Année d'imposition des paramètres (ex. 2026 = impôt 2026 sur les revenus 2025). */
+  paramsYear?: number;
+  decoteForfaitSeul: number;   // décote : forfait célibataire (€)
+  decoteForfaitCouple: number; // décote : forfait couple (€)
+  decoteTaux: number;          // décote : % de l'impôt brut retranché du forfait
   socialContrib: number;    // prélèvements sociaux sur revenus du capital (en %)
+  socialContribFoncier?: number; // prélèvements sociaux sur revenus fonciers / plus-values immobilières (en %)
   perCapRate: number;       // plafond de déduction PER : % du revenu net
   perCapMin: number;        // plancher PER (€)
   perCapMax: number;        // plafond PER si < (PER_CAP_RATE × revenu)
@@ -305,4 +311,6 @@ export interface AppState {
 export interface MultiYearState {
   years: Record<number, AppState>;
   currentYear: number;
+  /** True while the example data is shown. */
+  demo?: boolean;
 }

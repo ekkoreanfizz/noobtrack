@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Calculator, Heart, PiggyBank, Receipt, TrendingDown, ChevronDown, Briefcase, Users } from 'lucide-react';
 import type { AppState, TaxParams, ProfessionalStatus, AbattementConfig } from '@/types';
-import { eur, eur0, num } from '@/format';
+import { eur, eur0, fr, qty } from '@/format';
 import { Panel, Stat } from '@/components/ui';
 import { computeIncomeTax, computePer, computeDons75, computeDons66 } from '@/tax';
 import { PROFESSIONAL_STATUSES } from '@/defaults';
@@ -33,16 +33,18 @@ export default function TaxSimulator({ state }: { state: AppState }) {
     const partsN = Math.max(0.5, Number(parts) || 1);
 
     const ir = computeIncomeTax(incomeN, params, status, partsN);
-    const perRes = computePer(per, incomeN, params, ir.tmi);
+    const perRes = computePer(per, incomeN, params, status, partsN);
+    const irApresPer = computeIncomeTax(incomeN, params, status, partsN, perRes.deductible);
     const d75Res = computeDons75(d75, params);
-    const d66Res = computeDons66(d66, incomeN, params);
+    const d66Res = computeDons66(d66, irApresPer.netImposableApresAbattement, params);
 
-    const totalReduction = perRes.reduction + d75Res.reduction + d66Res.reduction;
+    // Les réductions pour dons ne peuvent pas dépasser l'impôt restant après la déduction PER.
+    const impotAvant = ir.impotFinal;
+    const donsReduction = Math.min(irApresPer.impotFinal, d75Res.reduction + d66Res.reduction);
+    const impotApres = Math.max(0, irApresPer.impotFinal - donsReduction);
+    const totalReduction = impotAvant - impotApres;
     const totalVerse = per + d75 + d66;
     const totalCoutReel = totalVerse - totalReduction;
-
-    const impotAvant = ir.impotFinal;
-    const impotApres = Math.max(0, impotAvant - totalReduction);
     const abattementMinApplied = incomeN > 0 && abat.hasMin && incomeN * (abat.rate / 100) < abat.min;
 
     return {
@@ -126,7 +128,7 @@ export default function TaxSimulator({ state }: { state: AppState }) {
             <div className="grid grid-cols-3 gap-4">
               <div className="rounded-lg border border-line-soft bg-bg-panel p-4 flex flex-col gap-2 items-center text-center">
                 <span className="label-cap">TMI</span>
-                <span className="num text-2xl font-bold text-ink">{r.ir.tmi}%</span>
+                <span className="num text-2xl font-bold text-ink">{qty(r.ir.tmi)}&nbsp;%</span>
               </div>
               <div className="rounded-lg border border-line-soft bg-bg-panel p-4 flex flex-col gap-2 items-center text-center">
                 <span className="label-cap">Impôt avant réductions</span>
@@ -154,7 +156,7 @@ export default function TaxSimulator({ state }: { state: AppState }) {
           <Stat label="Total versé" value={eur0(r.totalVerse)} sub="PER + Dons" />
           <Stat label="Réductions totales" value={eur0(r.totalReduction)} tone="pos" sub="Impôt économisé" />
           <Stat label="Coût réel total" value={eur0(r.totalCoutReel)} tone="brand" sub="Après réductions" />
-          <Stat label="Économie effective" value={`${num((r.totalVerse > 0 ? r.totalReduction / r.totalVerse : 0) * 100)} %`} tone="pos" sub="Du capital versé" />
+          <Stat label="Économie effective" value={`${fr((r.totalVerse > 0 ? r.totalReduction / r.totalVerse : 0) * 100, 1)}\u00a0%`} tone="pos" sub="Du capital versé" />
         </div>
 
         <div className="mt-5 grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -165,14 +167,14 @@ export default function TaxSimulator({ state }: { state: AppState }) {
               ['Coût réel', eur0(r.perRes.coutReel)],
             ]}
           />
-          <Card icon={<Heart className="h-4 w-4" />} title={`Dons ${params.dons75Rate}%`} color="#ff5c5c"
+          <Card icon={<Heart className="h-4 w-4" />} title={`Dons ${qty(params.dons75Rate)}\u00a0%`} color="#ff5c5c"
             lines={[
               ['Versement', eur0(r.d75)],
               ['Réduction', eur0(r.d75Res.reduction)],
               ['Coût réel', eur0(r.d75Res.coutReel)],
             ]}
           />
-          <Card icon={<Receipt className="h-4 w-4" />} title={`Dons ${params.dons66Rate}%`} color="#a78bfa"
+          <Card icon={<Receipt className="h-4 w-4" />} title={`Dons ${qty(params.dons66Rate)}\u00a0%`} color="#a78bfa"
             lines={[
               ['Versement', eur0(r.d66)],
               ['Réduction', eur0(r.d66Res.reduction)],
@@ -218,7 +220,7 @@ export default function TaxSimulator({ state }: { state: AppState }) {
                 <tbody>
                   {r.ir.brackets.map((b, i) => (
                     <tr key={i} className="border-b border-line-soft">
-                      <td className="py-2.5 font-medium text-ink">{b.rate}%</td>
+                      <td className="py-2.5 font-medium text-ink">{qty(b.rate)}&nbsp;%</td>
                       <td className="py-2.5 text-right num text-ink-muted">{eur0(b.from)}</td>
                       <td className="py-2.5 text-right num text-ink-muted">{b.to === 0 ? '∞' : eur0(b.to)}</td>
                       <td className="py-2.5 text-right num text-ink">{eur0(b.taxable)}</td>
@@ -267,7 +269,7 @@ export default function TaxSimulator({ state }: { state: AppState }) {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <Panel
           title="Versement PER"
-          subtitle={`Déduction à hauteur de ${params.perCapRate}% du revenu net`}
+          subtitle={`Déduction à hauteur de ${qty(params.perCapRate)}\u00a0% du revenu net`}
           right={<PiggyBank className="h-4 w-4 text-accent-blue" />}
         >
           <label className="block mb-4">
@@ -283,7 +285,7 @@ export default function TaxSimulator({ state }: { state: AppState }) {
           <div className="space-y-2.5">
             <ResultRow label="Plafond de déduction" value={eur0(r.perRes.cap)} />
             <ResultRow label="Part déductible" value={eur0(r.perRes.deductible)} />
-            <ResultRow label={`Réduction d'impôt (${r.ir.tmi}%)`} value={eur0(r.perRes.reduction)} tone="pos" />
+            <ResultRow label="Économie d'impôt réelle" value={eur0(r.perRes.reduction)} tone="pos" />
             <div className="border-t border-line-soft pt-2.5">
               <ResultRow label="Coût réel de l'investissement" value={eur0(r.perRes.coutReel)} tone="brand" bold />
             </div>
@@ -295,12 +297,12 @@ export default function TaxSimulator({ state }: { state: AppState }) {
 
         <Panel
           title="Dons"
-          subtitle={`Réductions ${params.dons75Rate}% (Coluche) et ${params.dons66Rate}%`}
+          subtitle={`Réductions ${qty(params.dons75Rate)}\u00a0% (Coluche) et ${qty(params.dons66Rate)}\u00a0%`}
           right={<Heart className="h-4 w-4 text-accent-red" />}
         >
           <div className="space-y-4">
             <label className="block">
-              <span className="label-cap block mb-1.5">Dons {params.dons75Rate}% — Coluche (€)</span>
+              <span className="label-cap block mb-1.5">Dons {qty(params.dons75Rate)}&nbsp;% — Coluche (€)</span>
               <input
                 type="number"
                 value={dons75}
@@ -311,11 +313,11 @@ export default function TaxSimulator({ state }: { state: AppState }) {
             </label>
             <div className="space-y-2">
               <ResultRow label="Plafond Coluche" value={eur0(r.d75Res.plafond)} />
-              <ResultRow label={`Réduction (${params.dons75Rate}%)`} value={eur0(r.d75Res.reduction)} tone="pos" />
+              <ResultRow label={`Réduction (${qty(params.dons75Rate)}\u00a0%)`} value={eur0(r.d75Res.reduction)} tone="pos" />
               <ResultRow label="Coût réel" value={eur0(r.d75Res.coutReel)} tone="brand" bold />
             </div>
             <label className="block pt-2 border-t border-line-soft">
-              <span className="label-cap block mb-1.5">Dons {params.dons66Rate}% — Organismes d'intérêt général (€)</span>
+              <span className="label-cap block mb-1.5">Dons {qty(params.dons66Rate)}&nbsp;% — Organismes d'intérêt général (€)</span>
               <input
                 type="number"
                 value={dons66}
@@ -325,8 +327,8 @@ export default function TaxSimulator({ state }: { state: AppState }) {
               />
             </label>
             <div className="space-y-2">
-              <ResultRow label={`Plafond (${params.dons66CapRate}% revenu)`} value={eur0(r.d66Res.plafond)} />
-              <ResultRow label={`Réduction (${params.dons66Rate}%)`} value={eur0(r.d66Res.reduction)} tone="pos" />
+              <ResultRow label={`Plafond (${qty(params.dons66CapRate)}\u00a0% revenu)`} value={eur0(r.d66Res.plafond)} />
+              <ResultRow label={`Réduction (${qty(params.dons66Rate)}\u00a0%)`} value={eur0(r.d66Res.reduction)} tone="pos" />
               <ResultRow label="Coût réel" value={eur0(r.d66Res.coutReel)} tone="brand" bold />
             </div>
           </div>

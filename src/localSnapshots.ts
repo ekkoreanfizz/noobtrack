@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { AppState, Snapshot } from '@/types';
+import { portfolioTotals } from '@/positions';
 
 /**
  * Local history of the portfolio and of net worth, stored in the browser.
@@ -57,10 +58,10 @@ const todayLocal = () => {
 
 /** Compute today's figures from the app state and store them. */
 export function recordDailySnapshots(s: AppState) {
-  const stocks = s.holdings.reduce((sum, h) => sum + h.qty * h.price, 0);
-  const cost = s.holdings.reduce((sum, h) => sum + h.qty * h.pru, 0);
-  const brokerCash = (s.brokerEnvelopes ?? []).reduce((sum, e) => sum + (e.cash ?? 0), 0);
-  const investments = stocks + brokerCash;
+  const pf = portfolioTotals(s);
+  const cost = pf.stocksCost;
+  const brokerCash = pf.totalCash;
+  const investments = pf.totalValue;
   const savings = s.savingsAccounts.reduce((sum, a) => sum + a.balance, 0);
   const employeeSavings = s.envelopes
     .filter((e) => e.kind === 'entreprise')

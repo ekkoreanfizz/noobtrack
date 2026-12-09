@@ -1,0 +1,87 @@
+import type { AppState } from '@/types';
+
+/**
+ * Single source of truth for positions: they are rebuilt from the orders
+ * (quantity, average cost including fees and TTF); `holdings` only carries
+ * per-line metadata (latest price, sectors, regions, ISIN, display order).
+ * Every page (Dashboard, Investissements, daily history) must use this.
+ */
+export interface ComputedPosition {
+  ticker: string;
+  name: string;
+  isin?: string;
+  envelopeId: string;
+  qty: number;
+  avgCost: number;
+  price: number;
+  value: number;
+  cost: number;
+  pnl: number;
+  pnlPct: number;
+  weight: number;
+  sectors: string[];
+  regions: string[];
+  sortOrder: number | null;
+}
+
+export function computePositions(state: Pick<AppState, 'brokerOrders' | 'holdings'>): ComputedPosition[] {
+  const map = new Map<string, ComputedPosition>();
+
+  for (const o of state.brokerOrders ?? []) {
+    if (o.ticker === 'DEPOT' || o.ticker === 'DCA') continue;
+    const key = `${o.ticker}__${o.envelopeId}`;
+    let pos = map.get(key);
+    if (!pos) {
+      pos = { ticker: o.ticker, name: o.name, isin: o.isin, envelopeId: o.envelopeId, qty: 0, avgCost: 0, price: 0, value: 0, cost: 0, pnl: 0, pnlPct: 0, weight: 0, sectors: [], regions: [], sortOrder: null };
+      map.set(key, pos);
+    }
+
+    if (o.side === 'buy') {
+      const newQty = pos.qty + o.qty;
+      const newCost = pos.cost + o.qty * o.price + o.fees + (o.ttf || 0);
+      pos.avgCost = newQty > 0 ? newCost / newQty : 0;
+      pos.qty = newQty;
+      pos.cost = newCost;
+    } else {
+      pos.qty -= o.qty;
+      pos.cost = pos.qty > 0 ? pos.avgCost * pos.qty : 0;
+    }
+  }
+
+  // Apply live prices from holdings (which store the latest price)
+  for (const h of state.holdings) {
+    for (const pos of map.values()) {
+      if (pos.ticker === h.ticker && pos.envelopeId === h.envelopeId) {
+        pos.price = h.price || pos.avgCost;
+        pos.sectors = h.sectors;
+        pos.regions = h.regions ?? [];
+        pos.sortOrder = h.sortOrder ?? null;
+        if (h.isin) pos.isin = h.isin;
+      }
+    }
+  }
+  // Fallback: if no holding price, use avgCost
+  for (const pos of map.values()) {
+    if (pos.price === 0) pos.price = pos.avgCost;
+  }
+
+  const totalValue = Array.from(map.values()).reduce((s, p) => s + Math.max(0, p.qty) * p.price, 0) || 1;
+  for (const pos of map.values()) {
+    pos.value = Math.max(0, pos.qty) * pos.price;
+    pos.pnl = pos.value - pos.cost;
+    pos.pnlPct = pos.cost > 0 ? (pos.pnl / pos.cost) * 100 : 0;
+    pos.weight = (pos.value / totalValue) * 100;
+  }
+
+  return Array.from(map.values()).filter((p) => p.qty > 0.0001);
+}
+
+/** Totals over all brokerage envelopes: market value, cost basis, latent gain, cash. */
+export function portfolioTotals(state: Pick<AppState, 'brokerOrders' | 'holdings' | 'brokerEnvelopes'>) {
+  const positions = computePositions(state);
+  const stocksValue = positions.reduce((s, p) => s + p.value, 0);
+  const stocksCost = positions.reduce((s, p) => s + p.cost, 0);
+  const totalCash = (state.brokerEnvelopes ?? []).reduce((s, e) => s + (e.cash ?? 0), 0);
+  const pnl = stocksValue - stocksCost;
+  return { positions, stocksValue, stocksCost, totalCash, totalValue: stocksValue + totalCash, pnl, pnlPct: stocksCost > 0 ? (pnl / stocksCost) * 100 : 0 };
+}

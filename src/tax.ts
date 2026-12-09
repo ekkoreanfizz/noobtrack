@@ -29,9 +29,13 @@ export function computeAbattement(netImposable: number, abat: AbattementConfig):
   return result;
 }
 
-export function computeIncomeTax(netImposable: number, params: TaxParams, status: ProfessionalStatus, parts: number = 1): IncomeTaxResult {
+/**
+ * Impôt sur le revenu. `extraDeduction` = charges déductibles du revenu global
+ * (ex. versements PER), retirées après l'abattement.
+ */
+export function computeIncomeTax(netImposable: number, params: TaxParams, status: ProfessionalStatus, parts: number = 1, extraDeduction = 0): IncomeTaxResult {
   const abattement = computeAbattement(netImposable, params.abattements[status]);
-  const base = Math.max(0, netImposable - abattement);
+  const base = Math.max(0, netImposable - abattement - extraDeduction);
   const p = parts > 0 ? parts : 1;
   const quotientParPart = base / p;
 
@@ -56,9 +60,12 @@ export function computeIncomeTax(netImposable: number, params: TaxParams, status
 
   const impotBrut = impotParPart * p;
 
+  // Décote (art. 197 CGI) : forfait − taux × impôt brut, dans la limite de l'impôt brut.
+  // Forfait couple appliqué à partir de 2 parts (approximation : la situation de famille n'est pas saisie).
+  const forfait = p >= 2 ? params.decoteForfaitCouple : params.decoteForfaitSeul;
   let decote = 0;
-  if (impotBrut > 0 && impotBrut < params.decoteSeuil) {
-    decote = (params.decoteSeuil - impotBrut) * params.decoteReducer;
+  if (impotBrut > 0) {
+    decote = Math.min(impotBrut, Math.max(0, forfait - (params.decoteTaux / 100) * impotBrut));
   }
   const impotFinal = Math.max(0, impotBrut - decote);
 
@@ -83,10 +90,19 @@ export interface PerResult {
   coutReel: number;
 }
 
-export function computePer(payment: number, netImposable: number, params: TaxParams, tmi: number): PerResult {
-  const cap = Math.max(params.perCapMin, Math.min(netImposable * (params.perCapRate / 100), params.perCapMax));
+/**
+ * PER : le versement se déduit du revenu imposable. Plafond = 10 % des revenus
+ * professionnels nets de frais (après abattement), entre un plancher et un plafond.
+ * L'économie est l'écart réel d'impôt avec et sans la déduction (pas versement × TMI),
+ * ce qui reste juste quand la déduction fait changer de tranche ou joue sur la décote.
+ */
+export function computePer(payment: number, netImposable: number, params: TaxParams, status: ProfessionalStatus, parts = 1): PerResult {
+  const sans = computeIncomeTax(netImposable, params, status, parts);
+  const revenusPro = sans.netImposableApresAbattement;
+  const cap = Math.max(params.perCapMin, Math.min(revenusPro * (params.perCapRate / 100), params.perCapMax));
   const deductible = Math.min(payment, cap);
-  const reduction = deductible * (tmi / 100);
+  const avec = computeIncomeTax(netImposable, params, status, parts, deductible);
+  const reduction = Math.max(0, sans.impotFinal - avec.impotFinal);
   return { cap, deductible, reduction, coutReel: payment - reduction };
 }
 
@@ -104,8 +120,9 @@ export function computeDons75(amount: number, params: TaxParams): DonsResult {
   return { deductible, reduction, coutReel: amount - reduction, plafond };
 }
 
-export function computeDons66(amount: number, netImposable: number, params: TaxParams): DonsResult {
-  const plafond = netImposable * (params.dons66CapRate / 100);
+/** `revenuImposable` = revenu net imposable du foyer (après abattement et charges déductibles). */
+export function computeDons66(amount: number, revenuImposable: number, params: TaxParams): DonsResult {
+  const plafond = revenuImposable * (params.dons66CapRate / 100);
   const deductible = Math.min(amount, plafond);
   const reduction = deductible * (params.dons66Rate / 100);
   return { deductible, reduction, coutReel: amount - reduction, plafond };

@@ -4,6 +4,7 @@ import { Activity, Plus, X, TrendingUp, LineChart as LineChartIcon } from 'lucid
 import type { Snapshot } from '@/types';
 import { useChartColors } from '@/theme';
 import { useLocalStorage } from '@/useLocalStorage';
+import { fr } from '@/format';
 
 interface BenchmarkPoint {
   date: string;
@@ -380,7 +381,7 @@ export default function PerformanceChart({ snapshots }: { snapshots: Snapshot[] 
         {allSeries.map((s) => {
           const hidden = hiddenSeries.includes(s.key);
           const value = perf[s.key];
-          const display = value != null ? `${value >= 0 ? '+' : ''}${value.toFixed(1)}%` : '—';
+          const display = value != null ? `${value >= 0 ? '+' : ''}${fr(value, 1)}\u00a0%` : '—';
           return (
             <button
               key={s.key}
@@ -468,7 +469,7 @@ export default function PerformanceChart({ snapshots }: { snapshots: Snapshot[] 
               />
               <YAxis
                 tick={{ fill: colors.text, fontSize: 12 }}
-                tickFormatter={(v: number) => `${v >= 0 ? '+' : ''}${v.toFixed(0)}${chartMode === 'perf' ? 'pp' : '%'}`}
+                tickFormatter={(v: number) => `${v >= 0 ? '+' : ''}${v.toFixed(0)}${chartMode === 'perf' ? '\u00a0pts' : '\u00a0%'}`}
                 domain={['dataMin - 5', 'dataMax + 5']}
                 width={55}
               />
@@ -484,7 +485,7 @@ export default function PerformanceChart({ snapshots }: { snapshots: Snapshot[] 
                 labelStyle={{ color: colors.text, fontWeight: 600 }}
                 formatter={(v, name) => {
                   const n = Number(v);
-                  return [v != null ? `${n >= 0 ? '+' : ''}${n.toFixed(1)}${chartMode === 'perf' ? 'pp' : '%'}` : '—', String(name)];
+                  return [v != null ? `${n >= 0 ? '+' : ''}${fr(n, 1)}${chartMode === 'perf' ? '\u00a0pts' : '\u00a0%'}` : '—', String(name)];
                 }}
               />
               {allSeries.map((s) => (

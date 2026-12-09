@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { Target, Info, Percent, Plus, Trash2, Scale, Landmark, Briefcase, Building2, Tag } from 'lucide-react';
 import type { AppState, BrokerEnvelopeKind, ProfessionalStatus } from '@/types';
-import { eur0 } from '@/format';
+import { eur0, fr, qty } from '@/format';
 import { Panel } from '@/components/ui';
 import BackupPanel from '@/components/BackupPanel';
 import { uid } from '@/format';
-import { PROFESSIONAL_STATUSES, BUDGET_FIXED_EXPENSE_CATEGORIES, BUDGET_VARIABLE_EXPENSE_CATEGORIES } from '@/defaults';
+import { PROFESSIONAL_STATUSES, BUDGET_FIXED_EXPENSE_CATEGORIES, BUDGET_VARIABLE_EXPENSE_CATEGORIES, TAX_PARAMS_YEAR, defaultTaxParams, defaultBrokerTaxConfig } from '@/defaults';
 
 const ENV_KINDS: BrokerEnvelopeKind[] = ['PEA', 'CTO', 'PEA-PME', 'Assurance Vie', 'PER'];
 
@@ -192,7 +192,7 @@ export default function Settings({
                         className="input-base w-24 text-right num"
                       />
                     </td>
-                    <td className="num py-2.5 text-right font-semibold text-ink">{total.toFixed(1)}%</td>
+                    <td className="num py-2.5 text-right font-semibold text-ink">{fr(total, 1)}&nbsp;%</td>
                   </tr>
                 );
               })}
@@ -230,7 +230,7 @@ export default function Settings({
                   <div key={i} className="grid grid-cols-3 gap-2 items-center text-xs">
                     <div className="text-ink-muted">Jusqu'à {tier.upTo.toLocaleString('fr-FR')} €</div>
                     <div className="text-ink-muted">{tier.fixedFee.toLocaleString('fr-FR')} € fixe</div>
-                    <div className="text-ink-muted">{tier.pctAfter}% au-delà{tier.minFee ? ` (min ${tier.minFee} €)` : ''}</div>
+                    <div className="text-ink-muted">{qty(tier.pctAfter)}&nbsp;% au-delà{tier.minFee ? ` (min ${tier.minFee} €)` : ''}</div>
                   </div>
                 ))}
                 {profile.etfTiers?.some((t) => t.fixedFee > 0 || t.pctAfter > 0) ? (
@@ -244,7 +244,7 @@ export default function Settings({
                 )}
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-3 pt-3 border-t border-line-soft text-xs">
-                <div><span className="label-cap block mb-1 text-[10px]">TTF</span><span className="text-ink-muted">{profile.ttfRate}%</span></div>
+                <div><span className="label-cap block mb-1 text-[10px]">TTF</span><span className="text-ink-muted">{qty(profile.ttfRate)}&nbsp;%</span></div>
                 <div><span className="label-cap block mb-1 text-[10px]">Droits de garde</span><span className="text-ink-muted">{profile.custodyFee.toLocaleString('fr-FR')} €/an</span></div>
                 <div><span className="label-cap block mb-1 text-[10px]">Abonnement</span><span className="text-ink-muted">{profile.monthlyFee.toLocaleString('fr-FR')} €/mois</span></div>
                 <div><span className="label-cap block mb-1 text-[10px]">Inactivité</span><span className="text-ink-muted">{profile.inactivityFee.toLocaleString('fr-FR')} €</span></div>
@@ -264,11 +264,34 @@ export default function Settings({
         <div className="flex items-start gap-2 rounded-lg bg-bg-hover p-3 text-xs text-ink-faint mb-4">
           <Landmark className="h-4 w-4 shrink-0 mt-0.5" />
           <p>
-            Ces paramètres alimentent directement le Simulateur Fiscal. Si le barème
-            change l'année prochaine, modifiez les seuils et taux ici — toutes vos
-            simulations s'ajusteront automatiquement.
+            Ces paramètres alimentent le Simulateur Fiscal. Valeurs fournies : impôt {TAX_PARAMS_YEAR} sur
+            les revenus {TAX_PARAMS_YEAR - 1}. Chaque année, mets-les à jour ici.
           </p>
         </div>
+        {state.taxParams.paramsYear !== TAX_PARAMS_YEAR && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-accent-amber/40 bg-accent-amber/10 p-3 text-xs text-ink mb-4">
+            <span>
+              Tes paramètres datent {state.taxParams.paramsYear ? `de ${state.taxParams.paramsYear}` : 'd’une ancienne version'} :
+              barème, décote, PER, dons et prélèvements sociaux ne sont plus à jour.
+            </span>
+            <button
+              onClick={() => {
+                if (!window.confirm(`Remplacer tous les paramètres fiscaux par les valeurs ${TAX_PARAMS_YEAR} ? Tes modifications manuelles seront perdues.`)) return;
+                const def = defaultBrokerTaxConfig();
+                set((p) => ({
+                  ...p,
+                  taxParams: defaultTaxParams(),
+                  brokerTaxConfig: Object.fromEntries(
+                    Object.entries(p.brokerTaxConfig).map(([k, v]) => [k, { ...v, socialContrib: def[k as BrokerEnvelopeKind]?.socialContrib ?? v.socialContrib }]),
+                  ) as typeof p.brokerTaxConfig,
+                }));
+              }}
+              className="btn-primary text-xs"
+            >
+              Passer aux valeurs {TAX_PARAMS_YEAR}
+            </button>
+          </div>
+        )}
 
         {/* Barème progressif */}
         <div className="mb-5">
@@ -290,7 +313,7 @@ export default function Settings({
               <tbody>
                 {sortedBrackets.map((b, i) => (
                   <tr key={b.id} className="border-b border-line-soft">
-                    <td className="py-2.5 font-medium text-ink">{i === 0 ? 'Tranche 0% (non imposable)' : `Tranche ${b.rate}%`}</td>
+                    <td className="py-2.5 font-medium text-ink">{i === 0 ? 'Tranche 0% (non imposable)' : `Tranche ${qty(b.rate)}&nbsp;%`}</td>
                     <td className="py-2.5 text-right">
                       <input
                         type="number"
@@ -400,20 +423,32 @@ export default function Settings({
           <h4 className="text-sm font-semibold text-ink mb-2">Décote & Prélèvements sociaux</h4>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             <TaxField
-              label="Seuil décote (€)"
-              value={state.taxParams.decoteSeuil}
-              onChange={(v) => setParam('decoteSeuil', v)}
+              label="Décote : forfait célibataire (€)"
+              value={state.taxParams.decoteForfaitSeul}
+              onChange={(v) => setParam('decoteForfaitSeul', v)}
             />
             <TaxField
-              label="Taux de décote (fraction)"
-              value={state.taxParams.decoteReducer}
+              label="Décote : forfait couple (€)"
+              value={state.taxParams.decoteForfaitCouple}
+              onChange={(v) => setParam('decoteForfaitCouple', v)}
+            />
+            <TaxField
+              label="Décote : % de l'impôt brut"
+              value={state.taxParams.decoteTaux}
               step="0.01"
-              onChange={(v) => setParam('decoteReducer', v)}
+              onChange={(v) => setParam('decoteTaux', v)}
             />
             <TaxField
-              label="Prélèvements sociaux (%)"
+              label="Prélèvements sociaux, placements (%)"
               value={state.taxParams.socialContrib}
+              step="0.1"
               onChange={(v) => setParam('socialContrib', v)}
+            />
+            <TaxField
+              label="Prélèvements sociaux, foncier (%)"
+              value={state.taxParams.socialContribFoncier ?? 17.2}
+              step="0.1"
+              onChange={(v) => setParam('socialContribFoncier', v)}
             />
           </div>
         </div>

@@ -125,11 +125,12 @@ export const defaultBrokerEnvelopes = (): BrokerEnvelope[] => [
 ];
 
 export const defaultBrokerTaxConfig = (): BrokerTaxConfigMap => ({
-  PEA: { flatTax: 12.8, socialContrib: 17.2, ttf: 0.4 },
-  CTO: { flatTax: 12.8, socialContrib: 17.2, ttf: 0.4 },
-  'PEA-PME': { flatTax: 12.8, socialContrib: 17.2, ttf: 0.4 },
+  // Prélèvements sociaux 18,6 % depuis le 1er janvier 2026 (LFSS 2026) ; l'assurance vie reste à 17,2 %.
+  PEA: { flatTax: 12.8, socialContrib: 18.6, ttf: 0.4 },
+  CTO: { flatTax: 12.8, socialContrib: 18.6, ttf: 0.4 },
+  'PEA-PME': { flatTax: 12.8, socialContrib: 18.6, ttf: 0.4 },
   'Assurance Vie': { flatTax: 7.5, socialContrib: 17.2, ttf: 0 },
-  PER: { flatTax: 30, socialContrib: 17.2, ttf: 0 },
+  PER: { flatTax: 30, socialContrib: 18.6, ttf: 0 },
 });
 
 export const defaultBrokerFeeProfiles = (): BrokerFeeProfileMap => ({
@@ -187,28 +188,36 @@ export const PROFESSIONAL_STATUSES: { value: ProfessionalStatus; label: string; 
   { value: 'reel_controlee', label: 'Régime réel / Déclaration contrôlée', short: 'Régime réel' },
 ];
 
+/**
+ * Paramètres de l'impôt 2026 sur les revenus 2025 (loi de finances pour 2026,
+ * LFSS 2026). Sources : service-public.gouv.fr, impots.gouv.fr (aide-mémoire IR 2026),
+ * economie.gouv.fr (décote), relevées le 9 décembre 2026.
+ */
+export const TAX_PARAMS_YEAR = 2026;
+
 export const defaultTaxParams = (): TaxParams => ({
+  paramsYear: TAX_PARAMS_YEAR,
   brackets: [
     { id: 'b0', rate: 0,  limit: 0 },
-    { id: 'b1', rate: 11, limit: 11294 },
-    { id: 'b2', rate: 30, limit: 28797 },
-    { id: 'b3', rate: 41, limit: 82341 },
-    { id: 'b4', rate: 45, limit: 177106 },
+    { id: 'b1', rate: 11, limit: 11600 },
+    { id: 'b2', rate: 30, limit: 29579 },
+    { id: 'b3', rate: 41, limit: 84577 },
+    { id: 'b4', rate: 45, limit: 181917 },
   ],
   abattements: {
     salarie: {
       rate: 10,
-      min: 495,
-      max: 14171,
+      min: 509,
+      max: 14555,
       hasMin: true,
       hasMax: true,
       label: 'Abattement forfaitaire frais professionnels (salarié)',
     },
     micro_bnc: {
       rate: 34,
-      min: 0,
+      min: 305,
       max: 0,
-      hasMin: false,
+      hasMin: true,
       hasMax: false,
       label: 'Abattement Micro-BNC (professions libérales)',
     },
@@ -229,56 +238,44 @@ export const defaultTaxParams = (): TaxParams => ({
       label: "Régime réel / Déclaration contrôlée (pas d'abattement forfaitaire)",
     },
   },
-  decoteSeuil: 1929,
-  decoteReducer: 0.5,
-  socialContrib: 17.2,
+  decoteForfaitSeul: 897,
+  decoteForfaitCouple: 1483,
+  decoteTaux: 45.25,
+  socialContrib: 18.6,
+  socialContribFoncier: 17.2,
   perCapRate: 10,
-  perCapMin: 4399,
-  perCapMax: 35354,
+  perCapMin: 4710,
+  perCapMax: 37680,
   dons75Rate: 75,
-  dons75Cap: 1093,
+  dons75Cap: 2000,
   dons66Rate: 66,
   dons66CapRate: 20,
 });
 
+/** A new, empty year: no accounts, no property, no positions, no budget lines. */
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 export const defaultYearState = (year: number): AppState => ({
   envelopes: [
     { id: uid(), name: 'PEA', kind: 'investissement', balance: 0 },
     { id: uid(), name: 'PER', kind: 'investissement', balance: 0 },
     { id: uid(), name: 'PEE', kind: 'entreprise', balance: 0 },
-    { id: uid(), name: 'PERCO', kind: 'entreprise', balance: 0 },
+    { id: uid(), name: 'PER collectif', kind: 'entreprise', balance: 0 },
   ],
-  savingsAccounts: defaultSavingsAccounts(),
+  savingsAccounts: [],
   realEstateAssets: [],
   savingsMatrix: emptySavingsMatrix(),
   savingsGoal: 15000,
   transactions: [],
   holdings: [],
   allocationTargets: emptyAllocation(),
-  monthlyIncome: 2400,
+  monthlyIncome: 0,
   snapshots: [],
   snapshotHour: 16,
-  incomeSources: [
-    { id: uid(), name: 'Salaire net', amount: 2400 },
-  ],
-  budgetExpenses: [
-    { id: uid(), name: 'Loyer', category: 'Loyer', kind: 'fixe', amount: 800 },
-    { id: uid(), name: 'Électricité', category: 'Énergie', kind: 'fixe', amount: 65 },
-    { id: uid(), name: 'Eau', category: 'Eau', kind: 'fixe', amount: 30 },
-    { id: uid(), name: 'Forfait mobile', category: 'Internet/Tél', kind: 'fixe', amount: 12 },
-    { id: uid(), name: 'Netflix', category: 'Internet/Tél', kind: 'fixe', amount: 13.49 },
-    { id: uid(), name: 'Assurance habitation', category: 'Assurances', kind: 'fixe', amount: 32 },
-    { id: uid(), name: 'Courses', category: 'Courses', kind: 'courante', amount: 320 },
-    { id: uid(), name: 'Essence', category: 'Transports', kind: 'courante', amount: 130 },
-    { id: uid(), name: 'Restaurants', category: 'Restaurants', kind: 'courante', amount: 80 },
-  ],
-  budgetSavings: [
-    { id: uid(), name: 'PEA', amount: 500 },
-    { id: uid(), name: 'Livret A', amount: 200 },
-  ],
+  incomeSources: [],
+  budgetExpenses: [],
+  budgetSavings: [],
   budgetMonths: {},
-  brokerEnvelopes: defaultBrokerEnvelopes(),
+  brokerEnvelopes: [],
   brokerOrders: [],
   brokerTaxConfig: defaultBrokerTaxConfig(),
   brokerFeeProfiles: defaultBrokerFeeProfiles(),
@@ -380,7 +377,30 @@ const seedYear = (year: number): AppState => ({
   customVariableCategories: [],
 });
 
-export const defaultMultiYearState: MultiYearState = {
-  years: { 2026: seedYear(2026) },
-  currentYear: 2026,
+/**
+ * Example data, only when the person chooses "Voir un exemple". Its positions are
+ * real buy orders in the example PEA, so every page shows the same figures.
+ */
+export const demoYearState = (year: number): AppState => {
+  const s = seedYear(year);
+  const pea = s.brokerEnvelopes.find((e) => e.kind === 'PEA') ?? s.brokerEnvelopes[0];
+  const holdings = s.holdings.map((h) => ({ ...h, ticker: h.ticker.replace(/^EPA:/, '') + '.PA', envelopeId: pea?.id }));
+  const brokerOrders = holdings.map((h) => ({
+    id: uid(), date: `${year}-01-15`, side: 'buy' as const, ticker: h.ticker, name: h.name,
+    qty: h.qty, price: h.pru, envelopeId: pea?.id ?? '', fees: 0, ttf: 0,
+  }));
+  return { ...s, holdings, brokerOrders };
 };
+
+const thisYear = new Date().getFullYear();
+
+export const defaultMultiYearState: MultiYearState = {
+  years: { [thisYear]: defaultYearState(thisYear) },
+  currentYear: thisYear,
+};
+
+export const demoMultiYearState = (): MultiYearState => ({
+  years: { [thisYear]: demoYearState(thisYear) },
+  currentYear: thisYear,
+  demo: true,
+});

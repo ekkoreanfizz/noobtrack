@@ -2,7 +2,7 @@ import { useMemo, useState, useEffect } from 'react';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { PiggyBank, Coins, Landmark, Plus, Trash2, TrendingUp, X, ArrowDownToLine, ArrowUpFromLine } from 'lucide-react';
 import type { AppState, SavingsAccount, SavingsDeposit } from '@/types';
-import { eur0, uid } from '@/format';
+import { eur0, uid, fr, plural } from '@/format';
 import { Panel } from '@/components/ui';
 import { useChartColors } from '@/theme';
 import { useLocalStorage } from '@/useLocalStorage';
@@ -197,7 +197,7 @@ export default function Savings({ state, set, year }: { state: AppState; set: (f
           </div>
           <div>
             <span className="label-cap">Rendement Total</span>
-            <div className="num text-2xl font-bold text-success mt-0.5">{avgYield.toFixed(2)}<span className="text-base font-semibold ml-0.5">%</span></div>
+            <div className="num text-2xl font-bold text-success mt-0.5">{fr(avgYield, 2)}<span className="text-base font-semibold ml-0.5">&nbsp;%</span></div>
           </div>
         </div>
       </div>
@@ -205,7 +205,7 @@ export default function Savings({ state, set, year }: { state: AppState; set: (f
       {/* Accounts table */}
       <Panel
         title="Comptes d'épargne"
-        subtitle={`${state.savingsAccounts.length} compte(s)`}
+        subtitle={plural(state.savingsAccounts.length, 'compte')}
         right={
           <button onClick={() => setShowCustom(true)} className="btn-primary text-sm">
             <Plus className="h-4 w-4" />
@@ -280,7 +280,7 @@ export default function Savings({ state, set, year }: { state: AppState; set: (f
                                   style={{ width: `${Math.min(fillPct, 100)}%` }}
                                 />
                               </div>
-                              <span className="block text-right text-[10px] text-ink-faint/60 mt-0.5">{fillPct.toFixed(0)}%</span>
+                              <span className="block text-right text-[10px] text-ink-faint/60 mt-0.5">{fr(fillPct, 0)}&nbsp;%</span>
                             </div>
                           )}
                         </div>
@@ -519,7 +519,7 @@ export default function Savings({ state, set, year }: { state: AppState; set: (f
       {yearDeposits.length > 0 && (
         <Panel
           title="Dépôts de l'année"
-          subtitle={`${yearDeposits.length} dépôt(s) · ${eur0(yearDepositsTotal)}`}
+          subtitle={`${plural(yearDeposits.length, 'dépôt')} · ${eur0(yearDepositsTotal)}`}
           right={
             <button onClick={() => setShowDeposits((s) => !s)} className="btn-ghost text-xs">
               {showDeposits ? 'Réduire' : 'Voir tout'}
@@ -595,7 +595,7 @@ export default function Savings({ state, set, year }: { state: AppState; set: (f
               <div className="flex items-center gap-2 mb-3">
                 <span className="text-xs text-ink-faint">Évolution {savRange === 'ALL' ? 'totale' : savRange}</span>
                 <span className={`text-sm font-bold ${savChange >= 0 ? 'text-success' : 'text-accent-red'}`}>
-                  {savChange >= 0 ? '+' : ''}{savChange.toFixed(2)}%
+                  {savChange >= 0 ? '+' : ''}{fr(savChange, 2)}&nbsp;%
                 </span>
                 <span className="text-xs text-ink-faint">·</span>
                 <span className="num text-xs text-ink-faint">
