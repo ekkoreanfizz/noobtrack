@@ -5,7 +5,7 @@ import { eur0, fr, qty } from '@/format';
 import { Panel } from '@/components/ui';
 import BackupPanel from '@/components/BackupPanel';
 import RatesPanel from '@/components/RatesPanel';
-import { useTheme, ACCENTS, DEFAULT_APPEARANCE } from '@/theme';
+import { useTheme, ACCENTS, FONTS, DEFAULT_APPEARANCE } from '@/theme';
 import { uid } from '@/format';
 import { PROFESSIONAL_STATUSES, BUDGET_FIXED_EXPENSE_CATEGORIES, BUDGET_VARIABLE_EXPENSE_CATEGORIES } from '@/defaults';
 
@@ -617,6 +617,18 @@ function ThemePanel() {
               className={`flex flex-col items-center gap-1.5 text-xs ${ap.accent === a.id ? 'font-semibold text-ink' : 'text-ink-muted'}`}>
               <span className="h-10 w-10 rounded-full" style={{ background: a.light, boxShadow: ap.accent === a.id ? `0 0 0 2px rgb(var(--bg-card)), 0 0 0 4px ${a.light}` : 'none' }} />
               {a.label}
+            </button>
+          ))}
+        </div>
+      </Row>
+      <Row title="Police" sub="Titres et grands montants, et texte courant.">
+        <div role="radiogroup" aria-label="Police" className="grid gap-2 [grid-template-columns:repeat(auto-fill,minmax(150px,1fr))]">
+          {FONTS.map((f) => (
+            <button key={f.id} role="radio" aria-checked={ap.font === f.id} onClick={() => setAppearance({ font: f.id })}
+              className={`rounded-xl border px-3 py-2.5 text-left transition ${ap.font === f.id ? 'border-brand bg-brand-glow' : 'border-line hover:border-line-strong'}`}>
+              <span className="block text-[22px] font-semibold leading-tight text-ink" style={{ fontFamily: f.display }}>119 339 €</span>
+              <span className="block text-sm font-medium text-ink" style={{ fontFamily: f.body }}>{f.label}</span>
+              <span className="block text-[11.5px] text-ink-muted" style={{ fontFamily: f.body }}>{f.sub}</span>
             </button>
           ))}
         </div>

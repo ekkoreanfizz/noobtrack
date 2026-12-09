@@ -4,12 +4,22 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 export type ThemeChoice = 'light' | 'dark' | 'auto';
 export type Accent = 'brun' | 'foret' | 'ardoise' | 'bordeaux' | 'encre';
 export type TextSize = 'small' | 'normal' | 'large';
+export type FontPreset = 'moderne' | 'sobre' | 'editorial' | 'douce' | 'lisible';
+
+export const FONTS: { id: FontPreset; label: string; sub: string; display: string; body: string }[] = [
+  { id: 'moderne', label: 'Moderne', sub: 'Space Grotesk + Inter', display: "'Space Grotesk'", body: "'Inter Variable'" },
+  { id: 'sobre', label: 'Sobre', sub: 'Inter partout', display: "'Inter Variable'", body: "'Inter Variable'" },
+  { id: 'editorial', label: 'Éditorial', sub: 'Fraunces + Inter', display: "'Fraunces Variable'", body: "'Inter Variable'" },
+  { id: 'douce', label: 'Douce', sub: 'Manrope partout', display: "'Manrope Variable'", body: "'Manrope Variable'" },
+  { id: 'lisible', label: 'Très lisible', sub: 'Atkinson Hyperlegible', display: "'Atkinson Hyperlegible'", body: "'Atkinson Hyperlegible'" },
+];
 type Theme = 'light' | 'dark';
 
 export interface Appearance {
   theme: ThemeChoice;
   accent: Accent;
   textSize: TextSize;
+  font: FontPreset;
   discreet: boolean;
   /** Page opened at start-up. */
   startPage: string;
@@ -24,7 +34,7 @@ export const ACCENTS: { id: Accent; label: string; light: string; dark: string }
 ];
 const TEXT_PX: Record<TextSize, string> = { small: '15px', normal: '16px', large: '17.5px' };
 
-export const DEFAULT_APPEARANCE: Appearance = { theme: 'light', accent: 'brun', textSize: 'normal', discreet: false, startPage: 'dashboard' };
+export const DEFAULT_APPEARANCE: Appearance = { theme: 'light', accent: 'brun', textSize: 'normal', font: 'moderne', discreet: false, startPage: 'dashboard' };
 const KEY = 'noobtrack-appearance';
 
 function load(): Appearance {
@@ -76,6 +86,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     el.classList.remove('light');
     for (const a of ACCENTS) el.classList.toggle(`accent-${a.id}`, a.id === appearance.accent && a.id !== 'brun');
     el.classList.toggle('discreet', appearance.discreet);
+    for (const f of FONTS) el.classList.toggle(`font-${f.id}`, f.id === appearance.font && f.id !== 'moderne');
     el.style.fontSize = TEXT_PX[appearance.textSize];
     localStorage.setItem(KEY, JSON.stringify(appearance));
   }, [theme, appearance]);

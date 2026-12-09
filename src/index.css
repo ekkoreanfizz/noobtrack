@@ -1,4 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -31,6 +30,8 @@
     --accent-violet: 142 99 134;
     --accent-teal: 118 128 76;
     --warn-bg: 247 235 211;
+    --font-body: 'Inter Variable', Inter, system-ui, sans-serif;
+    --font-display: 'Space Grotesk', 'Inter Variable', Inter, system-ui, sans-serif;
     --shadow-glow: 0 0 0 1px rgb(var(--brand) / 0.45), 0 0 0 4px rgb(var(--brand) / 0.12);
     color-scheme: light;
   }
@@ -174,3 +175,12 @@
 .discreet .num { filter: blur(6px); transition: filter 0.15s; }
 .discreet .num:hover, .discreet .num:focus-within, .discreet .num:active { filter: none; }
 
+
+/* Police au choix (Réglages → Apparence). « moderne » = valeurs par défaut ci-dessus. */
+.font-sobre { --font-display: 'Inter Variable', Inter, system-ui, sans-serif; }
+.font-editorial { --font-display: 'Fraunces Variable', Georgia, serif; }
+.font-douce { --font-body: 'Manrope Variable', system-ui, sans-serif; --font-display: 'Manrope Variable', system-ui, sans-serif; }
+.font-lisible { --font-body: 'Atkinson Hyperlegible', system-ui, sans-serif; --font-display: 'Atkinson Hyperlegible', system-ui, sans-serif; }
+
+/* Grands montants : chiffres proportionnels (les chiffres tabulaires espacent mal le « 1 » dans les polices de titre). */
+.font-display.num, .font-display .num { font-variant-numeric: proportional-nums; }
