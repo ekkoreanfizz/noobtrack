@@ -14,6 +14,9 @@ import { Modal, RowMenu } from '@/components/ui';
 import YearlyPerformance from '@/components/YearlyPerformance';
 import Donut from '@/components/Donut';
 import RealFees from '@/components/RealFees';
+import ContractImport from '@/components/ContractImport';
+import ContractEvolution from '@/components/ContractEvolution';
+import { fromStatements } from '@/contractApply';
 import { DividendForm, DividendsCard, type DividendTarget } from '@/components/Dividends';
 import ExposureMap from '@/components/ExposureMap';
 import { fetchPriceByTicker } from '@/services/priceService';
@@ -495,6 +498,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
   });
   const [envError, setEnvError] = useState<string | null>(null);
   const [showFees, setShowFees] = useState(false);
+  const [contractImport, setContractImport] = useState<string | null>(null);
   const [feesDraft, setFeesDraft] = useState<Record<keyof ContractFees, string> | null>(null);
 
   const addEnvelope = () => {
@@ -1015,6 +1019,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
                 );
               })()}
               <span className="flex gap-3 sm:ml-auto">
+                {isContractKind(viewEnv.kind) && <button onClick={() => setContractImport(viewEnv.id)} className="font-medium text-brand hover:underline">Importer un relevé</button>}
                 <button onClick={() => setShowFees((v) => !v)} aria-expanded={showFees} className="font-medium text-brand hover:underline">{showFees ? 'Masquer les frais' : 'Frais du compte'}</button>
                 <button onClick={() => { setEnvNameDraft(viewEnv.name); setIsRenamingEnv(true); }} className="font-medium text-brand hover:underline">Renommer</button>
                 <button onClick={() => setEnvToDelete(viewEnv)} className="font-medium text-accent-red hover:underline">Supprimer le compte</button>
@@ -1173,10 +1178,19 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
           <section className={`${card} px-5 py-4`}>
             <RealFees envs={view === 'all' ? state.brokerEnvelopes : state.brokerEnvelopes.filter((e) => e.id === view)} state={state} positions={positions} cashEur={cashEur} year={new Date().getFullYear()} />
           </section>
-          <section className={`${card} px-5 py-4 col-span-full`}>
-            <YearlyPerformance title={view === 'all' ? 'Performance par année' : `Performance par année · ${viewEnv?.name ?? ''}`}
-              orders={state.brokerOrders.filter((o) => view === 'all' || o.envelopeId === view)} holdings={state.holdings.filter((h) => view === 'all' || h.envelopeId === view)} />
-          </section>
+          {viewEnv?.statements?.length ? (
+            <section className={`${card} px-5 py-4 col-span-full`}>
+              <ContractEvolution statements={viewEnv.statements} onImport={() => setContractImport(viewEnv.id)} />
+            </section>
+          ) : (
+            <section className={`${card} px-5 py-4 col-span-full`}>
+              {/* Accounts read from statements have their own evolution: left out here. */}
+              <YearlyPerformance title={view === 'all' ? 'Performance par année' : `Performance par année · ${viewEnv?.name ?? ''}`}
+                orders={state.brokerOrders.filter((o) => (view === 'all' || o.envelopeId === view) && !fromStatements(state, o.envelopeId))}
+                holdings={state.holdings.filter((h) => (view === 'all' || h.envelopeId === view) && !fromStatements(state, h.envelopeId ?? ''))} />
+              {view === 'all' && state.brokerEnvelopes.some((e) => e.statements?.length) && <p className="mt-1 text-xs text-ink-muted">Sans {state.brokerEnvelopes.filter((e) => e.statements?.length).map((e) => e.name).join(', ')} : leur évolution vient des relevés de l’assureur (voir le compte).</p>}
+            </section>
+          )}
         </div>
       )}
 
@@ -1640,6 +1654,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
         );
       })()}
 
+      <ContractImport key={contractImport ?? 'none'} open={!!contractImport} envelopeId={contractImport ?? undefined} onClose={() => setContractImport(null)} state={state} set={set} />
       <DividendForm target={dividendFor} envOf={envOf} set={set} onClose={() => setDividendFor(null)}
         lines={scopePositions.map((p) => ({ envelopeId: p.envelopeId!, ticker: p.ticker, name: p.name }))} />
 

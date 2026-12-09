@@ -70,6 +70,8 @@ export interface BrokerEnvelope {
   currency?: 'USD';
   /** Dollars for 1 euro set when the account was created: used only until an ECB rate is known. */
   fxRate?: number;
+  /** Assurance vie / PER updated from the insurer's statements: one entry per statement read. */
+  statements?: import('@/contractStatement').ContractStatement[];
   /** Assurance vie / PER: the contract and its fees (yearly % of the money held), instead of a broker. */
   contract?: { presetId: string; mode: string; fees: import('@/contracts').ContractFees };
 }

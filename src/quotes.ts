@@ -24,7 +24,9 @@ export function applyFx(state: AppState, fx: FxRate | null): AppState {
 
 /** Updates the price of every held line (manual prices are kept) and the dollar rate. */
 export async function refreshAllPrices(state: AppState, set: (fn: (p: AppState) => AppState) => void): Promise<{ ok: number; fail: number }> {
-  const positions = computePositions(state);
+  // Lines priced by hand or by the insurer's statement are not looked up on the stock exchange.
+  const manual = (p: { ticker: string; envelopeId: string }) => state.holdings.some((h) => h.ticker === p.ticker && h.envelopeId === p.envelopeId && h.manualPrice);
+  const positions = computePositions(state).filter((p) => !manual(p));
   if (!positions.length) return { ok: 0, fail: 0 };
   const isUsd = (ticker: string, env: string) => state.holdings.some((h) => h.ticker === ticker && h.envelopeId === env && h.currency === 'USD');
   const usdPos = positions.filter((p) => isUsd(p.ticker, p.envelopeId));
