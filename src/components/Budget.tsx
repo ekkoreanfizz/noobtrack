@@ -1,620 +1,318 @@
-import { useMemo, useState } from 'react';
-import { Plus, Trash2, TrendingUp, Wallet, PiggyBank, Lock, ShoppingCart, ChevronLeft, ChevronRight, Layers, ListTree } from 'lucide-react';
-import type { AppState, IncomeSource, BudgetExpense, BudgetSaving, ExpenseKind, FixedExpenseCategory, VariableExpenseCategory, BudgetMonthData } from '@/types';
-import { eur0, uid, fr } from '@/format';
-import {
-  getFixedCategories,
-  getVariableCategories,
-  BUDGET_FIXED_COLOR,
-  BUDGET_VARIABLE_COLOR,
-  BUDGET_INCOME_COLOR,
-  BUDGET_SAVING_COLOR,
-  BUDGET_DISPONIBLE_COLOR,
-  BUDGET_CATEGORY_COLORS,
-} from '@/defaults';
-import { Panel } from '@/components/ui';
-import { useChartColors } from '@/theme';
-import { useLocalStorage } from '@/useLocalStorage';
-import SankeyDiagram from '@/components/SankeyDiagram';
-import { getMonthData, type BudgetData } from '@/budgetPlan';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight, Lock } from 'lucide-react';
+import type { AppState, BudgetExpense, BudgetSaving, ExpenseKind, IncomeSource } from '@/types';
+import { eur, eur0, fr, uid } from '@/format';
+import { getFixedCategories, getVariableCategories } from '@/defaults';
+import { RowMenu } from '@/components/ui';
+import Repartition from '@/components/Repartition';
+import { getMonthData, savedInMonth, type BudgetData } from '@/budgetPlan';
 
-type SankeyView = 'global' | 'detailed';
 const LOAN_PREFIX = 'loan-';
+const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-const MONTH_NAMES = [
-  'Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin',
-  'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre',
-];
+type Undo = { label: string; restore: () => void } | null;
 
-export default function Budget({ state, set }: { state: AppState; set: (fn: (p: AppState) => AppState) => void }) {
-  const cc = useChartColors();
-  const [monthIdx, setMonthIdx] = useState(new Date().getMonth());
-  const [sankeyView, setSankeyView] = useLocalStorage<SankeyView>('budget-sankey-view', 'detailed');
+/**
+ * Budget v2: one month at a time. A month follows the "budget type" until it is
+ * edited; the budget type is edited on purpose, from its own mode.
+ */
+export default function Budget({ state, set, year }: { state: AppState; set: (fn: (p: AppState) => AppState) => void; year?: number }) {
+  const thisYear = year ?? new Date().getFullYear();
+  const now = new Date();
+  const [monthIdx, setMonthIdx] = useState(thisYear === now.getFullYear() ? now.getMonth() : 0);
+  const [editType, setEditType] = useState(false);
+  const [undo, setUndo] = useState<Undo>(null);
+  const [focusId, setFocusId] = useState<string | null>(null);
+  const undoTimer = useRef<number>();
 
-  const data = getMonthData(state, monthIdx);
   const isCustom = !!state.budgetMonths?.[monthIdx];
+  const data: BudgetData = editType
+    ? { incomeSources: state.incomeSources, budgetExpenses: state.budgetExpenses, budgetSavings: state.budgetSavings }
+    : getMonthData(state, monthIdx);
+  const monthsOnType = Array.from({ length: 12 }, (_, m) => m).filter((m) => !state.budgetMonths?.[m]).length;
 
-  const incomeSources = useMemo(() => data.incomeSources ?? [], [data.incomeSources]);
-  const manualExpenses = useMemo(() => data.budgetExpenses ?? [], [data.budgetExpenses]);
   // Property loans (monthly payment + insurance) come from Immobilier: shown here, edited there.
-  const loanExpenses = useMemo<BudgetExpense[]>(() => (state.realEstateAssets ?? [])
+  const loans = useMemo<BudgetExpense[]>(() => (state.realEstateAssets ?? [])
     .filter((a) => (a.loanMonthlyPayment || 0) + (a.loanMonthlyInsurance || 0) > 0 && (a.remainingCredit || 0) > 0)
     .map((a) => ({ id: `${LOAN_PREFIX}${a.id}`, name: `Crédit ${a.name}`, category: 'Crédits', kind: 'fixe' as const, amount: (a.loanMonthlyPayment || 0) + (a.loanMonthlyInsurance || 0) })),
   [state.realEstateAssets]);
-  const budgetExpenses = useMemo(() => [...loanExpenses, ...manualExpenses], [loanExpenses, manualExpenses]);
-  const manualLoanLike = manualExpenses.some((e) => e.kind === 'fixe' && (e.category === 'Crédits' || /cr[ée]dit|pr[êe]t|emprunt/i.test(e.name)));
-  const budgetSavings = useMemo(() => data.budgetSavings ?? [], [data.budgetSavings]);
 
-  const totalIncome = useMemo(
-    () => incomeSources.reduce((s, i) => s + (i.amount || 0), 0),
-    [incomeSources],
-  );
-  const totalFixed = useMemo(
-    () => budgetExpenses.filter((e) => e.kind === 'fixe').reduce((s, e) => s + (e.amount || 0), 0),
-    [budgetExpenses],
-  );
-  const totalVariable = useMemo(
-    () => budgetExpenses.filter((e) => e.kind === 'courante').reduce((s, e) => s + (e.amount || 0), 0),
-    [budgetExpenses],
-  );
-  const totalExpenses = totalFixed + totalVariable;
-  const totalSavings = useMemo(
-    () => budgetSavings.reduce((s, e) => s + (e.amount || 0), 0),
-    [budgetSavings],
-  );
-  const reste = totalIncome - totalExpenses - totalSavings;
+  const incomes = data.incomeSources ?? [];
+  const fixed = [...loans, ...(data.budgetExpenses ?? []).filter((e) => e.kind === 'fixe')];
+  const courantes = (data.budgetExpenses ?? []).filter((e) => e.kind === 'courante');
+  const savings = data.budgetSavings ?? [];
+  const sum = (l: { amount: number }[]) => l.reduce((s, x) => s + (x.amount || 0), 0);
+  const totalIncome = sum(incomes);
+  const totalFixed = sum(fixed);
+  const totalCourantes = sum(courantes);
+  const totalSavings = sum(savings);
+  const reste = totalIncome - totalFixed - totalCourantes - totalSavings;
   const savingRate = totalIncome > 0 ? (totalSavings / totalIncome) * 100 : 0;
-  const possibleSavingRate = totalIncome > 0 ? ((totalIncome - totalExpenses) / totalIncome) * 100 : 0;
+  const manualLoanLike = (data.budgetExpenses ?? []).some((e) => e.kind === 'fixe' && (e.category === 'Crédits' || /cr[ée]dit|pr[êe]t|emprunt/i.test(e.name)));
 
-  const fixedExpenses = budgetExpenses.filter((e) => e.kind === 'fixe');
-  const variableExpenses = budgetExpenses.filter((e) => e.kind === 'courante');
+  // Savings actually paid in (or scheduled) this month, per line linked to an account.
+  const monthState = editType ? null : { year: thisYear, month: monthIdx };
+  const paid = savings.map((s) => (monthState ? savedInMonth(state, s.target, monthState.year, monthState.month, now) : null));
+  const paidTotal = paid.reduce((a, p) => a + (p?.paid ?? 0), 0);
+  const scheduledTotal = paid.reduce((a, p) => a + (p?.scheduled ?? 0), 0);
 
-  const sankeyData = useMemo(() => {
-    const nodes: { name: string; color?: string; order?: number; align?: 'top' | 'bottom' }[] = [];
-    const links: { source: number; target: number; value: number; color?: string }[] = [];
-
-    const findOrCreate = (name: string, color?: string, order?: number, align?: 'top' | 'bottom'): number => {
-      const idx = nodes.findIndex((n) => n.name === name);
-      if (idx >= 0) return idx;
-      nodes.push({ name, color, order, align });
-      return nodes.length - 1;
-    };
-
-    const budgetIdx = findOrCreate('Budget', '#e6edf3', undefined, 'bottom' as const);
-    for (const inc of incomeSources) {
-      if (inc.amount > 0) {
-        const idx = findOrCreate(inc.name, BUDGET_INCOME_COLOR);
-        links.push({ source: idx, target: budgetIdx, value: inc.amount, color: BUDGET_INCOME_COLOR });
-      }
+  // ── Writing: either this month (it then gets its own figures) or the budget type ──
+  const write = (fn: (d: BudgetData) => BudgetData) => set((p) => {
+    if (editType) {
+      const d = fn({ incomeSources: p.incomeSources, budgetExpenses: p.budgetExpenses, budgetSavings: p.budgetSavings });
+      return { ...p, incomeSources: d.incomeSources, budgetExpenses: d.budgetExpenses, budgetSavings: d.budgetSavings };
     }
-
-    let nextOrder = 0;
-
-    if (sankeyView === 'global') {
-      if (totalFixed > 0) {
-        const idx = findOrCreate('Dépenses Fixes', BUDGET_FIXED_COLOR, nextOrder++);
-        links.push({ source: budgetIdx, target: idx, value: totalFixed, color: BUDGET_FIXED_COLOR });
-      }
-      if (totalVariable > 0) {
-        const idx = findOrCreate('Dépenses Courantes', BUDGET_VARIABLE_COLOR, nextOrder++);
-        links.push({ source: budgetIdx, target: idx, value: totalVariable, color: BUDGET_VARIABLE_COLOR });
-      }
-    } else {
-      const fixedByCategory = new Map<string, number>();
-      for (const exp of fixedExpenses) {
-        if (exp.amount > 0) {
-          fixedByCategory.set(exp.category, (fixedByCategory.get(exp.category) ?? 0) + exp.amount);
-        }
-      }
-      const hasSpecificFixed = Array.from(fixedByCategory.keys()).some((c) => c !== 'Autre Fixe');
-      for (const [cat, val] of fixedByCategory) {
-        if (val > 0 && (cat !== 'Autre Fixe' || !hasSpecificFixed)) {
-          const color = BUDGET_CATEGORY_COLORS[cat] ?? BUDGET_FIXED_COLOR;
-          const idx = findOrCreate(cat, color, nextOrder++);
-          links.push({ source: budgetIdx, target: idx, value: val, color });
-        }
-      }
-
-      const variableByCategory = new Map<string, number>();
-      for (const exp of variableExpenses) {
-        if (exp.amount > 0) {
-          variableByCategory.set(exp.category, (variableByCategory.get(exp.category) ?? 0) + exp.amount);
-        }
-      }
-      const hasSpecificCategories = Array.from(variableByCategory.keys()).some((c) => c !== 'Autre Variable');
-      for (const [cat, val] of variableByCategory) {
-        if (val > 0 && (cat !== 'Autre Variable' || !hasSpecificCategories)) {
-          const color = BUDGET_CATEGORY_COLORS[cat] ?? BUDGET_VARIABLE_COLOR;
-          const idx = findOrCreate(cat, color, nextOrder++);
-          links.push({ source: budgetIdx, target: idx, value: val, color });
-        }
-      }
-    }
-
-    if (totalSavings > 0) {
-      const idx = findOrCreate('Épargne', BUDGET_SAVING_COLOR, nextOrder++);
-      links.push({ source: budgetIdx, target: idx, value: totalSavings, color: BUDGET_SAVING_COLOR });
-    }
-    if (reste > 0) {
-      const idx = findOrCreate('Disponible', BUDGET_DISPONIBLE_COLOR, nextOrder++);
-      links.push({ source: budgetIdx, target: idx, value: reste, color: BUDGET_DISPONIBLE_COLOR });
-    }
-    return { nodes, links };
-  }, [incomeSources, fixedExpenses, variableExpenses, totalFixed, totalVariable, totalSavings, reste, sankeyView]);
-
-  const setMonthData = (updater: (d: BudgetData) => BudgetData) =>
-    set((p) => {
-      const cur = getMonthData(p, monthIdx);
-      const updated = updater(cur);
-      return {
-        ...p,
-        budgetMonths: {
-          ...(p.budgetMonths ?? {}),
-          [monthIdx]: updated,
-        },
-      };
-    });
-
-  const resetMonth = () =>
-    set((p) => {
-      const months = { ...(p.budgetMonths ?? {}) };
-      delete months[monthIdx];
-      return { ...p, budgetMonths: months };
-    });
-
-  const addIncome = () =>
-    setMonthData((d) => ({ ...d, incomeSources: [...d.incomeSources, { id: uid(), name: '', amount: 0 }] }));
-  const updateIncome = (id: string, field: keyof IncomeSource, raw: string) =>
-    setMonthData((d) => ({
-      ...d,
-      incomeSources: d.incomeSources.map((i) =>
-        i.id === id
-          ? { ...i, [field]: field === 'amount' ? (raw === '' ? 0 : Math.max(0, Number(raw))) : raw }
-          : i,
-      ),
-    }));
-  const delIncome = (id: string) => {
-    if (!confirm('Supprimer cette source de revenu ?')) return;
-    setMonthData((d) => ({ ...d, incomeSources: d.incomeSources.filter((i) => i.id !== id) }));
+    return { ...p, budgetMonths: { ...(p.budgetMonths ?? {}), [monthIdx]: fn(getMonthData(p, monthIdx)) } };
+  });
+  // Undo restores only the budget (other pages may have changed meanwhile).
+  const snapshot = () => {
+    const { incomeSources, budgetExpenses, budgetSavings, budgetMonths } = state;
+    return () => set((p) => ({ ...p, incomeSources, budgetExpenses, budgetSavings, budgetMonths }));
   };
-
-  const addExpense = (kind: ExpenseKind) =>
-    setMonthData((d) => ({
-      ...d,
-      budgetExpenses: [
-        ...d.budgetExpenses,
-        { id: uid(), name: '', kind, category: kind === 'fixe' ? 'Autre Fixe' : 'Autre Variable', amount: 0 },
-      ],
-    }));
-  const updateExpense = (id: string, field: keyof BudgetExpense, raw: string) =>
-    setMonthData((d) => ({
-      ...d,
-      budgetExpenses: d.budgetExpenses.map((e) =>
-        e.id === id
-          ? {
-              ...e,
-              [field]: field === 'amount'
-                ? raw === '' ? 0 : Math.max(0, Number(raw))
-                : field === 'category' ? (raw as FixedExpenseCategory | VariableExpenseCategory) : raw,
-            }
-          : e,
-      ),
-    }));
-  const delExpense = (id: string) => {
-    if (!confirm('Supprimer cette d\u00e9pense ?')) return;
-    setMonthData((d) => ({ ...d, budgetExpenses: d.budgetExpenses.filter((e) => e.id !== id) }));
+  const withUndo = (label: string, fn: () => void) => {
+    const restore = snapshot();
+    fn();
+    window.clearTimeout(undoTimer.current);
+    setUndo({ label, restore });
+    undoTimer.current = window.setTimeout(() => setUndo(null), 7000);
   };
+  useEffect(() => () => window.clearTimeout(undoTimer.current), []);
 
-  const addSaving = () =>
-    setMonthData((d) => ({ ...d, budgetSavings: [...d.budgetSavings, { id: uid(), name: '', amount: 0 }] }));
-  const updateSaving = (id: string, field: keyof BudgetSaving, raw: string) =>
-    setMonthData((d) => ({
-      ...d,
-      budgetSavings: d.budgetSavings.map((e) =>
-        e.id === id ? { ...e, [field]: field === 'amount' ? (raw === '' ? 0 : Math.max(0, Number(raw))) : raw } : e,
-      ),
-    }));
-  const delSaving = (id: string) => {
-    if (!confirm('Supprimer ce versement d\'\u00e9pargne ?')) return;
-    setMonthData((d) => ({ ...d, budgetSavings: d.budgetSavings.filter((e) => e.id !== id) }));
-  };
+  const num = (raw: string) => (raw === '' ? 0 : Math.max(0, Number(raw.replace(',', '.')) || 0));
+  const addIncome = () => { const id = uid(); setFocusId(id); write((d) => ({ ...d, incomeSources: [...d.incomeSources, { id, name: '', amount: 0 }] })); };
+  const setIncome = (id: string, patch: Partial<IncomeSource>) => write((d) => ({ ...d, incomeSources: d.incomeSources.map((i) => (i.id === id ? { ...i, ...patch } : i)) }));
+  const addExpense = (kind: ExpenseKind) => { const id = uid(); setFocusId(id); write((d) => ({ ...d, budgetExpenses: [...d.budgetExpenses, { id, name: '', kind, category: kind === 'fixe' ? 'Autre Fixe' : 'Autre Variable', amount: 0 }] })); };
+  const setExpense = (id: string, patch: Partial<BudgetExpense>) => write((d) => ({ ...d, budgetExpenses: d.budgetExpenses.map((e) => (e.id === id ? { ...e, ...patch } : e)) }));
+  const addSaving = () => { const id = uid(); setFocusId(id); write((d) => ({ ...d, budgetSavings: [...d.budgetSavings, { id, name: '', amount: 0 }] })); };
+  const setSaving = (id: string, patch: Partial<BudgetSaving>) => write((d) => ({ ...d, budgetSavings: d.budgetSavings.map((s) => (s.id === id ? { ...s, ...patch } : s)) }));
+  const remove = (kind: 'income' | 'expense' | 'saving', id: string, name: string) => withUndo(`« ${name || 'Ligne sans nom'} » supprimée`, () => write((d) => ({
+    incomeSources: kind === 'income' ? d.incomeSources.filter((x) => x.id !== id) : d.incomeSources,
+    budgetExpenses: kind === 'expense' ? d.budgetExpenses.filter((x) => x.id !== id) : d.budgetExpenses,
+    budgetSavings: kind === 'saving' ? d.budgetSavings.filter((x) => x.id !== id) : d.budgetSavings,
+  })));
+  const resetMonth = () => withUndo(`${cap(MONTHS[monthIdx])} suit de nouveau le budget type`, () => set((p) => {
+    const months = { ...(p.budgetMonths ?? {}) };
+    delete months[monthIdx];
+    return { ...p, budgetMonths: months };
+  }));
 
-  const [autoFilledFrom, setAutoFilledFrom] = useState<number | null>(null);
+  // Account choices for savings lines.
+  const targets = [
+    ...state.brokerEnvelopes.map((e) => ({ id: `broker:${e.id}`, label: e.name, group: 'Investissements' })),
+    ...state.savingsAccounts.map((a) => ({ id: `savings:${a.id}`, label: a.name, group: 'Épargne' })),
+  ];
+  const targetLabel = (t?: string) => targets.find((x) => x.id === t)?.label;
 
-  const cloneRecurringTo = (targetIdx: number) => {
-    if (state.budgetMonths?.[targetIdx]) {
-      setAutoFilledFrom(null);
-      return;
-    }
-    const sourceIdx = monthIdx;
-    set((p) => {
-      const src = getMonthData(p, sourceIdx);
-      const cloned: BudgetMonthData = {
-        incomeSources: src.incomeSources.map((i) => ({ ...i, id: uid() })),
-        budgetExpenses: src.budgetExpenses
-          .filter((e) => e.kind === 'fixe')
-          .map((e) => ({ ...e, id: uid() })),
-        budgetSavings: src.budgetSavings.map((s) => ({ ...s, id: uid() })),
-      };
-      return {
-        ...p,
-        budgetMonths: { ...(p.budgetMonths ?? {}), [targetIdx]: cloned },
-      };
-    });
-    setAutoFilledFrom(sourceIdx);
-  };
+  const monthName = cap(MONTHS[monthIdx]);
+  const card = 'rounded-xl border border-line bg-bg-card';
+  const flow = [
+    { label: 'Dépenses fixes', value: totalFixed },
+    { label: 'Dépenses courantes', value: totalCourantes },
+    { label: 'Épargne prévue', value: totalSavings },
+    ...(reste > 0 ? [{ label: 'Reste libre', value: reste, muted: true }] : []),
+  ].filter((r) => r.value > 0.005);
 
-  const prevMonth = () => {
-    const target = (monthIdx + 11) % 12;
-    cloneRecurringTo(target);
-    setMonthIdx(target);
-  };
-  const nextMonth = () => {
-    const target = (monthIdx + 1) % 12;
-    cloneRecurringTo(target);
-    setMonthIdx(target);
+  const noteFor = (s: BudgetSaving, i: number): { text: string; warn?: boolean } => {
+    if (editType) return { text: s.target ? `Vers ${targetLabel(s.target) ?? 'un compte supprimé'}` : 'Choisis le compte pour suivre le versé' };
+    const pi = paid[i];
+    if (!s.target || !pi) return { text: 'Choisis le compte pour suivre le versé chaque mois' };
+    const left = Math.max(0, s.amount - pi.paid - pi.scheduled);
+    const parts: string[] = [];
+    if (pi.paid > 0) parts.push(`${eur(pi.paid)} versés`);
+    if (pi.scheduled > 0) parts.push(`${eur(pi.scheduled)} programmés${pi.nextDate ? ` le ${pi.nextDate}` : ''}`);
+    if (s.amount > 0 && left <= 0.005) return { text: parts.length ? `${parts.join(' · ')} · objectif atteint` : 'Objectif atteint' };
+    if (pi.future) return { text: parts.length ? `${parts.join(' · ')} · ${eur(left)} à compléter` : 'Mois à venir' };
+    if (!parts.length) return { text: 'Pas encore versé ce mois', warn: true };
+    return { text: `${parts.join(' · ')} · ${eur(left)} à compléter` };
   };
 
   return (
-    <div className="space-y-5">
-      {/* Month selector */}
-      <div className="flex items-center justify-center gap-4">
-        <button onClick={prevMonth} className="btn-ghost p-2" aria-label="Mois précédent">
-          <ChevronLeft className="h-5 w-5" />
-        </button>
-        <div className="text-center min-w-[180px]">
-          <span className="text-lg font-semibold text-ink">
-            {MONTH_NAMES[monthIdx]} {new Date().getFullYear()}
-          </span>
-          {autoFilledFrom !== null && (
-            <span className="block text-xs text-ink-faint">
-              Revenus, charges fixes et épargne reportés depuis {MONTH_NAMES[autoFilledFrom]}
-            </span>
+    <div className="mx-auto flex max-w-[1160px] flex-col gap-5">
+      {/* En-tête */}
+      <div>
+        <div className="text-[13px] text-ink-muted">{editType ? 'Budget type' : 'Budget mensuel'}</div>
+        {editType ? (
+          <>
+            <h1 className="font-display mt-1 text-[30px] sm:text-[34px] font-semibold leading-tight text-ink">Ton budget type</h1>
+            <p className="mt-1.5 text-[13px] text-ink-muted">
+              Utilisé par les mois qui n’ont pas leurs propres montants ({monthsOnType} mois sur 12 en {thisYear}).{' '}
+              <button onClick={() => setEditType(false)} className="font-semibold text-brand hover:underline">Retour à {MONTHS[monthIdx]}</button>
+            </p>
+          </>
+        ) : (
+          <>
+            <div className="mt-1 flex items-center gap-3">
+              <button onClick={() => setMonthIdx((m) => m - 1)} disabled={monthIdx === 0} aria-label="Mois précédent" className="grid h-8 w-8 place-items-center rounded-lg border border-line bg-bg-card text-ink hover:bg-bg-hover disabled:opacity-40"><ChevronLeft className="h-4 w-4" /></button>
+              <h1 className="font-display min-w-0 text-[30px] sm:text-[34px] font-semibold leading-tight text-ink">{monthName} {thisYear}</h1>
+              <button onClick={() => setMonthIdx((m) => m + 1)} disabled={monthIdx === 11} aria-label="Mois suivant" className="grid h-8 w-8 place-items-center rounded-lg border border-line bg-bg-card text-ink hover:bg-bg-hover disabled:opacity-40"><ChevronRight className="h-4 w-4" /></button>
+            </div>
+            <p className="mt-1.5 text-[13px] text-ink-muted">
+              {isCustom
+                ? <>{monthName} a ses propres montants. <button onClick={resetMonth} className="font-semibold text-brand hover:underline">Revenir au budget type</button> · <button onClick={() => setEditType(true)} className="font-semibold text-brand hover:underline">Modifier le budget type</button></>
+                : <>Ce mois suit ton <strong className="font-semibold text-ink">budget type</strong>. Une modification ici ne change que {MONTHS[monthIdx]}. <button onClick={() => setEditType(true)} className="font-semibold text-brand hover:underline">Modifier le budget type</button></>}
+            </p>
+          </>
+        )}
+      </div>
+      {editType && (
+        <div className="rounded-lg bg-warn-bg px-4 py-2.5 text-[13px] text-ink">Tu modifies le budget type : chaque changement s’applique à tous les mois qui le suivent.</div>
+      )}
+
+      {/* Chiffres clés */}
+      <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
+        <Kpi label="Revenus" value={eur(totalIncome)} sub={`${incomes.length} source${incomes.length > 1 ? 's' : ''}`} />
+        <Kpi label="Dépenses" value={eur(totalFixed + totalCourantes)} sub={`${eur0(totalFixed)} fixes · ${eur0(totalCourantes)} courantes`} />
+        <Kpi label="Épargne prévue" value={eur(totalSavings)} sub={editType ? `${fr(savingRate, 1)} % des revenus` : `${eur0(paidTotal)} versés${scheduledTotal > 0 ? ` · ${eur0(scheduledTotal)} programmés` : ''}`} />
+        <Kpi label={reste >= 0 ? 'Reste libre' : 'Il manque'} value={eur(Math.abs(reste))} sub={reste >= 0 ? 'ni dépensé ni épargné' : 'dépenses et épargne dépassent les revenus'} tone={reste < 0 ? 'neg' : undefined} />
+      </div>
+
+      {/* Où va l'argent */}
+      <section className={`${card} px-5 py-4`}>
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-[15px] font-semibold text-ink">{totalIncome > 0 ? `Où vont tes ${eur0(totalIncome)}` : 'Où va ton argent'}</h2>
+          {totalIncome > 0 && <span className="num text-[13px] text-ink-muted">taux d’épargne prévu : {fr(savingRate, 1)}&nbsp;%</span>}
+        </div>
+        {reste < 0 && <p className="mt-2 rounded-lg bg-accent-red/10 px-3 py-2 text-[13px] text-accent-red">Il manque {eur(-reste)} : les dépenses et l’épargne prévues dépassent les revenus de ce mois.</p>}
+        <div className="mt-2">
+          {totalIncome > 0 || flow.length ? <Repartition items={flow} total={Math.max(totalIncome, totalFixed + totalCourantes + totalSavings)} />
+            : <p className="py-2 text-sm text-ink-faint">Ajoute tes revenus et tes dépenses pour voir la répartition.</p>}
+        </div>
+      </section>
+
+      {/* Les quatre blocs */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <Section title="Revenus" total={totalIncome} sub="Net après impôt à la source" onAdd={addIncome} addLabel="Ajouter un revenu" empty="Aucun revenu pour l’instant.">
+          {incomes.map((i) => (
+            <Row key={i.id} name={i.name} placeholder="Ex. Salaire" amount={i.amount} autoFocus={focusId === i.id}
+              onName={(v) => setIncome(i.id, { name: v })} onAmount={(v) => setIncome(i.id, { amount: num(v) })}
+              menu={[{ label: 'Supprimer', danger: true, onClick: () => remove('income', i.id, i.name) }]} />
+          ))}
+        </Section>
+
+        <Section title="Dépenses fixes" total={totalFixed} sub="Loyer, crédits, abonnements" onAdd={() => addExpense('fixe')} addLabel="Ajouter une dépense fixe" empty="Aucune dépense fixe.">
+          {loans.length > 0 && manualLoanLike && (
+            <p className="border-t border-line py-2 text-xs text-accent-amber">Les crédits immobiliers sont repris de la page Immobilier : vérifie qu’une ligne saisie à la main ne fait pas doublon.</p>
           )}
-          {isCustom && (
-            <button onClick={resetMonth} className="block mx-auto mt-0.5 text-xs text-ink-faint hover:text-accent-red transition">
-              Réinitialiser ce mois
-            </button>
-          )}
+          {fixed.map((e) => e.id.startsWith(LOAN_PREFIX) ? (
+            <Row key={e.id} name={e.name} note="Mensualité + assurance, reprise de la page Immobilier" tag={<span className="text-xs text-ink-muted">Crédits</span>} amount={e.amount} locked />
+          ) : (
+            <Row key={e.id} name={e.name} placeholder="Ex. Loyer" amount={e.amount} autoFocus={focusId === e.id}
+              tag={<CategorySelect value={e.category} options={getFixedCategories(state.customFixedCategories)} onChange={(v) => setExpense(e.id, { category: v })} />}
+              onName={(v) => setExpense(e.id, { name: v })} onAmount={(v) => setExpense(e.id, { amount: num(v) })}
+              menu={[{ label: 'Supprimer', danger: true, onClick: () => remove('expense', e.id, e.name) }]} />
+          ))}
+        </Section>
+
+        <Section title="Dépenses courantes" total={totalCourantes} sub="Montants prévus, ajustables chaque mois" onAdd={() => addExpense('courante')} addLabel="Ajouter une dépense courante" empty="Aucune dépense courante.">
+          {courantes.map((e) => (
+            <Row key={e.id} name={e.name} placeholder="Ex. Courses" amount={e.amount} autoFocus={focusId === e.id}
+              tag={<CategorySelect value={e.category} options={getVariableCategories(state.customVariableCategories)} onChange={(v) => setExpense(e.id, { category: v })} />}
+              onName={(v) => setExpense(e.id, { name: v })} onAmount={(v) => setExpense(e.id, { amount: num(v) })}
+              menu={[{ label: 'Supprimer', danger: true, onClick: () => remove('expense', e.id, e.name) }]} />
+          ))}
+        </Section>
+
+        <Section title="Épargne prévue" total={totalSavings} sub="Relie chaque ligne à un compte : le versé se met à jour tout seul" onAdd={addSaving} addLabel="Ajouter une épargne" empty="Aucune épargne prévue.">
+          {savings.map((s, i) => {
+            const note = noteFor(s, i);
+            return (
+              <Row key={s.id} name={s.name} placeholder="Ex. PEA" amount={s.amount} autoFocus={focusId === s.id} note={note.text} warn={note.warn}
+                tag={(
+                  <select aria-label={`Compte de ${s.name || 'cette épargne'}`} value={s.target ?? ''} onChange={(ev) => {
+                    const t = ev.target.value || undefined;
+                    const lbl = targets.find((x) => x.id === t)?.label;
+                    setSaving(s.id, { target: t, ...(!s.name && lbl ? { name: lbl } : {}) });
+                  }} className="max-w-[140px] rounded-md border border-line bg-bg-input px-1.5 py-1 text-xs text-ink-muted">
+                    <option value="">Compte…</option>
+                    {['Investissements', 'Épargne'].map((g) => targets.some((x) => x.group === g) && (
+                      <optgroup key={g} label={g}>{targets.filter((x) => x.group === g).map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}</optgroup>
+                    ))}
+                  </select>
+                )}
+                onName={(v) => setSaving(s.id, { name: v })} onAmount={(v) => setSaving(s.id, { amount: num(v) })}
+                menu={[{ label: 'Supprimer', danger: true, onClick: () => remove('saving', s.id, s.name) }]} />
+            );
+          })}
+        </Section>
+      </div>
+
+      {undo && (
+        <div role="status" className="num fixed inset-x-4 bottom-24 z-50 flex items-center justify-between gap-4 rounded-lg bg-ink px-4 py-3 text-sm text-bg-base shadow-xl md:inset-x-auto md:bottom-7 md:left-1/2 md:-translate-x-1/2">
+          {undo.label}
+          <button onClick={() => { undo.restore(); setUndo(null); }} className="font-semibold text-[#E9C9A8] hover:underline">Annuler</button>
         </div>
-        <button onClick={nextMonth} className="btn-ghost p-2" aria-label="Mois suivant">
-          <ChevronRight className="h-5 w-5" />
-        </button>
-      </div>
-
-      {/* KPI cards */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-        <StatCard icon={<TrendingUp className="h-5 w-5" />} label="Revenus" value={eur0(totalIncome)} color={BUDGET_INCOME_COLOR} />
-        <StatCard icon={<Lock className="h-5 w-5" />} label="Fixes" value={eur0(totalFixed)} color={BUDGET_FIXED_COLOR} />
-        <StatCard icon={<ShoppingCart className="h-5 w-5" />} label="Courantes" value={eur0(totalVariable)} color={BUDGET_VARIABLE_COLOR} />
-        <StatCard icon={<Wallet className="h-5 w-5" />} label="Dépenses" value={eur0(totalExpenses)} color="#64748b" />
-        <StatCard icon={<PiggyBank className="h-5 w-5" />} label="Épargne" value={eur0(totalSavings)} color={BUDGET_SAVING_COLOR} />
-        <StatCard
-          icon={<Wallet className="h-5 w-5" />}
-          label={reste >= 0 ? 'Disponible' : 'Déficit'}
-          value={eur0(reste)}
-          color={reste >= 0 ? BUDGET_DISPONIBLE_COLOR : '#ef4444'}
-          tone={reste >= 0 ? 'pos' : 'neg'}
-        />
-      </div>
-
-      {/* Summary sentence */}
-      <div className="card p-4">
-        <p className="text-sm text-ink-muted leading-relaxed">
-          Votre taux d'épargne est de{' '}
-          <span className="num font-semibold" style={{ color: BUDGET_SAVING_COLOR }}>{fr(savingRate, 0)}&nbsp;%</span>{' '}
-          (taux d'épargne possible :{' '}
-          <span className="num font-semibold" style={{ color: BUDGET_SAVING_COLOR }}>{fr(possibleSavingRate, 0)}&nbsp;%</span>).{' '}
-          Vous avez un revenu total de{' '}
-          <span className="num font-semibold" style={{ color: BUDGET_INCOME_COLOR }}>{eur0(totalIncome)}</span>,{' '}
-          des dépenses fixes de{' '}
-          <span className="num font-semibold" style={{ color: BUDGET_FIXED_COLOR }}>{eur0(totalFixed)}</span>,{' '}
-          des dépenses courantes de{' '}
-          <span className="num font-semibold" style={{ color: BUDGET_VARIABLE_COLOR }}>{eur0(totalVariable)}</span>,{' '}
-          et investissez{' '}
-          <span className="num font-semibold" style={{ color: BUDGET_SAVING_COLOR }}>{eur0(totalSavings)}</span>{' '}
-          tous les mois, il vous reste{' '}
-          <span className="num font-semibold" style={{ color: reste >= 0 ? BUDGET_DISPONIBLE_COLOR : '#ef4444' }}>
-            {eur0(reste)}
-          </span>{' '}
-          disponible.
-        </p>
-      </div>
-
-      {/* Sankey diagram + side panels (Revenus, Épargne) */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 w-full">
-        <div className="lg:col-span-2 lg:h-full">
-          <Panel
-            title="Diagramme de flux"
-            subtitle="Revenus → Budget → Fixes, Courantes, Épargne & Disponible"
-            className="h-full"
-            right={
-              <div className="inline-flex items-center rounded-lg border border-line-soft bg-bg-panel p-0.5">
-                <button
-                  onClick={() => setSankeyView('global')}
-                  className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition ${sankeyView === 'global' ? 'bg-accent-blue text-white' : 'text-ink-muted hover:text-ink'}`}
-                >
-                  <Layers className="h-3.5 w-3.5" /> Vue globale
-                </button>
-                <button
-                  onClick={() => setSankeyView('detailed')}
-                  className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition ${sankeyView === 'detailed' ? 'bg-accent-blue text-white' : 'text-ink-muted hover:text-ink'}`}
-                >
-                  <ListTree className="h-3.5 w-3.5" /> Vue détaillée
-                </button>
-              </div>
-            }
-          >
-            <div className="h-[420px] lg:h-full lg:flex-1">
-              {totalIncome === 0 && totalExpenses === 0 && totalSavings === 0 ? (
-                <div className="h-full grid place-items-center text-ink-faint text-sm">
-                  Ajoutez des revenus et des dépenses pour visualiser le flux.
-                </div>
-              ) : (
-                <SankeyDiagram
-                  nodes={sankeyData.nodes}
-                  links={sankeyData.links}
-                  bg={cc.bg}
-                  textColor={cc.text}
-                  mutedColor={cc.muted}
-                  borderColor={cc.border}
-                />
-              )}
-            </div>
-          </Panel>
-        </div>
-
-        <div className="flex flex-col gap-4 lg:h-full">
-          <Panel
-            title="Revenus"
-            subtitle={`Total : ${eur0(totalIncome)}`}
-            right={
-              <button onClick={addIncome} className="btn-ghost text-xs">
-                <Plus className="h-3.5 w-3.5" /> Ajouter
-              </button>
-            }
-            bodyClass="p-0"
-          >
-            <div className="divide-y divide-line-soft">
-              {incomeSources.length === 0 && (
-                <div className="px-5 py-8 text-center text-ink-faint text-sm">Aucune source de revenu.</div>
-              )}
-              {incomeSources.map((inc) => (
-                <div key={inc.id} className="flex items-center gap-2 w-full px-3 py-2.5 group">
-                  <div className="w-8 shrink-0 grid place-items-center">
-                    <TrendingUp className="h-4 w-4" style={{ color: BUDGET_INCOME_COLOR }} />
-                  </div>
-                  <input
-                    type="text"
-                    value={inc.name}
-                    onChange={(e) => updateIncome(inc.id, 'name', e.target.value)}
-                    placeholder="Source (ex: Salaire)"
-                    className="input-base flex-1 min-w-0 text-sm"
-                  />
-                  <div className="w-28 shrink-0">
-                    <input
-                      type="number"
-                      value={inc.amount || ''}
-                      onChange={(e) => updateIncome(inc.id, 'amount', e.target.value)}
-                      placeholder="0"
-                      className="input-base w-full text-right text-sm num"
-                    />
-                  </div>
-                  <button
-                    onClick={() => delIncome(inc.id)}
-                    className="w-8 shrink-0 grid place-items-center opacity-0 group-hover:opacity-100 transition text-ink-faint hover:text-accent-red"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                </div>
-              ))}
-            </div>
-          </Panel>
-
-          <Panel
-            title="Épargne / Investissements"
-            subtitle={`Total : ${eur0(totalSavings)}`}
-            right={
-              <button onClick={addSaving} className="btn-ghost text-xs">
-                <Plus className="h-3.5 w-3.5" /> Ajouter
-              </button>
-            }
-            bodyClass="p-0"
-          >
-            <div className="divide-y divide-line-soft">
-              {budgetSavings.length === 0 && (
-                <div className="px-5 py-8 text-center text-ink-faint text-sm">Aucun versement.</div>
-              )}
-              {budgetSavings.map((sav) => (
-                <div key={sav.id} className="flex items-center gap-2 w-full px-3 py-2.5 group">
-                  <div className="w-8 shrink-0 grid place-items-center">
-                    <PiggyBank className="h-4 w-4" style={{ color: BUDGET_SAVING_COLOR }} />
-                  </div>
-                  <input
-                    type="text"
-                    value={sav.name}
-                    onChange={(e) => updateSaving(sav.id, 'name', e.target.value)}
-                    placeholder="Enveloppe (ex: PEA)"
-                    className="input-base flex-1 min-w-0 text-sm"
-                  />
-                  <div className="w-28 shrink-0">
-                    <input
-                      type="number"
-                      value={sav.amount || ''}
-                      onChange={(e) => updateSaving(sav.id, 'amount', e.target.value)}
-                      placeholder="0"
-                      className="input-base w-full text-right text-sm num"
-                    />
-                  </div>
-                  <button
-                    onClick={() => delSaving(sav.id)}
-                    className="w-8 shrink-0 grid place-items-center opacity-0 group-hover:opacity-100 transition text-ink-faint hover:text-accent-red"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                </div>
-              ))}
-            </div>
-          </Panel>
-        </div>
-      </div>
-
-      {/* Expense forms below the diagram */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 w-full">
-        <Panel
-          title="Dépenses Fixes"
-          subtitle={`Charges incompressibles · ${eur0(totalFixed)}`}
-          right={
-            <button onClick={() => addExpense('fixe')} className="btn-ghost text-xs">
-              <Plus className="h-3.5 w-3.5" /> Ajouter
-            </button>
-          }
-          bodyClass="p-0"
-        >
-          <div className="divide-y divide-line-soft">
-            {fixedExpenses.length === 0 && (
-              <div className="px-5 py-8 text-center text-ink-faint text-sm">Aucune charge fixe.</div>
-            )}
-            {loanExpenses.length > 0 && manualLoanLike && (
-              <div className="px-4 py-2 text-xs text-accent-amber bg-accent-amber/10">
-                Les crédits immobiliers sont repris automatiquement depuis la page Immobilier : vérifiez qu'une ligne saisie à la main ne fait pas doublon.
-              </div>
-            )}
-            {loanExpenses.map((exp) => (
-              <div key={exp.id} className="flex items-center gap-2 w-full px-3 py-2.5" title="Mensualité + assurance, modifiable dans Immobilier">
-                <div className="w-8 shrink-0 grid place-items-center">
-                  <Lock className="h-4 w-4" style={{ color: BUDGET_FIXED_COLOR }} />
-                </div>
-                <div className="flex-1 min-w-0 text-sm text-ink truncate px-1">{exp.name}</div>
-                <div className="w-36 shrink-0 text-xs text-ink-faint px-1">Depuis Immobilier</div>
-                <div className="w-28 shrink-0 text-right text-sm num text-ink px-3">{eur0(exp.amount)}</div>
-                <div className="w-8 shrink-0" />
-              </div>
-            ))}
-            {fixedExpenses.filter((e) => !e.id.startsWith(LOAN_PREFIX)).map((exp) => (
-              <div key={exp.id} className="flex items-center gap-2 w-full px-3 py-2.5 group">
-                <div className="w-8 shrink-0 grid place-items-center">
-                  <Lock className="h-4 w-4" style={{ color: BUDGET_FIXED_COLOR }} />
-                </div>
-                <input
-                  type="text"
-                  value={exp.name}
-                  onChange={(e) => updateExpense(exp.id, 'name', e.target.value)}
-                  placeholder="Nom (ex: Loyer)"
-                  className="input-base flex-1 min-w-0 text-sm"
-                />
-                <select
-                  value={exp.category}
-                  onChange={(e) => updateExpense(exp.id, 'category', e.target.value)}
-                  className="input-base w-36 shrink-0 text-xs"
-                >
-                  {getFixedCategories(state.customFixedCategories).map((c) => (
-                    <option key={c}>{c}</option>
-                  ))}
-                </select>
-                <div className="w-28 shrink-0">
-                  <input
-                    type="number"
-                    value={exp.amount || ''}
-                    onChange={(e) => updateExpense(exp.id, 'amount', e.target.value)}
-                    placeholder="0"
-                    className="input-base w-full text-right text-sm num"
-                  />
-                </div>
-                <button
-                  onClick={() => delExpense(exp.id)}
-                  className="w-8 shrink-0 grid place-items-center opacity-0 group-hover:opacity-100 transition text-ink-faint hover:text-accent-red"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
-              </div>
-            ))}
-          </div>
-        </Panel>
-
-        <Panel
-          title="Dépenses Courantes"
-          subtitle={`Reste à vivre · ${eur0(totalVariable)}`}
-          right={
-            <button onClick={() => addExpense('courante')} className="btn-ghost text-xs">
-              <Plus className="h-3.5 w-3.5" /> Ajouter
-            </button>
-          }
-          bodyClass="p-0"
-        >
-          <div className="divide-y divide-line-soft">
-            {variableExpenses.length === 0 && (
-              <div className="px-5 py-8 text-center text-ink-faint text-sm">Aucune dépense courante.</div>
-            )}
-            {variableExpenses.map((exp) => (
-              <div key={exp.id} className="flex items-center gap-2 w-full px-3 py-2.5 group">
-                <div className="w-8 shrink-0 grid place-items-center">
-                  <ShoppingCart className="h-4 w-4" style={{ color: BUDGET_VARIABLE_COLOR }} />
-                </div>
-                <input
-                  type="text"
-                  value={exp.name}
-                  onChange={(e) => updateExpense(exp.id, 'name', e.target.value)}
-                  placeholder="Nom (ex: Courses)"
-                  className="input-base flex-1 min-w-0 text-sm"
-                />
-                <select
-                  value={exp.category}
-                  onChange={(e) => updateExpense(exp.id, 'category', e.target.value)}
-                  className="input-base w-36 shrink-0 text-xs"
-                >
-                  {getVariableCategories(state.customVariableCategories).map((c) => (
-                    <option key={c}>{c}</option>
-                  ))}
-                </select>
-                <div className="w-28 shrink-0">
-                  <input
-                    type="number"
-                    value={exp.amount || ''}
-                    onChange={(e) => updateExpense(exp.id, 'amount', e.target.value)}
-                    placeholder="0"
-                    className="input-base w-full text-right text-sm num"
-                  />
-                </div>
-                <button
-                  onClick={() => delExpense(exp.id)}
-                  className="w-8 shrink-0 grid place-items-center opacity-0 group-hover:opacity-100 transition text-ink-faint hover:text-accent-red"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
-              </div>
-            ))}
-          </div>
-        </Panel>
-      </div>
+      )}
     </div>
   );
 }
 
-function StatCard({
-  icon,
-  label,
-  value,
-  tone = 'default',
-  color,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  value: string;
-  tone?: 'default' | 'pos' | 'neg';
-  color?: string;
-}) {
+function Kpi({ label, value, sub, tone }: { label: string; value: string; sub: string; tone?: 'neg' }) {
   return (
-    <div className="card p-4 flex items-center gap-3">
-      <div className="grid h-10 w-10 place-items-center rounded-lg bg-bg-hover" style={color ? { color } : undefined}>
-        {icon}
+    <div className="rounded-xl border border-line bg-bg-card px-4 py-4">
+      <div className="text-[13px] text-ink-muted">{label}</div>
+      <div className={`font-display num mt-1 text-[20px] sm:text-[24px] font-semibold ${tone === 'neg' ? 'text-accent-red' : 'text-ink'}`}>{value}</div>
+      <div className="num mt-1 text-[12.5px] text-ink-muted">{sub}</div>
+    </div>
+  );
+}
+
+function Section({ title, total, sub, onAdd, addLabel, empty, children }: { title: string; total: number; sub: string; onAdd: () => void; addLabel: string; empty: string; children: React.ReactNode }) {
+  const hasRows = Array.isArray(children) ? children.flat().some(Boolean) : !!children;
+  return (
+    <section className="rounded-xl border border-line bg-bg-card px-5 py-4">
+      <div className="flex items-baseline justify-between gap-2">
+        <h2 className="text-[15px] font-semibold text-ink">{title}</h2>
+        <span className="num font-semibold text-ink">{eur(total)}</span>
       </div>
-      <div>
-        <span className="label-cap">{label}</span>
-        <div className={`num text-lg font-semibold ${tone === 'pos' ? '' : tone === 'neg' ? '' : ''}`} style={{ color: color ?? undefined }}>
-          {value}
+      <p className="mt-0.5 mb-2 text-[12.5px] text-ink-muted">{sub}</p>
+      {hasRows ? children : <p className="border-t border-line py-3 text-sm text-ink-faint">{empty}</p>}
+      <button onClick={onAdd} className="mt-2.5 text-[13px] font-semibold text-brand hover:underline" aria-label={addLabel}>+ Ajouter</button>
+    </section>
+  );
+}
+
+function CategorySelect({ value, options, onChange }: { value: string; options: string[]; onChange: (v: string) => void }) {
+  const list = options.includes(value) ? options : [value, ...options];
+  return (
+    <select aria-label="Catégorie" value={value} onChange={(e) => onChange(e.target.value)} className="max-w-[140px] rounded-md border border-line bg-bg-input px-1.5 py-1 text-xs text-ink-muted">
+      {list.map((c) => <option key={c} value={c}>{c.replace(/^Autre (Fixe|Variable)$/, 'Autre')}</option>)}
+    </select>
+  );
+}
+
+function Row({ name, placeholder, amount, note, warn, tag, locked, autoFocus, onName, onAmount, menu }: {
+  name: string; placeholder?: string; amount: number; note?: string; warn?: boolean; tag?: React.ReactNode; locked?: boolean; autoFocus?: boolean;
+  onName?: (v: string) => void; onAmount?: (v: string) => void; menu?: { label: string; onClick: () => void; danger?: boolean }[];
+}) {
+  // Amount typed as text so that "12,5" works; saved as a number on each change.
+  const [draft, setDraft] = useState(amount ? String(amount).replace('.', ',') : '');
+  useEffect(() => {
+    setDraft((d) => (Number(d.replace(',', '.')) === amount ? d : amount ? String(amount).replace('.', ',') : ''));
+  }, [amount]);
+  return (
+    <div className="num grid grid-cols-[minmax(0,1fr)_108px_28px] items-center gap-x-2.5 gap-y-1 border-t border-line py-2 sm:grid-cols-[minmax(0,1fr)_auto_108px_28px]">
+      <div className="min-w-0">
+        {locked ? <div className="truncate px-1 font-medium text-ink">{name}</div> : (
+          <input value={name} onChange={(e) => onName?.(e.target.value)} placeholder={placeholder} autoFocus={autoFocus} aria-label="Nom"
+            className="w-full truncate rounded-md border border-transparent bg-transparent px-1 py-0.5 font-medium text-ink hover:border-line focus:border-line focus:bg-bg-input focus:outline-none" />
+        )}
+        {note && <div className={`px-1 text-xs leading-snug ${warn ? 'text-accent-amber' : 'text-ink-muted'}`}>{note}</div>}
+      </div>
+      {/* Phone: the tag goes under the name; wider screens: its own column. */}
+      <div className={`col-start-1 row-start-2 px-1 sm:col-start-auto sm:row-start-auto sm:px-0 ${tag ? '' : 'hidden sm:block'}`}>{tag}</div>
+      {locked ? (
+        <span className="rounded-md bg-line-soft px-2.5 py-1.5 text-right text-ink">{eur(amount)}</span>
+      ) : (
+        <div className="relative">
+          <input inputMode="decimal" value={draft} aria-label={`Montant ${name || ''}`.trim()} placeholder="0"
+            onChange={(e) => { const v = e.target.value.replace(/[^\d.,]/g, ''); setDraft(v); onAmount?.(v); }}
+            className="w-full rounded-md border border-line bg-bg-input py-1.5 pl-2 pr-6 text-right text-ink focus:border-brand focus:outline-none" />
+          <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-ink-muted">€</span>
         </div>
-      </div>
+      )}
+      {locked ? <span className="grid place-items-center text-ink-muted" title="Modifiable dans la page Immobilier"><Lock className="h-3.5 w-3.5" /></span>
+        : menu ? <RowMenu label={`Plus d’actions pour ${name || 'cette ligne'}`} items={menu} /> : <span />}
     </div>
   );
 }

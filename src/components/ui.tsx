@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 
 export function Modal({
@@ -110,4 +110,30 @@ export function Pill({ tone, children }: { tone: 'pos' | 'neg' | 'neutral'; chil
         ? 'bg-accent-red/10 text-accent-red border border-accent-red/30'
         : 'bg-bg-hover text-ink-muted border border-line';
   return <span className={`chip ${cls}`}>{children}</span>;
+}
+
+/** "⋯" menu with the less frequent actions of a row (always visible, works on touch screens). */
+export function RowMenu({ items, label }: { items: { label: string; onClick: () => void; danger?: boolean }[]; label: string }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const on = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('mousedown', on);
+    document.addEventListener('keydown', key);
+    return () => { document.removeEventListener('mousedown', on); document.removeEventListener('keydown', key); };
+  }, [open]);
+  return (
+    <div ref={ref} className="relative">
+      <button aria-label={label} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="rounded-md px-2 py-1 font-bold text-ink-muted hover:bg-bg-hover hover:text-ink">⋯</button>
+      {open && (
+        <div role="menu" className="absolute right-0 z-30 mt-1 min-w-[220px] overflow-hidden rounded-lg border border-line bg-bg-card py-1 text-sm shadow-xl">
+          {items.map((it) => (
+            <button key={it.label} role="menuitem" onClick={() => { setOpen(false); it.onClick(); }} className={`block w-full px-3 py-2 text-left hover:bg-bg-hover ${it.danger ? 'text-accent-red' : 'text-ink'}`}>{it.label}</button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
 }

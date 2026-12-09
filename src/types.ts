@@ -230,6 +230,8 @@ export interface BudgetSaving {
   id: string;
   name: string;
   amount: number;
+  /** Account it goes to: "broker:<id>" (Investissements) or "savings:<id>" (Épargne). */
+  target?: string;
 }
 
 export interface BudgetMonthData {

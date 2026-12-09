@@ -1,4 +1,5 @@
 import type { AppState, BudgetExpense, BudgetSaving, IncomeSource } from '@/types';
+import { envFxRate } from '@/fx';
 
 export type BudgetData = {
   incomeSources: IncomeSource[];
@@ -23,4 +24,46 @@ export function plannedSavings(state: AppState, year: number, today = new Date()
     toDate: perMonth.slice(0, lastMonth + 1).reduce((a, b) => a + b, 0),
     monthsElapsed: lastMonth + 1,
   };
+}
+
+/**
+ * What went into an account during a month: deposits already made (Investissements:
+ * apports and scheduled payments recorded; Épargne: deposits) and, for the current
+ * month, scheduled payments still to come.
+ */
+export function savedInMonth(state: AppState, target: string | undefined, year: number, month: number, today = new Date()):
+  { paid: number; scheduled: number; nextDate?: string; future: boolean } | null {
+  if (!target) return null;
+  const [kind, id] = target.split(':');
+  const prefix = `${year}-${String(month + 1).padStart(2, '0')}`;
+  const isThisMonth = today.getFullYear() === year && today.getMonth() === month;
+  const future = year > today.getFullYear() || (year === today.getFullYear() && month > today.getMonth());
+  if (kind === 'savings') {
+    if (!state.savingsAccounts.some((a) => a.id === id)) return null;
+    const paid = (state.savingsDeposits ?? []).filter((d) => d.accountId === id && d.date.startsWith(prefix) && d.amount > 0).reduce((s, d) => s + d.amount, 0);
+    return { paid, scheduled: 0, future };
+  }
+  if (kind === 'broker') {
+    if (!state.brokerEnvelopes.some((e) => e.id === id)) return null;
+    // Deposits in euros (an order in dollars keeps its euro value in `price`).
+    const paid = (state.brokerOrders ?? [])
+      .filter((o) => o.envelopeId === id && (o.ticker === 'DEPOT' || o.ticker === 'DCA') && o.side !== 'sell' && !/^retrait/i.test(o.name) && o.date.startsWith(prefix))
+      .reduce((s, o) => s + o.qty * o.price, 0);
+    let scheduled = 0;
+    let nextDate: string | undefined;
+    if (isThisMonth || future) {
+      for (const d of state.dcaSchedules ?? []) {
+        if (d.envelopeId !== id || !d.active || d.frequency !== 'monthly') continue;
+        const ran = d.lastRun?.startsWith(prefix);
+        if (ran || (isThisMonth && d.dayOfMonth < today.getDate())) continue;
+        const env = state.brokerEnvelopes.find((e) => e.id === id)!;
+        const r = envFxRate(env);
+        scheduled += env.currency === 'USD' && r > 0 ? d.amount / r : d.amount;
+        const dd = `${String(d.dayOfMonth).padStart(2, '0')}/${String(month + 1).padStart(2, '0')}`;
+        nextDate = nextDate ?? dd;
+      }
+    }
+    return { paid, scheduled, nextDate, future };
+  }
+  return null;
 }
