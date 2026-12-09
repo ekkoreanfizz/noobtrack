@@ -36,7 +36,8 @@ interface BackupFile {
   data: Record<string, unknown>;
 }
 
-export function exportBackup() {
+/** Every key of the app in this browser, as stored (JSON values parsed). */
+export function appSnapshot(): Record<string, unknown> {
   const data: Record<string, unknown> = {};
   for (let i = 0; i < localStorage.length; i++) {
     const k = localStorage.key(i);
@@ -49,6 +50,22 @@ export function exportBackup() {
       data[k] = raw;
     }
   }
+  return data;
+}
+
+/** Writes a snapshot back into this browser (only the app's keys). */
+export function writeSnapshot(data: Record<string, unknown>): number {
+  let n = 0;
+  for (const [k, v] of Object.entries(data)) {
+    if (!isAppKey(k)) continue;
+    localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v));
+    n++;
+  }
+  return n;
+}
+
+export function exportBackup() {
+  const data = appSnapshot();
   const file: BackupFile = { app: 'fin-tracker', version: 1, exportedAt: new Date().toISOString(), data };
   const blob = new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
@@ -95,11 +112,15 @@ export async function importBackup(file: File): Promise<number> {
 }
 
 /** Erase every key of the app from this browser. */
-export function clearAllLocalData() {
+export async function clearAllLocalData(): Promise<void> {
   const keys: string[] = [];
   for (let i = 0; i < localStorage.length; i++) {
     const k = localStorage.key(i);
     if (k && isAppKey(k)) keys.push(k);
   }
   keys.forEach((k) => localStorage.removeItem(k));
+  // Noobtrack.exe keeps a copy in its "donnees" folder: empty it too, or it would come back.
+  try {
+    await fetch('/api/donnees', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ data: {} }) });
+  } catch { /* no data folder (development) */ }
 }

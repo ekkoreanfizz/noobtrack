@@ -119,9 +119,10 @@ function AppInner() {
   };
   const leaveDemo = () => {
     if (!window.confirm('Effacer toutes les données d’exemple et commencer vide ?')) return;
-    clearAllLocalData();
-    localStorage.setItem(MAIN_STATE_KEY, JSON.stringify(defaultMultiYearState));
-    window.location.reload();
+    void clearAllLocalData().then(() => {
+      localStorage.setItem(MAIN_STATE_KEY, JSON.stringify(defaultMultiYearState));
+      window.location.reload();
+    });
   };
 
   if (welcome) {

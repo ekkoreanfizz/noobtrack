@@ -3,7 +3,15 @@
 Toutes les données restent sur ton ordinateur, dans le stockage du navigateur.
 Il n'y a plus de compte, de connexion ni de base Supabase.
 
-## Sous Windows : comme une appli
+## Sous Windows : Noobtrack.exe (rien à installer)
+
+`npm run exe` fabrique `release/Noobtrack.exe` : un seul fichier qui contient l'appli,
+le petit serveur des cours et Node.js. Double-clic, et Noobtrack s'ouvre dans sa propre
+fenêtre (Edge ou Chrome en mode appli). Les données sont aussi copiées à chaque
+changement dans le dossier `donnees` à côté du `.exe`, et remises en place toutes seules
+si le navigateur a été vidé.
+
+## Sous Windows, avec Node.js installé
 
 1. Installe [Node.js](https://nodejs.org) (version LTS), une seule fois.
 2. Double-clique sur **`Noobtrack.bat`** : la première fois, il installe les composants

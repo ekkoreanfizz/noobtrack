@@ -5,6 +5,7 @@ import { Modal, RowMenu } from '@/components/ui';
 import { BACKUP_EVENT, clearAllLocalData, daysSinceBackup, exportBackup, importBackup, REMIND_DAYS_KEY, remindDays } from '@/backup';
 import { brokerFee, feeSummary } from '@/fees';
 import { downloadOperationsCsv } from '@/csvExport';
+import { FILE_MIRROR_EVENT, fileMirror } from '@/fileStore';
 
 const card = 'rounded-xl border border-line bg-bg-card px-5 py-5 sm:px-6';
 const btn = 'rounded-lg border border-line bg-bg-card px-3.5 py-2 text-[13px] font-medium text-ink hover:bg-bg-hover';
@@ -22,6 +23,12 @@ export function BackupCard() {
     const on = () => setAge(daysSinceBackup());
     window.addEventListener(BACKUP_EVENT, on);
     return () => window.removeEventListener(BACKUP_EVENT, on);
+  }, []);
+  const [mirror, setMirror] = useState(fileMirror);
+  useEffect(() => {
+    const on = () => setMirror(fileMirror ? { ...fileMirror } : null);
+    window.addEventListener(FILE_MIRROR_EVENT, on);
+    return () => window.removeEventListener(FILE_MIRROR_EVENT, on);
   }, []);
   const late = every > 0 && age.days >= every;
   const label = age.never ? `Aucune sauvegarde pour l’instant` : age.days === 0 ? 'Dernière sauvegarde aujourd’hui' : `Dernière sauvegarde il y a ${age.days} jour${age.days > 1 ? 's' : ''}`;
@@ -45,6 +52,12 @@ export function BackupCard() {
       <div className={`mt-3.5 rounded-lg px-3.5 py-3 text-[13px] ${late || age.never ? 'bg-warn-bg' : 'bg-bg-hover'}`}>
         <strong className={late || age.never ? 'text-accent-amber' : 'text-ink'}>{label}</strong>
       </div>
+      {mirror && (
+        <p className="mt-2.5 text-[13px] text-ink-muted">
+          Copie automatique sur ce PC, à chaque changement : <span className="break-all text-ink">{mirror.folder}</span>
+          {mirror.savedAt ? ` · dernière copie à ${new Date(mirror.savedAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` : ''}
+        </p>
+      )}
       <div className="mt-3.5 flex flex-wrap gap-2">
         <button onClick={exportBackup} className="btn-primary text-[13px]">Sauvegarder maintenant</button>
         <button onClick={() => fileRef.current?.click()} className={btn}>Restaurer une sauvegarde</button>
@@ -190,7 +203,7 @@ export function DataCard({ state, set, year }: { state: AppState; set: (fn: (p: 
         <input value={typed} onChange={(e) => setTyped(e.target.value)} aria-label="Confirmation" className="input-base mt-3 w-full" />
         <div className="mt-4 flex justify-end gap-2">
           <button onClick={() => setConfirmClear(false)} className="btn-ghost">Annuler</button>
-          <button disabled={typed.trim().toUpperCase() !== 'EFFACER'} onClick={() => { clearAllLocalData(); window.location.reload(); }} className="btn-primary bg-accent-red border-accent-red hover:bg-accent-red/90 disabled:opacity-40">Tout effacer</button>
+          <button disabled={typed.trim().toUpperCase() !== 'EFFACER'} onClick={() => { void clearAllLocalData().then(() => window.location.reload()); }} className="btn-primary bg-accent-red border-accent-red hover:bg-accent-red/90 disabled:opacity-40">Tout effacer</button>
         </div>
       </Modal>
     </section>

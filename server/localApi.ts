@@ -15,7 +15,7 @@ import { handleFx } from './fx';
  *   POST /api/rates              { file? }  (taux officiels depuis GitHub)
  *   POST /api/fx                 taux de change de référence de la BCE
  */
-const ROUTES: Record<string, (body: unknown) => Promise<{ status: number; json: unknown }>> = {
+export const ROUTES: Record<string, (body: unknown) => Promise<{ status: number; json: unknown }>> = {
   '/api/stock-quotes': handleStockQuotes,
   '/api/benchmark-history': handleBenchmarkHistory,
   '/api/rates': handleRates,
