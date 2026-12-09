@@ -97,6 +97,7 @@ function migrateAppState(raw: unknown): AppState {
     }
   }
   if (!Array.isArray(obj.savingsDeposits)) obj.savingsDeposits = [];
+  if (!Array.isArray(obj.dividends)) obj.dividends = [];
   if (!obj.brokerTaxConfig) obj.brokerTaxConfig = defaults.brokerTaxConfig;
   if (!obj.brokerFeeProfiles) obj.brokerFeeProfiles = defaults.brokerFeeProfiles;
   if (!Array.isArray(obj.dcaSchedules)) obj.dcaSchedules = [];

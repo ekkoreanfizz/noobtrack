@@ -13,8 +13,9 @@ import { Modal, RowMenu } from '@/components/ui';
 
 import YearlyPerformance from '@/components/YearlyPerformance';
 import Donut from '@/components/Donut';
+import RealFees from '@/components/RealFees';
+import { DividendForm, DividendsCard, type DividendTarget } from '@/components/Dividends';
 import ExposureMap from '@/components/ExposureMap';
-import { usePortfolioSnapshots } from '@/localSnapshots';
 import { fetchPriceByTicker } from '@/services/priceService';
 import { computePositions, orderCashDelta, type ComputedPosition } from '@/positions';
 import { isTtfSubject, TTF_RATE, TTF_YEAR } from '@/data/ttf2026';
@@ -85,6 +86,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
   // ── Order form state ──
   const [orderDraft, setOrderDraft] = useState<ExposureDraft>({ type: 'Action', sector: '', country: '' });
   const [editExposure, setEditExposure] = useState(false);
+  const [dividendFor, setDividendFor] = useState<DividendTarget | null>(null);
   const [orderForm, setOrderForm] = useState({
     side: 'buy' as OrderSide,
     date: new Date().toISOString().slice(0, 10),
@@ -692,7 +694,6 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
   };
 
   // ── Local daily history (recorded by the app, see localSnapshots.ts) ──
-  const dbSnapshots = usePortfolioSnapshots();
 
   // ── Page layout (v2): one tab per account, lines visible, order in a side panel ──
   const view = selectedEnvId ?? 'all';
@@ -1104,6 +1105,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
                                 <button onClick={() => openOrder(viewEnv.id, 'buy', r)} className="rounded-md border border-line px-2.5 py-1 text-[12.5px] font-medium text-ink hover:bg-bg-hover">Acheter</button>
                                 <button onClick={() => openOrder(viewEnv.id, 'sell', r)} className="rounded-md border border-line px-2.5 py-1 text-[12.5px] font-medium text-ink hover:bg-bg-hover">Vendre</button>
                                 <RowMenu label={`Plus d’actions pour ${r.name}`} items={[
+                                  { label: 'Ajouter un dividende', onClick: () => setDividendFor({ envelopeId: viewEnv.id, ticker: r.ticker, name: r.name }) },
                                   { label: 'Modifier (nom, secteur, composition…)', onClick: () => openEditPosition(r) },
                                   { label: 'Supprimer la ligne', danger: true, onClick: () => setPositionToDelete(r) },
                                 ]} />
@@ -1146,6 +1148,13 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
               <ExposureMap positions={scopePositions} holdings={state.holdings} />
               <Repartition items={repCountries} total={scopeStocks} />
             </div>
+          </section>
+          <section className={`${card} px-5 py-4`}>
+            <DividendsCard dividends={(state.dividends ?? []).filter((d) => view === 'all' || d.envelopeId === view)} envOf={envOf} set={set}
+              onAdd={() => setDividendFor({ envelopeId: '', ticker: '', name: '' })} />
+          </section>
+          <section className={`${card} px-5 py-4`}>
+            <RealFees envs={view === 'all' ? state.brokerEnvelopes : state.brokerEnvelopes.filter((e) => e.id === view)} state={state} positions={positions} cashEur={cashEur} year={new Date().getFullYear()} />
           </section>
           <section className={`${card} px-5 py-4 col-span-full`}>
             <YearlyPerformance title={view === 'all' ? 'Performance par année' : `Performance par année · ${viewEnv?.name ?? ''}`}
@@ -1613,6 +1622,9 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
           </div>
         );
       })()}
+
+      <DividendForm target={dividendFor} envOf={envOf} set={set} onClose={() => setDividendFor(null)}
+        lines={scopePositions.map((p) => ({ envelopeId: p.envelopeId!, ticker: p.ticker, name: p.name }))} />
 
       {showCashPrompt && (
         <Modal open onClose={() => { setShowCashPrompt(null); setCashPromptAmount(''); }} title={showCashPrompt.mode === 'deposit' ? 'Déposer sur cette enveloppe' : 'Retirer de cette enveloppe'} maxWidth="max-w-sm">

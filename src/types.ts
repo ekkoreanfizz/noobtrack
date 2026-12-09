@@ -118,6 +118,17 @@ export interface BrokerOrder {
   initial?: boolean;
 }
 
+/** A dividend (or coupon) received on a line, paid into its account. */
+export interface DividendPayment {
+  id: string;
+  date: string;
+  envelopeId: string;
+  ticker: string;
+  name: string;
+  /** Net amount received, in the account's currency (dollars for a dollar account). */
+  amount: number;
+}
+
 export type SavingsRow = 'Eco' | 'PEA' | 'PER' | 'Dons 75%' | 'Dons 66%';
 export type SavingsMonth =
   | 'Janvier'
@@ -386,6 +397,7 @@ export interface AppState {
   brokerFeeProfiles: BrokerFeeProfileMap;
   dcaSchedules: DcaSchedule[];
   savingsDeposits: SavingsDeposit[];
+  dividends?: DividendPayment[];
   taxParams: TaxParams;
   taxProfile?: TaxProfile;
   employeePlans?: EmployeePlan[];

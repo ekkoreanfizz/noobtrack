@@ -6,6 +6,7 @@ import { SAVINGS_PRESETS } from '@/defaults';
 import { appliedRates, livretRate } from '@/rates';
 import { getMonthData, savedInMonth } from '@/budgetPlan';
 import { QUICK_ACTION_EVENT } from '@/components/Sidebar';
+import SavingsYears from '@/components/SavingsYears';
 import { isStateSet, LIVRET_JEUNE_CEILING, PEL_CEILING, pelEnd, pelRate } from '@/savingsRules';
 
 const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
@@ -243,6 +244,12 @@ export default function Savings({ state, set, year }: { state: AppState; set: (f
             );
           })}
         </div>
+      )}
+
+      {accounts.length > 0 && (
+        <section className={`${card} px-5 py-4`}>
+          <SavingsYears accounts={accounts} deposits={state.savingsDeposits ?? []} />
+        </section>
       )}
 
       {/* Mouvements */}

@@ -14,6 +14,9 @@ import { computeTodos } from '@/todos';
 import { changeThisMonth, wealthTotals } from '@/wealth';
 import { lastQuotesAt, refreshAllPrices } from '@/quotes';
 import Repartition, { topItems } from '@/components/Repartition';
+import Donut from '@/components/Donut';
+import Projection from '@/components/Projection';
+import { getMonthData } from '@/budgetPlan';
 import type { TabId, QuickAction } from '@/components/Sidebar';
 
 const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
@@ -167,7 +170,11 @@ export default function Dashboard({ state, year, set, go, onAction }: {
         </Card>
         <Card>
           <CardTitle title="Répartition du patrimoine" sub={`Sur ${eur0(Math.max(0, totals.netWorth))} · immobilier compté net du crédit`} />
-          <div className="mt-3"><Repartition items={patri} /></div>
+          <div className="mt-3"><Donut items={patri} /></div>
+        </Card>
+        <Card className="col-span-full">
+          <Projection startDefault={totals.investmentsTotal + totals.savingsTotal}
+            monthlyDefault={(getMonthData(state, new Date().getMonth()).budgetSavings ?? []).reduce((s, x) => s + (x.amount || 0), 0)} />
         </Card>
       </div>
 
@@ -176,7 +183,7 @@ export default function Dashboard({ state, year, set, go, onAction }: {
         <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(380px,100%),1fr))]">
           <Card>
             <CardTitle title="Secteurs" sub={`Sur ${eur0(stocksTotal)} de titres (hors liquidités) · ETF répartis selon leur indice`} />
-            <div className="mt-3"><Repartition items={sectors} total={stocksTotal} /></div>
+            <div className="mt-3"><Donut items={sectors} total={stocksTotal} /></div>
           </Card>
           <Card>
             <CardTitle title="Pays" sub={`Sur ${eur0(stocksTotal)} de titres (hors liquidités) · pays des sociétés`} />
