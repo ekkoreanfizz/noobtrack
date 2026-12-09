@@ -2,6 +2,7 @@ import type { AppState, Holding } from '@/types';
 import { computePositions } from '@/positions';
 import { fetchPricesBatch, fetchNativeBatch } from '@/services/priceService';
 import { refreshFx, type FxRate } from '@/fx';
+import { countryFromIsin, sectorFromYahoo } from '@/exposure';
 
 const AT_KEY = 'noobtrack-quotes-at';
 
@@ -57,5 +58,36 @@ export async function refreshAllPrices(state: AppState, set: (fn: (p: AppState) 
     }),
   }));
   if (ok > 0) localStorage.setItem(AT_KEY, String(Date.now()));
+  void fillMissingExposure(state, set);
   return { ok, fail };
+}
+
+
+/** "EPA:VIE" → "VIE" ; "VIE.PA" stays: what Yahoo's search understands. */
+const searchKey = (h: Holding) => h.isin || (h.ticker.includes(':') ? h.ticker.split(':')[1] : h.ticker);
+
+/**
+ * Shares entered without sector or country: sector from Yahoo's search, country from the ISIN.
+ * Fills only what is empty, never overwrites a choice; a few lines per refresh.
+ */
+export async function fillMissingExposure(state: AppState, set: (fn: (p: AppState) => AppState) => void): Promise<number> {
+  const todo = state.holdings.filter((h) => h.type === 'Action' && (!h.sector || !h.country)).slice(0, 12);
+  const found = new Map<string, { sector?: string; country?: string }>();
+  for (const h of todo) {
+    const country = h.country ? undefined : countryFromIsin(h.isin);
+    let sector: string | undefined;
+    if (!h.sector) {
+      try {
+        const r = await fetch('/api/search', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q: searchKey(h) }) });
+        const j = await r.json();
+        const list: { symbol?: string; sector?: string }[] = Array.isArray(j?.results) ? j.results : [];
+        const bare = h.ticker.toUpperCase().replace(/^[A-Z]+:/, '');
+        const hit = list.find((x) => x.symbol?.toUpperCase() === h.ticker.toUpperCase() || x.symbol?.toUpperCase().split('.')[0] === bare.split('.')[0]) ?? (h.isin ? list[0] : undefined);
+        sector = sectorFromYahoo(hit?.sector);
+      } catch { /* offline: next time */ }
+    }
+    if (sector || country) found.set(h.id, { ...(sector ? { sector } : {}), ...(country ? { country } : {}) });
+  }
+  if (found.size) set((p) => ({ ...p, holdings: p.holdings.map((h) => (found.has(h.id) ? { ...h, ...(h.sector ? {} : { sector: found.get(h.id)!.sector }), ...(h.country ? {} : { country: found.get(h.id)!.country }) } : h)) }));
+  return found.size;
 }
