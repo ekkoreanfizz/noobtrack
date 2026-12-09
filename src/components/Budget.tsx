@@ -5,7 +5,8 @@ import { eur, eur0, fr, uid } from '@/format';
 import { getFixedCategories, getVariableCategories } from '@/defaults';
 import { RowMenu } from '@/components/ui';
 import { QUICK_ACTION_EVENT } from '@/components/Sidebar';
-import Repartition from '@/components/Repartition';
+import BudgetFlow, { type FlowGroup } from '@/components/BudgetFlow';
+import { useLocalStorage } from '@/useLocalStorage';
 import { getMonthData, incomeForMonth, INCOME_KINDS, RENT_PREFIX, rentIncomes, savedInMonth, type BudgetData } from '@/budgetPlan';
 
 const LOAN_PREFIX = 'loan-';
@@ -116,12 +117,20 @@ export default function Budget({ state, set, year }: { state: AppState; set: (fn
 
   const monthName = cap(MONTHS[monthIdx]);
   const card = 'rounded-xl border border-line bg-bg-card';
-  const flow = [
-    { label: 'Dépenses fixes', value: totalFixed },
-    { label: 'Dépenses courantes', value: totalCourantes },
-    { label: 'Épargne prévue', value: totalSavings },
-    ...(reste > 0 ? [{ label: 'Reste libre', value: reste, muted: true }] : []),
-  ].filter((r) => r.value > 0.005);
+  // Flow diagram: incomes of the month, then each block, then (detailed view) each category.
+  const [flowView, setFlowView] = useLocalStorage<'global' | 'detailed'>('budget-flow-view', 'detailed');
+  const byCategory = (list: BudgetExpense[]) => {
+    const m = new Map<string, number>();
+    for (const e of list) if (e.amount > 0) { const c = e.category.replace(/^Autre (Fixe|Variable)$/, 'Autre'); m.set(c, (m.get(c) ?? 0) + e.amount); }
+    return [...m].map(([label, value]) => ({ label, value }));
+  };
+  const flowIncomes = incomes.map((i) => ({ label: i.name || 'Revenu', value: incomeForMonth(i, monthIdx) }));
+  const flowGroups: FlowGroup[] = [
+    { id: 'fixes', label: 'Dépenses fixes', items: byCategory(fixed) },
+    { id: 'courantes', label: 'Dépenses courantes', items: byCategory(courantes) },
+    { id: 'epargne', label: 'Épargne', items: savings.filter((x) => x.amount > 0).map((x) => ({ label: x.name || targetLabel(x.target) || 'Épargne', value: x.amount })) },
+    { id: 'reste', label: 'Reste libre', items: reste > 0 ? [{ label: 'Reste libre', value: reste }] : [] },
+  ];
 
   const incomeNote = (i: IncomeSource): string | undefined => {
     if (i.frequency !== 'yearly') return undefined;
@@ -185,14 +194,21 @@ export default function Budget({ state, set, year }: { state: AppState; set: (fn
 
       {/* Où va l'argent */}
       <section className={`${card} px-5 py-4`}>
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-[15px] font-semibold text-ink">{totalIncome > 0 ? `Où vont tes ${eur0(totalIncome)}` : 'Où va ton argent'}</h2>
-          {totalIncome > 0 && <span className="num text-[13px] text-ink-muted">taux d’épargne prévu : {fr(savingRate, 1)}&nbsp;%</span>}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-[15px] font-semibold text-ink">{totalIncome > 0 ? `Où vont tes ${eur0(totalIncome)}` : 'Où va ton argent'}</h2>
+            {totalIncome > 0 && <span className="num text-[13px] text-ink-muted">taux d’épargne prévu : {fr(savingRate, 1)}&nbsp;%</span>}
+          </div>
+          <div role="radiogroup" aria-label="Vue du flux" className="flex gap-1 rounded-lg bg-bg-hover p-1 text-[13px]">
+            {([['global', 'Vue globale'], ['detailed', 'Vue détaillée']] as const).map(([v, l]) => (
+              <button key={v} role="radio" aria-checked={flowView === v} onClick={() => setFlowView(v)}
+                className={`rounded-md px-2.5 py-1 ${flowView === v ? 'bg-bg-card font-semibold text-ink shadow-sm' : 'text-ink-muted hover:text-ink'}`}>{l}</button>
+            ))}
+          </div>
         </div>
         {reste < 0 && <p className="mt-2 rounded-lg bg-accent-red/10 px-3 py-2 text-[13px] text-accent-red">Il manque {eur(-reste)} : les dépenses et l’épargne prévues dépassent les revenus de ce mois.</p>}
         <div className="mt-2">
-          {totalIncome > 0 || flow.length ? <Repartition items={flow} total={Math.max(totalIncome, totalFixed + totalCourantes + totalSavings)} />
-            : <p className="py-2 text-sm text-ink-faint">Ajoute tes revenus et tes dépenses pour voir la répartition.</p>}
+          <BudgetFlow incomes={flowIncomes} groups={flowGroups} detailed={flowView === 'detailed'} />
         </div>
       </section>
 
@@ -237,7 +253,7 @@ export default function Budget({ state, set, year }: { state: AppState; set: (fn
             <Row key={e.id} name={e.name} note="Mensualité + assurance, reprise de la page Immobilier" tag={<span className="text-xs text-ink-muted">Crédits</span>} amount={e.amount} locked />
           ) : (
             <Row key={e.id} name={e.name} placeholder="Ex. Loyer" amount={e.amount} autoFocus={focusId === e.id}
-              tag={<CategorySelect value={e.category} options={getFixedCategories(state.customFixedCategories)} onChange={(v) => setExpense(e.id, { category: v })} />}
+              tag={<CategorySelect value={e.category} options={getFixedCategories(state.customFixedCategories)} onChange={(v) => setExpense(e.id, { category: v })} onCreate={(name) => set((p) => ({ ...p, customFixedCategories: [...p.customFixedCategories, name] }))} />}
               onName={(v) => setExpense(e.id, { name: v })} onAmount={(v) => setExpense(e.id, { amount: num(v) })}
               menu={[{ label: 'Supprimer', danger: true, onClick: () => remove('expense', e.id, e.name) }]} />
           ))}
@@ -246,7 +262,7 @@ export default function Budget({ state, set, year }: { state: AppState; set: (fn
         <Section title="Dépenses courantes" total={totalCourantes} sub="Montants prévus, ajustables chaque mois" onAdd={() => addExpense('courante')} addLabel="Ajouter une dépense courante" empty="Aucune dépense courante.">
           {courantes.map((e) => (
             <Row key={e.id} name={e.name} placeholder="Ex. Courses" amount={e.amount} autoFocus={focusId === e.id}
-              tag={<CategorySelect value={e.category} options={getVariableCategories(state.customVariableCategories)} onChange={(v) => setExpense(e.id, { category: v })} />}
+              tag={<CategorySelect value={e.category} options={getVariableCategories(state.customVariableCategories)} onChange={(v) => setExpense(e.id, { category: v })} onCreate={(name) => set((p) => ({ ...p, customVariableCategories: [...p.customVariableCategories, name] }))} />}
               onName={(v) => setExpense(e.id, { name: v })} onAmount={(v) => setExpense(e.id, { amount: num(v) })}
               menu={[{ label: 'Supprimer', danger: true, onClick: () => remove('expense', e.id, e.name) }]} />
           ))}
@@ -311,11 +327,32 @@ function Section({ title, total, sub, onAdd, addLabel, empty, children }: { titl
   );
 }
 
-function CategorySelect({ value, options, onChange }: { value: string; options: string[]; onChange: (v: string) => void }) {
+const NEW_CATEGORY = '__new__';
+
+/** Category of an expense, with "+ Nouvelle catégorie…" to create one in place (kept for every month). */
+function CategorySelect({ value, options, onChange, onCreate }: { value: string; options: string[]; onChange: (v: string) => void; onCreate: (name: string) => void }) {
+  const [draft, setDraft] = useState<string | null>(null);
   const list = options.includes(value) ? options : [value, ...options];
+  if (draft !== null) {
+    const save = () => {
+      const name = draft.trim();
+      if (name) {
+        const same = options.find((o) => o.toLowerCase() === name.toLowerCase());
+        if (!same) onCreate(name);
+        onChange(same ?? name);
+      }
+      setDraft(null);
+    };
+    return (
+      <input autoFocus aria-label="Nouvelle catégorie" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Nom de la catégorie" maxLength={30}
+        onKeyDown={(e) => { if (e.key === 'Enter') save(); if (e.key === 'Escape') setDraft(null); }} onBlur={save}
+        className="w-[140px] rounded-md border border-line bg-bg-input px-1.5 py-1 text-xs text-ink" />
+    );
+  }
   return (
-    <select aria-label="Catégorie" value={value} onChange={(e) => onChange(e.target.value)} className="max-w-[140px] rounded-md border border-line bg-bg-input px-1.5 py-1 text-xs text-ink-muted">
+    <select aria-label="Catégorie" value={value} onChange={(e) => (e.target.value === NEW_CATEGORY ? setDraft('') : onChange(e.target.value))} className="max-w-[140px] rounded-md border border-line bg-bg-input px-1.5 py-1 text-xs text-ink-muted">
       {list.map((c) => <option key={c} value={c}>{c.replace(/^Autre (Fixe|Variable)$/, 'Autre')}</option>)}
+      <option value={NEW_CATEGORY}>+ Nouvelle catégorie…</option>
     </select>
   );
 }

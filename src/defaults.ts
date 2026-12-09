@@ -16,13 +16,13 @@ export const TX_CATEGORIES = [
 export const MONTHS = SAVINGS_MONTHS;
 
 export const BUDGET_FIXED_EXPENSE_CATEGORIES = [
-  'Loyer', 'Énergie', 'Eau', 'Assurances',
-  'Internet/Tél', 'Impôts', 'Crédits', 'Autre Fixe',
+  'Loyer', 'Crédits', 'Charges de copropriété', 'Énergie', 'Eau', 'Assurances', 'Mutuelle',
+  'Internet/Tél', 'Abonnements', 'Transport (abonnement)', 'Impôts', 'Garde / école', 'Pension versée', 'Autre Fixe',
 ] as const;
 
 export const BUDGET_VARIABLE_EXPENSE_CATEGORIES = [
-  'Courses', 'Transports', 'Restaurants', 'Loisirs',
-  'Shopping', 'Santé', 'Autre Variable',
+  'Courses', 'Restaurants', 'Sorties', 'Transports', 'Carburant', 'Loisirs', 'Sport', 'Voyages',
+  'Shopping', 'Vêtements', 'Santé', 'Beauté / soins', 'Maison', 'Enfants', 'Animaux', 'Cadeaux', 'Dons', 'Autre Variable',
 ] as const;
 
 export const BUDGET_EXPENSE_CATEGORIES = [
