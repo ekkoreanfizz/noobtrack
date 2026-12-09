@@ -63,7 +63,7 @@ export default function BackupPanel() {
         />
       </div>
       {msg && (
-        <p className={`mt-3 text-xs ${msg.ok ? 'text-brand' : 'text-accent-red'}`}>{msg.text}</p>
+        <p className={`mt-3 text-xs ${msg.ok ? 'text-gain' : 'text-accent-red'}`}>{msg.text}</p>
       )}
     </Panel>
   );

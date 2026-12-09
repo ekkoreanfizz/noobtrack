@@ -1,56 +1,67 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600&display=swap');
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
+  /* Palette « Sable & brun » (validée en maquette). Clair par défaut, sombre avec la classe .dark. */
   :root {
-    --bg-base: 10 14 20;
-    --bg-panel: 15 20 28;
-    --bg-card: 20 27 38;
-    --bg-hover: 26 34 48;
-    --bg-input: 12 17 24;
-    --line: 30 39 53;
-    --line-soft: 22 30 42;
-    --line-strong: 42 54 71;
-    --ink: 230 237 243;
-    --ink-muted: 139 152 169;
-    --ink-faint: 90 102 120;
-    --brand: 61 214 140;
-    --brand-soft: 43 179 119;
-    --on-brand: 10 14 20;
-    --brand-glow: rgba(61, 214, 140, 0.15);
-    --accent-blue: 77 158 255;
-    --accent-amber: 245 166 35;
-    --accent-red: 255 92 92;
-    --accent-violet: 167 139 250;
-    --accent-teal: 45 212 191;
-    --shadow-glow: 0 0 0 1px rgb(61 214 140 / 0.4), 0 0 24px rgba(61, 214, 140, 0.12);
+    --bg-base: 243 239 230;
+    --bg-panel: 236 230 217;
+    --bg-card: 251 249 244;
+    --bg-hover: 232 221 206;
+    --bg-input: 255 253 248;
+    --line: 226 218 203;
+    --line-soft: 237 231 219;
+    --line-strong: 207 196 177;
+    --ink: 43 33 24;
+    --ink-muted: 107 94 82;
+    --ink-faint: 115 102 88;
+    --brand: 107 74 50;
+    --brand-soft: 90 61 41;
+    --on-brand: 255 255 255;
+    --brand-glow: rgba(107, 74, 50, 0.1);
+    --gain: 30 122 76;
+    --bar: 63 58 54;
+    --cash: 133 126 115;
+    --accent-blue: 36 86 111;
+    --accent-amber: 138 90 0;
+    --accent-red: 180 35 24;
+    --accent-violet: 142 99 134;
+    --accent-teal: 118 128 76;
+    --warn-bg: 247 235 211;
+    --shadow-glow: 0 0 0 1px rgb(107 74 50 / 0.45), 0 0 0 4px rgba(107, 74, 50, 0.12);
+    color-scheme: light;
   }
 
-  .light {
-    --bg-base: 244 246 249;
-    --bg-panel: 255 255 255;
-    --bg-card: 255 255 255;
-    --bg-hover: 238 241 246;
-    --bg-input: 248 250 252;
-    --line: 221 227 236;
-    --line-soft: 237 241 246;
-    --line-strong: 196 205 217;
-    --ink: 26 35 50;
-    --ink-muted: 90 107 128;
-    --ink-faint: 139 152 169;
-    --brand: 21 163 74;
-    --brand-soft: 18 138 64;
-    --on-brand: 255 255 255;
-    --brand-glow: rgba(21, 163, 74, 0.12);
-    --accent-blue: 37 99 235;
-    --accent-amber: 217 119 6;
-    --accent-red: 220 38 38;
-    --accent-violet: 124 58 237;
-    --accent-teal: 13 148 136;
-    --shadow-glow: 0 0 0 1px rgb(21 163 74 / 0.35), 0 0 24px rgba(21, 163, 74, 0.1);
+  .dark {
+    --bg-base: 26 22 18;
+    --bg-panel: 33 28 23;
+    --bg-card: 38 32 26;
+    --bg-hover: 58 47 37;
+    --bg-input: 30 25 21;
+    --line: 58 49 41;
+    --line-soft: 46 39 33;
+    --line-strong: 80 68 57;
+    --ink: 241 234 224;
+    --ink-muted: 179 166 152;
+    --ink-faint: 150 138 125;
+    --brand: 198 148 103;
+    --brand-soft: 214 168 126;
+    --on-brand: 26 22 18;
+    --brand-glow: rgba(198, 148, 103, 0.14);
+    --gain: 95 200 146;
+    --bar: 217 207 195;
+    --cash: 160 151 140;
+    --accent-blue: 114 170 203;
+    --accent-amber: 230 184 98;
+    --accent-red: 242 128 111;
+    --accent-violet: 199 155 192;
+    --accent-teal: 170 181 124;
+    --warn-bg: 54 42 24;
+    --shadow-glow: 0 0 0 1px rgb(198 148 103 / 0.5), 0 0 0 4px rgba(198, 148, 103, 0.14);
+    color-scheme: dark;
   }
 
   html {
@@ -97,17 +108,18 @@
 @layer components {
   .card {
     @apply bg-bg-card border border-line rounded-xl;
-    box-shadow: 0 1px 0 0 rgb(255 255 255 / 0.02) inset, 0 0 0 1px rgb(var(--line));
+
   }
   .card-pad {
     @apply card p-5;
   }
   .label-cap {
-    @apply text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-faint;
+    @apply text-[13px] font-normal text-ink-muted;
   }
   .num {
-    @apply font-mono tabular-nums;
+    @apply tabular-nums;
   }
+
   .input-base {
     @apply bg-bg-input border border-line rounded-lg px-3 py-2 text-sm text-ink
       placeholder:text-ink-faint outline-none transition

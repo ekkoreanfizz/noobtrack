@@ -258,7 +258,7 @@ export default function RealEstate({
           {totals.hasRental ? (
             <div>
               <span className="label-cap">Cash-flow locatif mensuel</span>
-              <div className={`num text-xl font-bold mt-0.5 ${totals.cf >= 0 ? 'text-brand' : 'text-accent-red'}`}>
+              <div className={`num text-xl font-bold mt-0.5 ${totals.cf >= 0 ? 'text-gain' : 'text-accent-red'}`}>
                 {eur0(totals.cf)}
               </div>
               {totals.ownCost > 0 && (
@@ -401,7 +401,7 @@ export default function RealEstate({
                     <div className="pl-[46px]">
                       <div className="inline-flex items-center gap-2 rounded-lg border border-line-soft bg-bg-base px-3 py-1.5">
                         <span className="text-[11px] text-ink-faint">Cash-flow mensuel</span>
-                        <span className={`num text-sm font-bold ${cf >= 0 ? 'text-brand' : 'text-accent-red'}`}>
+                        <span className={`num text-sm font-bold ${cf >= 0 ? 'text-gain' : 'text-accent-red'}`}>
                           {cf >= 0 ? '+' : ''}{eur(cf)}
                         </span>
                         <span className="text-[11px] text-ink-faint">

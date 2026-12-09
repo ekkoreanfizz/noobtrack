@@ -4,7 +4,7 @@ import { defaultMultiYearState, defaultYearState, demoMultiYearState } from '@/d
 import { useLocalStorage } from '@/useLocalStorage';
 import { ThemeProvider } from '@/theme';
 import { recordDailySnapshots } from '@/localSnapshots';
-import { MAIN_STATE_KEY, clearAllLocalData } from '@/backup';
+import { MAIN_STATE_KEY, FIRST_SEEN_KEY, clearAllLocalData } from '@/backup';
 import Welcome from '@/components/Welcome';
 import Dashboard from '@/components/Dashboard';
 import Savings from '@/components/Savings';
@@ -14,7 +14,10 @@ import RealEstate from '@/components/RealEstate';
 import EmployeeSavings from '@/components/EmployeeSavings';
 import TaxSimulator from '@/components/TaxSimulator';
 import Settings from '@/components/Settings';
-import Sidebar, { type TabId } from '@/components/Sidebar';
+import Sidebar, { MobileNav, QUICK_ACTION_EVENT, type TabId, type QuickAction, type Hints } from '@/components/Sidebar';
+import { wealthTotals } from '@/wealth';
+import { refreshAllPrices } from '@/quotes';
+import { eur0 } from '@/format';
 
 /**
  * Before going local-only, each signed-in user had their own storage key
@@ -37,6 +40,11 @@ function adoptLegacyUserState() {
   }
 }
 adoptLegacyUserState();
+try {
+  if (!localStorage.getItem(FIRST_SEEN_KEY)) localStorage.setItem(FIRST_SEEN_KEY, String(Date.now()));
+} catch {
+  /* storage unavailable */
+}
 
 /** Record today's portfolio / net-worth point, at most every 30 s while editing. */
 function useDailySnapshots(state: AppState) {
@@ -108,19 +116,39 @@ function AppInner() {
     );
   }
 
+  const totals = wealthTotals(state, year);
+  const hints: Hints = {
+    savings: state.savingsAccounts.length ? eur0(totals.savingsTotal) : undefined,
+    investments: state.brokerEnvelopes.length ? eur0(totals.investmentsTotal) : undefined,
+    employeeSavings: totals.employeeSavingsTotal > 0 ? eur0(totals.employeeSavingsTotal) : '—',
+    realestate: state.realEstateAssets.length ? eur0(totals.realEstateNet) : undefined,
+  };
+
+  const go = (t: TabId) => {
+    setTab(t);
+    document.getElementById('main-scroll')?.scrollTo({ top: 0 });
+  };
+  // Quick actions: open the right page, then let it open its own form.
+  const onAction = (a: QuickAction) => {
+    if (a === 'refresh') { void refreshAllPrices(state, set); return; }
+    go(a === 'order' ? 'investments' : a === 'deposit' ? 'savings' : 'budget');
+    setTimeout(() => window.dispatchEvent(new CustomEvent(QUICK_ACTION_EVENT, { detail: a })), 50);
+  };
+
   return (
     <div className="flex h-screen overflow-hidden bg-bg-base">
-      <Sidebar tab={tab} setTab={setTab} />
+      <Sidebar tab={tab} setTab={go} hints={hints} />
 
-      <main className="flex-1 overflow-y-auto">
+      <main id="main-scroll" className="flex-1 overflow-y-auto">
+        <MobileNav tab={tab} setTab={go} onAction={onAction} />
         {multi.demo && (
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-accent-amber/40 bg-accent-amber/10 px-6 py-2.5 text-sm text-ink">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-accent-amber/40 bg-warn-bg px-6 py-2.5 text-sm text-ink">
             <span>Données d’exemple : rien de tout ça n’est à toi.</span>
             <button onClick={leaveDemo} className="btn-primary text-xs">Effacer l’exemple et commencer vide</button>
           </div>
         )}
-        <div className="mx-auto max-w-[1400px] px-4 md:px-6 py-6">
-          {tab === 'dashboard' && <Dashboard state={state} year={year} />}
+        <div className="mx-auto max-w-[1400px] px-4 pt-6 pb-28 md:px-10 md:pt-8 md:pb-12">
+          {tab === 'dashboard' && <Dashboard state={state} year={year} set={set} go={go} onAction={onAction} />}
           {tab === 'savings' && <Savings state={state} set={set} year={year} />}
           {tab === 'investments' && <Portfolio state={state} set={set} />}
           {tab === 'employeeSavings' && <EmployeeSavings state={state} set={set} />}

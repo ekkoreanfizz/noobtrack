@@ -176,7 +176,7 @@ function WeightsTable({ weights, options, onChange }: { weights: Weights; option
         <button type="button" onClick={add} disabled={!free.length} className="inline-flex items-center gap-1 text-xs font-medium text-brand hover:underline disabled:opacity-40">
           <Plus size={13} /> Ajouter
         </button>
-        <span className={`inline-flex items-center gap-1 text-xs num ${ok ? 'text-brand' : 'text-accent-amber'}`}>
+        <span className={`inline-flex items-center gap-1 text-xs num ${ok ? 'text-gain' : 'text-accent-amber'}`}>
           {ok ? <Check size={13} /> : <AlertTriangle size={13} />}
           Total {fr(total, 2)}&nbsp;%
           {!ok && (total < 100

@@ -349,7 +349,7 @@ function ResultRow({
   tone?: 'default' | 'pos' | 'neg' | 'brand';
   bold?: boolean;
 }) {
-  const cls = tone === 'pos' ? 'text-brand' : tone === 'neg' ? 'text-accent-red' : tone === 'brand' ? 'text-accent-blue' : 'text-ink';
+  const cls = tone === 'pos' ? 'text-gain' : tone === 'neg' ? 'text-accent-red' : tone === 'brand' ? 'text-accent-blue' : 'text-ink';
   return (
     <div className="flex items-center justify-between gap-2 text-sm">
       <span className="text-ink-muted">{label}</span>

@@ -403,7 +403,7 @@ export default function PerformanceChart({ snapshots }: { snapshots: Snapshot[] 
               </span>
               <span
                 className={`text-xs font-semibold transition ${
-                  hidden ? 'text-ink-faint' : value == null ? 'text-ink-faint' : value >= 0 ? 'text-brand' : 'text-accent-red'
+                  hidden ? 'text-ink-faint' : value == null ? 'text-ink-faint' : value >= 0 ? 'text-gain' : 'text-accent-red'
                 }`}
               >
                 {display}

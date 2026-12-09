@@ -87,7 +87,7 @@ export function Stat({
 }) {
   const toneCls =
     tone === 'pos'
-      ? 'text-brand'
+      ? 'text-gain'
       : tone === 'neg'
         ? 'text-accent-red'
         : tone === 'brand'
@@ -105,7 +105,7 @@ export function Stat({
 export function Pill({ tone, children }: { tone: 'pos' | 'neg' | 'neutral'; children: ReactNode }) {
   const cls =
     tone === 'pos'
-      ? 'bg-brand-glow text-brand border border-brand/30'
+      ? 'bg-gain/10 text-gain border border-gain/30'
       : tone === 'neg'
         ? 'bg-accent-red/10 text-accent-red border border-accent-red/30'
         : 'bg-bg-hover text-ink-muted border border-line';

@@ -34,6 +34,7 @@ import { isTtfSubject, TTF_RATE, TTF_YEAR } from '@/data/ttf2026';
 import { peaStatus, taxedAtSale } from '@/envelopeTax';
 import { breakdown, pieSlices, draftOf, draftToHolding } from '@/exposure';
 import ExposureEditor, { type ExposureDraft } from '@/components/ExposureEditor';
+import { QUICK_ACTION_EVENT } from '@/components/Sidebar';
 
 
 const ENV_COLORS = ['#3dd68c', '#4d9eff', '#a78bfa', '#f59e0b', '#f43f5e', '#14b8a6'];
@@ -620,6 +621,22 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
     });
   };
 
+  // "+ Nouvel ordre" from the overview or the mobile "+" button: open the order form.
+  useEffect(() => {
+    const on = (e: Event) => {
+      if ((e as CustomEvent).detail !== 'order') return;
+      const env = state.brokerEnvelopes[0];
+      if (!env) return;
+      setSelectedEnvId(env.id);
+      setOrderForm((f) => ({ ...f, envelopeId: env.id, side: 'buy', ticker: '', name: '', isin: '', qty: '', price: '', fees: '', ttf: '' }));
+      setOrderDraft({ type: 'Action', sector: '', country: '' });
+      setOrderError(null);
+      setShowAddOrderInEnv(true);
+    };
+    window.addEventListener(QUICK_ACTION_EVENT, on);
+    return () => window.removeEventListener(QUICK_ACTION_EVENT, on);
+  }, [state.brokerEnvelopes]);
+
   // Run due DCA schedules once when the page opens.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { processDcaSchedules(); }, []);
@@ -678,13 +695,13 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
         </div>
         <div className="card p-4">
           <span className="label-cap">Plus-value latente</span>
-          <div className={`num text-2xl font-bold mt-1 ${totals.pnl >= 0 ? 'text-brand' : 'text-accent-red'}`}>
+          <div className={`num text-2xl font-bold mt-1 ${totals.pnl >= 0 ? 'text-gain' : 'text-accent-red'}`}>
             {totals.pnl >= 0 ? '+' : ''}{eur(totals.pnl)}
           </div>
         </div>
         <div className={`card p-4 ${totals.pnl >= 0 ? 'shadow-glow' : ''}`}>
           <span className="label-cap">Performance</span>
-          <div className={`num text-2xl font-bold mt-1 ${totals.pnl >= 0 ? 'text-brand' : 'text-accent-red'}`}>
+          <div className={`num text-2xl font-bold mt-1 ${totals.pnl >= 0 ? 'text-gain' : 'text-accent-red'}`}>
             {pct(totals.pnlPct)}
           </div>
         </div>
@@ -840,8 +857,8 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
                         </td>
                         <td className="num py-2 text-right text-sm font-semibold text-ink align-middle">{eur0(envStocksValue)}</td>
                         <td className="num py-2 text-right align-middle">
-                          <div className={`text-sm font-semibold ${envPnl >= 0 ? 'text-brand' : 'text-accent-red'}`}>{envPnl >= 0 ? '+' : ''}{eur0(envPnl)}</div>
-                          <div className={`text-[10px] ${envPnlPct >= 0 ? 'text-brand' : 'text-accent-red'}`}>{envPnlPct >= 0 ? '+' : ''}{fr(envPnlPct, 1)}&nbsp;%</div>
+                          <div className={`text-sm font-semibold ${envPnl >= 0 ? 'text-gain' : 'text-accent-red'}`}>{envPnl >= 0 ? '+' : ''}{eur0(envPnl)}</div>
+                          <div className={`text-[10px] ${envPnlPct >= 0 ? 'text-gain' : 'text-accent-red'}`}>{envPnlPct >= 0 ? '+' : ''}{fr(envPnlPct, 1)}&nbsp;%</div>
                         </td>
                         <td className="num py-2 text-right text-sm font-bold text-ink align-middle">{eur0(envTotal)}</td>
                         <td className="py-2 pr-2 text-right align-middle">
@@ -1123,8 +1140,8 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
                 </div>
                 <div className="rounded-lg border border-line-soft px-3 py-2 bg-bg-panel">
                   <div className="text-[11px] text-ink-faint">Perf.</div>
-                  <div className={`num text-base font-bold ${envPnl >= 0 ? 'text-brand' : 'text-accent-red'}`}>{envPnl >= 0 ? '+' : ''}{eur0(envPnl)}</div>
-                  <div className={`text-[10px] ${envPnlPct >= 0 ? 'text-brand' : 'text-accent-red'}`}>{envPnlPct >= 0 ? '+' : ''}{fr(envPnlPct, 1)}&nbsp;%</div>
+                  <div className={`num text-base font-bold ${envPnl >= 0 ? 'text-gain' : 'text-accent-red'}`}>{envPnl >= 0 ? '+' : ''}{eur0(envPnl)}</div>
+                  <div className={`text-[10px] ${envPnlPct >= 0 ? 'text-gain' : 'text-accent-red'}`}>{envPnlPct >= 0 ? '+' : ''}{fr(envPnlPct, 1)}&nbsp;%</div>
                 </div>
                 <div className="rounded-lg border border-line-soft px-3 py-2 bg-bg-panel">
                   <div className="text-[11px] text-ink-faint">Total</div>
@@ -1364,7 +1381,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
                                 <td className="num py-2 text-ink-faint whitespace-nowrap text-xs font-mono">{o.isin || '—'}</td>
                                 <td className="num py-2 text-right text-ink">{qty(o.qty)}</td>
                                 <td className="num py-2 text-right text-ink-muted">{eur(o.price)}</td>
-                                <td className={`num py-2 text-right font-semibold whitespace-nowrap pr-3 ${o.side === 'buy' ? 'text-accent-red' : 'text-brand'}`}>{o.side === 'buy' ? '-' : '+'}{eur0(net)}</td>
+                                <td className={`num py-2 text-right font-semibold whitespace-nowrap pr-3 ${o.side === 'buy' ? 'text-accent-red' : 'text-gain'}`}>{o.side === 'buy' ? '-' : '+'}{eur0(net)}</td>
                                 <td className="py-2 pr-2 text-right whitespace-nowrap">
                                   <button onClick={() => openEditOrder(o)} className="opacity-0 group-hover:opacity-100 transition text-ink-faint hover:text-accent-blue mr-1" title="Modifier le ticker">
                                     <Pencil className="h-3.5 w-3.5" />

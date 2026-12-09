@@ -544,7 +544,7 @@ export default function Savings({ state, set, year }: { state: AppState; set: (f
                     <tr key={d.id} className="border-b border-line-soft hover:bg-bg-hover transition group">
                       <td className="px-5 py-2.5 text-ink-muted whitespace-nowrap">{d.date}</td>
                       <td className="py-2.5 text-ink">{acc?.name ?? 'Compte supprimé'}</td>
-                      <td className={`num py-2.5 text-right font-semibold ${d.amount >= 0 ? 'text-brand' : 'text-accent-amber'}`}>{d.amount >= 0 ? '+' : ''}{eur0(d.amount)}</td>
+                      <td className={`num py-2.5 text-right font-semibold ${d.amount >= 0 ? 'text-gain' : 'text-accent-amber'}`}>{d.amount >= 0 ? '+' : ''}{eur0(d.amount)}</td>
                       <td className="px-5 py-2.5 text-right">
                         <button
                           onClick={() => delDeposit(d.id)}

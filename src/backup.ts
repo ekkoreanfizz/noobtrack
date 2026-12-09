@@ -6,7 +6,18 @@
  */
 
 export const MAIN_STATE_KEY = 'fin-tracker-v2';
-const KEY_PREFIXES = ['fin-tracker-', 'budget-', 'savings-history', 'perf-', 'portfolio-snapshots', 'networth-snapshots'];
+const KEY_PREFIXES = ['fin-tracker-', 'budget-', 'savings-history', 'perf-', 'portfolio-snapshots', 'networth-snapshots', 'rates-applied', 'ttf-list', 'noobtrack-'];
+
+export const LAST_BACKUP_KEY = 'noobtrack-last-backup';
+export const FIRST_SEEN_KEY = 'noobtrack-since';
+
+/** Days since the last backup (or since the app was first used, if never backed up). */
+export function daysSinceBackup(now = Date.now()): { days: number; never: boolean } {
+  const last = Number(localStorage.getItem(LAST_BACKUP_KEY)) || 0;
+  const since = last || Number(localStorage.getItem(FIRST_SEEN_KEY)) || now;
+  return { days: Math.floor((now - since) / 86400000), never: !last };
+}
+export const BACKUP_EVENT = 'noobtrack-backup';
 // Former per-account copies (`fin-tracker-v2-<user id>`) are only read once for migration.
 const isLegacyUserKey = (k: string) => k.startsWith(`${MAIN_STATE_KEY}-`);
 const isAppKey = (k: string) => k === MAIN_STATE_KEY || (!isLegacyUserKey(k) && KEY_PREFIXES.some((p) => k.startsWith(p)));
@@ -41,6 +52,8 @@ export function exportBackup() {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+  localStorage.setItem(LAST_BACKUP_KEY, String(Date.now()));
+  window.dispatchEvent(new Event(BACKUP_EVENT));
 }
 
 /**
@@ -70,6 +83,7 @@ export async function importBackup(file: File): Promise<number> {
   for (const [k, v] of entries) {
     localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v));
   }
+  localStorage.setItem(LAST_BACKUP_KEY, String(Date.now()));
   return entries.length;
 }
 

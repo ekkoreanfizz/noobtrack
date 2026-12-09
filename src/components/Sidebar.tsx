@@ -1,18 +1,6 @@
-import {
-  LayoutDashboard,
-  PiggyBank,
-  TrendingUp,
-  Building2,
-  Home,
-  Wallet,
-  Calculator,
-  Settings as SettingsIcon,
-  Sun,
-  Moon,
-  LineChart,
-  HardDrive,
-} from 'lucide-react';
-import { useTheme } from '@/theme';
+import { useEffect, useState } from 'react';
+import { LayoutDashboard, PiggyBank, TrendingUp, Building2, Home, Wallet, Calculator, Settings as SettingsIcon, Plus, Menu, X, ArrowUpRight, Euro, Minus, RefreshCw } from 'lucide-react';
+import { BACKUP_EVENT, daysSinceBackup, exportBackup } from '@/backup';
 
 export type TabId =
   | 'dashboard'
@@ -24,145 +12,162 @@ export type TabId =
   | 'tax'
   | 'settings';
 
-interface SidebarProps {
-  tab: TabId;
-  setTab: (t: TabId) => void;
-}
+/** Quick actions of the "+" button (mobile) and of other shortcuts. */
+export type QuickAction = 'order' | 'deposit' | 'expense' | 'refresh';
+export const QUICK_ACTION_EVENT = 'noobtrack:quick-action';
 
-interface SidebarSection {
-  title: string;
-  links: { id: TabId; label: string; icon: typeof LayoutDashboard; wip?: boolean }[];
-}
-
-const SECTIONS: SidebarSection[] = [
-  {
-    title: 'GÉNÉRAL',
-    links: [
-      { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-    ],
-  },
-  {
-    title: 'LIQUIDITÉS',
-    links: [
-      { id: 'savings', label: 'Épargne Disponible', icon: PiggyBank },
-    ],
-  },
-  {
-    title: 'INVESTISSEMENTS',
-    links: [
-      { id: 'investments', label: 'Investissements', icon: TrendingUp },
-      { id: 'employeeSavings', label: 'Épargne Salariale', icon: Building2, wip: true },
-    ],
-  },
-  {
-    title: 'PATRIMOINE',
-    links: [
-      { id: 'realestate', label: 'Immobilier', icon: Home },
-    ],
-  },
-  {
-    title: 'BUDGET',
-    links: [
-      { id: 'budget', label: 'Budget & Dépenses', icon: Wallet },
-    ],
-  },
-  {
-    title: 'OUTILS',
-    links: [
-      { id: 'tax', label: 'Simulateur Fiscal', icon: Calculator },
-    ],
-  },
+const LINKS: { id: TabId; label: string; icon: typeof LayoutDashboard; gapBefore?: boolean }[] = [
+  { id: 'dashboard', label: 'Vue d’ensemble', icon: LayoutDashboard },
+  { id: 'savings', label: 'Épargne', icon: PiggyBank },
+  { id: 'investments', label: 'Investissements', icon: TrendingUp },
+  { id: 'employeeSavings', label: 'Épargne salariale', icon: Building2 },
+  { id: 'realestate', label: 'Immobilier', icon: Home },
+  { id: 'budget', label: 'Budget', icon: Wallet, gapBefore: true },
+  { id: 'tax', label: 'Fiscalité', icon: Calculator },
+  { id: 'settings', label: 'Réglages', icon: SettingsIcon, gapBefore: true },
 ];
 
-export default function Sidebar({ tab, setTab }: SidebarProps) {
-  const { theme, toggle } = useTheme();
+export type Hints = Partial<Record<TabId, string>>;
 
-  const linkClass = (active: boolean) =>
-    `flex items-center gap-3 w-full rounded-lg px-3 py-2.5 text-sm font-medium transition ${
-      active
-        ? 'bg-brand-glow text-brand border border-brand/30'
-        : 'text-gray-400 hover:text-white hover:bg-gray-800/50 border border-transparent'
-    }`;
-
+function Logo() {
   return (
-    <aside className="flex h-screen w-64 shrink-0 flex-col bg-gray-900 border-r border-gray-800 text-gray-300">
-      {/* Logo */}
-      <div className="flex items-center justify-center gap-3 px-5 py-5 border-b border-gray-800">
-        <div className="grid h-10 w-10 place-items-center rounded-xl bg-brand-glow border border-brand/30">
-          <LineChart className="h-5 w-5 text-brand" />
-        </div>
-        <div>
-          <h1 className="text-lg font-bold text-white tracking-tight leading-tight">Noobtrack</h1>
-          <p className="text-[11px] text-gray-500 leading-tight">Suivi de Patrimoine</p>
-        </div>
+    <div className="flex items-center gap-2.5">
+      <div className="grid h-8 w-8 place-items-center rounded-lg bg-brand">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" className="stroke-on-brand" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8" /></svg>
       </div>
+      <span className="font-display text-lg font-semibold text-ink">Noobtrack</span>
+    </div>
+  );
+}
 
-      {/* Storage indicator */}
-      <div className="px-3 py-3 border-b border-gray-800">
-        <div className="flex items-center gap-2.5 rounded-lg border border-line bg-bg-hover px-3 py-2">
-          <div className="grid h-8 w-8 place-items-center rounded-full bg-brand-glow border border-brand/30">
-            <HardDrive className="h-4 w-4 text-brand" />
-          </div>
-          <div className="min-w-0">
-            <p className="text-sm font-semibold text-ink truncate">Données locales</p>
-            <p className="text-[11px] text-ink-faint">Stockées dans ce navigateur</p>
-          </div>
-        </div>
-      </div>
+function useBackupAge() {
+  const [age, setAge] = useState(daysSinceBackup);
+  useEffect(() => {
+    const on = () => setAge(daysSinceBackup());
+    window.addEventListener(BACKUP_EVENT, on);
+    const t = setInterval(on, 3600_000);
+    return () => { window.removeEventListener(BACKUP_EVENT, on); clearInterval(t); };
+  }, []);
+  return age;
+}
 
-      {/* Main menu */}
-      <nav className="flex-1 overflow-y-auto px-3 py-4">
-        {SECTIONS.map((section, sIdx) => (
-          <div key={section.title} className={sIdx > 0 ? 'mt-6' : ''}>
-            <p className="px-3 mb-2 text-xs font-semibold uppercase tracking-wider text-gray-500">
-              {section.title}
-            </p>
-            <div className="space-y-1">
-              {section.links.map((link) => {
-                const Icon = link.icon;
+/** Reminder in the menu when the last backup is old (30 days by default). */
+function BackupReminder({ compact = false }: { compact?: boolean }) {
+  const { days, never } = useBackupAge();
+  if (days < 30) return null;
+  const title = never ? `Aucune sauvegarde depuis ${days} jours` : `Dernière sauvegarde il y a ${days} jours`;
+  if (compact) {
+    return (
+      <button onClick={exportBackup} className="rounded-full bg-warn-bg px-2.5 py-1 text-xs font-semibold text-accent-amber">
+        Sauvegarde : {days} j
+      </button>
+    );
+  }
+  return (
+    <div className="rounded-xl border border-accent-amber/30 bg-warn-bg px-3 py-3 text-[12.5px]">
+      <div className="font-semibold text-accent-amber">{title}</div>
+      <div className="text-ink-muted mt-0.5">Tes données ne vivent que dans ce navigateur.</div>
+      <button onClick={exportBackup} className="mt-2 font-semibold text-brand hover:underline">Sauvegarder maintenant</button>
+    </div>
+  );
+}
+
+/** Desktop: menu on the left. */
+export default function Sidebar({ tab, setTab, hints }: { tab: TabId; setTab: (t: TabId) => void; hints: Hints }) {
+  return (
+    <aside className="hidden md:flex h-screen w-60 shrink-0 flex-col bg-bg-panel border-r border-line px-4 py-7">
+      <div className="px-2.5 pb-6"><Logo /></div>
+      <nav aria-label="Navigation principale" className="flex-1 overflow-y-auto">
+        {LINKS.map((l) => (
+          <button
+            key={l.id}
+            onClick={() => setTab(l.id)}
+            aria-current={tab === l.id ? 'page' : undefined}
+            className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-sm transition ${l.gapBefore ? 'mt-3.5' : ''} ${tab === l.id ? 'bg-bg-hover font-semibold text-ink' : 'text-ink hover:bg-bg-hover/60'}`}
+          >
+            <span>{l.label}</span>
+            {hints[l.id] && <span className="num text-xs text-ink-muted">{hints[l.id]}</span>}
+          </button>
+        ))}
+      </nav>
+      <BackupReminder />
+    </aside>
+  );
+}
+
+/** Mobile: top bar and bottom tab bar with the "+" button. */
+export function MobileNav({ tab, setTab, onAction }: { tab: TabId; setTab: (t: TabId) => void; onAction: (a: QuickAction) => void }) {
+  const [sheet, setSheet] = useState<'none' | 'add' | 'more'>('none');
+  const close = () => setSheet('none');
+  const tabs: { id: TabId | 'add' | 'more'; label: string; icon: typeof LayoutDashboard }[] = [
+    { id: 'dashboard', label: 'Accueil', icon: LayoutDashboard },
+    { id: 'savings', label: 'Épargne', icon: PiggyBank },
+    { id: 'add', label: '', icon: Plus },
+    { id: 'investments', label: 'Placements', icon: TrendingUp },
+    { id: 'more', label: 'Plus', icon: Menu },
+  ];
+  const more = LINKS.filter((l) => !['dashboard', 'savings', 'investments'].includes(l.id));
+  const actions: { a: QuickAction; title: string; sub: string; icon: typeof Plus }[] = [
+    { a: 'order', title: 'Un achat ou une vente', sub: 'PEA, CTO… le cours et les frais se remplissent seuls', icon: ArrowUpRight },
+    { a: 'deposit', title: 'Un versement ou un retrait', sub: 'Livret A, LDDS, liquidités du PEA…', icon: Euro },
+    { a: 'expense', title: 'Une dépense au budget', sub: 'Ajoutée au mois en cours', icon: Minus },
+    { a: 'refresh', title: 'Actualiser les cours', sub: 'Met à jour le prix de tes lignes', icon: RefreshCw },
+  ];
+  return (
+    <>
+      <header className="md:hidden sticky top-0 z-30 flex items-center justify-between bg-bg-base/95 backdrop-blur px-4 pt-3 pb-2 border-b border-line-soft">
+        <Logo />
+        <BackupReminder compact />
+      </header>
+
+      <nav aria-label="Navigation principale" className="md:hidden fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 items-end border-t border-line bg-bg-card px-2 pt-2 pb-[max(env(safe-area-inset-bottom),12px)] text-[11px]">
+        {tabs.map((t) => {
+          const Icon = t.icon;
+          if (t.id === 'add') {
+            return (
+              <button key="add" onClick={() => setSheet('add')} aria-label="Ajouter" className="flex justify-center">
+                <span className="-mt-7 grid h-[52px] w-[52px] place-items-center rounded-full bg-brand text-on-brand shadow-lg"><Plus size={26} /></span>
+              </button>
+            );
+          }
+          const active = t.id === tab || (t.id === 'more' && more.some((m) => m.id === tab));
+          return (
+            <button key={t.id} onClick={() => (t.id === 'more' ? setSheet('more') : setTab(t.id as TabId))} className={`flex flex-col items-center gap-1 ${active ? 'text-ink font-semibold' : 'text-ink-muted'}`}>
+              <span className={`grid h-7 w-9 place-items-center rounded-lg ${active ? 'bg-bg-hover' : ''}`}><Icon size={17} /></span>
+              {t.label}
+            </button>
+          );
+        })}
+      </nav>
+
+      {sheet !== 'none' && (
+        <div className="md:hidden fixed inset-0 z-50" role="dialog" aria-modal="true">
+          <button aria-label="Fermer" onClick={close} className="absolute inset-0 bg-ink/40" />
+          <div className="absolute inset-x-0 bottom-0 rounded-t-2xl bg-bg-card px-5 pt-3 pb-8 shadow-2xl">
+            <div className="mx-auto mb-3 h-1 w-10 rounded bg-line" />
+            <div className="flex items-center justify-between mb-1">
+              <span className="text-base font-semibold text-ink">{sheet === 'add' ? 'Ajouter' : 'Autres pages'}</span>
+              <button onClick={close} aria-label="Fermer" className="p-1 text-ink-muted"><X size={18} /></button>
+            </div>
+            {sheet === 'add'
+              ? actions.map(({ a, title, sub, icon: Icon }) => (
+                <button key={a} onClick={() => { close(); onAction(a); }} className="flex w-full items-center gap-3.5 border-b border-line last:border-0 py-3 text-left">
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-bg-hover text-brand"><Icon size={18} /></span>
+                  <span><span className="block font-semibold text-ink">{title}</span><span className="text-[12.5px] text-ink-muted">{sub}</span></span>
+                </button>
+              ))
+              : more.map((l) => {
+                const Icon = l.icon;
                 return (
-                  <button
-                    key={link.id}
-                    onClick={() => setTab(link.id)}
-                    className={linkClass(tab === link.id)}
-                  >
-                    <Icon style={{ width: 18, height: 18 }} className={tab === link.id ? 'text-brand' : ''} />
-                    {link.label}
-                    {link.wip && (
-                      <span className="ml-auto rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-400 border border-amber-500/20">
-                        à finir
-                      </span>
-                    )}
+                  <button key={l.id} onClick={() => { close(); setTab(l.id); }} className={`flex w-full items-center gap-3.5 border-b border-line last:border-0 py-3 text-left ${tab === l.id ? 'font-semibold' : ''}`}>
+                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-bg-hover text-brand"><Icon size={18} /></span>
+                    <span className="text-ink">{l.label}</span>
                   </button>
                 );
               })}
-            </div>
           </div>
-        ))}
-      </nav>
-
-      {/* Bottom section: settings + theme */}
-      <div className="px-3 py-3 border-t border-gray-800 space-y-1">
-        <button
-          onClick={() => setTab('settings')}
-          className={linkClass(tab === 'settings')}
-        >
-          <SettingsIcon style={{ width: 18, height: 18 }} className={tab === 'settings' ? 'text-brand' : ''} />
-          Réglages
-        </button>
-
-        <button
-          onClick={toggle}
-          className="flex items-center gap-3 w-full rounded-lg px-3 py-2.5 text-sm font-medium text-gray-400 hover:text-white hover:bg-gray-800/50 transition border border-transparent"
-        >
-          {theme === 'dark' ? <Sun style={{ width: 18, height: 18 }} /> : <Moon style={{ width: 18, height: 18 }} />}
-          {theme === 'dark' ? 'Thème Clair' : 'Thème Sombre'}
-        </button>
-
-        <p className="px-3 pt-2 text-[11px] text-gray-600 text-center leading-relaxed">
-          Enregistrement automatique · pense à exporter une sauvegarde (Réglages)
-        </p>
-      </div>
-    </aside>
+        </div>
+      )}
+    </>
   );
 }

@@ -5,6 +5,7 @@ import { eur0, fr, qty } from '@/format';
 import { Panel } from '@/components/ui';
 import BackupPanel from '@/components/BackupPanel';
 import RatesPanel from '@/components/RatesPanel';
+import { useTheme, type ThemeChoice } from '@/theme';
 import { uid } from '@/format';
 import { PROFESSIONAL_STATUSES, BUDGET_FIXED_EXPENSE_CATEGORIES, BUDGET_VARIABLE_EXPENSE_CATEGORIES } from '@/defaults';
 
@@ -101,6 +102,8 @@ export default function Settings({
       <BackupPanel />
 
       <RatesPanel state={state} set={set} />
+
+      <ThemePanel />
 
       {/* Objectifs */}
       <Panel
@@ -581,5 +584,22 @@ function TaxField({
         className="input-base w-full text-right num"
       />
     </label>
+  );
+}
+
+function ThemePanel() {
+  const { choice, setChoice } = useTheme();
+  const opts: { v: ThemeChoice; label: string }[] = [{ v: 'light', label: 'Clair' }, { v: 'dark', label: 'Sombre' }, { v: 'auto', label: 'Auto' }];
+  return (
+    <Panel title="Affichage" subtitle="« Auto » suit le réglage clair / sombre de ton appareil." bodyClass="p-5">
+      <div role="radiogroup" aria-label="Thème" className="grid max-w-sm grid-cols-3 gap-1 rounded-xl bg-bg-hover p-1 text-sm">
+        {opts.map((o) => (
+          <button key={o.v} role="radio" aria-checked={choice === o.v} onClick={() => setChoice(o.v)}
+            className={`rounded-lg py-1.5 transition ${choice === o.v ? 'bg-bg-card font-semibold text-ink shadow-sm' : 'text-ink-muted hover:text-ink'}`}>
+            {o.label}
+          </button>
+        ))}
+      </div>
+    </Panel>
   );
 }

@@ -1,0 +1,79 @@
+import type { AppState } from '@/types';
+import type { TabId } from '@/components/Sidebar';
+import { computePositions } from '@/positions';
+import { exposureOf, presetById, presetForIsin, isFund, UNKNOWN } from '@/exposure';
+import { eur0 } from '@/format';
+
+export interface Todo {
+  id: string;
+  kind: 'warn' | 'info';
+  title: string;
+  detail: string;
+  cta: string;
+  go: TabId;
+}
+
+const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+
+/** Next run date of a monthly schedule. */
+function nextRun(day: number, today: Date): Date {
+  const d = new Date(today.getFullYear(), today.getMonth(), Math.min(day, 28));
+  if (d.getTime() < new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime()) d.setMonth(d.getMonth() + 1);
+  return d;
+}
+
+/**
+ * What deserves the user's attention, computed from their data only.
+ * Each item says what to do and where.
+ */
+export function computeTodos(state: AppState, opts: { ratesToReview: number }, today = new Date()): Todo[] {
+  const out: Todo[] = [];
+  if (opts.ratesToReview > 0) {
+    out.push({ id: 'rates', kind: 'warn', title: `Taux officiels : ${opts.ratesToReview} mise${opts.ratesToReview > 1 ? 's' : ''} à jour à valider`, detail: 'Livrets, barème ou plafonds : rien ne change sans ton accord.', cta: 'Voir', go: 'settings' });
+  }
+
+  // PER: year-end reminder (the exact cap is on the tax notice).
+  if (today.getMonth() >= 10) {
+    out.push({ id: 'per', kind: 'warn', title: `PER : plafond ${today.getFullYear()} à utiliser avant le 31 décembre`, detail: 'Un versement doit être encaissé avant la fin de l’année pour être déduit. Ton avis d’impôt indique ton plafond exact.', cta: 'Voir', go: 'tax' });
+  }
+
+  // Lines without sector/country/composition, and compositions to double-check.
+  const positions = computePositions(state).filter((p) => p.qty > 0);
+  const incomplete: string[] = [];
+  const toCheck: string[] = [];
+  for (const p of positions) {
+    const h = state.holdings.find((x) => x.ticker === p.ticker && x.envelopeId === p.envelopeId);
+    const e = exposureOf(h);
+    if ((e.sectors[UNKNOWN] ?? 0) >= 50 || (e.countries[UNKNOWN] ?? 0) >= 50) incomplete.push(p.name);
+    const preset = h && isFund(h) ? (presetById(h.exposure?.presetId) ?? (h.exposure ? undefined : presetForIsin(h.isin))) : undefined;
+    if (preset?.caveat) toCheck.push(p.name);
+  }
+  if (incomplete.length) {
+    out.push({ id: 'incomplete', kind: 'warn', title: incomplete.length === 1 ? `${incomplete[0]} : secteur ou pays à renseigner` : `${incomplete.length} lignes à compléter`, detail: incomplete.length === 1 ? 'Sans ça, elle compte en « Non renseigné » dans tes répartitions.' : `${incomplete.slice(0, 3).join(', ')}${incomplete.length > 3 ? '…' : ''} comptent en « Non renseigné ».`, cta: 'Compléter', go: 'investments' });
+  }
+  for (const name of toCheck) {
+    out.push({ id: `check-${name}`, kind: 'warn', title: `${name} : secteurs à vérifier`, detail: 'La fiche de l’indice ne relie pas clairement chaque secteur à son pourcentage.', cta: 'Vérifier', go: 'investments' });
+  }
+
+  // PEA without opening date: its tax treatment can't be shown.
+  for (const env of state.brokerEnvelopes.filter((e) => (e.kind === 'PEA' || e.kind === 'PEA-PME') && !e.openedOn)) {
+    out.push({ id: `pea-${env.id}`, kind: 'info', title: `${env.name} : date d’ouverture à renseigner`, detail: 'Elle décide si tes gains sont exonérés d’impôt (après 5 ans).', cta: 'Renseigner', go: 'investments' });
+  }
+
+  // Next scheduled payment.
+  const next = (state.dcaSchedules ?? [])
+    .filter((d) => d.active && d.frequency === 'monthly')
+    .map((d) => ({ d, at: nextRun(d.dayOfMonth, today) }))
+    .sort((a, b) => a.at.getTime() - b.at.getTime())[0];
+  if (next) {
+    const env = state.brokerEnvelopes.find((e) => e.id === next.d.envelopeId);
+    out.push({ id: 'dca', kind: 'info', title: `Versement programmé ${env?.name ?? ''} · ${eur0(next.d.amount)}`.replace('  ', ' '), detail: `Prochain le ${next.at.getDate()} ${MONTHS[next.at.getMonth()]}`, cta: 'Voir', go: 'investments' });
+  }
+
+  // Employee savings never filled while the rest is.
+  const hasData = state.savingsAccounts.length + state.brokerEnvelopes.length + state.realEstateAssets.length > 0;
+  if (hasData && !state.envelopes.some((e) => e.kind === 'entreprise' && e.balance > 0)) {
+    out.push({ id: 'employee', kind: 'info', title: 'Épargne salariale : rien de renseigné', detail: 'PEE, PER collectif : ajoute tes plans pour un patrimoine complet.', cta: 'Ajouter', go: 'employeeSavings' });
+  }
+  return out;
+}

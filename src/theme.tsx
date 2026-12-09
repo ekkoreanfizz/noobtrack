@@ -1,29 +1,46 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 
-type Theme = 'dark' | 'light';
+/** What the user picked; "auto" follows the system setting. */
+export type ThemeChoice = 'light' | 'dark' | 'auto';
+type Theme = 'light' | 'dark';
 
 interface ThemeCtx {
   theme: Theme;
+  choice: ThemeChoice;
+  setChoice: (c: ThemeChoice) => void;
   toggle: () => void;
 }
 
-const Ctx = createContext<ThemeCtx>({ theme: 'dark', toggle: () => {} });
+const KEY = 'noobtrack-theme';
+const Ctx = createContext<ThemeCtx>({ theme: 'light', choice: 'light', setChoice: () => {}, toggle: () => {} });
+
+const systemDark = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-color-scheme: dark)').matches;
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setTheme] = useState<Theme>(() => {
-    const saved = localStorage.getItem('fin-tracker-theme');
-    return saved === 'light' ? 'light' : 'dark';
+  const [choice, setChoice] = useState<ThemeChoice>(() => {
+    const saved = localStorage.getItem(KEY);
+    return saved === 'dark' || saved === 'auto' ? saved : 'light';
   });
+  const [sysDark, setSysDark] = useState(systemDark);
 
   useEffect(() => {
-    document.documentElement.classList.toggle('light', theme === 'light');
-    localStorage.setItem('fin-tracker-theme', theme);
-  }, [theme]);
+    const mq = window.matchMedia?.('(prefers-color-scheme: dark)');
+    if (!mq) return;
+    const on = () => setSysDark(mq.matches);
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, []);
+
+  const theme: Theme = choice === 'auto' ? (sysDark ? 'dark' : 'light') : choice;
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', theme === 'dark');
+    document.documentElement.classList.remove('light');
+    localStorage.setItem(KEY, choice);
+  }, [theme, choice]);
 
   return (
-    <Ctx.Provider
-      value={{ theme, toggle: () => setTheme((t) => (t === 'dark' ? 'light' : 'dark')) }}
-    >
+    <Ctx.Provider value={{ theme, choice, setChoice, toggle: () => setChoice(theme === 'dark' ? 'light' : 'dark') }}>
       {children}
     </Ctx.Provider>
   );
@@ -33,31 +50,18 @@ export function useTheme() {
   return useContext(Ctx);
 }
 
+/** Colours for charts drawn in JS (recharts), matching the CSS palette. */
 export function useChartColors() {
   const { theme } = useTheme();
   return theme === 'dark'
     ? {
-        bg: '#141b26',
-        border: '#2a3647',
-        text: '#e6edf3',
-        muted: '#8b98a9',
-        faint: '#5a6678',
-        grid: '#1e2735',
-        pieStroke: '#0f141c',
-        brand: '#3dd68c',
-        tooltipBg: '#141b26',
-        tooltipBorder: '#2a3647',
+        bg: '#26201A', border: '#50443A', text: '#F1EAE0', muted: '#B3A698', faint: '#968A7D', grid: '#3A3129',
+        pieStroke: '#26201A', brand: '#C69467', gain: '#5FC892', loss: '#F2806F', bar: '#D9CFC3', cash: '#A0978C',
+        tooltipBg: '#26201A', tooltipBorder: '#50443A',
       }
     : {
-        bg: '#ffffff',
-        border: '#c4cdd9',
-        text: '#1a2332',
-        muted: '#5a6b80',
-        faint: '#8b98a9',
-        grid: '#dde3ec',
-        pieStroke: '#ffffff',
-        brand: '#15a34a',
-        tooltipBg: '#ffffff',
-        tooltipBorder: '#c4cdd9',
+        bg: '#FBF9F4', border: '#CFC4B1', text: '#2B2118', muted: '#6B5E52', faint: '#736658', grid: '#E2DACB',
+        pieStroke: '#FBF9F4', brand: '#6B4A32', gain: '#1E7A4C', loss: '#B42318', bar: '#3F3A36', cash: '#857E73',
+        tooltipBg: '#FBF9F4', tooltipBorder: '#CFC4B1',
       };
 }

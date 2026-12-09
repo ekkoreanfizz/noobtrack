@@ -26,6 +26,10 @@ export default {
           soft: 'rgb(var(--brand-soft) / <alpha-value>)',
         },
         'on-brand': 'rgb(var(--on-brand) / <alpha-value>)',
+        gain: 'rgb(var(--gain) / <alpha-value>)',
+        bar: 'rgb(var(--bar) / <alpha-value>)',
+        cash: 'rgb(var(--cash) / <alpha-value>)',
+        'warn-bg': 'rgb(var(--warn-bg) / <alpha-value>)',
         accent: {
           blue: 'rgb(var(--accent-blue) / <alpha-value>)',
           amber: 'rgb(var(--accent-amber) / <alpha-value>)',
@@ -36,6 +40,7 @@ export default {
       },
       fontFamily: {
         sans: ['Inter', 'system-ui', 'sans-serif'],
+        display: ['"Space Grotesk"', 'Inter', 'system-ui', 'sans-serif'],
         mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
       },
     },
