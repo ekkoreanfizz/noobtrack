@@ -4,8 +4,9 @@ import type { AppState, BrokerEnvelopeKind, ProfessionalStatus } from '@/types';
 import { eur0, fr, qty } from '@/format';
 import { Panel } from '@/components/ui';
 import BackupPanel from '@/components/BackupPanel';
+import RatesPanel from '@/components/RatesPanel';
 import { uid } from '@/format';
-import { PROFESSIONAL_STATUSES, BUDGET_FIXED_EXPENSE_CATEGORIES, BUDGET_VARIABLE_EXPENSE_CATEGORIES, TAX_PARAMS_YEAR, defaultTaxParams, defaultBrokerTaxConfig } from '@/defaults';
+import { PROFESSIONAL_STATUSES, BUDGET_FIXED_EXPENSE_CATEGORIES, BUDGET_VARIABLE_EXPENSE_CATEGORIES } from '@/defaults';
 
 const ENV_KINDS: BrokerEnvelopeKind[] = ['PEA', 'CTO', 'PEA-PME', 'Assurance Vie', 'PER'];
 
@@ -98,6 +99,8 @@ export default function Settings({
   return (
     <div className="space-y-5">
       <BackupPanel />
+
+      <RatesPanel state={state} set={set} />
 
       {/* Objectifs */}
       <Panel
@@ -264,34 +267,10 @@ export default function Settings({
         <div className="flex items-start gap-2 rounded-lg bg-bg-hover p-3 text-xs text-ink-faint mb-4">
           <Landmark className="h-4 w-4 shrink-0 mt-0.5" />
           <p>
-            Ces paramètres alimentent le Simulateur Fiscal. Valeurs fournies : impôt {TAX_PARAMS_YEAR} sur
-            les revenus {TAX_PARAMS_YEAR - 1}. Chaque année, mets-les à jour ici.
+            Ces paramètres alimentent le Simulateur Fiscal. Ils sont mis à jour depuis « Taux et barèmes » ci-dessus ;
+            tu peux aussi les corriger à la main.
           </p>
         </div>
-        {state.taxParams.paramsYear !== TAX_PARAMS_YEAR && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-accent-amber/40 bg-accent-amber/10 p-3 text-xs text-ink mb-4">
-            <span>
-              Tes paramètres datent {state.taxParams.paramsYear ? `de ${state.taxParams.paramsYear}` : 'd’une ancienne version'} :
-              barème, décote, PER, dons et prélèvements sociaux ne sont plus à jour.
-            </span>
-            <button
-              onClick={() => {
-                if (!window.confirm(`Remplacer tous les paramètres fiscaux par les valeurs ${TAX_PARAMS_YEAR} ? Tes modifications manuelles seront perdues.`)) return;
-                const def = defaultBrokerTaxConfig();
-                set((p) => ({
-                  ...p,
-                  taxParams: defaultTaxParams(),
-                  brokerTaxConfig: Object.fromEntries(
-                    Object.entries(p.brokerTaxConfig).map(([k, v]) => [k, { ...v, socialContrib: def[k as BrokerEnvelopeKind]?.socialContrib ?? v.socialContrib }]),
-                  ) as typeof p.brokerTaxConfig,
-                }));
-              }}
-              className="btn-primary text-xs"
-            >
-              Passer aux valeurs {TAX_PARAMS_YEAR}
-            </button>
-          </div>
-        )}
 
         {/* Barème progressif */}
         <div className="mb-5">

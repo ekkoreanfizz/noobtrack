@@ -1,0 +1,147 @@
+{
+  "schema": 1,
+  "verifiedAt": "2026-12-09",
+  "note": "Taux et barèmes officiels utilisés par Noobtrack. Chaque valeur porte sa source. Aucune donnée personnelle.",
+  "impot": {
+    "year": 2026,
+    "brackets": [
+      {
+        "rate": 0,
+        "limit": 0
+      },
+      {
+        "rate": 11,
+        "limit": 11600
+      },
+      {
+        "rate": 30,
+        "limit": 29579
+      },
+      {
+        "rate": 41,
+        "limit": 84577
+      },
+      {
+        "rate": 45,
+        "limit": 181917
+      }
+    ],
+    "decote": {
+      "seul": 897,
+      "couple": 1483,
+      "taux": 45.25
+    },
+    "abattementSalaires": {
+      "rate": 10,
+      "min": 509,
+      "max": 14555,
+      "revenus": 2025
+    },
+    "microBnc": {
+      "rate": 34,
+      "min": 305
+    },
+    "microBic": {
+      "rate": 71,
+      "min": 305
+    },
+    "source": "Loi de finances pour 2026 ; BOFiP (actualité du 17 février 2026) pour l'abattement de 10 %",
+    "nextRevision": "loi de finances 2027"
+  },
+  "prelevementsSociaux": {
+    "general": 18.6,
+    "assuranceVieFoncier": 17.2,
+    "pfuImpot": 12.8,
+    "since": "2026-01-01",
+    "source": "LFSS 2026"
+  },
+  "per": {
+    "capRate": 10,
+    "pass": {
+      "2025": 47100,
+      "2026": 48060,
+      "2027": 48900
+    },
+    "caps": {
+      "2026": {
+        "min": 4710,
+        "max": 37680
+      },
+      "2027": {
+        "min": 4806,
+        "max": 38448
+      }
+    },
+    "reportYears": {
+      "avant2026": 3,
+      "depuis2026": 5
+    },
+    "expiring": [
+      {
+        "plafondDe": 2023,
+        "expireLe": "2026-12-31"
+      }
+    ],
+    "noDeductionFromAge": 70,
+    "source": "service-public.gouv.fr (actualité A18841, loi de finances 2026) ; PASS : BOSS",
+    "url": "https://www.service-public.gouv.fr/particuliers/actualites/A18841"
+  },
+  "dons": {
+    "aidePersonnes": {
+      "rate": 75,
+      "cap": 2000
+    },
+    "interetGeneral": {
+      "rate": 66,
+      "capRateOfIncome": 20
+    },
+    "source": "Loi de finances 2026"
+  },
+  "assuranceVie": {
+    "abattement8ans": {
+      "seul": 4600,
+      "couple": 9200
+    },
+    "source": "impots.gouv.fr",
+    "url": "https://www.impots.gouv.fr/particulier/lassurance-vie-et-le-pea-0"
+  },
+  "pea": {
+    "plafondVersements": 150000,
+    "exonerationApresAns": 5,
+    "source": "impots.gouv.fr",
+    "url": "https://www.impots.gouv.fr/particulier/lassurance-vie-et-le-pea-0"
+  },
+  "livrets": {
+    "livretA": {
+      "rate": 1.7,
+      "ceiling": 22950,
+      "since": "2026-08-01"
+    },
+    "ldds": {
+      "rate": 1.7,
+      "ceiling": 12000,
+      "since": "2026-08-01"
+    },
+    "lep": {
+      "rate": 2.5,
+      "ceiling": 10000,
+      "since": "2026-08-01"
+    },
+    "cel": {
+      "rate": 1.25,
+      "ceiling": 15300,
+      "since": "2026-08-01"
+    },
+    "nextRevision": "2027-02-01",
+    "source": "info.gouv.fr, 31 juillet 2026",
+    "url": "https://www.info.gouv.fr/actualite/augmentation-du-taux-du-livret-a-a-compter-du-1er-aout-2026"
+  },
+  "ttf": {
+    "year": 2026,
+    "rate": 0.4,
+    "count": 121,
+    "file": "ttf-2026.json",
+    "source": "Liste officielle des sociétés françaises dont la capitalisation dépasse 1 Md€ (BOFiP)",
+    "nextRevision": "liste 2027"
+  }
+}

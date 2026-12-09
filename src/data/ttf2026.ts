@@ -5,10 +5,10 @@
  * Relevée sur https://www.abcbourse.com/marches/liste_societes_ttf le 9 décembre 2026.
  * À remplacer chaque année par la nouvelle liste.
  */
-export const TTF_YEAR = 2026;
-export const TTF_RATE = 0.4;
+const BUILTIN_YEAR = 2026;
+const BUILTIN_RATE = 0.4;
 
-export const TTF_ISINS: ReadonlySet<string> = new Set([
+const BUILTIN_ISINS: ReadonlySet<string> = new Set([
   'FR0000031023',
   'FR0000031577',
   'FR0000031775',
@@ -133,4 +133,20 @@ export const TTF_ISINS: ReadonlySet<string> = new Set([
 ]);
 
 /** Is a purchase of this security subject to the French TTF? Needs the ISIN. */
+/** A newer official list, applied from Réglages → Taux et barèmes, replaces the built-in one. */
+export const TTF_LIST_KEY = 'ttf-list-v1';
+type StoredList = { year: number; rate: number; isins: string[] };
+function stored(): StoredList | null {
+  try {
+    const raw = localStorage.getItem(TTF_LIST_KEY);
+    const v = raw ? (JSON.parse(raw) as StoredList) : null;
+    return v && v.year > BUILTIN_YEAR && Array.isArray(v.isins) ? v : null;
+  } catch {
+    return null;
+  }
+}
+const custom = stored();
+export const TTF_YEAR = custom?.year ?? BUILTIN_YEAR;
+export const TTF_RATE = custom?.rate ?? BUILTIN_RATE;
+export const TTF_ISINS: ReadonlySet<string> = custom ? new Set(custom.isins) : BUILTIN_ISINS;
 export const isTtfSubject = (isin?: string | null): boolean => !!isin && TTF_ISINS.has(isin.trim().toUpperCase());

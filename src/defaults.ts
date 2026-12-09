@@ -1,3 +1,4 @@
+import { embeddedRates, taxParamsFrom } from '@/rates';
 import type { AppState, BrokerEnvelope, BrokerFeeProfileMap, BrokerTaxConfigMap, MultiYearState, ProfessionalStatus, SavingsAccount, TaxParams } from './types';
 import { uid } from './format';
 
@@ -96,11 +97,13 @@ export interface SavingsPreset {
 }
 
 export const SAVINGS_PRESETS: SavingsPreset[] = [
-  { key: 'livretA', name: 'Livret A', rate: 3, ceiling: 22950 },
-  { key: 'lep', name: 'LEP', rate: 4, ceiling: 10000 },
-  { key: 'ldds', name: 'LDDS', rate: 3, ceiling: 12000 },
-  { key: 'livretJeune', name: 'Livret Jeune', rate: 3, ceiling: 1600 },
-  { key: 'cel', name: 'CEL', rate: 1.25, ceiling: 15300 },
+  // Regulated rates come from the official rates file. The Livret Jeune is at least the Livret A
+  // rate (the bank may pay more) and a PEL keeps the rate of its opening date: both are editable.
+  { key: 'livretA', name: 'Livret A', rate: embeddedRates.livrets.livretA.rate, ceiling: embeddedRates.livrets.livretA.ceiling },
+  { key: 'lep', name: 'LEP', rate: embeddedRates.livrets.lep.rate, ceiling: embeddedRates.livrets.lep.ceiling },
+  { key: 'ldds', name: 'LDDS', rate: embeddedRates.livrets.ldds.rate, ceiling: embeddedRates.livrets.ldds.ceiling },
+  { key: 'livretJeune', name: 'Livret Jeune', rate: embeddedRates.livrets.livretA.rate, ceiling: 1600 },
+  { key: 'cel', name: 'CEL', rate: embeddedRates.livrets.cel.rate, ceiling: embeddedRates.livrets.cel.ceiling },
   { key: 'pel', name: 'PEL', rate: 2, ceiling: 61200 },
 ];
 
@@ -115,8 +118,8 @@ const emptyAllocation = (): AppState['allocationTargets'] => ({
 });
 
 const defaultSavingsAccounts = (): SavingsAccount[] => [
-  { id: uid(), name: 'Livret A', rate: 3, ceiling: 22950, balance: 10610, isPreset: true, presetKey: 'livretA' },
-  { id: uid(), name: 'LEP', rate: 4, ceiling: 10000, balance: 1000, isPreset: true, presetKey: 'lep' },
+  { id: uid(), name: 'Livret A', rate: embeddedRates.livrets.livretA.rate, ceiling: 22950, balance: 10610, isPreset: true, presetKey: 'livretA' },
+  { id: uid(), name: 'LEP', rate: embeddedRates.livrets.lep.rate, ceiling: 10000, balance: 1000, isPreset: true, presetKey: 'lep' },
 ];
 
 export const defaultBrokerEnvelopes = (): BrokerEnvelope[] => [
@@ -195,62 +198,8 @@ export const PROFESSIONAL_STATUSES: { value: ProfessionalStatus; label: string; 
  */
 export const TAX_PARAMS_YEAR = 2026;
 
-export const defaultTaxParams = (): TaxParams => ({
-  paramsYear: TAX_PARAMS_YEAR,
-  brackets: [
-    { id: 'b0', rate: 0,  limit: 0 },
-    { id: 'b1', rate: 11, limit: 11600 },
-    { id: 'b2', rate: 30, limit: 29579 },
-    { id: 'b3', rate: 41, limit: 84577 },
-    { id: 'b4', rate: 45, limit: 181917 },
-  ],
-  abattements: {
-    salarie: {
-      rate: 10,
-      min: 509,
-      max: 14555,
-      hasMin: true,
-      hasMax: true,
-      label: 'Abattement forfaitaire frais professionnels (salarié)',
-    },
-    micro_bnc: {
-      rate: 34,
-      min: 305,
-      max: 0,
-      hasMin: true,
-      hasMax: false,
-      label: 'Abattement Micro-BNC (professions libérales)',
-    },
-    micro_bic: {
-      rate: 71,
-      min: 305,
-      max: 0,
-      hasMin: true,
-      hasMax: false,
-      label: 'Abattement Micro-BIC (vente de marchandises)',
-    },
-    reel_controlee: {
-      rate: 0,
-      min: 0,
-      max: 0,
-      hasMin: false,
-      hasMax: false,
-      label: "Régime réel / Déclaration contrôlée (pas d'abattement forfaitaire)",
-    },
-  },
-  decoteForfaitSeul: 897,
-  decoteForfaitCouple: 1483,
-  decoteTaux: 45.25,
-  socialContrib: 18.6,
-  socialContribFoncier: 17.2,
-  perCapRate: 10,
-  perCapMin: 4710,
-  perCapMax: 37680,
-  dons75Rate: 75,
-  dons75Cap: 2000,
-  dons66Rate: 66,
-  dons66CapRate: 20,
-});
+/** Tax parameters from the official rates file (src/data/taux.json, kept up to date from GitHub). */
+export const defaultTaxParams = (): TaxParams => taxParamsFrom(embeddedRates);
 
 /** A new, empty year: no accounts, no property, no positions, no budget lines. */
 // eslint-disable-next-line @typescript-eslint/no-unused-vars

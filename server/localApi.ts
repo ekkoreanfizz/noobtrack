@@ -1,6 +1,7 @@
 import type { Plugin, Connect } from 'vite';
 import { handleStockQuotes } from './stockQuotes';
 import { handleBenchmarkHistory } from './benchmarkHistory';
+import { handleRates } from './rates';
 
 /**
  * Local API served by Vite itself (dev and preview), replacing the former
@@ -9,10 +10,12 @@ import { handleBenchmarkHistory } from './benchmarkHistory';
  *
  *   POST /api/stock-quotes       { tickers?, isins?, isinTickers? }
  *   POST /api/benchmark-history  { range?, presets?, tickers? }
+ *   POST /api/rates              { file? }  (taux officiels depuis GitHub)
  */
 const ROUTES: Record<string, (body: unknown) => Promise<{ status: number; json: unknown }>> = {
   '/api/stock-quotes': handleStockQuotes,
   '/api/benchmark-history': handleBenchmarkHistory,
+  '/api/rates': handleRates,
 };
 
 const MAX_BODY = 64 * 1024;
