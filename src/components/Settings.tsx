@@ -313,7 +313,7 @@ export default function Settings({
               <tbody>
                 {sortedBrackets.map((b, i) => (
                   <tr key={b.id} className="border-b border-line-soft">
-                    <td className="py-2.5 font-medium text-ink">{i === 0 ? 'Tranche 0% (non imposable)' : `Tranche ${qty(b.rate)}&nbsp;%`}</td>
+                    <td className="py-2.5 font-medium text-ink">{i === 0 ? 'Tranche 0\u00a0% (non imposable)' : `Tranche ${qty(b.rate)}\u00a0%`}</td>
                     <td className="py-2.5 text-right">
                       <input
                         type="number"
