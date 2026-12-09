@@ -139,6 +139,22 @@ export interface Objective {
   deadline?: string;
 }
 
+/** A real operation of the current account, imported from a bank statement. */
+export interface RealOp {
+  id: string;
+  date: string;
+  /** Merchant or payee, cleaned. */
+  label: string;
+  /** Text as printed on the statement. */
+  raw: string;
+  /** Signed: negative = money out. */
+  amount: number;
+  /** Budget category, or "Revenu", "Virement (exclu)", "À classer". */
+  category: string;
+  /** Same date + amount + text: used to skip an operation already imported. */
+  key: string;
+}
+
 export type SavingsRow = 'Eco' | 'PEA' | 'PER' | 'Dons 75%' | 'Dons 66%';
 export type SavingsMonth =
   | 'Janvier'
@@ -410,6 +426,9 @@ export interface AppState {
   dcaSchedules: DcaSchedule[];
   savingsDeposits: SavingsDeposit[];
   dividends?: DividendPayment[];
+  realOps?: RealOp[];
+  /** Category chosen by the user for a merchant, reused at the next import. */
+  merchantRules?: Record<string, string>;
   taxParams: TaxParams;
   taxProfile?: TaxProfile;
   employeePlans?: EmployeePlan[];

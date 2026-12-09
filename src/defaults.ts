@@ -17,7 +17,7 @@ export const MONTHS = SAVINGS_MONTHS;
 
 export const BUDGET_FIXED_EXPENSE_CATEGORIES = [
   'Loyer', 'Crédits', 'Charges de copropriété', 'Énergie', 'Eau', 'Assurances', 'Mutuelle',
-  'Internet/Tél', 'Abonnements', 'Transport (abonnement)', 'Impôts', 'Garde / école', 'Pension versée', 'Autre Fixe',
+  'Internet/Tél', 'Abonnements', 'Transport (abonnement)', 'Impôts', 'Cotisations', 'Garde / école', 'Pension versée', 'Autre Fixe',
 ] as const;
 
 export const BUDGET_VARIABLE_EXPENSE_CATEGORIES = [

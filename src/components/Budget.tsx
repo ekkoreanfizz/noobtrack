@@ -6,6 +6,8 @@ import { getFixedCategories, getVariableCategories } from '@/defaults';
 import { RowMenu } from '@/components/ui';
 import { QUICK_ACTION_EVENT } from '@/components/Sidebar';
 import BudgetFlow, { type FlowGroup } from '@/components/BudgetFlow';
+import StatementImport from '@/components/StatementImport';
+import RealVsPlanned from '@/components/RealVsPlanned';
 import { useLocalStorage } from '@/useLocalStorage';
 import { getMonthData, incomeForMonth, INCOME_KINDS, RENT_PREFIX, rentIncomes, savedInMonth, type BudgetData } from '@/budgetPlan';
 
@@ -22,6 +24,7 @@ type Undo = { label: string; restore: () => void } | null;
 export default function Budget({ state, set, year }: { state: AppState; set: (fn: (p: AppState) => AppState) => void; year?: number }) {
   const thisYear = year ?? new Date().getFullYear();
   const now = new Date();
+  const [importing, setImporting] = useState(false);
   const [monthIdx, setMonthIdx] = useState(thisYear === now.getFullYear() ? now.getMonth() : 0);
   const [editType, setEditType] = useState(false);
   const [undo, setUndo] = useState<Undo>(null);
@@ -191,6 +194,13 @@ export default function Budget({ state, set, year }: { state: AppState; set: (fn
         <Kpi label="Épargne prévue" value={eur(totalSavings)} sub={editType ? `${fr(savingRate, 1)} % des revenus` : `${eur0(paidTotal)} versés${scheduledTotal > 0 ? ` · ${eur0(scheduledTotal)} programmés` : ''}`} />
         <Kpi label={reste >= 0 ? 'Reste libre' : 'Il manque'} value={eur(Math.abs(reste))} sub={reste >= 0 ? 'ni dépensé ni épargné' : 'dépenses et épargne dépassent les revenus'} tone={reste < 0 ? 'neg' : undefined} />
       </div>
+
+      {!editType && (
+        <section className={`${card} px-5 py-4`}>
+          <RealVsPlanned state={state} set={set} ym={`${thisYear}-${String(monthIdx + 1).padStart(2, '0')}`} planned={[...fixed, ...courantes]} plannedIncome={totalIncome} onImport={() => setImporting(true)} />
+        </section>
+      )}
+      <StatementImport open={importing} onClose={() => setImporting(false)} state={state} set={set} />
 
       {/* Où va l'argent */}
       <section className={`${card} px-5 py-4`}>
