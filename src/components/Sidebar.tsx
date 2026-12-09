@@ -13,7 +13,8 @@ export type TabId =
   | 'settings';
 
 /** Quick actions of the "+" button (mobile) and of other shortcuts. */
-export type QuickAction = 'order' | 'deposit' | 'expense' | 'refresh';
+/** Shortcuts that open a page and its form (from the "+" sheet or the first steps guide). */
+export type QuickAction = 'order' | 'deposit' | 'expense' | 'refresh' | 'addSavings' | 'addAccount' | 'addProperty' | 'budget';
 export const QUICK_ACTION_EVENT = 'noobtrack:quick-action';
 
 const LINKS: { id: TabId; label: string; icon: typeof LayoutDashboard; gapBefore?: boolean }[] = [

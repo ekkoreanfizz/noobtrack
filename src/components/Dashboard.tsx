@@ -9,6 +9,7 @@ import { computePositions } from '@/positions';
 import { breakdown, UNKNOWN } from '@/exposure';
 import { plannedSavings } from '@/budgetPlan';
 import { stateDifferences, useRates } from '@/rates';
+import FirstSteps from '@/components/FirstSteps';
 import { computeTodos } from '@/todos';
 import { changeThisMonth, wealthTotals } from '@/wealth';
 import { lastQuotesAt, refreshAllPrices } from '@/quotes';
@@ -116,6 +117,8 @@ export default function Dashboard({ state, year, set, go, onAction }: {
           <button onClick={() => onAction('order')} className="btn-primary">+ Nouvel ordre</button>
         </div>
       </div>
+
+      <FirstSteps state={state} onAction={onAction} />
 
       {/* Cartes */}
       <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">

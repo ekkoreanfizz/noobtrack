@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { AppState, RealEstateAsset, RealEstateKind } from '@/types';
 import { eur, eur0, fr, uid } from '@/format';
 import { Modal, RowMenu } from '@/components/ui';
+import { QUICK_ACTION_EVENT } from '@/components/Sidebar';
 import { annuity, currentRemaining, hasLoan, loanEnd, loanStartOf, paymentOf } from '@/realEstate';
 
 const KINDS: RealEstateKind[] = ['Résidence principale', 'Investissement locatif', 'Résidence secondaire', 'Terrain', 'Local commercial', 'Autre'];
@@ -46,6 +47,11 @@ export default function RealEstate({ state, set }: { state: AppState; set: (fn: 
   const [undo, setUndo] = useState<{ label: string; restore: () => void } | null>(null);
   const undoTimer = useRef<number>();
   useEffect(() => () => window.clearTimeout(undoTimer.current), []);
+  useEffect(() => {
+    const on = (e: Event) => { if ((e as CustomEvent).detail === 'addProperty') { setError(null); setEditing({ id: null, form: emptyForm() }); } };
+    window.addEventListener(QUICK_ACTION_EVENT, on);
+    return () => window.removeEventListener(QUICK_ACTION_EVENT, on);
+  }, []);
 
   const gross = assets.reduce((s, a) => s + a.estimatedValue, 0);
   const debt = assets.reduce((s, a) => s + currentRemaining(a, today), 0);

@@ -624,9 +624,10 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
   // "+ Nouvel ordre" from the overview or the mobile "+" button: open the order form.
   useEffect(() => {
     const on = (e: Event) => {
+      if ((e as CustomEvent).detail === 'addAccount') { setShowAddEnv(true); return; }
       if ((e as CustomEvent).detail !== 'order') return;
       const env = state.brokerEnvelopes[0];
-      if (!env) return;
+      if (!env) { setShowAddEnv(true); return; }
       setSelectedEnvId(env.id);
       setOrderForm((f) => ({ ...f, envelopeId: env.id, side: 'buy', ticker: '', name: '', isin: '', qty: '', price: '', fees: '', ttf: '' }));
       setOrderDraft({ type: 'Action', sector: '', country: '' });

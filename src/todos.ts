@@ -33,7 +33,9 @@ export function computeTodos(state: AppState, opts: { ratesToReview: number }, t
   }
 
   // PER: year-end reminder (the exact cap is on the tax notice).
-  if (today.getMonth() >= 10) {
+  // Only for someone concerned: a PER account, or an income / PER payment typed in Fiscalité.
+  const perConcerned = state.brokerEnvelopes.some((e) => e.kind === 'PER') || (state.taxProfile?.income ?? 0) > 0 || (state.taxProfile?.perPayment ?? 0) > 0;
+  if (today.getMonth() >= 10 && perConcerned) {
     out.push({ id: 'per', kind: 'warn', title: `PER : plafond ${today.getFullYear()} à utiliser avant le 31 décembre`, detail: 'Un versement doit être encaissé avant la fin de l’année pour être déduit. Ton avis d’impôt indique ton plafond exact.', cta: 'Voir', go: 'tax' });
   }
 

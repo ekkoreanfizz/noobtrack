@@ -148,7 +148,8 @@ function AppInner() {
   // Quick actions: open the right page, then let it open its own form.
   const onAction = (a: QuickAction) => {
     if (a === 'refresh') { void refreshAllPrices(state, set); return; }
-    go(a === 'order' ? 'investments' : a === 'deposit' ? 'savings' : 'budget');
+    const page: Record<Exclude<QuickAction, 'refresh'>, TabId> = { order: 'investments', addAccount: 'investments', deposit: 'savings', addSavings: 'savings', expense: 'budget', budget: 'budget', addProperty: 'realestate' };
+    go(page[a]);
     setTimeout(() => window.dispatchEvent(new CustomEvent(QUICK_ACTION_EVENT, { detail: a })), 50);
   };
 

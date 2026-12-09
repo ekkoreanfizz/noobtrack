@@ -37,7 +37,7 @@ function migrateAppState(raw: unknown): AppState {
   if (!Array.isArray(obj.savingsAccounts)) obj.savingsAccounts = defaults.savingsAccounts;
   if (!Array.isArray(obj.realEstateAssets)) obj.realEstateAssets = defaults.realEstateAssets;
   if (!obj.savingsMatrix) obj.savingsMatrix = defaults.savingsMatrix;
-  if (typeof obj.savingsGoal !== 'number') obj.savingsGoal = 15000;
+  if (typeof obj.savingsGoal !== 'number') obj.savingsGoal = 0;
 
   if (Array.isArray(obj.holdings)) {
     obj.holdings = obj.holdings.map(migrateHolding);

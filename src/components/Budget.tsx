@@ -4,6 +4,7 @@ import type { AppState, BudgetExpense, BudgetSaving, ExpenseKind, IncomeSource }
 import { eur, eur0, fr, uid } from '@/format';
 import { getFixedCategories, getVariableCategories } from '@/defaults';
 import { RowMenu } from '@/components/ui';
+import { QUICK_ACTION_EVENT } from '@/components/Sidebar';
 import Repartition from '@/components/Repartition';
 import { getMonthData, incomeForMonth, INCOME_KINDS, RENT_PREFIX, rentIncomes, savedInMonth, type BudgetData } from '@/budgetPlan';
 
@@ -82,6 +83,11 @@ export default function Budget({ state, set, year }: { state: AppState; set: (fn
     undoTimer.current = window.setTimeout(() => setUndo(null), 7000);
   };
   useEffect(() => () => window.clearTimeout(undoTimer.current), []);
+  useEffect(() => {
+    const on = (e: Event) => { if ((e as CustomEvent).detail === 'expense') addExpense('courante'); };
+    window.addEventListener(QUICK_ACTION_EVENT, on);
+    return () => window.removeEventListener(QUICK_ACTION_EVENT, on);
+  });
 
   const num = (raw: string) => (raw === '' ? 0 : Math.max(0, Number(raw.replace(',', '.')) || 0));
   const addIncome = () => { const id = uid(); setFocusId(id); write((d) => ({ ...d, incomeSources: [...d.incomeSources, { id, name: '', amount: 0 }] })); };

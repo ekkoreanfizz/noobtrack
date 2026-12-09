@@ -5,6 +5,7 @@ import { Modal, RowMenu } from '@/components/ui';
 import { SAVINGS_PRESETS } from '@/defaults';
 import { appliedRates, livretRate } from '@/rates';
 import { getMonthData, savedInMonth } from '@/budgetPlan';
+import { QUICK_ACTION_EVENT } from '@/components/Sidebar';
 
 const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 const dateFr = (iso: string) => iso.split('-').reverse().join('/');
@@ -35,6 +36,16 @@ export default function Savings({ state, set, year }: { state: AppState; set: (f
   const [undo, setUndo] = useState<{ label: string; restore: () => void } | null>(null);
   const undoTimer = useRef<number>();
   useEffect(() => () => window.clearTimeout(undoTimer.current), []);
+  // Shortcuts from the "+" sheet and the first steps guide.
+  useEffect(() => {
+    const on = (e: Event) => {
+      const a = (e as CustomEvent).detail;
+      if (a === 'addSavings' || (a === 'deposit' && !state.savingsAccounts.length)) openAdd();
+      else if (a === 'deposit') openMove(state.savingsAccounts[0].id, 'in');
+    };
+    window.addEventListener(QUICK_ACTION_EVENT, on);
+    return () => window.removeEventListener(QUICK_ACTION_EVENT, on);
+  });
 
   const total = accounts.reduce((s, a) => s + a.balance, 0);
   const interest = accounts.reduce((s, a) => s + interestOf(a), 0);

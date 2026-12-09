@@ -213,7 +213,7 @@ export const defaultYearState = (year: number): AppState => ({
   savingsAccounts: [],
   realEstateAssets: [],
   savingsMatrix: emptySavingsMatrix(),
-  savingsGoal: 15000,
+  savingsGoal: 0,
   transactions: [],
   holdings: [],
   allocationTargets: emptyAllocation(),
