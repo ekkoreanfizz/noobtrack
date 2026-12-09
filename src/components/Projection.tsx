@@ -4,15 +4,21 @@ import { eur0, fr } from '@/format';
 import { useChartColors } from '@/theme';
 import { useLocalStorage } from '@/useLocalStorage';
 
-/** What the savings could become: start amount + monthly payments, at a yearly return the user picks. */
+/**
+ * What the savings could become: start amount + monthly payments, at a yearly return the user picks.
+ * `value` reinvests the gains every month (compound interest). `simple` is what the money paid in
+ * would earn without reinvesting them (rate / 12 per month on the amount paid); the rest of the
+ * gains, value − paid − simple, is the interest earned on interest.
+ */
 export function project(start: number, monthly: number, ratePct: number, years: number) {
   const rm = Math.pow(1 + ratePct / 100, 1 / 12) - 1;
-  const out: { year: number; paid: number; value: number }[] = [{ year: 0, paid: start, value: start }];
-  let v = start, paid = start;
+  const out: { year: number; paid: number; value: number; simple: number }[] = [{ year: 0, paid: start, value: start, simple: 0 }];
+  let v = start, paid = start, simple = 0;
   for (let m = 1; m <= years * 12; m++) {
+    simple += (paid * ratePct) / 100 / 12;
     v = v * (1 + rm) + monthly;
     paid += monthly;
-    if (m % 12 === 0) out.push({ year: m / 12, paid, value: v });
+    if (m % 12 === 0) out.push({ year: m / 12, paid, value: v, simple });
   }
   return out;
 }
@@ -28,7 +34,13 @@ export default function Projection({ startDefault, monthlyDefault }: { startDefa
   const rate = num(saved.rate);
   const data = useMemo(() => project(start, monthly, rate, saved.years), [start, monthly, rate, saved.years]);
   const last = data[data.length - 1];
-  const rows = data.map((d) => ({ an: d.year === 0 ? 'Auj.' : `${d.year} an${d.year > 1 ? 's' : ''}`, verse: Math.round(d.paid), gains: Math.round(Math.max(0, d.value - d.paid)) }));
+  const split = (d: (typeof data)[number]) => {
+    const gains = Math.max(0, d.value - d.paid);
+    const simple = Math.min(gains, d.simple);
+    return { simple, compound: gains - simple };
+  };
+  const rows = data.map((d) => ({ an: d.year === 0 ? 'Auj.' : `${d.year} an${d.year > 1 ? 's' : ''}`, verse: Math.round(d.paid), interets: Math.round(split(d).simple), composes: Math.round(split(d).compound) }));
+  const lastSplit = split(last);
   const field = (k: 'start' | 'monthly' | 'rate', label: string, value: string, unit: string) => (
     <label className="block"><span className="mb-1 block text-xs text-ink-muted">{label}</span>
       <div className="relative"><input inputMode="decimal" value={value} onChange={(e) => setSaved({ ...saved, [k]: e.target.value })} className="input-base num w-full pr-10 text-right" />
@@ -62,7 +74,8 @@ export default function Projection({ startDefault, monthlyDefault }: { startDefa
       <div className="num mt-3 flex flex-wrap gap-x-6 gap-y-1">
         <div><div className="text-xs text-ink-muted">Dans {saved.years} ans</div><div className="font-display text-[22px] font-semibold text-ink">{eur0(last.value)}</div></div>
         <div><div className="text-xs text-ink-muted">dont versé</div><div className="text-[15px] text-ink">{eur0(last.paid)}</div></div>
-        <div><div className="text-xs text-ink-muted">dont gains</div><div className="text-[15px] text-gain">{eur0(last.value - last.paid)}</div></div>
+        <div><div className="text-xs text-ink-muted">dont intérêts</div><div className="text-[15px] text-gain">{eur0(lastSplit.simple)}</div></div>
+        <div><div className="text-xs text-ink-muted">dont intérêts composés</div><div className="text-[15px] font-semibold text-gain">{eur0(lastSplit.compound)}</div></div>
       </div>
       <div className="mt-2 h-[180px]">
         <ResponsiveContainer width="100%" height="100%">
@@ -70,11 +83,17 @@ export default function Projection({ startDefault, monthlyDefault }: { startDefa
             <CartesianGrid stroke={colors.grid} vertical={false} />
             <XAxis dataKey="an" tick={{ fill: colors.muted, fontSize: 11 }} axisLine={false} tickLine={false} interval="preserveStartEnd" />
             <YAxis tick={{ fill: colors.muted, fontSize: 11 }} axisLine={false} tickLine={false} width={56} tickFormatter={(v) => (v >= 1e6 ? `${fr(v / 1e6, 1)} M` : `${Math.round(v / 1000)} k`)} />
-            <Tooltip formatter={(v, n) => [eur0(Number(v)), n === 'verse' ? 'Versé' : 'Gains']} contentStyle={{ background: colors.tooltipBg, border: `1px solid ${colors.tooltipBorder}`, borderRadius: 8, fontSize: 13, color: colors.text }} />
+            <Tooltip formatter={(v, n) => [eur0(Number(v)), n === 'verse' ? 'Versé' : n === 'interets' ? 'Intérêts' : 'Intérêts composés']} contentStyle={{ background: colors.tooltipBg, border: `1px solid ${colors.tooltipBorder}`, borderRadius: 8, fontSize: 13, color: colors.text }} />
             <Area type="monotone" dataKey="verse" stackId="1" stroke="rgb(var(--cash))" fill="rgb(var(--cash))" fillOpacity={0.35} />
-            <Area type="monotone" dataKey="gains" stackId="1" stroke="rgb(var(--gain))" fill="rgb(var(--gain))" fillOpacity={0.3} />
+            <Area type="monotone" dataKey="interets" stackId="1" stroke="rgb(var(--gain))" fill="rgb(var(--gain))" fillOpacity={0.25} />
+            <Area type="monotone" dataKey="composes" stackId="1" stroke="rgb(var(--gain))" fill="rgb(var(--gain))" fillOpacity={0.6} />
           </AreaChart>
         </ResponsiveContainer>
+      </div>
+      <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-muted">
+        <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-cash/40" />Versé</span>
+        <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-gain/25" />Intérêts sur ce que tu as versé</span>
+        <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-gain/60" />Intérêts composés : les intérêts que rapportent tes intérêts</span>
       </div>
       <p className="mt-1 text-xs text-ink-muted">Simulation à rendement constant, avant impôts et inflation : les marchés ne montent pas en ligne droite. Le rendement est une hypothèse, à régler toi-même.</p>
     </div>
