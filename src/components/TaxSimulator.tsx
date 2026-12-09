@@ -1,406 +1,267 @@
 import { useMemo, useState } from 'react';
-import { Calculator, Heart, PiggyBank, Receipt, TrendingDown, ChevronDown, Briefcase, Users } from 'lucide-react';
-import type { AppState, TaxParams, ProfessionalStatus, AbattementConfig, TaxProfile } from '@/types';
+import type { AppState, ProfessionalStatus, TaxParams, TaxProfile } from '@/types';
+import { eur0, fr } from '@/format';
+import { computeDons66, computeDons75, computeIncomeTax } from '@/tax';
 import { yearlyPayFromBudget } from '@/budgetPlan';
-import { eur, eur0, fr, qty } from '@/format';
-import { Panel, Stat } from '@/components/ui';
-import { computeIncomeTax, computePer, computeDons75, computeDons66 } from '@/tax';
-import { PROFESSIONAL_STATUSES } from '@/defaults';
+import { appliedRates, stateDifferences } from '@/rates';
+import { perCapFor, taxReview, type ReviewItem } from '@/taxReview';
 
-function abattementLibelle(abat: AbattementConfig, minApplied: boolean): string {
-  if (minApplied && abat.hasMin) {
-    return `${abat.label} — plancher minimum appliqué`;
-  }
-  return `${abat.label} (${abat.rate}%)`;
+const STATUSES: { value: ProfessionalStatus; label: string; help: string }[] = [
+  { value: 'salarie', label: 'Salarié', help: 'Salaires : abattement automatique de 10 % (ou frais réels).' },
+  { value: 'micro_bnc', label: 'Micro-BNC', help: 'Professions libérales en micro-entreprise : abattement forfaitaire de 34 %.' },
+  { value: 'micro_bic', label: 'Micro-BIC', help: 'Vente de marchandises en micro-entreprise : abattement forfaitaire de 71 %.' },
+  { value: 'reel_controlee', label: 'Réel', help: 'Bénéfice réel ou déclaration contrôlée : aucun abattement forfaitaire.' },
+];
+const PARTS = [1, 1.5, 2, 2.5, 3];
+const BRACKET_COLORS = ['#A79C8F', '#8A6A4F', 'rgb(var(--brand))', '#4E3424', '#2B2118'];
+const pct = (v: number, d = 1) => `${fr(v, d)}\u00a0%`;
+const toNum = (v: string) => (v.trim() === '' ? undefined : Math.max(0, Number(v.replace(/\s/g, '').replace(',', '.')) || 0));
+
+function Help({ text }: { text: string }) {
+  return <span title={text} aria-label={text} className="ml-1 inline-grid h-4 w-4 cursor-help place-items-center rounded-full border border-line align-middle text-[10.5px] font-bold text-ink-muted">?</span>;
 }
 
-export default function TaxSimulator({ state, set }: { state: AppState; set?: (fn: (p: AppState) => AppState) => void }) {
+export default function TaxSimulator({ state, set, go }: { state: AppState; set?: (fn: (p: AppState) => AppState) => void; go?: (tab: 'settings') => void }) {
+  const today = new Date();
+  const year = today.getFullYear();
+  const rates = useMemo(() => appliedRates(), []);
+  const params: TaxParams = state.taxParams;
   // Kept in the year's data (taxProfile) so that they are there next time and reused elsewhere.
   const prof: TaxProfile = state.taxProfile ?? {};
-  const str = (v?: number) => (v === undefined ? '' : String(v));
   const save = (patch: Partial<TaxProfile>) => set?.((p) => ({ ...p, taxProfile: { ...(p.taxProfile ?? {}), ...patch } }));
-  const numOrUndef = (v: string) => (v.trim() === '' ? undefined : Math.max(0, Number(v.replace(',', '.')) || 0));
+  const str = (v?: number) => (v === undefined ? '' : String(v).replace('.', ','));
   const [income, setIncomeRaw] = useState(str(prof.income));
   const [perPayment, setPerRaw] = useState(str(prof.perPayment));
   const [dons75, setD75Raw] = useState(str(prof.dons75));
   const [dons66, setD66Raw] = useState(str(prof.dons66));
-  const [baremeOpen, setBaremeOpen] = useState(false);
+  const [perNotice, setPerNoticeRaw] = useState(str(prof.perCapNotice));
+  const [showNotice, setShowNotice] = useState(!!prof.perCapNotice);
   const [status, setStatusRaw] = useState<ProfessionalStatus>(prof.status ?? 'salarie');
-  const [parts, setPartsRaw] = useState(str(prof.parts ?? 1));
-  const setIncome = (v: string) => { setIncomeRaw(v); save({ income: numOrUndef(v) }); };
-  const setPerPayment = (v: string) => { setPerRaw(v); save({ perPayment: numOrUndef(v) }); };
-  const setDons75 = (v: string) => { setD75Raw(v); save({ dons75: numOrUndef(v) }); };
-  const setDons66 = (v: string) => { setD66Raw(v); save({ dons66: numOrUndef(v) }); };
+  const [parts, setPartsRaw] = useState<number>(prof.parts ?? 1);
+  const [customParts, setCustomParts] = useState(!PARTS.includes(prof.parts ?? 1));
+  const bind = (setRaw: (v: string) => void, key: keyof TaxProfile) => (v: string) => { const c = v.replace(/[^\d.,\s]/g, ''); setRaw(c); save({ [key]: toNum(c) }); };
+  const setIncome = bind(setIncomeRaw, 'income');
+  const setPerPayment = bind(setPerRaw, 'perPayment');
+  const setDons75 = bind(setD75Raw, 'dons75');
+  const setDons66 = bind(setD66Raw, 'dons66');
+  const setPerNotice = bind(setPerNoticeRaw, 'perCapNotice');
   const setStatus = (v: ProfessionalStatus) => { setStatusRaw(v); save({ status: v }); };
-  const setParts = (v: string) => { setPartsRaw(v); save({ parts: numOrUndef(v) }); };
+  const setParts = (v: number) => { const n = Math.max(1, v || 1); setPartsRaw(n); save({ parts: n }); };
   const payFromBudget = yearlyPayFromBudget(state);
-
-  const params: TaxParams = state.taxParams;
-  const abat = params.abattements[status];
+  const ratesOk = stateDifferences(state, rates).length === 0;
 
   const r = useMemo(() => {
-    const incomeN = Math.max(0, Number(income) || 0);
-    const per = Math.max(0, Number(perPayment) || 0);
-    const d75 = Math.max(0, Number(dons75) || 0);
-    const d66 = Math.max(0, Number(dons66) || 0);
-    const partsN = Math.max(0.5, Number(parts) || 1);
+    const inc = toNum(income) ?? 0;
+    const per = toNum(perPayment) ?? 0;
+    const d75 = toNum(dons75) ?? 0;
+    const d66 = toNum(dons66) ?? 0;
+    const input = { income: inc, status, parts, perPayment: per, perCapNotice: toNum(perNotice) };
+    const capInfo = perCapFor(input, params, rates, year);
+    const perDeductible = Math.min(per, capInfo.cap);
+    const sans = computeIncomeTax(inc, params, status, parts);
+    const avecPer = computeIncomeTax(inc, params, status, parts, perDeductible);
+    const perSave = Math.max(0, sans.impotFinal - avecPer.impotFinal);
+    const r75 = computeDons75(d75, params);
+    const r66 = computeDons66(d66, avecPer.netImposableApresAbattement, params);
+    // Reductions for gifts cannot exceed the tax left after the PER deduction.
+    const donsCap = avecPer.impotFinal;
+    const save75 = Math.min(r75.reduction, donsCap);
+    const save66 = Math.min(r66.reduction, Math.max(0, donsCap - save75));
+    const final = Math.max(0, avecPer.impotFinal - save75 - save66);
+    const saved = sans.impotFinal - final;
+    return { inc, per, d75, d66, input, capInfo, perDeductible, sans, avecPer, perSave, r75, r66, save75, save66, final, saved, verse: per + d75 + d66 };
+  }, [income, perPayment, dons75, dons66, perNotice, status, parts, params, rates, year]);
 
-    const ir = computeIncomeTax(incomeN, params, status, partsN);
-    const perRes = computePer(per, incomeN, params, status, partsN);
-    const irApresPer = computeIncomeTax(incomeN, params, status, partsN, perRes.deductible);
-    const d75Res = computeDons75(d75, params);
-    const d66Res = computeDons66(d66, irApresPer.netImposableApresAbattement, params);
+  const review = useMemo(() => taxReview(state, r.input, params, rates, today), [state, r.input, params, rates]); // eslint-disable-line react-hooks/exhaustive-deps
+  const bars = r.sans.brackets.filter((b) => b.taxable > 0.5).map((b, i) => ({ ...b, taxable: b.taxable * r.sans.parts, tax: b.tax * r.sans.parts, color: BRACKET_COLORS[i] ?? 'rgb(var(--brand))' }));
+  const barTotal = bars.reduce((s, b) => s + b.taxable, 0);
+  const verifiedAt = new Date(rates.verifiedAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
 
-    // Les réductions pour dons ne peuvent pas dépasser l'impôt restant après la déduction PER.
-    const impotAvant = ir.impotFinal;
-    const donsReduction = Math.min(irApresPer.impotFinal, d75Res.reduction + d66Res.reduction);
-    const impotApres = Math.max(0, irApresPer.impotFinal - donsReduction);
-    const totalReduction = impotAvant - impotApres;
-    const totalVerse = per + d75 + d66;
-    const totalCoutReel = totalVerse - totalReduction;
-    const abattementMinApplied = incomeN > 0 && abat.hasMin && incomeN * (abat.rate / 100) < abat.min;
-
-    return {
-      incomeN,
-      ir,
-      abattementMinApplied,
-      per,
-      perRes,
-      d75,
-      d75Res,
-      d66,
-      d66Res,
-      totalReduction,
-      totalVerse,
-      totalCoutReel,
-      impotAvant,
-      impotApres,
-    };
-  }, [income, perPayment, dons75, dons66, parts, params, status, abat]);
-
-  const abatLabel = abattementLibelle(abat, r.abattementMinApplied);
+  const card = 'rounded-xl border border-line bg-bg-card px-5 py-5 sm:px-6';
+  const seg = (on: boolean) => `rounded-md px-1 py-1.5 text-center text-[13px] ${on ? 'bg-bg-card font-semibold text-ink shadow-sm' : 'text-ink-muted hover:text-ink'}`;
 
   return (
-    <div className="space-y-5">
-      {/* Synthèse fiscale — en haut */}
-      <Panel
-        title="Synthèse fiscale"
-        subtitle="Vue d'ensemble de votre stratégie de défiscalisation"
-        right={<Calculator className="h-4 w-4 text-brand" />}
-      >
-        {/* Bloc 1 : Paramètres d'entrée | Bloc 2 : Résultats rapides */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-8 gap-y-6 mb-6 items-start">
-          {/* Bloc 1 — Paramètres du foyer */}
-          <div className="space-y-5">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-ink-faint">Paramètres du foyer</h3>
-            <label className="block">
-              <span className="label-cap block mb-1.5 flex items-center gap-1.5">
-                <Briefcase className="h-3.5 w-3.5" /> Statut professionnel
-              </span>
-              <select
-                value={status}
-                onChange={(e) => setStatus(e.target.value as ProfessionalStatus)}
-                className="input-base w-full"
-              >
-                {PROFESSIONAL_STATUSES.map((s) => (
-                  <option key={s.value} value={s.value}>{s.label}</option>
-                ))}
-              </select>
-            </label>
-            <label className="block">
-              <span className="label-cap block mb-1.5">Revenu Net Imposable (€)</span>
-              <input
-                type="number"
-                value={income}
-                onChange={(e) => setIncome(e.target.value)}
-                placeholder="Sur ton avis d’impôt"
-                className="num input-base w-full text-right text-lg font-semibold"
-              />
-              {!income && payFromBudget > 0 && (
-                <span className="mt-1.5 block text-xs text-ink-muted">
-                  D’après ton budget : {eur0(payFromBudget)} de salaires et primes nets versés par an. Le net imposable figure sur ta fiche de paie de décembre (cumul annuel) ou ton avis d’impôt ; il est en général un peu plus élevé.
-                </span>
-              )}
-            </label>
-            <div>
-              <span className="label-cap block mb-1.5 flex items-center gap-1.5">
-                <Users className="h-3.5 w-3.5" /> Nombre de parts fiscales
-              </span>
-              <div className="flex gap-0 rounded-lg border border-line overflow-hidden">
-                {[1, 2, 2.5, 3].map((q, i) => (
-                  <button
-                    key={q}
-                    onClick={() => setParts(String(q))}
-                    className={`flex-1 py-2.5 text-sm font-semibold transition ${Number(parts) === q ? 'bg-brand text-white' : 'bg-bg-panel text-ink-muted hover:bg-bg-hover'} ${i > 0 ? 'border-l border-line' : ''}`}
-                  >
-                    {q}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          {/* Bloc 2 — Résultats rapides */}
-          <div className="space-y-5">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-ink-faint">Résultats rapides</h3>
-            <div className="grid grid-cols-3 gap-4">
-              <div className="rounded-lg border border-line-soft bg-bg-panel p-4 flex flex-col gap-2 items-center text-center">
-                <span className="label-cap">TMI</span>
-                <span className="num text-2xl font-bold text-ink">{qty(r.ir.tmi)}&nbsp;%</span>
-              </div>
-              <div className="rounded-lg border border-line-soft bg-bg-panel p-4 flex flex-col gap-2 items-center text-center">
-                <span className="label-cap">Impôt avant réductions</span>
-                <span className="num text-xl font-bold text-ink">{eur0(r.impotAvant)}</span>
-              </div>
-              <div className="rounded-lg border border-brand/30 bg-brand-glow p-4 flex flex-col gap-2 items-center text-center">
-                <span className="label-cap text-brand">Impôt après réductions</span>
-                <span className="num text-xl font-bold text-brand">{eur0(r.impotApres)}</span>
-              </div>
-            </div>
-            <div className="rounded-lg border border-line-soft bg-bg-base p-4">
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-ink-muted">Revenu après abattement</span>
-                <span className="num font-semibold text-ink">{eur0(r.ir.netImposableApresAbattement)}</span>
-              </div>
-              <div className="flex items-center justify-between text-sm mt-2">
-                <span className="text-ink-muted">Quotient par part</span>
-                <span className="num font-semibold text-ink">{eur0(r.ir.quotientParPart)}</span>
-              </div>
-            </div>
-          </div>
+    <div className="mx-auto flex max-w-[1160px] flex-col gap-5">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <div className="text-[13px] text-ink-muted">Simulateur d’impôt sur le revenu · barème {params.paramsYear ?? year}</div>
+          <h1 className="font-display mt-1 text-[30px] sm:text-[34px] font-semibold leading-tight text-ink">Fiscalité</h1>
         </div>
-
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-5">
-          <Stat label="Total versé" value={eur0(r.totalVerse)} sub="PER + Dons" />
-          <Stat label="Réductions totales" value={eur0(r.totalReduction)} tone="pos" sub="Impôt économisé" />
-          <Stat label="Coût réel total" value={eur0(r.totalCoutReel)} tone="brand" sub="Après réductions" />
-          <Stat label="Économie effective" value={`${fr((r.totalVerse > 0 ? r.totalReduction / r.totalVerse : 0) * 100, 1)}\u00a0%`} tone="pos" sub="Du capital versé" />
-        </div>
-
-        <div className="mt-5 grid grid-cols-1 md:grid-cols-3 gap-3">
-          <Card icon={<PiggyBank className="h-4 w-4" />} title="PER" color="#4d9eff"
-            lines={[
-              ['Versement', eur0(r.per)],
-              ['Réduction', eur0(r.perRes.reduction)],
-              ['Coût réel', eur0(r.perRes.coutReel)],
-            ]}
-          />
-          <Card icon={<Heart className="h-4 w-4" />} title={`Dons ${qty(params.dons75Rate)}\u00a0%`} color="#ff5c5c"
-            lines={[
-              ['Versement', eur0(r.d75)],
-              ['Réduction', eur0(r.d75Res.reduction)],
-              ['Coût réel', eur0(r.d75Res.coutReel)],
-            ]}
-          />
-          <Card icon={<Receipt className="h-4 w-4" />} title={`Dons ${qty(params.dons66Rate)}\u00a0%`} color="#a78bfa"
-            lines={[
-              ['Versement', eur0(r.d66)],
-              ['Réduction', eur0(r.d66Res.reduction)],
-              ['Coût réel', eur0(r.d66Res.coutReel)],
-            ]}
-          />
-        </div>
-
-      </Panel>
-
-      {/* Barème progressif — collapsible, fermé par défaut */}
-      <div className="card overflow-hidden">
-        <button
-          onClick={() => setBaremeOpen((v) => !v)}
-          className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left hover:bg-bg-hover transition"
-        >
-          <div className="flex items-center gap-2.5">
-            <TrendingDown className="h-4 w-4 text-brand" />
-            <div>
-              <h2 className="text-sm font-semibold text-ink">Barème progressif de l'impôt</h2>
-              <p className="text-xs text-ink-faint mt-0.5">
-                Revenu : {eur0(r.incomeN)} → après abattement {eur0(r.ir.netImposableApresAbattement)} · {r.ir.parts} part{r.ir.parts > 1 ? 's' : ''} ({eur0(r.ir.quotientParPart)}/part) · Impôt brut : {eur0(r.ir.impotBrut)}
-              </p>
-            </div>
-          </div>
-          <ChevronDown
-            className={`h-4 w-4 text-ink-faint transition-transform duration-200 ${baremeOpen ? 'rotate-180' : ''}`}
-          />
+        <button onClick={() => go?.('settings')} className="inline-flex items-center gap-2 rounded-full border border-line bg-bg-card px-3 py-2 text-[13px] text-ink hover:bg-bg-hover">
+          <span className={`h-2 w-2 rounded-full ${ratesOk ? 'bg-gain' : 'bg-accent-amber'}`} />
+          {ratesOk ? `Taux et barèmes à jour · vérifiés le ${verifiedAt}` : 'Des taux sont à mettre à jour'}
+          <span className="font-semibold text-brand">Détails</span>
         </button>
-        {baremeOpen && (
-          <div className="border-t border-line-soft p-4">
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="text-ink-faint border-b border-line-soft">
-                    <th className="text-left font-semibold uppercase text-[11px] tracking-wider py-2.5">Tranche</th>
-                    <th className="text-right font-semibold uppercase text-[11px] tracking-wider py-2.5">De</th>
-                    <th className="text-right font-semibold uppercase text-[11px] tracking-wider py-2.5">À</th>
-                    <th className="text-right font-semibold uppercase text-[11px] tracking-wider py-2.5">Base imposée</th>
-                    <th className="text-right font-semibold uppercase text-[11px] tracking-wider py-2.5">Impôt</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {r.ir.brackets.map((b, i) => (
-                    <tr key={i} className="border-b border-line-soft">
-                      <td className="py-2.5 font-medium text-ink">{qty(b.rate)}&nbsp;%</td>
-                      <td className="py-2.5 text-right num text-ink-muted">{eur0(b.from)}</td>
-                      <td className="py-2.5 text-right num text-ink-muted">{b.to === 0 ? '∞' : eur0(b.to)}</td>
-                      <td className="py-2.5 text-right num text-ink">{eur0(b.taxable)}</td>
-                      <td className="py-2.5 text-right num font-semibold text-ink">{eur(b.tax)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-                <tfoot>
-                  <tr className="border-t-2 border-line">
-                    <td colSpan={3} className="py-2.5 font-semibold text-ink">{abatLabel}</td>
-                    <td className="py-2.5 text-right num text-ink-muted">-{eur0(r.ir.abattement)}</td>
-                    <td className="py-2.5"></td>
-                  </tr>
-                  <tr>
-                    <td colSpan={3} className="py-2.5 font-semibold text-ink-muted">
-                      Quotient familial — {r.ir.parts} part{r.ir.parts > 1 ? 's' : ''}
-                    </td>
-                    <td className="py-2.5 text-right num text-ink-muted">{eur0(r.ir.quotientParPart)}/part</td>
-                    <td className="py-2.5"></td>
-                  </tr>
-                  <tr>
-                    <td colSpan={3} className="py-2.5 font-semibold text-ink">Impôt brut ({r.ir.parts} × {eur0(r.ir.impotBrut / r.ir.parts)})</td>
-                    <td className="py-2.5"></td>
-                    <td className="py-2.5 text-right num font-semibold text-ink">{eur0(r.ir.impotBrut)}</td>
-                  </tr>
-                  {r.ir.decote > 0 && (
-                    <tr>
-                      <td colSpan={3} className="py-2.5 font-semibold text-ink-muted">Décote</td>
-                      <td className="py-2.5"></td>
-                      <td className="py-2.5 text-right num text-brand">-{eur0(r.ir.decote)}</td>
-                    </tr>
-                  )}
-                  <tr>
-                    <td colSpan={3} className="py-2.5 font-bold text-ink">Impôt final</td>
-                    <td className="py-2.5"></td>
-                    <td className="py-2.5 text-right num font-bold text-brand">{eur0(r.ir.impotFinal)}</td>
-                  </tr>
-                </tfoot>
-              </table>
-            </div>
-          </div>
-        )}
       </div>
 
-      {/* Versements PER & Dons */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <Panel
-          title="Versement PER"
-          subtitle={`Déduction à hauteur de ${qty(params.perCapRate)}\u00a0% du revenu net`}
-          right={<PiggyBank className="h-4 w-4 text-accent-blue" />}
-        >
-          <label className="block mb-4">
-            <span className="label-cap block mb-1.5">Versement PER (€)</span>
-            <input
-              type="number"
-              value={perPayment}
-              onChange={(e) => setPerPayment(e.target.value)}
-              placeholder="4000"
-              className="num input-base w-full text-right"
-            />
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        {/* Foyer */}
+        <section className={`${card} flex flex-col gap-4`}>
+          <h2 className="text-[15px] font-semibold text-ink">Ton foyer</h2>
+          <div>
+            <div className="mb-1.5 text-[12.5px] text-ink-muted">Situation<Help text="Le type de revenus décide de l’abattement appliqué avant le calcul de l’impôt." /></div>
+            <div role="radiogroup" aria-label="Situation" className="grid grid-cols-4 gap-1 rounded-lg bg-bg-hover p-1">
+              {STATUSES.map((s) => <button key={s.value} role="radio" aria-checked={status === s.value} title={s.help} onClick={() => setStatus(s.value)} className={seg(status === s.value)}>{s.label}</button>)}
+            </div>
+          </div>
+          <label className="block">
+            <span className="mb-1.5 block text-[12.5px] text-ink-muted">Revenu net imposable de l’année<Help text="Le montant annuel avant abattement : « net imposable » en cumul sur ta fiche de paie de décembre, ou la case revenus de ta déclaration." /></span>
+            <div className="relative">
+              <input inputMode="decimal" value={income} onChange={(e) => setIncome(e.target.value)} placeholder="Sur ta fiche de paie de décembre" aria-label="Revenu net imposable de l’année"
+                className="input-base num w-full pr-8 text-right text-base font-medium" />
+              <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-ink-muted">€</span>
+            </div>
+            <span className="mt-1 block text-xs text-ink-muted">
+              {!income && payFromBudget > 0
+                ? `D’après ton budget : ${eur0(payFromBudget)} de salaires et primes nets versés par an. Le net imposable est en général un peu plus élevé : prends celui de ta fiche de paie.`
+                : 'Le montant « net imposable » de ta fiche de paie de décembre (cumul annuel).'}
+            </span>
           </label>
-          <div className="space-y-2.5">
-            <ResultRow label="Plafond de déduction" value={eur0(r.perRes.cap)} />
-            <ResultRow label="Part déductible" value={eur0(r.perRes.deductible)} />
-            <ResultRow label="Économie d'impôt réelle" value={eur0(r.perRes.reduction)} tone="pos" />
-            <div className="border-t border-line-soft pt-2.5">
-              <ResultRow label="Coût réel de l'investissement" value={eur0(r.perRes.coutReel)} tone="brand" bold />
+          <div>
+            <div className="mb-1.5 text-[12.5px] text-ink-muted">Parts fiscales<Help text="Le revenu est divisé par le nombre de parts avant d’appliquer le barème." /></div>
+            <div role="radiogroup" aria-label="Parts fiscales" className="num grid grid-cols-6 gap-1 rounded-lg bg-bg-hover p-1">
+              {PARTS.map((q) => <button key={q} role="radio" aria-checked={!customParts && parts === q} onClick={() => { setCustomParts(false); setParts(q); }} className={seg(!customParts && parts === q)}>{fr(q, q % 1 ? 1 : 0)}</button>)}
+              <button role="radio" aria-checked={customParts} onClick={() => setCustomParts(true)} className={seg(customParts)}>+</button>
             </div>
-            <p className="text-xs text-ink-faint pt-1">
-              Vous investissez {eur0(r.per)} mais cela ne vous coûte réellement que {eur0(r.perRes.coutReel)} après économie d'impôt.
-            </p>
+            {customParts && (
+              <input inputMode="decimal" aria-label="Nombre de parts" defaultValue={parts > 3 ? String(parts).replace('.', ',') : ''} placeholder="ex. 3,5"
+                onChange={(e) => { const n = toNum(e.target.value); if (n) setParts(n); }} className="input-base num mt-2 w-28 text-right" />
+            )}
+            <span className="mt-1 block text-xs text-ink-muted">1 = seul · 2 = couple · +0,5 par enfant pour les deux premiers, +1 à partir du 3ᵉ.</span>
           </div>
-        </Panel>
+        </section>
 
-        <Panel
-          title="Dons"
-          subtitle={`Réductions ${qty(params.dons75Rate)}\u00a0% (Coluche) et ${qty(params.dons66Rate)}\u00a0%`}
-          right={<Heart className="h-4 w-4 text-accent-red" />}
-        >
-          <div className="space-y-4">
-            <label className="block">
-              <span className="label-cap block mb-1.5">Dons {qty(params.dons75Rate)}&nbsp;% — Coluche (€)</span>
-              <input
-                type="number"
-                value={dons75}
-                onChange={(e) => setDons75(e.target.value)}
-                placeholder="500"
-                className="num input-base w-full text-right"
-              />
-            </label>
-            <div className="space-y-2">
-              <ResultRow label="Plafond Coluche" value={eur0(r.d75Res.plafond)} />
-              <ResultRow label={`Réduction (${qty(params.dons75Rate)}\u00a0%)`} value={eur0(r.d75Res.reduction)} tone="pos" />
-              <ResultRow label="Coût réel" value={eur0(r.d75Res.coutReel)} tone="brand" bold />
-            </div>
-            <label className="block pt-2 border-t border-line-soft">
-              <span className="label-cap block mb-1.5">Dons {qty(params.dons66Rate)}&nbsp;% — Organismes d'intérêt général (€)</span>
-              <input
-                type="number"
-                value={dons66}
-                onChange={(e) => setDons66(e.target.value)}
-                placeholder="300"
-                className="num input-base w-full text-right"
-              />
-            </label>
-            <div className="space-y-2">
-              <ResultRow label={`Plafond (${qty(params.dons66CapRate)}\u00a0% revenu)`} value={eur0(r.d66Res.plafond)} />
-              <ResultRow label={`Réduction (${qty(params.dons66Rate)}\u00a0%)`} value={eur0(r.d66Res.reduction)} tone="pos" />
-              <ResultRow label="Coût réel" value={eur0(r.d66Res.coutReel)} tone="brand" bold />
-            </div>
-          </div>
-        </Panel>
+        {/* Résultat */}
+        <section className={card}>
+          <div className="text-[13px] text-ink-muted">Impôt estimé</div>
+          {r.inc > 0 ? (
+            <>
+              <div className="font-display num text-[40px] sm:text-[44px] font-semibold leading-tight text-ink">{eur0(r.final)}</div>
+              <div className="num text-sm">
+                {r.saved > 0.5
+                  ? <><span className="font-semibold text-gain">−{eur0(r.saved)}</span> <span className="text-ink-muted">grâce au PER et aux dons · {eur0(r.sans.impotFinal)} sans</span></>
+                  : <span className="text-ink-muted">sans PER ni dons</span>}
+              </div>
+              <div className="num mt-4 grid grid-cols-2 gap-3">
+                <div className="rounded-lg bg-bg-base px-3.5 py-3">
+                  <div className="text-[12.5px] text-ink-muted">Tranche marginale<Help text="Le taux de la tranche la plus haute atteinte : c’est lui qui compte pour une déduction (PER) ou un revenu en plus." /></div>
+                  <div className="text-[22px] font-semibold text-ink">{pct(r.avecPer.tmi, 0)}</div>
+                  <div className="text-xs text-ink-muted">chaque euro imposable en plus est taxé à {pct(r.avecPer.tmi, 0)}</div>
+                </div>
+                <div className="rounded-lg bg-bg-base px-3.5 py-3">
+                  <div className="text-[12.5px] text-ink-muted">Taux moyen<Help text="L’impôt final divisé par ton revenu net imposable." /></div>
+                  <div className="text-[22px] font-semibold text-ink">{pct(r.inc > 0 ? (r.final / r.inc) * 100 : 0)}</div>
+                  <div className="text-xs text-ink-muted">de ton revenu net imposable</div>
+                </div>
+              </div>
+              {bars.length > 0 && (
+                <div className="mt-4">
+                  <div className="mb-1.5 text-[12.5px] text-ink-muted">Ton revenu (après abattement{status === 'salarie' ? ' de 10 %' : ''}) par tranche, avant PER</div>
+                  <div className="num flex h-[26px] gap-0.5 overflow-hidden rounded-md text-[11.5px] font-semibold text-white">
+                    {bars.map((b) => <div key={b.rate} style={{ width: `${(b.taxable / barTotal) * 100}%`, background: b.color }} className="flex min-w-[28px] items-center pl-1.5">{b.rate} %</div>)}
+                  </div>
+                  <div className="num mt-1 flex text-xs text-ink-muted">
+                    {bars.map((b) => <span key={b.rate} style={{ width: `${(b.taxable / barTotal) * 100}%` }} className="min-w-[28px] truncate pr-1">{b.tax > 0.5 ? `${eur0(b.taxable)} → ${eur0(b.tax)}` : eur0(b.taxable)}</span>)}
+                  </div>
+                  {r.sans.decote > 0.5 && <div className="num mt-1.5 text-xs text-ink-muted">Décote appliquée : −{eur0(r.sans.decote)}.</div>}
+                </div>
+              )}
+            </>
+          ) : (
+            <p className="mt-2 text-sm text-ink-muted">Indique ton revenu net imposable à gauche : l’impôt, ta tranche et la revue se calculent tout de suite.</p>
+          )}
+        </section>
       </div>
+
+      {/* Revue */}
+      <section className={card}>
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-[15px] font-semibold text-ink">Revue de ta fiscalité</h2>
+          <span className="text-[13px] text-ink-muted">D’après tes données · barèmes vérifiés le {verifiedAt}</span>
+        </div>
+        <div className="mt-2.5">
+          {review.length === 0 && <p className="border-t border-line py-3 text-sm text-ink-faint">Ajoute ton revenu et tes comptes pour voir les pistes qui te concernent.</p>}
+          {review.map((it) => <ReviewRow key={it.id} it={it} />)}
+        </div>
+        <p className="mt-1.5 text-xs text-ink-muted">Des pistes à étudier, pas un conseil personnalisé : chaque cas dépend de ta situation et de tes projets. En cas de doute, un conseiller en gestion de patrimoine ou ton centre des impôts peut trancher.</p>
+      </section>
+
+      {/* Leviers */}
+      <section className={card}>
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-[15px] font-semibold text-ink">Réduire ton impôt</h2>
+          {r.verse > 0 && <span className="num text-[13px] text-ink-muted">Tu verses {eur0(r.verse)} · l’État en prend {eur0(r.saved)} à sa charge · coût réel {eur0(r.verse - r.saved)}</span>}
+        </div>
+        <div className="mt-3.5 grid grid-cols-1 gap-4 md:grid-cols-3">
+          <Lever title="PER" help="Plan d’épargne retraite : les versements se déduisent du revenu imposable."
+            desc={`Déduit de ton revenu : l’économie dépend de ta tranche (${pct(r.avecPer.tmi, 0)}). Bloqué jusqu’à la retraite, sauf cas prévus (achat de la résidence principale…).`}
+            value={perPayment} onChange={setPerPayment} cap={r.capInfo.cap} fill={r.capInfo.cap ? r.per / r.capInfo.cap : 0}
+            capText={r.capInfo.estimated
+              ? `plafond ${year} : ${eur0(r.capInfo.cap)} (estimé) · ${r.per < r.capInfo.cap ? `encore ${eur0(r.capInfo.cap - r.per)}` : 'atteint'} · le montant exact est sur ton avis d’impôt`
+              : `plafond de ton avis d’impôt : ${eur0(r.capInfo.cap)} · ${r.per < r.capInfo.cap ? `encore ${eur0(r.capInfo.cap - r.per)}` : 'atteint'}`}
+            save={r.perSave} real={r.per - r.perSave}
+            extra={(
+              <div className="mt-2">
+                {!showNotice ? (
+                  <button onClick={() => setShowNotice(true)} className="text-xs font-semibold text-brand hover:underline">Mettre le plafond de mon avis d’impôt</button>
+                ) : (
+                  <label className="block"><span className="mb-1 block text-xs text-ink-muted">Plafond indiqué sur ton avis (rubrique épargne retraite)</span>
+                    <input inputMode="decimal" value={perNotice} onChange={(e) => setPerNotice(e.target.value)} placeholder="ex. 12 500" aria-label="Plafond PER de l’avis d’impôt" className="input-base num w-full text-right" /></label>
+                )}
+              </div>
+            )} />
+          <Lever title="Dons aide aux personnes" help="Organismes d’aide aux personnes en difficulté (repas, soins, logement)."
+            desc={`Restos du Cœur, Secours populaire… ${params.dons75Rate} % du don en réduction d’impôt.`}
+            value={dons75} onChange={setDons75} cap={params.dons75Cap} fill={params.dons75Cap ? r.d75 / params.dons75Cap : 0}
+            capText={`plafond ${eur0(params.dons75Cap)} à ${params.dons75Rate} % · au-delà, ${params.dons66Rate} %`} save={r.save75} real={r.d75 - r.save75} />
+          <Lever title="Autres dons" help="Associations et fondations reconnues d’intérêt général."
+            desc={`Associations d’intérêt général : ${params.dons66Rate} % du don, dans la limite de ${params.dons66CapRate} % du revenu imposable.`}
+            value={dons66} onChange={setDons66} cap={r.r66.plafond} fill={r.r66.plafond ? r.d66 / r.r66.plafond : 0}
+            capText={r.inc > 0 ? `plafond ${eur0(r.r66.plafond)}` : 'plafond : 20 % de ton revenu imposable'} save={r.save66} real={r.d66 - r.save66} />
+        </div>
+        <p className="mt-3.5 text-xs text-ink-muted">Estimation simplifiée : un seul type de revenu, sans crédits d’impôt (emploi à domicile, garde d’enfants…) ni autres revenus. Pour ta déclaration, le simulateur officiel d’impots.gouv.fr fait foi.</p>
+      </section>
     </div>
   );
 }
 
-function ResultRow({
-  label,
-  value,
-  tone = 'default',
-  bold = false,
-}: {
-  label: string;
-  value: string;
-  tone?: 'default' | 'pos' | 'neg' | 'brand';
-  bold?: boolean;
-}) {
-  const cls = tone === 'pos' ? 'text-gain' : tone === 'neg' ? 'text-accent-red' : tone === 'brand' ? 'text-accent-blue' : 'text-ink';
+function ReviewRow({ it }: { it: ReviewItem }) {
+  const tone = { todo: 'bg-warn-bg text-accent-amber', ok: 'bg-gain/15 text-gain', info: 'bg-bg-hover text-brand' }[it.kind];
+  const icon = { todo: '!', ok: '✓', info: 'i' }[it.kind];
   return (
-    <div className="flex items-center justify-between gap-2 text-sm">
-      <span className="text-ink-muted">{label}</span>
-      <span className={`num ${bold ? 'font-bold' : 'font-semibold'} ${cls}`}>{value}</span>
+    <div className="grid grid-cols-[26px_minmax(0,1fr)] gap-3 border-t border-line py-3.5 sm:grid-cols-[26px_minmax(0,1fr)_auto]">
+      <span aria-hidden="true" className={`grid h-6 w-6 place-items-center rounded-md text-xs font-bold ${tone}`}>{icon}</span>
+      <div>
+        <div className="font-semibold text-ink">{it.title} <span className={`ml-1 rounded-full px-2 py-px text-[11.5px] font-semibold ${tone}`}>{it.tag}</span></div>
+        <div className="mt-1 text-[13px] text-ink-muted">{it.text}</div>
+        {it.caveat && <div className="mt-1 text-xs italic text-ink-muted">{it.caveat}</div>}
+      </div>
+      {it.gain && (
+        <div className="num col-start-2 text-left sm:col-start-auto sm:text-right sm:whitespace-nowrap">
+          <div className={`font-semibold ${it.kind === 'todo' ? 'text-gain' : 'text-ink-muted'}`}>{it.gain}</div>
+          <div className="text-xs text-ink-muted">{it.gainNote}</div>
+        </div>
+      )}
     </div>
   );
 }
 
-function Card({
-  icon,
-  title,
-  color,
-  lines,
-}: {
-  icon: React.ReactNode;
-  title: string;
-  color: string;
-  lines: [string, string][];
+function Lever({ title, help, desc, value, onChange, fill, capText, save, real, extra }: {
+  title: string; help: string; desc: string; value: string; onChange: (v: string) => void; cap: number; fill: number; capText: string; save: number; real: number; extra?: React.ReactNode;
 }) {
   return (
-    <div className="rounded-lg border border-line-soft bg-bg-panel p-4">
-      <div className="flex items-center gap-2 mb-3" style={{ color }}>
-        {icon}
-        <h3 className="text-sm font-semibold" style={{ color }}>{title}</h3>
+    <div className="rounded-lg border border-line p-4">
+      <div className="font-semibold text-ink">{title}<Help text={help} /></div>
+      <div className="mt-0.5 min-h-[36px] text-[12.5px] text-ink-muted">{desc}</div>
+      <div className="relative mt-2.5">
+        <input inputMode="decimal" value={value} onChange={(e) => onChange(e.target.value)} placeholder="0" aria-label={`Montant versé : ${title}`} className="input-base num w-full pr-20 text-right" />
+        <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-ink-muted">€ versés</span>
       </div>
-      <div className="space-y-1.5">
-        {lines.map(([l, v]) => (
-          <div key={l} className="flex justify-between text-sm">
-            <span className="text-ink-faint">{l}</span>
-            <span className="num font-medium text-ink">{v}</span>
-          </div>
-        ))}
-      </div>
+      <div className="mt-2.5 h-1.5 overflow-hidden rounded bg-line-soft"><div className="h-1.5 rounded bg-brand" style={{ width: `${Math.min(100, Math.max(0, fill * 100))}%` }} /></div>
+      <div className="num mt-1 text-xs text-ink-muted">{capText}</div>
+      {extra}
+      <div className="num mt-3 flex justify-between border-t border-line pt-2.5 text-[13.5px]"><span className="text-ink-muted">Économie d’impôt</span><span className="font-semibold text-gain">{eur0(save)}</span></div>
+      <div className="num mt-1 flex justify-between text-[13.5px]"><span className="text-ink-muted">Ce que ça te coûte vraiment</span><span className="font-semibold text-ink">{eur0(real)}</span></div>
     </div>
   );
 }

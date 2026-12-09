@@ -236,6 +236,8 @@ export interface TaxProfile {
   perPayment?: number;
   dons75?: number;
   dons66?: number;
+  /** PER cap read on the tax notice (unused caps of past years included). */
+  perCapNotice?: number;
 }
 
 export type FixedExpenseCategory = string;
