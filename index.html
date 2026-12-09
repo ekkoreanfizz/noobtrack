@@ -1,21 +1,26 @@
 <!doctype html>
-<html lang="en">
+<html lang="fr">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Finance Tracker SPA</title>
-    <meta property="og:image" content="https://bolt.new/static/og_default.png" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:image" content="https://bolt.new/static/og_default.png" />
-  </head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Noobtrack</title>
+    <meta name="description" content="Suivi de patrimoine : épargne, placements, immobilier, budget et impôts. Données gardées sur cet appareil." />
+    <link rel="icon" type="image/svg+xml" href="/icons/noobtrack.svg" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="theme-color" content="#F3EFE6" />
     <script>
+      // Dark theme before the first paint (same rule as src/theme.tsx), to avoid a flash.
       (function () {
-        var t = localStorage.getItem('fin-tracker-theme');
-        if (t === 'light') document.documentElement.classList.add('light');
+        try {
+          var a = JSON.parse(localStorage.getItem('noobtrack-appearance') || '{}');
+          var dark = a.theme === 'dark' || (a.theme === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          if (dark) document.documentElement.classList.add('dark');
+        } catch (e) {}
       })();
     </script>
-  </body>
+  </head>
+  <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

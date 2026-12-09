@@ -3,7 +3,21 @@
 Toutes les données restent sur ton ordinateur, dans le stockage du navigateur.
 Il n'y a plus de compte, de connexion ni de base Supabase.
 
-## Lancer l'appli
+## Sous Windows : comme une appli
+
+1. Installe [Node.js](https://nodejs.org) (version LTS), une seule fois.
+2. Double-clique sur **`Noobtrack.bat`** : la première fois, il installe les composants
+   (1 à 2 minutes), puis ouvre Noobtrack dans ton navigateur.
+3. Dans Edge ou Chrome, clique sur l'icône **Installer l'appli** dans la barre d'adresse
+   (ou menu ⋯ → Applications → Installer Noobtrack). Noobtrack a alors son icône dans le
+   menu Démarrer et la barre des tâches, et s'ouvre dans sa propre fenêtre.
+
+La fenêtre noire de `Noobtrack.bat` sert à aller chercher les cours, la recherche de
+titres et le taux de la BCE : garde-la ouverte pendant que tu utilises l'appli
+(tu peux la réduire). Sans elle, l'appli installée s'ouvre quand même avec toutes tes
+données, mais sans mise à jour des cours.
+
+## Lancer l'appli (développement)
 
 Prérequis : [Node.js](https://nodejs.org) 20 ou plus récent.
 

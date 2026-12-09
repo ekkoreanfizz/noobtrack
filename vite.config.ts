@@ -11,6 +11,10 @@ export default defineConfig({
       '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
   },
+  // Same address in development and in the installed version: the data live in the browser
+  // per address, so keeping 5173 everywhere keeps the same data.
+  server: { port: 5173, strictPort: true },
+  preview: { port: 5173, strictPort: true },
   optimizeDeps: {
     exclude: ['lucide-react'],
   },
