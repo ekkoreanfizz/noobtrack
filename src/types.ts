@@ -129,6 +129,16 @@ export interface DividendPayment {
   amount: number;
 }
 
+/** What the goal measures: savings only, savings + investments, or the whole net worth. */
+export type ObjectiveMeasure = 'epargne' | 'epargne-placements' | 'patrimoine';
+export interface Objective {
+  label: string;
+  target: number;
+  measure: ObjectiveMeasure;
+  /** Optional date to reach it (AAAA-MM). */
+  deadline?: string;
+}
+
 export type SavingsRow = 'Eco' | 'PEA' | 'PER' | 'Dons 75%' | 'Dons 66%';
 export type SavingsMonth =
   | 'Janvier'
@@ -381,6 +391,8 @@ export interface AppState {
   realEstateAssets: RealEstateAsset[];
   savingsMatrix: SavingsMatrix;
   savingsGoal: number;
+  /** Goal shown on the home page as a progress bar. */
+  objective?: Objective;
   transactions: Transaction[];
   holdings: Holding[];
   allocationTargets: AllocationTargets;

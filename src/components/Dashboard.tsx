@@ -7,7 +7,6 @@ import { useChartColors } from '@/theme';
 import { useNetWorthSnapshots } from '@/localSnapshots';
 import { computePositions } from '@/positions';
 import { breakdown, UNKNOWN } from '@/exposure';
-import { plannedSavings } from '@/budgetPlan';
 import { stateDifferences, useRates } from '@/rates';
 import FirstSteps from '@/components/FirstSteps';
 import { computeTodos } from '@/todos';
@@ -16,6 +15,7 @@ import { lastQuotesAt, refreshAllPrices } from '@/quotes';
 import Repartition, { topItems } from '@/components/Repartition';
 import Donut from '@/components/Donut';
 import Projection from '@/components/Projection';
+import ObjectiveCard from '@/components/ObjectiveCard';
 import { getMonthData } from '@/budgetPlan';
 import type { TabId, QuickAction } from '@/components/Sidebar';
 
@@ -50,7 +50,6 @@ export default function Dashboard({ state, year, set, go, onAction }: {
   const totals = useMemo(() => wealthTotals(state, year), [state, year]);
   const snaps = useNetWorthSnapshots();
   const change = changeThisMonth(snaps, totals.netWorth, today);
-  const plan = useMemo(() => plannedSavings(state, year), [state, year]);
   const rates = useRates();
   const ratesToReview = (rates.hasUpdate ? rates.changes.length || 1 : 0) || (stateDifferences(state, rates.applied).length ? 1 : 0);
   const todos = useMemo(() => computeTodos(state, { ratesToReview }, today), [state, ratesToReview]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -71,9 +70,6 @@ export default function Dashboard({ state, year, set, go, onAction }: {
     { label: 'Épargne salariale', value: totals.employeeSavingsTotal },
   ].filter((i) => i.value > 0);
 
-  const goal = plan.year > 0 ? plan.year : state.savingsGoal;
-  const fromBudget = plan.year > 0;
-  const gap = totals.ytdContribution - (fromBudget ? plan.toDate : goal);
 
   const refresh = async () => {
     setRefreshing(true);
@@ -132,23 +128,9 @@ export default function Dashboard({ state, year, set, go, onAction }: {
             <div className={`num mt-1 text-xs sm:text-[13px] ${k.tone === 'gain' ? 'text-gain' : k.tone === 'loss' ? 'text-accent-red' : 'text-ink-muted'}`}>{k.sub}</div>
           </button>
         ))}
-        <button onClick={() => go('budget')} className="flex flex-col rounded-xl border border-line bg-bg-card px-3.5 py-3 sm:px-[18px] sm:py-4 text-left transition hover:border-line-strong">
-          <div className="flex justify-between text-[13px] text-ink-muted"><span>Épargne versée en {year}</span><ChevronRight size={15} /></div>
-          <div className="font-display num mt-1 text-[19px] sm:text-[26px] font-semibold text-ink">{eur0(totals.ytdContribution)}</div>
-          {goal > 0 ? (
-            <>
-              <div className={`num mt-1 text-[13px] ${gap >= 0 ? 'text-gain' : 'text-accent-red'}`}>
-                {gap >= 0 ? `▲ ${eur0(gap)} d’avance` : `▼ ${eur0(-gap)} de retard`} {fromBudget ? 'sur le budget' : 'sur l’objectif'}
-              </div>
-              <div className="relative mt-2.5 h-1.5 overflow-hidden rounded bg-line-soft">
-                <div className="absolute inset-y-0 left-0 bg-brand" style={{ width: `${Math.min(100, (totals.ytdContribution / goal) * 100)}%` }} />
-              </div>
-              <div className="num mt-1.5 text-xs text-ink-muted">{fromBudget ? `Prévu au budget : ${eur0(goal)} sur l’année` : `Objectif : ${eur0(goal)}`}</div>
-            </>
-          ) : (
-            <div className="mt-1 text-[13px] text-ink-muted">Prévois ton épargne dans le Budget pour suivre ton rythme.</div>
-          )}
-        </button>
+        <ObjectiveCard objective={state.objective} set={set}
+          monthly={(getMonthData(state, new Date().getMonth()).budgetSavings ?? []).reduce((s0, x) => s0 + (x.amount || 0), 0)}
+          values={{ epargne: totals.savingsTotal, 'epargne-placements': totals.savingsTotal + totals.investmentsTotal, patrimoine: totals.netWorth }} />
       </div>
 
       {/* À faire + patrimoine */}
