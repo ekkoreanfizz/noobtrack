@@ -1,4 +1,4 @@
-import type { AppState, BudgetExpense, BudgetSaving, IncomeSource } from '@/types';
+import type { AppState, BudgetExpense, BudgetSaving, IncomeKind, IncomeSource } from '@/types';
 import { envFxRate } from '@/fx';
 
 export type BudgetData = {
@@ -66,4 +66,39 @@ export function savedInMonth(state: AppState, target: string | undefined, year: 
     return { paid, scheduled, nextDate, future };
   }
   return null;
+}
+
+export const INCOME_KINDS: { id: IncomeKind; label: string }[] = [
+  { id: 'salaire', label: 'Salaire' },
+  { id: 'prime', label: 'Prime' },
+  { id: 'loyer', label: 'Loyer' },
+  { id: 'dividendes', label: 'Dividendes' },
+  { id: 'pension', label: 'Pension / retraite' },
+  { id: 'independant', label: 'Activité indépendante' },
+  { id: 'aides', label: 'Aides / allocations' },
+  { id: 'autre', label: 'Autre' },
+];
+
+/** What an income brings in a given month (yearly: spread over 12 months, or all in its month). */
+export function incomeForMonth(i: IncomeSource, month: number): number {
+  const a = i.amount || 0;
+  if (i.frequency !== 'yearly') return a;
+  if (i.payMonth === undefined) return a / 12;
+  return i.payMonth === month ? a : 0;
+}
+
+/** Yearly total of an income line. */
+export const incomeForYear = (i: IncomeSource): number => (i.frequency === 'yearly' ? i.amount || 0 : (i.amount || 0) * 12);
+
+export const RENT_PREFIX = 'rent-';
+/** Rents received, taken from Immobilier (shown in the budget, edited there). */
+export function rentIncomes(state: AppState): IncomeSource[] {
+  return (state.realEstateAssets ?? [])
+    .filter((a) => (a.monthlyRent || 0) > 0)
+    .map((a) => ({ id: `${RENT_PREFIX}${a.id}`, name: `Loyer ${a.name}`, amount: a.monthlyRent, kind: 'loyer' as const }));
+}
+
+/** Salaries and bonuses of the year from the budget type (net paid, a hint for the tax page). */
+export function yearlyPayFromBudget(state: AppState): number {
+  return (state.incomeSources ?? []).filter((i) => i.kind === 'salaire' || i.kind === 'prime').reduce((s, i) => s + incomeForYear(i), 0);
 }

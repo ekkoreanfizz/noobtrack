@@ -163,7 +163,7 @@ function AppInner() {
           {tab === 'employeeSavings' && <EmployeeSavings state={state} set={set} />}
           {tab === 'realestate' && <RealEstate state={state} set={set} />}
           {tab === 'budget' && <Budget state={state} set={set} year={year} />}
-          {tab === 'tax' && <TaxSimulator state={state} />}
+          {tab === 'tax' && <TaxSimulator state={state} set={set} />}
           {tab === 'settings' && <Settings state={state} set={set} />}
         </div>
       </main>

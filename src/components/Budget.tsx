@@ -5,7 +5,7 @@ import { eur, eur0, fr, uid } from '@/format';
 import { getFixedCategories, getVariableCategories } from '@/defaults';
 import { RowMenu } from '@/components/ui';
 import Repartition from '@/components/Repartition';
-import { getMonthData, savedInMonth, type BudgetData } from '@/budgetPlan';
+import { getMonthData, incomeForMonth, INCOME_KINDS, RENT_PREFIX, rentIncomes, savedInMonth, type BudgetData } from '@/budgetPlan';
 
 const LOAN_PREFIX = 'loan-';
 const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
@@ -38,12 +38,16 @@ export default function Budget({ state, set, year }: { state: AppState; set: (fn
     .map((a) => ({ id: `${LOAN_PREFIX}${a.id}`, name: `Crédit ${a.name}`, category: 'Crédits', kind: 'fixe' as const, amount: (a.loanMonthlyPayment || 0) + (a.loanMonthlyInsurance || 0) })),
   [state.realEstateAssets]);
 
-  const incomes = data.incomeSources ?? [];
+  const rents = useMemo(() => rentIncomes(state), [state]);
+  const ownIncomes = data.incomeSources ?? [];
+  const incomes = [...rents, ...ownIncomes];
+  const manualRentLike = rents.length > 0 && ownIncomes.some((i) => i.kind === 'loyer' || /loyer/i.test(i.name));
   const fixed = [...loans, ...(data.budgetExpenses ?? []).filter((e) => e.kind === 'fixe')];
   const courantes = (data.budgetExpenses ?? []).filter((e) => e.kind === 'courante');
   const savings = data.budgetSavings ?? [];
   const sum = (l: { amount: number }[]) => l.reduce((s, x) => s + (x.amount || 0), 0);
-  const totalIncome = sum(incomes);
+  // Yearly incomes count in their month, or 1/12 each month when spread.
+  const totalIncome = incomes.reduce((a, i) => a + incomeForMonth(i, monthIdx), 0);
   const totalFixed = sum(fixed);
   const totalCourantes = sum(courantes);
   const totalSavings = sum(savings);
@@ -113,6 +117,12 @@ export default function Budget({ state, set, year }: { state: AppState; set: (fn
     ...(reste > 0 ? [{ label: 'Reste libre', value: reste, muted: true }] : []),
   ].filter((r) => r.value > 0.005);
 
+  const incomeNote = (i: IncomeSource): string | undefined => {
+    if (i.frequency !== 'yearly') return undefined;
+    if (i.payMonth === undefined) return `Lissé : ${eur(i.amount / 12)} par mois`;
+    return i.payMonth === monthIdx && !editType ? `Versé ce mois-ci (une fois par an)` : `Versé en ${MONTHS[i.payMonth]}`;
+  };
+
   const noteFor = (s: BudgetSaving, i: number): { text: string; warn?: boolean } => {
     if (editType) return { text: s.target ? `Vers ${targetLabel(s.target) ?? 'un compte supprimé'}` : 'Choisis le compte pour suivre le versé' };
     const pi = paid[i];
@@ -161,7 +171,7 @@ export default function Budget({ state, set, year }: { state: AppState; set: (fn
 
       {/* Chiffres clés */}
       <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
-        <Kpi label="Revenus" value={eur(totalIncome)} sub={`${incomes.length} source${incomes.length > 1 ? 's' : ''}`} />
+        <Kpi label="Revenus" value={eur(totalIncome)} sub={`${incomes.length} source${incomes.length > 1 ? 's' : ''}${incomes.some((i) => i.frequency === 'yearly') ? ' · dont annuelles' : ''}`} />
         <Kpi label="Dépenses" value={eur(totalFixed + totalCourantes)} sub={`${eur0(totalFixed)} fixes · ${eur0(totalCourantes)} courantes`} />
         <Kpi label="Épargne prévue" value={eur(totalSavings)} sub={editType ? `${fr(savingRate, 1)} % des revenus` : `${eur0(paidTotal)} versés${scheduledTotal > 0 ? ` · ${eur0(scheduledTotal)} programmés` : ''}`} />
         <Kpi label={reste >= 0 ? 'Reste libre' : 'Il manque'} value={eur(Math.abs(reste))} sub={reste >= 0 ? 'ni dépensé ni épargné' : 'dépenses et épargne dépassent les revenus'} tone={reste < 0 ? 'neg' : undefined} />
@@ -182,9 +192,32 @@ export default function Budget({ state, set, year }: { state: AppState; set: (fn
 
       {/* Les quatre blocs */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <Section title="Revenus" total={totalIncome} sub="Net après impôt à la source" onAdd={addIncome} addLabel="Ajouter un revenu" empty="Aucun revenu pour l’instant.">
-          {incomes.map((i) => (
+        <Section title="Revenus" total={totalIncome} sub="Net versé, après impôt à la source. Les loyers viennent de l’Immobilier" onAdd={addIncome} addLabel="Ajouter un revenu" empty="Aucun revenu pour l’instant.">
+          {manualRentLike && <p className="border-t border-line py-2 text-xs text-accent-amber">Les loyers sont repris de la page Immobilier : vérifie qu’une ligne saisie à la main ne fait pas doublon.</p>}
+          {incomes.map((i) => i.id.startsWith(RENT_PREFIX) ? (
+            <Row key={i.id} name={i.name} note="Loyer mensuel, repris de la page Immobilier" tag={<span className="text-xs text-ink-muted">Loyer</span>} amount={i.amount} locked />
+          ) : (
             <Row key={i.id} name={i.name} placeholder="Ex. Salaire" amount={i.amount} autoFocus={focusId === i.id}
+              unit={i.frequency === 'yearly' ? '€/an' : '€'} note={incomeNote(i)}
+              tag={(
+                <div className="flex flex-wrap gap-1 sm:flex-col sm:flex-nowrap">
+                  <select aria-label={`Type de ${i.name || 'ce revenu'}`} value={i.kind ?? ''} onChange={(e) => setIncome(i.id, { kind: (e.target.value || undefined) as IncomeSource['kind'] })} className={selectCls}>
+                    <option value="">Type…</option>
+                    {INCOME_KINDS.map((k) => <option key={k.id} value={k.id}>{k.label}</option>)}
+                  </select>
+                  <select aria-label={`Rythme de ${i.name || 'ce revenu'}`} value={i.frequency !== 'yearly' ? 'm' : i.payMonth === undefined ? 'y' : String(i.payMonth)}
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      const wasYearly = i.frequency === 'yearly';
+                      if (v === 'm') setIncome(i.id, { frequency: undefined, payMonth: undefined, amount: wasYearly ? +(i.amount / 12).toFixed(2) : i.amount });
+                      else setIncome(i.id, { frequency: 'yearly', payMonth: v === 'y' ? undefined : Number(v), amount: wasYearly ? i.amount : +(i.amount * 12).toFixed(2) });
+                    }} className={selectCls}>
+                    <option value="m">Chaque mois</option>
+                    <option value="y">Par an, lissé</option>
+                    {MONTHS.map((m, k) => <option key={m} value={k}>Par an, en {m}</option>)}
+                  </select>
+                </div>
+              )}
               onName={(v) => setIncome(i.id, { name: v })} onAmount={(v) => setIncome(i.id, { amount: num(v) })}
               menu={[{ label: 'Supprimer', danger: true, onClick: () => remove('income', i.id, i.name) }]} />
           ))}
@@ -281,8 +314,10 @@ function CategorySelect({ value, options, onChange }: { value: string; options: 
   );
 }
 
-function Row({ name, placeholder, amount, note, warn, tag, locked, autoFocus, onName, onAmount, menu }: {
-  name: string; placeholder?: string; amount: number; note?: string; warn?: boolean; tag?: React.ReactNode; locked?: boolean; autoFocus?: boolean;
+const selectCls = 'max-w-[150px] rounded-md border border-line bg-bg-input px-1.5 py-1 text-xs text-ink-muted';
+
+function Row({ name, placeholder, amount, note, warn, tag, locked, autoFocus, onName, onAmount, menu, unit = '€' }: {
+  name: string; placeholder?: string; amount: number; note?: string; warn?: boolean; tag?: React.ReactNode; locked?: boolean; autoFocus?: boolean; unit?: string;
   onName?: (v: string) => void; onAmount?: (v: string) => void; menu?: { label: string; onClick: () => void; danger?: boolean }[];
 }) {
   // Amount typed as text so that "12,5" works; saved as a number on each change.
@@ -291,7 +326,7 @@ function Row({ name, placeholder, amount, note, warn, tag, locked, autoFocus, on
     setDraft((d) => (Number(d.replace(',', '.')) === amount ? d : amount ? String(amount).replace('.', ',') : ''));
   }, [amount]);
   return (
-    <div className="num grid grid-cols-[minmax(0,1fr)_108px_28px] items-center gap-x-2.5 gap-y-1 border-t border-line py-2 sm:grid-cols-[minmax(0,1fr)_auto_108px_28px]">
+    <div className="num grid grid-cols-[minmax(0,1fr)_116px_28px] items-center gap-x-2.5 gap-y-1 border-t border-line py-2 sm:grid-cols-[minmax(0,1fr)_auto_116px_28px]">
       <div className="min-w-0">
         {locked ? <div className="truncate px-1 font-medium text-ink">{name}</div> : (
           <input value={name} onChange={(e) => onName?.(e.target.value)} placeholder={placeholder} autoFocus={autoFocus} aria-label="Nom"
@@ -307,8 +342,8 @@ function Row({ name, placeholder, amount, note, warn, tag, locked, autoFocus, on
         <div className="relative">
           <input inputMode="decimal" value={draft} aria-label={`Montant ${name || ''}`.trim()} placeholder="0"
             onChange={(e) => { const v = e.target.value.replace(/[^\d.,]/g, ''); setDraft(v); onAmount?.(v); }}
-            className="w-full rounded-md border border-line bg-bg-input py-1.5 pl-2 pr-6 text-right text-ink focus:border-brand focus:outline-none" />
-          <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-ink-muted">€</span>
+            className={`w-full rounded-md border border-line bg-bg-input py-1.5 pl-2 text-right text-ink focus:border-brand focus:outline-none ${unit.length > 1 ? 'pr-12' : 'pr-6'}`} />
+          <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-ink-muted">{unit}</span>
         </div>
       )}
       {locked ? <span className="grid place-items-center text-ink-muted" title="Modifiable dans la page Immobilier"><Lock className="h-3.5 w-3.5" /></span>

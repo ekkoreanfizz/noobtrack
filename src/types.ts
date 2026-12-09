@@ -206,10 +206,29 @@ export interface RealEstateAsset {
   remainingCredit: number;
 }
 
+export type IncomeKind = 'salaire' | 'prime' | 'loyer' | 'dividendes' | 'pension' | 'independant' | 'aides' | 'autre';
+
 export interface IncomeSource {
   id: string;
   name: string;
+  /** Per month, or per year when `frequency` is 'yearly'. */
   amount: number;
+  kind?: IncomeKind;
+  /** Default 'monthly'. */
+  frequency?: 'monthly' | 'yearly';
+  /** Yearly income paid in one month (0 = janvier); undefined = spread over the 12 months. */
+  payMonth?: number;
+}
+
+/** Household tax inputs, kept so that Fiscalité and the tax review reuse them. */
+export interface TaxProfile {
+  /** Annual net taxable income (revenu net imposable). */
+  income?: number;
+  status?: ProfessionalStatus;
+  parts?: number;
+  perPayment?: number;
+  dons75?: number;
+  dons66?: number;
 }
 
 export type FixedExpenseCategory = string;
@@ -326,6 +345,7 @@ export interface AppState {
   dcaSchedules: DcaSchedule[];
   savingsDeposits: SavingsDeposit[];
   taxParams: TaxParams;
+  taxProfile?: TaxProfile;
   customFixedCategories: string[];
   customVariableCategories: string[];
 }

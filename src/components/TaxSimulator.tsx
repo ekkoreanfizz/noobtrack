@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Calculator, Heart, PiggyBank, Receipt, TrendingDown, ChevronDown, Briefcase, Users } from 'lucide-react';
-import type { AppState, TaxParams, ProfessionalStatus, AbattementConfig } from '@/types';
+import type { AppState, TaxParams, ProfessionalStatus, AbattementConfig, TaxProfile } from '@/types';
+import { yearlyPayFromBudget } from '@/budgetPlan';
 import { eur, eur0, fr, qty } from '@/format';
 import { Panel, Stat } from '@/components/ui';
 import { computeIncomeTax, computePer, computeDons75, computeDons66 } from '@/tax';
@@ -13,14 +14,26 @@ function abattementLibelle(abat: AbattementConfig, minApplied: boolean): string 
   return `${abat.label} (${abat.rate}%)`;
 }
 
-export default function TaxSimulator({ state }: { state: AppState }) {
-  const [income, setIncome] = useState('45000');
-  const [perPayment, setPerPayment] = useState('4000');
-  const [dons75, setDons75] = useState('500');
-  const [dons66, setDons66] = useState('300');
+export default function TaxSimulator({ state, set }: { state: AppState; set?: (fn: (p: AppState) => AppState) => void }) {
+  // Kept in the year's data (taxProfile) so that they are there next time and reused elsewhere.
+  const prof: TaxProfile = state.taxProfile ?? {};
+  const str = (v?: number) => (v === undefined ? '' : String(v));
+  const save = (patch: Partial<TaxProfile>) => set?.((p) => ({ ...p, taxProfile: { ...(p.taxProfile ?? {}), ...patch } }));
+  const numOrUndef = (v: string) => (v.trim() === '' ? undefined : Math.max(0, Number(v.replace(',', '.')) || 0));
+  const [income, setIncomeRaw] = useState(str(prof.income));
+  const [perPayment, setPerRaw] = useState(str(prof.perPayment));
+  const [dons75, setD75Raw] = useState(str(prof.dons75));
+  const [dons66, setD66Raw] = useState(str(prof.dons66));
   const [baremeOpen, setBaremeOpen] = useState(false);
-  const [status, setStatus] = useState<ProfessionalStatus>('salarie');
-  const [parts, setParts] = useState('1');
+  const [status, setStatusRaw] = useState<ProfessionalStatus>(prof.status ?? 'salarie');
+  const [parts, setPartsRaw] = useState(str(prof.parts ?? 1));
+  const setIncome = (v: string) => { setIncomeRaw(v); save({ income: numOrUndef(v) }); };
+  const setPerPayment = (v: string) => { setPerRaw(v); save({ perPayment: numOrUndef(v) }); };
+  const setDons75 = (v: string) => { setD75Raw(v); save({ dons75: numOrUndef(v) }); };
+  const setDons66 = (v: string) => { setD66Raw(v); save({ dons66: numOrUndef(v) }); };
+  const setStatus = (v: ProfessionalStatus) => { setStatusRaw(v); save({ status: v }); };
+  const setParts = (v: string) => { setPartsRaw(v); save({ parts: numOrUndef(v) }); };
+  const payFromBudget = yearlyPayFromBudget(state);
 
   const params: TaxParams = state.taxParams;
   const abat = params.abattements[status];
@@ -100,9 +113,14 @@ export default function TaxSimulator({ state }: { state: AppState }) {
                 type="number"
                 value={income}
                 onChange={(e) => setIncome(e.target.value)}
-                placeholder="45000"
+                placeholder="Sur ton avis d’impôt"
                 className="num input-base w-full text-right text-lg font-semibold"
               />
+              {!income && payFromBudget > 0 && (
+                <span className="mt-1.5 block text-xs text-ink-muted">
+                  D’après ton budget : {eur0(payFromBudget)} de salaires et primes nets versés par an. Le net imposable figure sur ta fiche de paie de décembre (cumul annuel) ou ton avis d’impôt ; il est en général un peu plus élevé.
+                </span>
+              )}
             </label>
             <div>
               <span className="label-cap block mb-1.5 flex items-center gap-1.5">
