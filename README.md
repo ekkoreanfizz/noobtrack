@@ -29,8 +29,9 @@ Dans le navigateur qui affiche l'appli, pour cette adresse précise
 - vider les données du navigateur efface tout ;
 - un autre navigateur, un autre ordinateur ou un autre port (ex. `5174`) affiche une appli vide.
 
-**Exporte régulièrement une sauvegarde** : Réglages → Sauvegarde des données →
-*Exporter une sauvegarde*. Le fichier `.json` se restaure avec *Restaurer une sauvegarde*.
+**Exporte régulièrement une sauvegarde** : Réglages → Sauvegarde →
+*Sauvegarder maintenant*. Le fichier `.json` se restaure avec *Restaurer une sauvegarde*
+(ou depuis l'écran d'accueil). L'appli te le rappelle (tous les 30 jours par défaut).
 
 L'historique du portefeuille et du patrimoine net est enregistré
 automatiquement, un point par jour, quand l'appli est ouverte
