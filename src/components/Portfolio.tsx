@@ -11,14 +11,14 @@ import { Modal } from '@/components/ui';
 import PerformanceChart from '@/components/PerformanceChart';
 import { usePortfolioSnapshots } from '@/localSnapshots';
 import { fetchPriceByTicker } from '@/services/priceService';
-import { computePositions, type ComputedPosition } from '@/positions';
+import { computePositions, orderCashDelta, type ComputedPosition } from '@/positions';
 import { isTtfSubject, TTF_RATE, TTF_YEAR } from '@/data/ttf2026';
 import { peaStatus, taxedAtSale } from '@/envelopeTax';
 import { breakdown, draftOf, draftToHolding, exposureOf, isFund, presetById, presetForIsin, UNKNOWN } from '@/exposure';
 import Repartition, { topItems } from '@/components/Repartition';
 import TickerSearch from '@/components/TickerSearch';
 import { lastQuotesAt, refreshAllPrices } from '@/quotes';
-import { allowsUsd, fxDateFr, usdFmt, useFx } from '@/fx';
+import { allowsUsd, cashEur, envFxRate, fxDateFr, refreshFx, usdFmt, useFx } from '@/fx';
 import { fetchNativeBatch } from '@/services/priceService';
 import ExposureEditor, { type ExposureDraft } from '@/components/ExposureEditor';
 import { QUICK_ACTION_EVENT } from '@/components/Sidebar';
@@ -66,7 +66,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
   const totals = useMemo(() => {
     const stocksValue = positions.reduce((s, p) => s + p.value, 0);
     const stocksCost = positions.reduce((s, p) => s + p.cost, 0);
-    const totalCash = state.brokerEnvelopes.reduce((s, e) => s + e.cash, 0);
+    const totalCash = state.brokerEnvelopes.reduce((s, e) => s + cashEur(e), 0);
     const totalValue = stocksValue + totalCash;
     const pnl = stocksValue - stocksCost;
     const pnlPct = stocksCost > 0 ? (pnl / stocksCost) * 100 : 0;
@@ -102,8 +102,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
     fxRate: '',
   });
   // The dollar rate is fetched only when a dollar line exists or the order panel is open on a non-PEA account.
-  const fx = useFx(state.holdings.some((h) => h.currency === 'USD') || (showAddOrderInEnv && allowsUsd(state.brokerEnvelopes.find((e) => e.id === orderForm.envelopeId)?.kind)));
-  const [quoteUsd, setQuoteUsd] = useState(false);
+  const fx = useFx(state.brokerEnvelopes.some((e) => e.currency === 'USD') || state.holdings.some((h) => h.currency === 'USD'));
 
   const computeAutoFees = (qty: number, price: number, brokerId?: string, isBoursoEtf = false) => {
     const profile = brokerId ? state.brokerFeeProfiles[brokerId] : null;
@@ -137,8 +136,9 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
 
   const [orderError, setOrderError] = useState<string | null>(null);
   const orderEnv = state.brokerEnvelopes.find((e) => e.id === orderForm.envelopeId) ?? selectedEnv;
-  const orderUsd = orderForm.currency === 'USD' && allowsUsd(orderEnv?.kind);
-  const orderFx = Number(String(orderForm.fxRate).replace(',', '.')) || fx?.usd || 0;
+  // The account decides the currency: in a dollar account, prices, fees and cash are in dollars.
+  const orderUsd = orderEnv?.currency === 'USD';
+  const orderFx = Number(String(orderForm.fxRate).replace(',', '.')) || (orderEnv ? envFxRate(orderEnv) : 0) || fx?.usd || 0;
   /** Price typed in the panel, in euros (dollars converted at the order's rate). */
   const toEur = (typed: number) => (orderUsd ? (orderFx > 0 ? typed / orderFx : 0) : typed);
 
@@ -153,27 +153,37 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
     const t = setTimeout(async () => {
       try {
         // A line already held in dollars keeps its dollar listing.
-        const heldUsd = state.holdings.some((h) => h.ticker === ticker && h.envelopeId === orderForm.envelopeId && h.currency === 'USD');
+        const heldUsd = state.brokerEnvelopes.find((e) => e.id === orderForm.envelopeId)?.currency === 'USD';
         if (heldUsd) {
           const n = (await fetchNativeBatch([ticker])).get(ticker);
-          if (cancelled || !n || n.currency !== 'USD') return;
-          setOrderForm((f) => (f.ticker.trim().toUpperCase() === ticker ? { ...f, currency: 'USD', price: String(n.price) } : f));
-          setPriceFetch({ loading: false, status: `Cours du jour\u00a0: ${usdFmt(n.price)} (cotée en dollars)`, ok: true });
+          if (cancelled) return;
+          if (!n || n.currency !== 'USD') {
+            // Not quoted in dollars as typed: fall back to the euro lookup, converted.
+            const q = await fetchPriceByTicker(ticker);
+            const env = state.brokerEnvelopes.find((e) => e.id === orderForm.envelopeId);
+            const rate = env ? envFxRate(env) : 0;
+            if (cancelled || !q?.price || !(rate > 0)) return;
+            setOrderForm((f) => (f.ticker.trim().toUpperCase() === ticker ? { ...f, price: String(+(q.price! * rate).toFixed(2)), name: q.name || f.name } : f));
+            setPriceFetch({ loading: false, status: `Cours du jour\u00a0: ${eur(q.price)} soit ${usdFmt(q.price * rate)}`, ok: true });
+            return;
+          }
+          setOrderForm((f) => (f.ticker.trim().toUpperCase() === ticker ? { ...f, price: String(n.price) } : f));
+          setPriceFetch({ loading: false, status: `Cours du jour\u00a0: ${usdFmt(n.price)}`, ok: true });
           return;
         }
         const q = await fetchPriceByTicker(ticker);
         if (cancelled) return;
         if (q) {
           const inUsd = q.nativeCurrency === 'USD' && typeof q.nativePrice === 'number' && q.nativePrice > 0;
-          setQuoteUsd(inUsd);
-          setOrderForm((f) => {
-            if (f.ticker.trim().toUpperCase() !== ticker) return f;
-            const env = state.brokerEnvelopes.find((e) => e.id === f.envelopeId);
-            const usd = inUsd && allowsUsd(env?.kind);
-            return { ...f, currency: usd ? 'USD' : 'EUR', price: String(usd ? q.nativePrice : q.price), name: q.name || f.name, isin: f.isin.trim() || q.isin || '' };
-          });
+          const env = state.brokerEnvelopes.find((e) => e.id === orderForm.envelopeId);
+          const usdAccount = env?.currency === 'USD';
+          const rate = env ? envFxRate(env) : 0;
+          // Dollar account: the dollar price (or the euro price converted); euro account: the euro price.
+          const typed = usdAccount ? (inUsd ? (q.nativePrice as number) : rate > 0 && q.price ? +(q.price * rate).toFixed(2) : null) : q.price;
+          setOrderForm((f) => (f.ticker.trim().toUpperCase() !== ticker ? f
+            : { ...f, price: typed != null ? String(typed) : f.price, name: q.name || f.name, isin: f.isin.trim() || q.isin || '' }));
           const shown = inUsd ? usdFmt(q.nativePrice as number) : eur(q.price ?? 0);
-          setPriceFetch({ loading: false, status: `Cours du jour\u00a0: ${shown}${inUsd ? ' (cotée en dollars)' : ''}${q.name ? ' · ' + q.name : ''}`, ok: true });
+          setPriceFetch({ loading: false, status: `Cours du jour\u00a0: ${shown}${q.name ? ' · ' + q.name : ''}`, ok: true });
         }
       } catch {
         // silent — user can still search manually
@@ -191,8 +201,10 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
     if (orderUsd && !(orderFx > 0)) { setOrderError('Indique le taux de change (dollars pour 1 €).'); return; }
     const env = state.brokerEnvelopes.find((e) => e.id === orderForm.envelopeId);
     const orderBrokerId = orderForm.brokerId || env?.brokerId;
-    const fees = orderForm.autoFees ? computeAutoFees(qty, price, orderBrokerId, orderForm.isBoursoEtf) : (Number(orderForm.fees) || 0);
-    const ttf = orderForm.autoTtf ? computeAutoTtf(qty, price, orderBrokerId, orderForm.side, orderForm.isin) : (Number(orderForm.ttf) || 0);
+    // Typed fees are in the account's currency; orders keep them in euros.
+    const k = orderUsd ? orderFx : 1;
+    const fees = orderForm.autoFees ? computeAutoFees(qty, price, orderBrokerId, orderForm.isBoursoEtf) : (Number(orderForm.fees) || 0) / k;
+    const ttf = orderForm.autoTtf ? computeAutoTtf(qty, price, orderBrokerId, orderForm.side, orderForm.isin) : (Number(orderForm.ttf) || 0) / k;
 
     if (!orderForm.ticker.trim() && !orderForm.isin.trim()) { setOrderError('Veuillez saisir un ticker ou un code ISIN.'); return; }
     if (!qty || qty <= 0) { setOrderError('Veuillez saisir une quantité valide.'); return; }
@@ -204,10 +216,10 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
     }
     if (!env) { setOrderError('Enveloppe introuvable.'); return; }
 
-    const amount = qty * price + fees + ttf;
-
-    if (orderForm.side === 'buy' && amount > env.cash) {
-      setOrderError(`Cash insuffisant sur ${env.name}. Disponible: ${eur0(env.cash)}, requis: ${eur0(amount)}`);
+    const money = env.currency === 'USD' ? (v: number) => usdFmt(v, 0) : eur0;
+    const need = orderUsd ? qty * typedPrice + (fees + ttf) * orderFx : qty * price + fees + ttf;
+    if (orderForm.side === 'buy' && need > env.cash + 1e-9) {
+      setOrderError(`Liquidités insuffisantes sur ${env.name} : ${money(env.cash)} disponibles, ${money(need)} nécessaires.`);
       return;
     }
     setOrderError(null);
@@ -226,6 +238,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
       ttf,
       ...(orderUsd ? { currency: 'USD' as const, priceCcy: typedPrice, fxRate: orderFx } : {}),
     };
+    const cashMove = orderCashDelta(order);
     const usdFields = orderUsd ? { currency: 'USD' as const, priceCcy: typedPrice } : {};
     // A line in dollars is valued at today's ECB rate (the order keeps its own rate).
     const priceNow = orderUsd && fx?.usd ? typedPrice / fx.usd : price;
@@ -233,8 +246,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
     set((p) => {
       const newEnvelopes = p.brokerEnvelopes.map((e) => {
         if (e.id !== orderForm.envelopeId) return e;
-        if (orderForm.side === 'buy') return { ...e, cash: e.cash - amount };
-        return { ...e, cash: e.cash + qty * price - fees };
+        return { ...e, cash: e.cash + cashMove };
       });
 
       // Also update or create a holding for live price tracking
@@ -353,11 +365,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
     set((p) => {
       const newEnvelopes = p.brokerEnvelopes.map((e) => {
         if (e.id !== order.envelopeId) return e;
-        const isCashFlow = order.ticker === 'DEPOT' || order.ticker === 'DCA';
-        const amount = order.qty * order.price + order.fees + (order.ttf || 0);
-        if (isCashFlow) return { ...e, cash: e.cash - order.qty * order.price };
-        if (order.side === 'buy') return { ...e, cash: e.cash + amount };
-        return { ...e, cash: e.cash - order.qty * order.price + order.fees };
+        return { ...e, cash: e.cash - orderCashDelta(order) };
       });
       return {
         ...p,
@@ -411,10 +419,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
     set((p) => {
       const env = p.brokerEnvelopes.find((e) => e.id === envelopeId);
       const posOrders = p.brokerOrders.filter((o) => o.ticker === ticker && o.envelopeId === envelopeId && o.ticker !== 'DEPOT' && o.ticker !== 'DCA');
-      const netCost = posOrders.reduce((s, o) => {
-        if (o.side === 'buy') return s + o.qty * o.price + o.fees + (o.ttf || 0);
-        return s - o.qty * o.price - o.fees;
-      }, 0);
+      const netCost = -posOrders.reduce((s, o) => s + orderCashDelta(o), 0);
       const newCash = env ? Math.max(0, env.cash + netCost) : 0;
       return {
         ...p,
@@ -455,19 +460,25 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
   };
 
   // ── Envelope form ──
-  const [envForm, setEnvForm] = useState({ name: '', kind: 'PEA' as BrokerEnvelope['kind'], cash: '', brokerId: 'boursobank_decouverte' });
+  const [envForm, setEnvForm] = useState({ name: '', kind: 'PEA' as BrokerEnvelope['kind'], cash: '', brokerId: 'boursobank_decouverte', currency: 'EUR' as 'EUR' | 'USD', fxRate: '' });
+  const [envError, setEnvError] = useState<string | null>(null);
 
   const addEnvelope = () => {
     if (!envForm.name.trim()) return;
+    const usd = envForm.currency === 'USD' && allowsUsd(envForm.kind);
+    const rate = Number(String(envForm.fxRate).replace(',', '.')) || fx?.usd || 0;
+    if (usd && !(rate > 0)) { setEnvError('Indique le taux du jour (dollars pour 1 €) : celui de la BCE n’est pas disponible pour l’instant.'); return; }
+    setEnvError(null);
     const env: BrokerEnvelope = {
       id: uid(),
       name: envForm.name.trim(),
       kind: envForm.kind,
       cash: Number(envForm.cash) || 0,
       brokerId: envForm.brokerId,
+      ...(usd ? { currency: 'USD' as const, fxRate: rate } : {}),
     };
     set((p) => ({ ...p, brokerEnvelopes: [...p.brokerEnvelopes, env] }));
-    setEnvForm({ name: '', kind: 'PEA', cash: '', brokerId: 'boursobank_decouverte' });
+    setEnvForm({ name: '', kind: 'PEA', cash: '', brokerId: 'boursobank_decouverte', currency: 'EUR', fxRate: '' });
     setShowAddEnv(false);
   };
 
@@ -503,10 +514,11 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
           ticker: 'DEPOT',
           name: delta > 0 ? 'Apport' : 'Retrait',
           qty: 1,
-          price: Math.abs(delta),
+          price: env.currency === 'USD' ? Math.abs(delta) / envFxRate(env) : Math.abs(delta),
           envelopeId,
           fees: 0,
           ttf: 0,
+          ...(env.currency === 'USD' ? { currency: 'USD' as const, priceCcy: Math.abs(delta), fxRate: envFxRate(env) } : {}),
         },
       ].sort((a, b) => b.date.localeCompare(a.date)),
     }));
@@ -603,7 +615,12 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
             ticker: 'DCA',
             name: `Versement ${d.frequency === 'monthly' ? 'mensuel' : 'hebdo.'}`,
             qty: 1,
-            price: d.amount,
+            ...(() => {
+              const env = p.brokerEnvelopes.find((e) => e.id === d.envelopeId);
+              if (env?.currency !== 'USD') return { price: d.amount };
+              const rate = envFxRate(env);
+              return { price: rate > 0 ? d.amount / rate : d.amount, currency: 'USD' as const, priceCcy: d.amount, fxRate: rate };
+            })(),
             envelopeId: d.envelopeId,
             fees: 0,
             ttf: 0,
@@ -679,7 +696,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
   };
   const scopePositions = view === 'all' ? positions : envPositionsOf(view);
   const scopeStocks = scopePositions.reduce((s, p) => s + p.value, 0);
-  const scopeCash = view === 'all' ? totals.totalCash : (viewEnv?.cash ?? 0);
+  const scopeCash = view === 'all' ? totals.totalCash : (viewEnv ? cashEur(viewEnv) : 0);
   const repSectors = topItems(breakdown(scopePositions, state.holdings, 'sectors').map((s) => ({ label: s.name, value: s.value, muted: s.name === UNKNOWN })));
   const repCountries = topItems(breakdown(scopePositions, state.holdings, 'countries').map((s) => ({ label: s.name, value: s.value, muted: s.name === UNKNOWN })));
   const etfValue = scopePositions.filter((p) => isFund(holdingOf(p))).reduce((s, p) => s + p.value, 0);
@@ -699,7 +716,6 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
     setOrderDraft(h ? draftOf(h) : { type: 'Action', sector: '', country: '' });
     setOrderError(null);
     setPriceFetch({ loading: false, status: null, ok: false });
-    setQuoteUsd(false);
     setShowManualTicker(false);
     setShowAddOrderInEnv(true);
   };
@@ -709,11 +725,12 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
   const signedEur = (v: number, d = 2) => `${v >= 0 ? '+' : '−'}${eur(Math.abs(v), d)}`;
   const isWithdrawal = (o: BrokerOrder) => o.side === 'sell' || /^retrait/i.test(o.name);
   const typeLabel = (o: BrokerOrder) => (o.ticker === 'DEPOT' ? (isWithdrawal(o) ? 'RETRAIT' : 'APPORT') : o.ticker === 'DCA' ? 'VERSEMENT' : o.side === 'buy' ? 'ACHAT' : 'VENTE');
-  const orderAmount = (o: BrokerOrder) => {
-    const gross = o.qty * o.price;
-    if (o.ticker === 'DEPOT' || o.ticker === 'DCA') return isWithdrawal(o) ? -gross : gross;
-    return o.side === 'buy' ? -(gross + o.fees + (o.ttf || 0)) : gross - o.fees;
-  };
+  /** Signed amount of an operation, in its account's currency. */
+  const orderAmount = (o: BrokerOrder) => orderCashDelta(o);
+  const envOf = (id: string) => state.brokerEnvelopes.find((e) => e.id === id);
+  /** Amount in the account's currency (dollars for a dollar account). */
+  const money = (v: number, envId?: string, d = 2) => (envId && envOf(envId)?.currency === 'USD' ? usdFmt(v, d) : eur(v, d));
+  const signedMoney = (v: number, envId?: string) => `${v >= 0 ? '+' : '−'}${money(Math.abs(v), envId)}`;
 
   return (
     <div className="mx-auto flex max-w-[1160px] flex-col gap-5">
@@ -747,7 +764,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
 
       {/* Onglets */}
       <div role="tablist" aria-label="Comptes" className="-mx-1 flex gap-1 overflow-x-auto border-b border-line px-1">
-        {[{ id: 'all', label: 'Tous les comptes', value: totals.totalValue }, ...state.brokerEnvelopes.map((e) => ({ id: e.id, label: e.name, value: e.cash + envPositionsOf(e.id).reduce((s, p) => s + p.value, 0) }))].map((t) => (
+        {[{ id: 'all', label: 'Tous les comptes', value: totals.totalValue }, ...state.brokerEnvelopes.map((e) => ({ id: e.id, label: e.name, value: cashEur(e) + envPositionsOf(e.id).reduce((s, p) => s + p.value, 0) }))].map((t) => (
           <button key={t.id} role="tab" aria-selected={view === t.id} onClick={() => setSelectedEnvId(t.id === 'all' ? null : t.id)}
             className={`-mb-px whitespace-nowrap border-b-2 px-3.5 py-2.5 text-sm ${view === t.id ? 'border-brand font-semibold text-ink' : 'border-transparent text-ink-muted hover:text-ink'}`}>
             {t.label} <span className="num font-normal text-ink-muted">{eur0(t.value)}</span>
@@ -770,9 +787,23 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
               <select value={envForm.brokerId} onChange={(e) => setEnvForm({ ...envForm, brokerId: e.target.value })} className="input-base w-full">
                 {Object.values(state.brokerFeeProfiles).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
               </select></label>
-            <label className="block"><span className="label-cap mb-1.5 block">Liquidités au départ (€)</span>
+            {allowsUsd(envForm.kind) && (
+              <label className="block"><span className="label-cap mb-1.5 block">Devise du compte</span>
+                <select value={envForm.currency} onChange={(e) => { const c = e.target.value as 'EUR' | 'USD'; setEnvForm({ ...envForm, currency: c }); if (c === 'USD') void refreshFx(); }} className="input-base w-full">
+                  <option value="EUR">€ Euro</option><option value="USD">$ Dollar US</option>
+                </select></label>
+            )}
+            <label className="block"><span className="label-cap mb-1.5 block">Liquidités au départ ({envForm.currency === 'USD' && allowsUsd(envForm.kind) ? '$' : '€'})</span>
               <input type="number" value={envForm.cash} onChange={(e) => setEnvForm({ ...envForm, cash: e.target.value })} placeholder="0" className="input-base w-full" /></label>
+            {allowsUsd(envForm.kind) && envForm.currency === 'USD' && !fx && (
+              <label className="block"><span className="label-cap mb-1.5 block">Taux du jour : 1 € =</span>
+                <input type="number" step="0.0001" value={envForm.fxRate} onChange={(e) => setEnvForm({ ...envForm, fxRate: e.target.value })} placeholder="ex. 1,08" className="input-base w-full" /></label>
+            )}
           </div>
+          <p className="mt-2 text-xs text-ink-muted">{allowsUsd(envForm.kind)
+            ? (envForm.currency === 'USD' ? `Liquidités, ordres et frais en dollars. Le reste de l’appli reste en euros, au taux du jour de la BCE${fx ? ` (1 € = ${fr(fx.usd, 4)} $ le ${fxDateFr(fx.date)})` : ''}.` : 'Euro par défaut ; choisis « Dollar US » si ton courtier tient ce compte en dollars.')
+            : `Un ${envForm.kind} est toujours en euros.`}</p>
+          {envError && <p className="mt-2 text-sm text-accent-red">{envError}</p>}
           <div className="mt-3 flex justify-end gap-2">
             <button onClick={() => setShowAddEnv(false)} className="btn-ghost">Annuler</button>
             <button onClick={addEnvelope} className="btn-primary">Créer le compte</button>
@@ -805,11 +836,11 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
                   const cost = ps.reduce((s, p) => s + p.cost, 0);
                   return (
                     <tr key={e.id} className="cursor-pointer border-b border-line last:border-0 hover:bg-bg-hover/60" onClick={() => setSelectedEnvId(e.id)}>
-                      <td className="py-2.5"><div className="font-medium text-ink">{e.name}</div><div className="text-xs text-ink-muted">{e.kind} · {plural(ps.length, 'ligne')}</div></td>
-                      <td className="py-2.5 text-right text-ink">{eur0(e.cash)}</td>
+                      <td className="py-2.5"><div className="font-medium text-ink">{e.name}</div><div className="text-xs text-ink-muted">{e.kind}{e.currency === 'USD' ? ' en dollars' : ''} · {plural(ps.length, 'ligne')}</div></td>
+                      <td className="py-2.5 text-right text-ink">{eur0(cashEur(e))}{e.currency === 'USD' && <div className="text-xs text-ink-muted">{usdFmt(e.cash, 0)}</div>}</td>
                       <td className="py-2.5 text-right text-ink">{eur0(v)}</td>
                       <td className={`py-2.5 text-right ${pnlCls(pnl)}`}>{ps.length ? <>{signedEur(pnl, 0)} <span className="text-xs">({pnl >= 0 ? '+' : ''}{fr(cost ? (pnl / cost) * 100 : 0, 1)}&nbsp;%)</span></> : '—'}</td>
-                      <td className="py-2.5 text-right font-semibold text-ink">{eur0(e.cash + v)}</td>
+                      <td className="py-2.5 text-right font-semibold text-ink">{eur0(cashEur(e) + v)}</td>
                     </tr>
                   );
                 })}
@@ -826,6 +857,9 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
         const stocks = envPositions.reduce((s, p) => s + p.value, 0);
         const cost = envPositions.reduce((s, p) => s + p.cost, 0);
         const pnl = envPositions.reduce((s, p) => s + p.pnl, 0);
+        const usdEnv = viewEnv.currency === 'USD';
+        const stocksCcy = envPositions.reduce((s, p) => s + p.qty * (p.priceCcy ?? p.price * envFxRate(viewEnv)), 0);
+        const fxEff = envPositions.reduce((s, p) => s + (p.fxEffect ?? 0), 0);
         const taxCfg = state.brokerTaxConfig[viewEnv.kind];
         const pea = peaStatus(viewEnv, taxCfg?.socialContrib ?? state.taxParams.socialContrib);
         const saveEnvName = () => {
@@ -849,6 +883,22 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
                   {Object.values(state.brokerFeeProfiles).map((prof) => <option key={prof.id} value={prof.id}>{prof.name}</option>)}
                 </select>
               </label>
+              {allowsUsd(viewEnv.kind) && (() => {
+                const used = state.brokerOrders.some((o) => o.envelopeId === viewEnv.id);
+                return (
+                  <label className="flex items-center gap-2 text-ink-muted" title={used ? 'La devise ne peut plus changer une fois des opérations enregistrées.' : undefined}>Devise
+                    <select value={viewEnv.currency ?? 'EUR'} disabled={used}
+                      onChange={(e) => {
+                        const usd = e.target.value === 'USD';
+                        const rate = fx?.usd ?? viewEnv.fxRate;
+                        if (usd && !rate) return;
+                        set((p) => ({ ...p, brokerEnvelopes: p.brokerEnvelopes.map((en) => (en.id === viewEnv.id ? (usd ? { ...en, currency: 'USD' as const, fxRate: rate, cash: +(en.cash * rate!).toFixed(2) } : { ...en, currency: undefined, fxRate: undefined, cash: +(en.cash / envFxRate(en)).toFixed(2) }) : en)) }));
+                      }} className="input-base py-1 text-sm disabled:opacity-70">
+                      <option value="EUR">€ Euro</option><option value="USD">$ Dollar US</option>
+                    </select>
+                  </label>
+                );
+              })()}
               <span className="flex gap-3 sm:ml-auto">
                 <button onClick={() => { setEnvNameDraft(viewEnv.name); setIsRenamingEnv(true); }} className="font-medium text-brand hover:underline">Renommer</button>
                 <button onClick={() => setEnvToDelete(viewEnv)} className="font-medium text-accent-red hover:underline">Supprimer le compte</button>
@@ -858,7 +908,8 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
             <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
               <div className={`${card} px-4 py-4`}>
                 <div className="text-[13px] text-ink-muted">Liquidités</div>
-                <div className="font-display num mt-1 text-[20px] sm:text-[24px] font-semibold text-ink">{eur(viewEnv.cash)}</div>
+                <div className="font-display num mt-1 text-[20px] sm:text-[24px] font-semibold text-ink">{money(viewEnv.cash, viewEnv.id)}</div>
+                {usdEnv && <div className="num text-[12.5px] text-ink-muted">≈ {eur(cashEur(viewEnv))}</div>}
                 <div className="mt-1.5 flex gap-3 text-[13px] font-semibold text-brand">
                   <button onClick={() => setShowCashPrompt({ envelopeId: viewEnv.id, mode: 'deposit' })} className="hover:underline">Déposer</button>
                   <button onClick={() => setShowCashPrompt({ envelopeId: viewEnv.id, mode: 'withdraw' })} disabled={viewEnv.cash <= 0} className="hover:underline disabled:opacity-40">Retirer</button>
@@ -866,13 +917,13 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
               </div>
               <div className={`${card} px-4 py-4`}>
                 <div className="text-[13px] text-ink-muted">Titres</div>
-                <div className="font-display num mt-1 text-[20px] sm:text-[24px] font-semibold text-ink">{eur(stocks)}</div>
-                <div className="num mt-1.5 text-[13px] text-ink-muted">{plural(envPositions.length, 'ligne')} · {eur(cost)} investis</div>
+                <div className="font-display num mt-1 text-[20px] sm:text-[24px] font-semibold text-ink">{usdEnv ? usdFmt(stocksCcy) : eur(stocks)}</div>
+                <div className="num mt-1.5 text-[13px] text-ink-muted">{usdEnv && <>≈ {eur(stocks)} · </>}{plural(envPositions.length, 'ligne')} · {eur(cost)} investis</div>
               </div>
               <div className={`${card} px-4 py-4`}>
                 <div className="text-[13px] text-ink-muted">Plus-value latente</div>
                 <div className={`font-display num mt-1 text-[20px] sm:text-[24px] font-semibold ${envPositions.length ? pnlCls(pnl) : 'text-ink'}`}>{envPositions.length ? signedEur(pnl) : '—'}</div>
-                {envPositions.length > 0 && <div className={`num mt-1.5 text-[13px] ${pnlCls(pnl)}`}>{pnl >= 0 ? '▲ +' : '▼ '}{fr(cost ? (pnl / cost) * 100 : 0, 2)}&nbsp;%</div>}
+                {envPositions.length > 0 && <div className={`num mt-1.5 text-[13px] ${pnlCls(pnl)}`}>{pnl >= 0 ? '▲ +' : '▼ '}{fr(cost ? (pnl / cost) * 100 : 0, 2)}&nbsp;%{usdEnv && Math.abs(fxEff) >= 0.005 && <span className="text-ink-muted"> · dont change {signedEur(fxEff)}</span>}</div>}
               </div>
               <div className={`${card} px-4 py-4`}>
                 <div className="text-[13px] text-ink-muted">Fiscalité du {viewEnv.kind}</div>
@@ -930,7 +981,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
                             <td className="cursor-grab py-2.5 text-ink-muted" title="Glisser pour réordonner"><GripVertical className="h-4 w-4" /></td>
                             <td className="max-w-[320px] py-2.5 pr-3">
                               <div className="flex items-center gap-2"><span className="truncate font-medium text-ink">{r.name}</span>
-                                {r.currency === 'USD' && <span className="shrink-0 rounded bg-bg-hover px-1.5 py-px text-[10.5px] font-medium text-ink-muted" title="Titre coté en dollars">USD</span>}
+                                {r.currency === 'USD' && viewEnv.currency !== 'USD' && <span className="shrink-0 rounded bg-bg-hover px-1.5 py-px text-[10.5px] font-medium text-ink-muted" title="Titre coté en dollars">USD</span>}
                                 {flag && <button onClick={() => openEditPosition(r)} className="shrink-0 rounded-full bg-warn-bg px-2 py-0.5 text-[11px] font-semibold text-accent-amber">{flag}</button>}</div>
                               <div className="truncate text-xs text-ink-muted">{[isFund(h) ? (h?.type ?? 'ETF') : 'Action', r.ticker, r.isin].filter(Boolean).join(' · ')}</div>
                             </td>
@@ -946,7 +997,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
                                 <td className="py-2.5 text-right text-ink">{eur(r.price)}</td>
                               </>
                             )}
-                            <td className="py-2.5 text-right font-medium text-ink">{eur(r.value)}</td>
+                            <td className="py-2.5 text-right font-medium text-ink">{r.currency === 'USD' && r.priceCcy ? <>{usdFmt(r.qty * r.priceCcy)}<div className="text-xs font-normal text-ink-muted">{eur(r.value)}</div></> : eur(r.value)}</td>
                             <td className="py-2.5 text-right text-ink-muted">{fr(stocks ? (r.value / stocks) * 100 : 0, 1)}&nbsp;%</td>
                             <td className={`py-2.5 text-right ${pnlCls(r.pnl)}`}><div className="font-semibold">{r.pnlPct >= 0 ? '▲ +' : '▼ '}{fr(r.pnlPct, 2)}&nbsp;%</div><div className="text-xs">{signedEur(r.pnl)}</div>
                               {r.fxEffect !== undefined && Math.abs(r.fxEffect) >= 0.005 && <div className="text-xs text-ink-muted" title="Part de la plus-value due au dollar depuis l’achat">dont change {signedEur(r.fxEffect)}</div>}</td>
@@ -1045,7 +1096,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
                   <span className="text-ink-muted">{o.date.split('-').reverse().join('/')}</span>
                   <span className={`text-xs font-semibold ${cashFlow ? 'text-gain' : o.side === 'buy' ? 'text-accent-blue' : 'text-accent-amber'}`}>{typeLabel(o)}</span>
                   <span className="truncate text-ink">{cashFlow ? (view === 'all' ? state.brokerEnvelopes.find((e) => e.id === o.envelopeId)?.name : 'Liquidités') : `${o.name} · ${qty(o.qty)} × ${o.currency === 'USD' && o.priceCcy ? `${usdFmt(o.priceCcy)} (1 € = ${fr(o.fxRate ?? 0, 4)} $)` : eur(o.price)}`}</span>
-                  <span className={`text-right font-medium ${amt >= 0 ? 'text-gain' : 'text-ink'}`}>{signedEur(amt)}</span>
+                  <span className={`text-right font-medium ${amt >= 0 ? 'text-gain' : 'text-ink'}`}>{signedMoney(amt, o.envelopeId)}</span>
                   <RowMenu label="Plus d’actions sur cette opération" items={[
                     ...(cashFlow ? [] : [{ label: 'Modifier le titre (ticker, nom, ISIN)', onClick: () => openEditOrder(o) }]),
                     { label: 'Supprimer l’opération', danger: true, onClick: () => setOrderToDelete(o) },
@@ -1178,17 +1229,14 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
         {positionToDelete && (() => {
           const env = state.brokerEnvelopes.find((e) => e.id === positionToDelete.envelopeId);
           const posOrders = state.brokerOrders.filter((o) => o.ticker === positionToDelete.ticker && o.envelopeId === positionToDelete.envelopeId && o.ticker !== 'DEPOT' && o.ticker !== 'DCA');
-          const netCost = posOrders.reduce((s, o) => {
-            if (o.side === 'buy') return s + o.qty * o.price + o.fees + (o.ttf || 0);
-            return s - o.qty * o.price - o.fees;
-          }, 0);
+          const netCost = -posOrders.reduce((s, o) => s + orderCashDelta(o), 0);
           return (
             <div>
               <p className="text-sm text-ink-muted">
                 Supprimer la position <span className="font-semibold text-ink">{positionToDelete.name}</span> ({positionToDelete.ticker}) ?
               </p>
               <p className="text-xs text-ink-faint mt-2">
-                {posOrders.length} transaction{posOrders.length > 1 ? 's' : ''} sera supprimée{posOrders.length > 1 ? 's' : ''} et le cash de l'enveloppe {env?.name ?? ''} sera ajusté de <span className="font-medium text-ink">{eur0(Math.abs(netCost))}</span> ({netCost >= 0 ? 'débit' : 'crédit'}).
+                {posOrders.length} transaction{posOrders.length > 1 ? 's' : ''} sera supprimée{posOrders.length > 1 ? 's' : ''} et le cash de l'enveloppe {env?.name ?? ''} sera ajusté de <span className="font-medium text-ink">{env?.currency === 'USD' ? usdFmt(Math.abs(netCost), 0) : eur0(Math.abs(netCost))}</span> ({netCost >= 0 ? 'débit' : 'crédit'}).
               </p>
               <p className="text-xs text-ink-faint mt-2">Cette action est irréversible.</p>
               <div className="flex justify-end gap-2 mt-4">
@@ -1201,13 +1249,15 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
       </Modal>
 
       {/* Delete order confirmation */}
-      <Modal open={!!orderToDelete} onClose={() => setOrderToDelete(null)} title="Supprimer l'ordre" maxWidth="max-w-md">
+      <Modal open={!!orderToDelete} onClose={() => setOrderToDelete(null)} title="Supprimer l’opération" maxWidth="max-w-md">
         {orderToDelete && (
           <div>
             <p className="text-sm text-ink-muted">
-              Supprimer l'ordre <span className="font-semibold text-ink">{orderToDelete.side === 'buy' ? 'Achat' : 'Vente'}</span> de <span className="font-semibold text-ink">{orderToDelete.qty} {orderToDelete.ticker}</span> du {orderToDelete.date} ?
+              Supprimer {orderToDelete.ticker === 'DEPOT' || orderToDelete.ticker === 'DCA'
+                ? <>{isWithdrawal(orderToDelete) ? 'le retrait' : 'l’apport'} de <span className="font-semibold text-ink">{money(Math.abs(orderCashDelta(orderToDelete)), orderToDelete.envelopeId)}</span></>
+                : <>{orderToDelete.side === 'buy' ? 'l’achat' : 'la vente'} de <span className="font-semibold text-ink">{qty(orderToDelete.qty)} {orderToDelete.name}</span></>} du {orderToDelete.date.split('-').reverse().join('/')} ?
             </p>
-            <p className="text-xs text-ink-faint mt-2">Le cash de l'enveloppe sera ajusté en conséquence.</p>
+            <p className="text-xs text-ink-faint mt-2">Les liquidités du compte sont corrigées de {signedMoney(-orderCashDelta(orderToDelete), orderToDelete.envelopeId)}.</p>
             <div className="flex justify-end gap-2 mt-4">
               <button onClick={() => setOrderToDelete(null)} className="btn-ghost">Annuler</button>
               <button onClick={confirmDeleteOrder} className="btn-primary bg-accent-red border-accent-red hover:bg-accent-red/90">Supprimer</button>
@@ -1269,18 +1319,16 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
         const q = Number(orderForm.qty) || 0;
         const typed = Number(orderForm.price) || 0;
         const price = toEur(typed);
-        const canUsd = allowsUsd(orderEnv.kind);
-        const switchCurrency = (c: 'EUR' | 'USD') => {
-          if (c === orderForm.currency) return;
-          const v = Number(orderForm.price);
-          const conv = v > 0 && orderFx > 0 ? +(c === 'USD' ? v * orderFx : v / orderFx).toFixed(2) : NaN;
-          setOrderForm({ ...orderForm, currency: c, price: Number.isFinite(conv) ? String(conv) : orderForm.price });
-        };
+        // k: dollars for 1 euro in a dollar account (fees are computed in euros, shown in the account's currency).
+        const k = orderUsd ? orderFx : 1;
+        const m = (vEur: number) => (orderUsd ? usdFmt(vEur * k) : eur(vEur));
         const brokerId = orderForm.brokerId || orderEnv.brokerId;
-        const fees = orderForm.autoFees ? computeAutoFees(q, price, brokerId, orderForm.isBoursoEtf) : (Number(orderForm.fees) || 0);
-        const ttf = orderForm.side === 'buy' ? (orderForm.autoTtf ? computeAutoTtf(q, price, brokerId, orderForm.side, orderForm.isin) : (Number(orderForm.ttf) || 0)) : 0;
+        const fees = orderForm.autoFees ? computeAutoFees(q, price, brokerId, orderForm.isBoursoEtf) : (Number(orderForm.fees) || 0) / k;
+        const ttf = orderForm.side === 'buy' ? (orderForm.autoTtf ? computeAutoTtf(q, price, brokerId, orderForm.side, orderForm.isin) : (Number(orderForm.ttf) || 0) / k) : 0;
         const gross = q * price;
         const total = orderForm.side === 'buy' ? gross + fees + ttf : gross - fees;
+        const grossCcy = orderUsd ? q * typed : gross;
+        const totalCcy = orderUsd ? (orderForm.side === 'buy' ? grossCcy + (fees + ttf) * k : grossCcy - fees * k) : total;
         const t = orderForm.ticker.trim().toUpperCase();
         const held = t ? positions.find((p) => p.envelopeId === orderEnv.id && p.ticker === t) : undefined;
         const existing = t ? state.holdings.find((h) => h.ticker === t && h.envelopeId === orderEnv.id) : undefined;
@@ -1288,7 +1336,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
         const gain = orderForm.side === 'sell' && held ? total - held.avgCost * q : null;
         const rate = taxCfg ? taxCfg.flatTax + taxCfg.socialContrib : 0;
         const tax = gain !== null && gain > 0 && taxedAtSale(orderEnv) ? (gain * rate) / 100 : 0;
-        const cashAfter = orderEnv.cash + (orderForm.side === 'buy' ? -total : total);
+        const cashAfter = orderEnv.cash + (orderForm.side === 'buy' ? -totalCcy : totalCcy);
         const profile = brokerId ? state.brokerFeeProfiles[brokerId] : undefined;
         const close = () => { setShowAddOrderInEnv(false); setOrderError(null); };
         return (
@@ -1311,13 +1359,15 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
                   <label className="block"><span className="mb-1.5 block text-[12.5px] text-ink-muted">Compte</span>
                     <select value={orderEnv.id} onChange={(e) => {
                       const next = state.brokerEnvelopes.find((x) => x.id === e.target.value);
-                      // A PEA takes no dollar line: the typed price goes back to euros.
-                      if (orderForm.currency === 'USD' && !allowsUsd(next?.kind)) {
-                        const v = Number(orderForm.price);
-                        setOrderForm({ ...orderForm, envelopeId: e.target.value, currency: 'EUR', price: v > 0 && orderFx > 0 ? String(+(v / orderFx).toFixed(2)) : orderForm.price });
-                      } else setOrderForm({ ...orderForm, envelopeId: e.target.value });
+                      // Moving between a euro and a dollar account: the typed price follows the account's currency.
+                      const v = Number(orderForm.price);
+                      const toUsd = next?.currency === 'USD' && !orderUsd;
+                      const toEurAcc = next?.currency !== 'USD' && orderUsd;
+                      const r = next?.currency === 'USD' ? envFxRate(next) : orderFx;
+                      const conv = v > 0 && r > 0 && (toUsd || toEurAcc) ? String(+(toUsd ? v * r : v / r).toFixed(2)) : orderForm.price;
+                      setOrderForm({ ...orderForm, envelopeId: e.target.value, price: conv, fxRate: '' });
                     }} className="input-base w-full">
-                      {state.brokerEnvelopes.map((e) => <option key={e.id} value={e.id}>{e.name} · {eur0(e.cash)} disponibles</option>)}
+                      {state.brokerEnvelopes.map((e) => <option key={e.id} value={e.id}>{e.name} · {e.currency === 'USD' ? usdFmt(e.cash, 0) : eur0(e.cash)} disponibles</option>)}
                     </select></label>
                   <label className="block"><span className="mb-1.5 block text-[12.5px] text-ink-muted">Date</span>
                     <input type="date" value={orderForm.date} onChange={(e) => setOrderForm({ ...orderForm, date: e.target.value })} className="input-base w-full" /></label>
@@ -1365,22 +1415,6 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
                   <ExposureEditor compact value={orderDraft} onChange={setOrderDraft} isin={orderForm.isin} />
                 )}
 
-                {orderForm.ticker && canUsd && (
-                  <div>
-                    <span className="mb-1.5 block text-[12.5px] text-ink-muted">Devise du titre</span>
-                    <div role="radiogroup" aria-label="Devise du titre" className="inline-flex gap-1 rounded-lg bg-bg-hover p-1 text-sm">
-                      {(['EUR', 'USD'] as const).map((c) => (
-                        <button key={c} role="radio" aria-checked={orderForm.currency === c} onClick={() => switchCurrency(c)}
-                          className={`rounded-md px-3.5 py-1.5 ${orderForm.currency === c ? 'bg-bg-card font-semibold text-ink shadow-sm' : 'text-ink-muted'}`}>{c === 'EUR' ? '€ Euro' : '$ Dollar'}</button>
-                      ))}
-                    </div>
-                    <p className="mt-1 text-xs text-ink-muted">{quoteUsd ? 'Choisie d’après la cotation (en dollars), tu peux la changer.' : 'Dollar pour un titre coté aux États-Unis ou au Canada.'}</p>
-                  </div>
-                )}
-                {orderForm.ticker && !canUsd && quoteUsd && (
-                  <div className="rounded-lg bg-warn-bg px-3.5 py-2.5 text-[13px] text-ink">Ce titre est coté en dollars : le {orderEnv.kind} n’accepte que des sociétés de l’UE ou de l’EEE. Achète-le plutôt sur un CTO.</div>
-                )}
-
                 <div className="grid grid-cols-2 gap-3">
                   <label className="block"><span className="mb-1.5 block text-[12.5px] text-ink-muted">Quantité{orderForm.side === 'sell' && held ? ` (max ${qty(held.qty)})` : ''}</span>
                     <input type="number" inputMode="decimal" min="0" value={orderForm.qty} onChange={(e) => setOrderForm({ ...orderForm, qty: e.target.value })} placeholder="0" className="input-base w-full" /></label>
@@ -1405,19 +1439,20 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
                 )}
 
                 <div className="num flex flex-col gap-1.5 border-t border-line pt-3 text-[13.5px]">
-                  <div className="flex justify-between"><span className="text-ink-muted">Montant</span><span className="text-ink">{orderUsd ? <>{usdFmt(q * typed)} <span className="text-ink-muted">≈</span> {eur(gross)}</> : eur(gross)}</span></div>
+                  <div className="flex justify-between"><span className="text-ink-muted">Montant</span><span className="text-ink">{orderUsd ? usdFmt(grossCcy) : eur(gross)}</span></div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-ink-muted">Frais {profile?.name ?? ''} <button onClick={() => setOrderForm({ ...orderForm, autoFees: !orderForm.autoFees, fees: orderForm.autoFees ? fees.toFixed(2) : orderForm.fees })} className="font-semibold text-brand hover:underline">{orderForm.autoFees ? 'modifier' : 'auto'}</button></span>
-                    {orderForm.autoFees ? <span className="text-ink">{eur(fees)}</span> : <input type="number" step="0.01" value={orderForm.fees} onChange={(e) => setOrderForm({ ...orderForm, fees: e.target.value })} aria-label="Frais" className="input-base w-24 py-1 text-right" />}
+                    <span className="text-ink-muted">Frais {profile?.name ?? ''} <button onClick={() => setOrderForm({ ...orderForm, autoFees: !orderForm.autoFees, fees: orderForm.autoFees ? (fees * k).toFixed(2) : orderForm.fees })} className="font-semibold text-brand hover:underline">{orderForm.autoFees ? 'modifier' : 'auto'}</button></span>
+                    {orderForm.autoFees ? <span className="text-ink">{m(fees)}</span> : <input type="number" step="0.01" value={orderForm.fees} onChange={(e) => setOrderForm({ ...orderForm, fees: e.target.value })} aria-label="Frais" className="input-base w-24 py-1 text-right" />}
                   </div>
                   {orderForm.side === 'buy' && (
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-ink-muted">TTF {fr(TTF_RATE, 1)}&nbsp;% · {!orderForm.isin.trim() ? 'ISIN inconnu' : isTtfSubject(orderForm.isin) ? `soumis en ${TTF_YEAR}` : `non soumis en ${TTF_YEAR}`}{' '}
-                        <button onClick={() => setOrderForm({ ...orderForm, autoTtf: !orderForm.autoTtf, ttf: orderForm.autoTtf ? ttf.toFixed(2) : orderForm.ttf })} className="font-semibold text-brand hover:underline">{orderForm.autoTtf ? 'modifier' : 'auto'}</button></span>
-                      {orderForm.autoTtf ? <span className="text-ink">{eur(ttf)}</span> : <input type="number" step="0.01" value={orderForm.ttf} onChange={(e) => setOrderForm({ ...orderForm, ttf: e.target.value })} aria-label="TTF" className="input-base w-24 py-1 text-right" />}
+                        <button onClick={() => setOrderForm({ ...orderForm, autoTtf: !orderForm.autoTtf, ttf: orderForm.autoTtf ? (ttf * k).toFixed(2) : orderForm.ttf })} className="font-semibold text-brand hover:underline">{orderForm.autoTtf ? 'modifier' : 'auto'}</button></span>
+                      {orderForm.autoTtf ? <span className="text-ink">{m(ttf)}</span> : <input type="number" step="0.01" value={orderForm.ttf} onChange={(e) => setOrderForm({ ...orderForm, ttf: e.target.value })} aria-label="TTF" className="input-base w-24 py-1 text-right" />}
                     </div>
                   )}
-                  <div className="flex justify-between pt-1 text-[15px] font-semibold text-ink"><span>{orderForm.side === 'buy' ? 'Total débité' : 'Montant crédité'}</span><span>{eur(total)}</span></div>
+                  <div className="flex justify-between pt-1 text-[15px] font-semibold text-ink"><span>{orderForm.side === 'buy' ? 'Total débité' : 'Montant crédité'}</span><span>{orderUsd ? usdFmt(totalCcy) : eur(total)}</span></div>
+                  {orderUsd && <div className="flex justify-between text-ink-muted"><span>Soit en euros, à 1 € = {fr(orderFx, 4)} $</span><span>≈ {eur(total)}</span></div>}
                   {orderForm.side === 'sell' && (
                     !taxedAtSale(orderEnv)
                       ? <div className="text-ink-muted">Pas d’impôt à la vente : l’argent reste dans le {orderEnv.kind}.</div>
@@ -1425,7 +1460,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
                         ? <div className="flex justify-between text-ink-muted"><span>Plus-value {gain < 0 ? '(moins-value)' : ''} · impôt estimé {fr(rate, 1)}&nbsp;%</span><span className={gain > 0 ? 'text-accent-red' : ''}>{eur(gain)} → {eur(tax)}</span></div>
                         : null
                   )}
-                  <div className="flex justify-between text-ink-muted"><span>Liquidités après l’ordre</span><span className={cashAfter < 0 ? 'text-accent-red' : ''}>{eur(cashAfter)}</span></div>
+                  <div className="flex justify-between text-ink-muted"><span>Liquidités après l’ordre</span><span className={cashAfter < 0 ? 'text-accent-red' : ''}>{orderUsd ? usdFmt(cashAfter) : eur(cashAfter)}</span></div>
                 </div>
 
                 {orderError && <div className="rounded-lg border border-accent-red/30 bg-accent-red/10 px-3 py-2 text-sm text-accent-red">{orderError}</div>}
@@ -1444,7 +1479,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
         <Modal open onClose={() => { setShowCashPrompt(null); setCashPromptAmount(''); }} title={showCashPrompt.mode === 'deposit' ? 'Déposer sur cette enveloppe' : 'Retirer de cette enveloppe'} maxWidth="max-w-sm">
           <div className="space-y-4">
             <div>
-              <label className="label-cap mb-1.5 block">Montant (€)</label>
+              <label className="label-cap mb-1.5 block">Montant ({envOf(showCashPrompt.envelopeId)?.currency === 'USD' ? '$' : '€'})</label>
               <input
                 type="number"
                 step="100"

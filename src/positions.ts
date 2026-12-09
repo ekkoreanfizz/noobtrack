@@ -1,4 +1,5 @@
-import type { AppState } from '@/types';
+import type { AppState, BrokerOrder } from '@/types';
+import { cashEur } from '@/fx';
 
 /**
  * Single source of truth for positions: they are rebuilt from the orders
@@ -111,7 +112,20 @@ export function portfolioTotals(state: Pick<AppState, 'brokerOrders' | 'holdings
   const positions = computePositions(state);
   const stocksValue = positions.reduce((s, p) => s + p.value, 0);
   const stocksCost = positions.reduce((s, p) => s + p.cost, 0);
-  const totalCash = (state.brokerEnvelopes ?? []).reduce((s, e) => s + (e.cash ?? 0), 0);
+  const totalCash = (state.brokerEnvelopes ?? []).reduce((s, e) => s + cashEur(e), 0);
   const pnl = stocksValue - stocksCost;
   return { positions, stocksValue, stocksCost, totalCash, totalValue: stocksValue + totalCash, pnl, pnlPct: stocksCost > 0 ? (pnl / stocksCost) * 100 : 0 };
+}
+
+/**
+ * Effect of an order on its account's cash, in the account's currency
+ * (dollars for an order in dollars: fees are stored in euros and converted at the order's rate).
+ */
+export function orderCashDelta(o: BrokerOrder): number {
+  const usd = o.currency === 'USD' && o.priceCcy !== undefined && (o.fxRate ?? 0) > 0;
+  const unit = usd ? o.priceCcy! : o.price;
+  const k = usd ? o.fxRate! : 1;
+  if (o.ticker === 'DEPOT' || o.ticker === 'DCA') return (o.side === 'sell' || /^retrait/i.test(o.name) ? -1 : 1) * o.qty * unit;
+  if (o.side === 'buy') return -(o.qty * unit + (o.fees + (o.ttf || 0)) * k);
+  return o.qty * unit - o.fees * k;
 }

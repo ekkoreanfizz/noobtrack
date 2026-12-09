@@ -99,7 +99,7 @@ function AppInner() {
   useDailySnapshots(welcome ? defaultYearState(year) : state);
 
   // New dollar rate (ECB, once per working day): revalue the lines quoted in dollars.
-  const fx = useFx(state.holdings.some((h) => h.currency === 'USD'));
+  const fx = useFx(state.brokerEnvelopes.some((e) => e.currency === 'USD') || state.holdings.some((h) => h.currency === 'USD'));
   useEffect(() => {
     if (fx) set((p) => applyFx(p, fx));
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -57,7 +57,18 @@ export function useFx(needed = true): FxRate | null {
   return fx;
 }
 
-/** Can this kind of account hold a line quoted in dollars? A PEA only takes EU/EEA companies. */
+/** Dollars for 1 euro to value a dollar account: today's ECB rate, else the one set at creation. */
+export const envFxRate = (env: { currency?: 'USD'; fxRate?: number }): number =>
+  env.currency === 'USD' ? (getFx()?.usd ?? env.fxRate ?? 0) : 1;
+
+/** Cash of an account in euros (a dollar account is converted at today's rate). */
+export const cashEur = (env: { cash: number; currency?: 'USD'; fxRate?: number }): number => {
+  if (env.currency !== 'USD') return env.cash ?? 0;
+  const r = envFxRate(env);
+  return r > 0 ? env.cash / r : 0;
+};
+
+/** Can this kind of account be kept in dollars? A PEA only takes EU/EEA companies, in euros. */
 export const allowsUsd = (kind?: string) => kind !== 'PEA' && kind !== 'PEA-PME';
 
 export const usdFmt = (v: number, digits = 2) =>

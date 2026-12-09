@@ -39,6 +39,10 @@ export interface BrokerEnvelope {
   brokerId?: string;
   /** Date d'ouverture (AAAA-MM-JJ) : décide de la fiscalité d'un PEA (moins / plus de 5 ans). */
   openedOn?: string;
+  /** Account kept in dollars (never a PEA): `cash` is then in dollars, orders carry their rate. */
+  currency?: 'USD';
+  /** Dollars for 1 euro set when the account was created: used only until an ECB rate is known. */
+  fxRate?: number;
 }
 
 export interface FeeTier {
