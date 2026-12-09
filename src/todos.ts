@@ -1,7 +1,7 @@
 import type { AppState } from '@/types';
 import type { TabId } from '@/components/Sidebar';
 import { computePositions } from '@/positions';
-import { exposureOf, presetById, presetForIsin, isFund, UNKNOWN } from '@/exposure';
+import { exposureOf, presetById, presetFor, isFund, UNKNOWN } from '@/exposure';
 import { eur0 } from '@/format';
 
 export interface Todo {
@@ -47,7 +47,7 @@ export function computeTodos(state: AppState, opts: { ratesToReview: number }, t
     const h = state.holdings.find((x) => x.ticker === p.ticker && x.envelopeId === p.envelopeId);
     const e = exposureOf(h);
     if ((e.sectors[UNKNOWN] ?? 0) >= 50 || (e.countries[UNKNOWN] ?? 0) >= 50) incomplete.push(p.name);
-    const preset = h && isFund(h) ? (presetById(h.exposure?.presetId) ?? (h.exposure ? undefined : presetForIsin(h.isin))) : undefined;
+    const preset = h && isFund(h) ? (presetById(h.exposure?.presetId) ?? (h.exposure ? undefined : presetFor(h))) : undefined;
     if (preset?.caveat) toCheck.push(p.name);
   }
   if (incomplete.length) {

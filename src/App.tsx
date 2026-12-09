@@ -16,7 +16,7 @@ import TaxSimulator from '@/components/TaxSimulator';
 import Settings from '@/components/Settings';
 import Sidebar, { MobileNav, QUICK_ACTION_EVENT, type TabId, type QuickAction, type Hints } from '@/components/Sidebar';
 import { wealthTotals } from '@/wealth';
-import { refreshAllPrices, applyFx } from '@/quotes';
+import { refreshAllPrices, applyFx, fillMissingExposure } from '@/quotes';
 import { useFx } from '@/fx';
 import { syncCredits } from '@/realEstate';
 import { eur0 } from '@/format';
@@ -105,6 +105,13 @@ function AppInner() {
     if (syncCredits(state) !== state) set((p) => syncCredits(p));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [year, welcome]);
+
+  // Shares without sector or country: filled once at start (Yahoo for the sector, ISIN or listing for the country).
+  useEffect(() => {
+    if (welcome) return;
+    void fillMissingExposure(state, set);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [welcome]);
 
   // New dollar rate (ECB, once per working day): revalue the lines quoted in dollars.
   const fx = useFx(state.brokerEnvelopes.some((e) => e.currency === 'USD') || state.holdings.some((h) => h.currency === 'USD'));

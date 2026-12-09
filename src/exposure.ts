@@ -107,6 +107,38 @@ export const presetForIsin = (isin?: string | null) => {
   const i = (isin ?? '').trim().toUpperCase();
   return i ? INDEX_PRESETS.find((p) => p.isins.includes(i)) : undefined;
 };
+
+/**
+ * Index recognised from a fund's name when its ISIN is unknown: only the broad indices,
+ * never their variants (ESG, small caps, sectors, leveraged…), whose composition differs.
+ */
+const NAME_RULES: [RegExp, RegExp, string][] = [
+  [/MSCI\s*WORLD/i, /ESG|SRI|SMALL|MID|VALUE|MOMENTUM|QUALITY|MIN(IMUM)?\s*VOL|ISLAMIC|CLIMATE|PARIS|EQUAL|ENERGY|INFORMATION|FINANCIALS|HEALTH|DIVIDEND|SCREENED|\bEX\b|EX-|HEDGED|LEVERAGED|DAILY|SHORT|2X|INVERSE/i, 'msci-world'],
+  [/CAC\s*40/i, /ESG|LEVERAGED|DAILY|SHORT|2X|INVERSE|MID|NEXT/i, 'cac40'],
+];
+export function presetForName(name?: string | null): IndexPreset | undefined {
+  const n = (name ?? '').trim();
+  if (!n) return undefined;
+  for (const [yes, no, id] of NAME_RULES) if (yes.test(n) && !no.test(n)) return presetById(id);
+  return undefined;
+}
+/** Index of a fund: by ISIN first, else by its name. */
+export const presetFor = (h?: { isin?: string | null; name?: string | null } | null) => presetForIsin(h?.isin) ?? presetForName(h?.name);
+
+/** Country guessed from where a share is listed (VIE.PA → France), when its ISIN is unknown. */
+const SUFFIX_COUNTRIES: Record<string, (typeof COUNTRIES)[number]> = {
+  PA: 'France', AS: 'Pays-Bas', DE: 'Allemagne', F: 'Allemagne', MI: 'Italie', MC: 'Espagne', BR: 'Belgique', L: 'Royaume-Uni',
+  SW: 'Suisse', ST: 'Suède', CO: 'Danemark', OL: 'Norvège', HE: 'Finlande', VI: 'Autriche', LS: 'Portugal', IR: 'Irlande',
+  TO: 'Canada', T: 'Japon', AX: 'Australie', HK: 'Hong Kong', KS: 'Corée du Sud', TW: 'Taïwan', NS: 'Inde', SA: 'Brésil',
+};
+export function countryFromTicker(ticker?: string | null): (typeof COUNTRIES)[number] | undefined {
+  const t = (ticker ?? '').trim().toUpperCase();
+  if (!t) return undefined;
+  if (t.includes(':')) { const ex = t.split(':')[0]; return ex === 'EPA' ? 'France' : ex === 'NASDAQ' || ex === 'NYSE' ? 'États-Unis' : undefined; }
+  const m = /\.([A-Z]{1,2})$/.exec(t);
+  if (m) return SUFFIX_COUNTRIES[m[1]];
+  return /^[A-Z]{1,5}$/.test(t) ? 'États-Unis' : undefined;
+}
 export const presetExposure = (p: IndexPreset): Exposure => ({ sectors: { ...p.sectors }, countries: { ...p.countries }, source: p.source, asOf: p.asOf, presetId: p.id });
 
 /** Former free labels → GICS sector (themes such as "Environnement" have no sector). */
@@ -135,7 +167,7 @@ export function exposureOf(h?: Holding | null): Exposure {
   if (!h) return { sectors: { [UNKNOWN]: 100 }, countries: { [UNKNOWN]: 100 } };
   if (h.exposure) return { ...h.exposure, sectors: complete(h.exposure.sectors), countries: complete(h.exposure.countries) };
   if (isFund(h)) {
-    const p = presetForIsin(h.isin);
+    const p = presetFor(h);
     if (p) { const e = presetExposure(p); return { ...e, sectors: complete(e.sectors), countries: complete(e.countries) }; }
   }
   const sector = h.sector ?? (h.sectors ?? []).map((s) => LEGACY_SECTOR[s]).find(Boolean);

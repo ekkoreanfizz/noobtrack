@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Plus, X, Check, AlertTriangle } from 'lucide-react';
 import type { HoldingType } from '@/types';
 import {
-  COUNTRIES, INDEX_PRESETS, SECTORS, UNKNOWN, presetById, presetExposure, presetForIsin, isFund,
+  COUNTRIES, INDEX_PRESETS, SECTORS, UNKNOWN, presetById, presetExposure, presetForIsin, presetForName, isFund,
   type Exposure, type Weights,
 } from '@/exposure';
 import { fr } from '@/format';
@@ -26,16 +26,19 @@ const fmtDate = (iso?: string) => (iso ? iso.split('-').reverse().join('/') : ''
 const sum = (w: Weights) => Object.values(w).reduce((a, v) => a + (Number.isFinite(v) ? v : 0), 0);
 
 /** Sector and country of a share, or composition of an ETF / fund. */
-export default function ExposureEditor({ value, onChange, isin, compact = false }: {
+export default function ExposureEditor({ value, onChange, isin, name, compact = false }: {
   value: ExposureDraft;
   onChange: (v: ExposureDraft) => void;
   isin?: string;
+  /** Fund name: recognises the index when the ISIN is unknown. */
+  name?: string;
   /** In the order form: no detailed editor, only the pre-fill. */
   compact?: boolean;
 }) {
   const [axis, setAxis] = useState<'sectors' | 'countries'>('sectors');
   const fund = isFund({ type: value.type });
-  const matched = presetForIsin(isin);
+  const byIsin = presetForIsin(isin);
+  const matched = byIsin ?? presetForName(name);
   const exp = value.exposure;
   const setExp = (e: Exposure | undefined) => onChange({ ...value, exposure: e });
 
@@ -90,7 +93,7 @@ export default function ExposureEditor({ value, onChange, isin, compact = false 
               onChange={(e) => applyPreset(e.target.value)}
               className="input-base w-full"
             >
-              <option value="">{matched ? `Automatique : ${matched.label} (ISIN reconnu)` : 'Non renseignée'}</option>
+              <option value="">{matched ? `Automatique : ${matched.label} (${byIsin ? 'ISIN reconnu' : 'reconnu d’après le nom'})` : 'Non renseignée'}</option>
               {INDEX_PRESETS.map((p) => <option key={p.id} value={p.id}>Indice {p.label}</option>)}
               <option value="custom">Saisie manuelle</option>
             </select>

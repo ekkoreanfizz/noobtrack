@@ -2,7 +2,7 @@ import type { AppState, Holding } from '@/types';
 import { computePositions } from '@/positions';
 import { fetchPricesBatch, fetchNativeBatch } from '@/services/priceService';
 import { refreshFx, type FxRate } from '@/fx';
-import { countryFromIsin, sectorFromYahoo } from '@/exposure';
+import { countryFromIsin, countryFromTicker, sectorFromYahoo } from '@/exposure';
 
 const AT_KEY = 'noobtrack-quotes-at';
 
@@ -74,7 +74,7 @@ export async function fillMissingExposure(state: AppState, set: (fn: (p: AppStat
   const todo = state.holdings.filter((h) => h.type === 'Action' && (!h.sector || !h.country)).slice(0, 12);
   const found = new Map<string, { sector?: string; country?: string }>();
   for (const h of todo) {
-    const country = h.country ? undefined : countryFromIsin(h.isin);
+    const country = h.country ? undefined : countryFromIsin(h.isin) ?? countryFromTicker(h.ticker);
     let sector: string | undefined;
     if (!h.sector) {
       try {

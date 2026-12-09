@@ -21,7 +21,7 @@ import { computePositions, orderCashDelta, type ComputedPosition } from '@/posit
 import { isTtfSubject, TTF_RATE, TTF_YEAR } from '@/data/ttf2026';
 import { peaStatus, taxedAtSale } from '@/envelopeTax';
 import { brokerFee } from '@/fees';
-import { breakdown, countryFromIsin, draftOf, draftToHolding, exposureOf, isFund, presetById, presetForIsin, sectorFromYahoo, UNKNOWN } from '@/exposure';
+import { breakdown, countryFromIsin, draftOf, draftToHolding, exposureOf, isFund, presetById, presetFor, countryFromTicker, sectorFromYahoo, UNKNOWN } from '@/exposure';
 import Repartition, { topItems } from '@/components/Repartition';
 import TickerSearch from '@/components/TickerSearch';
 import { lastQuotesAt, refreshAllPrices } from '@/quotes';
@@ -387,8 +387,23 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
   const openEditPosition = (pos: ComputedPosition) => {
     const holding = state.holdings.find((h) => h.ticker === pos.ticker && h.envelopeId === pos.envelopeId);
     setEditingPosition(pos);
-    setEditPosForm({ ticker: pos.ticker, name: pos.name, isin: pos.isin ?? '', draft: draftOf(holding) });
+    const draft = draftOf(holding);
+    setEditPosForm({ ticker: pos.ticker, name: pos.name, isin: pos.isin ?? '', draft });
     setEditPosError(null);
+    // A share without sector or country: look them up now (sector from Yahoo, country from ISIN or listing).
+    if (draft.type === 'Action' && (!draft.sector || !draft.country)) {
+      const country = draft.country || countryFromIsin(pos.isin) || countryFromTicker(pos.ticker) || '';
+      if (country !== draft.country) setEditPosForm((f) => (f ? { ...f, draft: { ...f.draft, country: f.draft.country || country } } : f));
+      if (!draft.sector) {
+        fetch('/api/search', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q: pos.isin || pos.ticker.replace(/^[A-Z]+:/, '') }) })
+          .then((r) => r.json()).then((j) => {
+            const list: { symbol?: string; sector?: string }[] = Array.isArray(j?.results) ? j.results : [];
+            const hit = list.find((x) => x.symbol?.toUpperCase() === pos.ticker.toUpperCase()) ?? (pos.isin ? list[0] : undefined);
+            const sector = sectorFromYahoo(hit?.sector);
+            if (sector) setEditPosForm((f) => (f && !f.draft.sector ? { ...f, draft: { ...f.draft, sector } } : f));
+          }).catch(() => { /* offline */ });
+      }
+    }
   };
 
   const submitEditPosition = () => {
@@ -712,7 +727,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
     const h = holdingOf(p);
     const e = exposureOf(h);
     if ((e.sectors[UNKNOWN] ?? 0) >= 50 || (e.countries[UNKNOWN] ?? 0) >= 50) return isFund(h) ? 'composition ?' : 'secteur ?';
-    const preset = h && isFund(h) ? (presetById(h.exposure?.presetId) ?? (h.exposure ? undefined : presetForIsin(h.isin))) : undefined;
+    const preset = h && isFund(h) ? (presetById(h.exposure?.presetId) ?? (h.exposure ? undefined : presetFor(h))) : undefined;
     return preset?.caveat ? 'à vérifier' : null;
   };
   const scopePositions = view === 'all' ? positions : envPositionsOf(view);
@@ -1285,7 +1300,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
                 placeholder="FR0000120074" maxLength={12} className="input-base w-full" />
             </label>
             <div className="mb-3">
-              <ExposureEditor value={editPosForm.draft} onChange={(draft) => setEditPosForm({ ...editPosForm, draft })} isin={editPosForm.isin} />
+              <ExposureEditor value={editPosForm.draft} onChange={(draft) => setEditPosForm({ ...editPosForm, draft })} isin={editPosForm.isin} name={editPosForm.name} />
             </div>
             {editPosError && (
               <div className="mb-3 rounded-lg border border-accent-red/30 bg-accent-red/10 px-3 py-2 text-sm text-accent-red">{editPosError}</div>
@@ -1509,7 +1524,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
                         else if (s.type) {
                           // A share gets its sector from Yahoo and its country from the ISIN, when known.
                           const type = s.type === 'Action' ? 'Action' : s.type === 'ETF' ? 'ETF' : 'Fonds';
-                          setOrderDraft((d) => ({ ...d, type, ...(type === 'Action' ? { sector: sectorFromYahoo(s.sector) ?? '', country: countryFromIsin(s.isin) ?? '' } : {}) }));
+                          setOrderDraft((d) => ({ ...d, type, ...(type === 'Action' ? { sector: sectorFromYahoo(s.sector) ?? '', country: countryFromIsin(s.isin) ?? countryFromTicker(s.symbol) ?? '' } : {}) }));
                           setEditExposure(false);
                         }
                       }}
@@ -1533,7 +1548,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
                 )}
                 {!existing && orderForm.side === 'buy' && orderForm.ticker && (() => {
                   const fund = isFund({ type: orderDraft.type });
-                  const preset = fund ? (presetById(orderDraft.exposure?.presetId) ?? (orderDraft.exposure ? undefined : presetForIsin(orderForm.isin))) : undefined;
+                  const preset = fund ? (presetById(orderDraft.exposure?.presetId) ?? (orderDraft.exposure ? undefined : presetFor({ isin: orderForm.isin, name: orderForm.name }))) : undefined;
                   const known = fund ? !!(orderDraft.exposure || preset) : !!(orderDraft.sector && orderDraft.country);
                   if (known && !editExposure) {
                     return (
@@ -1551,7 +1566,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
                         : orderDraft.sector ? 'Secteur trouvé automatiquement ; le pays n’a pas pu l’être (ISIN inconnu) : choisis-le.'
                           : orderDraft.country ? 'Pays trouvé d’après l’ISIN ; le secteur n’a pas pu l’être : choisis-le.'
                             : 'Secteur et pays introuvables automatiquement : choisis-les ici.'}</p>}
-                      <ExposureEditor compact value={orderDraft} onChange={setOrderDraft} isin={orderForm.isin} />
+                      <ExposureEditor compact value={orderDraft} onChange={setOrderDraft} isin={orderForm.isin} name={orderForm.name} />
                     </div>
                   );
                 })()}
