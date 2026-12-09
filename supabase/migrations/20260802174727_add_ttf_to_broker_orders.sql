@@ -1,0 +1,1 @@
+ALTER TABLE broker_orders ADD COLUMN IF NOT EXISTS ttf numeric(14,4) NOT NULL DEFAULT 0;

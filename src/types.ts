@@ -1,0 +1,308 @@
+export type TxType = 'Fixe' | 'Variable';
+export type TxCategory =
+  | 'Loisir'
+  | 'Course'
+  | 'Shopping'
+  | 'Essence'
+  | 'Fixe'
+  | 'Restaurant'
+  | 'Café'
+  | 'Santé'
+  | 'Suisse'
+  | 'Transport';
+
+export interface Transaction {
+  id: string;
+  date: string;
+  label: string;
+  category: TxCategory;
+  amount: number;
+  type: TxType;
+}
+
+export type EnvelopeKind = 'investissement' | 'entreprise' | 'immobilier';
+
+export interface EnvelopeAccount {
+  id: string;
+  name: string;
+  kind: EnvelopeKind;
+  balance: number;
+}
+
+export type BrokerEnvelopeKind = 'PEA' | 'CTO' | 'PEA-PME' | 'Assurance Vie' | 'PER';
+
+export interface BrokerEnvelope {
+  id: string;
+  name: string;
+  kind: BrokerEnvelopeKind;
+  cash: number;
+  brokerId?: string;
+}
+
+export interface FeeTier {
+  upTo: number;
+  fixedFee: number;
+  pctAfter: number;
+  minFee?: number;
+}
+
+export interface BrokerFeeProfile {
+  id: string;
+  name: string;
+  tiers: FeeTier[];
+  etfTiers?: FeeTier[];
+  ttfRate: number;
+  custodyFee: number;
+  monthlyFee: number;
+  inactivityFee: number;
+  isPreset: boolean;
+}
+
+export type BrokerFeeProfileMap = Record<string, BrokerFeeProfile>;
+
+export type OrderSide = 'buy' | 'sell';
+
+export interface BrokerOrder {
+  id: string;
+  date: string;
+  side: OrderSide;
+  ticker: string;
+  name: string;
+  isin?: string;
+  qty: number;
+  price: number;
+  envelopeId: string;
+  fees: number;
+  ttf: number;
+}
+
+export type SavingsRow = 'Eco' | 'PEA' | 'PER' | 'Dons 75%' | 'Dons 66%';
+export type SavingsMonth =
+  | 'Janvier'
+  | 'Février'
+  | 'Mars'
+  | 'Avril'
+  | 'Mai'
+  | 'Juin'
+  | 'Juillet'
+  | 'Août'
+  | 'Septembre'
+  | 'Octobre'
+  | 'Novembre'
+  | 'Décembre';
+
+export type SavingsMatrix = Record<SavingsRow, Partial<Record<SavingsMonth, number>>>;
+
+export type HoldingType = 'Action' | 'ETF' | 'Obligation' | 'SCPI' | 'Fonds' | 'Tracker';
+export type Sector =
+  | 'Tech'
+  | 'Santé'
+  | 'Énergie'
+  | 'ETF'
+  | 'Matériaux'
+  | 'Industrie'
+  | 'Environnement'
+  | 'Obligations'
+  | 'SCPI'
+  | 'Immobilier'
+  | 'Finance'
+  | 'Consommation'
+  | 'Télécom'
+  | 'Services'
+  | 'Crypto'
+  | 'Or';
+
+export type Region =
+  | 'France'
+  | 'Europe'
+  | 'Amérique du Nord'
+  | 'Amérique latine'
+  | 'Asie'
+  | 'Moyen-Orient'
+  | 'Afrique'
+  | 'Océanie'
+  | 'Monde';
+
+export interface Holding {
+  id: string;
+  name: string;
+  ticker: string;
+  isin?: string;
+  sectors: string[];
+  regions?: string[];
+  type: HoldingType;
+  qty: number;
+  pru: number;
+  price: number;
+  manualPrice?: number | null;
+  dividend: number;
+  envelopeId?: string;
+  sortOrder?: number | null;
+}
+
+export interface Snapshot {
+  date: string;
+  value: number;
+  cost: number;
+}
+
+export type TargetSector = Sector;
+export type AllocationTargets = Record<TargetSector, number>;
+
+export interface SavingsAccount {
+  id: string;
+  name: string;
+  rate: number;
+  ceiling: number;
+  balance: number;
+  isPreset: boolean;
+  presetKey?: string;
+}
+
+export type RealEstateKind =
+  | 'Résidence principale'
+  | 'Investissement locatif'
+  | 'Résidence secondaire'
+  | 'Terrain'
+  | 'Local commercial'
+  | 'Autre';
+
+export interface RealEstateAsset {
+  id: string;
+  name: string;
+  kind: RealEstateKind;
+  estimatedValue: number;
+  purchasePrice: number;
+  purchaseDate: string | null;
+  monthlyRent: number;
+  monthlyCharges: number;
+  loanInitialCapital: number;
+  loanRate: number;
+  loanDurationMonths: number;
+  loanMonthlyPayment: number;
+  loanMonthlyInsurance: number;
+  remainingCredit: number;
+}
+
+export interface IncomeSource {
+  id: string;
+  name: string;
+  amount: number;
+}
+
+export type FixedExpenseCategory = string;
+export type VariableExpenseCategory = string;
+export type ExpenseCategory = string;
+
+export type ExpenseKind = 'fixe' | 'courante';
+
+export interface BudgetExpense {
+  id: string;
+  name: string;
+  category: ExpenseCategory;
+  kind: ExpenseKind;
+  amount: number;
+}
+
+export interface BudgetSaving {
+  id: string;
+  name: string;
+  amount: number;
+}
+
+export interface BudgetMonthData {
+  incomeSources: IncomeSource[];
+  budgetExpenses: BudgetExpense[];
+  budgetSavings: BudgetSaving[];
+}
+
+export interface BrokerTaxConfig {
+  flatTax: number;
+  socialContrib: number;
+  ttf: number;
+}
+
+export type BrokerTaxConfigMap = Record<BrokerEnvelopeKind, BrokerTaxConfig>;
+
+export type DcaFrequency = 'monthly' | 'weekly';
+
+export interface DcaSchedule {
+  id: string;
+  envelopeId: string;
+  amount: number;
+  frequency: DcaFrequency;
+  dayOfMonth: number;
+  active: boolean;
+  lastRun: string | null;
+}
+
+export interface SavingsDeposit {
+  id: string;
+  date: string;
+  accountId: string;
+  amount: number;
+}
+
+export interface TaxBracket {
+  id: string;
+  rate: number;      // taux d'imposition de la tranche, en %
+  limit: number;     // seuil de début de la tranche (cumulatif sur le revenu net imposable)
+}
+
+export type ProfessionalStatus = 'salarie' | 'micro_bnc' | 'micro_bic' | 'reel_controlee';
+
+export interface AbattementConfig {
+  rate: number;      // taux d'abattement (en %)
+  min: number;       // plancher minimum forfaitaire (€) — 0 si non applicable
+  max: number;       // plafond maximum (€) — 0 = illimité
+  hasMin: boolean;   // un plancher minimum s'applique
+  hasMax: boolean;   // un plafond maximum s'applique
+  label: string;     // libellé affiché dans le simulateur
+}
+
+export interface TaxParams {
+  brackets: TaxBracket[];
+  abattements: Record<ProfessionalStatus, AbattementConfig>;
+  decoteSeuil: number;      // seuil d'impôt pour la décote (€)
+  decoteReducer: number;    // paramètre de calcul de la décote (fraction du seuil moins impôt)
+  socialContrib: number;    // prélèvements sociaux sur revenus du capital (en %)
+  perCapRate: number;       // plafond de déduction PER : % du revenu net
+  perCapMin: number;        // plancher PER (€)
+  perCapMax: number;        // plafond PER si < (PER_CAP_RATE × revenu)
+  dons75Rate: number;       // taux de réduction dons Coluche (en %)
+  dons75Cap: number;        // plafond dons Coluche (€)
+  dons66Rate: number;       // taux de réduction dons 66% (en %)
+  dons66CapRate: number;    // plafond dons 66% : % du revenu imposable
+}
+
+export interface AppState {
+  envelopes: EnvelopeAccount[];
+  savingsAccounts: SavingsAccount[];
+  realEstateAssets: RealEstateAsset[];
+  savingsMatrix: SavingsMatrix;
+  savingsGoal: number;
+  transactions: Transaction[];
+  holdings: Holding[];
+  allocationTargets: AllocationTargets;
+  monthlyIncome: number;
+  snapshots: Snapshot[];
+  snapshotHour: number;
+  incomeSources: IncomeSource[];
+  budgetExpenses: BudgetExpense[];
+  budgetSavings: BudgetSaving[];
+  budgetMonths: Partial<Record<number, BudgetMonthData>>;
+  brokerEnvelopes: BrokerEnvelope[];
+  brokerOrders: BrokerOrder[];
+  brokerTaxConfig: BrokerTaxConfigMap;
+  brokerFeeProfiles: BrokerFeeProfileMap;
+  dcaSchedules: DcaSchedule[];
+  savingsDeposits: SavingsDeposit[];
+  taxParams: TaxParams;
+  customFixedCategories: string[];
+  customVariableCategories: string[];
+}
+
+export interface MultiYearState {
+  years: Record<number, AppState>;
+  currentYear: number;
+}

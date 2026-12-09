@@ -1,0 +1,322 @@
+import { createClient } from "npm:@supabase/supabase-js@2.57.4";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Client-Info, Apikey",
+};
+
+interface QuoteResult {
+  ticker: string;
+  price: number | null;
+  change: number | null;
+  changePercent: number | null;
+  currency: string | null;
+  name: string | null;
+  isin?: string | null;
+  resolvedSymbol?: string | null;
+  error?: string;
+}
+
+// Hard server-side caps: each lookup key costs at least one outbound request, so an
+// unbounded array would let one request hold the function open for minutes.
+const MAX_LOOKUPS = 60;
+const TICKER_RE = /^[A-Za-z0-9^.=:_-]{1,20}$/;
+const ISIN_RE = /^[A-Za-z0-9]{8,14}$/;
+
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") {
+    return new Response(null, { status: 200, headers: corsHeaders });
+  }
+
+  try {
+    const body = await req.json();
+    const tickers: string[] = Array.isArray(body?.tickers)
+      ? body.tickers
+          .filter((t: unknown): t is string => typeof t === "string" && t.trim().length > 0)
+          .map((t: string) => t.trim())
+          .filter((t: string) => TICKER_RE.test(t))
+          .slice(0, MAX_LOOKUPS)
+      : [];
+    const isins: string[] = Array.isArray(body?.isins)
+      ? body.isins
+          .filter((t: unknown): t is string => typeof t === "string" && t.trim().length > 0)
+          .map((t: string) => t.trim())
+          .filter((t: string) => ISIN_RE.test(t))
+          .slice(0, MAX_LOOKUPS)
+      : [];
+    // Optional ticker hints that parallel the isins array — used as a tiebreaker
+    // when multiple EUR-denominated listings exist for the same ISIN.
+    const isinTickers: string[] = Array.isArray(body?.isinTickers)
+      ? body.isinTickers
+          .filter((t: unknown): t is string => typeof t === "string")
+          .map((t: string) => t.trim().toUpperCase())
+      : [];
+
+    if (tickers.length === 0 && isins.length === 0) {
+      return new Response(JSON.stringify({ quotes: [] }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    const results: QuoteResult[] = [];
+    const BATCH = 8;
+
+    // Build a combined list of lookup keys: ISINs are prefixed with "ISIN:" for internal routing
+    type LookupTask = { kind: "ticker"; value: string } | { kind: "isin"; value: string; tickerHint?: string };
+    const tasks: LookupTask[] = [
+      ...tickers.map((t) => ({ kind: "ticker" as const, value: t })),
+      ...isins.map((i, idx) => ({ kind: "isin" as const, value: i, tickerHint: isinTickers[idx] || undefined })),
+    ].slice(0, MAX_LOOKUPS);
+
+    for (let i = 0; i < tasks.length; i += BATCH) {
+      const batch = tasks.slice(i, i + BATCH);
+      const settled = await Promise.allSettled(batch.map(async (task) => {
+        return await fetchQuote(task);
+      }));
+
+      for (let j = 0; j < settled.length; j++) {
+        const r = settled[j];
+        if (r.status === "fulfilled") {
+          results.push(r.value);
+        } else {
+          const task = batch[j];
+          results.push({
+            ticker: task.kind === "ticker" ? task.value : "",
+            isin: task.kind === "isin" ? task.value : null,
+            price: null,
+            change: null,
+            changePercent: null,
+            currency: null,
+            name: null,
+            error: "fetch failed",
+          });
+        }
+      }
+    }
+
+    return new Response(JSON.stringify({ quotes: results }), {
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  } catch (err) {
+    console.error("stock-quotes failed:", err);
+    return new Response(
+      JSON.stringify({ error: "internal error" }),
+      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+    );
+  }
+});
+
+// Fetch the EUR/USD rate once per request and convert USD prices to EUR.
+let cachedEurUsd: number | null = null;
+
+async function getEurUsdRate(): Promise<number | null> {
+  if (cachedEurUsd !== null) return cachedEurUsd;
+  try {
+    const resp = await fetch("https://query1.finance.yahoo.com/v8/finance/chart/EURUSD=X?interval=1d&range=1d", {
+      headers: { "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36" },
+    });
+    if (!resp.ok) return null;
+    const data = await resp.json();
+    const result = data?.chart?.result?.[0];
+    const rate = result?.meta?.regularMarketPrice;
+    if (typeof rate === "number" && rate > 0) {
+      cachedEurUsd = rate;
+      return rate;
+    }
+  } catch {
+    // fall through
+  }
+  return null;
+}
+
+// Map common exchange prefixes to Yahoo Finance suffixes
+const EXCHANGE_MAP: Record<string, string> = {
+  EPA: ".PA",   // Euronext Paris
+  LON: ".L",    // London
+  AMS: ".AS",   // Amsterdam
+  ETR: ".DE",   // XETRA / Frankfurt
+  SWX: ".SW",   // Swiss
+  BIT: ".MI",   // Milan
+  BME: ".MC",   // Madrid
+  TOR: ".TO",   // Toronto
+  ASX: ".AX",   // Australia
+  TPE: ".TW",   // Taiwan
+  TSE: ".T",    // Tokyo
+  HKG: ".HK",   // Hong Kong
+  // US exchanges — no suffix needed
+  NASDAQ: "",
+  NYSE: "",
+  AMEX: "",
+};
+
+function toYahooSymbol(ticker: string): string {
+  if (!ticker.includes(":")) return ticker;
+  const [exchange, symbol] = ticker.split(":");
+  const suffix = EXCHANGE_MAP[exchange.toUpperCase()];
+  if (suffix !== undefined) return `${symbol}${suffix}`;
+  return `${exchange}.${symbol}`;
+}
+
+async function fetchQuote(task: LookupTask): Promise<QuoteResult> {
+  if (task.kind === "isin") {
+    return await fetchQuoteByIsin(task.value, task.tickerHint);
+  }
+  return await fetchQuoteByTicker(task.value);
+}
+
+// Look up a symbol by ISIN using Yahoo Finance search, then fetch the chart quote.
+// The same ISIN can be listed on multiple exchanges in different currencies;
+// we fetch quotes for all candidates and prefer the EUR-denominated one.
+async function fetchQuoteByIsin(isin: string, userTicker?: string): Promise<QuoteResult> {
+  const isinUpper = isin.toUpperCase();
+  const searchUrl = `https://query1.finance.yahoo.com/v1/finance/search?q=${encodeURIComponent(isinUpper)}&quotesCount=8&newsCount=0`;
+
+  try {
+    const searchResp = await fetch(searchUrl, {
+      headers: {
+        "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36",
+      },
+    });
+
+    if (!searchResp.ok) {
+      return { ticker: "", isin: isinUpper, price: null, change: null, changePercent: null, currency: null, name: null, error: `search HTTP ${searchResp.status}` };
+    }
+
+    const searchData = await searchResp.json();
+    const quotes: Array<{ symbol?: string; quoteType?: string; exchange?: string; shortname?: string; longname?: string }> = searchData?.quotes ?? [];
+
+    // Keep only EQUITY and ETF types with a symbol
+    const candidates = quotes.filter((q) => (q.quoteType === "EQUITY" || q.quoteType === "ETF") && q.symbol);
+    if (candidates.length === 0) {
+      return { ticker: "", isin: isinUpper, price: null, change: null, changePercent: null, currency: null, name: null, error: "no symbol found for ISIN" };
+    }
+
+    // Fetch quotes for all candidates in parallel (max 8) — no exchange ranking,
+    // no hardcoded suffixes. Selection is purely dynamic from the returned data.
+    const candidateQuotes = await Promise.all(
+      candidates.slice(0, 8).map(async (c) => {
+        const q = await fetchChartQuote(c.symbol!);
+        return { ...q, isin: isinUpper, name: c.shortname ?? c.longname ?? q.name ?? null, resolvedSymbol: c.symbol };
+      })
+    );
+
+    // Dynamic filter — zero hardcoded ticker/ISIN values.
+    // 1. Keep only quotes with a valid price.
+    let priced = candidateQuotes.filter((q) => typeof q.price === "number" && q.price > 0);
+
+    // 2. When the user provided a European ticker, reject non-European listings:
+    //    symbols ending in ".IL" and any USD-denominated quote.
+    if (userTicker) {
+      const filtered = priced.filter(
+        (q) => !(q.resolvedSymbol ?? "").toUpperCase().endsWith(".IL") && q.currency !== "USD",
+      );
+      if (filtered.length > 0) priced = filtered;
+    }
+
+    // 3. Prefer EUR currency.
+    const eurQuotes = priced.filter((q) => q.currency === "EUR");
+
+    // 4. Among EUR quotes, prefer the one whose resolved symbol starts with
+    //    the ticker the user typed (e.g. "EDMU" matches "EDMU.DE").
+    if (eurQuotes.length > 0 && userTicker) {
+      const hint = userTicker.toUpperCase();
+      const match = eurQuotes.find((q) => (q.resolvedSymbol ?? "").toUpperCase().startsWith(hint));
+      if (match) return match;
+    }
+
+    if (eurQuotes.length > 0) return eurQuotes[0];
+    if (priced.length > 0) return priced[0];
+
+    // Nothing worked — return the first candidate's error
+    return candidateQuotes[0];
+  } catch (err) {
+    return { ticker: "", isin: isinUpper, price: null, change: null, changePercent: null, currency: null, name: null, error: err instanceof Error ? err.message : "ISIN search error" };
+  }
+}
+
+// Strict European fallback for a bare ticker: probe Xetra, then Paris, then the
+// bare symbol. The first result denominated in EUR wins. Symbols ending in ".IL"
+// or quoted in USD are rejected outright. No hardcoded tickers or ISINs.
+const EUR_FALLBACK_SUFFIXES = [".DE", ".PA", ""];
+
+async function fetchQuoteByTicker(ticker: string): Promise<QuoteResult> {
+  const base = toYahooSymbol(ticker).toUpperCase();
+
+  // If the ticker already carries an exchange suffix/prefix, honor it directly.
+  if (base.includes(".") || ticker.includes(":")) {
+    return await fetchChartQuote(base, ticker);
+  }
+
+  // Probe each candidate suffix in order; keep the first EUR-denominated quote.
+  for (const sfx of EUR_FALLBACK_SUFFIXES) {
+    const symbol = `${base}${sfx}`;
+    const q = await fetchChartQuote(symbol, ticker);
+    console.log(`[PRICE FETCH] ${symbol} -> ${q.price ?? "null"} ${q.currency ?? ""}`);
+    if (typeof q.price === "number" && q.price > 0 && q.currency === "EUR") {
+      return q;
+    }
+  }
+
+  // No EUR quote found — return the last probe so the caller sees the error.
+  const last = await fetchChartQuote(base, ticker);
+  return last;
+}
+
+async function fetchChartQuote(yahooSymbol: string, originalTicker?: string): Promise<QuoteResult> {
+  const chartUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahooSymbol)}?interval=1d&range=5d`;
+  const ticker = originalTicker ?? yahooSymbol;
+
+  try {
+    const resp = await fetch(chartUrl, {
+      headers: {
+        "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36",
+      },
+    });
+
+    if (!resp.ok) {
+      // Try without exchange prefix as fallback
+      if (ticker.includes(":")) {
+        const bare = ticker.split(":")[1];
+        return await fetchChartQuote(bare, bare);
+      }
+      return { ticker, price: null, change: null, changePercent: null, currency: null, name: null, error: `HTTP ${resp.status}` };
+    }
+
+    const data = await resp.json();
+    const result = data?.chart?.result?.[0];
+    if (!result) {
+      return { ticker, price: null, change: null, changePercent: null, currency: null, name: null, error: "no data" };
+    }
+
+    const meta = result.meta;
+    const quotes = result.indicators?.quote?.[0];
+    const closes = quotes?.close ?? [];
+    let price = meta.regularMarketPrice ?? closes[closes.length - 1] ?? null;
+    const prevClose = meta.chartPreviousClose ?? closes[closes.length - 2] ?? null;
+    let currency = meta.currency ?? null;
+
+    // Convert USD-denominated prices to EUR so the app always works in euros.
+    if (typeof price === "number" && price > 0 && currency === "USD") {
+      const rate = await getEurUsdRate();
+      if (rate && rate > 0) {
+        price = +(price / rate).toFixed(4);
+        currency = "EUR";
+      }
+    }
+
+    const change = price != null && prevClose != null ? price - prevClose : null;
+    const changePercent = change != null && prevClose !== 0 ? (change / prevClose) * 100 : null;
+
+    return {
+      ticker,
+      price: typeof price === "number" ? +price.toFixed(4) : null,
+      change: typeof change === "number" ? +change.toFixed(4) : null,
+      changePercent: typeof changePercent === "number" ? +changePercent.toFixed(2) : null,
+      currency,
+      name: meta.longName ?? meta.shortName ?? meta.symbol ?? null,
+    };
+  } catch (err) {
+    return { ticker, price: null, change: null, changePercent: null, currency: null, name: null, error: err instanceof Error ? err.message : "fetch error" };
+  }
+}
