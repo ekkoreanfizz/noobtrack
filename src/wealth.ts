@@ -25,7 +25,8 @@ export function wealthTotals(state: AppState, year: number) {
     (sum, months) => sum + Object.values(months).reduce((s, v) => s + (v ?? 0), 0), 0,
   ) + (state.brokerOrders ?? [])
     .filter((o) => (o.ticker === 'DCA' || o.ticker === 'DEPOT') && o.date.startsWith(String(year)))
-    .reduce((s, o) => s + o.qty * o.price, 0)
+    // Withdrawals count negatively (side "sell", or the former « Retrait rapide » entries).
+    .reduce((s, o) => s + (o.side === 'sell' || /^retrait/i.test(o.name) ? -1 : 1) * o.qty * o.price, 0)
   + (state.savingsDeposits ?? [])
     .filter((d) => d.date.startsWith(String(year)))
     .reduce((s, d) => s + d.amount, 0);

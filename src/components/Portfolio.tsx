@@ -1,30 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  Plus, Trash2, RefreshCw, CheckCircle2, AlertCircle,
-  Landmark,
-  CalendarClock, Pause, Play,
-  ChevronRight, Building2, X, Pencil, Search, Loader2, ArrowDownToLine, ArrowUpFromLine,
-  GripVertical,
-} from 'lucide-react';
-import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
+import { RefreshCw, CalendarClock, X, ArrowDownToLine, ArrowUpFromLine, GripVertical } from 'lucide-react';
 import type { AppState, BrokerEnvelope, BrokerOrder, OrderSide, DcaSchedule, DcaFrequency } from '@/types';
-import { eur, eur0, pct, uid, fr, qty, plural } from '@/format';
-import { Panel, Pill, Modal } from '@/components/ui';
-import { useChartColors } from '@/theme';
-
-const SECTOR_PALETTE = [
-  '#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6',
-  '#ec4899', '#14b8a6', '#f97316', '#06b6d4', '#84cc16',
-  '#a855f7', '#eab308', '#6366f1', '#22c55e', '#f43f5e',
-  '#0ea5e9', '#d946ef',
-];
+import { eur, eur0, uid, fr, qty, qty as qtyFmt, plural } from '@/format';
+import { Modal } from '@/components/ui';
 
 
 
-const GEO_PALETTE = [
-  '#2563eb', '#0891b2', '#059669', '#65a30d', '#ca8a04',
-  '#ea580c', '#dc2626', '#9333ea', '#475569',
-];
+
 
 import PerformanceChart from '@/components/PerformanceChart';
 import { usePortfolioSnapshots } from '@/localSnapshots';
@@ -32,12 +14,14 @@ import { fetchPriceByTicker, fetchPricesBatch } from '@/services/priceService';
 import { computePositions, type ComputedPosition } from '@/positions';
 import { isTtfSubject, TTF_RATE, TTF_YEAR } from '@/data/ttf2026';
 import { peaStatus, taxedAtSale } from '@/envelopeTax';
-import { breakdown, pieSlices, draftOf, draftToHolding } from '@/exposure';
+import { breakdown, draftOf, draftToHolding, exposureOf, isFund, presetById, presetForIsin, UNKNOWN } from '@/exposure';
+import Repartition, { topItems } from '@/components/Repartition';
+import TickerSearch from '@/components/TickerSearch';
+import { lastQuotesAt } from '@/quotes';
 import ExposureEditor, { type ExposureDraft } from '@/components/ExposureEditor';
 import { QUICK_ACTION_EVENT } from '@/components/Sidebar';
 
 
-const ENV_COLORS = ['#3dd68c', '#4d9eff', '#a78bfa', '#f59e0b', '#f43f5e', '#14b8a6'];
 
 export default function Portfolio({ state, set }: { state: AppState; set: (fn: (p: AppState) => AppState) => void }) {
   const [showAddEnv, setShowAddEnv] = useState(false);
@@ -59,7 +43,6 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
     }
   }, [showAddOrderInEnv]);
   const [showEnvHistory, setShowEnvHistory] = useState(false);
-  const [showTickers, setShowTickers] = useState(false);
   const [draggedTicker, setDraggedTicker] = useState<string | null>(null);
   const [dragOverTicker, setDragOverTicker] = useState<string | null>(null);
   const [envNameDraft, setEnvNameDraft] = useState('');
@@ -69,9 +52,10 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
   const [dcaToDelete, setDcaToDelete] = useState<DcaSchedule | null>(null);
   const [showCashPrompt, setShowCashPrompt] = useState<{ envelopeId: string; mode: 'deposit' | 'withdraw' } | null>(null);
   const [cashPromptAmount, setCashPromptAmount] = useState('');
-  const [selectedEnvId, setSelectedEnvId] = useState<string | null>(null);
+  const [selectedEnvId, setSelectedEnvId] = useState<string | null>(() => (state.brokerEnvelopes.length === 1 ? state.brokerEnvelopes[0].id : null));
+  const [lineFilter, setLineFilter] = useState<'all' | 'etf' | 'stock'>('all');
+  const [showManualTicker, setShowManualTicker] = useState(false);
   const selectedEnv = state.brokerEnvelopes.find((e) => e.id === selectedEnvId) ?? null;
-  const cc = useChartColors();
 
   // ── Computed positions from orders ──
   const { brokerOrders, holdings } = state;
@@ -88,22 +72,6 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
   }, [positions, state.brokerEnvelopes]);
 
   // ── Allocation pie data ──
-  const allocationData = useMemo(() => {
-    const slices: { name: string; value: number; color: string }[] = [];
-    const stocksValue = positions.reduce((s, p) => s + p.value, 0);
-    if (stocksValue > 0) slices.push({ name: 'Actions', value: stocksValue, color: '#3dd68c' });
-    for (let i = 0; i < state.brokerEnvelopes.length; i++) {
-      const env = state.brokerEnvelopes[i];
-      if (env.cash > 0) {
-        slices.push({ name: `Cash ${env.name}`, value: env.cash, color: ENV_COLORS[(i + 1) % ENV_COLORS.length] });
-      }
-    }
-    return slices;
-  }, [positions, state.brokerEnvelopes]);
-
-  // ── Global sector / country exposure (each line's value spread by its composition) ──
-  const globalSectorData = useMemo(() => pieSlices(breakdown(positions, state.holdings, 'sectors'), SECTOR_PALETTE), [positions, state.holdings]);
-  const globalGeoData = useMemo(() => pieSlices(breakdown(positions, state.holdings, 'countries'), GEO_PALETTE), [positions, state.holdings]);
 
   // ── Order form state ──
   const [orderDraft, setOrderDraft] = useState<ExposureDraft>({ type: 'Action', sector: '', country: '' });
@@ -159,31 +127,9 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
   };
 
   const [orderError, setOrderError] = useState<string | null>(null);
+  const orderEnv = state.brokerEnvelopes.find((e) => e.id === orderForm.envelopeId) ?? selectedEnv;
 
-  const lookupPrice = async () => {
-    const ticker = orderForm.ticker.trim().toUpperCase();
-    if (!ticker) {
-      setPriceFetch({ loading: false, status: 'Saisir un ticker pour rechercher le cours.', ok: false });
-      return;
-    }
-    setPriceFetch({ loading: true, status: null, ok: false });
-    try {
-      const best = await fetchPriceByTicker(ticker);
-      if (best) {
-        setOrderForm((f) => ({
-          ...f,
-          price: String(best.price),
-          name: best.name || f.name,
-          isin: f.isin.trim() || best.isin || '',
-        }));
-        setPriceFetch({ loading: false, status: `Cours trouvé: ${best.price} ${best.currency ?? ''}${best.name ? ' · ' + best.name : ''}`, ok: true });
-      } else {
-        setPriceFetch({ loading: false, status: 'Cours introuvable. Saisissez le prix manuellement.', ok: false });
-      }
-    } catch {
-      setPriceFetch({ loading: false, status: 'Erreur réseau. Saisissez le prix manuellement.', ok: false });
-    }
-  };
+
 
   // Auto-fetch price based solely on the ticker. The ISIN is metadata only
   // and never triggers a price lookup.
@@ -202,7 +148,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
             name: q.name || f.name,
             isin: f.isin.trim() || q.isin || '',
           } : f);
-          setPriceFetch({ loading: false, status: `Cours auto: ${q.price} ${q.currency ?? ''}${q.name ? ' · ' + q.name : ''}`, ok: true });
+          setPriceFetch({ loading: false, status: `Cours du jour\u00a0: ${(() => { try { return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: q.currency || 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 4 }).format(q.price); } catch { return `${q.price} ${q.currency ?? ''}`; } })()}${q.name ? ' · ' + q.name : ''}`, ok: true });
         }
       } catch {
         // silent — user can still search manually
@@ -223,6 +169,10 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
     if (!qty || qty <= 0) { setOrderError('Veuillez saisir une quantité valide.'); return; }
     if (!price || price <= 0) { setOrderError('Veuillez saisir un prix valide.'); return; }
     if (!orderForm.envelopeId) { setOrderError('Veuillez sélectionner une enveloppe.'); return; }
+    if (orderForm.side === 'sell') {
+      const heldQty = positions.find((p) => p.envelopeId === orderForm.envelopeId && p.ticker === (orderForm.ticker.trim() || orderForm.isin.trim()).toUpperCase())?.qty ?? 0;
+      if (qty > heldQty + 1e-9) { setOrderError(heldQty > 0 ? `Tu ne détiens que ${qtyFmt(heldQty)} titre${heldQty > 1 ? 's' : ''} de cette ligne.` : 'Cette ligne n’est pas détenue dans ce compte.'); return; }
+    }
     if (!env) { setOrderError('Enveloppe introuvable.'); return; }
 
     const amount = qty * price + fees + ttf;
@@ -501,9 +451,9 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
         {
           id: uid(),
           date: new Date().toISOString().slice(0, 10),
-          side: 'buy' as OrderSide,
+          side: (delta > 0 ? 'buy' : 'sell') as OrderSide,
           ticker: 'DEPOT',
-          name: delta > 0 ? 'Apport rapide' : 'Retrait rapide',
+          name: delta > 0 ? 'Apport' : 'Retrait',
           qty: 1,
           price: Math.abs(delta),
           envelopeId,
@@ -674,327 +624,393 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
   // ── Local daily history (recorded by the app, see localSnapshots.ts) ──
   const dbSnapshots = usePortfolioSnapshots();
 
+  // ── Page layout (v2): one tab per account, lines visible, order in a side panel ──
+  const view = selectedEnvId ?? 'all';
+  const viewEnv = selectedEnv;
+  const quotesAt = lastQuotesAt();
+  const envPositionsOf = (envId: string) => positions.filter((p) => p.envelopeId === envId).slice().sort((a, b) => {
+    const sa = a.sortOrder ?? null;
+    const sb = b.sortOrder ?? null;
+    if (sa !== null && sb !== null) return sa - sb;
+    if (sa !== null) return -1;
+    if (sb !== null) return 1;
+    return b.value - a.value;
+  });
+  const holdingOf = (p: ComputedPosition) => state.holdings.find((h) => h.ticker === p.ticker && h.envelopeId === p.envelopeId);
+  const flagOf = (p: ComputedPosition): string | null => {
+    const h = holdingOf(p);
+    const e = exposureOf(h);
+    if ((e.sectors[UNKNOWN] ?? 0) >= 50 || (e.countries[UNKNOWN] ?? 0) >= 50) return isFund(h) ? 'composition ?' : 'secteur ?';
+    const preset = h && isFund(h) ? (presetById(h.exposure?.presetId) ?? (h.exposure ? undefined : presetForIsin(h.isin))) : undefined;
+    return preset?.caveat ? 'à vérifier' : null;
+  };
+  const scopePositions = view === 'all' ? positions : envPositionsOf(view);
+  const scopeStocks = scopePositions.reduce((s, p) => s + p.value, 0);
+  const scopeCash = view === 'all' ? totals.totalCash : (viewEnv?.cash ?? 0);
+  const repSectors = topItems(breakdown(scopePositions, state.holdings, 'sectors').map((s) => ({ label: s.name, value: s.value, muted: s.name === UNKNOWN })));
+  const repCountries = topItems(breakdown(scopePositions, state.holdings, 'countries').map((s) => ({ label: s.name, value: s.value, muted: s.name === UNKNOWN })));
+  const etfValue = scopePositions.filter((p) => isFund(holdingOf(p))).reduce((s, p) => s + p.value, 0);
+  const etfCount = scopePositions.filter((p) => isFund(holdingOf(p))).length;
+  const repComposition = [
+    { label: `ETF et fonds (${etfCount})`, value: etfValue },
+    { label: `Actions (${scopePositions.length - etfCount})`, value: scopeStocks - etfValue },
+    { label: 'Liquidités', value: scopeCash, muted: true },
+  ].filter((i) => i.value > 0.005);
+  const scopeOrders = (view === 'all' ? state.brokerOrders : state.brokerOrders.filter((o) => o.envelopeId === view)).slice().sort((a, b) => b.date.localeCompare(a.date));
+  const scopeDca = view === 'all' ? state.dcaSchedules : state.dcaSchedules.filter((d) => d.envelopeId === view);
+
+  /** Opens the order panel, empty or pre-filled from a line (Acheter / Vendre). */
+  const openOrder = (envId: string, side: OrderSide = 'buy', from?: ComputedPosition) => {
+    const h = from ? holdingOf(from) : undefined;
+    setOrderForm({ ...orderForm, envelopeId: envId, side, ticker: from?.ticker ?? '', name: from?.name ?? '', isin: from?.isin ?? h?.isin ?? '', qty: '', price: from ? String(from.price) : '', fees: '', autoFees: true, autoTtf: true, ttf: '', sectors: [], regions: [], sectorInput: '', regionInput: '', isBoursoEtf: false, brokerId: '' });
+    setOrderDraft(h ? draftOf(h) : { type: 'Action', sector: '', country: '' });
+    setOrderError(null);
+    setPriceFetch({ loading: false, status: null, ok: false });
+    setShowManualTicker(false);
+    setShowAddOrderInEnv(true);
+  };
+
+  const card = 'rounded-xl border border-line bg-bg-card';
+  const pnlCls = (v: number) => (v >= 0 ? 'text-gain' : 'text-accent-red');
+  const signedEur = (v: number, d = 2) => `${v >= 0 ? '+' : '−'}${eur(Math.abs(v), d)}`;
+  const isWithdrawal = (o: BrokerOrder) => o.side === 'sell' || /^retrait/i.test(o.name);
+  const typeLabel = (o: BrokerOrder) => (o.ticker === 'DEPOT' ? (isWithdrawal(o) ? 'RETRAIT' : 'APPORT') : o.ticker === 'DCA' ? 'VERSEMENT' : o.side === 'buy' ? 'ACHAT' : 'VENTE');
+  const orderAmount = (o: BrokerOrder) => {
+    const gross = o.qty * o.price;
+    if (o.ticker === 'DEPOT' || o.ticker === 'DCA') return isWithdrawal(o) ? -gross : gross;
+    return o.side === 'buy' ? -(gross + o.fees + (o.ttf || 0)) : gross - o.fees;
+  };
+
   return (
-    <div className="space-y-5">
-      {/* Totals */}
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
-        <div className="card p-4">
-          <span className="label-cap">Valeur Totale</span>
-          <div className="num text-2xl font-bold text-ink mt-1">{eur0(totals.totalValue)}</div>
-          <div className="text-xs text-ink-faint mt-1">Actions + Cash</div>
+    <div className="mx-auto flex max-w-[1160px] flex-col gap-5">
+      {/* En-tête */}
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <div className="text-[13px] text-ink-muted">Investissements · {plural(state.brokerEnvelopes.length, 'compte')}</div>
+          <h1 className="font-display num mt-1 text-[36px] sm:text-[40px] font-semibold leading-tight text-ink">{eur0(totals.totalValue)}</h1>
+          {totals.stocksValue > 0 && (
+            <div className="num mt-0.5 text-sm">
+              <span className={`font-semibold ${pnlCls(totals.pnl)}`}>{totals.pnl >= 0 ? '▲' : '▼'} {signedEur(totals.pnl)} · {totals.pnl >= 0 ? '+' : ''}{fr(totals.pnlPct, 2)}&nbsp;%</span>{' '}
+              <span className="text-ink-muted">de plus-value latente{quotesAt ? ` · cours du ${new Date(quotesAt).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : ''}</span>
+            </div>
+          )}
         </div>
-        <div className="card p-4">
-          <span className="label-cap">Valeur Actions</span>
-          <div className="num text-2xl font-bold text-ink mt-1">{eur0(totals.stocksValue)}</div>
-          <div className="text-xs text-ink-faint mt-1">{plural(positions.length, 'position')}</div>
-        </div>
-        <div className="card p-4">
-          <span className="label-cap">Cash Disponible</span>
-          <div className="num text-2xl font-bold text-accent-blue mt-1">{eur0(totals.totalCash)}</div>
-          <div className="text-xs text-ink-faint mt-1">{plural(state.brokerEnvelopes.length, 'enveloppe')}</div>
-        </div>
-        <div className="card p-4">
-          <span className="label-cap">Plus-value latente</span>
-          <div className={`num text-2xl font-bold mt-1 ${totals.pnl >= 0 ? 'text-gain' : 'text-accent-red'}`}>
-            {totals.pnl >= 0 ? '+' : ''}{eur(totals.pnl)}
-          </div>
-        </div>
-        <div className={`card p-4 ${totals.pnl >= 0 ? 'shadow-glow' : ''}`}>
-          <span className="label-cap">Performance</span>
-          <div className={`num text-2xl font-bold mt-1 ${totals.pnl >= 0 ? 'text-gain' : 'text-accent-red'}`}>
-            {pct(totals.pnlPct)}
-          </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {refreshStatus && (
+            <span className="text-xs text-ink-muted">
+              {refreshStatus.ok > 0 ? `${refreshStatus.ok} cours à jour` : ''}{refreshStatus.ok > 0 && refreshStatus.fail > 0 ? ' · ' : ''}{refreshStatus.fail > 0 ? `${refreshStatus.fail} introuvable${refreshStatus.fail > 1 ? 's' : ''}` : ''}
+            </span>
+          )}
+          <button onClick={refreshPrices} disabled={refreshing || positions.length === 0} className="btn border border-line bg-bg-card font-medium text-ink hover:bg-bg-hover">
+            <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} /> <span className="hidden sm:inline">Actualiser les cours</span><span className="sm:hidden">Cours</span>
+          </button>
+          <button onClick={() => setShowAddDca(true)} disabled={!state.brokerEnvelopes.length} className="btn border border-line bg-bg-card font-medium text-ink hover:bg-bg-hover">
+            <CalendarClock className="h-4 w-4" /> <span className="hidden sm:inline">Versements programmés</span><span className="sm:hidden">Versements</span>
+          </button>
+          <button onClick={() => openOrder(viewEnv?.id ?? state.brokerEnvelopes[0]?.id ?? '')} disabled={!state.brokerEnvelopes.length} className="btn-primary">+ <span className="hidden sm:inline">Nouvel ordre</span><span className="sm:hidden">Ordre</span></button>
         </div>
       </div>
 
-      {/* Envelopes */}
-      <div className="grid grid-cols-1 gap-4">
-        {/* Envelopes */}
-        <Panel
-          title="Enveloppes & Cash"
-          subtitle="Comptes de courtage et liquidités"
-          right={
-            <div className="flex items-center gap-2">
-              {refreshStatus && (
-                <span className="text-xs text-ink-faint flex items-center gap-1">
-                  {refreshStatus.ok > 0 && <CheckCircle2 className="h-3.5 w-3.5 text-brand" />}
-                  {refreshStatus.fail > 0 && refreshStatus.ok === 0 && <AlertCircle className="h-3.5 w-3.5 text-accent-red" />}
-                  {refreshStatus.ok > 0 ? `${refreshStatus.ok} mis à jour` : ''}
-                  {refreshStatus.ok > 0 && refreshStatus.fail > 0 ? ' · ' : ''}
-                  {refreshStatus.fail > 0 ? `${refreshStatus.fail} échoués` : ''}
+      {/* Onglets */}
+      <div role="tablist" aria-label="Comptes" className="-mx-1 flex gap-1 overflow-x-auto border-b border-line px-1">
+        {[{ id: 'all', label: 'Tous les comptes', value: totals.totalValue }, ...state.brokerEnvelopes.map((e) => ({ id: e.id, label: e.name, value: e.cash + envPositionsOf(e.id).reduce((s, p) => s + p.value, 0) }))].map((t) => (
+          <button key={t.id} role="tab" aria-selected={view === t.id} onClick={() => setSelectedEnvId(t.id === 'all' ? null : t.id)}
+            className={`-mb-px whitespace-nowrap border-b-2 px-3.5 py-2.5 text-sm ${view === t.id ? 'border-brand font-semibold text-ink' : 'border-transparent text-ink-muted hover:text-ink'}`}>
+            {t.label} <span className="num font-normal text-ink-muted">{eur0(t.value)}</span>
+          </button>
+        ))}
+        <button onClick={() => setShowAddEnv(true)} className="whitespace-nowrap px-3.5 py-2.5 text-sm font-medium text-brand hover:underline">+ Ajouter un compte</button>
+      </div>
+
+      {showAddEnv && (
+        <section className={`${card} p-5`}>
+          <h2 className="text-[15px] font-semibold text-ink mb-3">Nouveau compte</h2>
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+            <label className="block"><span className="label-cap mb-1.5 block">Nom</span>
+              <input type="text" value={envForm.name} onChange={(e) => setEnvForm({ ...envForm, name: e.target.value })} placeholder="Ex. PEA Bourso" className="input-base w-full" /></label>
+            <label className="block"><span className="label-cap mb-1.5 block">Type</span>
+              <select value={envForm.kind} onChange={(e) => setEnvForm({ ...envForm, kind: e.target.value as BrokerEnvelope['kind'] })} className="input-base w-full">
+                <option>PEA</option><option>CTO</option><option>PEA-PME</option><option>Assurance Vie</option><option>PER</option>
+              </select></label>
+            <label className="block"><span className="label-cap mb-1.5 block">Courtier</span>
+              <select value={envForm.brokerId} onChange={(e) => setEnvForm({ ...envForm, brokerId: e.target.value })} className="input-base w-full">
+                {Object.values(state.brokerFeeProfiles).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+              </select></label>
+            <label className="block"><span className="label-cap mb-1.5 block">Liquidités au départ (€)</span>
+              <input type="number" value={envForm.cash} onChange={(e) => setEnvForm({ ...envForm, cash: e.target.value })} placeholder="0" className="input-base w-full" /></label>
+          </div>
+          <div className="mt-3 flex justify-end gap-2">
+            <button onClick={() => setShowAddEnv(false)} className="btn-ghost">Annuler</button>
+            <button onClick={addEnvelope} className="btn-primary">Créer le compte</button>
+          </div>
+        </section>
+      )}
+
+      {state.brokerEnvelopes.length === 0 && !showAddEnv && (
+        <section className={`${card} p-8 text-center`}>
+          <p className="text-ink font-medium">Aucun compte pour l’instant.</p>
+          <p className="mt-1 text-sm text-ink-muted">Crée ton PEA, ton CTO ou ton assurance vie, puis ajoute tes lignes avec « Nouvel ordre ».</p>
+          <button onClick={() => setShowAddEnv(true)} className="btn-primary mt-4">+ Ajouter un compte</button>
+        </section>
+      )}
+
+      {/* Vue « Tous les comptes » : un résumé par compte */}
+      {view === 'all' && state.brokerEnvelopes.length > 0 && (
+        <section className={`${card} px-5 py-4`}>
+          <h2 className="text-[15px] font-semibold text-ink">Tes comptes</h2>
+          <div className="mt-2 overflow-x-auto">
+            <table className="w-full min-w-[640px] text-sm num">
+              <thead><tr className="border-b border-line text-left text-xs text-ink-muted">
+                <th className="py-2 font-normal">Compte</th><th className="py-2 text-right font-normal">Liquidités</th><th className="py-2 text-right font-normal">Titres</th>
+                <th className="py-2 text-right font-normal">Plus-value</th><th className="py-2 text-right font-normal">Total</th></tr></thead>
+              <tbody>
+                {state.brokerEnvelopes.map((e) => {
+                  const ps = envPositionsOf(e.id);
+                  const v = ps.reduce((s, p) => s + p.value, 0);
+                  const pnl = ps.reduce((s, p) => s + p.pnl, 0);
+                  const cost = ps.reduce((s, p) => s + p.cost, 0);
+                  return (
+                    <tr key={e.id} className="cursor-pointer border-b border-line last:border-0 hover:bg-bg-hover/60" onClick={() => setSelectedEnvId(e.id)}>
+                      <td className="py-2.5"><div className="font-medium text-ink">{e.name}</div><div className="text-xs text-ink-muted">{e.kind} · {plural(ps.length, 'ligne')}</div></td>
+                      <td className="py-2.5 text-right text-ink">{eur0(e.cash)}</td>
+                      <td className="py-2.5 text-right text-ink">{eur0(v)}</td>
+                      <td className={`py-2.5 text-right ${pnlCls(pnl)}`}>{ps.length ? <>{signedEur(pnl, 0)} <span className="text-xs">({pnl >= 0 ? '+' : ''}{fr(cost ? (pnl / cost) * 100 : 0, 1)}&nbsp;%)</span></> : '—'}</td>
+                      <td className="py-2.5 text-right font-semibold text-ink">{eur0(e.cash + v)}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+
+      {/* Vue d’un compte */}
+      {viewEnv && (() => {
+        const envPositions = envPositionsOf(viewEnv.id);
+        const shown = envPositions.filter((p) => lineFilter === 'all' || (lineFilter === 'etf') === isFund(holdingOf(p)));
+        const stocks = envPositions.reduce((s, p) => s + p.value, 0);
+        const cost = envPositions.reduce((s, p) => s + p.cost, 0);
+        const pnl = envPositions.reduce((s, p) => s + p.pnl, 0);
+        const taxCfg = state.brokerTaxConfig[viewEnv.kind];
+        const pea = peaStatus(viewEnv, taxCfg?.socialContrib ?? state.taxParams.socialContrib);
+        const saveEnvName = () => {
+          const trimmed = envNameDraft.trim();
+          if (trimmed && trimmed !== viewEnv.name) set((p) => ({ ...p, brokerEnvelopes: p.brokerEnvelopes.map((en) => (en.id === viewEnv.id ? { ...en, name: trimmed } : en)) }));
+          setIsRenamingEnv(false);
+        };
+        return (
+          <>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+              {isRenamingEnv ? (
+                <span className="flex items-center gap-2">
+                  <input autoFocus value={envNameDraft} onChange={(e) => setEnvNameDraft(e.target.value)} onBlur={saveEnvName}
+                    onKeyDown={(e) => { if (e.key === 'Enter') saveEnvName(); if (e.key === 'Escape') setIsRenamingEnv(false); }} className="input-base py-1" />
                 </span>
+              ) : (
+                <span className="text-ink-muted">{viewEnv.kind}</span>
               )}
-              <button onClick={refreshPrices} disabled={refreshing || positions.length === 0} className="btn-ghost text-xs" title="Actualiser les cours">
-                <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} />
-                <span className="hidden sm:inline">{refreshing ? 'Actualisation…' : 'Actualiser les cours'}</span>
-              </button>
-              <button onClick={() => setShowAddDca((s) => !s)} className="btn-ghost text-xs">
-                <CalendarClock className="h-3.5 w-3.5" /> DCA
-              </button>
-              <button onClick={() => setShowAddEnv((s) => !s)} className="btn-ghost text-xs">
-                <Plus className="h-3.5 w-3.5" /> Enveloppe
-              </button>
+              <label className="flex items-center gap-2 text-ink-muted">Courtier
+                <select value={viewEnv.brokerId ?? ''} onChange={(e) => { const brokerId = e.target.value || undefined; set((p) => ({ ...p, brokerEnvelopes: p.brokerEnvelopes.map((en) => (en.id === viewEnv.id ? { ...en, brokerId } : en)) })); }} className="input-base py-1 text-sm">
+                  {Object.values(state.brokerFeeProfiles).map((prof) => <option key={prof.id} value={prof.id}>{prof.name}</option>)}
+                </select>
+              </label>
+              <span className="flex gap-3 sm:ml-auto">
+                <button onClick={() => { setEnvNameDraft(viewEnv.name); setIsRenamingEnv(true); }} className="font-medium text-brand hover:underline">Renommer</button>
+                <button onClick={() => setEnvToDelete(viewEnv)} className="font-medium text-accent-red hover:underline">Supprimer le compte</button>
+              </span>
             </div>
-          }
-          bodyClass="p-4"
-        >
-          {showAddEnv && (
-            <div className="mb-4 rounded-lg border border-line bg-bg-panel p-4">
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                <label className="block">
-                  <span className="label-cap block mb-1.5">Nom</span>
-                  <input type="text" value={envForm.name} onChange={(e) => setEnvForm({ ...envForm, name: e.target.value })}
-                    placeholder="Ex: PEA Secondaire" className="input-base w-full" />
-                </label>
-                <label className="block">
-                  <span className="label-cap block mb-1.5">Type</span>
-                  <select value={envForm.kind} onChange={(e) => setEnvForm({ ...envForm, kind: e.target.value as BrokerEnvelope['kind'] })} className="input-base w-full">
-                    <option>PEA</option>
-                    <option>CTO</option>
-                    <option>PEA-PME</option>
-                    <option>Assurance Vie</option>
-                    <option>PER</option>
-                  </select>
-                </label>
-                <label className="block">
-                  <span className="label-cap block mb-1.5">Courtier</span>
-                  <select value={envForm.brokerId} onChange={(e) => setEnvForm({ ...envForm, brokerId: e.target.value })} className="input-base w-full">
-                    {Object.values(state.brokerFeeProfiles).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-                  </select>
-                </label>
-                <label className="block">
-                  <span className="label-cap block mb-1.5">Cash initial (€)</span>
-                  <input type="number" value={envForm.cash} onChange={(e) => setEnvForm({ ...envForm, cash: e.target.value })}
-                    placeholder="0" className="input-base w-full" />
-                </label>
-              </div>
-              <div className="flex justify-end gap-2 mt-3">
-                <button onClick={() => setShowAddEnv(false)} className="btn-ghost">Annuler</button>
-                <button onClick={addEnvelope} className="btn-primary"><Plus className="h-4 w-4" /> Créer</button>
-              </div>
-            </div>
-          )}
 
-          {state.brokerEnvelopes.length === 0 ? (
-            <div className="py-8 text-center text-ink-faint text-sm">
-              Aucune enveloppe. Créez-en une pour commencer à investir.
+            <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
+              <div className={`${card} px-4 py-4`}>
+                <div className="text-[13px] text-ink-muted">Liquidités</div>
+                <div className="font-display num mt-1 text-[20px] sm:text-[24px] font-semibold text-ink">{eur(viewEnv.cash)}</div>
+                <div className="mt-1.5 flex gap-3 text-[13px] font-semibold text-brand">
+                  <button onClick={() => setShowCashPrompt({ envelopeId: viewEnv.id, mode: 'deposit' })} className="hover:underline">Déposer</button>
+                  <button onClick={() => setShowCashPrompt({ envelopeId: viewEnv.id, mode: 'withdraw' })} disabled={viewEnv.cash <= 0} className="hover:underline disabled:opacity-40">Retirer</button>
+                </div>
+              </div>
+              <div className={`${card} px-4 py-4`}>
+                <div className="text-[13px] text-ink-muted">Titres</div>
+                <div className="font-display num mt-1 text-[20px] sm:text-[24px] font-semibold text-ink">{eur(stocks)}</div>
+                <div className="num mt-1.5 text-[13px] text-ink-muted">{plural(envPositions.length, 'ligne')} · {eur(cost)} investis</div>
+              </div>
+              <div className={`${card} px-4 py-4`}>
+                <div className="text-[13px] text-ink-muted">Plus-value latente</div>
+                <div className={`font-display num mt-1 text-[20px] sm:text-[24px] font-semibold ${envPositions.length ? pnlCls(pnl) : 'text-ink'}`}>{envPositions.length ? signedEur(pnl) : '—'}</div>
+                {envPositions.length > 0 && <div className={`num mt-1.5 text-[13px] ${pnlCls(pnl)}`}>{pnl >= 0 ? '▲ +' : '▼ '}{fr(cost ? (pnl / cost) * 100 : 0, 2)}&nbsp;%</div>}
+              </div>
+              <div className={`${card} px-4 py-4`}>
+                <div className="text-[13px] text-ink-muted">Fiscalité du {viewEnv.kind}</div>
+                {(viewEnv.kind === 'PEA' || viewEnv.kind === 'PEA-PME') ? (
+                  <>
+                    <label className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-ink">Ouvert le
+                      <input type="date" value={viewEnv.openedOn ?? ''} max={new Date().toISOString().slice(0, 10)}
+                        onChange={(e) => { const v = e.target.value || undefined; set((p) => ({ ...p, brokerEnvelopes: p.brokerEnvelopes.map((x) => (x.id === viewEnv.id ? { ...x, openedOn: v } : x)) })); }}
+                        className="input-base min-w-0 max-w-full px-2 py-1 text-[13px]" />
+                    </label>
+                    <div className="mt-1.5 text-[12.5px] text-ink-muted">{pea}</div>
+                  </>
+                ) : taxedAtSale(viewEnv) && taxCfg ? (
+                  <div className="mt-1.5 text-[13px] text-ink">Gains taxés à la vente : <span className="font-semibold">{fr(taxCfg.flatTax + taxCfg.socialContrib, 1)}&nbsp;%</span><div className="text-[12.5px] text-ink-muted">{fr(taxCfg.flatTax, 1)}&nbsp;% d’impôt + {fr(taxCfg.socialContrib, 1)}&nbsp;% de prélèvements sociaux</div></div>
+                ) : (
+                  <div className="mt-1.5 text-[13px] text-ink-muted">Pas d’impôt tant que l’argent reste dans le {viewEnv.kind}.</div>
+                )}
+              </div>
             </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-line-soft text-ink-faint">
-                    <th className="text-left font-semibold uppercase text-[10px] tracking-wider py-2 pl-2">Enveloppe</th>
-                    <th className="text-right font-semibold uppercase text-[10px] tracking-wider py-2 w-28">Cash</th>
-                    <th className="text-right font-semibold uppercase text-[10px] tracking-wider py-2 w-28">Actions</th>
-                    <th className="text-right font-semibold uppercase text-[10px] tracking-wider py-2 w-28">Perf.</th>
-                    <th className="text-right font-semibold uppercase text-[10px] tracking-wider py-2 w-28">Total</th>
-                    <th className="w-20 py-2"></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {state.brokerEnvelopes.map((env) => {
-                    const envPositions = positions.filter((p) => p.envelopeId === env.id);
-                    const envStocksValue = envPositions.reduce((s, p) => s + p.value, 0);
-                    const envTotal = envStocksValue + env.cash;
-                    const envDca = state.dcaSchedules.filter((d) => d.envelopeId === env.id);
-                    const envPnl = envPositions.reduce((s, p) => s + p.pnl, 0);
-                    const envCost = envPositions.reduce((s, p) => s + p.cost, 0);
-                    const envPnlPct = envCost > 0 ? (envPnl / envCost) * 100 : 0;
-                    return (
-                      <tr key={env.id} className="border-b border-line-soft hover:bg-bg-hover transition group">
-                        <td className="py-2 pl-2">
-                          <button onClick={() => setSelectedEnvId(env.id)} className="flex items-center gap-2.5 text-left hover:opacity-80 transition min-w-0">
-                            <div className="grid h-7 w-7 place-items-center rounded-lg bg-accent-blue/10 border border-accent-blue/30 shrink-0">
-                              <Landmark className="h-3.5 w-3.5 text-accent-blue" />
-                            </div>
-                            <div className="min-w-0 overflow-hidden">
-                              <div className="text-sm font-semibold text-ink flex items-center gap-1 whitespace-nowrap">
-                                <span className="truncate">{env.name}</span>
-                                <ChevronRight className="h-3 w-3 text-ink-faint shrink-0" />
+
+            <section className={`${card} px-5 py-4`}>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-[15px] font-semibold text-ink">Lignes du {viewEnv.name}</h2>
+                <div className="flex gap-1 text-[13px]" role="radiogroup" aria-label="Filtrer">
+                  {([['all', 'Tout'], ['etf', 'ETF et fonds'], ['stock', 'Actions']] as const).map(([v, l]) => (
+                    <button key={v} role="radio" aria-checked={lineFilter === v} onClick={() => setLineFilter(v)} className={`rounded-md px-2.5 py-1 ${lineFilter === v ? 'bg-bg-hover font-medium text-ink' : 'text-ink-muted hover:text-ink'}`}>{l}</button>
+                  ))}
+                </div>
+              </div>
+              {envPositions.length === 0 ? (
+                <div className="py-8 text-center text-sm text-ink-muted">
+                  Aucune ligne dans ce compte. <button onClick={() => openOrder(viewEnv.id)} className="font-semibold text-brand hover:underline">Enregistrer un premier achat</button>
+                </div>
+              ) : (
+                <div className="mt-2 overflow-x-auto">
+                  <table className="w-full min-w-[900px] text-sm num">
+                    <thead><tr className="border-b border-line text-left text-xs text-ink-muted">
+                      <th className="w-6 py-2 font-normal" aria-label="Ordre" />
+                      <th className="py-2 font-normal">Valeur</th><th className="py-2 text-right font-normal">Qté</th>
+                      <th className="py-2 text-right font-normal" title="Prix de revient unitaire moyen">Prix moyen</th><th className="py-2 text-right font-normal">Cours</th>
+                      <th className="py-2 text-right font-normal">Montant</th><th className="py-2 text-right font-normal">Poids</th><th className="py-2 text-right font-normal">+/-</th>
+                      <th className="py-2" aria-label="Actions" />
+                    </tr></thead>
+                    <tbody>
+                      {shown.map((r) => {
+                        const flag = flagOf(r);
+                        const h = holdingOf(r);
+                        return (
+                          <tr key={r.ticker} draggable
+                            onDragStart={(e) => { setDraggedTicker(r.ticker); e.dataTransfer.effectAllowed = 'move'; }}
+                            onDragEnd={() => { setDraggedTicker(null); setDragOverTicker(null); }}
+                            onDragOver={(e) => { e.preventDefault(); if (dragOverTicker !== r.ticker) setDragOverTicker(r.ticker); }}
+                            onDrop={(e) => { e.preventDefault(); if (draggedTicker && draggedTicker !== r.ticker) reorderPosition(viewEnv.id, draggedTicker, r.ticker); setDraggedTicker(null); setDragOverTicker(null); }}
+                            className={`border-b border-line last:border-0 ${draggedTicker === r.ticker ? 'opacity-40' : ''} ${dragOverTicker === r.ticker && draggedTicker && draggedTicker !== r.ticker ? 'bg-bg-hover' : ''}`}>
+                            <td className="cursor-grab py-2.5 text-ink-muted" title="Glisser pour réordonner"><GripVertical className="h-4 w-4" /></td>
+                            <td className="max-w-[320px] py-2.5 pr-3">
+                              <div className="flex items-center gap-2"><span className="truncate font-medium text-ink">{r.name}</span>
+                                {flag && <button onClick={() => openEditPosition(r)} className="shrink-0 rounded-full bg-warn-bg px-2 py-0.5 text-[11px] font-semibold text-accent-amber">{flag}</button>}</div>
+                              <div className="truncate text-xs text-ink-muted">{[isFund(h) ? (h?.type ?? 'ETF') : 'Action', r.ticker, r.isin].filter(Boolean).join(' · ')}</div>
+                            </td>
+                            <td className="py-2.5 text-right text-ink">{qty(r.qty)}</td>
+                            <td className="py-2.5 text-right text-ink-muted">{eur(r.avgCost)}</td>
+                            <td className="py-2.5 text-right text-ink">{eur(r.price)}</td>
+                            <td className="py-2.5 text-right font-medium text-ink">{eur(r.value)}</td>
+                            <td className="py-2.5 text-right text-ink-muted">{fr(stocks ? (r.value / stocks) * 100 : 0, 1)}&nbsp;%</td>
+                            <td className={`py-2.5 text-right ${pnlCls(r.pnl)}`}><div className="font-semibold">{r.pnlPct >= 0 ? '▲ +' : '▼ '}{fr(r.pnlPct, 2)}&nbsp;%</div><div className="text-xs">{signedEur(r.pnl)}</div></td>
+                            <td className="py-2.5 pl-3">
+                              <div className="flex items-center justify-end gap-1.5">
+                                <button onClick={() => openOrder(viewEnv.id, 'buy', r)} className="rounded-md border border-line px-2.5 py-1 text-[12.5px] font-medium text-ink hover:bg-bg-hover">Acheter</button>
+                                <button onClick={() => openOrder(viewEnv.id, 'sell', r)} className="rounded-md border border-line px-2.5 py-1 text-[12.5px] font-medium text-ink hover:bg-bg-hover">Vendre</button>
+                                <RowMenu label={`Plus d’actions pour ${r.name}`} items={[
+                                  { label: 'Modifier (nom, secteur, composition…)', onClick: () => openEditPosition(r) },
+                                  { label: 'Supprimer la ligne', danger: true, onClick: () => setPositionToDelete(r) },
+                                ]} />
                               </div>
-                              <div className="text-[11px] text-ink-faint whitespace-nowrap">{env.kind} · {envPositions.length} pos.</div>
-                            </div>
-                          </button>
-                          {envDca.length > 0 && (
-                            <div className="flex flex-wrap gap-1 mt-1">
-                              {envDca.map((d) => (
-                                <span key={d.id} className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-medium border ${d.active ? 'bg-brand-glow/50 text-brand border-brand/20' : 'bg-bg-panel text-ink-faint border-line-soft'}`}>
-                                  <CalendarClock className="h-2.5 w-2.5" />
-                                  {d.frequency === 'monthly' ? `le ${d.dayOfMonth}` : 'chaque sem.'} · {eur0(d.amount)}
-                                  <button onClick={() => toggleDcaSchedule(d.id)} className="hover:text-ink transition" title={d.active ? 'Mettre en pause' : 'Reprendre'}>
-                                    {d.active ? <Pause className="h-2.5 w-2.5" /> : <Play className="h-2.5 w-2.5" />}
-                                  </button>
-                                  <button onClick={() => setDcaToDelete(d)} className="hover:text-accent-red transition">
-                                    <Trash2 className="h-2.5 w-2.5" />
-                                  </button>
-                                </span>
-                              ))}
-                            </div>
-                          )}
-                        </td>
-                        <td className="py-2 text-right align-top">
-                          <div className="num text-sm font-semibold text-accent-blue">{eur0(env.cash)}</div>
-                          <div className="flex justify-end gap-1 mt-1">
-                            <button
-                              type="button"
-                              onClick={(e) => { e.stopPropagation(); setShowCashPrompt({ envelopeId: env.id, mode: 'deposit' }); }}
-                              className="btn-ghost text-[10px] px-1.5 py-0.5 text-brand hover:bg-brand/10 border border-brand/20"
-                              title="Déposer"
-                            >
-                              <ArrowDownToLine className="h-3 w-3" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={(e) => { e.stopPropagation(); setShowCashPrompt({ envelopeId: env.id, mode: 'withdraw' }); }}
-                              className="btn-ghost text-[10px] px-1.5 py-0.5 text-accent-amber hover:bg-accent-amber/10 border border-accent-amber/20"
-                              title="Retirer"
-                              disabled={env.cash <= 0}
-                            >
-                              <ArrowUpFromLine className="h-3 w-3" />
-                            </button>
-                          </div>
-                        </td>
-                        <td className="num py-2 text-right text-sm font-semibold text-ink align-middle">{eur0(envStocksValue)}</td>
-                        <td className="num py-2 text-right align-middle">
-                          <div className={`text-sm font-semibold ${envPnl >= 0 ? 'text-gain' : 'text-accent-red'}`}>{envPnl >= 0 ? '+' : ''}{eur0(envPnl)}</div>
-                          <div className={`text-[10px] ${envPnlPct >= 0 ? 'text-gain' : 'text-accent-red'}`}>{envPnlPct >= 0 ? '+' : ''}{fr(envPnlPct, 1)}&nbsp;%</div>
-                        </td>
-                        <td className="num py-2 text-right text-sm font-bold text-ink align-middle">{eur0(envTotal)}</td>
-                        <td className="py-2 pr-2 text-right align-middle">
-                          <button onClick={() => setEnvToDelete(env)} className="opacity-0 group-hover:opacity-100 transition text-ink-faint hover:text-accent-red p-1">
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
-                        </td>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                      <tr className="font-semibold">
+                        <td /><td className="py-2.5 text-ink">Total titres</td><td /><td /><td />
+                        <td className="py-2.5 text-right text-ink">{eur(stocks)}</td><td className="py-2.5 text-right font-normal text-ink-muted">100&nbsp;%</td>
+                        <td className={`py-2.5 text-right ${pnlCls(pnl)}`}>{signedEur(pnl)}</td><td />
                       </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </Panel>
-      </div>
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
+          </>
+        );
+      })()}
 
-      {/* Allocation pies — full width, 3 on one line */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <Panel title="Allocation" subtitle="Actions vs Cash" bodyClass="p-4 flex-1 flex flex-col" className="flex-1">
-            {allocationData.length === 0 ? (
-              <div className="flex-1 grid place-items-center text-ink-faint text-sm">Aucune donnée</div>
-            ) : (
-              <div className="flex flex-col items-center flex-1 min-h-0">
-                <div className="w-full flex-1 min-h-[140px]">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <PieChart>
-                      <Pie data={allocationData} dataKey="value" nameKey="name" cx="50%" cy="50%"
-                        innerRadius={40} outerRadius={70} paddingAngle={2} stroke={cc.pieStroke} strokeWidth={2}>
-                        {allocationData.map((d, i) => (
-                          <Cell key={i} fill={d.color} stroke={cc.pieStroke} strokeWidth={2} />
-                        ))}
-                      </Pie>
-                      <Tooltip
-                        contentStyle={{ background: cc.bg, border: `1px solid ${cc.grid}`, borderRadius: 8, fontSize: 12, color: cc.text }}
-                        formatter={(v, n) => [eur0(Number(v)), String(n)]}
-                      />
-                    </PieChart>
-                  </ResponsiveContainer>
-                </div>
-                <div className="space-y-1.5 w-full mt-2">
-                  {allocationData.map((d) => {
-                    const total = allocationData.reduce((s, x) => s + x.value, 0) || 1;
-                    const pctVal = (d.value / total) * 100;
-                    return (
-                      <div key={d.name} className="flex items-center gap-2">
-                        <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ background: d.color }} />
-                        <span className="text-xs text-ink flex-1 truncate">{d.name}</span>
-                        <span className="num text-xs font-semibold text-ink">{eur0(d.value)}</span>
-                        <span className="num text-[11px] text-ink-faint w-12 text-right">{fr(pctVal, 1)}&nbsp;%</span>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-          </Panel>
-
-          <Panel title="Secteurs" subtitle="ETF répartis selon leur indice" bodyClass="p-4 flex-1 flex flex-col" className="flex-1">
-            {globalSectorData.length === 0 ? (
-              <div className="flex-1 grid place-items-center text-ink-faint text-sm">Aucune donnée</div>
-            ) : (
-              <div className="flex flex-col items-center flex-1 min-h-0">
-                <div className="w-full flex-1 min-h-[140px]">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <PieChart>
-                      <Pie data={globalSectorData} dataKey="value" nameKey="name" cx="50%" cy="50%"
-                        innerRadius={40} outerRadius={70} paddingAngle={2} stroke={cc.pieStroke} strokeWidth={2}>
-                        {globalSectorData.map((d, i) => (
-                          <Cell key={i} fill={d.color} stroke={cc.pieStroke} strokeWidth={2} />
-                        ))}
-                      </Pie>
-                      <Tooltip
-                        contentStyle={{ background: cc.bg, border: `1px solid ${cc.grid}`, borderRadius: 8, fontSize: 12, color: cc.text }}
-                        formatter={(v, n) => [eur0(Number(v)), String(n)]}
-                      />
-                    </PieChart>
-                  </ResponsiveContainer>
-                </div>
-                <div className="space-y-1.5 w-full mt-2 max-h-[120px] overflow-y-auto">
-                  {globalSectorData.map((d) => {
-                    const total = globalSectorData.reduce((s, x) => s + x.value, 0) || 1;
-                    const pctVal = (d.value / total) * 100;
-                    return (
-                      <div key={d.name} className="flex items-center gap-2">
-                        <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ background: d.color }} />
-                        <span className="text-xs text-ink flex-1 truncate">{d.name}</span>
-                        <span className="num text-xs font-semibold text-ink">{eur0(d.value)}</span>
-                        <span className="num text-[11px] text-ink-faint w-12 text-right">{fr(pctVal, 1)}&nbsp;%</span>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-          </Panel>
-
-          <Panel title="Pays" subtitle="Exposition géographique" bodyClass="p-4 flex-1 flex flex-col" className="flex-1">
-            {globalGeoData.length === 0 ? (
-              <div className="flex-1 grid place-items-center text-ink-faint text-sm">Aucune donnée</div>
-            ) : (
-              <div className="flex flex-col items-center flex-1 min-h-0">
-                <div className="w-full flex-1 min-h-[140px]">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <PieChart>
-                      <Pie data={globalGeoData} dataKey="value" nameKey="name" cx="50%" cy="50%"
-                        innerRadius={40} outerRadius={70} paddingAngle={2} stroke={cc.pieStroke} strokeWidth={2}>
-                        {globalGeoData.map((d, i) => (
-                          <Cell key={i} fill={d.color} stroke={cc.pieStroke} strokeWidth={2} />
-                        ))}
-                      </Pie>
-                      <Tooltip
-                        contentStyle={{ background: cc.bg, border: `1px solid ${cc.grid}`, borderRadius: 8, fontSize: 12, color: cc.text }}
-                        formatter={(v, n) => [eur0(Number(v)), String(n)]}
-                      />
-                    </PieChart>
-                  </ResponsiveContainer>
-                </div>
-                <div className="space-y-1.5 w-full mt-2 max-h-[120px] overflow-y-auto">
-                  {globalGeoData.map((d) => {
-                    const total = globalGeoData.reduce((s, x) => s + x.value, 0) || 1;
-                    const pctVal = (d.value / total) * 100;
-                    return (
-                      <div key={d.name} className="flex items-center gap-2">
-                        <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ background: d.color }} />
-                        <span className="text-xs text-ink flex-1 truncate">{d.name}</span>
-                        <span className="num text-xs font-semibold text-ink">{eur0(d.value)}</span>
-                        <span className="num text-[11px] text-ink-faint w-12 text-right">{fr(pctVal, 1)}&nbsp;%</span>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-          </Panel>
+      {/* Répartitions */}
+      {scopePositions.length > 0 && (
+        <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(440px,100%),1fr))]">
+          <section className={`${card} px-5 py-4`}>
+            <h2 className="text-[15px] font-semibold text-ink">Secteurs</h2>
+            <p className="num mt-0.5 text-[13px] text-ink-muted">Sur {eur0(scopeStocks)} de titres (hors liquidités) · ETF répartis selon leur indice</p>
+            <div className="mt-3"><Repartition items={repSectors} total={scopeStocks} /></div>
+          </section>
+          <section className={`${card} px-5 py-4`}>
+            <h2 className="text-[15px] font-semibold text-ink">Pays</h2>
+            <p className="num mt-0.5 text-[13px] text-ink-muted">Sur {eur0(scopeStocks)} de titres (hors liquidités) · pays des sociétés</p>
+            <div className="mt-3"><Repartition items={repCountries} total={scopeStocks} /></div>
+          </section>
+          <section className={`${card} px-5 py-4`}>
+            <h2 className="text-[15px] font-semibold text-ink">Composition {view === 'all' ? 'des comptes' : 'du compte'}</h2>
+            <p className="num mt-0.5 text-[13px] text-ink-muted">Sur {eur0(scopeStocks + scopeCash)} · ce qui est investi et ce qui attend</p>
+            <div className="mt-3"><Repartition items={repComposition} /></div>
+          </section>
+          <section className={`${card} px-5 py-4`}>
+            <h2 className="text-[15px] font-semibold text-ink">Performance comparée</h2>
+            <p className="mt-0.5 text-[13px] text-ink-muted">Ton portefeuille face au MSCI World et au CAC 40</p>
+            {dbSnapshots.length >= 30
+              ? <div className="mt-3 -mx-2"><PerformanceChart snapshots={dbSnapshots} /></div>
+              : <div className="mt-3 rounded-lg bg-bg-base p-4 text-[13px] text-ink-muted">Disponible après 30 jours d’historique : l’appli note la valeur du portefeuille chaque jour où tu l’ouvres ({plural(dbSnapshots.length, 'jour')} pour l’instant).</div>}
+          </section>
         </div>
+      )}
+
+      {/* Versements programmés */}
+      {scopeDca.length > 0 && (
+        <section className={`${card} px-5 py-4`}>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-[15px] font-semibold text-ink">Versements programmés</h2>
+            <button onClick={() => setShowAddDca(true)} className="text-[13px] font-semibold text-brand hover:underline">+ Ajouter</button>
+          </div>
+          {scopeDca.map((d, i) => {
+            const env = state.brokerEnvelopes.find((e) => e.id === d.envelopeId);
+            return (
+              <div key={d.id} className={`num flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line py-2.5 text-sm ${i === 0 ? 'mt-2' : ''}`}>
+                <span className="font-medium text-ink">{eur0(d.amount)}</span>
+                <span className="text-ink-muted">{d.frequency === 'monthly' ? `le ${d.dayOfMonth} de chaque mois` : 'chaque semaine'} · {env?.name}</span>
+                {!d.active && <span className="rounded-full bg-bg-hover px-2 py-0.5 text-[11px] text-ink-muted">en pause</span>}
+                <span className="ml-auto flex gap-3 text-[13px] font-semibold">
+                  <button onClick={() => toggleDcaSchedule(d.id)} className="text-brand hover:underline">{d.active ? 'Mettre en pause' : 'Reprendre'}</button>
+                  <button onClick={() => setDcaToDelete(d)} className="text-accent-red hover:underline">Supprimer</button>
+                </span>
+              </div>
+            );
+          })}
+        </section>
+      )}
+
+      {/* Historique */}
+      {scopeOrders.length > 0 && (
+        <section className={`${card} px-5 py-4`}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-[15px] font-semibold text-ink">Historique <span className="font-normal text-ink-muted">· {plural(scopeOrders.length, 'opération')}</span></h2>
+            {scopeOrders.length > 3 && <button onClick={() => setShowEnvHistory((s) => !s)} className="text-[13px] font-semibold text-brand hover:underline">{showEnvHistory ? 'Réduire' : 'Tout afficher ›'}</button>}
+          </div>
+          <div className="mt-2">
+            {(showEnvHistory ? scopeOrders : scopeOrders.slice(0, 3)).map((o) => {
+              const amt = orderAmount(o);
+              const cashFlow = o.ticker === 'DEPOT' || o.ticker === 'DCA';
+              return (
+                <div key={o.id} className="num grid grid-cols-[84px_84px_minmax(0,1fr)_auto_28px] items-center gap-3 border-t border-line py-2.5 text-sm">
+                  <span className="text-ink-muted">{o.date.split('-').reverse().join('/')}</span>
+                  <span className={`text-xs font-semibold ${cashFlow ? 'text-gain' : o.side === 'buy' ? 'text-accent-blue' : 'text-accent-amber'}`}>{typeLabel(o)}</span>
+                  <span className="truncate text-ink">{cashFlow ? (view === 'all' ? state.brokerEnvelopes.find((e) => e.id === o.envelopeId)?.name : 'Liquidités') : `${o.name} · ${qty(o.qty)} × ${eur(o.price)}`}</span>
+                  <span className={`text-right font-medium ${amt >= 0 ? 'text-gain' : 'text-ink'}`}>{signedEur(amt)}</span>
+                  <RowMenu label="Plus d’actions sur cette opération" items={[
+                    ...(cashFlow ? [] : [{ label: 'Modifier le titre (ticker, nom, ISIN)', onClick: () => openEditOrder(o) }]),
+                    { label: 'Supprimer l’opération', danger: true, onClick: () => setOrderToDelete(o) },
+                  ]} />
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       {/* DCA schedule modal */}
       <Modal open={showAddDca} onClose={() => setShowAddDca(false)} title="Versement programmé (DCA)" maxWidth="max-w-lg">
@@ -1041,371 +1057,6 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
           <button onClick={() => setShowAddDca(false)} className="btn-ghost">Annuler</button>
           <button onClick={addDcaSchedule} className="btn-primary"><CalendarClock className="h-4 w-4" /> Planifier</button>
         </div>
-      </Modal>
-
-      {/* Envelope detail drill-down */}
-      <Modal open={!!selectedEnvId} onClose={() => { setSelectedEnvId(null); setShowAddOrderInEnv(false); setIsRenamingEnv(false); }} title={selectedEnv ? `${selectedEnv.kind}` : 'Enveloppe'} maxWidth="max-w-6xl">
-        {selectedEnv && (() => {
-          const envPositions = positions.filter((p) => p.envelopeId === selectedEnv.id).slice().sort((a, b) => {
-            const sa = a.sortOrder ?? null;
-            const sb = b.sortOrder ?? null;
-            if (sa !== null && sb !== null) return sa - sb;
-            if (sa !== null) return -1;
-            if (sb !== null) return 1;
-            return b.value - a.value;
-          });
-          const envStocksValue = envPositions.reduce((s, p) => s + p.value, 0);
-          const envOrders = state.brokerOrders.filter((o) => o.envelopeId === selectedEnv.id);
-          const brokerProfile = selectedEnv.brokerId ? state.brokerFeeProfiles[selectedEnv.brokerId] : null;
-          const totalVal = envStocksValue + selectedEnv.cash;
-          const cashPct = totalVal > 0 ? (selectedEnv.cash / totalVal) * 100 : 0;
-          const stocksPct = totalVal > 0 ? (envStocksValue / totalVal) * 100 : 0;
-          const envPnl = envPositions.reduce((s, p) => s + p.pnl, 0);
-          const envCost = envPositions.reduce((s, p) => s + p.cost, 0);
-          const envPnlPct = envCost > 0 ? (envPnl / envCost) * 100 : 0;
-          const saveEnvName = () => {
-            const trimmed = envNameDraft.trim();
-            if (trimmed && trimmed !== selectedEnv.name) {
-              set((p) => ({
-                ...p,
-                brokerEnvelopes: p.brokerEnvelopes.map((en) =>
-                  en.id === selectedEnv.id ? { ...en, name: trimmed } : en
-                ),
-              }));
-            }
-            setIsRenamingEnv(false);
-          };
-          return (
-            <div className="space-y-3">
-              {/* Editable envelope name */}
-              <div className="flex items-center gap-2">
-                {isRenamingEnv ? (
-                  <>
-                    <input
-                      type="text"
-                      value={envNameDraft}
-                      onChange={(e) => setEnvNameDraft(e.target.value)}
-                      onKeyDown={(e) => { if (e.key === 'Enter') saveEnvName(); if (e.key === 'Escape') setIsRenamingEnv(false); }}
-                      onBlur={saveEnvName}
-                      autoFocus
-                      className="input-base flex-1 text-base font-semibold"
-                    />
-                    <button onClick={saveEnvName} className="btn-primary text-xs px-3 py-1.5">OK</button>
-                  </>
-                ) : (
-                  <>
-                    <h3 className="text-lg font-bold text-ink flex-1 truncate">{selectedEnv.name}</h3>
-                    <button
-                      onClick={() => { setEnvNameDraft(selectedEnv.name); setIsRenamingEnv(true); }}
-                      className="btn-ghost text-xs px-2.5 py-1.5 flex items-center gap-1.5"
-                      title="Renommer l'enveloppe"
-                    >
-                      <Pencil className="h-3.5 w-3.5" />
-                      <span>Renommer</span>
-                    </button>
-                  </>
-                )}
-              </div>
-
-              {(selectedEnv.kind === 'PEA' || selectedEnv.kind === 'PEA-PME') && (
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-bg-hover px-3 py-2 text-xs">
-                  <label className="flex items-center gap-2 text-ink-muted">
-                    Ouvert le
-                    <input
-                      type="date"
-                      value={selectedEnv.openedOn ?? ''}
-                      max={new Date().toISOString().slice(0, 10)}
-                      onChange={(e) => {
-                        const v = e.target.value || undefined;
-                        set((p) => ({ ...p, brokerEnvelopes: p.brokerEnvelopes.map((x) => (x.id === selectedEnv.id ? { ...x, openedOn: v } : x)) }));
-                      }}
-                      className="input-base py-1 text-xs"
-                    />
-                  </label>
-                  <span className="text-ink-faint">{peaStatus(selectedEnv, state.brokerTaxConfig[selectedEnv.kind]?.socialContrib ?? state.taxParams.socialContrib)}</span>
-                </div>
-              )}
-
-              {/* Compact stats row */}
-              <div className="grid grid-cols-4 gap-2">
-                <div className="rounded-lg border border-line-soft px-3 py-2 bg-bg-panel">
-                  <div className="text-[11px] text-ink-faint">Cash</div>
-                  <div className="num text-base font-bold text-accent-blue">{eur0(selectedEnv.cash)}</div>
-                  <div className="text-[10px] text-ink-faint">{fr(cashPct, 1)}&nbsp;%</div>
-                </div>
-                <div className="rounded-lg border border-line-soft px-3 py-2 bg-bg-panel">
-                  <div className="text-[11px] text-ink-faint">Actions</div>
-                  <div className="num text-base font-bold text-ink">{eur0(envStocksValue)}</div>
-                  <div className="text-[10px] text-ink-faint">{fr(stocksPct, 1)}&nbsp;%</div>
-                </div>
-                <div className="rounded-lg border border-line-soft px-3 py-2 bg-bg-panel">
-                  <div className="text-[11px] text-ink-faint">Perf.</div>
-                  <div className={`num text-base font-bold ${envPnl >= 0 ? 'text-gain' : 'text-accent-red'}`}>{envPnl >= 0 ? '+' : ''}{eur0(envPnl)}</div>
-                  <div className={`text-[10px] ${envPnlPct >= 0 ? 'text-gain' : 'text-accent-red'}`}>{envPnlPct >= 0 ? '+' : ''}{fr(envPnlPct, 1)}&nbsp;%</div>
-                </div>
-                <div className="rounded-lg border border-line-soft px-3 py-2 bg-bg-panel">
-                  <div className="text-[11px] text-ink-faint">Total</div>
-                  <div className="num text-base font-bold text-ink">{eur0(totalVal)}</div>
-                  <div className="text-[10px] text-ink-faint">{envPositions.length} pos.</div>
-                </div>
-              </div>
-
-              {/* New order + broker selector row */}
-              <div className="flex items-center gap-2">
-                <button onClick={() => { setOrderForm({ ...orderForm, envelopeId: selectedEnv.id, side: 'buy', ticker: '', name: '', isin: '', qty: '', price: '', fees: '', autoFees: true, autoTtf: true, ttf: '', sectors: [], regions: [], sectorInput: '', regionInput: '', isBoursoEtf: false, brokerId: '' }); setOrderDraft({ type: 'Action', sector: '', country: '' }); setOrderError(null); setPriceFetch({ loading: false, status: null, ok: false }); setShowAddOrderInEnv(true); }} className="btn-primary shrink-0">
-                  <Plus className="h-4 w-4" /> Nouvel ordre
-                </button>
-                <div className="flex items-center gap-2 rounded-lg bg-bg-hover px-3 py-2 text-xs text-ink-faint flex-1 min-w-0">
-                  <Building2 className="h-3.5 w-3.5 shrink-0" />
-                  <span className="shrink-0">Courtier:</span>
-                  <select
-                    value={selectedEnv.brokerId ?? ''}
-                    onChange={(e) => {
-                      const brokerId = e.target.value || undefined;
-                      set((p) => ({
-                        ...p,
-                        brokerEnvelopes: p.brokerEnvelopes.map((en) =>
-                          en.id === selectedEnv.id ? { ...en, brokerId } : en
-                        ),
-                      }));
-                    }}
-                    className="input-base flex-1 text-xs py-1 min-w-0"
-                  >
-                    {Object.values(state.brokerFeeProfiles).map((prof) => (
-                      <option key={prof.id} value={prof.id}>{prof.name}</option>
-                    ))}
-                  </select>
-                  {brokerProfile && (
-                    <span className="shrink-0 whitespace-nowrap">TTF {qty(brokerProfile.ttfRate)}&nbsp;% · {eur0(brokerProfile.custodyFee)}/an</span>
-                  )}
-                </div>
-              </div>
-
-              {envPositions.length > 0 && (
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-              {(() => {
-                const sectorData = pieSlices(breakdown(envPositions, state.holdings, 'sectors'), SECTOR_PALETTE);
-                const sectorTotal = sectorData.reduce((s, d) => s + d.value, 0) || 1;
-                return (
-                  <div>
-                    <h4 className="text-xs font-semibold uppercase tracking-wider text-ink-faint mb-2">Répartition par secteur</h4>
-                    <div className="flex flex-col sm:flex-row items-center gap-4">
-                      <div className="w-full sm:w-1/2 h-[160px]">
-                        <ResponsiveContainer width="100%" height="100%">
-                          <PieChart>
-                            <Pie data={sectorData} dataKey="value" nameKey="name" cx="50%" cy="50%"
-                              innerRadius={35} outerRadius={65} paddingAngle={2} stroke={cc.pieStroke} strokeWidth={2}>
-                              {sectorData.map((d, i) => (
-                                <Cell key={i} fill={d.color} stroke={cc.pieStroke} strokeWidth={2} />
-                              ))}
-                            </Pie>
-                            <Tooltip
-                              contentStyle={{ background: cc.tooltipBg, border: `1px solid ${cc.tooltipBorder}`, borderRadius: 8, fontSize: 12 }}
-                              formatter={(v) => eur0(Number(v))}
-                            />
-                          </PieChart>
-                        </ResponsiveContainer>
-                      </div>
-                      <div className="w-full sm:w-1/2 space-y-1.5">
-                        {sectorData.map((d) => (
-                          <div key={d.name} className="flex items-center justify-between text-sm">
-                            <div className="flex items-center gap-2">
-                              <span className="h-2.5 w-2.5 rounded-sm" style={{ background: d.color }} />
-                              <span className="text-ink-muted">{d.name}</span>
-                            </div>
-                            <div className="flex items-center gap-2">
-                              <span className="num text-ink font-medium">{eur0(d.value)}</span>
-                              <span className="num text-ink-faint text-xs w-12 text-right">{fr(((d.value / sectorTotal) * 100), 1)}&nbsp;%</span>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                );
-              })()}
-
-              {(() => {
-                const geoData = pieSlices(breakdown(envPositions, state.holdings, 'countries'), GEO_PALETTE);
-                const geoTotal = geoData.reduce((s, d) => s + d.value, 0) || 1;
-                return (
-                  <div>
-                    <h4 className="text-xs font-semibold uppercase tracking-wider text-ink-faint mb-2">Exposition géographique</h4>
-                    <div className="flex flex-col sm:flex-row items-center gap-4">
-                      <div className="w-full sm:w-1/2 h-[160px]">
-                        <ResponsiveContainer width="100%" height="100%">
-                          <PieChart>
-                            <Pie data={geoData} dataKey="value" nameKey="name" cx="50%" cy="50%"
-                              innerRadius={35} outerRadius={65} paddingAngle={2} stroke={cc.pieStroke} strokeWidth={2}>
-                              {geoData.map((d, i) => (
-                                <Cell key={i} fill={d.color} stroke={cc.pieStroke} strokeWidth={2} />
-                              ))}
-                            </Pie>
-                            <Tooltip
-                              contentStyle={{ background: cc.tooltipBg, border: `1px solid ${cc.tooltipBorder}`, borderRadius: 8, fontSize: 12 }}
-                              formatter={(v) => eur0(Number(v))}
-                            />
-                          </PieChart>
-                        </ResponsiveContainer>
-                      </div>
-                      <div className="w-full sm:w-1/2 space-y-1.5">
-                        {geoData.map((d) => (
-                          <div key={d.name} className="flex items-center justify-between text-sm">
-                            <div className="flex items-center gap-2">
-                              <span className="h-2.5 w-2.5 rounded-sm" style={{ background: d.color }} />
-                              <span className="text-ink-muted">{d.name}</span>
-                            </div>
-                            <div className="flex items-center gap-2">
-                              <span className="num text-ink font-medium">{eur0(d.value)}</span>
-                              <span className="num text-ink-faint text-xs w-12 text-right">{fr(((d.value / geoTotal) * 100), 1)}&nbsp;%</span>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                );
-              })()}
-                </div>
-              )}
-
-              {envPositions.length > 0 && (
-                <div>
-                  <div className="flex items-center justify-between mb-2">
-                    <h4 className="text-xs font-semibold uppercase tracking-wider text-ink-faint">Positions</h4>
-                    <button onClick={() => setShowTickers((s) => !s)} className="btn-ghost text-xs">
-                      {showTickers ? 'Masquer Ticker/ISIN' : 'Afficher Ticker/ISIN'}
-                    </button>
-                  </div>
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-sm border-collapse">
-                      <thead>
-                        <tr className="text-ink-faint border-b border-line-soft">
-                          <th className="w-8 py-2.5 px-2"></th>
-                          <th className="text-left font-semibold uppercase text-[11px] tracking-wider py-2.5 px-3">Valeur</th>
-                          {showTickers && <th className="text-left font-semibold uppercase text-[11px] tracking-wider py-2.5 px-3">Ticker</th>}
-                          {showTickers && <th className="text-left font-semibold uppercase text-[11px] tracking-wider py-2.5 px-3">ISIN</th>}
-                          <th className="text-right font-semibold uppercase text-[11px] tracking-wider py-2.5 px-3">Qté</th>
-                          <th className="text-right font-semibold uppercase text-[11px] tracking-wider py-2.5 px-3">PRU</th>
-                          <th className="text-right font-semibold uppercase text-[11px] tracking-wider py-2.5 px-3">Cours</th>
-                          <th className="text-right font-semibold uppercase text-[11px] tracking-wider py-2.5 px-3">Valeur</th>
-                          <th className="text-right font-semibold uppercase text-[11px] tracking-wider py-2.5 px-3">±%</th>
-                          <th className="text-right font-semibold uppercase text-[11px] tracking-wider py-2.5 px-3">Poids</th>
-                          <th className="py-2.5 px-2"></th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {envPositions.map((r) => (
-                          <tr
-                            key={r.ticker}
-                            draggable
-                            onDragStart={(e) => { setDraggedTicker(r.ticker); e.dataTransfer.effectAllowed = 'move'; }}
-                            onDragEnd={() => { setDraggedTicker(null); setDragOverTicker(null); }}
-                            onDragOver={(e) => { e.preventDefault(); if (dragOverTicker !== r.ticker) setDragOverTicker(r.ticker); }}
-                            onDrop={(e) => {
-                              e.preventDefault();
-                              if (draggedTicker && draggedTicker !== r.ticker && selectedEnv) {
-                                reorderPosition(selectedEnv.id, draggedTicker, r.ticker);
-                              }
-                              setDraggedTicker(null);
-                              setDragOverTicker(null);
-                            }}
-                            className={`border-b border-line-soft hover:bg-bg-hover transition group ${draggedTicker === r.ticker ? 'opacity-40' : ''} ${dragOverTicker === r.ticker && draggedTicker && draggedTicker !== r.ticker ? 'bg-bg-hover ring-1 ring-inset ring-line-soft' : ''}`}
-                          >
-                            <td className="py-3 px-2 text-center cursor-grab active:cursor-grabbing text-ink-faint hover:text-ink-muted">
-                              <GripVertical className="h-4 w-4 inline-block" />
-                            </td>
-                            <td className="py-3 px-3 font-medium text-ink whitespace-nowrap">{r.name}</td>
-                            {showTickers && <td className="num py-3 px-3 text-ink-muted whitespace-nowrap">{r.ticker}</td>}
-                            {showTickers && <td className="num py-3 px-3 text-ink-faint whitespace-nowrap text-xs font-mono">{r.isin || '—'}</td>}
-                            <td className="num py-3 px-3 text-right text-ink whitespace-nowrap">{qty(r.qty)}</td>
-                            <td className="num py-3 px-3 text-right text-ink-muted whitespace-nowrap">{eur(r.avgCost)}</td>
-                            <td className="num py-3 px-3 text-right text-ink whitespace-nowrap">{eur(r.price)}</td>
-                            <td className="num py-3 px-3 text-right font-semibold text-ink whitespace-nowrap">{eur(r.value)}</td>
-                            <td className="num py-3 px-3 text-right whitespace-nowrap">
-                              <Pill tone={r.pnlPct >= 0 ? 'pos' : 'neg'}>{pct(r.pnlPct)}</Pill>
-                            </td>
-                            <td className="num py-3 px-3 text-right text-ink-muted whitespace-nowrap">{fr(((r.value / (envStocksValue || 1)) * 100), 1)}&nbsp;%</td>
-                            <td className="py-3 px-2 text-right whitespace-nowrap">
-                              <button onClick={() => openEditPosition(r)} className="opacity-0 group-hover:opacity-100 transition text-ink-faint hover:text-accent-blue" title="Modifier la position">
-                                <Pencil className="h-3.5 w-3.5" />
-                              </button>
-                              <button onClick={() => setPositionToDelete(r)} className="opacity-0 group-hover:opacity-100 transition text-ink-faint hover:text-accent-red ml-1" title="Supprimer la position">
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </button>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              )}
-
-              {envOrders.length > 0 && (
-                <div>
-                  <div className="flex items-center justify-between mb-2">
-                    <h4 className="text-xs font-semibold uppercase tracking-wider text-ink-faint">Historique des transactions ({envOrders.length})</h4>
-                    <button onClick={() => setShowEnvHistory((s) => !s)} className="btn-ghost text-xs">
-                      {showEnvHistory ? 'Réduire' : 'Voir tout'}
-                    </button>
-                  </div>
-                  {showEnvHistory && (
-                    <div className="overflow-x-auto max-h-[240px] overflow-y-auto">
-                      <table className="w-full text-sm">
-                        <thead className="sticky top-0 bg-bg-base">
-                          <tr className="text-ink-faint border-b border-line-soft">
-                            <th className="text-left font-semibold uppercase text-[11px] tracking-wider py-2">Date</th>
-                            <th className="text-left font-semibold uppercase text-[11px] tracking-wider py-2">Type</th>
-                            <th className="text-left font-semibold uppercase text-[11px] tracking-wider py-2">Titre</th>
-                            <th className="text-left font-semibold uppercase text-[11px] tracking-wider py-2">ISIN</th>
-                            <th className="text-right font-semibold uppercase text-[11px] tracking-wider py-2">Qté</th>
-                            <th className="text-right font-semibold uppercase text-[11px] tracking-wider py-2">Prix</th>
-                            <th className="text-right font-semibold uppercase text-[11px] tracking-wider py-2 pr-3">Montant</th>
-                            <th className="py-2 pr-2"></th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {envOrders.slice().reverse().map((o) => {
-                            const gross = o.qty * o.price;
-                            const net = o.side === 'buy' ? gross + o.fees + (o.ttf || 0) : gross - o.fees;
-                            const isCashFlow = o.ticker === 'DEPOT' || o.ticker === 'DCA';
-                            const typeLabel = o.ticker === 'DEPOT' ? 'Apport' : o.ticker === 'DCA' ? 'Versement' : o.side === 'buy' ? 'Achat' : 'Vente';
-                            return (
-                              <tr key={o.id} className="border-b border-line-soft hover:bg-bg-hover transition group">
-                                <td className="py-2 text-ink-muted whitespace-nowrap">{o.date}</td>
-                                <td className="py-2">
-                                  <span className={`chip ${isCashFlow ? 'bg-accent-blue/10 text-accent-blue border-accent-blue/30' : o.side === 'buy' ? 'bg-brand-glow text-brand border-brand/30' : 'bg-accent-red/10 text-accent-red border-accent-red/30'}`}>{typeLabel}</span>
-                                </td>
-                                <td className="py-2 font-medium text-ink">{o.name}</td>
-                                <td className="num py-2 text-ink-faint whitespace-nowrap text-xs font-mono">{o.isin || '—'}</td>
-                                <td className="num py-2 text-right text-ink">{qty(o.qty)}</td>
-                                <td className="num py-2 text-right text-ink-muted">{eur(o.price)}</td>
-                                <td className={`num py-2 text-right font-semibold whitespace-nowrap pr-3 ${o.side === 'buy' ? 'text-accent-red' : 'text-gain'}`}>{o.side === 'buy' ? '-' : '+'}{eur0(net)}</td>
-                                <td className="py-2 pr-2 text-right whitespace-nowrap">
-                                  <button onClick={() => openEditOrder(o)} className="opacity-0 group-hover:opacity-100 transition text-ink-faint hover:text-accent-blue mr-1" title="Modifier le ticker">
-                                    <Pencil className="h-3.5 w-3.5" />
-                                  </button>
-                                  <button onClick={() => setOrderToDelete(o)} className="opacity-0 group-hover:opacity-100 transition text-ink-faint hover:text-accent-red">
-                                    <Trash2 className="h-3.5 w-3.5" />
-                                  </button>
-                                </td>
-                              </tr>
-                            );
-                          })}
-                        </tbody>
-                      </table>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {envPositions.length === 0 && envOrders.length === 0 && !showAddOrderInEnv && (
-                <div className="py-8 text-center text-ink-faint text-sm">Aucune position ni transaction sur cette enveloppe.</div>
-              )}
-            </div>
-          );
-        })()}
       </Modal>
 
       {/* Edit position modal */}
@@ -1567,190 +1218,135 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
         )}
       </Modal>
 
-      {/* Performance comparison chart */}
-      <PerformanceChart snapshots={dbSnapshots} />
 
-      {/* Full-screen New Order Modal */}
-      {showAddOrderInEnv && selectedEnv && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4" onClick={() => { setShowAddOrderInEnv(false); setOrderError(null); }}>
-          <div ref={orderModalRef} className="w-full max-w-3xl max-h-[92vh] overflow-y-auto rounded-2xl border border-line bg-bg-base shadow-2xl" onClick={(e) => e.stopPropagation()}>
-            <div className="sticky top-0 z-10 flex items-center justify-between border-b border-line bg-bg-base/95 px-5 py-3 backdrop-blur">
-              <h3 className="text-base font-bold text-ink">Nouvel ordre — {selectedEnv.name}</h3>
-              <button onClick={() => { setShowAddOrderInEnv(false); setOrderError(null); }} className="rounded-lg p-1.5 text-ink-faint hover:bg-bg-hover hover:text-ink transition">
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            <div className="p-5 space-y-3">
-              <div className="grid grid-cols-2 gap-3">
-                <label className="block">
-                  <span className="label-cap block mb-1">Type</span>
-                  <div className="flex gap-1">
-                    <button type="button" onClick={() => setOrderForm({ ...orderForm, side: 'buy' })}
-                      className={`flex-1 rounded-md px-2 py-1.5 text-xs font-semibold border transition ${orderForm.side === 'buy' ? 'bg-brand-glow text-brand border-brand/30' : 'border-line text-ink-faint hover:text-ink'}`}>
-                      Achat
-                    </button>
-                    <button type="button" onClick={() => setOrderForm({ ...orderForm, side: 'sell' })}
-                      className={`flex-1 rounded-md px-2 py-1.5 text-xs font-semibold border transition ${orderForm.side === 'sell' ? 'bg-accent-red/10 text-accent-red border-accent-red/30' : 'border-line text-ink-faint hover:text-ink'}`}>
-                      Vente
-                    </button>
-                  </div>
-                </label>
-                <label className="block">
-                  <span className="label-cap block mb-1">Date</span>
-                  <input type="date" value={orderForm.date} onChange={(e) => setOrderForm({ ...orderForm, date: e.target.value })} className="input-base w-full pr-8" />
-                </label>
+      {/* Panneau « Nouvel ordre » (à droite) */}
+      {showAddOrderInEnv && orderEnv && (() => {
+        const q = Number(orderForm.qty) || 0;
+        const price = Number(orderForm.price) || 0;
+        const brokerId = orderForm.brokerId || orderEnv.brokerId;
+        const fees = orderForm.autoFees ? computeAutoFees(q, price, brokerId, orderForm.isBoursoEtf) : (Number(orderForm.fees) || 0);
+        const ttf = orderForm.side === 'buy' ? (orderForm.autoTtf ? computeAutoTtf(q, price, brokerId, orderForm.side, orderForm.isin) : (Number(orderForm.ttf) || 0)) : 0;
+        const gross = q * price;
+        const total = orderForm.side === 'buy' ? gross + fees + ttf : gross - fees;
+        const t = orderForm.ticker.trim().toUpperCase();
+        const held = t ? positions.find((p) => p.envelopeId === orderEnv.id && p.ticker === t) : undefined;
+        const existing = t ? state.holdings.find((h) => h.ticker === t && h.envelopeId === orderEnv.id) : undefined;
+        const taxCfg = state.brokerTaxConfig[orderEnv.kind];
+        const gain = orderForm.side === 'sell' && held ? total - held.avgCost * q : null;
+        const rate = taxCfg ? taxCfg.flatTax + taxCfg.socialContrib : 0;
+        const tax = gain !== null && gain > 0 && taxedAtSale(orderEnv) ? (gain * rate) / 100 : 0;
+        const cashAfter = orderEnv.cash + (orderForm.side === 'buy' ? -total : total);
+        const profile = brokerId ? state.brokerFeeProfiles[brokerId] : undefined;
+        const close = () => { setShowAddOrderInEnv(false); setOrderError(null); };
+        return (
+          <div className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true" aria-label="Nouvel ordre">
+            <button aria-label="Fermer" onClick={close} className="absolute inset-0 bg-ink/35" />
+            <div ref={orderModalRef} className="relative flex h-full w-full max-w-[480px] flex-col overflow-y-auto border-l border-line bg-bg-card shadow-2xl">
+              <div className="sticky top-0 z-10 flex items-center justify-between border-b border-line bg-bg-card/95 px-6 py-4 backdrop-blur">
+                <h2 className="font-display text-xl font-semibold text-ink">{held ? (orderForm.side === 'buy' ? 'Acheter' : 'Vendre') : 'Nouvel ordre'}</h2>
+                <button onClick={close} aria-label="Fermer" className="rounded-lg p-1.5 text-ink-muted hover:bg-bg-hover hover:text-ink"><X className="h-5 w-5" /></button>
               </div>
-              <div className="grid grid-cols-3 gap-3">
-                <label className="block">
-                  <span className="label-cap block mb-1">Ticker</span>
-                  <input type="text" value={orderForm.ticker} onChange={(e) => setOrderForm({ ...orderForm, ticker: e.target.value })}
-                    placeholder="EPA:AI" className="input-base w-full" />
-                </label>
-                <label className="block">
-                  <span className="label-cap block mb-1">Nom</span>
-                  <input type="text" value={orderForm.name} onChange={(e) => setOrderForm({ ...orderForm, name: e.target.value })}
-                    placeholder="Air Liquide" className="input-base w-full" />
-                </label>
-                <label className="block">
-                  <span className="label-cap block mb-1">Code ISIN</span>
-                  <input type="text" value={orderForm.isin} onChange={(e) => setOrderForm({ ...orderForm, isin: e.target.value.toUpperCase() })}
-                    placeholder="FR0000120074" maxLength={12} className="input-base w-full" />
-                </label>
-              </div>
-              <div className="flex items-center gap-2">
-                <button type="button" onClick={lookupPrice} disabled={priceFetch.loading}
-                  className="shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium border border-accent-blue/30 bg-accent-blue/10 text-accent-blue hover:bg-accent-blue/20 transition flex items-center gap-1.5 disabled:opacity-60">
-                  {priceFetch.loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Search className="h-3.5 w-3.5" />}
-                  Rechercher le cours
-                </button>
-                {priceFetch.status && (
-                  <div className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs ${priceFetch.ok ? 'border-success/30 bg-success/10 text-success' : 'border-warning/30 bg-warning/10 text-warning'}`}>
-                    {priceFetch.ok ? <CheckCircle2 className="h-3.5 w-3.5 shrink-0" /> : <AlertCircle className="h-3.5 w-3.5 shrink-0" />}
-                    <span>{priceFetch.status}</span>
+              <div className="flex flex-1 flex-col gap-4 px-6 py-5">
+                <div role="radiogroup" aria-label="Sens" className="grid grid-cols-2 gap-1 rounded-xl bg-bg-hover p-1 text-sm">
+                  {(['buy', 'sell'] as const).map((s) => (
+                    <button key={s} role="radio" aria-checked={orderForm.side === s} onClick={() => setOrderForm({ ...orderForm, side: s })}
+                      className={`rounded-lg py-2 ${orderForm.side === s ? 'bg-bg-card font-semibold text-ink shadow-sm' : 'text-ink-muted'}`}>{s === 'buy' ? 'Achat' : 'Vente'}</button>
+                  ))}
+                </div>
+
+                <div className="grid grid-cols-[minmax(0,1fr)_150px] gap-3">
+                  <label className="block"><span className="mb-1.5 block text-[12.5px] text-ink-muted">Compte</span>
+                    <select value={orderEnv.id} onChange={(e) => setOrderForm({ ...orderForm, envelopeId: e.target.value })} className="input-base w-full">
+                      {state.brokerEnvelopes.map((e) => <option key={e.id} value={e.id}>{e.name} · {eur0(e.cash)} disponibles</option>)}
+                    </select></label>
+                  <label className="block"><span className="mb-1.5 block text-[12.5px] text-ink-muted">Date</span>
+                    <input type="date" value={orderForm.date} onChange={(e) => setOrderForm({ ...orderForm, date: e.target.value })} className="input-base w-full" /></label>
+                </div>
+
+                <div>
+                  <span className="mb-1.5 block text-[12.5px] text-ink-muted">Titre</span>
+                  {orderForm.ticker ? (
+                    <div className="flex items-start justify-between gap-3 rounded-lg border border-line bg-bg-base px-3 py-2.5">
+                      <div className="min-w-0">
+                        <div className="truncate font-medium text-ink">{orderForm.name || orderForm.ticker}</div>
+                        <div className="truncate text-xs text-ink-muted">{[orderForm.ticker, orderForm.isin].filter(Boolean).join(' · ')}</div>
+                      </div>
+                      <button onClick={() => setOrderForm({ ...orderForm, ticker: '', name: '', isin: '', price: '' })} className="shrink-0 text-[13px] font-semibold text-brand hover:underline">Changer</button>
+                    </div>
+                  ) : (
+                    <TickerSearch
+                      autoFocus
+                      held={state.holdings.filter((h) => h.envelopeId === orderEnv.id).map((h) => ({ ticker: h.ticker, name: h.name, isin: h.isin, type: h.type }))}
+                      onPick={(s) => {
+                        const h = state.holdings.find((x) => x.ticker === s.symbol && x.envelopeId === orderEnv.id);
+                        setOrderForm((f) => ({ ...f, ticker: s.symbol, name: s.name, isin: s.isin ?? h?.isin ?? f.isin }));
+                        if (h) setOrderDraft(draftOf(h));
+                        else if (s.type) setOrderDraft((d) => ({ ...d, type: s.type === 'Action' ? 'Action' : s.type === 'ETF' ? 'ETF' : 'Fonds' }));
+                      }}
+                    />
+                  )}
+                  <button onClick={() => setShowManualTicker((v) => !v)} className="mt-1.5 text-[12.5px] text-ink-muted underline hover:text-ink">{showManualTicker ? 'Masquer la saisie manuelle' : 'Saisir le ticker, le nom ou l’ISIN à la main'}</button>
+                  {showManualTicker && (
+                    <div className="mt-2 grid grid-cols-3 gap-2">
+                      <input value={orderForm.ticker} onChange={(e) => setOrderForm({ ...orderForm, ticker: e.target.value.toUpperCase() })} placeholder="Ticker" aria-label="Ticker" className="input-base" />
+                      <input value={orderForm.name} onChange={(e) => setOrderForm({ ...orderForm, name: e.target.value })} placeholder="Nom" aria-label="Nom" className="input-base" />
+                      <input value={orderForm.isin} onChange={(e) => setOrderForm({ ...orderForm, isin: e.target.value.toUpperCase() })} placeholder="ISIN" aria-label="ISIN" maxLength={12} className="input-base" />
+                    </div>
+                  )}
+                  {priceFetch.status && <p className={`mt-1.5 text-xs ${priceFetch.ok ? 'text-ink-muted' : 'text-accent-amber'}`}>{priceFetch.loading ? 'Recherche du cours…' : priceFetch.status}</p>}
+                </div>
+
+                {held && (
+                  <div className="rounded-lg bg-bg-base px-3.5 py-3 text-[13px] text-ink-muted">
+                    Déjà détenu : <strong className="text-ink">{plural(held.qty, 'titre')}</strong>, prix moyen {eur(held.avgCost)}. Ses infos (secteur, pays, composition) sont reprises.
                   </div>
                 )}
-              </div>
-              {(() => {
-                const t = (orderForm.ticker.trim() || orderForm.isin.trim()).toUpperCase();
-                const existing = t ? state.holdings.find((h) => h.ticker === t && h.envelopeId === orderForm.envelopeId) : undefined;
-                if (existing || orderForm.side === 'sell') return null;
-                return <ExposureEditor compact value={orderDraft} onChange={setOrderDraft} isin={orderForm.isin} />;
-              })()}
-              <div className="grid grid-cols-3 gap-3">
-                <label className="block">
-                  <span className="label-cap block mb-1">Quantité</span>
-                  <input type="number" value={orderForm.qty} onChange={(e) => setOrderForm({ ...orderForm, qty: e.target.value })}
-                    placeholder="0" className="input-base w-full" />
-                </label>
-                <label className="block">
-                  <span className="label-cap block mb-1">Prix unitaire</span>
-                  <div className="relative">
-                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-faint text-sm pointer-events-none">€</span>
-                    <input type="number" step="0.01" value={orderForm.price} onChange={(e) => setOrderForm({ ...orderForm, price: e.target.value })}
-                      placeholder="0.00" className="input-base w-full pl-7" />
-                  </div>
-                </label>
-                <label className="block">
-                  <span className="label-cap block mb-1">Courtier</span>
-                  <select
-                    value={orderForm.brokerId || selectedEnv.brokerId || ''}
-                    onChange={(e) => setOrderForm({ ...orderForm, brokerId: e.target.value })}
-                    className="input-base w-full"
-                  >
-                    {Object.values(state.brokerFeeProfiles).map((p) => (
-                      <option key={p.id} value={p.id}>{p.name}</option>
-                    ))}
-                  </select>
-                </label>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <label className="block">
-                  <span className="label-cap block mb-1">Frais de courtage</span>
-                  <div className="flex items-center gap-2">
-                    <div className="relative flex-1">
-                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-faint text-sm pointer-events-none">€</span>
-                      <input type="number" step="0.01" value={orderForm.autoFees ? computeAutoFees(Number(orderForm.qty) || 0, Number(orderForm.price) || 0, orderForm.brokerId || selectedEnv.brokerId, orderForm.isBoursoEtf).toFixed(2) : orderForm.fees} onChange={(e) => setOrderForm({ ...orderForm, fees: e.target.value })} disabled={orderForm.autoFees} placeholder="0.00" className="input-base w-full pl-7 disabled:opacity-60" />
-                    </div>
-                    <button type="button" onClick={() => setOrderForm({ ...orderForm, autoFees: !orderForm.autoFees })} className={`shrink-0 px-2.5 py-2 rounded-lg text-xs font-medium border transition ${orderForm.autoFees ? 'bg-accent-blue/10 text-accent-blue border-accent-blue/30' : 'bg-bg-panel text-ink-muted border-line-soft hover:bg-bg-hover'}`}>Auto</button>
-                  </div>
-                </label>
-                <label className="block">
-                  <span className="label-cap block mb-1">TTF</span>
-                  <div className="flex items-center gap-2">
-                    <div className="relative flex-1">
-                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-faint text-sm pointer-events-none">€</span>
-                      <input type="number" step="0.01" value={orderForm.autoTtf ? computeAutoTtf(Number(orderForm.qty) || 0, Number(orderForm.price) || 0, orderForm.brokerId || selectedEnv.brokerId, orderForm.side, orderForm.isin).toFixed(2) : orderForm.ttf} onChange={(e) => setOrderForm({ ...orderForm, ttf: e.target.value })} disabled={orderForm.autoTtf} placeholder="0.00" className="input-base w-full pl-7 disabled:opacity-60" />
-                    </div>
-                    <button type="button" onClick={() => setOrderForm({ ...orderForm, autoTtf: !orderForm.autoTtf })} className={`shrink-0 px-2.5 py-2 rounded-lg text-xs font-medium border transition ${orderForm.autoTtf ? 'bg-accent-blue/10 text-accent-blue border-accent-blue/30' : 'bg-bg-panel text-ink-muted border-line-soft hover:bg-bg-hover'}`}>Auto</button>
-                  </div>
-                  {orderForm.autoTtf && orderForm.side === 'buy' && (
-                    <span className="mt-1 block text-[11px] text-ink-faint">
-                      {!orderForm.isin.trim()
-                        ? 'Saisis l’ISIN : la TTF ne vise que certaines sociétés françaises.'
-                        : isTtfSubject(orderForm.isin)
-                          ? `Soumis à la TTF ${TTF_YEAR} (${fr(TTF_RATE, 1)} %)`
-                          : `Non soumis à la TTF ${TTF_YEAR}`}
-                    </span>
-                  )}
-                </label>
-                <div className="flex items-end">
-                  <label className="flex items-center gap-2 text-sm text-ink-muted cursor-pointer select-none pb-2">
-                    <input
-                      type="checkbox"
-                      checked={orderForm.isBoursoEtf}
-                      onChange={(e) => setOrderForm({ ...orderForm, isBoursoEtf: e.target.checked })}
-                      className="h-4 w-4 rounded border-line text-brand focus:ring-brand"
-                    />
-                    ETF BoursoBank
-                  </label>
+                {!existing && orderForm.side === 'buy' && orderForm.ticker && (
+                  <ExposureEditor compact value={orderDraft} onChange={setOrderDraft} isin={orderForm.isin} />
+                )}
+
+                <div className="grid grid-cols-2 gap-3">
+                  <label className="block"><span className="mb-1.5 block text-[12.5px] text-ink-muted">Quantité{orderForm.side === 'sell' && held ? ` (max ${qty(held.qty)})` : ''}</span>
+                    <input type="number" inputMode="decimal" min="0" value={orderForm.qty} onChange={(e) => setOrderForm({ ...orderForm, qty: e.target.value })} placeholder="0" className="input-base w-full" /></label>
+                  <label className="block"><span className="mb-1.5 block text-[12.5px] text-ink-muted">Cours d’exécution (€)</span>
+                    <input type="number" inputMode="decimal" step="0.01" min="0" value={orderForm.price} onChange={(e) => setOrderForm({ ...orderForm, price: e.target.value })} placeholder="0,00" className="input-base w-full" /></label>
                 </div>
-              </div>
-              {orderForm.qty && orderForm.price && (
-                <div className="rounded-lg border border-line-soft bg-bg-panel px-3 py-2 text-xs text-ink-faint">
-                  {orderForm.side === 'buy' ? (
-                    <div>Coût total: <span className="font-semibold text-ink">{eur0(Number(orderForm.qty) * Number(orderForm.price) + (orderForm.autoFees ? computeAutoFees(Number(orderForm.qty) || 0, Number(orderForm.price) || 0, orderForm.brokerId || selectedEnv.brokerId, orderForm.isBoursoEtf) : (Number(orderForm.fees) || 0)) + (orderForm.autoTtf ? computeAutoTtf(Number(orderForm.qty) || 0, Number(orderForm.price) || 0, orderForm.brokerId || selectedEnv.brokerId, orderForm.side, orderForm.isin) : (Number(orderForm.ttf) || 0)))}</span> déduit du cash</div>
-                  ) : (
-                    (() => {
-                      const taxCfg = state.brokerTaxConfig[selectedEnv.kind];
-                      const sellQty = Number(orderForm.qty) || 0;
-                      const gross = sellQty * Number(orderForm.price);
-                      const fees = orderForm.autoFees ? computeAutoFees(Number(orderForm.qty) || 0, Number(orderForm.price) || 0, orderForm.brokerId || selectedEnv.brokerId, orderForm.isBoursoEtf) : (Number(orderForm.fees) || 0);
-                      const net = gross - fees;
-                      // Tax is due on the gain only (proceeds − average cost), and only where a sale is taxable.
-                      const held = positions.find((p) => p.envelopeId === selectedEnv.id && p.ticker === orderForm.ticker.trim().toUpperCase());
-                      const gain = held ? net - held.avgCost * sellQty : null;
-                      const rate = taxCfg ? taxCfg.flatTax + taxCfg.socialContrib : 0;
-                      const tax = gain !== null && gain > 0 ? (gain * rate) / 100 : 0;
-                      return (
-                        <>
-                          <div>Produit de vente: <span className="font-semibold text-ink">{eur0(net)}</span> ajouté au cash</div>
-                          {!taxedAtSale(selectedEnv) ? (
-                            <div className="text-ink-faint">Pas d’impôt à la vente : l’argent reste dans le {selectedEnv.kind}.</div>
-                          ) : taxCfg && gain !== null ? (
-                            <div className="text-ink-faint">
-                              Plus-value {gain >= 0 ? '' : '(moins-value) '}<span className="font-semibold text-ink">{eur0(gain)}</span>
-                              {gain > 0 && <> · impôt estimé <span className="font-semibold text-accent-red">{eur0(tax)}</span> ({fr(rate, 1)} %)</>}
-                            </div>
-                          ) : taxCfg ? (
-                            <div className="text-ink-faint">Position introuvable : impôt non estimé.</div>
-                          ) : null}
-                        </>
-                      );
-                    })()
+
+                <div className="num flex flex-col gap-1.5 border-t border-line pt-3 text-[13.5px]">
+                  <div className="flex justify-between"><span className="text-ink-muted">Montant</span><span className="text-ink">{eur(gross)}</span></div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-ink-muted">Frais {profile?.name ?? ''} <button onClick={() => setOrderForm({ ...orderForm, autoFees: !orderForm.autoFees, fees: orderForm.autoFees ? fees.toFixed(2) : orderForm.fees })} className="font-semibold text-brand hover:underline">{orderForm.autoFees ? 'modifier' : 'auto'}</button></span>
+                    {orderForm.autoFees ? <span className="text-ink">{eur(fees)}</span> : <input type="number" step="0.01" value={orderForm.fees} onChange={(e) => setOrderForm({ ...orderForm, fees: e.target.value })} aria-label="Frais" className="input-base w-24 py-1 text-right" />}
+                  </div>
+                  {orderForm.side === 'buy' && (
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-ink-muted">TTF {fr(TTF_RATE, 1)}&nbsp;% · {!orderForm.isin.trim() ? 'ISIN inconnu' : isTtfSubject(orderForm.isin) ? `soumis en ${TTF_YEAR}` : `non soumis en ${TTF_YEAR}`}{' '}
+                        <button onClick={() => setOrderForm({ ...orderForm, autoTtf: !orderForm.autoTtf, ttf: orderForm.autoTtf ? ttf.toFixed(2) : orderForm.ttf })} className="font-semibold text-brand hover:underline">{orderForm.autoTtf ? 'modifier' : 'auto'}</button></span>
+                      {orderForm.autoTtf ? <span className="text-ink">{eur(ttf)}</span> : <input type="number" step="0.01" value={orderForm.ttf} onChange={(e) => setOrderForm({ ...orderForm, ttf: e.target.value })} aria-label="TTF" className="input-base w-24 py-1 text-right" />}
+                    </div>
                   )}
+                  <div className="flex justify-between pt-1 text-[15px] font-semibold text-ink"><span>{orderForm.side === 'buy' ? 'Total débité' : 'Montant crédité'}</span><span>{eur(total)}</span></div>
+                  {orderForm.side === 'sell' && (
+                    !taxedAtSale(orderEnv)
+                      ? <div className="text-ink-muted">Pas d’impôt à la vente : l’argent reste dans le {orderEnv.kind}.</div>
+                      : gain !== null
+                        ? <div className="flex justify-between text-ink-muted"><span>Plus-value {gain < 0 ? '(moins-value)' : ''} · impôt estimé {fr(rate, 1)}&nbsp;%</span><span className={gain > 0 ? 'text-accent-red' : ''}>{eur(gain)} → {eur(tax)}</span></div>
+                        : null
+                  )}
+                  <div className="flex justify-between text-ink-muted"><span>Liquidités après l’ordre</span><span className={cashAfter < 0 ? 'text-accent-red' : ''}>{eur(cashAfter)}</span></div>
                 </div>
-              )}
-              {orderError && (
-                <div className="rounded-lg border border-accent-red/30 bg-accent-red/10 px-3 py-2 text-sm text-accent-red">{orderError}</div>
-              )}
-              <div className="flex justify-end gap-2 pt-1">
-                <button onClick={() => { setShowAddOrderInEnv(false); setOrderError(null); }} className="btn-ghost">Annuler</button>
-                <button onClick={() => { setOrderForm({ ...orderForm, envelopeId: selectedEnv.id }); submitOrder(); }} className="btn-primary"><Plus className="h-4 w-4" /> Enregistrer l'ordre</button>
+
+                {orderError && <div className="rounded-lg border border-accent-red/30 bg-accent-red/10 px-3 py-2 text-sm text-accent-red">{orderError}</div>}
+
+                <div className="mt-auto flex justify-end gap-2 pt-2">
+                  <button onClick={close} className="btn border border-line bg-bg-card font-medium text-ink">Annuler</button>
+                  <button onClick={() => submitOrder()} className="btn-primary">{orderForm.side === 'buy' ? 'Enregistrer l’achat' : 'Enregistrer la vente'}</button>
+                </div>
               </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {showCashPrompt && (
         <Modal open onClose={() => { setShowCashPrompt(null); setCashPromptAmount(''); }} title={showCashPrompt.mode === 'deposit' ? 'Déposer sur cette enveloppe' : 'Retirer de cette enveloppe'} maxWidth="max-w-sm">
@@ -1803,3 +1399,29 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
 }
 
 
+
+/** "⋯" menu with the less frequent actions of a row (always visible, works on touch screens). */
+function RowMenu({ items, label }: { items: { label: string; onClick: () => void; danger?: boolean }[]; label: string }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const on = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('mousedown', on);
+    document.addEventListener('keydown', key);
+    return () => { document.removeEventListener('mousedown', on); document.removeEventListener('keydown', key); };
+  }, [open]);
+  return (
+    <div ref={ref} className="relative">
+      <button aria-label={label} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="rounded-md px-2 py-1 font-bold text-ink-muted hover:bg-bg-hover hover:text-ink">⋯</button>
+      {open && (
+        <div role="menu" className="absolute right-0 z-30 mt-1 min-w-[220px] overflow-hidden rounded-lg border border-line bg-bg-card py-1 text-sm shadow-xl">
+          {items.map((it) => (
+            <button key={it.label} role="menuitem" onClick={() => { setOpen(false); it.onClick(); }} className={`block w-full px-3 py-2 text-left hover:bg-bg-hover ${it.danger ? 'text-accent-red' : 'text-ink'}`}>{it.label}</button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

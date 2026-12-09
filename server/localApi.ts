@@ -2,6 +2,7 @@ import type { Plugin, Connect } from 'vite';
 import { handleStockQuotes } from './stockQuotes';
 import { handleBenchmarkHistory } from './benchmarkHistory';
 import { handleRates } from './rates';
+import { handleSearch } from './search';
 
 /**
  * Local API served by Vite itself (dev and preview), replacing the former
@@ -16,6 +17,7 @@ const ROUTES: Record<string, (body: unknown) => Promise<{ status: number; json: 
   '/api/stock-quotes': handleStockQuotes,
   '/api/benchmark-history': handleBenchmarkHistory,
   '/api/rates': handleRates,
+  '/api/search': handleSearch,
 };
 
 const MAX_BODY = 64 * 1024;
