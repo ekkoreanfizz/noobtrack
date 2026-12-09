@@ -203,7 +203,14 @@ export interface RealEstateAsset {
   loanDurationMonths: number;
   loanMonthlyPayment: number;
   loanMonthlyInsurance: number;
+  /** Kept up to date from the loan (see realEstate.ts); read by totals and the budget. */
   remainingCredit: number;
+  /** First month of the loan (YYYY-MM); defaults to the purchase month. */
+  loanStart?: string;
+  /** Capital still due at a date, from the amortization table: the calculation goes on from there. */
+  creditCheckpoint?: { date: string; value: number };
+  /** When the estimated value was last set (YYYY-MM-DD). */
+  valueDate?: string;
 }
 
 export type IncomeKind = 'salaire' | 'prime' | 'loyer' | 'dividendes' | 'pension' | 'independant' | 'aides' | 'autre';

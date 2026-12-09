@@ -18,6 +18,7 @@ import Sidebar, { MobileNav, QUICK_ACTION_EVENT, type TabId, type QuickAction, t
 import { wealthTotals } from '@/wealth';
 import { refreshAllPrices, applyFx } from '@/quotes';
 import { useFx } from '@/fx';
+import { syncCredits } from '@/realEstate';
 import { eur0 } from '@/format';
 
 /**
@@ -97,6 +98,13 @@ function AppInner() {
     }));
 
   useDailySnapshots(welcome ? defaultYearState(year) : state);
+
+  // Capital still due on property loans: recalculated each month from the loan.
+  useEffect(() => {
+    if (welcome) return;
+    if (syncCredits(state) !== state) set((p) => syncCredits(p));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [year, welcome]);
 
   // New dollar rate (ECB, once per working day): revalue the lines quoted in dollars.
   const fx = useFx(state.brokerEnvelopes.some((e) => e.currency === 'USD') || state.holdings.some((h) => h.currency === 'USD'));

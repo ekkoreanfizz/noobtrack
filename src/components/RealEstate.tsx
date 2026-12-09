@@ -1,652 +1,302 @@
-import { useMemo, useState } from 'react';
-import { Home, Plus, Trash2, Building, Pencil, Landmark, TrendingUp, Wallet } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import type { AppState, RealEstateAsset, RealEstateKind } from '@/types';
-import { eur0, eur, uid, plural, qty } from '@/format';
-import { Panel, Modal } from '@/components/ui';
+import { eur, eur0, fr, uid } from '@/format';
+import { Modal, RowMenu } from '@/components/ui';
+import { annuity, currentRemaining, hasLoan, loanEnd, loanStartOf, paymentOf } from '@/realEstate';
 
-const KINDS: RealEstateKind[] = [
-  'Résidence principale',
-  'Investissement locatif',
-  'Résidence secondaire',
-  'Terrain',
-  'Local commercial',
-  'Autre',
-];
-
-const KIND_BADGE: Record<RealEstateKind, string> = {
-  'Résidence principale': 'bg-brand-glow text-brand border-brand/30',
-  'Investissement locatif': 'bg-accent-blue/10 text-accent-blue border-accent-blue/30',
-  'Résidence secondaire': 'bg-amber-500/10 text-amber-500 border-amber-500/30',
-  Terrain: 'bg-bg-hover text-ink-muted border-line',
-  'Local commercial': 'bg-purple-500/10 text-purple-400 border-purple-500/30',
-  Autre: 'bg-bg-hover text-ink-muted border-line',
+const KINDS: RealEstateKind[] = ['Résidence principale', 'Investissement locatif', 'Résidence secondaire', 'Terrain', 'Local commercial', 'Autre'];
+const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+const monthYear = (ym?: string | null) => {
+  if (!ym) return '';
+  const [y, m] = ym.split('-').map(Number);
+  return `${MONTHS[m - 1]} ${y}`;
 };
+const dateFr = (iso: string) => iso.slice(0, 10).split('-').reverse().join('/');
+const toNum = (v: string) => (v.trim() === '' ? 0 : Math.max(0, Number(v.replace(/\s/g, '').replace(',', '.')) || 0));
+const numStr = (v?: number) => (v ? String(v).replace('.', ',') : '');
+const years = (months: number) => (months % 12 === 0 ? `${months / 12} ans` : `${fr(months / 12, 1)} ans`);
 
-type FormState = {
-  name: string;
-  kind: RealEstateKind;
-  estimatedValue: string;
-  purchasePrice: string;
-  purchaseDate: string;
-  monthlyRent: string;
-  monthlyCharges: string;
-  hasLoan: boolean;
-  loanInitialCapital: string;
-  loanRate: string;
-  loanDurationMonths: string;
-  loanMonthlyPayment: string;
-  loanMonthlyInsurance: string;
-  remainingCredit: string;
+type Form = {
+  name: string; kind: RealEstateKind; estimatedValue: string; purchasePrice: string; purchaseDate: string;
+  monthlyRent: string; monthlyCharges: string; hasLoan: boolean;
+  loanInitialCapital: string; loanRate: string; loanDurationYears: string; loanStart: string;
+  loanMonthlyPayment: string; loanMonthlyInsurance: string;
+  fix: boolean; fixValue: string; fixDate: string;
 };
-
-const emptyForm = (): FormState => ({
-  name: '',
-  kind: 'Résidence principale',
-  estimatedValue: '',
-  purchasePrice: '',
-  purchaseDate: '',
-  monthlyRent: '',
-  monthlyCharges: '',
-  hasLoan: false,
-  loanInitialCapital: '',
-  loanRate: '',
-  loanDurationMonths: '',
-  loanMonthlyPayment: '',
-  loanMonthlyInsurance: '',
-  remainingCredit: '',
+const emptyForm = (): Form => ({
+  name: '', kind: 'Résidence principale', estimatedValue: '', purchasePrice: '', purchaseDate: '', monthlyRent: '', monthlyCharges: '', hasLoan: false,
+  loanInitialCapital: '', loanRate: '', loanDurationYears: '', loanStart: '', loanMonthlyPayment: '', loanMonthlyInsurance: '', fix: false, fixValue: '', fixDate: '',
+});
+const toForm = (a: RealEstateAsset): Form => ({
+  name: a.name, kind: a.kind, estimatedValue: numStr(a.estimatedValue), purchasePrice: numStr(a.purchasePrice), purchaseDate: a.purchaseDate ?? '',
+  monthlyRent: numStr(a.monthlyRent), monthlyCharges: numStr(a.monthlyCharges), hasLoan: hasLoan(a),
+  loanInitialCapital: numStr(a.loanInitialCapital), loanRate: numStr(a.loanRate), loanDurationYears: a.loanDurationMonths ? numStr(+(a.loanDurationMonths / 12).toFixed(2)) : '',
+  loanStart: loanStartOf(a) ?? '', loanMonthlyPayment: numStr(a.loanMonthlyPayment), loanMonthlyInsurance: numStr(a.loanMonthlyInsurance),
+  fix: !!a.creditCheckpoint, fixValue: numStr(a.creditCheckpoint?.value), fixDate: a.creditCheckpoint?.date ?? '',
 });
 
-const assetToForm = (a: RealEstateAsset): FormState => ({
-  name: a.name,
-  kind: a.kind,
-  estimatedValue: String(a.estimatedValue || ''),
-  purchasePrice: String(a.purchasePrice || ''),
-  purchaseDate: a.purchaseDate ?? '',
-  monthlyRent: String(a.monthlyRent || ''),
-  monthlyCharges: String(a.monthlyCharges || ''),
-  hasLoan: a.loanInitialCapital > 0 || a.loanMonthlyPayment > 0,
-  loanInitialCapital: String(a.loanInitialCapital || ''),
-  loanRate: String(a.loanRate || ''),
-  loanDurationMonths: String(a.loanDurationMonths || ''),
-  loanMonthlyPayment: String(a.loanMonthlyPayment || ''),
-  loanMonthlyInsurance: String(a.loanMonthlyInsurance || ''),
-  remainingCredit: String(a.remainingCredit || ''),
-});
+export default function RealEstate({ state, set }: { state: AppState; set: (fn: (p: AppState) => AppState) => void }) {
+  const today = new Date();
+  const todayIso = today.toISOString().slice(0, 10);
+  const firstOfMonth = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-01`;
+  const assets = state.realEstateAssets ?? [];
+  const [editing, setEditing] = useState<{ id: string | null; form: Form } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [toDelete, setToDelete] = useState<RealEstateAsset | null>(null);
+  const [undo, setUndo] = useState<{ label: string; restore: () => void } | null>(null);
+  const undoTimer = useRef<number>();
+  useEffect(() => () => window.clearTimeout(undoTimer.current), []);
 
-const num = (s: string): number => (s.trim() === '' ? 0 : Math.max(0, Number(s)));
+  const gross = assets.reduce((s, a) => s + a.estimatedValue, 0);
+  const debt = assets.reduce((s, a) => s + currentRemaining(a, today), 0);
 
-/** Capital restant dû après `paidMonths` mensualités sur un prêt amortissable. */
-function computeRemainingCapital(
-  capital: number,
-  annualRate: number,
-  months: number,
-  paidMonths: number,
-): number {
-  if (capital <= 0 || months <= 0) return 0;
-  if (paidMonths <= 0) return capital;
-  const r = annualRate / 100 / 12;
-  if (r === 0) return Math.max(0, capital - (capital / months) * Math.min(paidMonths, months));
-  const m = (capital * r * Math.pow(1 + r, months)) / (Math.pow(1 + r, months) - 1);
-  let balance = capital;
-  for (let i = 0; i < Math.min(paidMonths, months); i++) {
-    const interest = balance * r;
-    balance -= m - interest;
-    if (balance < 0) balance = 0;
-  }
-  return balance;
-}
-
-function loanStartDate(dateStr: string | null): { startDate: Date | null; paidMonths: number } {
-  if (!dateStr) return { startDate: null, paidMonths: 0 };
-  const d = new Date(dateStr);
-  if (isNaN(d.getTime())) return { startDate: null, paidMonths: 0 };
-  const now = new Date();
-  const paidMonths =
-    Math.max(0, (now.getFullYear() - d.getFullYear()) * 12 + (now.getMonth() - d.getMonth()));
-  return { startDate: d, paidMonths };
-}
-
-function cashFlow(a: RealEstateAsset): number {
-  return a.monthlyRent - a.loanMonthlyPayment - a.loanMonthlyInsurance - a.monthlyCharges;
-}
-
-export default function RealEstate({
-  state,
-  set,
-}: {
-  state: AppState;
-  set: (fn: (p: AppState) => AppState) => void;
-}) {
-  const [modalOpen, setModalOpen] = useState(false);
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [form, setForm] = useState<FormState>(emptyForm());
-  const [autoCredit, setAutoCredit] = useState(false);
-  const [assetToDelete, setAssetToDelete] = useState<RealEstateAsset | null>(null);
-
-  const totals = useMemo(() => {
-    const gross = state.realEstateAssets.reduce((s, a) => s + a.estimatedValue, 0);
-    const credits = state.realEstateAssets.reduce((s, a) => s + a.remainingCredit, 0);
-    const net = gross - credits;
-    const rent = state.realEstateAssets.reduce((s, a) => s + a.monthlyRent, 0);
-    const loanCost = state.realEstateAssets.reduce(
-      (s, a) => s + a.loanMonthlyPayment + a.loanMonthlyInsurance,
-      0,
-    );
-    const charges = state.realEstateAssets.reduce((s, a) => s + a.monthlyCharges, 0);
-    // Cash-flow only means something for rented property; the others cost money each month.
-    const rentals = state.realEstateAssets.filter((a) => a.kind === 'Investissement locatif');
-    const cf = rentals.reduce((s, a) => s + cashFlow(a), 0);
-    const ownCost = state.realEstateAssets
-      .filter((a) => a.kind !== 'Investissement locatif')
-      .reduce((s, a) => s + a.loanMonthlyPayment + a.loanMonthlyInsurance + a.monthlyCharges, 0);
-    return { gross, credits, net, rent, loanCost, charges, cf, ownCost, hasRental: rentals.length > 0 };
-  }, [state.realEstateAssets]);
-
-  const openAdd = () => {
-    setForm(emptyForm());
-    setEditingId(null);
-    setAutoCredit(false);
-    setModalOpen(true);
-  };
-
-  const openEdit = (a: RealEstateAsset) => {
-    setForm(assetToForm(a));
-    setEditingId(a.id);
-    setAutoCredit(false);
-    setModalOpen(true);
-  };
-
-  const save = () => {
-    if (!form.name.trim() || !num(form.estimatedValue)) return;
-    const { paidMonths } = loanStartDate(form.purchaseDate ? form.purchaseDate : null);
-    const remainingCredit = form.hasLoan
-      ? autoCredit
-        ? computeRemainingCapital(
-            num(form.loanInitialCapital),
-            num(form.loanRate),
-            Number(form.loanDurationMonths) || 0,
-            paidMonths,
-          )
-        : num(form.remainingCredit)
-      : 0;
-
-    const base: Omit<RealEstateAsset, 'id'> = {
-      name: form.name.trim(),
-      kind: form.kind,
-      estimatedValue: num(form.estimatedValue),
-      purchasePrice: num(form.purchasePrice),
-      purchaseDate: form.purchaseDate || null,
-      monthlyRent: num(form.monthlyRent),
-      monthlyCharges: num(form.monthlyCharges),
-      loanInitialCapital: form.hasLoan ? num(form.loanInitialCapital) : 0,
-      loanRate: form.hasLoan ? num(form.loanRate) : 0,
-      loanDurationMonths: form.hasLoan ? Number(form.loanDurationMonths) || 0 : 0,
-      loanMonthlyPayment: form.hasLoan ? num(form.loanMonthlyPayment) : 0,
-      loanMonthlyInsurance: form.hasLoan ? num(form.loanMonthlyInsurance) : 0,
-      remainingCredit,
+  // ── Formulaire ──
+  const f = editing?.form;
+  const setF = (patch: Partial<Form>) => editing && setEditing({ ...editing, form: { ...editing.form, ...patch } });
+  const durationMonths = f ? Math.round(toNum(f.loanDurationYears) * 12) : 0;
+  const suggestedPayment = f ? annuity(toNum(f.loanInitialCapital), toNum(f.loanRate), durationMonths) : 0;
+  const preview: RealEstateAsset | null = f ? buildAsset('preview', f) : null;
+  function buildAsset(id: string, fm: Form): RealEstateAsset {
+    const months = Math.round(toNum(fm.loanDurationYears) * 12);
+    const base: RealEstateAsset = {
+      id, name: fm.name.trim(), kind: fm.kind, estimatedValue: toNum(fm.estimatedValue), purchasePrice: toNum(fm.purchasePrice),
+      purchaseDate: fm.purchaseDate || null, monthlyRent: fm.kind === 'Investissement locatif' ? toNum(fm.monthlyRent) : 0, monthlyCharges: toNum(fm.monthlyCharges),
+      loanInitialCapital: fm.hasLoan ? toNum(fm.loanInitialCapital) : 0, loanRate: fm.hasLoan ? toNum(fm.loanRate) : 0, loanDurationMonths: fm.hasLoan ? months : 0,
+      loanMonthlyPayment: fm.hasLoan ? (toNum(fm.loanMonthlyPayment) || +annuity(toNum(fm.loanInitialCapital), toNum(fm.loanRate), months).toFixed(2)) : 0,
+      loanMonthlyInsurance: fm.hasLoan ? toNum(fm.loanMonthlyInsurance) : 0, remainingCredit: 0,
+      ...(fm.hasLoan ? { loanStart: (fm.loanStart || fm.purchaseDate).slice(0, 7) || undefined } : {}),
+      ...(fm.hasLoan && fm.fix && fm.fixValue.trim() ? { creditCheckpoint: { date: fm.fixDate || firstOfMonth, value: toNum(fm.fixValue) } } : {}),
     };
-
-    if (editingId) {
-      set((p) => ({
-        ...p,
-        realEstateAssets: p.realEstateAssets.map((a) =>
-          a.id === editingId ? { ...base, id: editingId } : a,
-        ),
-      }));
-    } else {
-      set((p) => ({
-        ...p,
-        realEstateAssets: [...p.realEstateAssets, { ...base, id: uid() }],
-      }));
+    return { ...base, remainingCredit: currentRemaining(base, today) };
+  }
+  const openAdd = () => { setError(null); setEditing({ id: null, form: emptyForm() }); };
+  const openEdit = (a: RealEstateAsset, fix = false) => {
+    setError(null);
+    const fm = toForm(a);
+    setEditing({ id: a.id, form: fix ? { ...fm, hasLoan: true, fix: true, fixValue: fm.fixValue || numStr(+currentRemaining(a, today).toFixed(2)), fixDate: fm.fixDate || firstOfMonth } : fm });
+  };
+  const save = () => {
+    if (!editing || !f) return;
+    if (!f.name.trim()) { setError('Donne un nom au bien.'); return; }
+    if (!(toNum(f.estimatedValue) > 0)) { setError('Indique la valeur estimée du bien.'); return; }
+    if (f.hasLoan && !(toNum(f.loanInitialCapital) > 0 && durationMonths > 0) && !(f.fix && f.fixValue.trim())) {
+      setError('Pour le crédit, indique au moins le montant emprunté et la durée (ou le capital restant dû d’après ton tableau).'); return;
     }
-    setModalOpen(false);
+    if (f.hasLoan && !(f.loanStart || f.purchaseDate) && !(f.fix && f.fixValue.trim())) { setError('Indique le mois de début du crédit (ou la date d’achat).'); return; }
+    const old = editing.id ? assets.find((a) => a.id === editing.id) : undefined;
+    const a = buildAsset(editing.id ?? uid(), f);
+    const valueChanged = !old || old.estimatedValue !== a.estimatedValue;
+    const withDate = { ...a, valueDate: valueChanged ? todayIso : old?.valueDate };
+    set((p) => ({ ...p, realEstateAssets: editing.id ? p.realEstateAssets.map((x) => (x.id === editing.id ? withDate : x)) : [...p.realEstateAssets, withDate] }));
+    setEditing(null);
+  };
+  const remove = (a: RealEstateAsset) => {
+    const before = state.realEstateAssets;
+    set((p) => ({ ...p, realEstateAssets: p.realEstateAssets.filter((x) => x.id !== a.id) }));
+    window.clearTimeout(undoTimer.current);
+    setUndo({ label: `${a.name} supprimé`, restore: () => set((p) => ({ ...p, realEstateAssets: before })) });
+    undoTimer.current = window.setTimeout(() => setUndo(null), 7000);
   };
 
-  const delAsset = (id: string) => {
-    set((p) => ({ ...p, realEstateAssets: p.realEstateAssets.filter((a) => a.id !== id) }));
-    setAssetToDelete(null);
-  };
-
-  const previewedCredit = useMemo(() => {
-    if (!form.hasLoan || !autoCredit) return null;
-    const { paidMonths } = loanStartDate(form.purchaseDate || null);
-    return computeRemainingCapital(
-      num(form.loanInitialCapital),
-      num(form.loanRate),
-      Number(form.loanDurationMonths) || 0,
-      paidMonths,
-    );
-  }, [form, autoCredit]);
+  const card = 'rounded-xl border border-line bg-bg-card';
+  const lbl = 'mb-1.5 block text-[12.5px] text-ink-muted';
+  const field = (k: keyof Form, label: string, ph = '', hint?: string) => f && (
+    <label className="block"><span className={lbl}>{label}</span>
+      <input inputMode="decimal" value={f[k] as string} onChange={(e) => setF({ [k]: e.target.value } as Partial<Form>)} placeholder={ph} className="input-base num w-full text-right" />
+      {hint && <span className="mt-1 block text-xs text-ink-muted">{hint}</span>}
+    </label>
+  );
 
   return (
-    <div className="space-y-5">
-      {/* Synthèse */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="card p-4 flex items-center gap-3">
-          <div className="grid h-11 w-11 place-items-center rounded-xl bg-amber-500/10 border border-amber-500/30 shrink-0">
-            <Building className="h-5 w-5 text-amber-500" />
-          </div>
-          <div>
-            <span className="label-cap">Patrimoine Brut</span>
-            <div className="num text-xl font-bold text-ink mt-0.5">{eur0(totals.gross)}</div>
-          </div>
+    <div className="mx-auto flex max-w-[1160px] flex-col gap-5">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <div className="text-[13px] text-ink-muted">Immobilier · {assets.length} bien{assets.length > 1 ? 's' : ''}</div>
+          <h1 className="font-display num mt-1 text-[34px] sm:text-[40px] font-semibold leading-tight text-ink">{eur0(gross - debt)}</h1>
+          {assets.length > 0 && <div className="num mt-0.5 text-sm text-ink-muted">{debt > 0 ? `net du crédit · ${eur0(gross)} de valeur estimée − ${eur0(debt)} restant dus` : `${eur0(gross)} de valeur estimée, sans crédit en cours`}</div>}
         </div>
-        <div className="card p-4 flex items-center gap-3">
-          <div className="grid h-11 w-11 place-items-center rounded-xl bg-accent-red/10 border border-accent-red/30 shrink-0">
-            <Landmark className="h-5 w-5 text-accent-red" />
-          </div>
-          <div>
-            <span className="label-cap">Crédits Restant Dus</span>
-            <div className="num text-xl font-bold text-accent-red mt-0.5">{eur0(totals.credits)}</div>
-          </div>
-        </div>
-        <div className="card p-4 flex items-center gap-3">
-          <div className="grid h-11 w-11 place-items-center rounded-xl bg-brand-glow border border-brand/30 shrink-0">
-            <Wallet className="h-5 w-5 text-brand" />
-          </div>
-          <div>
-            <span className="label-cap">Patrimoine Net Immobilier</span>
-            <div className="num text-xl font-bold text-brand mt-0.5">{eur0(totals.net)}</div>
-          </div>
-        </div>
-        <div className="card p-4 flex items-center gap-3">
-          <div
-            className={`grid h-11 w-11 place-items-center rounded-xl border shrink-0 ${!totals.hasRental || totals.cf >= 0 ? 'bg-accent-blue/10 border-accent-blue/30' : 'bg-accent-red/10 border-accent-red/30'}`}
-          >
-            <TrendingUp className={`h-5 w-5 ${!totals.hasRental || totals.cf >= 0 ? 'text-accent-blue' : 'text-accent-red'}`} />
-          </div>
-          {totals.hasRental ? (
-            <div>
-              <span className="label-cap">Cash-flow locatif mensuel</span>
-              <div className={`num text-xl font-bold mt-0.5 ${totals.cf >= 0 ? 'text-gain' : 'text-accent-red'}`}>
-                {eur0(totals.cf)}
-              </div>
-              {totals.ownCost > 0 && (
-                <span className="num text-[11px] text-ink-faint">Autres biens : {eur0(totals.ownCost)}/mois de coût</span>
-              )}
-            </div>
-          ) : (
-            <div>
-              <span className="label-cap">Coût mensuel</span>
-              <div className="num text-xl font-bold mt-0.5 text-ink">{eur0(totals.ownCost)}</div>
-              <span className="text-[11px] text-ink-faint">Crédit, assurance et charges</span>
-            </div>
-          )}
-        </div>
+        <button onClick={openAdd} className="btn-primary">+ Ajouter un bien</button>
       </div>
 
-      <Panel
-        title="Mes biens immobiliers"
-        subtitle={`${plural(state.realEstateAssets.length, 'bien')} · clique sur une ligne pour la modifier`}
-        right={
-          <button onClick={openAdd} className="btn-primary text-sm">
-            <Plus className="h-4 w-4" />
-            <span className="hidden sm:inline">Ajouter un bien</span>
-            <span className="sm:hidden">Ajouter</span>
-          </button>
-        }
-        bodyClass="p-0"
-      >
-        {state.realEstateAssets.length === 0 ? (
-          <div className="px-5 py-16 text-center">
-            <Home className="h-10 w-10 text-ink-faint mx-auto mb-3 opacity-40" />
-            <p className="text-ink-faint text-sm">
-              Aucun bien immobilier. Cliquez sur « Ajouter un bien » pour commencer.
-            </p>
-          </div>
-        ) : (
-          <div className="divide-y divide-line-soft">
-            {state.realEstateAssets.map((a) => {
-              const net = a.estimatedValue - a.remainingCredit;
-              const cf = cashFlow(a);
-              const isRental = a.kind === 'Investissement locatif';
-              const hasLoan = a.loanInitialCapital > 0 || a.loanMonthlyPayment > 0;
-              return (
-                <button
-                  key={a.id}
-                  onClick={() => openEdit(a)}
-                  className="w-full text-left px-5 py-4 hover:bg-bg-hover transition group flex flex-col gap-3"
-                >
-                  {/* Ligne 1 — identité */}
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="grid h-9 w-9 place-items-center rounded-lg bg-bg-hover border border-line shrink-0">
-                        <Home className="h-4 w-4 text-ink-muted" />
-                      </div>
-                      <div className="min-w-0">
-                        <div className="font-semibold text-ink text-sm truncate">{a.name}</div>
-                        <div className="flex items-center gap-2 mt-1">
-                          <span className={`chip text-[10px] ${KIND_BADGE[a.kind]}`}>{a.kind}</span>
-                          {a.purchaseDate && (
-                            <span className="text-[11px] text-ink-faint">
-                              Acheté en {a.purchaseDate.slice(0, 7)}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-3 shrink-0">
-                      <span className="num text-base font-bold text-brand">{eur0(net)}</span>
-                      <Pencil className="h-3.5 w-3.5 text-ink-faint opacity-0 group-hover:opacity-100 transition" />
-                      <span
-                        role="button"
-                        tabIndex={0}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          delAsset(a.id);
-                        }}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' || e.key === ' ') {
-                            e.stopPropagation();
-                            setAssetToDelete(a);
-                          }
-                        }}
-                        className="text-ink-faint hover:text-accent-red transition opacity-0 group-hover:opacity-100 cursor-pointer"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </span>
-                    </div>
-                  </div>
+      {assets.length === 0 && (
+        <section className={`${card} px-6 py-10 text-center`}>
+          <p className="text-ink">Aucun bien pour l’instant.</p>
+          <p className="mt-1 text-sm text-ink-muted">Ajoute ta résidence principale ou un bien locatif : avec les infos du crédit, le capital restant dû se calcule tout seul chaque mois.</p>
+          <button onClick={openAdd} className="btn-primary mt-4">+ Ajouter un bien</button>
+        </section>
+      )}
 
-                  {/* Ligne 2 — chiffres clés */}
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pl-[46px]">
-                    <div>
-                      <span className="label-cap block leading-tight">Valeur vénale</span>
-                      <span className="num text-sm font-semibold text-ink">{eur0(a.estimatedValue)}</span>
-                    </div>
-                    {hasLoan ? (
-                      <>
-                        <div>
-                          <span className="label-cap block leading-tight">Capital restant dû</span>
-                          <span className="num text-sm font-semibold text-accent-red">
-                            {eur0(a.remainingCredit)}
-                          </span>
-                        </div>
-                        <div>
-                          <span className="label-cap block leading-tight">Mensualité crédit</span>
-                          <span className="num text-sm font-semibold text-ink">
-                            {eur0(a.loanMonthlyPayment + a.loanMonthlyInsurance)}
-                          </span>
-                        </div>
-                        <div>
-                          <span className="label-cap block leading-tight">Taux / Durée</span>
-                          <span className="num text-sm font-semibold text-ink">
-                            {qty(a.loanRate)}&nbsp;% · {a.loanDurationMonths} mois
-                          </span>
-                        </div>
-                      </>
-                    ) : (
-                      <div className="col-span-3">
-                        <span className="label-cap block leading-tight">Financement</span>
-                        <span className="text-sm text-ink-faint">Sans crédit — acquisition comptant</span>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Ligne 3 — coût mensuel d'un bien non loué */}
-                  {!isRental && a.loanMonthlyPayment + a.loanMonthlyInsurance + a.monthlyCharges > 0 && (
-                    <div className="pl-[46px]">
-                      <div className="inline-flex items-center gap-2 rounded-lg border border-line-soft bg-bg-base px-3 py-1.5">
-                        <span className="text-[11px] text-ink-faint">Coût mensuel</span>
-                        <span className="num text-sm font-bold text-ink">{eur(a.loanMonthlyPayment + a.loanMonthlyInsurance + a.monthlyCharges)}</span>
-                        <span className="text-[11px] text-ink-faint">
-                          ({eur0(a.loanMonthlyPayment + a.loanMonthlyInsurance)} crédit + {eur0(a.monthlyCharges)} charges)
-                        </span>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Ligne 3 — cash-flow locatif */}
-                  {isRental && (
-                    <div className="pl-[46px]">
-                      <div className="inline-flex items-center gap-2 rounded-lg border border-line-soft bg-bg-base px-3 py-1.5">
-                        <span className="text-[11px] text-ink-faint">Cash-flow mensuel</span>
-                        <span className={`num text-sm font-bold ${cf >= 0 ? 'text-gain' : 'text-accent-red'}`}>
-                          {cf >= 0 ? '+' : ''}{eur(cf)}
-                        </span>
-                        <span className="text-[11px] text-ink-faint">
-                          ({eur0(a.monthlyRent)} loyer − {eur0(a.loanMonthlyPayment + a.loanMonthlyInsurance + a.monthlyCharges)} charges)
-                        </span>
-                      </div>
-                    </div>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        )}
-      </Panel>
-
-      <Modal
-        open={modalOpen}
-        onClose={() => setModalOpen(false)}
-        title={editingId ? 'Modifier le bien' : 'Ajouter un bien immobilier'}
-        maxWidth="max-w-2xl"
-      >
-        <div className="space-y-5">
-          {/* Section — Bien */}
-          <div>
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-ink-faint mb-3">Le bien</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <label className="block sm:col-span-2">
-                <span className="label-cap block mb-1.5">Nom / Adresse</span>
-                <input
-                  type="text"
-                  value={form.name}
-                  onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  placeholder="Ex : Appartement Lyon 3e"
-                  className="input-base w-full"
-                />
-              </label>
-              <label className="block">
-                <span className="label-cap block mb-1.5">Type de bien</span>
-                <select
-                  value={form.kind}
-                  onChange={(e) => setForm({ ...form, kind: e.target.value as RealEstateKind })}
-                  className="input-base w-full"
-                >
-                  {KINDS.map((k) => (
-                    <option key={k} value={k}>{k}</option>
-                  ))}
-                </select>
-              </label>
-              <label className="block">
-                <span className="label-cap block mb-1.5">Valeur vénale estimée (€)</span>
-                <input
-                  type="number"
-                  value={form.estimatedValue}
-                  onChange={(e) => setForm({ ...form, estimatedValue: e.target.value })}
-                  placeholder="240000"
-                  className="num input-base w-full text-right"
-                />
-              </label>
-              <label className="block">
-                <span className="label-cap block mb-1.5">Prix d'acquisition (€)</span>
-                <input
-                  type="number"
-                  value={form.purchasePrice}
-                  onChange={(e) => setForm({ ...form, purchasePrice: e.target.value })}
-                  placeholder="210000"
-                  className="num input-base w-full text-right"
-                />
-              </label>
-              <label className="block">
-                <span className="label-cap block mb-1.5">Date d'achat</span>
-                <input
-                  type="date"
-                  value={form.purchaseDate}
-                  onChange={(e) => setForm({ ...form, purchaseDate: e.target.value })}
-                  className="input-base w-full"
-                />
-              </label>
-            </div>
-          </div>
-
-          {/* Section — Loyer & charges (locatif) */}
-          {form.kind === 'Investissement locatif' && (
-            <div>
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-ink-faint mb-3">
-                Revenus & charges locatives
-              </h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <label className="block">
-                  <span className="label-cap block mb-1.5">Loyer mensuel (€)</span>
-                  <input
-                    type="number"
-                    value={form.monthlyRent}
-                    onChange={(e) => setForm({ ...form, monthlyRent: e.target.value })}
-                    placeholder="1100"
-                    className="num input-base w-full text-right"
-                  />
-                </label>
-                <label className="block">
-                  <span className="label-cap block mb-1.5">Charges mensuelles (€)</span>
-                  <input
-                    type="number"
-                    value={form.monthlyCharges}
-                    onChange={(e) => setForm({ ...form, monthlyCharges: e.target.value })}
-                    placeholder="80"
-                    className="num input-base w-full text-right"
-                  />
-                </label>
+      {assets.map((a) => {
+        const rc = currentRemaining(a, today);
+        const net = a.estimatedValue - rc;
+        const loan = hasLoan(a);
+        const pay = paymentOf(a);
+        const rental = a.kind === 'Investissement locatif';
+        const monthly = (loan ? pay + (a.loanMonthlyInsurance || 0) : 0) + (a.monthlyCharges || 0);
+        const gain = a.purchasePrice > 0 ? a.estimatedValue - a.purchasePrice : null;
+        const end = loanEnd(a);
+        const start = loanStartOf(a);
+        const repaid = a.loanInitialCapital > 0 ? Math.max(0, Math.min(1, (a.loanInitialCapital - rc) / a.loanInitialCapital)) : null;
+        const stats = [
+          { label: 'Valeur estimée', value: eur0(a.estimatedValue), sub: a.valueDate ? `mise à jour le ${dateFr(a.valueDate)}` : 'à mettre à jour de temps en temps' },
+          ...(loan ? [{ label: 'Capital restant dû', value: eur0(rc), sub: a.creditCheckpoint ? `d’après ton tableau au ${dateFr(a.creditCheckpoint.date)}, puis calculé` : `calculé au 1ᵉʳ ${monthYear(firstOfMonth.slice(0, 7))}` }] : []),
+          ...(loan ? [{ label: 'Part nette', value: eur0(net), sub: a.estimatedValue > 0 ? `${fr((net / a.estimatedValue) * 100, 1)} % du bien` : '' }] : []),
+          ...(gain !== null ? [{ label: 'Plus-value latente', value: `${gain >= 0 ? '+' : '−'}${eur0(Math.abs(gain))}`, sub: 'vs prix d’achat, hors frais de notaire', tone: gain >= 0 ? 'text-gain' : 'text-accent-red' }] : []),
+        ];
+        return (
+          <section key={a.id} className={`${card} px-5 py-5 sm:px-6`}>
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <h2 className="text-lg font-semibold text-ink">{a.name}</h2>
+                  <span className="rounded-full bg-bg-hover px-2.5 py-0.5 text-xs font-semibold text-brand">{a.kind}</span>
+                </div>
+                {(a.purchaseDate || a.purchasePrice > 0) && (
+                  <div className="num mt-0.5 text-[13px] text-ink-muted">{[a.purchaseDate && `Acheté en ${monthYear(a.purchaseDate.slice(0, 7))}`, a.purchasePrice > 0 && eur0(a.purchasePrice)].filter(Boolean).join(' · ')}</div>
+                )}
+              </div>
+              <div className="flex items-center gap-1.5">
+                <button onClick={() => openEdit(a)} className="rounded-lg border border-line bg-bg-card px-3.5 py-1.5 text-[13px] font-medium text-ink hover:bg-bg-hover">Modifier</button>
+                <RowMenu label={`Plus d’actions pour ${a.name}`} items={[
+                  ...(loan ? [{ label: 'Corriger le capital restant dû', onClick: () => openEdit(a, true) }] : []),
+                  { label: 'Supprimer le bien', danger: true, onClick: () => setToDelete(a) },
+                ]} />
               </div>
             </div>
-          )}
 
-          {/* Section — Crédit */}
-          <div>
-            <label className="flex items-center gap-2.5 cursor-pointer mb-3">
-              <input
-                type="checkbox"
-                checked={form.hasLoan}
-                onChange={(e) => setForm({ ...form, hasLoan: e.target.checked })}
-                className="h-4 w-4 rounded border-line accent-brand"
-              />
-              <span className="text-sm font-semibold text-ink">Ce bien est financé par un crédit</span>
-            </label>
+            <div className="mt-4 grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
+              {stats.map((s) => (
+                <div key={s.label} className="min-w-0 rounded-lg bg-bg-base px-3 py-2.5 sm:px-4 sm:py-3">
+                  <div className="text-[12.5px] text-ink-muted">{s.label}</div>
+                  <div className={`font-display num mt-0.5 text-[18px] sm:text-[22px] font-semibold ${'tone' in s && s.tone ? s.tone : 'text-ink'}`}>{s.value}</div>
+                  <div className="num mt-0.5 text-[12.5px] text-ink-muted">{s.sub}</div>
+                </div>
+              ))}
+            </div>
 
-            {form.hasLoan && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <label className="block">
-                  <span className="label-cap block mb-1.5">Capital emprunté initial (€)</span>
-                  <input
-                    type="number"
-                    value={form.loanInitialCapital}
-                    onChange={(e) => setForm({ ...form, loanInitialCapital: e.target.value })}
-                    placeholder="150000"
-                    className="num input-base w-full text-right"
-                  />
-                </label>
-                <label className="block">
-                  <span className="label-cap block mb-1.5">Taux d'intérêt annuel (%)</span>
-                  <input
-                    type="number"
-                    step="0.01"
-                    value={form.loanRate}
-                    onChange={(e) => setForm({ ...form, loanRate: e.target.value })}
-                    placeholder="3.2"
-                    className="num input-base w-full text-right"
-                  />
-                </label>
-                <label className="block">
-                  <span className="label-cap block mb-1.5">Durée du crédit (mois)</span>
-                  <input
-                    type="number"
-                    value={form.loanDurationMonths}
-                    onChange={(e) => setForm({ ...form, loanDurationMonths: e.target.value })}
-                    placeholder="240"
-                    className="num input-base w-full text-right"
-                  />
-                </label>
-                <label className="block">
-                  <span className="label-cap block mb-1.5">Mensualité hors assurance (€)</span>
-                  <input
-                    type="number"
-                    value={form.loanMonthlyPayment}
-                    onChange={(e) => setForm({ ...form, loanMonthlyPayment: e.target.value })}
-                    placeholder="820"
-                    className="num input-base w-full text-right"
-                  />
-                </label>
-                <label className="block">
-                  <span className="label-cap block mb-1.5">Assurance mensuelle (€)</span>
-                  <input
-                    type="number"
-                    value={form.loanMonthlyInsurance}
-                    onChange={(e) => setForm({ ...form, loanMonthlyInsurance: e.target.value })}
-                    placeholder="35"
-                    className="num input-base w-full text-right"
-                  />
-                </label>
-
-                {/* Capital restant dû */}
-                <div className="sm:col-span-2 rounded-lg border border-line-soft bg-bg-base p-3">
-                  <label className="flex items-center gap-2 cursor-pointer mb-2">
-                    <input
-                      type="checkbox"
-                      checked={autoCredit}
-                      onChange={(e) => setAutoCredit(e.target.checked)}
-                      className="h-4 w-4 rounded border-line accent-brand"
-                    />
-                    <span className="text-xs text-ink-muted">
-                      Calculer automatiquement le capital restant dû à partir de la date d'achat
-                    </span>
-                  </label>
-                  {autoCredit ? (
-                    <div className="flex items-center justify-between">
-                      <span className="label-cap">Capital restant dû (estimé)</span>
-                      <span className="num text-base font-bold text-accent-red">
-                        {eur0(previewedCredit ?? 0)}
-                      </span>
-                    </div>
-                  ) : (
-                    <label className="block">
-                      <span className="label-cap block mb-1.5">Capital restant dû (€)</span>
-                      <input
-                        type="number"
-                        value={form.remainingCredit}
-                        onChange={(e) => setForm({ ...form, remainingCredit: e.target.value })}
-                        placeholder="120000"
-                        className="num input-base w-full text-right"
-                      />
-                    </label>
-                  )}
+            {loan && repaid !== null && (
+              <div className="mt-5">
+                <div className="num flex flex-wrap justify-between gap-2 text-[13px]">
+                  <span className="font-semibold text-ink">Crédit : {fr(repaid * 100, 1)} % remboursé</span>
+                  <span className="text-ink-muted">{eur0(a.loanInitialCapital - rc)} sur {eur0(a.loanInitialCapital)}{end ? ` · dernière échéance vers ${monthYear(end)}` : ''}</span>
+                </div>
+                <div className="mt-2 h-2.5 overflow-hidden rounded bg-line-soft"><div className="h-2.5 rounded bg-bar" style={{ width: `${repaid * 100}%` }} /></div>
+                <div className="num mt-1.5 flex justify-between gap-2 text-xs text-ink-muted">
+                  <span>{monthYear(start)}</span>
+                  <span>{eur0(a.loanInitialCapital)} · {String(+a.loanRate.toFixed(2)).replace('.', ',')} %{a.loanDurationMonths ? ` · ${years(a.loanDurationMonths)}` : ''}</span>
+                  <span>{monthYear(end)}</span>
                 </div>
               </div>
             )}
-          </div>
 
-          {/* Actions */}
-          <div className="flex justify-end gap-2 pt-2 border-t border-line-soft">
-            <button onClick={() => setModalOpen(false)} className="btn-ghost">
-              Annuler
-            </button>
-            <button
-              onClick={save}
-              disabled={!form.name.trim() || !num(form.estimatedValue)}
-              className="btn-primary disabled:opacity-40 disabled:cursor-not-allowed"
-            >
-              {editingId ? 'Enregistrer' : 'Ajouter'}
-            </button>
-          </div>
-        </div>
-      </Modal>
+            {(monthly > 0 || rental) && (
+              <div className="num mt-5 max-w-[460px] border-t border-line pt-4 text-[13.5px]">
+                {rental && a.monthlyRent > 0 && <Line label="Loyer perçu" value={`+${eur(a.monthlyRent)}`} />}
+                {loan && <Line label="Mensualité du crédit" value={eur(pay)} />}
+                {loan && a.loanMonthlyInsurance > 0 && <Line label="Assurance emprunteur" value={eur(a.loanMonthlyInsurance)} />}
+                {a.monthlyCharges > 0 && <Line label="Charges (copro, taxe foncière lissée…)" value={eur(a.monthlyCharges)} />}
+                {rental
+                  ? <Line strong label="Cash-flow mensuel" value={`${a.monthlyRent - monthly >= 0 ? '+' : '−'}${eur(Math.abs(a.monthlyRent - monthly))}`} tone={a.monthlyRent - monthly >= 0 ? 'text-gain' : 'text-accent-red'} />
+                  : <Line strong label="Coût mensuel" value={eur(monthly)} />}
+              </div>
+            )}
+            {loan && (
+              <p className="mt-2.5 text-[12.5px] text-ink-muted">
+                Le capital restant dû est recalculé chaque mois à partir du crédit (tu peux le corriger avec ton tableau d’amortissement). La mensualité et l’assurance sont reprises dans le Budget{rental && a.monthlyRent > 0 ? ', le loyer aussi' : ''}.
+              </p>
+            )}
+            {!loan && rental && a.monthlyRent > 0 && <p className="mt-2.5 text-[12.5px] text-ink-muted">Le loyer est repris dans les revenus du Budget.</p>}
+          </section>
+        );
+      })}
 
-      {/* Delete confirmation */}
-      <Modal open={!!assetToDelete} onClose={() => setAssetToDelete(null)} title="Supprimer le bien" maxWidth="max-w-md">
-        {assetToDelete && (
-          <div>
-            <p className="text-sm text-ink-muted">
-              Supprimer le bien <span className="font-semibold text-ink">{assetToDelete.name}</span> ?
-            </p>
-            <p className="text-xs text-ink-faint mt-2">Cette action est irréversible.</p>
-            <div className="flex justify-end gap-2 mt-4">
-              <button onClick={() => setAssetToDelete(null)} className="btn-ghost">Annuler</button>
-              <button onClick={() => delAsset(assetToDelete.id)} className="btn-primary bg-accent-red border-accent-red hover:bg-accent-red/90">Supprimer</button>
+      <Modal open={!!editing} onClose={() => setEditing(null)} title={editing?.id ? 'Modifier le bien' : 'Ajouter un bien'} maxWidth="max-w-2xl">
+        {f && preview && (
+          <div className="flex flex-col gap-5">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <label className="block sm:col-span-2"><span className={lbl}>Nom</span>
+                <input value={f.name} onChange={(e) => setF({ name: e.target.value })} placeholder="Ex. Appartement Lyon 3ᵉ" className="input-base w-full" /></label>
+              <label className="block"><span className={lbl}>Type</span>
+                <select value={f.kind} onChange={(e) => setF({ kind: e.target.value as RealEstateKind })} className="input-base w-full">{KINDS.map((k) => <option key={k}>{k}</option>)}</select></label>
+              {field('estimatedValue', 'Valeur estimée aujourd’hui (€)', '', 'Prix auquel il se vendrait, à mettre à jour de temps en temps.')}
+              {field('purchasePrice', 'Prix d’achat (€)', 'hors frais de notaire')}
+              <label className="block"><span className={lbl}>Date d’achat</span>
+                <input type="date" value={f.purchaseDate} max={todayIso} onChange={(e) => setF({ purchaseDate: e.target.value })} className="input-base w-full" /></label>
+              {f.kind === 'Investissement locatif' && field('monthlyRent', 'Loyer mensuel perçu (€)', '', 'Repris dans les revenus du Budget.')}
+              {field('monthlyCharges', 'Charges par mois (€)', '', 'Copro, taxe foncière divisée par 12, entretien…')}
+            </div>
+
+            <div className="border-t border-line pt-4">
+              <label className="flex cursor-pointer items-center gap-2.5">
+                <input type="checkbox" checked={f.hasLoan} onChange={(e) => setF({ hasLoan: e.target.checked })} className="h-4 w-4 accent-brand" />
+                <span className="text-sm font-semibold text-ink">Acheté avec un crédit</span>
+              </label>
+              {f.hasLoan && (
+                <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {field('loanInitialCapital', 'Montant emprunté (€)')}
+                  {field('loanRate', 'Taux nominal (%)', 'ex. 1,5')}
+                  {field('loanDurationYears', 'Durée (années)', 'ex. 25')}
+                  <label className="block"><span className={lbl}>Début du crédit (mois)</span>
+                    <input type="month" value={f.loanStart || f.purchaseDate.slice(0, 7)} onChange={(e) => setF({ loanStart: e.target.value })} className="input-base w-full" />
+                    <span className="mt-1 block text-xs text-ink-muted">Par défaut, le mois d’achat.</span></label>
+                  {field('loanMonthlyPayment', 'Mensualité hors assurance (€)', suggestedPayment > 0 ? fr(suggestedPayment, 2) : '', suggestedPayment > 0 && !f.loanMonthlyPayment ? `Calculée : ${eur(suggestedPayment)}. Mets celle de ton offre si elle diffère.` : undefined)}
+                  {field('loanMonthlyInsurance', 'Assurance par mois (€)')}
+                  <div className="rounded-lg bg-bg-base p-3.5 sm:col-span-2">
+                    <div className="num flex items-baseline justify-between gap-3">
+                      <span className="text-[13px] text-ink-muted">Capital restant dû au 1ᵉʳ {monthYear(firstOfMonth.slice(0, 7))}</span>
+                      <span className="font-semibold text-ink">{eur(preview.remainingCredit)}</span>
+                    </div>
+                    <label className="mt-2 flex cursor-pointer items-center gap-2 text-[13px] text-ink">
+                      <input type="checkbox" checked={f.fix} onChange={(e) => setF({ fix: e.target.checked, fixDate: f.fixDate || firstOfMonth, fixValue: f.fixValue || numStr(+preview.remainingCredit.toFixed(2)) })} className="h-4 w-4 accent-brand" />
+                      Corriger avec mon tableau d’amortissement
+                    </label>
+                    {f.fix && (
+                      <div className="mt-2.5 grid grid-cols-2 gap-3">
+                        {field('fixValue', 'Capital restant dû (€)')}
+                        <label className="block"><span className={lbl}>À la date du</span>
+                          <input type="date" value={f.fixDate} onChange={(e) => setF({ fixDate: e.target.value })} className="input-base w-full" /></label>
+                        <p className="col-span-2 text-xs text-ink-muted">Le calcul repart de ce montant, mois après mois, avec le taux et la mensualité.</p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+            {error && <p className="text-sm text-accent-red">{error}</p>}
+            <div className="flex justify-end gap-2 border-t border-line pt-4">
+              <button onClick={() => setEditing(null)} className="btn-ghost">Annuler</button>
+              <button onClick={save} className="btn-primary">{editing?.id ? 'Enregistrer' : 'Ajouter le bien'}</button>
             </div>
           </div>
         )}
       </Modal>
+
+      <Modal open={!!toDelete} onClose={() => setToDelete(null)} title="Supprimer le bien" maxWidth="max-w-sm">
+        {toDelete && (
+          <div>
+            <p className="text-sm text-ink">Supprimer « <strong>{toDelete.name}</strong> » ? Son crédit et son loyer disparaîtront aussi du Budget.</p>
+            <div className="mt-4 flex justify-end gap-2">
+              <button onClick={() => setToDelete(null)} className="btn-ghost">Annuler</button>
+              <button onClick={() => { const a = toDelete; setToDelete(null); remove(a); }} className="btn-primary bg-accent-red border-accent-red hover:bg-accent-red/90">Supprimer</button>
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      {undo && (
+        <div role="status" className="num fixed inset-x-4 bottom-24 z-50 flex items-center justify-between gap-4 rounded-lg bg-ink px-4 py-3 text-sm text-bg-base shadow-xl md:inset-x-auto md:bottom-7 md:left-1/2 md:-translate-x-1/2">
+          {undo.label}
+          <button onClick={() => { undo.restore(); setUndo(null); }} className="font-semibold text-[#E9C9A8] hover:underline">Annuler</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Line({ label, value, strong, tone }: { label: string; value: string; strong?: boolean; tone?: string }) {
+  return (
+    <div className={`flex justify-between gap-3 py-1 ${strong ? 'font-semibold' : ''}`}>
+      <span className={strong ? 'text-ink' : 'text-ink-muted'}>{label}</span><span className={tone ?? 'text-ink'}>{value}</span>
     </div>
   );
 }
