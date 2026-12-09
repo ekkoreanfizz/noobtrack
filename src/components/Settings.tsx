@@ -5,7 +5,7 @@ import { fr, qty } from '@/format';
 import { Panel } from '@/components/ui';
 import { BackupCard, BrokersCard, DataCard } from '@/components/SettingsCards';
 import RatesPanel from '@/components/RatesPanel';
-import { useTheme, ACCENTS, FONTS, DEFAULT_APPEARANCE } from '@/theme';
+import { useTheme, ACCENTS, SECONDARIES, FONTS, DEFAULT_APPEARANCE } from '@/theme';
 import { uid } from '@/format';
 import { PROFESSIONAL_STATUSES, BUDGET_FIXED_EXPENSE_CATEGORIES, BUDGET_VARIABLE_EXPENSE_CATEGORIES } from '@/defaults';
 
@@ -536,15 +536,43 @@ function ThemePanel() {
       <Row title="Thème" sub="Auto suit le réglage de ton appareil.">
         <Seg label="Thème" value={ap.theme} on={(v) => setAppearance({ theme: v })} opts={[{ v: 'light', label: 'Clair' }, { v: 'dark', label: 'Sombre' }, { v: 'auto', label: 'Auto' }]} />
       </Row>
-      <Row title="Couleur principale" sub="Boutons, liens, menu. Les gains restent verts et les pertes rouges.">
-        <div role="radiogroup" aria-label="Couleur principale" className="flex flex-wrap gap-3">
-          {ACCENTS.map((a) => (
-            <button key={a.id} role="radio" aria-checked={ap.accent === a.id} onClick={() => setAppearance({ accent: a.id })}
-              className={`flex flex-col items-center gap-1.5 text-xs ${ap.accent === a.id ? 'font-semibold text-ink' : 'text-ink-muted'}`}>
-              <span className="h-10 w-10 rounded-full" style={{ background: a.light, boxShadow: ap.accent === a.id ? `0 0 0 2px rgb(var(--bg-card)), 0 0 0 4px ${a.light}` : 'none' }} />
-              {a.label}
-            </button>
-          ))}
+      <Row title="Couleur principale" sub="Boutons, liens, menu, ta courbe et ta barre d’objectif. Les gains restent verts et les pertes rouges.">
+        <div role="radiogroup" aria-label="Couleur principale" className="flex flex-wrap items-start gap-3">
+          {ACCENTS.map((a) => {
+            const on = !ap.primary && ap.accent === a.id;
+            return (
+              <button key={a.id} role="radio" aria-checked={on} onClick={() => setAppearance({ accent: a.id, primary: undefined })}
+                className={`flex flex-col items-center gap-1.5 text-xs ${on ? 'font-semibold text-ink' : 'text-ink-muted'}`}>
+                <span className="h-10 w-10 rounded-full" style={{ background: a.light, boxShadow: on ? `0 0 0 2px rgb(var(--bg-card)), 0 0 0 4px ${a.light}` : 'none' }} />
+                {a.label}
+              </button>
+            );
+          })}
+          <ColorPick label="Autre…" value={ap.primary} fallback={ACCENTS.find((a) => a.id === ap.accent)?.light ?? '#6B4A32'} onPick={(hex) => setAppearance({ primary: hex })} />
+        </div>
+      </Row>
+      <Row title="Couleur secondaire" sub="Ce qu’on compare à toi (indice), 2ᵉ part des camemberts, revenus du flux du budget.">
+        <div>
+          <div role="radiogroup" aria-label="Couleur secondaire" className="flex flex-wrap items-start gap-3">
+            {SECONDARIES.map((c, i) => {
+              const on = (ap.secondary ?? SECONDARIES[0].hex).toLowerCase() === c.hex.toLowerCase();
+              return (
+                <button key={c.id} role="radio" aria-checked={on} onClick={() => setAppearance({ secondary: i === 0 ? undefined : c.hex })}
+                  className={`flex flex-col items-center gap-1.5 text-xs ${on ? 'font-semibold text-ink' : 'text-ink-muted'}`}>
+                  <span className="h-10 w-10 rounded-full" style={{ background: c.hex, boxShadow: on ? `0 0 0 2px rgb(var(--bg-card)), 0 0 0 4px ${c.hex}` : 'none' }} />
+                  {c.label}
+                </button>
+              );
+            })}
+            <ColorPick label="Autre…" value={ap.secondary && !SECONDARIES.some((c) => c.hex.toLowerCase() === ap.secondary!.toLowerCase()) ? ap.secondary : undefined} fallback={ap.secondary ?? SECONDARIES[0].hex} onPick={(hex) => setAppearance({ secondary: hex })} />
+          </div>
+          <div className="mt-3 flex items-end gap-4 text-xs text-ink-muted" aria-hidden="true">
+            {[[60, 48], [30, 38], [74, 66]].map(([a, b], i) => (
+              <span key={i} className="flex items-end gap-1"><span className="w-3 rounded-t bg-brand" style={{ height: a / 2 }} /><span className="w-3 rounded-t bg-second" style={{ height: b / 2 }} /></span>
+            ))}
+            <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-brand" />Toi</span>
+            <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-second" />Indice comparé</span>
+          </div>
         </div>
       </Row>
       <Row title="Police" sub="Titres et grands montants, et texte courant.">
@@ -577,5 +605,19 @@ function ThemePanel() {
         <button onClick={() => setAppearance({ ...DEFAULT_APPEARANCE })} className="text-[13px] font-semibold text-brand hover:underline">Revenir aux réglages d’origine</button>
       </div>
     </Panel>
+  );
+}
+
+/** Free colour choice: a round swatch opening the system colour picker. */
+function ColorPick({ label, value, fallback, onPick }: { label: string; value?: string; fallback: string; onPick: (hex: string) => void }) {
+  return (
+    <label className={`flex cursor-pointer flex-col items-center gap-1.5 text-xs ${value ? 'font-semibold text-ink' : 'text-ink-muted'}`}>
+      <span className="relative grid h-10 w-10 place-items-center overflow-hidden rounded-full border border-dashed border-line-strong"
+        style={value ? { background: value, borderStyle: 'solid', boxShadow: `0 0 0 2px rgb(var(--bg-card)), 0 0 0 4px ${value}` } : undefined}>
+        {!value && <span className="text-lg leading-none text-ink-muted">+</span>}
+        <input type="color" aria-label={`${label} : choisir une couleur`} value={value ?? fallback} onChange={(e) => onPick(e.target.value)} className="absolute inset-0 h-full w-full cursor-pointer opacity-0" />
+      </span>
+      {label}
+    </label>
   );
 }

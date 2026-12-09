@@ -29,6 +29,7 @@ export default {
         gain: 'rgb(var(--gain) / <alpha-value>)',
         bar: 'rgb(var(--bar) / <alpha-value>)',
         cash: 'rgb(var(--cash) / <alpha-value>)',
+        second: 'rgb(var(--second) / <alpha-value>)',
         'warn-bg': 'rgb(var(--warn-bg) / <alpha-value>)',
         accent: {
           blue: 'rgb(var(--accent-blue) / <alpha-value>)',

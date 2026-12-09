@@ -12,7 +12,7 @@ export interface FlowItem { label: string; value: number }
 export interface FlowGroup { id: 'fixes' | 'courantes' | 'epargne' | 'reste'; label: string; items: FlowItem[] }
 
 const COLORS: Record<string, string> = {
-  income: 'rgb(var(--accent-blue))',
+  income: 'rgb(var(--second))',
   budget: 'rgb(var(--brand))',
   manque: 'rgb(var(--accent-red))',
   fixes: 'rgb(var(--accent-violet))',

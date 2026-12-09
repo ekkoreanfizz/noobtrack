@@ -111,9 +111,9 @@ export default function YearlyPerformance({ orders, holdings, title }: { orders:
                 <Tooltip formatter={(v, n) => [pctS(typeof v === 'number' ? v : null), String(n)]} contentStyle={{ background: colors.tooltipBg, border: `1px solid ${colors.tooltipBorder}`, borderRadius: 8, fontSize: 13, color: colors.text }} />
                 <Legend wrapperStyle={{ fontSize: 12 }} />
                 <Bar dataKey="toi" name="Toi" fill="rgb(var(--brand))" radius={[3, 3, 0, 0]} maxBarSize={44} />
-                <Bar dataKey="bench" name={bench.label} fill="rgb(var(--cash))" radius={[3, 3, 0, 0]} maxBarSize={44} />
+                <Bar dataKey="bench" name={bench.label} fill="rgb(var(--second))" radius={[3, 3, 0, 0]} maxBarSize={44} />
                 <Line dataKey="toiCumul" name="Toi, cumulé" stroke="rgb(var(--brand))" strokeWidth={2} dot={{ r: 3 }} />
-                <Line dataKey="benchCumul" name={`${bench.label}, cumulé`} stroke="rgb(var(--cash))" strokeDasharray="4 4" strokeWidth={2} dot={false} />
+                <Line dataKey="benchCumul" name={`${bench.label}, cumulé`} stroke="rgb(var(--second))" strokeDasharray="4 4" strokeWidth={2} dot={false} />
               </ComposedChart>
             </ResponsiveContainer>
           </div>

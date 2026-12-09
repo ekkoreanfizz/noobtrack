@@ -3,7 +3,7 @@ import { eur0, fr } from '@/format';
 import { useChartColors } from '@/theme';
 import type { RepItem } from '@/components/Repartition';
 
-const PALETTE = ['--brand', '--accent-blue', '--accent-teal', '--accent-violet', '--accent-amber', '--gain', '--bar', '--accent-red'];
+const PALETTE = ['--brand', '--second', '--accent-blue', '--accent-teal', '--accent-violet', '--accent-amber', '--gain', '--bar', '--accent-red'];
 
 /** Breakdown as a ring with its legend (label, amount, share). Grey for "Autres" / "Non renseigné". */
 export default function Donut({ items, total }: { items: RepItem[]; total?: number }) {

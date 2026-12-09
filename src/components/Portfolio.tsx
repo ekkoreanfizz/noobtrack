@@ -494,6 +494,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
     entryPct: toPct(c.entryPct), mgmtUcPct: toPct(c.mgmtUcPct), mgmtEuroPct: toPct(c.mgmtEuroPct), pilotPct: toPct(c.pilotPct), tradePct: toPct(c.tradePct),
   });
   const [envError, setEnvError] = useState<string | null>(null);
+  const [showFees, setShowFees] = useState(false);
   const [feesDraft, setFeesDraft] = useState<Record<keyof ContractFees, string> | null>(null);
 
   const addEnvelope = () => {
@@ -834,7 +835,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
                 )}
               </>
             ) : (
-              <label className="block"><span className="label-cap mb-1.5 block">Courtier</span>
+              <label className="block"><span className="label-cap mb-1.5 block">Frais de courtage</span>
                 <select value={envForm.brokerId} onChange={(e) => setEnvForm({ ...envForm, brokerId: e.target.value })} className="input-base w-full">
                   {Object.values(state.brokerFeeProfiles).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
                 </select></label>
@@ -954,7 +955,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
               ) : (
                 <span className="text-ink-muted">{viewEnv.kind}</span>
               )}
-              {isContractKind(viewEnv.kind) ? (() => {
+              {showFees && (isContractKind(viewEnv.kind) ? (() => {
                 const c = viewEnv.contract;
                 const p = contractPreset(c?.presetId);
                 const setContract = (presetId: string, mode: string) => set((s0) => ({ ...s0, brokerEnvelopes: s0.brokerEnvelopes.map((en) => (en.id === viewEnv.id
@@ -996,7 +997,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
                     {Object.values(state.brokerFeeProfiles).map((prof) => <option key={prof.id} value={prof.id}>{prof.name}</option>)}
                   </select>
                 </label>
-              )}
+              ))}
               {allowsUsd(viewEnv.kind) && (() => {
                 const used = state.brokerOrders.some((o) => o.envelopeId === viewEnv.id);
                 return (
@@ -1014,6 +1015,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
                 );
               })()}
               <span className="flex gap-3 sm:ml-auto">
+                <button onClick={() => setShowFees((v) => !v)} aria-expanded={showFees} className="font-medium text-brand hover:underline">{showFees ? 'Masquer les frais' : 'Frais du compte'}</button>
                 <button onClick={() => { setEnvNameDraft(viewEnv.name); setIsRenamingEnv(true); }} className="font-medium text-brand hover:underline">Renommer</button>
                 <button onClick={() => setEnvToDelete(viewEnv)} className="font-medium text-accent-red hover:underline">Supprimer le compte</button>
               </span>

@@ -6,6 +6,7 @@ import type { BrokerEnvelope, HoldingType } from '@/types';
  * Figures read on the official pages on 9 December 2026:
  * - Linxea: linxea.com/assurance-vie/comparateur-de-contrat/ and linxea.com/spirit-2/
  * - PER BoursoBank (MATLA): boursobank.com/epargne/plan-epargne-retraite-individuel-perin-matla
+ * - BoursoBank Vie (10 December 2026): boursobank.com aide en ligne « frais applicables », /epargne/assurance-vie/gestion-pilotee, /banque-privee/avantages-assurance-vie
  * Every figure stays editable on the account: contracts change their fees.
  */
 
@@ -70,6 +71,13 @@ export const CONTRACT_PRESETS: ContractPreset[] = [
     fees: { entryPct: 0, mgmtUcPct: 0.6, mgmtEuroPct: 0.6, tradePct: 0.15 },
     modes: [FREE, { id: 'otea', label: 'Gestion pilotée OTEA Capital', pilotPct: 0.2 }],
     ...LINXEA,
+  },
+  {
+    id: 'boursobank-vie', kind: 'Assurance Vie', name: 'BoursoBank Vie', insurer: 'Generali',
+    fees: { entryPct: 0, mgmtUcPct: 0.75, mgmtEuroPct: 0.75, tradePct: 0 },
+    modes: [FREE, { id: 'pilotee', label: 'Gestion pilotée (sans frais en plus)', pilotPct: 0 }],
+    source: 'Aide en ligne BoursoBank (frais du contrat) et page Gestion pilotée', url: 'https://www.boursobank.com/epargne/assurance-vie/gestion-pilotee', asOf: '2026-12-10',
+    note: 'Fonds en euros : 0,75 % par an au maximum. Avec BoursoFirst : 0,50 % sur les UC et 0,60 % sur le fonds en euros (à modifier ici). Frais sur les ETF non précisés par Bourso.',
   },
   {
     id: 'bourso-per-matla', kind: 'PER', name: 'PER BoursoBank (MATLA)', insurer: 'Oradea Vie',
