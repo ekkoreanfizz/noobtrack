@@ -24,7 +24,8 @@ const shapes = (feature(topo, topo.objects.countries) as unknown as GeoJSON.Feat
   .filter((f) => f.id !== '010'); // Antarctica
 const projection = geoNaturalEarth1().fitSize([W, H], { type: 'FeatureCollection', features: shapes });
 const pathOf = geoPath(projection);
-const PATHS = shapes.map((f) => ({ id: String(f.id), d: pathOf(f) ?? '' }));
+// Some territories (Kosovo, Somaliland…) have no ISO code: keyed by position.
+const PATHS = shapes.map((f, i) => ({ key: `${f.id ?? 'x'}-${i}`, id: String(f.id ?? ''), d: pathOf(f) ?? '' }));
 
 /** Where the money is invested, country by country: the darker, the bigger the share. Click a country for its lines. */
 export default function ExposureMap({ positions, holdings }: { positions: ComputedPosition[]; holdings: Holding[] }) {
@@ -60,7 +61,7 @@ export default function ExposureMap({ positions, holdings }: { positions: Comput
           const v = name ? byCountry.get(name)?.value ?? 0 : 0;
           const a = v > 0 ? 0.18 + 0.82 * Math.sqrt(v / max) : 0;
           return (
-            <path key={p.id} d={p.d} onClick={() => name && v > 0 && setSel(name === sel ? null : name)}
+            <path key={p.key} d={p.d} onClick={() => name && v > 0 && setSel(name === sel ? null : name)}
               fill={v > 0 ? `rgb(var(--brand) / ${a.toFixed(2)})` : 'rgb(var(--line))'} stroke="rgb(var(--bg-card))" strokeWidth={0.6}
               className={v > 0 ? 'cursor-pointer hover:opacity-80' : ''} style={sel === name ? { stroke: 'rgb(var(--ink))', strokeWidth: 1.2 } : undefined}>
               {name && v > 0 && <title>{`${name} : ${fr(share(name) * 100, 1)} %`}</title>}

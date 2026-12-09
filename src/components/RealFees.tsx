@@ -37,13 +37,13 @@ export default function RealFees({ envs, state, positions, cashEur, year }: {
         <span className="num font-semibold text-ink">{eur(total)}</span>
       </div>
       <table className="num mt-2 w-full text-[13px]">
-        <thead className="text-ink-muted"><tr><th className="py-1 text-left font-normal">Compte</th><th className="text-right font-normal">Courtage + TTF payés</th><th className="text-right font-normal">Frais annuels</th></tr></thead>
+        <thead className="text-ink-muted"><tr><th className="py-1 text-left font-normal">Compte</th><th className="pl-2 text-right font-normal">Courtage + TTF</th><th className="pl-2 text-right font-normal">Frais annuels</th></tr></thead>
         <tbody>
           {rows.map((r) => (
             <tr key={r.e.id} className="border-t border-line align-top">
               <td className="py-1.5 text-ink">{r.e.name}<div className="text-xs text-ink-muted">{r.how}</div></td>
-              <td className="py-1.5 text-right text-ink">{eur(r.paid)}</td>
-              <td className="py-1.5 text-right text-ink">{r.e.contract ? '≈ ' : ''}{eur(r.yearly)}</td>
+              <td className="whitespace-nowrap py-1.5 pl-2 text-right text-ink">{eur(r.paid)}</td>
+              <td className="whitespace-nowrap py-1.5 pl-2 text-right text-ink">{r.e.contract ? '≈ ' : ''}{eur(r.yearly)}</td>
             </tr>
           ))}
         </tbody>

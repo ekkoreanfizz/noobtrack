@@ -118,22 +118,22 @@ export default function YearlyPerformance({ orders, holdings, title }: { orders:
             </ResponsiveContainer>
           </div>
           <table className="num mt-3 w-full text-[13px]">
-            <thead className="text-ink-muted"><tr><th className="py-1 text-left font-normal">Année</th><th className="text-right font-normal">Toi</th><th className="text-right font-normal">{bench.label}</th><th className="text-right font-normal">Écart</th><th className="text-right font-normal">Toi, cumulé</th></tr></thead>
+            <thead className="text-ink-muted"><tr><th className="py-1 text-left font-normal">Année</th><th className="text-right font-normal">Toi</th><th className="text-right font-normal">{bench.label}</th><th className="text-right font-normal">Écart</th><th className="hidden text-right font-normal sm:table-cell">Toi, cumulé</th></tr></thead>
             <tbody>
               {result.rows.map((r) => (
                 <tr key={r.year} className="border-t border-line">
                   <td className="py-1.5 text-ink">{r.year}{r.partial ? <span className="text-ink-muted"> (depuis {['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'][Number(r.partial.slice(5)) - 1]})</span> : ''}{r.year === String(new Date().getFullYear()) ? <span className="text-ink-muted"> (en cours)</span> : ''}</td>
-                  <td className={`text-right ${r.toi >= 0 ? 'text-gain' : 'text-accent-red'}`}>{pctS(r.toi)}</td>
-                  <td className="text-right text-ink-muted">{pctS(r.bench)}</td>
-                  <td className="text-right text-ink">{r.bench === null ? '—' : pctS(r.toi - r.bench)}</td>
-                  <td className="text-right text-ink">{pctS(r.toiCumul)}</td>
+                  <td className={`whitespace-nowrap pl-2 text-right ${r.toi >= 0 ? 'text-gain' : 'text-accent-red'}`}>{pctS(r.toi)}</td>
+                  <td className="whitespace-nowrap pl-2 text-right text-ink-muted">{pctS(r.bench)}</td>
+                  <td className="whitespace-nowrap pl-2 text-right text-ink">{r.bench === null ? '—' : pctS(r.toi - r.bench)}</td>
+                  <td className="hidden whitespace-nowrap text-right text-ink sm:table-cell">{pctS(r.toiCumul)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
           <p className="mt-2 text-xs text-ink-muted">
             {preset ? `${preset.label} : ${preset.note}. ` : `${bench.label} : cours de Yahoo Finance, hors dividendes. `}
-            {result.perf.missing.length > 0 && `Historique introuvable pour ${result.perf.missing.map((t) => names.get(t) ?? t).join(', ')} : compté à son dernier prix connu.`}
+            {result.perf.missing.length > 0 && `Historique introuvable pour ${result.perf.missing.length > 3 ? `${result.perf.missing.length} lignes` : result.perf.missing.map((t) => names.get(t) ?? t).join(', ')} : compté à son dernier prix connu (connexion internet nécessaire).`}
           </p>
         </>
       )}

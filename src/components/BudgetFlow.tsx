@@ -47,7 +47,10 @@ export default function BudgetFlow({ incomes, groups, detailed }: { incomes: Flo
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
-  const W = Math.max(560, w);
+  // Phones: global view only, narrower margins, name and amount on two lines.
+  const narrow = w < 600;
+  const W = narrow ? Math.max(300, w) : Math.max(560, w);
+  const showDetail = detailed && !narrow;
 
   const layout = useMemo(() => {
     const inc = top(incomes, MAX_INCOMES, 'Autres revenus');
@@ -56,7 +59,7 @@ export default function BudgetFlow({ incomes, groups, detailed }: { incomes: Flo
     const totalOut = gs.reduce((s, g) => s + g.value, 0);
     const total = Math.max(totalIn, totalOut);
     if (total <= 0) return null;
-    const cols = detailed ? 4 : 3;
+    const cols = showDetail ? 4 : 3;
     const colNodes: Node[][] = Array.from({ length: cols }, () => []);
     const mk = (key: string, label: string, value: number, col: number, color: string): Node => {
       const n = { key, label, value, col, color, y: 0, h: 0, outY: 0, inY: 0 };
@@ -67,7 +70,7 @@ export default function BudgetFlow({ incomes, groups, detailed }: { incomes: Flo
     if (totalOut > totalIn + 0.005) left.push(mk('manque', 'Il manque', totalOut - totalIn, 0, COLORS.manque));
     const budget = mk('budget', 'Budget', total, 1, COLORS.budget);
     const mids = gs.map((g) => mk(g.id, g.label, g.value, 2, COLORS[g.id]));
-    const leaves = detailed ? gs.flatMap((g) => (g.id === 'reste' ? [] : g.items.map((it, k) => ({ g, n: mk(`${g.id}-${k}`, it.label, it.value, 3, COLORS[g.id]) })))) : [];
+    const leaves = showDetail ? gs.flatMap((g) => (g.id === 'reste' ? [] : g.items.map((it, k) => ({ g, n: mk(`${g.id}-${k}`, it.label, it.value, 3, COLORS[g.id]) })))) : [];
 
     // Vertical layout: one scale for all columns, the tallest column fills the height.
     const maxCount = Math.max(...colNodes.map((c) => c.length));
@@ -87,10 +90,10 @@ export default function BudgetFlow({ incomes, groups, detailed }: { incomes: Flo
     for (const m of mids) link(budget, m, m.value, m.color);
     for (const { g, n } of leaves) link(mids.find((m) => m.key === g.id)!, n, n.value, n.color);
 
-    const padL = 150, padR = detailed ? 170 : 190;
+    const padL = narrow ? 84 : 150, padR = narrow ? 96 : showDetail ? 170 : 190;
     const xs = Array.from({ length: cols }, (_, k) => padL + ((W - padL - padR - NODE_W) * k) / (cols - 1));
     return { nodes: colNodes.flat(), links, xs, cols };
-  }, [incomes, groups, detailed, W]);
+  }, [incomes, groups, showDetail, W, narrow]);
 
   if (!layout) return <div ref={ref} className="py-6 text-sm text-ink-faint">Ajoute tes revenus et tes dépenses pour voir le flux.</div>;
   const { nodes, links, xs, cols } = layout;
@@ -101,7 +104,7 @@ export default function BudgetFlow({ incomes, groups, detailed }: { incomes: Flo
 
   return (
     <div ref={ref} className="w-full overflow-x-auto">
-      <svg viewBox={`0 -6 ${W} ${H + 12}`} width="100%" style={{ minWidth: 560 }} role="img" aria-label="Flux du budget : revenus, puis dépenses fixes, dépenses courantes, épargne et reste">
+      <svg viewBox={`0 -6 ${W} ${H + 12}`} width="100%" style={narrow ? undefined : { minWidth: 560 }} role="img" aria-label="Flux du budget : revenus, puis dépenses fixes, dépenses courantes, épargne et reste">
         {links.map((l, i) => (
           <path key={i} d={path(l)} fill={l.color} fillOpacity={0.22}>
             <title>{`${l.from.label} → ${l.to.label} : ${eur0(l.value)}`}</title>
@@ -115,11 +118,19 @@ export default function BudgetFlow({ incomes, groups, detailed }: { incomes: Flo
           return (
             <g key={n.key}>
               <rect x={x} y={n.y} width={NODE_W} height={n.h} rx={2} fill={n.color}><title>{`${n.label} : ${eur0(n.value)}`}</title></rect>
-              <text x={tx} y={n.y + n.h / 2} dy="0.35em" textAnchor={leftSide ? 'end' : 'start'} fontSize={12}
-                className="num" fill="rgb(var(--ink))" stroke="rgb(var(--bg-card))" strokeWidth={last || leftSide ? 0 : 4} paintOrder="stroke">
-                <tspan fontWeight={600}>{n.label}</tspan>
-                <tspan fill="rgb(var(--ink-muted))"> {eur0(n.value)}</tspan>
-              </text>
+              {narrow ? (
+                <text x={tx} y={n.y + n.h / 2} textAnchor={leftSide ? 'end' : 'start'} fontSize={11}
+                  className="num" fill="rgb(var(--ink))" stroke="rgb(var(--bg-card))" strokeWidth={last || leftSide ? 0 : 4} paintOrder="stroke">
+                  <tspan x={tx} dy="-0.2em" fontWeight={600}>{n.label.length > 14 ? `${n.label.slice(0, 13)}…` : n.label}</tspan>
+                  <tspan x={tx} dy="1.2em" fill="rgb(var(--ink-muted))">{eur0(n.value)}</tspan>
+                </text>
+              ) : (
+                <text x={tx} y={n.y + n.h / 2} dy="0.35em" textAnchor={leftSide ? 'end' : 'start'} fontSize={12}
+                  className="num" fill="rgb(var(--ink))" stroke="rgb(var(--bg-card))" strokeWidth={last || leftSide ? 0 : 4} paintOrder="stroke">
+                  <tspan fontWeight={600}>{n.label}</tspan>
+                  <tspan fill="rgb(var(--ink-muted))"> {eur0(n.value)}</tspan>
+                </text>
+              )}
             </g>
           );
         })}

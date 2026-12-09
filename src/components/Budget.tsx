@@ -199,7 +199,7 @@ export default function Budget({ state, set, year }: { state: AppState; set: (fn
             <h2 className="text-[15px] font-semibold text-ink">{totalIncome > 0 ? `Où vont tes ${eur0(totalIncome)}` : 'Où va ton argent'}</h2>
             {totalIncome > 0 && <span className="num text-[13px] text-ink-muted">taux d’épargne prévu : {fr(savingRate, 1)}&nbsp;%</span>}
           </div>
-          <div role="radiogroup" aria-label="Vue du flux" className="flex gap-1 rounded-lg bg-bg-hover p-1 text-[13px]">
+          <div role="radiogroup" aria-label="Vue du flux" className="hidden gap-1 sm:flex rounded-lg bg-bg-hover p-1 text-[13px]">
             {([['global', 'Vue globale'], ['detailed', 'Vue détaillée']] as const).map(([v, l]) => (
               <button key={v} role="radio" aria-checked={flowView === v} onClick={() => setFlowView(v)}
                 className={`rounded-md px-2.5 py-1 ${flowView === v ? 'bg-bg-card font-semibold text-ink shadow-sm' : 'text-ink-muted hover:text-ink'}`}>{l}</button>
