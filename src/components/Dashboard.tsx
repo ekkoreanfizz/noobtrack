@@ -27,7 +27,7 @@ function CardTitle({ title, sub, right }: { title: string; sub?: string; right?:
     <div className="flex flex-wrap items-baseline justify-between gap-2">
       <div>
         <h2 className="text-[15px] font-semibold text-ink">{title}</h2>
-        {sub && <p className="text-[13px] text-ink-muted mt-0.5">{sub}</p>}
+        {sub && <p className="num text-[13px] text-ink-muted mt-0.5">{sub}</p>}
       </div>
       {right}
     </div>

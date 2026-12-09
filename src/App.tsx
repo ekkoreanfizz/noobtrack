@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import type { AppState, MultiYearState } from '@/types';
 import { defaultMultiYearState, defaultYearState, demoMultiYearState } from '@/defaults';
 import { useLocalStorage } from '@/useLocalStorage';
-import { ThemeProvider } from '@/theme';
+import { ThemeProvider, useTheme } from '@/theme';
 import { recordDailySnapshots } from '@/localSnapshots';
 import { MAIN_STATE_KEY, FIRST_SEEN_KEY, clearAllLocalData } from '@/backup';
 import Welcome from '@/components/Welcome';
@@ -70,7 +70,8 @@ const isFirstRun = (() => {
 
 function AppInner() {
   const [multi, setMulti] = useLocalStorage<MultiYearState>(MAIN_STATE_KEY, defaultMultiYearState);
-  const [tab, setTab] = useState<TabId>('dashboard');
+  const { appearance } = useTheme();
+  const [tab, setTab] = useState<TabId>(() => appearance.startPage as TabId);
   const [welcome, setWelcome] = useState(isFirstRun);
 
   // New calendar year: archive the previous one and continue from the same balances,

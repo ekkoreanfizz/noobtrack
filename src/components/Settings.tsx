@@ -5,7 +5,7 @@ import { eur0, fr, qty } from '@/format';
 import { Panel } from '@/components/ui';
 import BackupPanel from '@/components/BackupPanel';
 import RatesPanel from '@/components/RatesPanel';
-import { useTheme, type ThemeChoice } from '@/theme';
+import { useTheme, ACCENTS, DEFAULT_APPEARANCE } from '@/theme';
 import { uid } from '@/format';
 import { PROFESSIONAL_STATUSES, BUDGET_FIXED_EXPENSE_CATEGORIES, BUDGET_VARIABLE_EXPENSE_CATEGORIES } from '@/defaults';
 
@@ -588,17 +588,55 @@ function TaxField({
 }
 
 function ThemePanel() {
-  const { choice, setChoice } = useTheme();
-  const opts: { v: ThemeChoice; label: string }[] = [{ v: 'light', label: 'Clair' }, { v: 'dark', label: 'Sombre' }, { v: 'auto', label: 'Auto' }];
+  const { appearance: ap, setAppearance } = useTheme();
+  const Seg = <T extends string>({ value, opts, on, label }: { value: T; opts: { v: T; label: string }[]; on: (v: T) => void; label: string }) => (
+    <div role="radiogroup" aria-label={label} className="grid max-w-[420px] gap-1 rounded-xl bg-bg-hover p-1 text-sm" style={{ gridTemplateColumns: `repeat(${opts.length}, 1fr)` }}>
+      {opts.map((o) => (
+        <button key={o.v} role="radio" aria-checked={value === o.v} onClick={() => on(o.v)}
+          className={`rounded-lg py-1.5 transition ${value === o.v ? 'bg-bg-card font-semibold text-ink shadow-sm' : 'text-ink-muted hover:text-ink'}`}>
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+  const Row = ({ title, sub, children }: { title: string; sub: string; children: React.ReactNode }) => (
+    <div className="grid gap-x-6 gap-y-2 border-t border-line py-4 first:border-0 sm:grid-cols-[260px_minmax(0,1fr)] sm:items-center">
+      <div><div className="font-semibold text-ink">{title}</div><div className="text-[12.5px] text-ink-muted">{sub}</div></div>
+      <div>{children}</div>
+    </div>
+  );
   return (
-    <Panel title="Affichage" subtitle="« Auto » suit le réglage clair / sombre de ton appareil." bodyClass="p-5">
-      <div role="radiogroup" aria-label="Thème" className="grid max-w-sm grid-cols-3 gap-1 rounded-xl bg-bg-hover p-1 text-sm">
-        {opts.map((o) => (
-          <button key={o.v} role="radio" aria-checked={choice === o.v} onClick={() => setChoice(o.v)}
-            className={`rounded-lg py-1.5 transition ${choice === o.v ? 'bg-bg-card font-semibold text-ink shadow-sm' : 'text-ink-muted hover:text-ink'}`}>
-            {o.label}
-          </button>
-        ))}
+    <Panel title="Apparence" subtitle="Tout s’applique tout de suite, et seulement sur cet appareil." bodyClass="px-5 pb-3">
+      <Row title="Thème" sub="Auto suit le réglage de ton appareil.">
+        <Seg label="Thème" value={ap.theme} on={(v) => setAppearance({ theme: v })} opts={[{ v: 'light', label: 'Clair' }, { v: 'dark', label: 'Sombre' }, { v: 'auto', label: 'Auto' }]} />
+      </Row>
+      <Row title="Couleur principale" sub="Boutons, liens, menu. Les gains restent verts et les pertes rouges.">
+        <div role="radiogroup" aria-label="Couleur principale" className="flex flex-wrap gap-3">
+          {ACCENTS.map((a) => (
+            <button key={a.id} role="radio" aria-checked={ap.accent === a.id} onClick={() => setAppearance({ accent: a.id })}
+              className={`flex flex-col items-center gap-1.5 text-xs ${ap.accent === a.id ? 'font-semibold text-ink' : 'text-ink-muted'}`}>
+              <span className="h-10 w-10 rounded-full" style={{ background: a.light, boxShadow: ap.accent === a.id ? `0 0 0 2px rgb(var(--bg-card)), 0 0 0 4px ${a.light}` : 'none' }} />
+              {a.label}
+            </button>
+          ))}
+        </div>
+      </Row>
+      <Row title="Taille du texte" sub="Agrandit toute l’appli, chiffres compris.">
+        <Seg label="Taille du texte" value={ap.textSize} on={(v) => setAppearance({ textSize: v })} opts={[{ v: 'small', label: 'Petite' }, { v: 'normal', label: 'Normale' }, { v: 'large', label: 'Grande' }]} />
+      </Row>
+      <Row title="Mode discret" sub="Floute les montants (utile en public). Survole ou touche un montant pour le voir.">
+        <button role="switch" aria-checked={ap.discreet} onClick={() => setAppearance({ discreet: !ap.discreet })}
+          className={`relative h-5 w-9 rounded-full transition ${ap.discreet ? 'bg-brand' : 'bg-bg-hover border border-line'}`}>
+          <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all ${ap.discreet ? 'right-0.5' : 'left-0.5'}`} />
+        </button>
+      </Row>
+      <Row title="Page au démarrage" sub="La page qui s’ouvre quand tu lances l’appli.">
+        <select value={ap.startPage} onChange={(e) => setAppearance({ startPage: e.target.value })} className="input-base min-w-[220px]">
+          {[['dashboard', 'Vue d’ensemble'], ['savings', 'Épargne'], ['investments', 'Investissements'], ['realestate', 'Immobilier'], ['budget', 'Budget'], ['tax', 'Fiscalité']].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+        </select>
+      </Row>
+      <div className="flex justify-end border-t border-line pt-3">
+        <button onClick={() => setAppearance({ ...DEFAULT_APPEARANCE })} className="text-[13px] font-semibold text-brand hover:underline">Revenir aux réglages d’origine</button>
       </div>
     </Panel>
   );
