@@ -18,6 +18,13 @@ export function daysSinceBackup(now = Date.now()): { days: number; never: boolea
   return { days: Math.floor((now - since) / 86400000), never: !last };
 }
 export const BACKUP_EVENT = 'noobtrack-backup';
+/** Remind to back up every N days (0 = never). */
+export const REMIND_DAYS_KEY = 'noobtrack-backup-remind-days';
+export const remindDays = (): number => {
+  const raw = localStorage.getItem(REMIND_DAYS_KEY);
+  const v = raw === null ? 30 : Number(raw);
+  return Number.isFinite(v) && v >= 0 ? v : 30;
+};
 // Former per-account copies (`fin-tracker-v2-<user id>`) are only read once for migration.
 const isLegacyUserKey = (k: string) => k.startsWith(`${MAIN_STATE_KEY}-`);
 const isAppKey = (k: string) => k === MAIN_STATE_KEY || (!isLegacyUserKey(k) && KEY_PREFIXES.some((p) => k.startsWith(p)));

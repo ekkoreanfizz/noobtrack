@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { Target, Info, Percent, Plus, Trash2, Scale, Landmark, Briefcase, Building2, Tag } from 'lucide-react';
+import { Percent, Plus, Trash2, Scale, Landmark, Briefcase, Tag } from 'lucide-react';
 import type { AppState, BrokerEnvelopeKind, ProfessionalStatus } from '@/types';
-import { eur0, fr, qty } from '@/format';
+import { fr, qty } from '@/format';
 import { Panel } from '@/components/ui';
-import BackupPanel from '@/components/BackupPanel';
+import { BackupCard, BrokersCard, DataCard } from '@/components/SettingsCards';
 import RatesPanel from '@/components/RatesPanel';
 import { useTheme, ACCENTS, FONTS, DEFAULT_APPEARANCE } from '@/theme';
 import { uid } from '@/format';
@@ -14,18 +14,12 @@ const ENV_KINDS: BrokerEnvelopeKind[] = ['PEA', 'CTO', 'PEA-PME', 'Assurance Vie
 export default function Settings({
   state,
   set,
+  year,
 }: {
   state: AppState;
   set: (fn: (p: AppState) => AppState) => void;
+  year?: number;
 }) {
-  const [goalInput, setGoalInput] = useState(String(state.savingsGoal || ''));
-
-  const setGoal = (raw: string) => {
-    setGoalInput(raw);
-    const v = raw === '' ? 0 : Math.max(0, Number(raw));
-    set((p) => ({ ...p, savingsGoal: v }));
-  };
-
   const setTax = (kind: BrokerEnvelopeKind, field: 'flatTax' | 'socialContrib' | 'ttf', value: number) => {
     set((p) => ({
       ...p,
@@ -98,46 +92,29 @@ export default function Settings({
   };
 
   return (
-    <div className="space-y-5">
-      <BackupPanel />
+    <div className="mx-auto flex max-w-[1160px] flex-col gap-5">
+      <h1 className="font-display mt-1 text-[30px] sm:text-[34px] font-semibold leading-tight text-ink">Réglages</h1>
 
       <RatesPanel state={state} set={set} />
 
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <BackupCard />
+        <BrokersCard state={state} set={set} />
+      </div>
+
       <ThemePanel />
 
-      {/* Objectifs */}
-      <Panel
-        title="Objectifs"
-        subtitle="Définissez vos cibles d'épargne et d'investissement"
-        bodyClass="p-5"
-      >
-        <div className="max-w-md">
-          <label className="label-cap flex items-center gap-1.5 mb-2">
-            <Target className="h-3.5 w-3.5" />
-            Objectif d'épargne / investissement annuel (€)
-          </label>
-          <input
-            type="number"
-            value={goalInput}
-            onChange={(e) => setGoal(e.target.value)}
-            placeholder="15000"
-            className="input-base w-full text-right num text-lg font-semibold"
-          />
-          <p className="mt-2 text-xs text-ink-faint">
-            Valeur par défaut : 15 000 €. Cette valeur est utilisée sur le Dashboard
-            pour afficher la jauge de progression annuelle.
-          </p>
-          <div className="mt-3 flex items-start gap-2 rounded-lg bg-bg-hover p-3 text-xs text-ink-faint">
-            <Info className="h-4 w-4 shrink-0 mt-0.5" />
-            <p>
-              La jauge du Dashboard compare l'argent mis de côté cette année
-              (matrice de l'onglet Budget) avec cet objectif.
-              Actuellement : <span className="font-semibold text-ink-muted">{eur0(state.savingsGoal)}</span>
-            </p>
-          </div>
-        </div>
-      </Panel>
+      <DataCard state={state} set={set} year={year ?? new Date().getFullYear()} />
 
+      {/* Réglages avancés : rarement utiles, gardés pour corriger un cas particulier à la main. */}
+      <details className="group rounded-xl border border-line bg-bg-card">
+        <summary className="cursor-pointer list-none px-5 py-4 sm:px-6">
+          <span className="text-[15px] font-semibold text-ink">Réglages avancés</span>
+          <span className="ml-2 text-[13px] text-ink-muted">fiscalité par enveloppe, barème détaillé, catégories du budget</span>
+          <span className="float-right text-ink-muted transition group-open:rotate-90">›</span>
+        </summary>
+        <div className="flex flex-col gap-5 border-t border-line p-4 sm:p-5">
+          <p className="text-[13px] text-ink-muted">Ces valeurs suivent déjà les taux officiels (« Taux et barèmes » ci-dessus). Ne les change que pour un cas particulier.</p>
       {/* Fiscalité des enveloppes */}
       <Panel
         title="Fiscalité des enveloppes"
@@ -204,59 +181,6 @@ export default function Settings({
               })}
             </tbody>
           </table>
-        </div>
-      </Panel>
-
-      {/* Profils de frais de courtage */}
-      <Panel
-        title="Profils de frais de courtage"
-        subtitle="Frais par courtier et forfait — utilisés pour le calcul automatique des frais sur chaque ordre"
-        bodyClass="p-5"
-        right={<Building2 className="h-4 w-4 text-brand" />}
-      >
-        <div className="flex items-start gap-2 rounded-lg bg-bg-hover p-3 text-xs text-ink-faint mb-4">
-          <Building2 className="h-4 w-4 shrink-0 mt-0.5" />
-          <p>
-            Chaque enveloppe (PEA, CTO, PER…) est liée à un profil de courtier
-            BoursoBank. Les frais de courtage, la TTF (Taxe sur les Transactions
-            Financières) et les éventuels droits de garde sont calculés
-            automatiquement selon le profil choisi. Trois profils sont disponibles :
-            Découverte, Classic et Trader. Vous pouvez changer le profil d'une
-            enveloppe à tout moment depuis sa fiche détaillée.
-          </p>
-        </div>
-        <div className="space-y-4">
-          {Object.values(state.brokerFeeProfiles).map((profile) => (
-            <div key={profile.id} className="rounded-lg border border-line-soft bg-bg-hover p-4">
-              <div className="flex items-center justify-between mb-3">
-                <span className="text-sm font-semibold text-ink flex-1">{profile.name}</span>
-              </div>
-              <div className="space-y-2">
-                {profile.tiers.map((tier, i) => (
-                  <div key={i} className="grid grid-cols-3 gap-2 items-center text-xs">
-                    <div className="text-ink-muted">Jusqu'à {tier.upTo.toLocaleString('fr-FR')} €</div>
-                    <div className="text-ink-muted">{tier.fixedFee.toLocaleString('fr-FR')} € fixe</div>
-                    <div className="text-ink-muted">{qty(tier.pctAfter)}&nbsp;% au-delà{tier.minFee ? ` (min ${tier.minFee} €)` : ''}</div>
-                  </div>
-                ))}
-                {profile.etfTiers?.some((t) => t.fixedFee > 0 || t.pctAfter > 0) ? (
-                  <div className="mt-2 pt-2 border-t border-line-soft text-[11px] text-ink-faint">
-                    ETF BoursoBank : {profile.etfTiers.map((t) => `${t.fixedFee}€ + ${t.pctAfter}%`).join(' · ')}
-                  </div>
-                ) : (
-                  <div className="mt-2 pt-2 border-t border-line-soft text-[11px] text-accent-blue">
-                    ETF BoursoBank : 0 € de frais à l'achat
-                  </div>
-                )}
-              </div>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-3 pt-3 border-t border-line-soft text-xs">
-                <div><span className="label-cap block mb-1 text-[10px]">TTF</span><span className="text-ink-muted">{qty(profile.ttfRate)}&nbsp;%</span></div>
-                <div><span className="label-cap block mb-1 text-[10px]">Droits de garde</span><span className="text-ink-muted">{profile.custodyFee.toLocaleString('fr-FR')} €/an</span></div>
-                <div><span className="label-cap block mb-1 text-[10px]">Abonnement</span><span className="text-ink-muted">{profile.monthlyFee.toLocaleString('fr-FR')} €/mois</span></div>
-                <div><span className="label-cap block mb-1 text-[10px]">Inactivité</span><span className="text-ink-muted">{profile.inactivityFee.toLocaleString('fr-FR')} €</span></div>
-              </div>
-            </div>
-          ))}
         </div>
       </Panel>
 
@@ -529,6 +453,8 @@ export default function Settings({
           </div>
         </div>
       </Panel>
+        </div>
+      </details>
     </div>
   );
 }

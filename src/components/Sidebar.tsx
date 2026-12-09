@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { LayoutDashboard, PiggyBank, TrendingUp, Building2, Home, Wallet, Calculator, Settings as SettingsIcon, Plus, Menu, X, ArrowUpRight, Euro, Minus, RefreshCw } from 'lucide-react';
-import { BACKUP_EVENT, daysSinceBackup, exportBackup } from '@/backup';
+import { BACKUP_EVENT, daysSinceBackup, exportBackup, remindDays } from '@/backup';
 
 export type TabId =
   | 'dashboard'
@@ -51,10 +51,11 @@ function useBackupAge() {
   return age;
 }
 
-/** Reminder in the menu when the last backup is old (30 days by default). */
+/** Reminder in the menu when the last backup is old (every 30 days by default, set in Réglages). */
 function BackupReminder({ compact = false }: { compact?: boolean }) {
   const { days, never } = useBackupAge();
-  if (days < 30) return null;
+  const every = remindDays();
+  if (every === 0 || days < every) return null;
   const title = never ? `Aucune sauvegarde depuis ${days} jours` : `Dernière sauvegarde il y a ${days} jours`;
   if (compact) {
     return (

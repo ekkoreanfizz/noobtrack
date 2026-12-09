@@ -14,6 +14,7 @@ import { fetchPriceByTicker } from '@/services/priceService';
 import { computePositions, orderCashDelta, type ComputedPosition } from '@/positions';
 import { isTtfSubject, TTF_RATE, TTF_YEAR } from '@/data/ttf2026';
 import { peaStatus, taxedAtSale } from '@/envelopeTax';
+import { brokerFee } from '@/fees';
 import { breakdown, draftOf, draftToHolding, exposureOf, isFund, presetById, presetForIsin, UNKNOWN } from '@/exposure';
 import Repartition, { topItems } from '@/components/Repartition';
 import TickerSearch from '@/components/TickerSearch';
@@ -104,25 +105,9 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
   // The dollar rate is fetched only when a dollar line exists or the order panel is open on a non-PEA account.
   const fx = useFx(state.brokerEnvelopes.some((e) => e.currency === 'USD') || state.holdings.some((h) => h.currency === 'USD'));
 
-  const computeAutoFees = (qty: number, price: number, brokerId?: string, isBoursoEtf = false) => {
-    const profile = brokerId ? state.brokerFeeProfiles[brokerId] : null;
-    if (!profile) return 0;
-    const amount = qty * price;
-    const tiers = isBoursoEtf && profile.etfTiers?.length ? profile.etfTiers : profile.tiers;
-    if (!tiers.length) return 0;
-    let tier = tiers[tiers.length - 1];
-    for (const t of tiers) {
-      if (amount <= t.upTo) { tier = t; break; }
-    }
-    let fee: number;
-    if (amount <= tier.upTo) {
-      fee = tier.fixedFee;
-    } else {
-      fee = tier.fixedFee + (amount * tier.pctAfter / 100);
-    }
-    if (tier.minFee && fee < tier.minFee) return tier.minFee;
-    return fee;
-  };
+  // Fees from the account's broker profile (PEA: legal cap of 0.5 % for online orders).
+  const computeAutoFees = (qty: number, price: number, brokerId?: string, isBoursoEtf = false, envKind?: BrokerEnvelope['kind']) =>
+    brokerFee(brokerId ? state.brokerFeeProfiles[brokerId] : null, qty * price, { etf: isBoursoEtf, envKind });
 
   // TTF: only purchases of the French companies on the year's official list (> 1 Md€),
   // never ETFs, foreign shares or sales. The ISIN decides; without it, no TTF.
@@ -203,7 +188,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
     const orderBrokerId = orderForm.brokerId || env?.brokerId;
     // Typed fees are in the account's currency; orders keep them in euros.
     const k = orderUsd ? orderFx : 1;
-    const fees = orderForm.autoFees ? computeAutoFees(qty, price, orderBrokerId, orderForm.isBoursoEtf) : (Number(orderForm.fees) || 0) / k;
+    const fees = orderForm.autoFees ? computeAutoFees(qty, price, orderBrokerId, orderForm.isBoursoEtf, env?.kind) : (Number(orderForm.fees) || 0) / k;
     const ttf = orderForm.autoTtf ? computeAutoTtf(qty, price, orderBrokerId, orderForm.side, orderForm.isin) : (Number(orderForm.ttf) || 0) / k;
 
     if (!orderForm.ticker.trim() && !orderForm.isin.trim()) { setOrderError('Veuillez saisir un ticker ou un code ISIN.'); return; }
@@ -1323,7 +1308,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
         const k = orderUsd ? orderFx : 1;
         const m = (vEur: number) => (orderUsd ? usdFmt(vEur * k) : eur(vEur));
         const brokerId = orderForm.brokerId || orderEnv.brokerId;
-        const fees = orderForm.autoFees ? computeAutoFees(q, price, brokerId, orderForm.isBoursoEtf) : (Number(orderForm.fees) || 0) / k;
+        const fees = orderForm.autoFees ? computeAutoFees(q, price, brokerId, orderForm.isBoursoEtf, orderEnv.kind) : (Number(orderForm.fees) || 0) / k;
         const ttf = orderForm.side === 'buy' ? (orderForm.autoTtf ? computeAutoTtf(q, price, brokerId, orderForm.side, orderForm.isin) : (Number(orderForm.ttf) || 0) / k) : 0;
         const gross = q * price;
         const total = orderForm.side === 'buy' ? gross + fees + ttf : gross - fees;
