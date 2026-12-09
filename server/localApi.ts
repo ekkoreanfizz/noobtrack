@@ -3,6 +3,7 @@ import { handleStockQuotes } from './stockQuotes';
 import { handleBenchmarkHistory } from './benchmarkHistory';
 import { handleRates } from './rates';
 import { handleSearch } from './search';
+import { handleFx } from './fx';
 
 /**
  * Local API served by Vite itself (dev and preview), replacing the former
@@ -12,12 +13,14 @@ import { handleSearch } from './search';
  *   POST /api/stock-quotes       { tickers?, isins?, isinTickers? }
  *   POST /api/benchmark-history  { range?, presets?, tickers? }
  *   POST /api/rates              { file? }  (taux officiels depuis GitHub)
+ *   POST /api/fx                 taux de change de référence de la BCE
  */
 const ROUTES: Record<string, (body: unknown) => Promise<{ status: number; json: unknown }>> = {
   '/api/stock-quotes': handleStockQuotes,
   '/api/benchmark-history': handleBenchmarkHistory,
   '/api/rates': handleRates,
   '/api/search': handleSearch,
+  '/api/fx': handleFx,
 };
 
 const MAX_BODY = 64 * 1024;

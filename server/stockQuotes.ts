@@ -9,6 +9,9 @@ interface QuoteResult {
   name: string | null;
   isin?: string | null;
   resolvedSymbol?: string | null;
+  /** Price and currency as quoted by the exchange, before any conversion. */
+  nativePrice?: number | null;
+  nativeCurrency?: string | null;
   error?: string;
 }
 
@@ -16,7 +19,7 @@ interface QuoteResult {
 // unbounded array would let one request hold the function open for minutes.
 const MAX_LOOKUPS = 60;
 
-type LookupTask = { kind: "ticker"; value: string } | { kind: "isin"; value: string; tickerHint?: string };
+type LookupTask = { kind: "ticker"; value: string } | { kind: "native"; value: string } | { kind: "isin"; value: string; tickerHint?: string };
 const TICKER_RE = /^[A-Za-z0-9^.=:_-]{1,20}$/;
 const ISIN_RE = /^[A-Za-z0-9]{8,14}$/;
 
@@ -47,7 +50,17 @@ export async function handleStockQuotes(input: unknown): Promise<{ status: numbe
           .map((t: string) => t.trim().toUpperCase())
       : [];
 
-    if (tickers.length === 0 && isins.length === 0) {
+    // Tickers of lines held in a foreign currency (e.g. US shares on a CTO): the
+    // symbol is fetched as typed, without probing the euro listings first.
+    const nativeTickers: string[] = Array.isArray(body?.nativeTickers)
+      ? body.nativeTickers
+          .filter((t: unknown): t is string => typeof t === "string" && t.trim().length > 0)
+          .map((t: string) => t.trim())
+          .filter((t: string) => TICKER_RE.test(t))
+          .slice(0, MAX_LOOKUPS)
+      : [];
+
+    if (tickers.length === 0 && isins.length === 0 && nativeTickers.length === 0) {
       return { status: 200, json: { quotes: [] } };
     }
 
@@ -56,6 +69,7 @@ export async function handleStockQuotes(input: unknown): Promise<{ status: numbe
 
     // Build a combined list of lookup keys: ISINs are prefixed with "ISIN:" for internal routing
     const tasks: LookupTask[] = [
+      ...nativeTickers.map((t) => ({ kind: "native" as const, value: t })),
       ...tickers.map((t) => ({ kind: "ticker" as const, value: t })),
       ...isins.map((i, idx) => ({ kind: "isin" as const, value: i, tickerHint: isinTickers[idx] || undefined })),
     ].slice(0, MAX_LOOKUPS);
@@ -152,6 +166,9 @@ function toYahooSymbol(ticker: string): string {
 async function fetchQuote(task: LookupTask): Promise<QuoteResult> {
   if (task.kind === "isin") {
     return await fetchQuoteByIsin(task.value, task.tickerHint);
+  }
+  if (task.kind === "native") {
+    return await fetchChartQuote(toYahooSymbol(task.value).toUpperCase(), task.value);
   }
   return await fetchQuoteByTicker(task.value);
 }
@@ -302,6 +319,8 @@ async function fetchChartQuote(yahooSymbol: string, originalTicker?: string): Pr
     let price = meta.regularMarketPrice ?? closes[closes.length - 1] ?? null;
     const prevClose = meta.chartPreviousClose ?? closes[closes.length - 2] ?? null;
     let currency = meta.currency ?? null;
+    const nativePrice = typeof price === "number" ? +price.toFixed(4) : null;
+    const nativeCurrency = currency;
 
     // Convert USD-denominated prices to EUR so the app always works in euros.
     if (typeof price === "number" && price > 0 && currency === "USD") {
@@ -321,6 +340,9 @@ async function fetchChartQuote(yahooSymbol: string, originalTicker?: string): Pr
       change: typeof change === "number" ? +change.toFixed(4) : null,
       changePercent: typeof changePercent === "number" ? +changePercent.toFixed(2) : null,
       currency,
+      nativePrice,
+      nativeCurrency,
+      resolvedSymbol: meta.symbol ?? yahooSymbol,
       name: meta.longName ?? meta.shortName ?? meta.symbol ?? null,
     };
   } catch (err) {

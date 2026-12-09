@@ -22,6 +22,16 @@ export interface ComputedPosition {
   sectors: string[];
   regions: string[];
   sortOrder: number | null;
+  /** Lines quoted in dollars. */
+  currency?: 'USD';
+  /** Average purchase price and current price in dollars. */
+  avgCostCcy?: number;
+  priceCcy?: number;
+  /** Part of the gain (in euros) due to the dollar's move since purchase. */
+  fxEffect?: number;
+  /** Internal: dollar cost and euro cost without fees, to split the gain. */
+  costCcy?: number;
+  costEurNet?: number;
 }
 
 export function computePositions(state: Pick<AppState, 'brokerOrders' | 'holdings'>): ComputedPosition[] {
@@ -42,9 +52,20 @@ export function computePositions(state: Pick<AppState, 'brokerOrders' | 'holding
       pos.avgCost = newQty > 0 ? newCost / newQty : 0;
       pos.qty = newQty;
       pos.cost = newCost;
+      if (o.currency === 'USD' && o.priceCcy) {
+        pos.currency = 'USD';
+        pos.costCcy = (pos.costCcy ?? 0) + o.qty * o.priceCcy;
+        pos.costEurNet = (pos.costEurNet ?? 0) + o.qty * o.price;
+      }
     } else {
+      const before = pos.qty;
       pos.qty -= o.qty;
       pos.cost = pos.qty > 0 ? pos.avgCost * pos.qty : 0;
+      if (pos.currency === 'USD' && before > 0) {
+        const keep = Math.max(0, pos.qty) / before;
+        pos.costCcy = (pos.costCcy ?? 0) * keep;
+        pos.costEurNet = (pos.costEurNet ?? 0) * keep;
+      }
     }
   }
 
@@ -57,6 +78,7 @@ export function computePositions(state: Pick<AppState, 'brokerOrders' | 'holding
         pos.regions = h.regions ?? [];
         pos.sortOrder = h.sortOrder ?? null;
         if (h.isin) pos.isin = h.isin;
+        if (h.currency === 'USD' && h.priceCcy) pos.priceCcy = h.priceCcy;
       }
     }
   }
@@ -71,6 +93,14 @@ export function computePositions(state: Pick<AppState, 'brokerOrders' | 'holding
     pos.pnl = pos.value - pos.cost;
     pos.pnlPct = pos.cost > 0 ? (pos.pnl / pos.cost) * 100 : 0;
     pos.weight = (pos.value / totalValue) * 100;
+    if (pos.currency === 'USD' && pos.costCcy && pos.costEurNet && pos.qty > 0) {
+      pos.avgCostCcy = pos.costCcy / pos.qty;
+      const priceCcy = pos.priceCcy ?? pos.avgCostCcy;
+      pos.priceCcy = priceCcy;
+      // Value converted at the purchase rate (weighted) vs at today's rate.
+      const atBuyRate = (pos.qty * priceCcy) * (pos.costEurNet / pos.costCcy);
+      pos.fxEffect = pos.value - atBuyRate;
+    }
   }
 
   return Array.from(map.values()).filter((p) => p.qty > 0.0001);

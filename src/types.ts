@@ -76,6 +76,11 @@ export interface BrokerOrder {
   envelopeId: string;
   fees: number;
   ttf: number;
+  /** Line quoted in dollars: `price` stays in euros (converted at `fxRate`), `priceCcy` is the price in dollars. */
+  currency?: 'USD';
+  priceCcy?: number;
+  /** Dollars for 1 euro applied to this order. */
+  fxRate?: number;
 }
 
 export type SavingsRow = 'Eco' | 'PEA' | 'PER' | 'Dons 75%' | 'Dons 66%';
@@ -148,6 +153,9 @@ export interface Holding {
   dividend: number;
   envelopeId?: string;
   sortOrder?: number | null;
+  /** Line quoted in dollars: `price` is in euros at the day's rate, `priceCcy` in dollars. */
+  currency?: 'USD';
+  priceCcy?: number;
 }
 
 export interface Snapshot {

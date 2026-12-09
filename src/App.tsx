@@ -16,7 +16,8 @@ import TaxSimulator from '@/components/TaxSimulator';
 import Settings from '@/components/Settings';
 import Sidebar, { MobileNav, QUICK_ACTION_EVENT, type TabId, type QuickAction, type Hints } from '@/components/Sidebar';
 import { wealthTotals } from '@/wealth';
-import { refreshAllPrices } from '@/quotes';
+import { refreshAllPrices, applyFx } from '@/quotes';
+import { useFx } from '@/fx';
 import { eur0 } from '@/format';
 
 /**
@@ -96,6 +97,13 @@ function AppInner() {
     }));
 
   useDailySnapshots(welcome ? defaultYearState(year) : state);
+
+  // New dollar rate (ECB, once per working day): revalue the lines quoted in dollars.
+  const fx = useFx(state.holdings.some((h) => h.currency === 'USD'));
+  useEffect(() => {
+    if (fx) set((p) => applyFx(p, fx));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fx?.usd, fx?.date]);
 
   const startEmpty = () => {
     setMulti({ ...defaultMultiYearState });

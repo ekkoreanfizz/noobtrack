@@ -8,6 +8,8 @@ export interface PriceQuote {
   currency?: string | null;
   name?: string | null;
   resolvedSymbol?: string | null;
+  nativePrice?: number | null;
+  nativeCurrency?: string | null;
   error?: string;
 }
 
@@ -20,6 +22,8 @@ interface RawQuote {
   currency?: string | null;
   name?: string | null;
   resolvedSymbol?: string | null;
+  nativePrice?: number | null;
+  nativeCurrency?: string | null;
   error?: string;
 }
 
@@ -99,5 +103,22 @@ export async function fetchPricesBatch(
     if (key) out.set(key, usable);
   }
   console.log('[PRICE FETCH] batch', positions.length, '->', out.size, 'usable');
+  return out;
+}
+
+/**
+ * Lines quoted in dollars: fetch each symbol as typed (no euro listing probe)
+ * and keep the exchange's own price. Map keyed by ticker.
+ */
+export async function fetchNativeBatch(tickers: string[]): Promise<Map<string, { price: number; currency: string; name?: string | null }>> {
+  const clean = [...new Set(tickers.map((t) => t.trim().toUpperCase()).filter(Boolean))];
+  const out = new Map<string, { price: number; currency: string; name?: string | null }>();
+  if (!clean.length) return out;
+  const quotes = await postQuotes({ nativeTickers: clean });
+  for (const q of quotes) {
+    if (q.ticker && typeof q.nativePrice === 'number' && q.nativePrice > 0 && q.nativeCurrency) {
+      out.set(q.ticker.toUpperCase(), { price: q.nativePrice, currency: q.nativeCurrency, name: q.name });
+    }
+  }
   return out;
 }
