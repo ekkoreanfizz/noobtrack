@@ -1,4 +1,4 @@
-import { useMemo, useEffect, useState, useCallback, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, AreaChart, Area, XAxis, YAxis, CartesianGrid } from 'recharts';
 import type { PieLabelRenderProps } from 'recharts';
 import { Wallet, PiggyBank, TrendingUp, Home, Target, TrendingDown, X } from 'lucide-react';
@@ -6,16 +6,7 @@ import type { AppState } from '@/types';
 import { eur0 } from '@/format';
 import { Panel } from '@/components/ui';
 import { useChartColors } from '@/theme';
-import { supabase } from '@/supabase';
-
-interface NetWorthRow {
-  snap_date: string;
-  total_net_worth: number;
-  savings: number;
-  investments: number;
-  employee_savings: number;
-  real_estate: number;
-}
+import { useNetWorthSnapshots } from '@/localSnapshots';
 
 interface NetWorthPoint {
   date: string;
@@ -34,7 +25,7 @@ interface PieSlice {
 }
 
 function renderSliceLabel(props: PieLabelRenderProps) {
-  const { name, value, cx, cy, midAngle, outerRadius, percent } = props as unknown as {
+  const { name, cx, cy, midAngle, outerRadius, percent } = props as unknown as {
     name: string; value: number; cx: number; cy: number; midAngle: number; outerRadius: number; percent: number;
   };
   if (!percent || percent < 0.04) return null;
@@ -341,31 +332,14 @@ export default function Dashboard({ state, year }: { state: AppState; year: numb
     }).filter((i) => i.value > 0);
   }, [state.realEstateAssets]);
 
-  const [nwHistory, setNwHistory] = useState<NetWorthPoint[]>([]);
-  const [nwLoading, setNwLoading] = useState(false);
+  const nwSnapshots = useNetWorthSnapshots();
+  const nwHistory = useMemo<NetWorthPoint[]>(
+    () => nwSnapshots.map((r) => ({ date: r.date, value: r.total })),
+    [nwSnapshots],
+  );
+  const nwLoading = false;
 
   const [nwRange, setNwRange] = useState<'1M' | '3M' | '6M' | '1Y' | 'ALL'>('ALL');
-
-  const loadNwHistory = useCallback(async () => {
-    setNwLoading(true);
-    try {
-      const { data } = await supabase
-        .from('net_worth_snapshots')
-        .select('snap_date, total_net_worth, savings, investments, employee_savings, real_estate')
-        .order('snap_date', { ascending: true });
-      if (data) {
-        setNwHistory((data as NetWorthRow[]).map((r) => ({ date: r.snap_date, value: Number(r.total_net_worth) })));
-      }
-    } catch {
-      // ignore
-    } finally {
-      setNwLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    loadNwHistory();
-  }, [loadNwHistory]);
 
   const nwFiltered = useMemo(() => {
     if (nwRange === 'ALL' || nwHistory.length === 0) return nwHistory;

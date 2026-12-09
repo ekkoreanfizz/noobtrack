@@ -1,5 +1,5 @@
-const QUOTES_ENDPOINT = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/stock-quotes`;
-const AUTH = `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`;
+// Served by the local Vite API (see server/localApi.ts).
+const QUOTES_ENDPOINT = '/api/stock-quotes';
 
 export interface PriceQuote {
   ticker: string;
@@ -26,7 +26,7 @@ interface RawQuote {
 async function postQuotes(payload: Record<string, unknown>): Promise<RawQuote[]> {
   const resp = await fetch(QUOTES_ENDPOINT, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: AUTH },
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
   });
   if (!resp.ok) return [];
@@ -44,7 +44,7 @@ function pickUsable(q: RawQuote | undefined): PriceQuote | null {
 
 /**
  * Look up a live price by ticker using a strict European fallback.
- * The edge function probes, in order: `${ticker}.DE`, `${ticker}.PA`, `${ticker}`.
+ * The edge function probes, in order: `${ticker}.PA`, `${ticker}.AS`, `${ticker}.DE`, `${ticker}`.
  * The first result denominated in EUR is kept; any symbol ending in `.IL` or
  * quoted in USD is rejected. The user's ticker is never overwritten.
  */

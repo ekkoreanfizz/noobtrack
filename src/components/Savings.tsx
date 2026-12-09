@@ -19,7 +19,7 @@ function monthKey(): string {
   return new Date().toISOString().slice(0, 7) + '-01';
 }
 
-export default function Savings({ state, set }: { state: AppState; set: (fn: (p: AppState) => AppState) => void }) {
+export default function Savings({ state, set, year }: { state: AppState; set: (fn: (p: AppState) => AppState) => void; year: number }) {
   const [showCustom, setShowCustom] = useState(false);
   const [customForm, setCustomForm] = useState({ name: '', rate: '', ceiling: '', balance: '' });
   const [depositTarget, setDepositTarget] = useState<SavingsAccount | null>(null);
@@ -64,16 +64,6 @@ export default function Savings({ state, set }: { state: AppState; set: (fn: (p:
     set((p) => ({ ...p, savingsAccounts: [...p.savingsAccounts, account] }));
     setCustomForm({ name: '', rate: '', ceiling: '', balance: '' });
     setShowCustom(false);
-  };
-
-  const updateBalance = (id: string, raw: string) => {
-    const v = raw === '' ? 0 : Math.max(0, Number(raw));
-    set((p) => ({
-      ...p,
-      savingsAccounts: p.savingsAccounts.map((a) =>
-        a.id === id ? { ...a, balance: v } : a
-      ),
-    }));
   };
 
   const updateCustomField = (id: string, field: 'name' | 'rate' | 'ceiling', raw: string) => {
@@ -141,7 +131,7 @@ export default function Savings({ state, set }: { state: AppState; set: (fn: (p:
     }));
   };
 
-  const yearDeposits = (state.savingsDeposits ?? []).filter((d) => d.date.startsWith(String(state.year)));
+  const yearDeposits = (state.savingsDeposits ?? []).filter((d) => d.date.startsWith(String(year)));
   const yearDepositsTotal = yearDeposits.reduce((s, d) => s + d.amount, 0);
 
   const cc = useChartColors();
@@ -245,7 +235,6 @@ export default function Savings({ state, set }: { state: AppState; set: (fn: (p:
                 {state.savingsAccounts.map((a) => {
                   const effective = a.ceiling > 0 ? Math.min(a.balance, a.ceiling) : a.balance;
                   const interest = (effective * a.rate) / 100;
-                  const overCeiling = a.ceiling > 0 && a.balance > a.ceiling;
                   const fillPct = a.ceiling > 0 ? (a.balance / a.ceiling) * 100 : 0;
                   return (
                     <tr key={a.id} className="border-b border-line-soft hover:bg-bg-hover transition group">

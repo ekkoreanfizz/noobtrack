@@ -1,1 +1,0 @@
-ALTER TABLE holdings ADD COLUMN IF NOT EXISTS manual_price numeric DEFAULT NULL;

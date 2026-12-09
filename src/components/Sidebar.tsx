@@ -10,10 +10,9 @@ import {
   Sun,
   Moon,
   LineChart,
-  LogOut,
+  HardDrive,
 } from 'lucide-react';
 import { useTheme } from '@/theme';
-import { useAuth } from '@/auth';
 
 export type TabId =
   | 'dashboard'
@@ -77,7 +76,6 @@ const SECTIONS: SidebarSection[] = [
 
 export default function Sidebar({ tab, setTab }: SidebarProps) {
   const { theme, toggle } = useTheme();
-  const { user, signOut } = useAuth();
 
   const linkClass = (active: boolean) =>
     `flex items-center gap-3 w-full rounded-lg px-3 py-2.5 text-sm font-medium transition ${
@@ -99,22 +97,18 @@ export default function Sidebar({ tab, setTab }: SidebarProps) {
         </div>
       </div>
 
-      {/* User indicator */}
-      {user && (
-        <div className="px-3 py-3 border-b border-gray-800">
-          <div className="flex items-center gap-2.5 rounded-lg border border-line bg-bg-hover px-3 py-2">
-            <div className="grid h-8 w-8 place-items-center rounded-full bg-brand-glow border border-brand/30">
-              <span className="text-sm font-bold text-brand">
-                {user.email?.[0]?.toUpperCase() ?? '?'}
-              </span>
-            </div>
-            <div className="min-w-0">
-              <p className="text-sm font-semibold text-ink truncate">{user.email}</p>
-              <p className="text-[11px] text-ink-faint">Compte personnel</p>
-            </div>
+      {/* Storage indicator */}
+      <div className="px-3 py-3 border-b border-gray-800">
+        <div className="flex items-center gap-2.5 rounded-lg border border-line bg-bg-hover px-3 py-2">
+          <div className="grid h-8 w-8 place-items-center rounded-full bg-brand-glow border border-brand/30">
+            <HardDrive className="h-4 w-4 text-brand" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-ink truncate">Données locales</p>
+            <p className="text-[11px] text-ink-faint">Stockées dans ce navigateur</p>
           </div>
         </div>
-      )}
+      </div>
 
       {/* Main menu */}
       <nav className="flex-1 overflow-y-auto px-3 py-4">
@@ -147,7 +141,7 @@ export default function Sidebar({ tab, setTab }: SidebarProps) {
         ))}
       </nav>
 
-      {/* Bottom section: settings + theme + logout */}
+      {/* Bottom section: settings + theme */}
       <div className="px-3 py-3 border-t border-gray-800 space-y-1">
         <button
           onClick={() => setTab('settings')}
@@ -165,16 +159,8 @@ export default function Sidebar({ tab, setTab }: SidebarProps) {
           {theme === 'dark' ? 'Thème Clair' : 'Thème Sombre'}
         </button>
 
-        <button
-          onClick={() => signOut()}
-          className="flex items-center gap-3 w-full rounded-lg px-3 py-2.5 text-sm font-medium text-gray-400 hover:text-accent-red hover:bg-gray-800/50 transition border border-transparent"
-        >
-          <LogOut style={{ width: 18, height: 18 }} />
-          Se déconnecter
-        </button>
-
         <p className="px-3 pt-2 text-[11px] text-gray-600 text-center leading-relaxed">
-          Données synchronisées · Sauvegarde automatique
+          Enregistrement automatique · pense à exporter une sauvegarde (Réglages)
         </p>
       </div>
     </aside>

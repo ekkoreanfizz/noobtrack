@@ -1,0 +1,108 @@
+import { useEffect, useState } from 'react';
+import type { AppState, Snapshot } from '@/types';
+
+/**
+ * Local history of the portfolio and of net worth, stored in the browser.
+ * Replaces the former Supabase tables `portfolio_snapshots` and
+ * `net_worth_snapshots` (and the server-side daily cron): one point per day,
+ * rewritten while the app is open, so the last value of the day wins.
+ */
+
+export interface NetWorthSnapshot {
+  date: string;
+  total: number;
+  savings: number;
+  investments: number;
+  employeeSavings: number;
+  realEstate: number;
+}
+
+export const PORTFOLIO_SNAPSHOTS_KEY = 'portfolio-snapshots-v1';
+export const NET_WORTH_SNAPSHOTS_KEY = 'networth-snapshots-v1';
+const CHANGE_EVENT = 'local-snapshots-changed';
+
+function read<T>(key: string): T[] {
+  try {
+    const raw = localStorage.getItem(key);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? (parsed as T[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function write<T extends { date: string }>(key: string, rows: T[]) {
+  try {
+    const sorted = [...rows].sort((a, b) => a.date.localeCompare(b.date));
+    localStorage.setItem(key, JSON.stringify(sorted));
+    window.dispatchEvent(new CustomEvent(CHANGE_EVENT, { detail: key }));
+  } catch {
+    // storage full or unavailable: history is a convenience, never block the app
+  }
+}
+
+function upsert<T extends { date: string }>(key: string, row: T) {
+  const rows = read<T>(key).filter((r) => r.date !== row.date);
+  rows.push(row);
+  write(key, rows);
+}
+
+const round2 = (n: number) => Math.round(n * 100) / 100;
+const todayLocal = () => {
+  const d = new Date();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${d.getFullYear()}-${m}-${day}`;
+};
+
+/** Compute today's figures from the app state and store them. */
+export function recordDailySnapshots(s: AppState) {
+  const stocks = s.holdings.reduce((sum, h) => sum + h.qty * h.price, 0);
+  const cost = s.holdings.reduce((sum, h) => sum + h.qty * h.pru, 0);
+  const brokerCash = (s.brokerEnvelopes ?? []).reduce((sum, e) => sum + (e.cash ?? 0), 0);
+  const investments = stocks + brokerCash;
+  const savings = s.savingsAccounts.reduce((sum, a) => sum + a.balance, 0);
+  const employeeSavings = s.envelopes
+    .filter((e) => e.kind === 'entreprise')
+    .reduce((sum, e) => sum + e.balance, 0);
+  const realEstate = s.realEstateAssets.reduce((sum, a) => sum + (a.estimatedValue - a.remainingCredit), 0);
+  const date = todayLocal();
+
+  // Nothing entered yet: do not start the history with a meaningless zero.
+  if (investments === 0 && savings === 0 && employeeSavings === 0 && realEstate === 0) return;
+
+  if (investments > 0) {
+    upsert<Snapshot>(PORTFOLIO_SNAPSHOTS_KEY, { date, value: round2(investments), cost: round2(cost + brokerCash) });
+  }
+  upsert<NetWorthSnapshot>(NET_WORTH_SNAPSHOTS_KEY, {
+    date,
+    total: round2(savings + investments + employeeSavings + realEstate),
+    savings: round2(savings),
+    investments: round2(investments),
+    employeeSavings: round2(employeeSavings),
+    realEstate: round2(realEstate),
+  });
+}
+
+function useStoredRows<T>(key: string): T[] {
+  const [rows, setRows] = useState<T[]>(() => read<T>(key));
+  useEffect(() => {
+    const refresh = () => setRows(read<T>(key));
+    const onLocal = (e: Event) => {
+      if ((e as CustomEvent).detail === key) refresh();
+    };
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === key) refresh();
+    };
+    window.addEventListener(CHANGE_EVENT, onLocal);
+    window.addEventListener('storage', onStorage);
+    return () => {
+      window.removeEventListener(CHANGE_EVENT, onLocal);
+      window.removeEventListener('storage', onStorage);
+    };
+  }, [key]);
+  return rows;
+}
+
+export const usePortfolioSnapshots = () => useStoredRows<Snapshot>(PORTFOLIO_SNAPSHOTS_KEY);
+export const useNetWorthSnapshots = () => useStoredRows<NetWorthSnapshot>(NET_WORTH_SNAPSHOTS_KEY);

@@ -1,10 +1,4 @@
-import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Client-Info, Apikey",
-};
 
 interface BenchmarkPoint {
   date: string;
@@ -38,13 +32,11 @@ function isValidSymbol(s: string): boolean {
   return SYMBOL_RE.test(s);
 }
 
-Deno.serve(async (req: Request) => {
-  if (req.method === "OPTIONS") {
-    return new Response(null, { status: 200, headers: corsHeaders });
-  }
+export async function handleBenchmarkHistory(input: unknown): Promise<{ status: number; json: unknown }> {
 
   try {
-    const body = await req.json().catch(() => ({}));
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const body = (input ?? {}) as any;
     const range = typeof body?.range === "string" ? body.range : "1y";
     const yahooRange = RANGE_MAP[range] ?? "1y";
     const interval = "1d";
@@ -109,17 +101,13 @@ Deno.serve(async (req: Request) => {
       return row;
     });
 
-    return new Response(JSON.stringify({ benchmarks: merged, errors }), {
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return { status: 200, json: { benchmarks: merged, errors } };
   } catch (err) {
     console.error("benchmark-history failed:", err);
-    return new Response(
-      JSON.stringify({ error: "internal error" }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } },
-    );
+    return { status: 500, json: { error: "internal error" } };
   }
-});
+}
+
 
 const YAHOO_HOSTS = ["query1.finance.yahoo.com", "query2.finance.yahoo.com"];
 

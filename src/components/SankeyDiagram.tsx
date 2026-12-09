@@ -80,7 +80,7 @@ export default function SankeyDiagram({
 
   const layout = useMemo(
     () => computeLayout(nodes, links, W, INNER_W, INNER_H),
-    [nodes, links, W, INNER_W, INNER_H],
+    [nodes, links, W, INNER_W],
   );
 
   if (layout.nodes.length === 0) {

@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Building2, Briefcase } from 'lucide-react';
-import type { AppState, EnvelopeKind } from '@/types';
+import type { AppState } from '@/types';
 import { eur0 } from '@/format';
 import { Panel } from '@/components/ui';
 

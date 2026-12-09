@@ -3,7 +3,6 @@ import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContai
 import { Activity, Plus, X, TrendingUp, LineChart as LineChartIcon } from 'lucide-react';
 import type { Snapshot } from '@/types';
 import { useChartColors } from '@/theme';
-import { supabase, type SnapshotRow } from '@/supabase';
 import { useLocalStorage } from '@/useLocalStorage';
 
 interface BenchmarkPoint {
@@ -96,13 +95,9 @@ export default function PerformanceChart({ snapshots }: { snapshots: Snapshot[] 
     setLoading(true);
     setError(null);
     const ctrl = new AbortController();
-    const url = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/benchmark-history`;
-    fetch(url, {
+    fetch('/api/benchmark-history', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
-      },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ range, presets: activePresets, tickers: customTickers }),
       signal: ctrl.signal,
     })
@@ -487,7 +482,7 @@ export default function PerformanceChart({ snapshots }: { snapshots: Snapshot[] 
                   padding: '8px 12px',
                 }}
                 labelStyle={{ color: colors.text, fontWeight: 600 }}
-                formatter={(v: number | string, name: string) => {
+                formatter={(v, name) => {
                   const n = Number(v);
                   return [v != null ? `${n >= 0 ? '+' : ''}${n.toFixed(1)}${chartMode === 'perf' ? 'pp' : '%'}` : '—', String(name)];
                 }}

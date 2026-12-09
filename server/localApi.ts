@@ -1,0 +1,71 @@
+import type { Plugin, Connect } from 'vite';
+import { handleStockQuotes } from './stockQuotes';
+import { handleBenchmarkHistory } from './benchmarkHistory';
+
+/**
+ * Local API served by Vite itself (dev and preview), replacing the former
+ * Supabase edge functions. Market data is fetched server-side from Yahoo
+ * Finance, which avoids the browser's CORS restrictions.
+ *
+ *   POST /api/stock-quotes       { tickers?, isins?, isinTickers? }
+ *   POST /api/benchmark-history  { range?, presets?, tickers? }
+ */
+const ROUTES: Record<string, (body: unknown) => Promise<{ status: number; json: unknown }>> = {
+  '/api/stock-quotes': handleStockQuotes,
+  '/api/benchmark-history': handleBenchmarkHistory,
+};
+
+const MAX_BODY = 64 * 1024;
+
+function readJson(req: Connect.IncomingMessage): Promise<unknown> {
+  return new Promise((resolve, reject) => {
+    let size = 0;
+    const chunks: Buffer[] = [];
+    req.on('data', (c: Buffer) => {
+      size += c.length;
+      if (size > MAX_BODY) {
+        reject(new Error('body too large'));
+        req.destroy();
+        return;
+      }
+      chunks.push(c);
+    });
+    req.on('end', () => {
+      const raw = Buffer.concat(chunks).toString('utf8');
+      try {
+        resolve(raw ? JSON.parse(raw) : {});
+      } catch {
+        reject(new Error('invalid json'));
+      }
+    });
+    req.on('error', reject);
+  });
+}
+
+const middleware: Connect.NextHandleFunction = (req, res, next) => {
+  const path = (req.url ?? '').split('?')[0];
+  const handler = ROUTES[path];
+  if (!handler) return next();
+  const send = (status: number, json: unknown) => {
+    res.statusCode = status;
+    res.setHeader('Content-Type', 'application/json');
+    res.end(JSON.stringify(json));
+  };
+  if (req.method !== 'POST') return send(405, { error: 'method not allowed' });
+  readJson(req)
+    .then((body) => handler(body))
+    .then(({ status, json }) => send(status, json))
+    .catch((e: unknown) => send(400, { error: e instanceof Error ? e.message : 'bad request' }));
+};
+
+export function localApi(): Plugin {
+  return {
+    name: 'local-api',
+    configureServer(server) {
+      server.middlewares.use(middleware);
+    },
+    configurePreviewServer(server) {
+      server.middlewares.use(middleware);
+    },
+  };
+}

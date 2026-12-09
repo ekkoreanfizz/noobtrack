@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Target, Info, Percent, Plus, Trash2, Scale, Landmark, Briefcase, Building2, Tag } from 'lucide-react';
-import type { AppState, BrokerEnvelopeKind, TaxBracket, ProfessionalStatus } from '@/types';
+import type { AppState, BrokerEnvelopeKind, ProfessionalStatus } from '@/types';
 import { eur0 } from '@/format';
 import { Panel } from '@/components/ui';
+import BackupPanel from '@/components/BackupPanel';
 import { uid } from '@/format';
 import { PROFESSIONAL_STATUSES, BUDGET_FIXED_EXPENSE_CATEGORIES, BUDGET_VARIABLE_EXPENSE_CATEGORIES } from '@/defaults';
 
@@ -96,6 +97,8 @@ export default function Settings({
 
   return (
     <div className="space-y-5">
+      <BackupPanel />
+
       {/* Objectifs */}
       <Panel
         title="Objectifs"

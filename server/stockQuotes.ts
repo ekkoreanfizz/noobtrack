@@ -1,10 +1,4 @@
-import { createClient } from "npm:@supabase/supabase-js@2.57.4";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Client-Info, Apikey",
-};
 
 interface QuoteResult {
   ticker: string;
@@ -21,16 +15,16 @@ interface QuoteResult {
 // Hard server-side caps: each lookup key costs at least one outbound request, so an
 // unbounded array would let one request hold the function open for minutes.
 const MAX_LOOKUPS = 60;
+
+type LookupTask = { kind: "ticker"; value: string } | { kind: "isin"; value: string; tickerHint?: string };
 const TICKER_RE = /^[A-Za-z0-9^.=:_-]{1,20}$/;
 const ISIN_RE = /^[A-Za-z0-9]{8,14}$/;
 
-Deno.serve(async (req: Request) => {
-  if (req.method === "OPTIONS") {
-    return new Response(null, { status: 200, headers: corsHeaders });
-  }
+export async function handleStockQuotes(input: unknown): Promise<{ status: number; json: unknown }> {
 
   try {
-    const body = await req.json();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const body = (input ?? {}) as any;
     const tickers: string[] = Array.isArray(body?.tickers)
       ? body.tickers
           .filter((t: unknown): t is string => typeof t === "string" && t.trim().length > 0)
@@ -54,16 +48,13 @@ Deno.serve(async (req: Request) => {
       : [];
 
     if (tickers.length === 0 && isins.length === 0) {
-      return new Response(JSON.stringify({ quotes: [] }), {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return { status: 200, json: { quotes: [] } };
     }
 
     const results: QuoteResult[] = [];
     const BATCH = 8;
 
     // Build a combined list of lookup keys: ISINs are prefixed with "ISIN:" for internal routing
-    type LookupTask = { kind: "ticker"; value: string } | { kind: "isin"; value: string; tickerHint?: string };
     const tasks: LookupTask[] = [
       ...tickers.map((t) => ({ kind: "ticker" as const, value: t })),
       ...isins.map((i, idx) => ({ kind: "isin" as const, value: i, tickerHint: isinTickers[idx] || undefined })),
@@ -95,23 +86,22 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    return new Response(JSON.stringify({ quotes: results }), {
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return { status: 200, json: { quotes: results } };
   } catch (err) {
     console.error("stock-quotes failed:", err);
-    return new Response(
-      JSON.stringify({ error: "internal error" }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } },
-    );
+    return { status: 500, json: { error: "internal error" } };
   }
-});
+}
 
-// Fetch the EUR/USD rate once per request and convert USD prices to EUR.
+
+// EUR/USD rate used to convert USD prices to EUR. The local server is long-lived,
+// so the cached rate expires after 15 minutes instead of being kept forever.
 let cachedEurUsd: number | null = null;
+let cachedEurUsdAt = 0;
+const EURUSD_TTL_MS = 15 * 60 * 1000;
 
 async function getEurUsdRate(): Promise<number | null> {
-  if (cachedEurUsd !== null) return cachedEurUsd;
+  if (cachedEurUsd !== null && Date.now() - cachedEurUsdAt < EURUSD_TTL_MS) return cachedEurUsd;
   try {
     const resp = await fetch("https://query1.finance.yahoo.com/v8/finance/chart/EURUSD=X?interval=1d&range=1d", {
       headers: { "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36" },
@@ -122,6 +112,7 @@ async function getEurUsdRate(): Promise<number | null> {
     const rate = result?.meta?.regularMarketPrice;
     if (typeof rate === "number" && rate > 0) {
       cachedEurUsd = rate;
+      cachedEurUsdAt = Date.now();
       return rate;
     }
   } catch {
@@ -225,7 +216,20 @@ async function fetchQuoteByIsin(isin: string, userTicker?: string): Promise<Quot
       if (match) return match;
     }
 
-    if (eurQuotes.length > 0) return eurQuotes[0];
+    // 5. Otherwise prefer primary European venues over thin regional German
+    //    exchanges (Frankfurt floor, Berlin, Stuttgart, Munich, Düsseldorf,
+    //    Hamburg, Hanover), whose prices are often stale.
+    if (eurQuotes.length > 0) {
+      const rank = (sym: string | null | undefined): number => {
+        const u = (sym ?? "").toUpperCase();
+        const order = [".PA", ".AS", ".BR", ".MI", ".MC", ".DE", ".LS", ".HE", ".IR", ".VI"];
+        const i = order.findIndex((sfx) => u.endsWith(sfx));
+        if (i >= 0) return i;
+        if ([".F", ".BE", ".SG", ".MU", ".DU", ".HM", ".HA"].some((sfx) => u.endsWith(sfx))) return 100;
+        return 50;
+      };
+      return [...eurQuotes].sort((a, b) => rank(a.resolvedSymbol) - rank(b.resolvedSymbol))[0];
+    }
     if (priced.length > 0) return priced[0];
 
     // Nothing worked — return the first candidate's error
@@ -235,10 +239,12 @@ async function fetchQuoteByIsin(isin: string, userTicker?: string): Promise<Quot
   }
 }
 
-// Strict European fallback for a bare ticker: probe Xetra, then Paris, then the
-// bare symbol. The first result denominated in EUR wins. Symbols ending in ".IL"
-// or quoted in USD are rejected outright. No hardcoded tickers or ISINs.
-const EUR_FALLBACK_SUFFIXES = [".DE", ".PA", ""];
+// European fallback for a bare ticker, PEA-oriented: probe Euronext Paris first,
+// then Amsterdam, then Xetra, then the bare symbol. The first EUR-denominated
+// quote wins. Paris comes first so French tickers (e.g. "VIE") resolve to their
+// primary listing rather than a Frankfurt duplicate or an unrelated security.
+// To force a venue, type it explicitly: "VIE.PA", "EPA:VIE", "BESI.AS".
+const EUR_FALLBACK_SUFFIXES = [".PA", ".AS", ".DE", ""];
 
 async function fetchQuoteByTicker(ticker: string): Promise<QuoteResult> {
   const base = toYahooSymbol(ticker).toUpperCase();
@@ -249,18 +255,19 @@ async function fetchQuoteByTicker(ticker: string): Promise<QuoteResult> {
   }
 
   // Probe each candidate suffix in order; keep the first EUR-denominated quote.
+  let lastProbe: QuoteResult | null = null;
   for (const sfx of EUR_FALLBACK_SUFFIXES) {
     const symbol = `${base}${sfx}`;
     const q = await fetchChartQuote(symbol, ticker);
+    lastProbe = q;
     console.log(`[PRICE FETCH] ${symbol} -> ${q.price ?? "null"} ${q.currency ?? ""}`);
     if (typeof q.price === "number" && q.price > 0 && q.currency === "EUR") {
       return q;
     }
   }
 
-  // No EUR quote found — return the last probe so the caller sees the error.
-  const last = await fetchChartQuote(base, ticker);
-  return last;
+  // No EUR quote found — return the bare-symbol probe so the caller sees the error.
+  return lastProbe ?? (await fetchChartQuote(base, ticker));
 }
 
 async function fetchChartQuote(yahooSymbol: string, originalTicker?: string): Promise<QuoteResult> {

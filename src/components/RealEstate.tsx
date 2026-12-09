@@ -211,7 +211,7 @@ export default function RealEstate({
       Number(form.loanDurationMonths) || 0,
       paidMonths,
     );
-  }, [form]);
+  }, [form, autoCredit]);
 
   return (
     <div className="space-y-5">

@@ -48,9 +48,9 @@ export default function Budget({ state, set }: { state: AppState; set: (fn: (p: 
   const data = getMonthData(state, monthIdx);
   const isCustom = !!state.budgetMonths?.[monthIdx];
 
-  const incomeSources = data.incomeSources ?? [];
-  const budgetExpenses = data.budgetExpenses ?? [];
-  const budgetSavings = data.budgetSavings ?? [];
+  const incomeSources = useMemo(() => data.incomeSources ?? [], [data.incomeSources]);
+  const budgetExpenses = useMemo(() => data.budgetExpenses ?? [], [data.budgetExpenses]);
+  const budgetSavings = useMemo(() => data.budgetSavings ?? [], [data.budgetSavings]);
 
   const totalIncome = useMemo(
     () => incomeSources.reduce((s, i) => s + (i.amount || 0), 0),

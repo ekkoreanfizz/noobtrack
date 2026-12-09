@@ -46,6 +46,7 @@ export function useChartColors() {
         pieStroke: '#0f141c',
         brand: '#3dd68c',
         tooltipBg: '#141b26',
+        tooltipBorder: '#2a3647',
       }
     : {
         bg: '#ffffff',
@@ -57,5 +58,6 @@ export function useChartColors() {
         pieStroke: '#ffffff',
         brand: '#15a34a',
         tooltipBg: '#ffffff',
+        tooltipBorder: '#c4cdd9',
       };
 }

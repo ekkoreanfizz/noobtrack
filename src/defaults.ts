@@ -1,4 +1,4 @@
-import type { AppState, BrokerEnvelope, BrokerFeeProfileMap, BrokerOrder, MultiYearState, ProfessionalStatus, SavingsAccount, TaxParams } from './types';
+import type { AppState, BrokerEnvelope, BrokerFeeProfileMap, BrokerTaxConfigMap, MultiYearState, ProfessionalStatus, SavingsAccount, TaxParams } from './types';
 import { uid } from './format';
 
 export const SAVINGS_ROWS = ['Eco', 'PEA', 'PER', 'Dons 75%', 'Dons 66%'] as const;
@@ -241,8 +241,7 @@ export const defaultTaxParams = (): TaxParams => ({
   dons66CapRate: 20,
 });
 
-const emptyBrokerEnvelopes = (): BrokerEnvelope[] => [];
-
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 export const defaultYearState = (year: number): AppState => ({
   envelopes: [
     { id: uid(), name: 'PEA', kind: 'investissement', balance: 0 },

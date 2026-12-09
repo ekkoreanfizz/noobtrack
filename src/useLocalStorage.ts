@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { AppState, Holding, MultiYearState } from '@/types';
+import type { AppState, BudgetExpense, Holding, MultiYearState } from '@/types';
 import { defaultYearState } from '@/defaults';
 import type { DcaSchedule } from '@/types';
 
@@ -53,9 +53,10 @@ function migrateAppState(raw: unknown): AppState {
   if (!Array.isArray(obj.budgetExpenses)) obj.budgetExpenses = defaults.budgetExpenses;
   else {
     const fixedCats = new Set(['Loyer', 'Énergie', 'Eau', 'Assurances', 'Internet/Tél', 'Impôts', 'Crédits', 'Autre Fixe']);
-    obj.budgetExpenses = obj.budgetExpenses.map((e: Record<string, unknown>) => {
+    obj.budgetExpenses = obj.budgetExpenses.map((e) => {
       if (e.kind === 'fixe' || e.kind === 'courante') return e;
-      const inferred = fixedCats.has(e.category as string) ? 'fixe' : 'courante';
+      // Legacy entries had no kind: infer it from the category.
+      const inferred: BudgetExpense['kind'] = fixedCats.has(e.category) ? 'fixe' : 'courante';
       return { ...e, kind: inferred };
     });
   }
@@ -72,7 +73,7 @@ function migrateAppState(raw: unknown): AppState {
   if (!Array.isArray(obj.customVariableCategories)) obj.customVariableCategories = [];
   if (!obj.taxParams) obj.taxParams = defaults.taxParams;
   else {
-    const tp = obj.taxParams as Record<string, unknown>;
+    const tp = obj.taxParams as unknown as Record<string, unknown>;
     const def = defaults.taxParams;
     if (!tp.abattements) {
       const oldRate = typeof tp.abattement === 'number' ? tp.abattement : 10;
@@ -100,7 +101,7 @@ function migrateAppState(raw: unknown): AppState {
     }
   }
 
-  // Regenerate non-UUID ids so Supabase sync works
+  // Normalise legacy non-UUID ids (kept from the former online sync; harmless locally)
   if (Array.isArray(obj.holdings)) obj.holdings = obj.holdings.map((h: Holding) => ({ ...h, id: ensureUuid(h.id) }));
   if (Array.isArray(obj.envelopes)) obj.envelopes = obj.envelopes.map((e) => ({ ...e, id: ensureUuid(e.id) }));
   if (Array.isArray(obj.savingsAccounts)) obj.savingsAccounts = obj.savingsAccounts.map((a) => ({ ...a, id: ensureUuid(a.id) }));

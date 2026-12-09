@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Plus, Trash2, TrendingUp, TrendingDown, RefreshCw, CheckCircle2, AlertCircle,
-  Wallet, Landmark,
-  ChevronDown, ChevronUp, CalendarClock, Pause, Play, ArrowLeft,
+  Plus, Trash2, RefreshCw, CheckCircle2, AlertCircle,
+  Landmark,
+  CalendarClock, Pause, Play,
   ChevronRight, Building2, X, Pencil, Search, Loader2, ArrowDownToLine, ArrowUpFromLine,
   GripVertical,
 } from 'lucide-react';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
-import type { AppState, BrokerEnvelope, BrokerFeeProfile, BrokerOrder, OrderSide, Snapshot, DcaSchedule, DcaFrequency } from '@/types';
+import type { AppState, BrokerEnvelope, BrokerOrder, OrderSide, DcaSchedule, DcaFrequency } from '@/types';
 import { eur, eur0, num, pct, uid } from '@/format';
 import { Panel, Pill, Modal } from '@/components/ui';
 import { useChartColors } from '@/theme';
@@ -36,10 +36,8 @@ const GEO_PALETTE = [
   '#ea580c', '#dc2626', '#9333ea', '#475569',
 ];
 
-const toggleSector = (sectors: string[], s: string): string[] =>
-  sectors.includes(s) ? sectors.filter((x) => x !== s) : [...sectors, s];
 import PerformanceChart from '@/components/PerformanceChart';
-import { supabase, type SnapshotRow } from '@/supabase';
+import { usePortfolioSnapshots } from '@/localSnapshots';
 import { fetchPriceByTicker, fetchPricesBatch } from '@/services/priceService';
 
 interface ComputedPosition {
@@ -358,7 +356,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
       // Also update or create a holding for live price tracking
       const ticker = order.ticker;
       const existingHoldingIdx = p.holdings.findIndex((h) => h.ticker === ticker && h.envelopeId === orderForm.envelopeId);
-      let newHoldings = [...p.holdings];
+      const newHoldings = [...p.holdings];
       if (existingHoldingIdx >= 0) {
         const existing = newHoldings[existingHoldingIdx];
         const hasNewSectors = finalSectors.length > 0;
@@ -431,7 +429,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
           ...p,
           holdings: p.holdings.map((h) =>
             h.ticker === order.ticker && h.envelopeId === orderForm.envelopeId
-              ? { ...h, price: q.price, name: q.name || h.name, isin: h.isin || q.isin }
+              ? { ...h, price: q.price ?? h.price, name: q.name || h.name, isin: h.isin || q.isin || undefined }
               : h,
           ),
         }));
@@ -682,7 +680,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
     set((p) => {
       let changed = false;
       let newCash = p.brokerEnvelopes.map((e) => ({ ...e }));
-      let newOrders = [...p.brokerOrders];
+      const newOrders = [...p.brokerOrders];
       const newSchedules = p.dcaSchedules.map((d) => {
         if (!d.active) return d;
         const env = p.brokerEnvelopes.find((e) => e.id === d.envelopeId);
@@ -740,7 +738,9 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
     });
   };
 
-  useEffect(() => { processDcaSchedules(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
+  // Run due DCA schedules once when the page opens.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { processDcaSchedules(); }, []);
 
   // ── Price refresh ──
   const refreshPrices = async () => {
@@ -772,26 +772,8 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
     }
   };
 
-  // ── Snapshots from DB ──
-  const [dbSnapshots, setDbSnapshots] = useState<Snapshot[]>([]);
-
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      const { data, error } = await supabase
-        .from('portfolio_snapshots')
-        .select('snap_date, total_value, total_cost, dividends_annual')
-        .order('snap_date', { ascending: true });
-      if (cancelled || error) return;
-      const mapped: Snapshot[] = (data as SnapshotRow[]).map((r) => ({
-        date: r.snap_date,
-        value: Number(r.total_value),
-        cost: Number(r.total_cost),
-      }));
-      setDbSnapshots(mapped);
-    })();
-    return () => { cancelled = true; };
-  }, []);
+  // ── Local daily history (recorded by the app, see localSnapshots.ts) ──
+  const dbSnapshots = usePortfolioSnapshots();
 
   return (
     <div className="space-y-5">
@@ -1309,7 +1291,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
                             </Pie>
                             <Tooltip
                               contentStyle={{ background: cc.tooltipBg, border: `1px solid ${cc.tooltipBorder}`, borderRadius: 8, fontSize: 12 }}
-                              formatter={(v: number) => eur0(v)}
+                              formatter={(v) => eur0(Number(v))}
                             />
                           </PieChart>
                         </ResponsiveContainer>
@@ -1359,7 +1341,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
                             </Pie>
                             <Tooltip
                               contentStyle={{ background: cc.tooltipBg, border: `1px solid ${cc.tooltipBorder}`, borderRadius: 8, fontSize: 12 }}
-                              formatter={(v: number) => eur0(v)}
+                              formatter={(v) => eur0(Number(v))}
                             />
                           </PieChart>
                         </ResponsiveContainer>
