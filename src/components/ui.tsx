@@ -30,10 +30,10 @@ export function Modal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-ink/40 backdrop-blur-sm animate-[fadeIn_0.15s_ease-out]" onClick={onClose} />
-      <div className={`relative w-full ${maxWidth} max-h-[90vh] overflow-y-auto rounded-xl border border-line bg-bg-panel shadow-xl animate-[scaleIn_0.15s_ease-out]`}>
+      <div role="dialog" aria-modal="true" aria-label={title} className={`relative w-full ${maxWidth} max-h-[90vh] overflow-y-auto rounded-xl border border-line bg-bg-panel shadow-xl animate-[scaleIn_0.15s_ease-out]`}>
         <header className="flex items-center justify-between border-b border-line-soft px-5 py-3.5 sticky top-0 bg-bg-panel z-10">
           <h2 className="text-sm font-semibold text-ink">{title}</h2>
-          <button onClick={onClose} className="rounded-md p-1 text-ink-faint hover:text-ink hover:bg-bg-hover transition">
+          <button onClick={onClose} aria-label="Fermer" className="rounded-md p-1 text-ink-faint hover:text-ink hover:bg-bg-hover transition">
             <X className="h-4 w-4" />
           </button>
         </header>

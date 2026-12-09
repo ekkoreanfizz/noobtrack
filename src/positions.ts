@@ -122,6 +122,7 @@ export function portfolioTotals(state: Pick<AppState, 'brokerOrders' | 'holdings
  * (dollars for an order in dollars: fees are stored in euros and converted at the order's rate).
  */
 export function orderCashDelta(o: BrokerOrder): number {
+  if (o.initial) return 0;
   const usd = o.currency === 'USD' && o.priceCcy !== undefined && (o.fxRate ?? 0) > 0;
   const unit = usd ? o.priceCcy! : o.price;
   const k = usd ? o.fxRate! : 1;

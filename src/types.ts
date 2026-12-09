@@ -70,6 +70,8 @@ export interface BrokerEnvelope {
   currency?: 'USD';
   /** Dollars for 1 euro set when the account was created: used only until an ECB rate is known. */
   fxRate?: number;
+  /** Assurance vie / PER: the contract and its fees (yearly % of the money held), instead of a broker. */
+  contract?: { presetId: string; mode: string; fees: import('@/contracts').ContractFees };
 }
 
 export interface FeeTier {
@@ -112,6 +114,8 @@ export interface BrokerOrder {
   priceCcy?: number;
   /** Dollars for 1 euro applied to this order. */
   fxRate?: number;
+  /** Line already held when it was added (price = the bank's PRU, fees inside it): no cash moved. */
+  initial?: boolean;
 }
 
 export type SavingsRow = 'Eco' | 'PEA' | 'PER' | 'Dons 75%' | 'Dons 66%';
@@ -206,6 +210,8 @@ export interface SavingsAccount {
   balance: number;
   isPreset: boolean;
   presetKey?: string;
+  /** PEL: opening date (AAAA-MM-JJ), which sets its rate for good. */
+  openedOn?: string;
 }
 
 export type RealEstateKind =

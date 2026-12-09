@@ -23,6 +23,24 @@ export const COUNTRIES = [
 
 export const UNKNOWN = 'Non renseigné';
 
+/** Yahoo Finance's 11 sectors → the app's (same GICS split). */
+const YAHOO_SECTORS: Record<string, (typeof SECTORS)[number]> = {
+  'Technology': 'Technologie', 'Financial Services': 'Finance', 'Industrials': 'Industrie', 'Healthcare': 'Santé',
+  'Consumer Cyclical': 'Conso. cyclique', 'Consumer Defensive': 'Conso. de base', 'Communication Services': 'Communication',
+  'Energy': 'Énergie', 'Basic Materials': 'Matériaux', 'Utilities': 'Services publics', 'Real Estate': 'Immobilier',
+};
+export const sectorFromYahoo = (s?: string) => (s ? YAHOO_SECTORS[s.trim()] : undefined);
+
+/** Country where a share is registered, from the first two letters of its ISIN (FR, US…). */
+const ISIN_COUNTRIES: Record<string, (typeof COUNTRIES)[number]> = {
+  FR: 'France', US: 'États-Unis', DE: 'Allemagne', NL: 'Pays-Bas', GB: 'Royaume-Uni', CH: 'Suisse', IT: 'Italie', ES: 'Espagne',
+  BE: 'Belgique', IE: 'Irlande', LU: 'Luxembourg', SE: 'Suède', DK: 'Danemark', NO: 'Norvège', FI: 'Finlande', AT: 'Autriche',
+  PT: 'Portugal', PL: 'Pologne', GR: 'Grèce', CA: 'Canada', JP: 'Japon', AU: 'Australie', HK: 'Hong Kong', SG: 'Singapour',
+  CN: 'Chine', TW: 'Taïwan', KR: 'Corée du Sud', IN: 'Inde', BR: 'Brésil', MX: 'Mexique', ZA: 'Afrique du Sud',
+  SA: 'Arabie saoudite', AE: 'Émirats arabes unis', MY: 'Malaisie', TH: 'Thaïlande', ID: 'Indonésie',
+};
+export const countryFromIsin = (isin?: string) => (isin && /^[A-Z]{2}[A-Z0-9]{9}\d$/.test(isin) ? ISIN_COUNTRIES[isin.slice(0, 2)] : undefined);
+
 export type Weights = Record<string, number>;
 
 export interface Exposure {

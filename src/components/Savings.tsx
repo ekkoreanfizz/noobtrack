@@ -6,6 +6,7 @@ import { SAVINGS_PRESETS } from '@/defaults';
 import { appliedRates, livretRate } from '@/rates';
 import { getMonthData, savedInMonth } from '@/budgetPlan';
 import { QUICK_ACTION_EVENT } from '@/components/Sidebar';
+import { isStateSet, LIVRET_JEUNE_CEILING, PEL_CEILING, pelEnd, pelRate } from '@/savingsRules';
 
 const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 const dateFr = (iso: string) => iso.split('-').reverse().join('/');
@@ -21,7 +22,7 @@ const interestOf = (a: SavingsAccount) => ((a.ceiling > 0 ? Math.min(a.balance, 
 const REGULATED = ['livretA', 'ldds', 'lep', 'livretJeune'];
 
 type MoveForm = { accountId: string; side: 'in' | 'out'; amount: string; date: string };
-type EditForm = { id: string | null; presetKey: string; name: string; rate: string; ceiling: string; balance: string };
+type EditForm = { id: string | null; presetKey: string; name: string; rate: string; ceiling: string; balance: string; openedOn: string };
 
 export default function Savings({ state, set, year }: { state: AppState; set: (fn: (p: AppState) => AppState) => void; year: number }) {
   const today = new Date();
@@ -126,32 +127,41 @@ export default function Savings({ state, set, year }: { state: AppState; set: (f
   const openAdd = () => {
     setEditError(null);
     const pr = freePresets[0];
-    setEdit(pr ? { id: null, presetKey: pr.key, name: pr.name, rate: String(pr.rate).replace('.', ','), ceiling: String(pr.ceiling), balance: '' }
-      : { id: null, presetKey: '', name: '', rate: '', ceiling: '', balance: '' });
+    setEdit(pr ? { id: null, presetKey: pr.key, name: pr.name, rate: String(pr.rate).replace('.', ','), ceiling: String(pr.ceiling), balance: '', openedOn: '' }
+      : { id: null, presetKey: '', name: '', rate: '', ceiling: '', balance: '', openedOn: '' });
   };
   const pickPreset = (key: string) => {
     if (!edit) return;
     const pr = SAVINGS_PRESETS.find((x) => x.key === key);
     setEdit(pr ? { ...edit, presetKey: key, name: pr.name, rate: String(pr.rate).replace('.', ','), ceiling: String(pr.ceiling) } : { ...edit, presetKey: '', name: '', rate: '', ceiling: '' });
   };
-  const openEdit = (a: SavingsAccount) => { setEditError(null); setEdit({ id: a.id, presetKey: a.presetKey ?? '', name: a.name, rate: String(a.rate).replace('.', ','), ceiling: a.ceiling ? String(a.ceiling) : '', balance: String(a.balance).replace('.', ',') }); };
+  const openEdit = (a: SavingsAccount) => { setEditError(null); setEdit({ id: a.id, presetKey: a.presetKey ?? '', name: a.name, rate: String(a.rate).replace('.', ','), ceiling: a.ceiling ? String(a.ceiling) : '', balance: String(a.balance).replace('.', ','), openedOn: a.openedOn ?? '' }); };
   const submitEdit = () => {
     if (!edit) return;
-    const rate = toNum(edit.rate);
-    const ceiling = edit.ceiling.trim() ? toNum(edit.ceiling) : 0;
+    const official = isStateSet(edit.presetKey) ? livretRate(rates, edit.presetKey) : undefined;
+    const isPel = edit.presetKey === 'pel';
+    const isJeune = edit.presetKey === 'livretJeune';
+    const minJeune = livretRate(rates, 'livretA')?.rate ?? 0;
+    // State-set accounts and the PEL: nothing to type, the rules give rate and ceiling.
+    const rate = official ? official.rate : isPel ? (pelRate(edit.openedOn) ?? NaN) : toNum(edit.rate);
+    const ceiling = official ? official.ceiling : isPel ? PEL_CEILING : isJeune ? LIVRET_JEUNE_CEILING : edit.ceiling.trim() ? toNum(edit.ceiling) : 0;
     const balance = edit.balance.trim() ? toNum(edit.balance) : 0;
     if (!edit.name.trim()) { setEditError('Donne un nom au livret.'); return; }
+    if (isPel && !edit.openedOn) { setEditError('Indique la date d’ouverture du PEL : elle fixe son taux.'); return; }
+    if (isPel && Number.isNaN(rate)) { setEditError('Date d’ouverture trop ancienne (avant juillet 1985) : vérifie-la.'); return; }
     if (!(rate >= 0) || Number.isNaN(rate)) { setEditError('Le taux doit être un nombre (ex. 1,7).'); return; }
+    if (isJeune && rate < minJeune) { setEditError(`Le taux d’un Livret Jeune ne peut pas être sous celui du Livret A (${pct(minJeune)} %).`); return; }
     if (Number.isNaN(ceiling) || Number.isNaN(balance) || balance < 0) { setEditError('Vérifie le plafond et le solde.'); return; }
+    const extra = isPel ? { openedOn: edit.openedOn } : {};
     if (edit.id) {
-      set((p) => ({ ...p, savingsAccounts: p.savingsAccounts.map((a) => (a.id === edit.id ? { ...a, name: edit.name.trim(), rate, ceiling, balance } : a)) }));
+      set((p) => ({ ...p, savingsAccounts: p.savingsAccounts.map((a) => (a.id === edit.id ? { ...a, name: edit.name.trim(), rate, ceiling, balance, ...extra } : a)) }));
     } else {
-      const acc: SavingsAccount = { id: uid(), name: edit.name.trim(), rate, ceiling, balance, isPreset: !!edit.presetKey, ...(edit.presetKey ? { presetKey: edit.presetKey } : {}) };
+      const acc: SavingsAccount = { id: uid(), name: edit.name.trim(), rate, ceiling, balance, isPreset: !!edit.presetKey, ...(edit.presetKey ? { presetKey: edit.presetKey } : {}), ...extra };
       set((p) => ({ ...p, savingsAccounts: [...p.savingsAccounts, acc] }));
     }
     setEdit(null);
   };
-  const editingOfficial = edit?.presetKey ? livretRate(rates, edit.presetKey) : undefined;
+  const editingOfficial = edit?.presetKey && isStateSet(edit.presetKey) ? livretRate(rates, edit.presetKey) : undefined;
 
   const card = 'rounded-xl border border-line bg-bg-card';
   const btn = 'rounded-lg border border-line bg-bg-card px-3.5 py-1.5 text-[13px] font-medium text-ink hover:bg-bg-hover disabled:opacity-40';
@@ -201,7 +211,7 @@ export default function Savings({ state, set, year }: { state: AppState; set: (f
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <h2 className="text-base font-semibold text-ink">{a.name}</h2>
-                    <div className="num text-[13px] text-ink-muted">{pct(a.rate)} %{regulated ? ' net · réglementé' : ''}</div>
+                    <div className="num text-[13px] text-ink-muted">{pct(a.rate)} %{regulated ? ' net · réglementé' : a.presetKey === 'pel' ? ` brut${a.openedOn ? ` · ouvert le ${dateFr(a.openedOn)}` : ''}` : ''}</div>
                   </div>
                   <RowMenu label={`Plus d’actions pour ${a.name}`} items={[
                     { label: 'Modifier (nom, taux, plafond, solde)', onClick: () => openEdit(a) },
@@ -309,21 +319,47 @@ export default function Savings({ state, set, year }: { state: AppState; set: (f
             )}
             <label className="block"><span className="mb-1.5 block text-[12.5px] text-ink-muted">Nom</span>
               <input value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} placeholder="Ex. Livret Boursobank" className="input-base w-full" /></label>
-            <div className="grid grid-cols-2 gap-3">
-              <label className="block"><span className="mb-1.5 block text-[12.5px] text-ink-muted">Taux net (%)</span>
-                <input inputMode="decimal" value={edit.rate} onChange={(e) => setEdit({ ...edit, rate: e.target.value })} placeholder="0" className="input-base num w-full text-right" /></label>
-              <label className="block"><span className="mb-1.5 block text-[12.5px] text-ink-muted">Plafond (€)</span>
-                <input inputMode="decimal" value={edit.ceiling} onChange={(e) => setEdit({ ...edit, ceiling: e.target.value })} placeholder="Aucun" className="input-base num w-full text-right" /></label>
-            </div>
             <label className="block"><span className="mb-1.5 block text-[12.5px] text-ink-muted">{edit.id ? 'Solde (€)' : 'Solde actuel (€)'}</span>
               <input inputMode="decimal" value={edit.balance} onChange={(e) => setEdit({ ...edit, balance: e.target.value })} placeholder="0" className="input-base num w-full text-right" />
               {edit.id && <span className="mt-1 block text-xs text-ink-muted">Pour un versement ou un retrait, utilise plutôt « Verser » / « Retirer » : il sera dans les mouvements.</span>}</label>
-            <p className="text-xs text-ink-muted">
-              {editingOfficial ? `Taux et plafond officiels préremplis (taux en vigueur depuis le ${longDate((editingOfficial as unknown as { since?: string }).since ?? todayIso)}).`
-                : edit.presetKey === 'livretJeune' ? 'Le taux du Livret Jeune est au moins celui du Livret A ; ta banque peut verser plus : vérifie le tien.'
-                  : edit.presetKey === 'pel' ? 'Un PEL garde le taux de sa date d’ouverture : mets celui de ton contrat.'
-                    : 'Mets le taux net annoncé par ta banque.'}
-            </p>
+            {editingOfficial ? (
+              <div>
+                <span className="mb-1.5 block text-[12.5px] text-ink-muted">Fixés par l’État</span>
+                <div className="num flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-bg-base px-3 py-2.5 text-sm text-ink">
+                  <span>Taux {pct(editingOfficial.rate)} % · plafond {eur0(editingOfficial.ceiling)}</span>
+                  <span className="text-xs text-ink-muted">depuis le {longDate((editingOfficial as unknown as { since?: string }).since ?? todayIso)}</span>
+                </div>
+                <span className="mt-1 block text-xs text-ink-muted">Mis à jour avec le fichier des taux officiels (Réglages).</span>
+              </div>
+            ) : edit.presetKey === 'pel' ? (
+              <div>
+                <label className="block"><span className="mb-1.5 block text-[12.5px] text-ink-muted">Date d’ouverture du PEL</span>
+                  <input type="date" value={edit.openedOn} max={todayIso} onChange={(e) => { setEditError(null); setEdit({ ...edit, openedOn: e.target.value }); }} className="input-base w-full" /></label>
+                <div className="num mt-2 rounded-lg border border-line bg-bg-base px-3 py-2.5 text-sm text-ink">
+                  {pelRate(edit.openedOn) !== undefined
+                    ? <>Taux {pct(pelRate(edit.openedOn)!)} % brut, garanti jusqu’à la fin du plan · plafond {eur0(PEL_CEILING)}{pelEnd(edit.openedOn) ? ` · fermé automatiquement le ${longDate(pelEnd(edit.openedOn)!)}` : ''}</>
+                    : <>Le taux dépend de la date d’ouverture · plafond {eur0(PEL_CEILING)}</>}
+                </div>
+              </div>
+            ) : edit.presetKey === 'livretJeune' ? (
+              <div className="grid grid-cols-2 gap-3">
+                <label className="block"><span className="mb-1.5 block text-[12.5px] text-ink-muted">Taux de ta banque (%)</span>
+                  <input inputMode="decimal" value={edit.rate} onChange={(e) => setEdit({ ...edit, rate: e.target.value })} placeholder="0" className="input-base num w-full text-right" /></label>
+                <div><span className="mb-1.5 block text-[12.5px] text-ink-muted">Plafond (fixé par la loi)</span>
+                  <div className="num rounded-lg border border-line bg-bg-base px-3 py-2.5 text-right text-sm text-ink">{eur0(LIVRET_JEUNE_CEILING)}</div></div>
+                <p className="col-span-2 text-xs text-ink-muted">Chaque banque fixe son taux, jamais sous celui du Livret A ({pct(livretRate(rates, 'livretA')?.rate ?? 0)} %).</p>
+              </div>
+            ) : (
+              <>
+                <div className="grid grid-cols-2 gap-3">
+                  <label className="block"><span className="mb-1.5 block text-[12.5px] text-ink-muted">Taux net (%)</span>
+                    <input inputMode="decimal" value={edit.rate} onChange={(e) => setEdit({ ...edit, rate: e.target.value })} placeholder="0" className="input-base num w-full text-right" /></label>
+                  <label className="block"><span className="mb-1.5 block text-[12.5px] text-ink-muted">Plafond (€)</span>
+                    <input inputMode="decimal" value={edit.ceiling} onChange={(e) => setEdit({ ...edit, ceiling: e.target.value })} placeholder="Aucun" className="input-base num w-full text-right" /></label>
+                </div>
+                <p className="text-xs text-ink-muted">Mets le taux net annoncé par ta banque.</p>
+              </>
+            )}
             {editError && <p className="text-sm text-accent-red">{editError}</p>}
             <div className="flex justify-end gap-2 pt-1">
               <button onClick={() => setEdit(null)} className="btn-ghost">Annuler</button>

@@ -7,6 +7,8 @@ export interface PickedSecurity {
   type?: 'Action' | 'ETF' | 'Fonds';
   isin?: string;
   exchange?: string;
+  /** Yahoo's sector of a share, in English. */
+  sector?: string;
 }
 
 interface Result extends PickedSecurity { held?: boolean }
