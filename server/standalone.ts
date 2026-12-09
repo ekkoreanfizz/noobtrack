@@ -12,14 +12,16 @@ import path from 'node:path';
 import { exec } from 'node:child_process';
 import { ROUTES } from './localApi';
 
-const PORT = 5173;
-const URL_APP = `http://localhost:${PORT}/`;
+const FIRST_PORT = 5173;
+let PORT = FIRST_PORT;
+let URL_APP = `http://localhost:${PORT}/`;
 // In the .exe, files packed with it live under __dirname; the data folder sits next to the .exe.
 // dist/ sits next to the bundled server inside the .exe (build/dist), or one level up when run from the project.
 const DIST = [path.join(__dirname, 'dist'), path.join(__dirname, '..', 'dist')].find((d) => fs.existsSync(path.join(d, 'index.html'))) ?? path.join(__dirname, 'dist');
 const BASE = (process as unknown as { pkg?: unknown }).pkg ? path.dirname(process.execPath) : process.cwd();
 const DATA_DIR = path.join(BASE, 'donnees');
 const DATA_FILE = path.join(DATA_DIR, 'noobtrack.json');
+const LOG_FILE = path.join(BASE, 'Noobtrack-journal.txt');
 const MAX_API_BODY = 64 * 1024;
 const MAX_DATA_BODY = 50 * 1024 * 1024;
 
@@ -96,8 +98,33 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
   return send(res, 200, fs.readFileSync(path.join(DIST, 'index.html')), TYPES['.html']);
 }
 
+/** A line in Noobtrack-journal.txt next to the .exe (what happened at the last launches). */
+function log(msg: string) {
+  try {
+    fs.appendFileSync(LOG_FILE, `${new Date().toISOString()}  ${msg}\r\n`);
+  } catch { /* read-only folder: the console still shows it */ }
+}
+
+/** On a problem, the window stays open so that the message can be read. */
+function fail(msg: string): never {
+  log(`ERREUR : ${msg}`);
+  console.error('');
+  console.error('  Noobtrack n’a pas pu démarrer :');
+  console.error('  ' + msg);
+  console.error('');
+  console.error('  Ce message est aussi dans : ' + LOG_FILE);
+  console.error('  Appuie sur Entrée pour fermer cette fenêtre.');
+  process.stdin.resume();
+  process.stdin.once('data', () => process.exit(1));
+  setTimeout(() => process.exit(1), 30 * 60 * 1000);
+  return undefined as never;
+}
+process.on('uncaughtException', (e) => fail(e?.stack ?? String(e)));
+process.on('unhandledRejection', (e) => fail(e instanceof Error ? e.stack ?? e.message : String(e)));
+
 /** Own window: Edge (always on Windows 10/11) or Chrome in "app" mode, else the default browser. */
 function openWindow() {
+  log(`ouverture de la fenêtre ${URL_APP}`);
   if (process.platform === 'win32') {
     exec(`start "" msedge --app=${URL_APP}`, (err) => {
       if (err) exec(`start "" chrome --app=${URL_APP}`, (err2) => { if (err2) exec(`start "" ${URL_APP}`); });
@@ -106,28 +133,56 @@ function openWindow() {
   else exec(`xdg-open ${URL_APP}`, () => {});
 }
 
-const server = http.createServer((req, res) => { handle(req, res).catch(() => send(res, 500, JSON.stringify({ error: 'erreur interne' }))); });
-server.on('error', (e: NodeJS.ErrnoException) => {
-  if (e.code === 'EADDRINUSE') {
-    // Already running: just open a window.
-    console.log('Noobtrack tourne déjà : ouverture de la fenêtre.');
-    openWindow();
-    setTimeout(() => process.exit(0), 1500);
-  } else {
-    console.error('Impossible de démarrer Noobtrack :', e.message);
-    setTimeout(() => process.exit(1), 15000);
+/** Is a Noobtrack already answering on this port? */
+function isNoobtrack(port: number): Promise<boolean> {
+  return new Promise((resolve) => {
+    const req = http.get({ host: '127.0.0.1', port, path: '/api/donnees', timeout: 1500 }, (res) => {
+      res.resume();
+      resolve((res.headers['content-type'] ?? '').includes('json'));
+    });
+    req.on('error', () => resolve(false));
+    req.on('timeout', () => { req.destroy(); resolve(false); });
+  });
+}
+
+function listenOn(port: number): Promise<http.Server | null> {
+  return new Promise((resolve) => {
+    const srv = http.createServer((req, res) => { handle(req, res).catch(() => send(res, 500, JSON.stringify({ error: 'erreur interne' }))); });
+    srv.once('error', (e: NodeJS.ErrnoException) => { log(`port ${port} indisponible (${e.code ?? e.message})`); resolve(null); });
+    srv.listen(port, '127.0.0.1', () => resolve(srv));
+  });
+}
+
+async function main() {
+  log(`démarrage (Node ${process.version}, ${process.platform}, dossier ${BASE})`);
+  if (!fs.existsSync(path.join(DIST, 'index.html'))) fail(`fichiers de l’appli introuvables (${DIST})`);
+  // Same address as before when possible (the browser keeps data per address); another one otherwise,
+  // the data folder puts the data back in any case.
+  for (let port = FIRST_PORT; port < FIRST_PORT + 20; port++) {
+    if (await isNoobtrack(port)) {
+      PORT = port; URL_APP = `http://localhost:${port}/`;
+      console.log('Noobtrack est déjà ouvert : ouverture de la fenêtre.');
+      openWindow();
+      setTimeout(() => process.exit(0), 3000);
+      return;
+    }
+    const srv = await listenOn(port);
+    if (!srv) continue;
+    PORT = port; URL_APP = `http://localhost:${port}/`;
+    // Only this computer can reach it (never the local network): IPv6 loopback too, if present.
+    const srv6 = http.createServer((req, res) => { handle(req, res).catch(() => send(res, 500, JSON.stringify({ error: 'erreur interne' }))); });
+    srv6.on('error', () => { /* no IPv6 here: IPv4 is enough */ });
+    srv6.listen(port, '::1');
+    log(`prêt sur ${URL_APP}`);
+    console.log('');
+    console.log('  Noobtrack est ouvert : ' + URL_APP);
+    console.log('  Tes données sont aussi copiées dans : ' + DATA_DIR);
+    console.log('');
+    console.log('  Garde cette fenêtre ouverte (tu peux la réduire) : elle va chercher les cours.');
+    console.log('  Ferme-la pour quitter Noobtrack.');
+    if (!process.argv.includes('--no-open')) openWindow();
+    return;
   }
-});
-// Only this computer can reach it (never the local network): IPv4 and IPv6 loopback.
-const server6 = http.createServer((req, res) => { handle(req, res).catch(() => send(res, 500, JSON.stringify({ error: 'erreur interne' }))); });
-server6.on('error', () => { /* no IPv6 on this computer: IPv4 is enough */ });
-server.listen(PORT, '127.0.0.1', () => {
-  server6.listen(PORT, '::1');
-  console.log('');
-  console.log('  Noobtrack est ouvert : ' + URL_APP);
-  console.log('  Tes données sont aussi copiées dans : ' + DATA_DIR);
-  console.log('');
-  console.log('  Garde cette fenêtre ouverte (tu peux la réduire) : elle va chercher les cours.');
-  console.log('  Ferme-la pour quitter Noobtrack.');
-  if (!process.argv.includes('--no-open')) openWindow();
-});
+  fail(`aucun port libre entre ${FIRST_PORT} et ${FIRST_PORT + 19}`);
+}
+void main();
