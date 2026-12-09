@@ -1,5 +1,7 @@
 
 
+import { toYahooSymbol } from "./stockQuotes";
+
 interface BenchmarkPoint {
   date: string;
   [ticker: string]: string | number | null;
@@ -22,6 +24,7 @@ const RANGE_MAP: Record<string, string> = {
   "10y": "10y",
   "15y": "max",
   "20y": "max",
+  "max": "max",
 };
 
 const MAX_SERIES = 20;
@@ -39,7 +42,8 @@ export async function handleBenchmarkHistory(input: unknown): Promise<{ status: 
     const body = (input ?? {}) as any;
     const range = typeof body?.range === "string" ? body.range : "1y";
     const yahooRange = RANGE_MAP[range] ?? "1y";
-    const interval = "1d";
+    // Monthly closes for the yearly performance; daily otherwise.
+    const interval = ["1d", "1wk", "1mo"].includes(body?.interval) ? body.interval : "1d";
 
     const requestedPresets: string[] = Array.isArray(body?.presets)
       ? body.presets.filter((p: unknown) => typeof p === "string").slice(0, MAX_SERIES)
@@ -58,7 +62,7 @@ export async function handleBenchmarkHistory(input: unknown): Promise<{ status: 
       if (sym) fetches.push({ key: p.toUpperCase(), symbol: sym });
     }
     for (const t of customTickers) {
-      fetches.push({ key: t, symbol: t });
+      fetches.push({ key: t, symbol: toYahooSymbol(t) });
     }
 
     const capped = fetches.slice(0, MAX_SERIES);

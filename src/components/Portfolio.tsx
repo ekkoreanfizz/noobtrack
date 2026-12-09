@@ -11,7 +11,9 @@ import { Modal, RowMenu } from '@/components/ui';
 
 
 
-import PerformanceChart from '@/components/PerformanceChart';
+import YearlyPerformance from '@/components/YearlyPerformance';
+import Donut from '@/components/Donut';
+import ExposureMap from '@/components/ExposureMap';
 import { usePortfolioSnapshots } from '@/localSnapshots';
 import { fetchPriceByTicker } from '@/services/priceService';
 import { computePositions, orderCashDelta, type ComputedPosition } from '@/positions';
@@ -1130,24 +1132,24 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
           <section className={`${card} px-5 py-4`}>
             <h2 className="text-[15px] font-semibold text-ink">Secteurs</h2>
             <p className="num mt-0.5 text-[13px] text-ink-muted">Sur {eur0(scopeStocks)} de titres (hors liquidités) · ETF répartis selon leur indice</p>
-            <div className="mt-3"><Repartition items={repSectors} total={scopeStocks} /></div>
-          </section>
-          <section className={`${card} px-5 py-4`}>
-            <h2 className="text-[15px] font-semibold text-ink">Pays</h2>
-            <p className="num mt-0.5 text-[13px] text-ink-muted">Sur {eur0(scopeStocks)} de titres (hors liquidités) · pays des sociétés</p>
-            <div className="mt-3"><Repartition items={repCountries} total={scopeStocks} /></div>
+            <div className="mt-3"><Donut items={repSectors} total={scopeStocks} /></div>
           </section>
           <section className={`${card} px-5 py-4`}>
             <h2 className="text-[15px] font-semibold text-ink">Composition {view === 'all' ? 'des comptes' : 'du compte'}</h2>
             <p className="num mt-0.5 text-[13px] text-ink-muted">Sur {eur0(scopeStocks + scopeCash)} · ce qui est investi et ce qui attend</p>
-            <div className="mt-3"><Repartition items={repComposition} /></div>
+            <div className="mt-3"><Donut items={repComposition} /></div>
           </section>
-          <section className={`${card} px-5 py-4`}>
-            <h2 className="text-[15px] font-semibold text-ink">Performance comparée</h2>
-            <p className="mt-0.5 text-[13px] text-ink-muted">Ton portefeuille face au MSCI World et au CAC 40</p>
-            {dbSnapshots.length >= 30
-              ? <div className="mt-3 -mx-2"><PerformanceChart snapshots={dbSnapshots} /></div>
-              : <div className="mt-3 rounded-lg bg-bg-base p-4 text-[13px] text-ink-muted">Disponible après 30 jours d’historique : l’appli note la valeur du portefeuille chaque jour où tu l’ouvres ({plural(dbSnapshots.length, 'jour')} pour l’instant).</div>}
+          <section className={`${card} px-5 py-4 col-span-full`}>
+            <h2 className="text-[15px] font-semibold text-ink">Pays</h2>
+            <p className="num mt-0.5 text-[13px] text-ink-muted">Sur {eur0(scopeStocks)} de titres (hors liquidités) · pays des sociétés, ETF répartis selon leur indice</p>
+            <div className="mt-3 grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:items-center">
+              <ExposureMap positions={scopePositions} holdings={state.holdings} />
+              <Repartition items={repCountries} total={scopeStocks} />
+            </div>
+          </section>
+          <section className={`${card} px-5 py-4 col-span-full`}>
+            <YearlyPerformance title={view === 'all' ? 'Performance par année' : `Performance par année · ${viewEnv?.name ?? ''}`}
+              orders={state.brokerOrders.filter((o) => view === 'all' || o.envelopeId === view)} holdings={state.holdings.filter((h) => view === 'all' || h.envelopeId === view)} />
           </section>
         </div>
       )}

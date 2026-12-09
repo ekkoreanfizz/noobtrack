@@ -155,7 +155,7 @@ const EXCHANGE_MAP: Record<string, string> = {
   AMEX: "",
 };
 
-function toYahooSymbol(ticker: string): string {
+export function toYahooSymbol(ticker: string): string {
   if (!ticker.includes(":")) return ticker;
   const [exchange, symbol] = ticker.split(":");
   const suffix = EXCHANGE_MAP[exchange.toUpperCase()];
