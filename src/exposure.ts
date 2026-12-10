@@ -22,6 +22,9 @@ export const COUNTRIES = [
 ] as const;
 
 export const UNKNOWN = 'Non renseigné';
+/** A zone whose countries the fund does not publish (shown in the zone, off the map). */
+export const EUROPE_UNDETAILED = 'Europe (pays non détaillés)';
+export const USD_BONDS_UNDETAILED = 'Obligations en dollars (pays non détaillés)';
 
 /** Yahoo Finance's 11 sectors → the app's (same GICS split). */
 const YAHOO_SECTORS: Record<string, (typeof SECTORS)[number]> = {
@@ -99,6 +102,59 @@ export const INDEX_PRESETS: IndexPreset[] = [
     source: 'Reporting Amundi STOXX Europe 600 Insurance', asOf: '2026-11-30',
     sectors: { Finance: 100 },
     countries: { Allemagne: 32.78, Suisse: 24.44, 'Royaume-Uni': 12.25, France: 10.28, Italie: 7.08, 'Pays-Bas': 4.92, Finlande: 3.0, Norvège: 1.54, Belgique: 1.39, Pologne: 1.04, Danemark: 0.83, 'Autres pays': 0.45 },
+  },
+  // ── Funds of the PER (iShares CTB Enhanced ESG and ESG SRI ranges): sectors from each fund's page
+  // (BlackRock, "Exposure breakdowns", 8 Dec 2026). Those pages show no country weights: a fund on a
+  // single-country index gets that country; the others are counted in their zone, not detailed.
+  // The pages show 10 sectors: what they leave out is "Autres secteurs".
+  {
+    id: 'ishares-usa-ctb', label: 'MSCI USA ESG Enhanced CTB (iShares)', isins: ['IE00BHZPJ908', 'IE000U7L59A3'],
+    source: 'Page du fonds iShares MSCI USA CTB Enhanced ESG UCITS ETF (BlackRock)', asOf: '2026-12-08',
+    caveat: 'Page du fonds : 10 secteurs affichés (97,8 %), le reste n’est pas détaillé. Pays : indice des seules actions américaines.',
+    sectors: { Technologie: 34.43, Finance: 12.41, Santé: 10.82, Communication: 9.67, 'Conso. cyclique': 9.63, Industrie: 8.68, 'Conso. de base': 4.63, Énergie: 2.95, 'Services publics': 2.31, Immobilier: 2.24, 'Autres secteurs': 2.23 },
+    countries: { 'États-Unis': 100 },
+  },
+  {
+    id: 'ishares-europe-ctb', label: 'MSCI Europe ESG Enhanced CTB (iShares)', isins: ['IE00BHZPJ783'],
+    source: 'Page du fonds iShares MSCI Europe CTB Enhanced ESG UCITS ETF (BlackRock)', asOf: '2026-12-08',
+    caveat: 'Page du fonds : 10 secteurs affichés (98,2 %). Pays non publiés sur la page : compté en Europe sans détail.',
+    sectors: { Finance: 25.77, Industrie: 18.32, Santé: 15.08, 'Conso. de base': 8.36, Technologie: 7.72, 'Conso. cyclique': 5.79, 'Services publics': 5.57, Matériaux: 4.97, Énergie: 3.54, Communication: 3.11, 'Autres secteurs': 1.77 },
+    countries: { [EUROPE_UNDETAILED]: 100 },
+  },
+  {
+    id: 'ishares-em-ctb', label: 'MSCI EM ESG Enhanced CTB (iShares)', isins: ['IE00BHZPJ239'],
+    source: 'Page du fonds iShares MSCI EM CTB Enhanced ESG UCITS ETF (BlackRock)', asOf: '2026-12-08',
+    caveat: 'Page du fonds : 10 secteurs affichés (97,8 %). Pays non publiés sur la page : compté en pays émergents sans détail.',
+    sectors: { Technologie: 38.72, Finance: 21.64, 'Conso. cyclique': 7.71, Industrie: 6.55, Communication: 6.22, Matériaux: 5.42, Énergie: 3.44, Santé: 3.31, 'Conso. de base': 2.84, 'Services publics': 1.97, 'Autres secteurs': 2.18 },
+    countries: { 'Autres pays émergents': 100 },
+  },
+  {
+    id: 'ishares-japan-ctb', label: 'MSCI Japan ESG Enhanced CTB (iShares)', isins: ['IE00BHZPJ452', 'IE0002SCQ8X0'],
+    source: 'Page du fonds iShares MSCI Japan CTB Enhanced ESG UCITS ETF (BlackRock)', asOf: '2026-12-08',
+    caveat: 'Page du fonds : 9 secteurs affichés plus 0,69 % de liquidités. Pays : indice des seules actions japonaises.',
+    sectors: { Finance: 24.04, Industrie: 20.02, Technologie: 18.16, 'Conso. cyclique': 13.65, Santé: 9.87, Communication: 5.39, Immobilier: 4.24, Matériaux: 1.97, 'Conso. de base': 1.56, 'Autres secteurs': 1.1 },
+    countries: { Japon: 100 },
+  },
+  {
+    id: 'ishares-usd-corp-sri', label: 'Obligations d’entreprises en dollars (Bloomberg MSCI US Corporate ESG SRI)', isins: ['IE00BH4G7D40'],
+    source: 'Page du fonds iShares $ Corp Bond ESG SRI UCITS ETF (BlackRock)', asOf: '2026-12-08',
+    caveat: 'Secteurs des émetteurs (Banques + Assurance → Finance, Biens d’équipement → Industrie…), 10 affichés. Pays non publiés : l’indice prend les obligations en dollars quel que soit le pays de l’émetteur.',
+    sectors: { Finance: 37.09, Technologie: 14.26, Santé: 11.7, Communication: 9.13, 'Conso. cyclique': 8.65, Industrie: 4.53, 'Conso. de base': 4.17, Immobilier: 2.72, Matériaux: 1.96, 'Autres secteurs': 5.79 },
+    countries: { [USD_BONDS_UNDETAILED]: 100 },
+  },
+  {
+    id: 'ishares-eur-corp-sri', label: 'Obligations d’entreprises en euros (Bloomberg MSCI Euro Corporate ESG SRI)', isins: ['IE00BYZTVT56'],
+    source: 'Page du fonds iShares € Corp Bond ESG SRI UCITS ETF (BlackRock)', asOf: '2026-12-08',
+    caveat: 'Secteurs des émetteurs (Banques + Assurance → Finance, Transport → Industrie…), 10 affichés (90,4 %). Pays non publiés : compté en Europe sans détail.',
+    sectors: { Finance: 44.27, Communication: 8.48, 'Conso. cyclique': 7.75, Santé: 7.41, 'Conso. de base': 6.06, Industrie: 9.39, Technologie: 3.96, Immobilier: 3.1, 'Autres secteurs': 9.58 },
+    countries: { [EUROPE_UNDETAILED]: 100 },
+  },
+  {
+    id: 'eurazeo-pv-europe-3', label: 'Eurazeo Private Value Europe 3 (capital-investissement)', isins: ['FR0013301553'],
+    source: 'Nom du fonds (capital-investissement européen)', asOf: '2026-12-08',
+    caveat: 'Fonds non coté : ni secteurs ni pays publiés. Compté en Europe sans détail, secteur à renseigner.',
+    sectors: { [UNKNOWN]: 100 },
+    countries: { [EUROPE_UNDETAILED]: 100 },
   },
 ];
 

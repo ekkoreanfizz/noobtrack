@@ -1,3 +1,4 @@
+import { EUROPE_UNDETAILED } from '@/exposure';
 /** Countries of the app (names as in exposure.ts) on the world map, and their continent. */
 /** The app's country names → ISO 3166 numeric codes used by world-atlas (checked against the file). */
 export const ISO: Record<string, string> = {
@@ -15,4 +16,4 @@ const CONTINENT: Record<string, string> = {
   Malaisie: 'Asie-Pacifique', Thaïlande: 'Asie-Pacifique', Indonésie: 'Asie-Pacifique',
   'Afrique du Sud': 'Afrique, Moyen-Orient', 'Arabie saoudite': 'Afrique, Moyen-Orient', 'Émirats arabes unis': 'Afrique, Moyen-Orient',
 };
-export const continentOf = (c: string) => (CONTINENT[c] ?? (ISO[c] ? 'Europe' : 'Autres'));
+export const continentOf = (c: string) => (CONTINENT[c] ?? (ISO[c] || c === EUROPE_UNDETAILED ? 'Europe' : 'Autres'));
