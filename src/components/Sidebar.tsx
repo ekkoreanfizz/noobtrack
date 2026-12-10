@@ -17,15 +17,15 @@ export type TabId =
 export type QuickAction = 'order' | 'deposit' | 'expense' | 'refresh' | 'addSavings' | 'addAccount' | 'addProperty' | 'budget';
 export const QUICK_ACTION_EVENT = 'noobtrack:quick-action';
 
-const LINKS: { id: TabId; label: string; icon: typeof LayoutDashboard; gapBefore?: boolean }[] = [
-  { id: 'dashboard', label: 'Vue d’ensemble', icon: LayoutDashboard },
+const LINKS: { id: TabId; label: string; icon: typeof LayoutDashboard; group?: string }[] = [
+  { id: 'dashboard', label: 'Vue d’ensemble', icon: LayoutDashboard, group: 'Patrimoine' },
   { id: 'savings', label: 'Épargne', icon: PiggyBank },
   { id: 'investments', label: 'Investissements', icon: TrendingUp },
   { id: 'employeeSavings', label: 'Épargne salariale', icon: Building2 },
   { id: 'realestate', label: 'Immobilier', icon: Home },
-  { id: 'budget', label: 'Budget', icon: Wallet, gapBefore: true },
+  { id: 'budget', label: 'Budget', icon: Wallet, group: 'Suivi' },
   { id: 'tax', label: 'Fiscalité', icon: Calculator },
-  { id: 'settings', label: 'Réglages', icon: SettingsIcon, gapBefore: true },
+  { id: 'settings', label: 'Réglages', icon: SettingsIcon },
 ];
 
 export type Hints = Partial<Record<TabId, string>>;
@@ -79,18 +79,29 @@ export default function Sidebar({ tab, setTab, hints }: { tab: TabId; setTab: (t
   return (
     <aside className="hidden md:flex h-screen w-60 shrink-0 flex-col bg-bg-panel border-r border-line px-4 py-7">
       <div className="px-2.5 pb-6"><Logo /></div>
-      <nav aria-label="Navigation principale" className="flex-1 overflow-y-auto">
-        {LINKS.map((l) => (
-          <button
-            key={l.id}
-            onClick={() => setTab(l.id)}
-            aria-current={tab === l.id ? 'page' : undefined}
-            className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-sm transition ${l.gapBefore ? 'mt-3.5' : ''} ${tab === l.id ? 'bg-bg-hover font-semibold text-ink' : 'text-ink hover:bg-bg-hover/60'}`}
-          >
-            <span>{l.label}</span>
-            {hints[l.id] && <span className="num text-xs text-ink-muted">{hints[l.id]}</span>}
-          </button>
-        ))}
+      <nav aria-label="Navigation principale" className="flex flex-1 flex-col gap-0.5 overflow-y-auto">
+        {LINKS.map((l) => {
+          const link = (
+            <button
+              key={l.id}
+              onClick={() => setTab(l.id)}
+              aria-current={tab === l.id ? 'page' : undefined}
+              className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-sm transition ${tab === l.id ? 'bg-bg-hover font-semibold text-ink' : 'text-ink hover:bg-bg-hover/60'}`}
+            >
+              <span>{l.label}</span>
+              {hints[l.id] && <span className="num text-xs text-ink-muted">{hints[l.id]}</span>}
+            </button>
+          );
+          // Réglages sits at the bottom of the menu, apart from the pages.
+          if (l.id === 'settings') return <div key={l.id} className="mt-auto pt-4">{link}</div>;
+          if (!l.group) return link;
+          return (
+            <div key={l.id} className={l.id === 'dashboard' ? '' : 'pt-4'}>
+              <div className="px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-ink-muted">{l.group}</div>
+              {link}
+            </div>
+          );
+        })}
       </nav>
       <BackupReminder />
     </aside>

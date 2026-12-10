@@ -21,4 +21,14 @@ if (process.argv.includes('--linux')) targets.push(['node22-linux-x64', 'noobtra
 for (const [t, out] of targets) {
   execSync(`npx pkg . --no-bytecode --public-packages "*" --public --targets ${t} --output ${path.join(root, 'release', out)}`, { cwd: build, stdio: 'inherit' });
 }
-console.log('\nOK : release/Noobtrack.exe');
+// No black console window: the .exe is marked as a Windows (GUI) program. The subsystem is a
+// 2-byte field of the PE optional header (3 = console, 2 = GUI); nothing else in the file moves.
+const exe = path.join(root, 'release', 'Noobtrack.exe');
+const bin = fs.readFileSync(exe);
+const pe = bin.readUInt32LE(0x3c);
+if (bin.toString('latin1', pe, pe + 4) !== 'PE\0\0') throw new Error('Noobtrack.exe : en-tête PE introuvable');
+const subsystem = pe + 24 + 68;
+if (bin.readUInt16LE(subsystem) !== 3) throw new Error(`Noobtrack.exe : sous-système inattendu (${bin.readUInt16LE(subsystem)})`);
+bin.writeUInt16LE(2, subsystem);
+fs.writeFileSync(exe, bin);
+console.log('\nOK : release/Noobtrack.exe (sans console)');

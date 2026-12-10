@@ -4,7 +4,9 @@
  * - answers the same /api/… routes as `npm run dev` (prices, search, rates, ECB) ;
  * - keeps a copy of the data in the "donnees" folder next to the .exe (/api/donnees),
  *   so that clearing the browser or changing browser loses nothing ;
- * - opens the app in its own window (Edge or Chrome "app" mode).
+ * - opens the app in its own window (Edge or Chrome "app" mode);
+ * - has no console window (the .exe is marked as a Windows app) and stops by itself once
+ *   no Noobtrack window has called /api/alive for a few minutes.
  */
 import http from 'node:http';
 import fs from 'node:fs';
@@ -24,6 +26,11 @@ const DATA_FILE = path.join(DATA_DIR, 'noobtrack.json');
 const LOG_FILE = path.join(BASE, 'Noobtrack-journal.txt');
 const MAX_API_BODY = 64 * 1024;
 const MAX_DATA_BODY = 50 * 1024 * 1024;
+// Windows slows the timers of a minimised window down to one a minute: 3 minutes of silence
+// means no window is open any more. Before the first call, the window gets 5 minutes to open.
+const QUIET_STOP_MS = 3 * 60 * 1000;
+const FIRST_CALL_MS = 5 * 60 * 1000;
+let lastAlive = 0;
 
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.wasm': 'application/wasm', '.css': 'text/css; charset=utf-8',
@@ -78,6 +85,12 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
     return send(res, 405, JSON.stringify({ error: 'method not allowed' }));
   }
 
+  if (urlPath === '/api/alive') {
+    lastAlive = Date.now();
+    res.setHeader('Cache-Control', 'no-store');
+    return send(res, 200, '{"ok":true}');
+  }
+
   const route = ROUTES[urlPath];
   if (route) {
     if (req.method !== 'POST') return send(res, 405, JSON.stringify({ error: 'method not allowed' }));
@@ -105,9 +118,25 @@ function log(msg: string) {
   } catch { /* read-only folder: the console still shows it */ }
 }
 
-/** On a problem, the window stays open so that the message can be read. */
+/** A Windows message box (the .exe has no console to write in). */
+function messageBox(text: string) {
+  if (process.platform !== 'win32') return;
+  const quoted = text.replace(/'/g, "''");
+  try {
+    spawn('powershell.exe', ['-NoProfile', '-Command',
+      `Add-Type -AssemblyName PresentationFramework; [System.Windows.MessageBox]::Show('${quoted}', 'Noobtrack') | Out-Null`],
+    { windowsHide: true, detached: true, stdio: 'ignore' }).unref();
+  } catch { /* the journal has it */ }
+}
+
+/** On a problem: a message box on Windows, the console elsewhere; then stop. */
 function fail(msg: string): never {
   log(`ERREUR : ${msg}`);
+  if (process.platform === 'win32') {
+    messageBox(`Noobtrack n’a pas pu démarrer :\n\n${msg.split('\n')[0]}\n\nDétails dans : ${LOG_FILE}`);
+    setTimeout(() => process.exit(1), 3000);
+    return undefined as never;
+  }
   console.error('');
   console.error('  Noobtrack n’a pas pu démarrer :');
   console.error('  ' + msg);
@@ -142,14 +171,14 @@ function openWindow() {
       log(`ouverture de la fenêtre ${URL_APP} avec ${browser}`);
       try {
         const child = spawn(browser, [`--app=${URL_APP}`], { detached: true, stdio: 'ignore' });
-        child.on('error', (e) => { log(`échec (${e.message}) : navigateur par défaut`); exec(`start "" "${URL_APP}"`); });
+        child.on('error', (e) => { log(`échec (${e.message}) : navigateur par défaut`); exec(`start "" "${URL_APP}"`, { windowsHide: true }); });
         child.unref();
         return;
       } catch (e) {
         log(`échec (${e instanceof Error ? e.message : e}) : navigateur par défaut`);
       }
     } else log(`aucun Edge/Chrome/Brave/Vivaldi trouvé : navigateur par défaut pour ${URL_APP}`);
-    exec(`start "" "${URL_APP}"`);
+    exec(`start "" "${URL_APP}"`, { windowsHide: true });
   } else if (process.platform === 'darwin') exec(`open ${URL_APP}`);
   else exec(`xdg-open ${URL_APP}`, () => {});
 }
@@ -172,6 +201,20 @@ function listenOn(port: number): Promise<http.Server | null> {
     srv.once('error', (e: NodeJS.ErrnoException) => { log(`port ${port} indisponible (${e.code ?? e.message})`); resolve(null); });
     srv.listen(port, '127.0.0.1', () => resolve(srv));
   });
+}
+
+/** Stops the server once no window has called for a while (the .exe has no window of its own to close). */
+function stopWhenClosed() {
+  const started = Date.now();
+  let lastTick = started;
+  setInterval(() => {
+    const now = Date.now();
+    // Back from sleep: the windows have not had a chance to call yet.
+    if (now - lastTick > 90_000) lastAlive = now;
+    lastTick = now;
+    const quiet = lastAlive ? now - lastAlive > QUIET_STOP_MS : now - started > FIRST_CALL_MS;
+    if (quiet) { log('plus aucune fenêtre Noobtrack ouverte : arrêt'); process.exit(0); }
+  }, 30_000);
 }
 
 async function main() {
@@ -202,6 +245,7 @@ async function main() {
     console.log('  Garde cette fenêtre ouverte (tu peux la réduire) : elle va chercher les cours.');
     console.log('  Ferme-la pour quitter Noobtrack.');
     if (!process.argv.includes('--no-open')) openWindow();
+    stopWhenClosed();
     return;
   }
   fail(`aucun port libre entre ${FIRST_PORT} et ${FIRST_PORT + 19}`);

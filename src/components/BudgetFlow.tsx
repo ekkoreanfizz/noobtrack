@@ -59,7 +59,10 @@ export default function BudgetFlow({ incomes, groups, detailed }: { incomes: Flo
     const totalOut = gs.reduce((s, g) => s + g.value, 0);
     const total = Math.max(totalIn, totalOut);
     if (total <= 0) return null;
-    const cols = showDetail ? 4 : 3;
+    // One income and nothing missing: it feeds the groups directly (a "Budget" column would repeat it).
+    const single = inc.length === 1 && totalOut <= totalIn + 0.005;
+    const hubCol = single ? 0 : 1;
+    const cols = (showDetail ? 4 : 3) - (single ? 1 : 0);
     const colNodes: Node[][] = Array.from({ length: cols }, () => []);
     const mk = (key: string, label: string, value: number, col: number, color: string): Node => {
       const n = { key, label, value, col, color, y: 0, h: 0, outY: 0, inY: 0 };
@@ -68,9 +71,9 @@ export default function BudgetFlow({ incomes, groups, detailed }: { incomes: Flo
     };
     const left = inc.map((i, k) => mk(`in${k}`, i.label, i.value, 0, COLORS.income));
     if (totalOut > totalIn + 0.005) left.push(mk('manque', 'Il manque', totalOut - totalIn, 0, COLORS.manque));
-    const budget = mk('budget', 'Budget', total, 1, COLORS.budget);
-    const mids = gs.map((g) => mk(g.id, g.label, g.value, 2, COLORS[g.id]));
-    const leaves = showDetail ? gs.flatMap((g) => (g.id === 'reste' ? [] : g.items.map((it, k) => ({ g, n: mk(`${g.id}-${k}`, it.label, it.value, 3, COLORS[g.id]) })))) : [];
+    const budget = single ? left[0] : mk('budget', 'Budget', total, 1, COLORS.budget);
+    const mids = gs.map((g) => mk(g.id, g.label, g.value, hubCol + 1, COLORS[g.id]));
+    const leaves = showDetail ? gs.flatMap((g) => (g.id === 'reste' ? [] : g.items.map((it, k) => ({ g, n: mk(`${g.id}-${k}`, it.label, it.value, hubCol + 2, COLORS[g.id]) })))) : [];
 
     // Vertical layout: one scale for all columns, the tallest column fills the height.
     const maxCount = Math.max(...colNodes.map((c) => c.length));
@@ -86,7 +89,7 @@ export default function BudgetFlow({ incomes, groups, detailed }: { incomes: Flo
       links.push({ from, to, value, color, sy: from.outY, ty: to.inY, w: wv });
       from.outY += wv; to.inY += wv;
     };
-    for (const n of left) link(n, budget, n.value, n.color);
+    if (!single) for (const n of left) link(n, budget, n.value, n.color);
     for (const m of mids) link(budget, m, m.value, m.color);
     for (const { g, n } of leaves) link(mids.find((m) => m.key === g.id)!, n, n.value, n.color);
 

@@ -1,32 +1,52 @@
-import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
+import { useState } from 'react';
+import { Cell, Pie, PieChart, ResponsiveContainer } from 'recharts';
 import { eur0, fr } from '@/format';
 import { useChartColors } from '@/theme';
 import type { RepItem } from '@/components/Repartition';
 
-const PALETTE = ['--brand', '--second', '--accent-blue', '--accent-teal', '--accent-violet', '--accent-amber', '--gain', '--bar', '--accent-red'];
+// No grey in the palette: grey is kept for "Autres" and "Non renseigné", so they never look like a real slice.
+const PALETTE = ['--brand', '--accent-blue', '--accent-teal', '--accent-amber', '--accent-violet', '--gain', '--accent-red'];
 
 /** Breakdown as a ring with its legend (label, amount, share). Grey for "Autres" / "Non renseigné". */
 export default function Donut({ items, total }: { items: RepItem[]; total?: number }) {
   const colors = useChartColors();
+  // The slice under the mouse (on the ring or on its legend line): shown in the middle of the ring.
+  const [hover, setHover] = useState<number | null>(null);
   const sum = total ?? items.reduce((s, i) => s + i.value, 0);
   if (sum <= 0) return <p className="py-2 text-sm text-ink-faint">Rien à répartir pour l’instant.</p>;
   let k = 0;
-  const data = items.filter((i) => i.value > 0.005).map((i) => ({ ...i, color: i.muted ? 'rgb(var(--cash))' : `rgb(var(${PALETTE[k++ % PALETTE.length]}))` }));
+  let m = 0;
+  // Grey slices: the first one ("Autres") full, the next one ("Non renseigné") lighter.
+  const data = items.filter((i) => i.value > 0.005).map((i) => ({ ...i, color: i.muted ? `rgb(var(--cash) / ${m++ === 0 ? 1 : 0.45})` : `rgb(var(${PALETTE[k++ % PALETTE.length]}))` }));
   return (
     <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-      <div className="h-[150px] w-[150px] shrink-0">
+      <div className="relative h-[150px] w-[150px] shrink-0" onMouseLeave={() => setHover(null)}>
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
-            <Pie data={data} dataKey="value" nameKey="label" innerRadius="58%" outerRadius="100%" stroke={colors.pieStroke} strokeWidth={2} isAnimationActive={false}>
-              {data.map((d) => <Cell key={d.label} fill={d.color} />)}
+            <Pie data={data} dataKey="value" nameKey="label" innerRadius="58%" outerRadius="100%" stroke={colors.pieStroke} strokeWidth={2} isAnimationActive={false}
+              onMouseEnter={(_, i) => setHover(i)} onMouseLeave={() => setHover(null)}>
+              {data.map((d, i) => <Cell key={d.label} fill={d.color} opacity={hover === null || hover === i ? 1 : 0.35} style={{ outline: 'none', cursor: 'default' }} />)}
             </Pie>
-            <Tooltip formatter={(v) => [`${eur0(Number(v))} · ${fr((Number(v) / sum) * 100, 1)} %`, '']} separator="" contentStyle={{ background: colors.tooltipBg, border: `1px solid ${colors.tooltipBorder}`, borderRadius: 8, fontSize: 13, color: colors.text }} />
           </PieChart>
         </ResponsiveContainer>
+        <div className="pointer-events-none absolute inset-[22%] grid place-items-center text-center">
+          {hover !== null && data[hover] ? (
+            <div className="num leading-tight">
+              <div className="mx-auto max-w-[78px] truncate text-[11px] text-ink-muted" title={data[hover].label}>{data[hover].label}</div>
+              <div className="text-[15px] font-semibold text-ink">{fr((data[hover].value / sum) * 100, 1)}&nbsp;%</div>
+              <div className="text-[11px] text-ink-muted">{eur0(data[hover].value)}</div>
+            </div>
+          ) : (
+            <div className="num leading-tight">
+              <div className="text-[11px] text-ink-muted">Total</div>
+              <div className="text-[13px] font-semibold text-ink">{eur0(sum)}</div>
+            </div>
+          )}
+        </div>
       </div>
-      <ul className="num min-w-[180px] flex-1 space-y-1 text-[13px]">
-        {data.map((d) => (
-          <li key={d.label} className="flex items-center gap-2">
+      <ul className="num min-w-[180px] flex-1 space-y-0.5 text-[13px]" onMouseLeave={() => setHover(null)}>
+        {data.map((d, i) => (
+          <li key={d.label} onMouseEnter={() => setHover(i)} className={`-mx-1.5 flex items-center gap-2 rounded-md px-1.5 py-0.5 transition ${hover === i ? 'bg-bg-hover' : ''} ${hover !== null && hover !== i ? 'opacity-60' : ''}`}>
             <span className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: d.color }} />
             <span className={`min-w-0 flex-1 truncate ${d.muted ? 'text-ink-muted' : 'text-ink'}`} title={d.label}>{d.label}</span>
             <span className="text-ink-muted">{eur0(d.value)}</span>

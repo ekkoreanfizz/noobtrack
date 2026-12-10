@@ -39,5 +39,9 @@ export async function startFileMirror(): Promise<'restored' | 'on' | 'off'> {
   void push();
   window.setInterval(() => void push(), 3000);
   window.addEventListener('pagehide', () => void push());
+  // Noobtrack.exe stops by itself a few minutes after the last window closes: tell it we are here.
+  const alive = () => { fetch('/api/alive', { cache: 'no-store' }).catch(() => {}); };
+  alive();
+  window.setInterval(alive, 20_000);
   return 'on';
 }
