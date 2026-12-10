@@ -9,3 +9,6 @@ export const typeLabel = (o: BrokerOrder) => (o.initial ? 'REPRISE' : o.ticker =
 
 /** What an operation did to the account's cash (a line already held: its cost, shown negative). */
 export const orderAmount = (o: BrokerOrder) => (o.initial ? -o.qty * (o.currency === 'USD' && o.priceCcy !== undefined ? o.priceCcy : o.price) : orderCashDelta(o));
+
+/** A percentage typed in a field ("0,5" → 0.5), 0 when empty or invalid. */
+export const toPct = (v: string) => { const n = Number(String(v).replace(/\s/g, '').replace(',', '.')); return Number.isFinite(n) && n >= 0 ? n : 0; };
