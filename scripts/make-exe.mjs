@@ -10,10 +10,11 @@ const root = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace
 const build = path.join(root, 'build');
 fs.rmSync(build, { recursive: true, force: true });
 fs.mkdirSync(build, { recursive: true });
-execSync(`npx esbuild server/standalone.ts --bundle --platform=node --target=node22 --format=cjs --outfile=build/serveur.cjs --log-level=warning`, { cwd: root, stdio: 'inherit' });
+const version = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version;
+execSync(`npx esbuild server/standalone.ts --bundle --platform=node --target=node22 --format=cjs --outfile=build/serveur.cjs --log-level=warning --define:__APP_VERSION__='"${version}"'`, { cwd: root, stdio: 'inherit' });
 fs.cpSync(path.join(root, 'dist'), path.join(build, 'dist'), { recursive: true });
 fs.writeFileSync(path.join(build, 'package.json'), JSON.stringify({
-  name: 'noobtrack', version: '1.0.0', bin: 'serveur.cjs',
+  name: 'noobtrack', version, bin: 'serveur.cjs',
   pkg: { assets: ['dist/**/*'] },
 }, null, 2));
 const targets = [['node22-win-x64', 'Noobtrack.exe']];

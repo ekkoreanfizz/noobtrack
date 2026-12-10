@@ -1,0 +1,40 @@
+# Publishes a new Noobtrack.exe when a version tag (v1.2.3) is pushed: builds it, writes its
+# SHA-256 in the release notes (the app checks the download against it), attaches the .exe.
+# The tag's message becomes the "what's new" shown in the app.
+name: Publier une version
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Version du tag = version de package.json
+        run: |
+          TAG="${GITHUB_REF_NAME#v}"
+          PKG="$(node -p "require('./package.json').version")"
+          if [ "$TAG" != "$PKG" ]; then echo "Le tag v$TAG ne correspond pas à package.json ($PKG)"; exit 1; fi
+      - run: npm run exe
+      - name: Notes et empreinte
+        run: |
+          git tag -l --format='%(contents)' "$GITHUB_REF_NAME" > notes.md
+          echo "" >> notes.md
+          echo "SHA256: $(sha256sum release/Noobtrack.exe | cut -d' ' -f1)" >> notes.md
+          cat notes.md
+      - name: Publier
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" release/Noobtrack.exe --title "Noobtrack ${GITHUB_REF_NAME#v}" --notes-file notes.md

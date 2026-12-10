@@ -13,6 +13,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { exec, spawn } from 'node:child_process';
 import { ROUTES } from './localApi';
+import { applyUpdate, checkUpdate, cleanOldExe } from './update';
 
 const FIRST_PORT = 5173;
 let PORT = FIRST_PORT;
@@ -25,6 +26,9 @@ const DATA_DIR = path.join(BASE, 'donnees');
 const DATA_FILE = path.join(DATA_DIR, 'noobtrack.json');
 const LOG_FILE = path.join(BASE, 'Noobtrack-journal.txt');
 const MAX_API_BODY = 64 * 1024;
+declare const __APP_VERSION__: string;
+/** Version of this Noobtrack (package.json, set when the .exe is built). */
+const VERSION = typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : '0.0.0';
 const MAX_DATA_BODY = 50 * 1024 * 1024;
 // Windows slows the timers of a minimised window down to one a minute: 3 minutes of silence
 // means no window is open any more. Before the first call, the window gets 5 minutes to open.
@@ -85,6 +89,17 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
         return send(res, 400, JSON.stringify({ error: e instanceof Error ? e.message : 'erreur' }));
       }
     }
+    return send(res, 405, JSON.stringify({ error: 'method not allowed' }));
+  }
+
+  if (urlPath === '/api/update') {
+    res.setHeader('Cache-Control', 'no-store');
+    if (req.method === 'GET') {
+      const { url: _u, sha: _s, ...info } = await checkUpdate(VERSION);
+      void _u; void _s;
+      return send(res, 200, JSON.stringify(info));
+    }
+    if (req.method === 'POST') return send(res, 200, JSON.stringify(await applyUpdate(VERSION, log)));
     return send(res, 405, JSON.stringify({ error: 'method not allowed' }));
   }
 
@@ -247,7 +262,12 @@ function stopWhenClosed() {
 }
 
 async function main() {
-  log(`démarrage (Node ${process.version}, ${process.platform}, dossier ${BASE})`);
+  log(`démarrage de la version ${VERSION} (Node ${process.version}, ${process.platform}, dossier ${BASE})`);
+  cleanOldExe();
+  // Just updated: the previous version is closing; wait for it to free the address, and let its
+  // window (already open) reload by itself instead of opening another one.
+  const afterUpdate = process.argv.includes('--apres-maj');
+  if (afterUpdate) for (let i = 0; i < 40 && (await isNoobtrack(FIRST_PORT)); i++) await new Promise((r) => setTimeout(r, 250));
   if (!fs.existsSync(path.join(DIST, 'index.html'))) fail(`fichiers de l’appli introuvables (${DIST})`);
   // Same address as before when possible (the browser keeps data per address); another one otherwise,
   // the data folder puts the data back in any case.
@@ -273,7 +293,7 @@ async function main() {
     console.log('');
     console.log('  Garde cette fenêtre ouverte (tu peux la réduire) : elle va chercher les cours.');
     console.log('  Ferme-la pour quitter Noobtrack.');
-    if (!process.argv.includes('--no-open')) openWindow();
+    if (!process.argv.includes('--no-open') && !afterUpdate) openWindow();
     stopWhenClosed();
     return;
   }

@@ -1,3 +1,4 @@
+import UpdateBanner from '@/components/UpdateBanner';
 import UndoToast from '@/components/UndoToast';
 import { lazy, Suspense, useState, useEffect, useRef } from 'react';
 import type { AppState, MultiYearState } from '@/types';
@@ -195,6 +196,7 @@ function AppInner() {
         )}
         <div className="mx-auto max-w-[1400px] px-4 pt-6 pb-28 md:px-10 md:pt-8 md:pb-12">
           {tab === 'dashboard' && <Dashboard state={state} year={year} set={set} go={go} onAction={onAction} />}
+          <UpdateBanner />
           <Suspense fallback={<div className="py-20 text-center text-sm text-ink-faint">Chargement…</div>}>
             {tab === 'savings' && <Savings state={state} set={set} year={year} />}
             {tab === 'investments' && <Portfolio state={state} set={set} />}

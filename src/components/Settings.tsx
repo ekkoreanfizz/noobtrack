@@ -5,6 +5,7 @@ import { fr } from '@/format';
 import { Panel } from '@/components/ui';
 import { BackupCard, BrokersCard, DataCard } from '@/components/SettingsCards';
 import RatesPanel from '@/components/RatesPanel';
+import UpdateCard from '@/components/UpdateCard';
 import TaxParamsPanel from '@/components/settings/TaxParamsPanel';
 import ThemePanel from '@/components/settings/ThemePanel';
 import { BUDGET_FIXED_EXPENSE_CATEGORIES, BUDGET_VARIABLE_EXPENSE_CATEGORIES } from '@/defaults';
@@ -39,6 +40,7 @@ export default function Settings({
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <BackupCard />
+        <UpdateCard />
         <BrokersCard state={state} set={set} />
       </div>
 
