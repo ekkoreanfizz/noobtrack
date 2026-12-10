@@ -1,33 +1,30 @@
-import { statementDue } from '@/todos';
 import { offerUndo } from '@/undo';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { RefreshCw, CalendarClock, X, ArrowDownToLine, ArrowUpFromLine, GripVertical, FileUp, Search } from 'lucide-react';
-import type { AppState, BrokerEnvelope, BrokerOrder, OrderSide, DcaSchedule, DcaFrequency, Holding } from '@/types';
+import { RefreshCw, CalendarClock, X, ArrowDownToLine, ArrowUpFromLine, GripVertical } from 'lucide-react';
+import type { AppState, BrokerEnvelope, BrokerOrder, OrderSide, Holding } from '@/types';
 
 /** "0,5" → 0.5; empty or invalid → 0. */
 const toPct = (v: string) => { const n = Number(String(v).replace(/\s/g, '').replace(',', '.')); return Number.isFinite(n) && n >= 0 ? n : 0; };
 import { eur, eur0, uid, fr, qty, qty as qtyFmt, plural } from '@/format';
 import { Modal, RowMenu } from '@/components/ui';
+import DcaSection from '@/components/portfolio/DcaSection';
+import History from '@/components/portfolio/History';
+import Breakdowns from '@/components/portfolio/Breakdowns';
+import { isWithdrawal } from '@/components/portfolio/orders';
+import { runDueSchedules } from '@/dcaRun';
 
 
 
 
 
-import YearlyPerformance from '@/components/YearlyPerformance';
-import Donut from '@/components/Donut';
-import RealFees from '@/components/RealFees';
 import ContractImport from '@/components/ContractImport';
-import ContractEvolution from '@/components/ContractEvolution';
-import { fromStatements } from '@/contractApply';
-import { DividendForm, DividendsCard, type DividendTarget } from '@/components/Dividends';
-import ExposureMap from '@/components/ExposureMap';
+import { DividendForm, type DividendTarget } from '@/components/Dividends';
 import { fetchPriceByTicker } from '@/services/priceService';
 import { computePositions, orderCashDelta, type ComputedPosition } from '@/positions';
 import { isTtfSubject, TTF_RATE, TTF_YEAR } from '@/data/ttf2026';
 import { peaStatus, taxedAtSale } from '@/envelopeTax';
 import { brokerFee } from '@/fees';
-import { breakdown, countryFromIsin, draftOf, draftToHolding, exposureOf, isFund, presetById, presetFor, countryFromTicker, sectorFromYahoo, UNKNOWN } from '@/exposure';
-import Repartition, { topItems } from '@/components/Repartition';
+import { countryFromIsin, draftOf, draftToHolding, exposureOf, isFund, presetById, presetFor, countryFromTicker, sectorFromYahoo, UNKNOWN } from '@/exposure';
 import TickerSearch from '@/components/TickerSearch';
 import { lastQuotesAt, refreshAllPrices } from '@/quotes';
 import { allowsUsd, cashEur, envFxRate, fxDateFr, refreshFx, usdFmt, useFx } from '@/fx';
@@ -52,8 +49,6 @@ function sinceText(at: number): string {
 
 export default function Portfolio({ state, set }: { state: AppState; set: (fn: (p: AppState) => AppState) => void }) {
   // Country under the mouse, on the map or in the list next to it: both light it up.
-  const [countryHover, setCountryHover] = useState<string | null>(null);
-  const [histQuery, setHistQuery] = useState('');
   const [showAddEnv, setShowAddEnv] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [refreshStatus, setRefreshStatus] = useState<{ ok: number; fail: number; at: number } | null>(null);
@@ -71,7 +66,6 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
       orderModalRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
   }, [showAddOrderInEnv]);
-  const [showEnvHistory, setShowEnvHistory] = useState(false);
   const [draggedTicker, setDraggedTicker] = useState<string | null>(null);
   const [dragOverTicker, setDragOverTicker] = useState<string | null>(null);
   const [envNameDraft, setEnvNameDraft] = useState('');
@@ -583,115 +577,6 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
 
   // ── DCA schedules ──
   const [showAddDca, setShowAddDca] = useState(false);
-  const [dcaForm, setDcaForm] = useState({
-    envelopeId: '',
-    amount: '',
-    frequency: 'monthly' as DcaFrequency,
-    dayOfMonth: '1',
-  });
-
-  const addDcaSchedule = () => {
-    const amount = Number(dcaForm.amount);
-    const dayOfMonth = Number(dcaForm.dayOfMonth);
-    if (!dcaForm.envelopeId || !amount || amount <= 0) return;
-    const schedule: DcaSchedule = {
-      id: uid(),
-      envelopeId: dcaForm.envelopeId,
-      amount,
-      frequency: dcaForm.frequency,
-      dayOfMonth: Math.min(Math.max(dayOfMonth || 1, 1), 28),
-      active: true,
-      lastRun: null,
-    };
-    set((p) => ({ ...p, dcaSchedules: [...p.dcaSchedules, schedule] }));
-    setDcaForm({ envelopeId: '', amount: '', frequency: 'monthly', dayOfMonth: '1' });
-    setShowAddDca(false);
-  };
-
-  const toggleDcaSchedule = (id: string) => {
-    set((p) => ({
-      ...p,
-      dcaSchedules: p.dcaSchedules.map((d) => d.id === id ? { ...d, active: !d.active } : d),
-    }));
-  };
-
-  const deleteDcaSchedule = (id: string) => {
-    offerUndo('Versement programmé supprimé', state);
-    set((p) => ({ ...p, dcaSchedules: p.dcaSchedules.filter((d) => d.id !== id) }));
-  };
-
-  const processDcaSchedules = () => {
-    const today = new Date();
-    const todayStr = today.toISOString().slice(0, 10);
-    const currentDay = today.getDate();
-    const currentMonth = today.getMonth();
-    const currentYear = today.getFullYear();
-
-    set((p) => {
-      let changed = false;
-      let newCash = p.brokerEnvelopes.map((e) => ({ ...e }));
-      const newOrders = [...p.brokerOrders];
-      const newSchedules = p.dcaSchedules.map((d) => {
-        if (!d.active) return d;
-        const env = p.brokerEnvelopes.find((e) => e.id === d.envelopeId);
-        if (!env) return d;
-
-        let shouldRun = false;
-        if (d.frequency === 'monthly') {
-          if (currentDay >= d.dayOfMonth) {
-            if (!d.lastRun) {
-              shouldRun = true;
-            } else {
-              const last = new Date(d.lastRun + 'T00:00:00');
-              const lastMonth = last.getMonth();
-              const lastYear = last.getFullYear();
-              if (lastYear < currentYear || (lastYear === currentYear && lastMonth < currentMonth)) {
-                shouldRun = true;
-              }
-            }
-          }
-        } else {
-          if (!d.lastRun) {
-            shouldRun = true;
-          } else {
-            const last = new Date(d.lastRun + 'T00:00:00');
-            const daysSince = Math.floor((today.getTime() - last.getTime()) / 86400000);
-            if (daysSince >= 7) shouldRun = true;
-          }
-        }
-
-        if (shouldRun) {
-          changed = true;
-          newCash = newCash.map((e) =>
-            e.id === d.envelopeId ? { ...e, cash: e.cash + d.amount } : e,
-          );
-          newOrders.push({
-            id: uid(),
-            date: todayStr,
-            side: 'buy' as OrderSide,
-            ticker: 'DCA',
-            name: `Versement ${d.frequency === 'monthly' ? 'mensuel' : 'hebdo.'}`,
-            qty: 1,
-            ...(() => {
-              const env = p.brokerEnvelopes.find((e) => e.id === d.envelopeId);
-              if (env?.currency !== 'USD') return { price: d.amount };
-              const rate = envFxRate(env);
-              return { price: rate > 0 ? d.amount / rate : d.amount, currency: 'USD' as const, priceCcy: d.amount, fxRate: rate };
-            })(),
-            envelopeId: d.envelopeId,
-            fees: 0,
-            ttf: 0,
-          });
-          return { ...d, lastRun: todayStr };
-        }
-        return d;
-      });
-
-      if (!changed) return p;
-      newOrders.sort((a, b) => b.date.localeCompare(a.date));
-      return { ...p, brokerEnvelopes: newCash, brokerOrders: newOrders, dcaSchedules: newSchedules };
-    });
-  };
 
   // "+ Nouvel ordre" from the overview or the mobile "+" button: open the order form.
   useEffect(() => {
@@ -712,7 +597,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
 
   // Run due DCA schedules once when the page opens.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { processDcaSchedules(); }, []);
+  useEffect(() => { set((p) => runDueSchedules(p)); }, []);
 
   // ── Price refresh ──
   const refreshPrices = async () => {
@@ -752,17 +637,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
     return preset?.caveat ? 'à vérifier' : null;
   };
   const scopePositions = view === 'all' ? positions : envPositionsOf(view);
-  const scopeStocks = scopePositions.reduce((s, p) => s + p.value, 0);
   const scopeCash = view === 'all' ? totals.totalCash : (viewEnv ? cashEur(viewEnv) : 0);
-  const repSectors = topItems(breakdown(scopePositions, state.holdings, 'sectors').map((s) => ({ label: s.name, value: s.value, muted: s.name === UNKNOWN })));
-  const repCountries = topItems(breakdown(scopePositions, state.holdings, 'countries').map((s) => ({ label: s.name, value: s.value, muted: s.name === UNKNOWN })));
-  const etfValue = scopePositions.filter((p) => isFund(holdingOf(p))).reduce((s, p) => s + p.value, 0);
-  const etfCount = scopePositions.filter((p) => isFund(holdingOf(p))).length;
-  const repComposition = [
-    { label: `ETF et fonds (${etfCount})`, value: etfValue },
-    { label: `Actions (${scopePositions.length - etfCount})`, value: scopeStocks - etfValue },
-    { label: 'Liquidités', value: scopeCash, muted: true },
-  ].filter((i) => i.value > 0.005);
   const scopeOrders = (view === 'all' ? state.brokerOrders : state.brokerOrders.filter((o) => o.envelopeId === view)).slice().sort((a, b) => b.date.localeCompare(a.date));
   const scopeDca = view === 'all' ? state.dcaSchedules : state.dcaSchedules.filter((d) => d.envelopeId === view);
 
@@ -780,26 +655,11 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
   const card = 'rounded-xl border border-line bg-bg-card';
   const pnlCls = (v: number) => (v >= 0 ? 'text-gain' : 'text-accent-red');
   const signedEur = (v: number, d = 2) => `${v >= 0 ? '+' : '−'}${eur(Math.abs(v), d)}`;
-  const isWithdrawal = (o: BrokerOrder) => o.side === 'sell' || /^retrait/i.test(o.name);
-  const typeLabel = (o: BrokerOrder) => (o.initial ? 'REPRISE' : o.ticker === 'DEPOT' ? (isWithdrawal(o) ? 'RETRAIT' : 'APPORT') : o.ticker === 'DCA' ? 'VERSEMENT' : o.side === 'buy' ? 'ACHAT' : 'VENTE');
+
   /** Signed amount of an operation, in its account's currency. */
-  const orderAmount = (o: BrokerOrder) => (o.initial ? -o.qty * (o.currency === 'USD' && o.priceCcy !== undefined ? o.priceCcy : o.price) : orderCashDelta(o));
-  // Search in the history: name, ticker, ISIN, kind, date (as written, 12/03/2026 or 03/2026) or amount (1234,5 or 1 234,50).
-  const histOrders = (() => {
-    const q = histQuery.trim().toLowerCase();
-    if (!q) return scopeOrders;
-    const qNum = q.replace(/[\s\u00a0\u202f€$]/g, '').replace(',', '.');
-    return scopeOrders.filter((o) => {
-      const text = `${o.name} ${o.ticker} ${o.isin ?? ''} ${typeLabel(o)} ${o.date.split('-').reverse().join('/')}`.toLowerCase();
-      if (text.includes(q)) return true;
-      const amt = Math.abs(orderAmount(o));
-      return /^\d+(\.\d+)?$/.test(qNum) && (amt.toFixed(2).includes(qNum) || String(+amt.toFixed(2)).includes(qNum));
-    });
-  })();
   const envOf = (id: string) => state.brokerEnvelopes.find((e) => e.id === id);
   /** Amount in the account's currency (dollars for a dollar account). */
   const money = (v: number, envId?: string, d = 2) => (envId && envOf(envId)?.currency === 'USD' ? usdFmt(v, d) : eur(v, d));
-  const signedMoney = (v: number, envId?: string) => `${v >= 0 ? '+' : '−'}${money(Math.abs(v), envId)}`;
 
   return (
     <div className="mx-auto flex max-w-[1160px] flex-col gap-5">
@@ -1179,167 +1039,15 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
         );
       })()}
 
-      {/* Répartitions */}
-      {scopePositions.length > 0 && (
-        <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(440px,100%),1fr))]">
-          <section className={`${card} px-5 py-4`}>
-            <h2 className="text-[15px] font-semibold text-ink">Secteurs</h2>
-            <p className="num mt-0.5 text-[13px] text-ink-muted">Sur {eur0(scopeStocks)} de titres (hors liquidités) · ETF répartis selon leur indice</p>
-            <div className="mt-3"><Donut items={repSectors} total={scopeStocks} /></div>
-          </section>
-          <section className={`${card} px-5 py-4`}>
-            <h2 className="text-[15px] font-semibold text-ink">Composition {view === 'all' ? 'des comptes' : 'du compte'}</h2>
-            <p className="num mt-0.5 text-[13px] text-ink-muted">Sur {eur0(scopeStocks + scopeCash)} · ce qui est investi et ce qui attend</p>
-            <div className="mt-3"><Donut items={repComposition} /></div>
-          </section>
-          <section className={`${card} px-5 py-4 col-span-full`}>
-            <h2 className="text-[15px] font-semibold text-ink">Pays</h2>
-            <p className="num mt-0.5 text-[13px] text-ink-muted">Sur {eur0(scopeStocks)} de titres (hors liquidités) · pays des sociétés, ETF répartis selon leur indice</p>
-            <div className="mt-3 grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:items-center">
-              <ExposureMap positions={scopePositions} holdings={state.holdings} hover={countryHover} onHover={setCountryHover} />
-              <Repartition items={repCountries} total={scopeStocks} hover={countryHover} onHover={setCountryHover} />
-            </div>
-          </section>
-          <section className={`${card} px-5 py-4`}>
-            <DividendsCard state={state} dividends={(state.dividends ?? []).filter((d) => view === 'all' || d.envelopeId === view)} envOf={envOf} set={set}
-              onAdd={() => setDividendFor({ envelopeId: '', ticker: '', name: '' })} />
-          </section>
-          <section className={`${card} px-5 py-4`}>
-            <RealFees envs={view === 'all' ? state.brokerEnvelopes : state.brokerEnvelopes.filter((e) => e.id === view)} state={state} positions={positions} cashEur={cashEur} year={new Date().getFullYear()} />
-          </section>
-          {viewEnv?.statements?.length ? (
-            <section className={`${card} px-5 py-4 col-span-full`}>
-              {(() => {
-                const last = viewEnv.statements.map((st) => st.date).sort().pop()!;
-                return statementDue(last) && (
-                  <div className="mb-4 flex flex-wrap items-center gap-3 rounded-lg border border-accent-amber/30 bg-warn-bg px-3.5 py-2.5 text-[13px]">
-                    <FileUp className="h-4 w-4 shrink-0 text-accent-amber" />
-                    <span className="flex-1 text-ink"><span className="font-semibold text-accent-amber">Nouveau relevé à importer.</span> Ton dernier relevé date du {last.split('-').reverse().join('/')}, il y a plus de 3 mois.</span>
-                    <button onClick={() => setContractImport(viewEnv.id)} className="btn-primary text-xs">Importer le relevé</button>
-                  </div>
-                );
-              })()}
-              <ContractEvolution statements={viewEnv.statements} onImport={() => setContractImport(viewEnv.id)} />
-            </section>
-          ) : (
-            <section className={`${card} px-5 py-4 col-span-full`}>
-              {/* Accounts read from statements have their own evolution: left out here. */}
-              <YearlyPerformance title={view === 'all' ? 'Performance par année' : `Performance par année · ${viewEnv?.name ?? ''}`}
-                orders={state.brokerOrders.filter((o) => (view === 'all' || o.envelopeId === view) && !fromStatements(state, o.envelopeId))}
-                holdings={state.holdings.filter((h) => (view === 'all' || h.envelopeId === view) && !fromStatements(state, h.envelopeId ?? ''))} />
-              {view === 'all' && state.brokerEnvelopes.some((e) => e.statements?.length) && <p className="mt-1 text-xs text-ink-muted">Sans {state.brokerEnvelopes.filter((e) => e.statements?.length).map((e) => e.name).join(', ')} : leur évolution vient des relevés de l’assureur (voir le compte).</p>}
-            </section>
-          )}
-        </div>
-      )}
+      {/* Répartitions, dividendes, frais, performance */}
+      <Breakdowns state={state} set={set} view={view} viewEnv={viewEnv} positions={positions} scopePositions={scopePositions} scopeCash={scopeCash} holdingOf={holdingOf} envOf={envOf}
+        onAddDividend={() => setDividendFor({ envelopeId: '', ticker: '', name: '' })} onImportStatement={(id) => setContractImport(id)} />
 
-      {/* Versements programmés */}
-      {scopeDca.length > 0 && (
-        <section className={`${card} px-5 py-4`}>
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="text-[15px] font-semibold text-ink">Versements programmés</h2>
-            <button onClick={() => setShowAddDca(true)} className="text-[13px] font-semibold text-brand hover:underline">+ Ajouter</button>
-          </div>
-          {scopeDca.map((d, i) => {
-            const env = state.brokerEnvelopes.find((e) => e.id === d.envelopeId);
-            return (
-              <div key={d.id} className={`num flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line py-2.5 text-sm ${i === 0 ? 'mt-2' : ''}`}>
-                <span className="font-medium text-ink">{eur0(d.amount)}</span>
-                <span className="text-ink-muted">{d.frequency === 'monthly' ? `le ${d.dayOfMonth} de chaque mois` : 'chaque semaine'} · {env?.name}</span>
-                {!d.active && <span className="rounded-full bg-bg-hover px-2 py-0.5 text-[11px] text-ink-muted">en pause</span>}
-                <span className="ml-auto flex gap-3 text-[13px] font-semibold">
-                  <button onClick={() => toggleDcaSchedule(d.id)} className="text-brand hover:underline">{d.active ? 'Mettre en pause' : 'Reprendre'}</button>
-                  <button onClick={() => deleteDcaSchedule(d.id)} className="text-accent-red hover:underline">Supprimer</button>
-                </span>
-              </div>
-            );
-          })}
-        </section>
-      )}
+      {/* Versements programmés (liste et fenêtre d’ajout) */}
+      <DcaSection state={state} set={set} schedules={scopeDca} open={showAddDca} onOpen={() => setShowAddDca(true)} onClose={() => setShowAddDca(false)} />
 
       {/* Historique */}
-      {scopeOrders.length > 0 && (
-        <section className={`${card} px-5 py-4`}>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-[15px] font-semibold text-ink">Historique <span className="font-normal text-ink-muted">· {plural(scopeOrders.length, 'opération')}</span></h2>
-            <div className="flex items-center gap-3">
-              {scopeOrders.length > 3 && (
-                <label className="relative">
-                  <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted" />
-                  <input type="search" value={histQuery} onChange={(e) => setHistQuery(e.target.value)} placeholder="Nom, date, montant…" aria-label="Chercher dans l’historique" className="input-base w-52 py-1.5 pl-8 text-[13px]" />
-                </label>
-              )}
-              {scopeOrders.length > 3 && !histQuery && <button onClick={() => setShowEnvHistory((s) => !s)} className="text-[13px] font-semibold text-brand hover:underline">{showEnvHistory ? 'Réduire' : 'Tout afficher ›'}</button>}
-            </div>
-          </div>
-          {histQuery && <p className="mt-1 text-xs text-ink-muted">{plural(histOrders.length, 'opération trouvée', 'opérations trouvées')}</p>}
-          <div className="mt-2">
-            {(histQuery ? histOrders : showEnvHistory ? scopeOrders : scopeOrders.slice(0, 3)).map((o) => {
-              const amt = orderAmount(o);
-              const cashFlow = o.ticker === 'DEPOT' || o.ticker === 'DCA';
-              return (
-                <div key={o.id} className="num grid grid-cols-[84px_84px_minmax(0,1fr)_auto_28px] items-center gap-3 border-t border-line py-2.5 text-sm">
-                  <span className="text-ink-muted">{o.date.split('-').reverse().join('/')}</span>
-                  <span className={`text-xs font-semibold ${cashFlow ? 'text-gain' : o.side === 'buy' ? 'text-accent-blue' : 'text-accent-amber'}`}>{typeLabel(o)}</span>
-                  <span className="truncate text-ink">{cashFlow ? (view === 'all' ? state.brokerEnvelopes.find((e) => e.id === o.envelopeId)?.name : 'Liquidités') : `${o.name} · ${qty(o.qty)} × ${o.currency === 'USD' && o.priceCcy ? `${usdFmt(o.priceCcy)} (1 € = ${fr(o.fxRate ?? 0, 4)} $)` : eur(o.price)}`}</span>
-                  <span className={`text-right font-medium ${amt >= 0 ? 'text-gain' : 'text-ink'}`}>{signedMoney(amt, o.envelopeId)}</span>
-                  <RowMenu label="Plus d’actions sur cette opération" items={[
-                    ...(cashFlow ? [] : [{ label: 'Modifier le titre (ticker, nom, ISIN)', onClick: () => openEditOrder(o) }]),
-                    { label: 'Supprimer l’opération', danger: true, onClick: () => deleteOrder(o) },
-                  ]} />
-                </div>
-              );
-            })}
-          </div>
-        </section>
-      )}
-
-      {/* DCA schedule modal */}
-      <Modal open={showAddDca} onClose={() => setShowAddDca(false)} title="Versement programmé (DCA)" maxWidth="max-w-lg">
-        <div className="grid grid-cols-2 gap-3">
-          <label className="block">
-            <span className="label-cap block mb-1.5">Compte cible</span>
-            <select value={dcaForm.envelopeId} onChange={(e) => setDcaForm({ ...dcaForm, envelopeId: e.target.value })} className="input-base w-full">
-              <option value="">—</option>
-              {state.brokerEnvelopes.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
-            </select>
-          </label>
-          <label className="block">
-            <span className="label-cap block mb-1.5">Montant</span>
-            <div className="relative">
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-faint text-sm pointer-events-none">€</span>
-              <input type="number" value={dcaForm.amount} onChange={(e) => setDcaForm({ ...dcaForm, amount: e.target.value })}
-                placeholder="100" className="input-base w-full pl-7" />
-            </div>
-          </label>
-          <label className="block">
-            <span className="label-cap block mb-1.5">Fréquence</span>
-            <select value={dcaForm.frequency} onChange={(e) => setDcaForm({ ...dcaForm, frequency: e.target.value as DcaFrequency })} className="input-base w-full">
-              <option value="monthly">Mensuel</option>
-              <option value="weekly">Hebdomadaire</option>
-            </select>
-          </label>
-          {dcaForm.frequency === 'monthly' && (
-            <label className="block">
-              <span className="label-cap block mb-1.5">Jour du mois</span>
-              <select value={dcaForm.dayOfMonth} onChange={(e) => setDcaForm({ ...dcaForm, dayOfMonth: e.target.value })} className="input-base w-full">
-                {Array.from({ length: 28 }, (_, i) => i + 1).map((d) => (
-                  <option key={d} value={d}>{d}</option>
-                ))}
-              </select>
-            </label>
-          )}
-        </div>
-        {dcaForm.envelopeId && dcaForm.amount && (
-          <div className="mt-3 text-xs text-ink-faint">
-            {dcaForm.frequency === 'monthly' ? `Le ${dcaForm.dayOfMonth || 1} de chaque mois` : 'Chaque semaine'}, <span className="font-semibold text-ink">{eur0(Number(dcaForm.amount) || 0)}</span> seront automatiquement déposés sur ce compte.
-          </div>
-        )}
-        <div className="flex justify-end gap-2 mt-4">
-          <button onClick={() => setShowAddDca(false)} className="btn-ghost">Annuler</button>
-          <button onClick={addDcaSchedule} className="btn-primary"><CalendarClock className="h-4 w-4" /> Planifier</button>
-        </div>
-      </Modal>
+      <History orders={scopeOrders} view={view} envelopes={state.brokerEnvelopes} onEdit={openEditOrder} onDelete={deleteOrder} />
 
       {/* Edit position modal */}
       <Modal open={!!editingPosition} onClose={() => setEditingPosition(null)} title="Modifier la position" maxWidth="max-w-md">
