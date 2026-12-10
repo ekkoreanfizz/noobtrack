@@ -65,6 +65,6 @@ export function countryItems(positions: ComputedPosition[], holdings: Holding[])
   // Several such buckets (one per kind of fund) → one grey line "Non détaillé" (pays que les fonds ne détaillent pas) that opens on them.
   const merged: RepItem[] = buckets.length > 1 ? [{
     label: 'Non détaillé', value: buckets.reduce((t, b) => t + b.value, 0), muted: true, children: buckets,
-  }] : buckets.map((b) => ({ ...b, short: b.label }));
+  }] : buckets.map((b) => ({ ...b, short: 'Non détaillé', note: `${BUCKET_SHORT[b.label] ?? b.label} : les fonds ne détaillent pas ces pays.` }));
   return topItems([...real, ...merged, ...unknown]);
 }

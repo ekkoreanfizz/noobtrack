@@ -59,9 +59,11 @@ export default function Breakdowns({ state, set, view, viewEnv, positions, scope
             <p className="num mt-0.5 text-[13px] text-ink-muted">Sur {eur0(scopeStocks)} de titres (hors liquidités) · pays des sociétés, ETF répartis selon leur indice</p>
             <div className="mt-3 grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:items-start">
               <ExposureMap positions={scopePositions} holdings={state.holdings} hover={countryHover} onHover={setCountryHover} />
-              <Repartition items={repCountries} total={scopeStocks} hover={countryHover} onHover={setCountryHover} hint="Clique sur un pays pour voir tes lignes dedans." />
+              <div>
+                <Repartition items={repCountries} total={scopeStocks} hover={countryHover} onHover={setCountryHover} hint="Clique sur un pays pour voir tes lignes dedans." />
+                <FundSources holdings={state.holdings.filter((h) => view === 'all' || h.envelopeId === view)} set={set} />
+              </div>
             </div>
-            <FundSources holdings={state.holdings.filter((h) => view === 'all' || h.envelopeId === view)} set={set} />
           </section>
           <section className={`${card} px-5 py-4`}>
             <DividendsCard state={state} dividends={(state.dividends ?? []).filter((d) => view === 'all' || d.envelopeId === view)} envOf={envOf} set={set}
