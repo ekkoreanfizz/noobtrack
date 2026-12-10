@@ -439,9 +439,13 @@ export interface Valuable {
   category: ValuableCategory;
   /** Month of purchase (AAAA-MM), if known. */
   purchaseDate?: string;
-  /** What was paid for it, in euros (0 if unknown or received). */
+  /** How many identical items (2 identical boxes…); missing = 1. Prices and estimates are per item. */
+  quantity?: number;
+  /** What was paid for one item, in euros (0 if unknown or received). */
   purchasePrice: number;
-  /** Estimates of its resale value, oldest first: the last one is the current value. */
+  /** Free note (where the estimate comes from…), shown when hovering the name. */
+  note?: string;
+  /** Estimates of the resale value of one item, oldest first: the last one is the current value. */
   estimates: { date: string; value: number }[];
 }
 

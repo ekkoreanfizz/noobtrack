@@ -20,6 +20,8 @@ import { parseJustEtf, yahooSymbolsFromListings } from '../../server/justetf';
 import { mapWeights, parsePasted, countryName, sectorName, OTHER_COUNTRIES } from '@/fundNames';
 import { needsFetch, fundSource } from '@/fundFetch';
 import { assetClass, isCommodity, currentAllocation } from '@/allocation';
+import { readXlsx } from '@/import/xlsxRead';
+import { parseValuablesTable, mergeImport } from '@/import/valuablesImport';
 import { valuablesTotals, isStale, withEstimate, currentValue } from '@/valuables';
 import { wealthTotals } from '@/wealth';
 let ok = 0, ko = 0;
@@ -305,4 +307,35 @@ eq('camembert : total conservé', ps.reduce((a, s) => a + s.value, 0), totV, 0.0
     eq(`fiche ${id} : pays à 100 %`, Object.values(pr.countries).reduce((t, v) => t + v, 0), 100, 0.02);
   }
 }
-console.log(`\n${ok} OK, ${ko} KO`); if (ko) process.exit(1);
+// Import d'un tableau d'objets (.xlsx fictif)
+void (async () => {
+  const { readFileSync } = await import('node:fs');
+  const { join } = await import('node:path');
+  const buf = readFileSync(join(process.cwd(), 'tests/logic/fixtures/objets_exemple.xlsx'));
+  const rows = await readXlsx(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength));
+  const res = parseValuablesTable(rows);
+  if ('error' in res) { eq('import : tableau lu', res.error, ''); } else {
+    eq('import : 2 lignes gardées (sans valeur et totaux ignorés)', res.lines.length, 2);
+    const l = res.lines[0];
+    eq('import : nom avec &', l.name, 'Coffret test A & B');
+    eq('import : quantité', l.quantity, 2);
+    eq('import : prix unitaire (pas le total)', l.price, 50);
+    eq('import : ancienne valeur', l.oldValue!, 60);
+    eq('import : valeur actuelle', l.value, 75.5);
+    eq('import : note avec source', l.note, 'Source : Site exemple · fiabilité bonne');
+    eq('import : non scellé noté', res.lines[1].note, 'Source : non trouvé · non scellé');
+    const m = mergeImport([], res.lines, '2026-12-10', '2025-06-10');
+    eq('import : ajoutés', m.added, 2);
+    eq('import : deux estimations', m.list[0].estimates.length, 2);
+    eq('import : valeur totale avec quantités', valuablesTotals({ valuables: m.list }).value, 291);
+    eq('import : payé avec quantités', valuablesTotals({ valuables: m.list }).paid, 200);
+    const again = mergeImport(m.list, res.lines, '2026-12-11', '2025-06-10');
+    eq('import refait : pas de doublon', again.list.length, 2);
+    eq('import refait : mis à jour', again.updated, 2);
+    eq('import refait : nouvelle estimation ajoutée', again.list[0].estimates.length, 3);
+  }
+  const evo = parseValuablesTable([['Produit', 'Valeur actuelle'], ['ETB Évolutions Prismatiques', 120], ['Total', 120]]);
+  eq('import : « Évolutions » n’est pas une ligne de total', 'lines' in evo ? evo.lines.length : -1, 1);
+  eq('import : mauvais tableau', 'error' in parseValuablesTable([['a', 'b'], [1, 2]]), true);
+  console.log(`\n${ok} OK, ${ko} KO`); if (ko) process.exit(1);
+})();

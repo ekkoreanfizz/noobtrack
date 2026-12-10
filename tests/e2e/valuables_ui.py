@@ -46,6 +46,24 @@ with sync_playwright() as p:
     res['supprimé']='Aucun objet' in pg.inner_text('body')
     pg.get_by_role('status').get_by_role('button',name='Annuler').click(); pg.wait_for_timeout(300)
     res['annuler remet l’objet']='Cartes Pokémon' in pg.inner_text('body')
+    # Import d'un tableau Excel (fictif)
+    pg.get_by_role('button',name='Importer un tableau').first.click(); pg.wait_for_timeout(300)
+    d=pg.get_by_role('dialog')
+    d.locator('[data-testid="import-fichier"]').set_input_files(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','logic','fixtures','objets_exemple.xlsx'))
+    pg.wait_for_timeout(600)
+    res['import : aperçu de 2 lignes']=d.locator('[data-testid="import-apercu"] tbody tr').count()==2
+    pg.screenshot(path=os.path.join(OUT,'objets_import.png'))
+    d.get_by_role('button',name='Importer 2 lignes').click(); pg.wait_for_timeout(400)
+    t=norm(pg.inner_text('body'))
+    res['import : objets ajoutés avec quantité']='Coffret test A & B' in t and '×2' in t and '151 €' in t
+    res['import : message']='2 lignes ajoutées' in t
+    pg.screenshot(path=os.path.join(OUT,'objets_apres_import.png'))
+    # Quantité dans le formulaire
+    pg.get_by_role('button',name='Plus d’actions pour Coffret test',exact=False).click(); pg.get_by_role('menuitem',name='Modifier').click()
+    f=pg.get_by_role('dialog'); f.get_by_label('Quantité').fill('3'); pg.wait_for_timeout(100)
+    res['formulaire : total pour 3']='227' in norm(f.inner_text()) or '226' in norm(f.inner_text())
+    f.get_by_role('button',name='Enregistrer').click(); pg.wait_for_timeout(300)
+    res['quantité modifiée']='×3' in pg.inner_text('body')
     res['aucune erreur']=not errs
 for k,v in res.items(): print('OK' if v else 'KO',k)
 if errs: print(errs[:3])

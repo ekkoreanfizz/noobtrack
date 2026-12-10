@@ -1,3 +1,3 @@
-- Nouvelle section « Objets de valeur » : collections (cartes Pokémon…), montres, or physique, véhicules, art. Chaque objet compte dans ton patrimoine à sa valeur estimée
-- Clic sur la valeur d'un objet pour mettre à jour son estimation (les anciennes sont gardées) ; une estimation de plus de 6 mois s'affiche en orange
-- Vue d'ensemble : nouvelle part « Objets de valeur » dans la répartition du patrimoine (l'or physique rejoint « Or »)
+- Objets de valeur : nouveau bouton « Importer un tableau » pour ajouter d'un coup tous les objets d'un fichier Excel (une ligne par produit : nom, quantité, prix d'achat, ancienne valeur, valeur actuelle). Un aperçu s'affiche avant de valider, et réimporter met à jour les objets au lieu de les doubler
+- Objets de valeur : champ « Quantité » (ex. 4 coffrets identiques) ; les prix sont à l'unité et les totaux tiennent compte de la quantité
+- L'ancienne valeur importée est gardée comme estimation passée, pour voir l'évolution ; la source de chaque estimation s'affiche au survol du nom

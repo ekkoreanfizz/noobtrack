@@ -42,7 +42,8 @@ Utilisateur : Aubin, PC Windows `pcfixeaubin`, appli dans `C:\Users\aubin\Downlo
   `continents.ts`.
 - Pages : `Dashboard`, `Savings`, `Portfolio` (+ `components/portfolio/*` : AccountView, OrderPanel + useOrderForm,
   History, Breakdowns, DcaSection, useLineEdits, NewAccountForm), `EmployeeSavings`, `RealEstate` (+ LoanSchedule),
-  `Valuables` (objets de valeur : `valuables.ts`, `components/valuables/ValuableForm`, comptés dans `wealth.ts`),
+  `Valuables` (objets de valeur : `valuables.ts`, prix et estimations à l'unité × `quantity`, `components/valuables/ValuableForm`,
+  import Excel `components/valuables/ImportValuables` + `import/xlsxRead.ts` (lecteur .xlsx maison) + `import/valuablesImport.ts`, comptés dans `wealth.ts`),
   `Budget` (+ BudgetFlow, RealVsPlanned, StatementImport, Subscriptions), `TaxSimulator`, `BilanPage`,
   `Settings` (+ `components/settings/*`, UpdateCard). Pages chargées à la demande (`App.tsx`, LOADERS).
 - Imports de relevés : compte courant Bourso (PDF texte, `statementImport.ts`), contrats AV/PER (OCR tesseract.js,
