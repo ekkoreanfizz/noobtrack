@@ -1,0 +1,56 @@
+# Noobtrack — fiche pour Claude
+
+Appli française de suivi de patrimoine (React 18 + Vite 5 + TypeScript + Tailwind, recharts, d3-geo).
+Livrée en `Noobtrack.exe` autonome pour Windows (serveur Node empaqueté avec `@yao-pkg/pkg`).
+Utilisateur : Aubin, PC Windows `pcfixeaubin`, appli dans `C:\Users\aubin\Downloads\Noobtrack-Windows\Noobtrack`
+(son dossier `donnees` = ses vraies données, ne jamais y toucher).
+
+## Façon de travailler avec Aubin
+- Répondre en français, simple, sans jargon. Ne jamais inventer une info : vérifier (web, code) ou demander.
+- Il fait confiance : pour les retouches, coder directement sans redemander ni tout revérifier.
+  Pour une **nouvelle fonction** visible, montrer un screen/maquette avant de coder.
+- Grouper : une seule publication par lot de demandes.
+- L'UI doit être soignée et intuitive (bulles de survol avec titre, pas de jargon, états vides utiles).
+
+## Commandes
+- Dev : `npx vite --port 5173 --strictPort` (APIs locales dans `server/localApi.ts`, branchées par Vite).
+- Vérif rapide : `npx tsc -p tsconfig.app.json --noEmit && npx eslint src server --quiet`
+  (écrire les espaces insécables en `\u00a0`, pas en caractère littéral).
+- Tests logiques : `npx esbuild tests/logic/run.ts --bundle --platform=node --tsconfig=tsconfig.app.json --outfile=/tmp/run.js && node /tmp/run.js`
+- Tests navigateur (Playwright Python, serveur dev lancé) : `python3 tests/e2e/<page>_ui.py` → lignes `OK`/`KO`.
+  `tests/e2e/seed.py` remplit des données d'exemple (fictives).
+- Exe : `npm run exe` → `release/Noobtrack.exe` (sans console, sous-système GUI patché dans `scripts/make-exe.mjs`).
+
+## Publier une version (mise à jour en un clic)
+1. Monter `version` dans `package.json` et écrire les nouveautés dans `NOUVEAUTES.md` (affichées dans l'appli).
+2. Commit + `git -c push.negotiate=true push origin HEAD:main`.
+3. GitHub Actions (`.github/workflows/release.yml`) fabrique l'exe et crée la release `vX.Y.Z` avec le SHA-256
+   dans les notes (~2 min 30). Le dépôt `ekkoreanfizz/noobtrack` est public : rien de personnel dedans.
+   Pousser un tag ou créer une release depuis la session est bloqué : passer par ce workflow.
+- L'appli (`server/update.ts`) vérifie la release, télécharge, contrôle le SHA-256, renomme l'exe en
+  `Noobtrack-ancien.exe`, met le nouveau, relance avec `spawn(exe, [process.argv[1], '--apres-maj'])`
+  (avec pkg, l'entrée de l'appli doit être le 1er argument, sinon l'exe démarre en Node nu).
+- Fin de message de commit :
+  `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>` et la ligne `Claude-Session: …` de la session.
+
+## Organisation du code (`src/`)
+- `types.ts` (AppState, multi-années), `defaults.ts`, `format.ts` (eur, fr, uid…), `fx.ts` (dollars), `theme.tsx`.
+- Données : localStorage `fin-tracker-v2` + copie dans `donnees/noobtrack.json` via `/api/donnees` (`fileStore.ts`).
+  Le serveur garde aussi une copie par jour (7 jours) dans `donnees/copies`.
+- Positions calculées depuis `brokerOrders` (`positions.ts`). Exposition secteurs/pays : `exposure.ts`
+  (presets d'indices/fonds par ISIN avec source et date, `note` = info, `caveat` = vrai doute « à vérifier »),
+  `continents.ts`.
+- Pages : `Dashboard`, `Savings`, `Portfolio` (+ `components/portfolio/*` : AccountView, OrderPanel + useOrderForm,
+  History, Breakdowns, DcaSection, useLineEdits, NewAccountForm), `EmployeeSavings`, `RealEstate` (+ LoanSchedule),
+  `Budget` (+ BudgetFlow, RealVsPlanned, StatementImport, Subscriptions), `TaxSimulator`, `BilanPage`,
+  `Settings` (+ `components/settings/*`, UpdateCard). Pages chargées à la demande (`App.tsx`, LOADERS).
+- Imports de relevés : compte courant Bourso (PDF texte, `statementImport.ts`), contrats AV/PER (OCR tesseract.js,
+  `contractStatement.ts`, `contractApply.ts`, fichiers OCR copiés par `scripts/copy-ocr.mjs`).
+- Serveur exe : `server/standalone.ts` (port 5173, s'arrête 3 min après la fermeture de la fenêtre),
+  APIs dans `server/*.ts` (cours Yahoo, recherche, historique, dividendes, taux BCE).
+- Divers : `allocation.ts` (répartition cible), `dividendsAuto.ts`, `bilan.ts`, `subscriptions.ts`, `todos.ts`, `undo.ts`.
+
+## À savoir
+- Yahoo refuse un User-Agent de navigateur complet : garder l'UA court des fichiers `server/*`.
+- Les fichiers de plus de ~300 lignes ont été découpés : garder des fichiers courts.
+- Ne jamais committer de données personnelles (relevés, montants réels d'Aubin) : le dépôt est public.

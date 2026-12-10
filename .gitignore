@@ -27,3 +27,5 @@ dist-ssr
 build/
 release/
 public/ocr/
+tests/e2e/out/
+tests/e2e/__pycache__/

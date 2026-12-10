@@ -1,0 +1,39 @@
+import json,sys,os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+from seed import seed
+from playwright.sync_api import sync_playwright
+OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'out'); os.makedirs(OUT,exist_ok=True); res={}; errs=[]
+def norm(t): return t.replace(' ',' ').replace('\xa0',' ')
+def st(pg,y): return json.loads(pg.evaluate("localStorage.getItem('fin-tracker-v2')"))['years'][y]
+with sync_playwright() as p:
+    b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
+    pg=b.new_page(viewport={'width':1440,'height':900}); pg.on('pageerror',lambda e: errs.append(str(e)[:300]))
+    y=seed(pg)
+    pg.get_by_role('button',name='Fiscalité').first.click(); pg.wait_for_timeout(500)
+    t=norm(pg.inner_text('main'))
+    res['vide : rien d’inventé']='Indique ton revenu net imposable' in t
+    pg.get_by_label('Revenu net imposable de l’année').fill('45000')
+    pg.get_by_label('Montant versé : PER').fill('4000'); pg.get_by_label('Montant versé : Dons aide aux personnes').fill('500'); pg.get_by_label('Montant versé : Autres dons').fill('300'); pg.wait_for_timeout(300)
+    t=norm(pg.inner_text('main'))
+    for k,v in {'impôt 3 481 €':'3 481 €','−1 773 € / 5 254 € sans':'−1 773 € grâce au PER et aux dons · 5 254 € sans','TMI 30 %':'chaque euro imposable en plus est taxé à 30 %','taux moyen 7,7 %':'7,7 %',
+                'tranches':'17 979 € → 1 978 €','tranche 30':'10 921 € → 3 276 €','PER plafond estimé 4 710':'plafond 2026 : 4 710 € (estimé) · encore 710 €','économie PER 1 200':'1 200 €',
+                'revue PER ≈ 213 €':'≈ 213 €','revue frais réels 4 500':'4 500 € de déduction','revue PEA date manquante':'PEA : date d’ouverture manquante','revue livrets':'Les intérêts du Livret A et du LDDS ne paient ni impôt',
+                'revue AV':'abattement annuel de 4 600 €','bandeau verse':'Tu verses 4 800 € · l’État en prend 1 773 € à sa charge · coût réel 3 027 €','plafonds 2027':'4 806 € à 38 448 € pour 2027'}.items():
+        res[k]=v in t
+    pg.screenshot(path=f'{OUT}/fiscalite.png',full_page=True)
+    # avis d'impôt
+    pg.get_by_role('button',name='Mettre le plafond de mon avis d’impôt').click(); pg.get_by_label('Plafond PER de l’avis d’impôt').fill('12500'); pg.wait_for_timeout(300)
+    t=norm(pg.inner_text('main'))
+    res['plafond avis : 12 500 €, encore 8 500']='plafond de ton avis d’impôt : 12 500 € · encore 8 500 €' in t and 'D’après ton avis d’impôt : 12 500 €' in t
+    # parts
+    pg.get_by_role('radio',name='2',exact=True).click(); pg.wait_for_timeout(200)
+    s=st(pg,y); tp=s.get('taxProfile',{})
+    res['profil gardé']=tp.get('income')==45000 and tp.get('perPayment')==4000 and tp.get('parts')==2 and tp.get('perCapNotice')==12500
+    pg.get_by_role('button',name='Budget').first.click(); pg.wait_for_timeout(200); pg.get_by_role('button',name='Fiscalité').first.click(); pg.wait_for_timeout(300)
+    res['retour : valeurs gardées']=pg.get_by_label('Revenu net imposable de l’année').input_value()=='45000' and pg.get_by_role('radio',name='2',exact=True).get_attribute('aria-checked')=='true'
+    pg.get_by_role('button',name='Détails').click(); pg.wait_for_timeout(300)
+    res['Détails → Réglages']='Taux et barèmes' in norm(pg.inner_text('main'))
+    pg.get_by_role('button',name='Fiscalité').first.click(); pg.wait_for_timeout(300)
+    pg.set_viewport_size({'width':390,'height':844}); pg.wait_for_timeout(300); pg.screenshot(path=f'{OUT}/fiscalite_mobile.png',full_page=True)
+    for k,v in res.items(): print('OK ' if v else 'KO ', k)
+    print('erreurs:',errs)
+    b.close()

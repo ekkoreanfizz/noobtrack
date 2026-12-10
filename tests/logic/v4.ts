@@ -1,0 +1,15 @@
+import { findSubscriptions } from '@/subscriptions';
+import { nextContribution, assetClass } from '@/allocation';
+import { statementDue } from '@/todos';
+let ok = 0, ko = 0; const t = (n: string, c: boolean) => { c ? ok++ : (ko++, console.log('KO', n)); };
+const op = (d: string, l: string, a: number, c = 'X') => ({ id: d + l, date: d, label: l, raw: l, amount: a, category: c, key: d + l });
+const subs = findSubscriptions([op('2026-09-05', 'NETFLIX', -13.49), op('2026-10-05', 'NETFLIX', -13.49), op('2026-11-05', 'NETFLIX', -15.99), op('2026-09-15', 'CARREFOUR', -40), op('2026-09-20', 'CARREFOUR', -55), op('2026-10-15', 'CARREFOUR', -41), op('2026-09-01', 'LOYER', -700), op('2026-11-01', 'LOYER', -700), op('2026-10-02', 'SALAIRE', 3000, 'Revenu'), op('2026-11-02', 'SALAIRE', 3000, 'Revenu')]);
+t('netflix seul', subs.length === 1 && subs[0].label === 'NETFLIX' && subs[0].changed?.to === 15.99);
+const plan = nextContribution(new Map([['Actions', 80], ['Livrets', 20]]), 100, { Actions: 50, Livrets: 50 }, 20);
+t('versement vers livrets', plan.length === 1 && plan[0].cat === 'Livrets' && plan[0].amount === 20);
+const plan2 = nextContribution(new Map([['Actions', 50], ['Livrets', 50]]), 100, { Actions: 50, Livrets: 50 }, 100);
+t('équilibré : partagé selon cible', plan2.length === 2 && plan2[0].amount === 50 && plan2[1].amount === 50);
+t('obligations', assetClass(undefined, 'PD-ISHARES II PLC - ISHARES USD CORP BOND ESG SRI UCITS ETF') === 'Obligations');
+t('actions', assetClass(undefined, 'Amundi MSCI World Swap') === 'Actions');
+t('relevé dû', statementDue('2026-08-31', new Date('2026-12-10')) && !statementDue('2026-09-30', new Date('2026-12-10')));
+console.log(ok, 'OK', ko, 'KO');

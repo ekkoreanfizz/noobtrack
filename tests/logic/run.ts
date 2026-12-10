@@ -1,0 +1,210 @@
+import { brokerFee } from '@/fees';
+import { operationsCsv } from '@/csvExport';
+import { annuity, currentRemaining, loanEnd, syncCredits } from '@/realEstate';
+import { parseEcbXml } from '../../server/fx';
+import { computeIncomeTax, computePer, computeDons66 } from '@/tax';
+import { defaultTaxParams, demoYearState, defaultYearState } from '@/defaults';
+import { portfolioTotals } from '@/positions';
+import { isTtfSubject, TTF_ISINS } from '@/data/ttf2026';
+import { peaStatus, taxedAtSale, yearsSince } from '@/envelopeTax';
+import { fr, pct, qty, plural } from '@/format';
+import { breakdown, exposureOf, upgradeLegacyExposure, pieSlices, presetForIsin, INDEX_PRESETS, UNKNOWN } from '@/exposure';
+import { computePositions, orderCashDelta } from '@/positions';
+import { yearlyPerformance, benchmarkYears, cumulate } from '@/performance';
+import { contractTradeFee, feesOf } from '@/contracts';
+import { pelRate, pelEnd } from '@/savingsRules';
+import { project } from '@/components/Projection';
+import { sectorFromYahoo, countryFromIsin } from '@/exposure';
+let ok = 0, ko = 0;
+const eq = (name: string, got: unknown, want: unknown, tol = 0.01) => {
+  const pass = typeof want === 'number' ? Math.abs((got as number) - want) <= tol : got === want;
+  pass ? ok++ : ko++;
+  console.log(`${pass ? 'OK ' : 'KO '} ${name} → ${JSON.stringify(got)}${pass ? '' : ` (attendu ${JSON.stringify(want)})`}`);
+};
+const P = defaultTaxParams();
+// 1. Impôt 2026, 45 000 € salarié, 1 part
+const ir = computeIncomeTax(45000, P, 'salarie', 1);
+eq('abattement 10 %', ir.abattement, 4500);
+eq('impôt brut 45 000 € / 1 part', ir.impotBrut, (29579 - 11600) * 0.11 + (40500 - 29579) * 0.30);
+eq('pas de décote à ce niveau', ir.decote, 0);
+eq('TMI', ir.tmi, 30);
+// plafond / plancher abattement
+eq('abattement plancher 509 €', computeIncomeTax(3000, P, 'salarie', 1).abattement, 509);
+eq('abattement plafond 14 555 €', computeIncomeTax(200000, P, 'salarie', 1).abattement, 14555);
+// 2. Décote : exemple economie.gouv couple, impôt brut 2 250 € → décote 465 €
+{
+  const p = { ...P };
+  // find income giving brut ≈ 2250 for 2 parts: solve on quotient
+  const q = 11600 + 1125 / 0.11; // per part tax 1125
+  const r = computeIncomeTax(0, p, 'reel_controlee', 2, -2 * q);
+  eq('impôt brut construit 2 250 €', r.impotBrut, 2250, 0.5);
+  eq('décote couple (exemple officiel 465 €)', r.decote, 1483 - 0.4525 * 2250, 0.5);
+}
+// 3. PER : 4 000 € versés à 45 000 €
+const per = computePer(4000, 45000, P, 'salarie', 1);
+eq('plafond PER = plancher 4 710 € (10 % de 40 500 = 4 050)', per.cap, 4710);
+eq('économie PER = écart réel d’impôt', per.reduction, 1200, 0.01);
+// PER qui fait changer de tranche
+const per2 = computePer(5000, 36000, P, 'salarie', 1);
+const sans = computeIncomeTax(36000, P, 'salarie', 1).impotFinal, avec = computeIncomeTax(36000, P, 'salarie', 1, per2.deductible).impotFinal;
+eq('économie PER à cheval sur 2 tranches = écart réel', per2.reduction, sans - avec);
+console.log(`   (ancienne méthode TMI × versement : ${(per2.deductible * 0.30).toFixed(2)} € ; réelle : ${per2.reduction.toFixed(2)} €)`);
+// 4. Dons 66 % plafond 20 % du revenu imposable
+eq('plafond dons 66 % sur 40 500 €', computeDons66(10000, 40500, P).plafond, 8100);
+// 5. Paramètres 2026
+eq('prélèvements sociaux', P.socialContrib, 18.6); eq('plafond dons 75 %', P.dons75Cap, 2000); eq('PER plancher', P.perCapMin, 4710);
+// 6. Positions : tes 8 lignes PEA
+const H: [string, string, number, number, number][] = [['World', 'CW8', 80, 40.99, 40.93], ['Insurance', 'INS', 17, 90.65, 105.2], ['Saint-Gobain', 'SGO.PA', 16, 77.46, 75.08], ['CAC 40', 'CACC.PA', 25, 41.79, 42.69], ['EM', 'PAEEM.PA', 25, 32.43, 33.52], ['BESI', 'BESI.AS', 5, 154.52, 142.7], ['Veolia', 'VIE.PA', 15, 33.47, 36.37], ['Eau', 'AWAT.PA', 15, 32.5, 34.36]];
+const st = { brokerEnvelopes: [{ id: 'pea', name: 'PEA', kind: 'PEA' as const, cash: 2498.08 }], brokerOrders: H.map(([n, t, q, pr], i) => ({ id: String(i), date: '2026-06-02', side: 'buy' as const, ticker: t, name: n, qty: q, price: pr, envelopeId: 'pea', fees: 0, ttf: 0 })), holdings: H.map(([n, t, q, pr, px], i) => ({ id: String(i), name: n, ticker: t, sectors: [], type: 'ETF' as const, qty: q, pru: pr, price: px, dividend: 0, envelopeId: 'pea' })) };
+const pf = portfolioTotals(st);
+eq('valeur des titres', pf.stocksValue, 9943.78); eq('coût', pf.stocksCost, 9677.26); eq('plus-value (titres seuls)', pf.pnl, 266.52); eq('performance %', pf.pnlPct, 2.754, 0.001); eq('valeur totale avec liquidités', pf.totalValue, 12441.86);
+// 7. TTF
+eq('liste TTF : 121 sociétés', TTF_ISINS.size, 121);
+eq('Veolia soumise à la TTF', isTtfSubject('FR0000124141'), true); eq('Saint-Gobain soumise', isTtfSubject('FR0000125007'), true);
+eq('ETF Amundi World (FR0010756098) non soumis', isTtfSubject('FR0010756098'), false); eq('BESI (NL0012866412) non soumis', isTtfSubject('NL0012866412'), false); eq('sans ISIN : pas de TTF', isTtfSubject(''), false);
+// 8. PEA
+eq('vente dans un PEA non imposée', taxedAtSale({ kind: 'PEA' }), false); eq('vente sur CTO imposée', taxedAtSale({ kind: 'CTO' }), true);
+eq('âge PEA', yearsSince('2019-03-01', new Date('2026-12-09')), 7);
+console.log('   ', peaStatus({ kind: 'PEA', openedOn: '2019-03-01' }, 18.6)); console.log('   ', peaStatus({ kind: 'PEA', openedOn: '2024-03-01' }, 18.6)); console.log('   ', peaStatus({ kind: 'PEA' }, 18.6));
+// 9. Formats
+eq('fr', fr(1234.5, 2), '1 234,50'); eq('pct', pct(2.754, 2), '+2,75 %'); eq('qty 80', qty(80), '80'); eq('qty 0,5', qty(0.5), '0,5'); eq('pluriel 1', plural(1, 'enveloppe'), '1 enveloppe'); eq('pluriel 3', plural(3, 'position'), '3 positions');
+// 10. Démarrage vide / exemple cohérent
+const empty = defaultYearState(2026);
+eq('vide : aucun livret', empty.savingsAccounts.length, 0); eq('vide : aucun bien', empty.realEstateAssets.length, 0); eq('vide : aucune enveloppe bourse', empty.brokerEnvelopes.length, 0); eq('vide : aucun revenu', empty.incomeSources.length, 0); eq('vide : aucune dépense', empty.budgetExpenses.length, 0);
+const demo = demoYearState(2026); const dpf = portfolioTotals(demo);
+eq('exemple : toutes les lignes ont un ordre', dpf.positions.length, demo.holdings.length);
+// ── Étape 2 : exposition ──
+for (const p of INDEX_PRESETS) {
+  const ss = Object.values(p.sectors).reduce((a, b) => a + b, 0), cs = Object.values(p.countries).reduce((a, b) => a + b, 0);
+  // A factsheet rounded to whole percents can add up to 101 % (complete() rescales it to 100).
+  eq(`${p.label} secteurs ≈ 100 %`, ss, 100, 1.01); eq(`${p.label} pays ≈ 100 %`, cs, 100, 1.01);
+}
+eq('ISIN DCAM → MSCI World', presetForIsin('fr001400u5q4')?.id, 'msci-world');
+eq('ISIN inconnu → rien', presetForIsin('FR0000000000'), undefined);
+const posD = computePositions(demo);
+const sec = breakdown(posD, demo.holdings, 'sectors'), cty = breakdown(posD, demo.holdings, 'countries');
+const totV = posD.reduce((a, p) => a + p.value, 0);
+eq('secteurs : somme = valeur totale (pas de double compte)', sec.reduce((a, s) => a + s.value, 0), totV, 0.01);
+eq('pays : somme = valeur totale', cty.reduce((a, s) => a + s.value, 0), totV, 0.01);
+const etf = posD.find((p) => p.name === 'Amundi MSCI World')!;
+eq('ETF World : 72,85 % de sa valeur aux États-Unis', cty.find((c) => c.name === 'États-Unis')!.value, etf.value * 0.7285, 0.01);
+eq('exemple : rien en Non renseigné', sec.some((s) => s.name === UNKNOWN), false);
+const leg = upgradeLegacyExposure({ id: 'x', name: 'X', ticker: 'X', sectors: ['ETF'], type: 'Action', qty: 1, pru: 1, price: 1, dividend: 0 });
+eq('ancien « Action » tagué ETF → ETF', leg.type, 'ETF');
+const leg2 = upgradeLegacyExposure({ id: 'x', name: 'X', ticker: 'X', sectors: ['Tech', 'Environnement'], regions: ['France'], type: 'Action', qty: 1, pru: 1, price: 1, dividend: 0 });
+eq('ancien Tech → Technologie', leg2.sector, 'Technologie'); eq('ancien France seul → France', leg2.country, 'France');
+const leg3 = upgradeLegacyExposure({ id: 'x', name: 'X', ticker: 'X', sectors: ['Environnement'], regions: ['Europe', 'France'], type: 'Action', qty: 1, pru: 1, price: 1, dividend: 0 });
+eq('Environnement sans équivalent → non renseigné', exposureOf(leg3).sectors[UNKNOWN], 100);
+eq('composition partielle → reste en Non renseigné', exposureOf({ ...leg, exposure: { sectors: { Finance: 60 }, countries: { France: 100 } } }).sectors[UNKNOWN], 40);
+eq('composition > 100 → ramenée à 100', exposureOf({ ...leg, exposure: { sectors: { Finance: 80, Industrie: 80 }, countries: {} } }).sectors.Finance, 50);
+const ps = pieSlices(cty, ['a','b','c'], 2);
+eq('camembert : regroupement « Autres »', ps[2].name.startsWith('Autres'), true);
+eq('camembert : total conservé', ps.reduce((a, s) => a + s.value, 0), totV, 0.01);
+// Titres en dollars (CTO)
+{
+  const buy = { id: 'u1', date: '2026-12-09', side: 'buy' as const, ticker: 'AAPL', name: 'Apple', qty: 3, price: 195.40 / 1.0865, envelopeId: 'cto', fees: 0, ttf: 0, currency: 'USD' as const, priceCcy: 195.40, fxRate: 1.0865 };
+  const h = { id: 'h', name: 'Apple', ticker: 'AAPL', sectors: [], type: 'Action' as const, qty: 3, pru: 0, price: 201.10 / 1.09, dividend: 0, envelopeId: 'cto', currency: 'USD' as const, priceCcy: 201.10 };
+  const [p] = computePositions({ brokerOrders: [buy], holdings: [h] });
+  eq('USD : coût en €', p.cost, 539.53);
+  eq('USD : valeur en €', p.value, 553.49);
+  eq('USD : plus-value en €', p.pnl, 13.96);
+  eq('USD : prix moyen en $', p.avgCostCcy, 195.40);
+  eq('USD : effet de change', p.fxEffect, -1.78);
+  const sell = { ...buy, id: 'u2', date: '2026-12-10', side: 'sell' as const, qty: 1, priceCcy: 201.10, price: 201.10 / 1.09, fxRate: 1.09 };
+  const [p2] = computePositions({ brokerOrders: [buy, sell], holdings: [h] });
+  eq('USD après vente : 2 titres', p2.qty, 2);
+  eq('USD après vente : prix moyen $ inchangé', p2.avgCostCcy, 195.40);
+  eq('USD après vente : coût € proportionnel', p2.cost, 539.53 * 2 / 3);
+}
+{
+  const xml = "<gesmes:Envelope><Cube><Cube time='2026-12-07'><Cube currency='USD' rate='1.0865'/><Cube currency='JPY' rate='162.10'/></Cube></Cube></gesmes:Envelope>";
+  const r = parseEcbXml(xml);
+  eq('BCE : date', r?.date, '2026-12-07');
+  eq('BCE : USD', r?.rates.USD, 1.0865, 0.00001);
+  eq('BCE : fichier vide → rien', parseEcbXml('<x/>'), null);
+}
+{
+  const b = { id: 'x', date: '2026-12-09', side: 'buy' as const, ticker: 'AAPL', name: 'Apple', qty: 3, price: 201.10 / 1.0865, envelopeId: 'c', fees: 5.32, ttf: 0, currency: 'USD' as const, priceCcy: 201.10, fxRate: 1.0865 };
+  eq('compte $ : achat débite 603,30 $ + frais en $', orderCashDelta(b), -(603.30 + 5.32 * 1.0865));
+  eq('compte $ : vente crédite montant − frais', orderCashDelta({ ...b, side: 'sell' }), 603.30 - 5.32 * 1.0865);
+  eq('compte € : achat', orderCashDelta({ ...b, currency: undefined, priceCcy: undefined, fxRate: undefined, price: 100, qty: 2, fees: 1 }), -201);
+  eq('retrait en $', orderCashDelta({ ...b, ticker: 'DEPOT', name: 'Retrait', side: 'sell', qty: 1, priceCcy: 100, fees: 0 }), -100);
+  eq('apport en €', orderCashDelta({ ...b, ticker: 'DEPOT', name: 'Apport', qty: 1, price: 50, currency: undefined, priceCcy: undefined, fees: 0 }), 50);
+}
+{
+  const a = { id: 'a', name: 'Appartement', kind: 'Résidence principale' as const, estimatedValue: 264000, purchasePrice: 230000, purchaseDate: '2022-05-01', monthlyRent: 0, monthlyCharges: 120, loanInitialCapital: 200000, loanRate: 1.5, loanDurationMonths: 300, loanMonthlyPayment: 799.87, loanMonthlyInsurance: 30, remainingCredit: 0, loanStart: '2022-05' };
+  const dec = new Date(2026, 11, 9);
+  eq('immo : mensualité 200 k€ 1,5 % 25 ans', annuity(200000, 1.5, 300), 799.87);
+  eq('immo : restant dû au 1/12/2026 (55 échéances)', currentRemaining(a, dec), 168713.39, 1);
+  eq('immo : fin du crédit', loanEnd(a), '2047-05');
+  eq('immo : un mois plus tard', currentRemaining(a, new Date(2027, 0, 5)), 168124.41, 1);
+  eq('immo : correction reprise telle quelle ce mois-ci', currentRemaining({ ...a, creditCheckpoint: { date: '2026-12-01', value: 170000 } }, dec), 170000);
+  eq('immo : correction amortie le mois suivant', currentRemaining({ ...a, creditCheckpoint: { date: '2026-12-01', value: 170000 } }, new Date(2027, 0, 2)), 170000 - (799.87 - 170000 * 0.015 / 12), 0.01);
+  eq('immo : crédit fini → 0', currentRemaining({ ...a, loanStart: '1990-01' }, dec), 0);
+  eq('immo : sans crédit → 0', currentRemaining({ ...a, loanInitialCapital: 0, loanMonthlyPayment: 0 }, dec), 0);
+  const legacy = { ...a, loanStart: undefined, remainingCredit: 150000 };
+  const synced = syncCredits({ realEstateAssets: [legacy] } as never, dec) as unknown as { realEstateAssets: typeof a[] };
+  eq('immo : ancienne saisie gardée', synced.realEstateAssets[0].remainingCredit, 150000);
+}
+{
+  const disc = { id: 'd', name: 'Découverte', tiers: [{ upTo: 500, fixedFee: 1.99, pctAfter: 0.6 }], etfTiers: [{ upTo: 500, fixedFee: 0, pctAfter: 0 }], ttfRate: 0.4, custodyFee: 0, monthlyFee: 0, inactivityFee: 0, isPreset: true };
+  const classic = { ...disc, tiers: [{ upTo: 1000, fixedFee: 5.5, pctAfter: 0.48, minFee: 8.95 }] };
+  eq('frais Découverte 300 € → 1,99', brokerFee(disc, 300), 1.99);
+  eq('frais Découverte 1 000 € (CTO) → 6,00', brokerFee(disc, 1000, { envKind: 'CTO' }), 6);
+  eq('frais Découverte 1 000 € (PEA, plafond 0,5 %) → 5,00', brokerFee(disc, 1000, { envKind: 'PEA' }), 5);
+  eq('frais Découverte 300 € PEA (1,99 > 0,5 % = 1,50) → 1,50', brokerFee(disc, 300, { envKind: 'PEA' }), 1.5);
+  eq('frais Classic 1 200 € → min 8,95', brokerFee(classic, 1200), 8.95);
+  eq('frais Classic 5 000 € → 24', brokerFee(classic, 5000), 24);
+  eq('ETF maison → 0', brokerFee(disc, 2000, { etf: true }), 0);
+}
+{
+  const csv = operationsCsv({ brokerEnvelopes: [{ id: 'p', name: 'PEA', kind: 'PEA', cash: 0 }], brokerOrders: [{ id: 'o', date: '2026-06-01', side: 'buy', ticker: 'CW8.PA', name: 'Amundi; World', qty: 2, price: 500, envelopeId: 'p', fees: 5, ttf: 0 }], savingsAccounts: [{ id: 'la', name: 'Livret A' }], savingsDeposits: [{ id: 'd', date: '2026-03-01', accountId: 'la', amount: 200 }] } as never);
+  const lines = csv.split('\r\n');
+  eq('csv : en-tête + 2 lignes triées par date', lines.length === 3 && lines[1].startsWith('2026-03-01;Livret A;Versement'), true);
+  eq('csv : achat −1 005,00 et nom entre guillemets', lines[2].includes('"Amundi; World"') && lines[2].includes(';-1005,00;'), true);
+}
+
+{
+  // Performance : 10 titres achetés 100 € en janvier 2025 (frais 0), cours fin déc. 2025 = 110, + achat de 10 à 110 en mars 2026, fin 2026 = 121
+  const o = (id: string, date: string, q: number, p: number, extra = {}) => ({ id, date, side: 'buy' as const, ticker: 'X.PA', name: 'X', qty: q, price: p, envelopeId: 'e', fees: 0, ttf: 0, ...extra });
+  const closes = new Map([['X.PA', new Map([['2025-01', 100], ['2025-06', 105], ['2025-12', 110], ['2026-03', 110], ['2026-11', 121]])]]);
+  const r = yearlyPerformance({ orders: [o('a', '2025-01-10', 10, 100), o('b', '2026-03-05', 10, 110)], closes, usdTickers: new Set(), livePrices: new Map([['X.PA', 121]]), today: new Date('2026-12-09') });
+  eq('perf 2025 = +10 %', r.years[0].pct, 10);
+  eq('perf 2026 = +10 % (versement non compté)', r.years[1].pct, 10);
+  eq('perf cumulée = +21 %', r.years[1].cumulativePct, 21);
+  eq('aucun cours manquant', r.missing.length, 0);
+  // Frais : achat 1 000 € + 10 € de frais, valeur 1 000 € → −0,99 %
+  const rf = yearlyPerformance({ orders: [o('c', '2026-12-01', 10, 100, { fees: 10 })], closes: new Map([['X.PA', new Map([['2026-12', 100]])]]), usdTickers: new Set(), livePrices: new Map([['X.PA', 100]]), today: new Date('2026-12-09') });
+  eq('frais comptés dans la perf', rf.years[0].pct, (1000 - 1010) / 505 * 100);
+  // Ligne déjà détenue à PRU 50, cours 100 : pas de « gain » à l'entrée
+  const ri = yearlyPerformance({ orders: [o('d', '2026-12-01', 10, 50, { initial: true })], closes: new Map([['X.PA', new Map([['2026-12', 100]])]]), usdTickers: new Set(), livePrices: new Map([['X.PA', 100]]), today: new Date('2026-12-09') });
+  eq('ligne reprise : 0 % à l’entrée', ri.years[0].pct, 0);
+  const b = benchmarkYears(new Map([['2024-12', 1000], ['2025-12', 1200], ['2026-12', 1320]]), r.years, r.firstMonth!, new Date('2026-12-09'));
+  eq('indice 2025 = +20 %', b[0]!, 20);
+  eq('indice 2026 = +10 %', b[1]!, 10);
+  eq('indice cumulé = +32 %', cumulate(b)[1]!, 32);
+  // Dollars : cours 110 $ et 1 € = 1,10 $ → 100 €
+  const ru = yearlyPerformance({ orders: [{ ...o('u', '2026-11-02', 1, 100), ticker: 'AAPL' }], closes: new Map([['AAPL', new Map([['2026-11', 110]])]]), usdTickers: new Set(['AAPL']), eurusd: new Map([['2026-11', 1.1]]), livePrices: new Map([['AAPL', 100]]), today: new Date('2026-12-09') });
+  eq('ligne en dollars convertie', ru.years[0].endValue, 100);
+}
+{
+  eq('projection 0 % : 1 000 + 12 × 100', project(1000, 100, 0, 1)[1].value, 2200);
+  eq('projection 10 % sur 1 an', project(1000, 0, 10, 1)[1].value, 1100);
+  eq('projection : versé 20 ans', project(0, 100, 5, 20)[20].paid, 24000);
+  { const r = project(24052, 500, 5, 30)[30]; eq('projection 30 ans : valeur', Math.round(r.value), 511639); eq('projection 30 ans : intérêts simples', Math.round(r.simple), 170703); eq('projection 30 ans : composés', Math.round(r.value - r.paid - r.simple), 136884); }
+  eq('1 an à 10 % : pas encore d’intérêts composés', Math.round(project(1000, 0, 10, 1)[1].value - 1000 - project(1000, 0, 10, 1)[1].simple), 0);
+  eq('PEL ouvert le 15/03/2024 → 2,25 %', pelRate('2024-03-15')!, 2.25);
+  eq('PEL ouvert le 31/12/2022 → 1 %', pelRate('2022-12-31')!, 1);
+  eq('PEL ouvert le 01/01/2026 → 2 %', pelRate('2026-01-01')!, 2);
+  eq('PEL 2002 → 3,27 %', pelRate('2002-05-02')!, 3.27);
+  eq('PEL 2010 : pas de fermeture auto', pelEnd('2010-05-02'), undefined);
+  eq('PEL 2024 fermé en 2039', pelEnd('2024-03-15'), '2039-03-15');
+  eq('Spirit 2 Yomoni : pilotée 0,7', feesOf('linxea-spirit-2', 'yomoni').pilotPct, 0.7);
+  eq('Spirit 2 : ETF 1 000 € → 0,60 €', contractTradeFee({ id: 'e', name: 'AV', kind: 'Assurance Vie', cash: 0, contract: { presetId: 'linxea-spirit-2', mode: 'libre', fees: feesOf('linxea-spirit-2', 'libre') } }, 1000, 'ETF'), 0.6);
+  eq('Spirit 2 : fonds → 0 €', contractTradeFee({ id: 'e', name: 'AV', kind: 'Assurance Vie', cash: 0, contract: { presetId: 'linxea-spirit-2', mode: 'libre', fees: feesOf('linxea-spirit-2', 'libre') } }, 1000, 'Fonds'), 0);
+  eq('secteur Yahoo', sectorFromYahoo('Consumer Cyclical'), 'Conso. cyclique');
+  eq('pays ISIN NL', countryFromIsin('NL0012866412'), 'Pays-Bas');
+  eq('ISIN invalide', countryFromIsin('NL00'), undefined);
+  eq('ligne reprise : pas de mouvement de cash', orderCashDelta({ id: 'i', date: '2026-01-01', side: 'buy', ticker: 'X', name: 'X', qty: 3, price: 100, envelopeId: 'e', fees: 0, ttf: 0, initial: true }), 0);
+}
+console.log(`\n${ok} OK, ${ko} KO`); if (ko) process.exit(1);
