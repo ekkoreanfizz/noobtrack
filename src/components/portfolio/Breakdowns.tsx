@@ -4,13 +4,13 @@ import type { AppState, BrokerEnvelope, Holding } from '@/types';
 import type { ComputedPosition } from '@/positions';
 import { eur0 } from '@/format';
 import { cashEur } from '@/fx';
-import { breakdown, UNKNOWN } from '@/exposure';
 import { assetClass } from '@/allocation';
 import { statementDue } from '@/todos';
 import { fromStatements } from '@/contractApply';
 import Donut from '@/components/Donut';
+import { countryItems, sectorItems } from '@/exposureLines';
 import ExposureMap from '@/components/ExposureMap';
-import Repartition, { topItems } from '@/components/Repartition';
+import Repartition from '@/components/Repartition';
 import { DividendsCard } from '@/components/Dividends';
 import RealFees from '@/components/RealFees';
 import ContractEvolution from '@/components/ContractEvolution';
@@ -30,8 +30,8 @@ export default function Breakdowns({ state, set, view, viewEnv, positions, scope
   const setContractImport = onImportStatement;
   const setDividendFor = onAddDividend;
   const scopeStocks = scopePositions.reduce((s, p) => s + p.value, 0);
-  const repSectors = topItems(breakdown(scopePositions, state.holdings, 'sectors').map((s) => ({ label: s.name, value: s.value, muted: s.name === UNKNOWN })));
-  const repCountries = topItems(breakdown(scopePositions, state.holdings, 'countries').map((s) => ({ label: s.name, value: s.value, muted: s.name === UNKNOWN })));
+  const repSectors = sectorItems(scopePositions, state.holdings);
+  const repCountries = countryItems(scopePositions, state.holdings);
   // What the lines hold (an equity ETF counts as shares, a bond ETF as bonds), then the cash.
   const byClass = new Map<string, number>();
   for (const p of scopePositions) { const c = assetClass(holdingOf(p), p.name); byClass.set(c, (byClass.get(c) ?? 0) + p.value); }
@@ -57,7 +57,7 @@ export default function Breakdowns({ state, set, view, viewEnv, positions, scope
             <p className="num mt-0.5 text-[13px] text-ink-muted">Sur {eur0(scopeStocks)} de titres (hors liquidités) · pays des sociétés, ETF répartis selon leur indice</p>
             <div className="mt-3 grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:items-center">
               <ExposureMap positions={scopePositions} holdings={state.holdings} hover={countryHover} onHover={setCountryHover} />
-              <Repartition items={repCountries} total={scopeStocks} hover={countryHover} onHover={setCountryHover} />
+              <Repartition items={repCountries} total={scopeStocks} hover={countryHover} onHover={setCountryHover} hint="Clique sur un pays pour voir tes lignes dedans." />
             </div>
           </section>
           <section className={`${card} px-5 py-4`}>

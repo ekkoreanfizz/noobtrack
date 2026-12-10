@@ -1,2 +1,3 @@
-- Investissements : la ligne « Autres » (pays et secteurs) s'ouvre au clic pour voir ce qu'elle regroupe (aussi sur la Vue d'ensemble)
-- Carte des pays : couleurs plus contrastées, les petits pays se distinguent mieux des pays sans investissement
+- Secteurs : tous les secteurs sont affichés, plus de gros « Autres »
+- Secteurs et pays : un clic sur une ligne montre tes lignes (actions, ETF) qui y investissent, avec le montant
+- Pays : « Autres pays développés », « Europe (pays non détaillés) »… sont rangés à part, en gris, et non plus dans « Autres »

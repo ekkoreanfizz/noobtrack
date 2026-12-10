@@ -10,14 +10,14 @@ import { eur0, fr } from '@/format';
 import { useChartColors } from '@/theme';
 import { useNetWorthSnapshots } from '@/localSnapshots';
 import { computePositions } from '@/positions';
-import { breakdown, UNKNOWN } from '@/exposure';
 import { stateDifferences, useRates } from '@/rates';
 import FirstSteps from '@/components/FirstSteps';
 import { computeTodos } from '@/todos';
 import { changeThisMonth, wealthTotals } from '@/wealth';
 import { lastQuotesAt, refreshAllPrices } from '@/quotes';
-import Repartition, { topItems } from '@/components/Repartition';
+import Repartition from '@/components/Repartition';
 import Donut from '@/components/Donut';
+import { countryItems, sectorItems } from '@/exposureLines';
 import Projection from '@/components/Projection';
 import ObjectiveCard from '@/components/ObjectiveCard';
 import { getMonthData } from '@/budgetPlan';
@@ -63,8 +63,8 @@ export default function Dashboard({ state, year, set, go, onAction }: {
 
   const positions = useMemo(() => computePositions(state).filter((p) => p.qty > 0), [state]);
   const stocksTotal = positions.reduce((s, p) => s + p.value, 0);
-  const sectors = useMemo(() => topItems(breakdown(positions, state.holdings, 'sectors').map((s) => ({ label: s.name, value: s.value, muted: s.name === UNKNOWN }))), [positions, state.holdings]);
-  const countries = useMemo(() => topItems(breakdown(positions, state.holdings, 'countries').map((s) => ({ label: s.name, value: s.value, muted: s.name === UNKNOWN }))), [positions, state.holdings]);
+  const sectors = useMemo(() => sectorItems(positions, state.holdings), [positions, state.holdings]);
+  const countries = useMemo(() => countryItems(positions, state.holdings), [positions, state.holdings]);
   const top = [...positions].sort((a, b) => b.value - a.value).slice(0, 5);
   const envName = (id: string) => state.brokerEnvelopes.find((e) => e.id === id)?.name ?? '—';
 
@@ -179,7 +179,7 @@ export default function Dashboard({ state, year, set, go, onAction }: {
           </Card>
           <Card>
             <CardTitle title="Pays" sub={`Sur ${eur0(stocksTotal)} de titres (hors liquidités) · pays des sociétés`} />
-            <div className="mt-3"><Repartition items={countries} total={stocksTotal} /></div>
+            <div className="mt-3"><Repartition items={countries} total={stocksTotal} hint="Clique sur un pays pour voir tes lignes dedans." /></div>
           </Card>
         </div>
       )}
