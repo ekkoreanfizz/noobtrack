@@ -2,6 +2,7 @@ import type { AllocView, AppState, Holding } from '@/types';
 import { portfolioTotals } from '@/positions';
 import { exposureOf, isFund, UNKNOWN } from '@/exposure';
 import { employeeTotal } from '@/employee';
+import { currentValue } from '@/valuables';
 import { continentOf } from '@/continents';
 
 export const ALLOC_VIEWS: { id: AllocView; label: string; scope: string }[] = [
@@ -42,6 +43,8 @@ export function currentAllocation(state: AppState, view: AllocView): { items: Ma
     add('Livrets', state.savingsAccounts.reduce((s, a) => s + a.balance, 0));
     add('Épargne salariale', employeeTotal(state));
     add('Immobilier', state.realEstateAssets.reduce((s, a) => s + a.estimatedValue - (a.remainingCredit || 0), 0));
+    // Physical gold joins the gold of the accounts; the other objects are their own category.
+    for (const v of state.valuables ?? []) add(v.category === 'Or / métal physique' ? 'Or' : 'Objets de valeur', currentValue(v));
   } else {
     for (const p of pf.positions) {
       const e = exposureOf(holdingOf(p.ticker, p.envelopeId));

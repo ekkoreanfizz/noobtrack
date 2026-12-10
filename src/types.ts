@@ -429,10 +429,28 @@ export interface AllocationGoal {
   nextAmount?: number;
 }
 
+/** Kind of a valuable object (collection, watch, physical gold…). */
+export type ValuableCategory = 'Collection' | 'Montre' | 'Or / métal physique' | 'Véhicule' | 'Art' | 'Autre';
+
+/** An object counted in net worth at its estimated resale value (Pokémon cards, a watch, gold coins…). */
+export interface Valuable {
+  id: string;
+  name: string;
+  category: ValuableCategory;
+  /** Month of purchase (AAAA-MM), if known. */
+  purchaseDate?: string;
+  /** What was paid for it, in euros (0 if unknown or received). */
+  purchasePrice: number;
+  /** Estimates of its resale value, oldest first: the last one is the current value. */
+  estimates: { date: string; value: number }[];
+}
+
 export interface AppState {
   envelopes: EnvelopeAccount[];
   savingsAccounts: SavingsAccount[];
   realEstateAssets: RealEstateAsset[];
+  /** Objets de valeur (collections, montres, or physique…), at their estimated value. */
+  valuables?: Valuable[];
   savingsMatrix: SavingsMatrix;
   savingsGoal: number;
   /** Goal shown on the home page as a progress bar. */

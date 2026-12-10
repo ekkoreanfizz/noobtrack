@@ -75,6 +75,7 @@ export default function Dashboard({ state, year, set, go, onAction }: {
     { label: 'Investissements', value: totals.investmentsTotal },
     { label: 'Épargne disponible', value: totals.savingsTotal },
     { label: 'Épargne salariale', value: totals.employeeSavingsTotal },
+    { label: 'Objets de valeur', value: totals.valuablesTotal },
   ].filter((i) => i.value > 0);
 
 

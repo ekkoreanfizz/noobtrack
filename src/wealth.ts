@@ -2,6 +2,7 @@ import { employeeTotal } from '@/employee';
 import type { AppState, RealEstateAsset } from '@/types';
 import { portfolioTotals } from '@/positions';
 import type { NetWorthSnapshot } from '@/localSnapshots';
+import { valuablesTotals } from '@/valuables';
 
 /** Monthly cost of a property: loan, insurance and charges (rent not deducted). */
 export const monthlyCost = (a: RealEstateAsset) => (a.loanMonthlyPayment || 0) + (a.loanMonthlyInsurance || 0) + (a.monthlyCharges || 0);
@@ -15,7 +16,8 @@ export function wealthTotals(state: AppState, year: number) {
   const realEstateGross = state.realEstateAssets.reduce((s, a) => s + a.estimatedValue, 0);
   const realEstateDebt = state.realEstateAssets.reduce((s, a) => s + a.remainingCredit, 0);
   const realEstateNet = realEstateGross - realEstateDebt;
-  const netWorth = savingsTotal + pf.totalValue + employeeSavingsTotal + realEstateNet;
+  const valuablesTotal = valuablesTotals(state).value;
+  const netWorth = savingsTotal + pf.totalValue + employeeSavingsTotal + realEstateNet + valuablesTotal;
   const savingsInterest = state.savingsAccounts.reduce((sum, a) => {
     const eff = a.ceiling > 0 ? Math.min(a.balance, a.ceiling) : a.balance;
     return sum + (eff * a.rate) / 100;
@@ -34,7 +36,7 @@ export function wealthTotals(state: AppState, year: number) {
   return {
     savingsTotal, investmentsTotal: pf.totalValue, stocksValue: pf.stocksValue, cash: pf.totalCash,
     investPv: pf.pnl, investPvPct: pf.pnlPct, employeeSavingsTotal,
-    realEstateGross, realEstateDebt, realEstateNet, netWorth, savingsInterest, ownCost, rentalCashFlow,
+    realEstateGross, realEstateDebt, realEstateNet, valuablesTotal, netWorth, savingsInterest, ownCost, rentalCashFlow,
     hasRental: state.realEstateAssets.some(isRental), ytdContribution,
   };
 }

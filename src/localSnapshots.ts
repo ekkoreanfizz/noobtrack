@@ -1,6 +1,7 @@
 import { employeeTotal } from '@/employee';
 import { useEffect, useState } from 'react';
 import type { AppState, Snapshot } from '@/types';
+import { valuablesTotals } from '@/valuables';
 import { portfolioTotals } from '@/positions';
 
 /**
@@ -66,17 +67,18 @@ export function recordDailySnapshots(s: AppState) {
   const savings = s.savingsAccounts.reduce((sum, a) => sum + a.balance, 0);
   const employeeSavings = employeeTotal(s);
   const realEstate = s.realEstateAssets.reduce((sum, a) => sum + (a.estimatedValue - a.remainingCredit), 0);
+  const valuables = valuablesTotals(s).value;
   const date = todayLocal();
 
   // Nothing entered yet: do not start the history with a meaningless zero.
-  if (investments === 0 && savings === 0 && employeeSavings === 0 && realEstate === 0) return;
+  if (investments === 0 && savings === 0 && employeeSavings === 0 && realEstate === 0 && valuables === 0) return;
 
   if (investments > 0) {
     upsert<Snapshot>(PORTFOLIO_SNAPSHOTS_KEY, { date, value: round2(investments), cost: round2(cost + brokerCash) });
   }
   upsert<NetWorthSnapshot>(NET_WORTH_SNAPSHOTS_KEY, {
     date,
-    total: round2(savings + investments + employeeSavings + realEstate),
+    total: round2(savings + investments + employeeSavings + realEstate + valuables),
     savings: round2(savings),
     investments: round2(investments),
     employeeSavings: round2(employeeSavings),

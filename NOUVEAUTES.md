@@ -1,2 +1,3 @@
-- Composition des comptes : nouvelle part « Matières premières » (argent, platine, cuivre, pétrole, ETF de matières premières), à côté de « Or »
-- Secteurs et pays : l'or et les matières premières sont mis à part, comme les liquidités (ils n'ont ni secteur ni pays) ; un ETF de sociétés minières (« Gold Miners ») reste compté en actions
+- Nouvelle section « Objets de valeur » : collections (cartes Pokémon…), montres, or physique, véhicules, art. Chaque objet compte dans ton patrimoine à sa valeur estimée
+- Clic sur la valeur d'un objet pour mettre à jour son estimation (les anciennes sont gardées) ; une estimation de plus de 6 mois s'affiche en orange
+- Vue d'ensemble : nouvelle part « Objets de valeur » dans la répartition du patrimoine (l'or physique rejoint « Or »)

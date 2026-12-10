@@ -15,6 +15,7 @@ const LOADERS = {
   budget: () => import('@/components/Budget'),
   investments: () => import('@/components/Portfolio'),
   realestate: () => import('@/components/RealEstate'),
+  valuables: () => import('@/components/Valuables'),
   employeeSavings: () => import('@/components/EmployeeSavings'),
   tax: () => import('@/components/TaxSimulator'),
   settings: () => import('@/components/Settings'),
@@ -24,6 +25,7 @@ const Savings = lazy(LOADERS.savings);
 const Budget = lazy(LOADERS.budget);
 const Portfolio = lazy(LOADERS.investments);
 const RealEstate = lazy(LOADERS.realestate);
+const Valuables = lazy(LOADERS.valuables);
 const EmployeeSavings = lazy(LOADERS.employeeSavings);
 const TaxSimulator = lazy(LOADERS.tax);
 const Settings = lazy(LOADERS.settings);
@@ -69,7 +71,7 @@ function useDailySnapshots(state: AppState) {
   useEffect(() => {
     const t = setTimeout(() => recordDailySnapshots(stateRef.current), 30_000);
     return () => clearTimeout(t);
-  }, [state.holdings, state.brokerOrders, state.brokerEnvelopes, state.savingsAccounts, state.envelopes, state.realEstateAssets]);
+  }, [state.holdings, state.brokerOrders, state.brokerEnvelopes, state.savingsAccounts, state.envelopes, state.realEstateAssets, state.valuables]);
   useEffect(() => {
     recordDailySnapshots(stateRef.current);
   }, []);
@@ -166,6 +168,7 @@ function AppInner() {
     investments: state.brokerEnvelopes.length ? eur0(totals.investmentsTotal) : undefined,
     employeeSavings: totals.employeeSavingsTotal > 0 ? eur0(totals.employeeSavingsTotal) : '—',
     realestate: state.realEstateAssets.length ? eur0(totals.realEstateNet) : undefined,
+    valuables: state.valuables?.length ? eur0(totals.valuablesTotal) : undefined,
   };
 
   const go = (t: TabId) => {
@@ -202,6 +205,7 @@ function AppInner() {
             {tab === 'investments' && <Portfolio state={state} set={set} />}
             {tab === 'employeeSavings' && <EmployeeSavings state={state} set={set} year={year} />}
             {tab === 'realestate' && <RealEstate state={state} set={set} />}
+            {tab === 'valuables' && <Valuables state={state} set={set} />}
             {tab === 'budget' && <Budget state={state} set={set} year={year} />}
             {tab === 'tax' && <TaxSimulator state={state} set={set} go={go} />}
             {tab === 'settings' && <Settings state={state} set={set} year={year} />}

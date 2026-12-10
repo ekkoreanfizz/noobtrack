@@ -19,7 +19,9 @@ import { readFileSync } from 'node:fs';
 import { parseJustEtf, yahooSymbolsFromListings } from '../../server/justetf';
 import { mapWeights, parsePasted, countryName, sectorName, OTHER_COUNTRIES } from '@/fundNames';
 import { needsFetch, fundSource } from '@/fundFetch';
-import { assetClass, isCommodity } from '@/allocation';
+import { assetClass, isCommodity, currentAllocation } from '@/allocation';
+import { valuablesTotals, isStale, withEstimate, currentValue } from '@/valuables';
+import { wealthTotals } from '@/wealth';
 let ok = 0, ko = 0;
 const eq = (name: string, got: unknown, want: unknown, tol = 0.01) => {
   const pass = typeof want === 'number' ? Math.abs((got as number) - want) <= tol : got === want;
@@ -247,6 +249,28 @@ eq('camembert : total conservé', ps.reduce((a, s) => a + s.value, 0), totV, 0.0
   eq('Oil & Gas = actions', assetClass(undefined, 'iShares Oil & Gas Exploration & Production'), 'Actions');
   eq('or : pas de lecture justETF', needsFetch({ id: 'g', ticker: 'GLD', name: 'Amundi Physical Gold ETC', isin: 'FR0013416716', sectors: [], type: 'ETF', qty: 1, pru: 1, price: 1, dividend: 0 }), false);
   eq('MSCI World : pas une matière première', isCommodity(undefined, 'Amundi MSCI World'), false);
+}
+// Objets de valeur
+{
+  const st = defaultYearState(2026);
+  const v1 = { id: 'v1', name: 'Cartes Pokémon', category: 'Collection' as const, purchaseDate: '2024-03', purchasePrice: 320, estimates: [{ date: '2026-11-15', value: 540 }] };
+  const v2 = { id: 'v2', name: 'Pièces d’or', category: 'Or / métal physique' as const, purchasePrice: 0, estimates: [{ date: '2026-01-10', value: 1000 }] };
+  const w = { ...st, valuables: [v1, v2] };
+  const t = valuablesTotals(w);
+  eq('objets : valeur totale', t.value, 1540);
+  eq('objets : payé (prix inconnu = 0)', t.paid, 320);
+  eq('objets : plus-value sur les prix connus seulement', t.gain, 220);
+  eq('objets : plus-value en %', t.gainPct!, 68.75);
+  eq('objets : dans le patrimoine net', wealthTotals(w, 2026).netWorth - wealthTotals(st, 2026).netWorth, 1540);
+  eq('objets : estimation de 11 mois = à mettre à jour', isStale(v2, new Date('2026-12-10T12:00:00')), true);
+  eq('objets : estimation récente', isStale(v1, new Date('2026-12-10T12:00:00')), false);
+  const v3 = withEstimate(v1, '2026-12-10', 600);
+  eq('objets : nouvelle estimation = valeur actuelle', currentValue(v3), 600);
+  eq('objets : historique gardé', v3.estimates.length, 2);
+  eq('objets : même jour remplacé', withEstimate(v3, '2026-12-10', 610).estimates.length, 2);
+  const a = currentAllocation(w, 'type').items;
+  eq('répartition : or physique avec l’or', a.get('Or'), 1000);
+  eq('répartition : objets de valeur', a.get('Objets de valeur'), 540);
 }
 // Tableau collé à la main
 {
