@@ -48,7 +48,8 @@ const VIEWS: Record<Zoom, { key: string; id: string; d: string; small: boolean; 
 export default function ExposureMap({ positions, holdings, hover, onHover }: {
   positions: ComputedPosition[]; holdings: Holding[]; hover?: string | null; onHover?: (c: string | null) => void;
 }) {
-  const [sel, setSel] = useState<string | null>(null);
+  // Double-click pins the country's bubble, with the lines that invest there.
+  const [pin, setPin] = useState<{ c: string; x: number; y: number } | null>(null);
   const [zoom, setZoom] = useState<Zoom>('monde');
   const [tip, setTip] = useState<{ c: string; x: number; y: number } | null>(null);
   const { byCountry, total } = useMemo(() => {
@@ -73,8 +74,7 @@ export default function ExposureMap({ positions, holdings, hover, onHover }: {
   const share = (c: string) => (byCountry.get(c)?.value ?? 0) / total;
   const fill = (v: number) => (v > 0 ? `rgb(var(--brand) / ${(0.16 + 0.84 * Math.sqrt(v / max)).toFixed(2)})` : 'rgb(var(--line))');
   const off = [...byCountry].filter(([c, v]) => !ISO[c] && v.value > 0.005).sort((a, b) => b[1].value - a[1].value);
-  const detail = sel ? byCountry.get(sel) : undefined;
-  const lit = tip?.c ?? hover ?? null;
+  const lit = pin?.c ?? tip?.c ?? hover ?? null;
   const shown = VIEWS[zoom];
 
   const continents = new Map<string, number>();
@@ -90,8 +90,13 @@ export default function ExposureMap({ positions, holdings, hover, onHover }: {
   const leave = () => { setTip(null); onHover?.(null); };
   const events = (name: string | undefined, v: number) => (name && v > 0 ? {
     onMouseMove: (e: React.MouseEvent) => enter(name, e), onMouseLeave: leave,
-    onClick: () => setSel(name === sel ? null : name),
+    onDoubleClick: (e: React.MouseEvent) => {
+      const box = ((e.currentTarget as SVGGraphicsElement).ownerSVGElement ?? e.currentTarget).getBoundingClientRect();
+      setPin(pin?.c === name ? null : { c: name, x: e.clientX - box.left, y: e.clientY - box.top });
+    },
   } : {});
+  const bubble = pin ?? tip;
+  const sel = pin?.c ?? null;
 
   return (
     <div>
@@ -105,8 +110,8 @@ export default function ExposureMap({ positions, holdings, hover, onHover }: {
           ))}
         </div>
       </div>
-      <div className="relative">
-        <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={`Carte ${zoom === 'monde' ? 'du monde' : 'de l’Europe'} de l’exposition par pays`}>
+      <div className="relative select-none" onKeyDown={(e) => { if (e.key === 'Escape') setPin(null); }}>
+        <svg onClick={(e) => { if (e.target === e.currentTarget) setPin(null); }} viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={`Carte ${zoom === 'monde' ? 'du monde' : 'de l’Europe'} de l’exposition par pays`}>
           {shown.map((p) => {
             const name = BY_ISO[p.id];
             const v = name ? byCountry.get(name)?.value ?? 0 : 0;
@@ -127,12 +132,23 @@ export default function ExposureMap({ positions, holdings, hover, onHover }: {
             );
           })}
         </svg>
-        {tip && byCountry.get(tip.c) && (
-          <div className="num pointer-events-none absolute z-10 min-w-[150px] rounded-lg border border-line bg-bg-card px-3 py-2 text-xs leading-relaxed shadow-lg"
-            style={{ left: tip.x + 14, top: tip.y + 14, transform: tip.x > 420 ? 'translateX(calc(-100% - 28px))' : undefined }}>
-            <div className="text-[13px] font-semibold text-ink">{tip.c}</div>
-            <div className="text-ink">{fr(share(tip.c) * 100, 1)}&nbsp;% · {eur0(byCountry.get(tip.c)!.value)}</div>
-            <div className="text-ink-muted">{byCountry.get(tip.c)!.lines.size} ligne{byCountry.get(tip.c)!.lines.size > 1 ? 's' : ''} · clic pour les voir</div>
+        {bubble && byCountry.get(bubble.c) && (
+          <div className={`num absolute z-10 min-w-[170px] rounded-lg border border-line bg-bg-card px-3 py-2 text-xs leading-relaxed shadow-lg ${pin ? 'max-w-[360px]' : 'pointer-events-none'}`}
+            style={{ left: bubble.x + 14, top: bubble.y + 14, transform: bubble.x > 420 ? 'translateX(calc(-100% - 28px))' : undefined }}>
+            <div className="flex items-start justify-between gap-3">
+              <div className="text-[13px] font-semibold text-ink">{bubble.c}</div>
+              {pin && <button onClick={() => setPin(null)} aria-label="Fermer" className="-mr-1 rounded px-1 text-ink-muted hover:text-ink">×</button>}
+            </div>
+            <div className="text-ink">{fr(share(bubble.c) * 100, 1)}&nbsp;% · {eur0(byCountry.get(bubble.c)!.value)}</div>
+            {pin ? (
+              <ul className="mt-1.5 space-y-0.5 border-t border-line pt-1.5">
+                {[...byCountry.get(bubble.c)!.lines].sort((a, b) => b[1] - a[1]).map(([n, v]) => (
+                  <li key={n} className="flex justify-between gap-3"><span className="min-w-0 truncate text-ink" title={n}>{n}</span><span className="shrink-0 text-ink-muted">{eur0(v)}</span></li>
+                ))}
+              </ul>
+            ) : (
+              <div className="text-ink-muted">{byCountry.get(bubble.c)!.lines.size} ligne{byCountry.get(bubble.c)!.lines.size > 1 ? 's' : ''} · double-clic pour le détail</div>
+            )}
           </div>
         )}
       </div>
@@ -143,11 +159,6 @@ export default function ExposureMap({ positions, holdings, hover, onHover }: {
           {fr((max / total) * 100, 0)}&nbsp;%
         </span>
         {zoom === 'monde' && <span>Les petits pays sont agrandis en bulle.</span>}
-      </div>
-      <div className="num mt-2 min-h-[20px] text-[13px]">
-        {detail && sel ? (
-          <span className="text-ink"><strong className="font-semibold">{sel}</strong> : {fr(share(sel) * 100, 1)} % · {eur0(detail.value)} — via {[...detail.lines].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([n, v]) => `${n} (${eur0(v)})`).join(', ')}</span>
-        ) : <span className="text-ink-muted">Clique un pays pour voir les lignes qui y investissent.</span>}
       </div>
       {contList.length > 0 && (
         <div className="mt-3">
