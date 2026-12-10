@@ -98,6 +98,25 @@
   button {
     font-family: inherit;
   }
+  /* Drop-down lists in the app's style (not the system's), with their own arrow. */
+  select {
+    -webkit-appearance: none;
+    appearance: none;
+    padding-right: 1.6rem !important;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6' fill='none' stroke='%23857e73' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1l4 4 4-4'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.55rem center;
+    background-size: 10px 6px;
+    cursor: pointer;
+  }
+  select:focus-visible {
+    outline: none;
+    border-color: rgb(var(--brand));
+  }
+  select option {
+    background: rgb(var(--bg-card));
+    color: rgb(var(--ink));
+  }
   input[type='number']::-webkit-inner-spin-button,
   input[type='number']::-webkit-outer-spin-button {
     -webkit-appearance: none;

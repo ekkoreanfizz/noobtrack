@@ -9,7 +9,7 @@ import BudgetFlow, { type FlowGroup } from '@/components/BudgetFlow';
 import StatementImport from '@/components/StatementImport';
 import RealVsPlanned from '@/components/RealVsPlanned';
 import { useLocalStorage } from '@/useLocalStorage';
-import { getMonthData, incomeForMonth, INCOME_KINDS, RENT_PREFIX, rentIncomes, savedInMonth, type BudgetData } from '@/budgetPlan';
+import { getMonthData, incomeForMonth, incomeKindOf, INCOME_KINDS, RENT_PREFIX, rentIncomes, savedInMonth, type BudgetData } from '@/budgetPlan';
 
 const LOAN_PREFIX = 'loan-';
 const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
@@ -46,7 +46,7 @@ export default function Budget({ state, set, year }: { state: AppState; set: (fn
   const rents = useMemo(() => rentIncomes(state), [state]);
   const ownIncomes = data.incomeSources ?? [];
   const incomes = [...rents, ...ownIncomes];
-  const manualRentLike = rents.length > 0 && ownIncomes.some((i) => i.kind === 'loyer' || /loyer/i.test(i.name));
+  const manualRentLike = rents.length > 0 && ownIncomes.some((i) => incomeKindOf(i) === 'loyer');
   const fixed = [...loans, ...(data.budgetExpenses ?? []).filter((e) => e.kind === 'fixe')];
   const courantes = (data.budgetExpenses ?? []).filter((e) => e.kind === 'courante');
   const savings = data.budgetSavings ?? [];
@@ -233,7 +233,7 @@ export default function Budget({ state, set, year }: { state: AppState; set: (fn
               unit={i.frequency === 'yearly' ? '€/an' : '€'} note={incomeNote(i)}
               tag={(
                 <div className="flex flex-wrap gap-1 sm:flex-col sm:flex-nowrap">
-                  <select aria-label={`Type de ${i.name || 'ce revenu'}`} value={i.kind ?? ''} onChange={(e) => setIncome(i.id, { kind: (e.target.value || undefined) as IncomeSource['kind'] })} className={selectCls}>
+                  <select aria-label={`Type de ${i.name || 'ce revenu'}`} value={incomeKindOf(i) ?? ''} onChange={(e) => setIncome(i.id, { kind: (e.target.value || undefined) as IncomeSource['kind'] })} className={selectCls}>
                     <option value="">Type…</option>
                     {INCOME_KINDS.map((k) => <option key={k.id} value={k.id}>{k.label}</option>)}
                   </select>

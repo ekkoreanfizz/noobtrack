@@ -37,6 +37,8 @@ import { QUICK_ACTION_EVENT } from '@/components/Sidebar';
 
 
 export default function Portfolio({ state, set }: { state: AppState; set: (fn: (p: AppState) => AppState) => void }) {
+  // Country under the mouse, on the map or in the list next to it: both light it up.
+  const [countryHover, setCountryHover] = useState<string | null>(null);
   const [showAddEnv, setShowAddEnv] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [refreshStatus, setRefreshStatus] = useState<{ ok: number; fail: number; at: number } | null>(null);
@@ -1167,8 +1169,8 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
             <h2 className="text-[15px] font-semibold text-ink">Pays</h2>
             <p className="num mt-0.5 text-[13px] text-ink-muted">Sur {eur0(scopeStocks)} de titres (hors liquidités) · pays des sociétés, ETF répartis selon leur indice</p>
             <div className="mt-3 grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:items-center">
-              <ExposureMap positions={scopePositions} holdings={state.holdings} />
-              <Repartition items={repCountries} total={scopeStocks} />
+              <ExposureMap positions={scopePositions} holdings={state.holdings} hover={countryHover} onHover={setCountryHover} />
+              <Repartition items={repCountries} total={scopeStocks} hover={countryHover} onHover={setCountryHover} />
             </div>
           </section>
           <section className={`${card} px-5 py-4`}>

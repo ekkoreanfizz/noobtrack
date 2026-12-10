@@ -79,6 +79,20 @@ export const INCOME_KINDS: { id: IncomeKind; label: string }[] = [
   { id: 'autre', label: 'Autre' },
 ];
 
+/** The type chosen for an income, else the one its name gives ("Salaire", "Loyer T2"…). */
+export function incomeKindOf(i: Pick<IncomeSource, 'kind' | 'name'>): IncomeKind | undefined {
+  if (i.kind) return i.kind;
+  const n = i.name.toLowerCase();
+  if (/salaire|paie|traitement/.test(n)) return 'salaire';
+  if (/prime|bonus|int[ée]ressement|participation|13e/.test(n)) return 'prime';
+  if (/loyer|location/.test(n)) return 'loyer';
+  if (/dividende/.test(n)) return 'dividendes';
+  if (/retraite|pension/.test(n)) return 'pension';
+  if (/caf|apl|allocation|aide|ch[oô]mage|france travail/.test(n)) return 'aides';
+  if (/freelance|ind[ée]pendant|auto.?entrepr|micro/.test(n)) return 'independant';
+  return undefined;
+}
+
 /** What an income brings in a given month (yearly: spread over 12 months, or all in its month). */
 export function incomeForMonth(i: IncomeSource, month: number): number {
   const a = i.amount || 0;
@@ -100,5 +114,5 @@ export function rentIncomes(state: AppState): IncomeSource[] {
 
 /** Salaries and bonuses of the year from the budget type (net paid, a hint for the tax page). */
 export function yearlyPayFromBudget(state: AppState): number {
-  return (state.incomeSources ?? []).filter((i) => i.kind === 'salaire' || i.kind === 'prime').reduce((s, i) => s + incomeForYear(i), 0);
+  return (state.incomeSources ?? []).filter((i) => { const k = incomeKindOf(i); return k === 'salaire' || k === 'prime'; }).reduce((s, i) => s + incomeForYear(i), 0);
 }
