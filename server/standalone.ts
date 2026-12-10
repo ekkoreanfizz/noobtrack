@@ -75,7 +75,10 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
         fs.mkdirSync(DATA_DIR, { recursive: true });
         const tmp = `${DATA_FILE}.tmp`;
         fs.writeFileSync(tmp, JSON.stringify(parsed.data));
-        if (fs.existsSync(DATA_FILE)) fs.copyFileSync(DATA_FILE, path.join(DATA_DIR, 'noobtrack-precedent.json'));
+        if (fs.existsSync(DATA_FILE)) {
+          fs.copyFileSync(DATA_FILE, path.join(DATA_DIR, 'noobtrack-precedent.json'));
+          keepDailyCopy(raw.length);
+        }
         fs.renameSync(tmp, DATA_FILE);
         return send(res, 200, JSON.stringify({ ok: true, at: Date.now() }));
       } catch (e) {
@@ -116,6 +119,32 @@ function log(msg: string) {
   try {
     fs.appendFileSync(LOG_FILE, `${new Date().toISOString()}  ${msg}\r\n`);
   } catch { /* read-only folder: the console still shows it */ }
+}
+
+/**
+ * Copies of the data kept in "donnees/copies": the first save of each day keeps the file as it was
+ * (the 7 latest days stay), and a save that would shrink the data a lot keeps the previous file
+ * apart too, in case it is a mistake (a reset, a bad import).
+ */
+const COPIES_DIR = path.join(DATA_DIR, 'copies');
+const DAYS_KEPT = 7;
+function keepDailyCopy(newSize: number) {
+  try {
+    fs.mkdirSync(COPIES_DIR, { recursive: true });
+    const d = new Date();
+    const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const daily = path.join(COPIES_DIR, `noobtrack-${day}.json`);
+    if (!fs.existsSync(daily)) fs.copyFileSync(DATA_FILE, daily);
+    const days = fs.readdirSync(COPIES_DIR).filter((f) => /^noobtrack-\d{4}-\d{2}-\d{2}\.json$/.test(f)).sort();
+    for (const f of days.slice(0, Math.max(0, days.length - DAYS_KEPT))) fs.rmSync(path.join(COPIES_DIR, f));
+    const oldSize = fs.statSync(DATA_FILE).size;
+    if (oldSize > 5000 && newSize < oldSize * 0.3) {
+      fs.copyFileSync(DATA_FILE, path.join(COPIES_DIR, `noobtrack-avant-reduction-${day}-${d.getHours()}h${String(d.getMinutes()).padStart(2, '0')}.json`));
+      log(`données fortement réduites (${oldSize} → ${newSize} octets) : l'ancien fichier est gardé dans ${COPIES_DIR}`);
+    }
+  } catch (e) {
+    log(`copie du jour impossible : ${e instanceof Error ? e.message : String(e)}`);
+  }
 }
 
 /** A Windows message box (the .exe has no console to write in). */
