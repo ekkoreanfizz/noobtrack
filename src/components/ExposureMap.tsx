@@ -12,6 +12,7 @@ import { continentOf, ISO } from '@/continents';
 const BY_ISO = Object.fromEntries(Object.entries(ISO).map(([k, v]) => [v, k]));
 
 const W = 760, H = 380;
+const MIN_ALPHA = 0.38;
 const topo = world as unknown as Topology<{ countries: GeometryCollection<{ name: string }> }>;
 const shapes = (feature(topo, topo.objects.countries) as unknown as GeoJSON.FeatureCollection<GeoJSON.Geometry, { name: string }>).features
   .filter((f) => f.id !== '010'); // Antarctica
@@ -72,7 +73,8 @@ export default function ExposureMap({ positions, holdings, hover, onHover }: {
 
   const max = Math.max(...[...byCountry].filter(([c]) => ISO[c]).map(([, v]) => v.value), 1);
   const share = (c: string) => (byCountry.get(c)?.value ?? 0) / total;
-  const fill = (v: number) => (v > 0 ? `rgb(var(--brand) / ${(0.16 + 0.84 * Math.sqrt(v / max)).toFixed(2)})` : 'rgb(var(--line))');
+  // Countries with nothing stay pale; the smallest share starts well darker, so it never blends with them.
+  const fill = (v: number) => (v > 0 ? `rgb(var(--brand) / ${(MIN_ALPHA + (1 - MIN_ALPHA) * Math.sqrt(v / max)).toFixed(2)})` : 'rgb(var(--line-soft))');
   const off = [...byCountry].filter(([c, v]) => !ISO[c] && v.value > 0.005).sort((a, b) => b[1].value - a[1].value);
   const lit = pin?.c ?? tip?.c ?? hover ?? null;
   const shown = VIEWS[zoom];
@@ -117,7 +119,7 @@ export default function ExposureMap({ positions, holdings, hover, onHover }: {
             const v = name ? byCountry.get(name)?.value ?? 0 : 0;
             const dim = lit && name !== lit && v > 0;
             return (
-              <path key={p.key} d={p.d} data-country={v > 0 ? name : undefined} {...events(name, v)} fill={fill(v)} stroke="rgb(var(--bg-card))" strokeWidth={0.6}
+              <path key={p.key} d={p.d} data-country={v > 0 ? name : undefined} {...events(name, v)} fill={fill(v)} stroke={v > 0 ? 'rgb(var(--bg-card))' : 'rgb(var(--line-strong))'} strokeWidth={v > 0 ? 0.6 : 0.4}
                 opacity={dim ? 0.45 : 1} className={v > 0 ? 'cursor-pointer transition-opacity' : ''}
                 style={sel === name || lit === name ? { stroke: 'rgb(var(--ink))', strokeWidth: 1.2 } : undefined} />
             );
@@ -155,7 +157,7 @@ export default function ExposureMap({ positions, holdings, hover, onHover }: {
       <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-ink-muted">
         <span className="flex items-center gap-1.5">
           0&nbsp;%
-          <span className="h-2 w-28 rounded" style={{ background: 'linear-gradient(90deg, rgb(var(--brand) / 0.16), rgb(var(--brand)))' }} />
+          <span className="h-2 w-28 rounded" style={{ background: `linear-gradient(90deg, rgb(var(--brand) / ${MIN_ALPHA}), rgb(var(--brand)))` }} />
           {fr((max / total) * 100, 0)}&nbsp;%
         </span>
         {zoom === 'monde' && <span>Les petits pays sont agrandis en bulle.</span>}

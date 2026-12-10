@@ -1,3 +1,5 @@
+import { Fragment, useState } from 'react';
+import { ChevronRight } from 'lucide-react';
 import { eur0, fr } from '@/format';
 
 export interface RepItem {
@@ -5,31 +7,52 @@ export interface RepItem {
   value: number;
   /** Grey: not invested, "Autres", "Non renseigné". */
   muted?: boolean;
+  /** What a grouped line ("Autres (n)") holds: shown when the line is opened. */
+  children?: RepItem[];
 }
+
+/** Hover text of a line that opens. */
+export const openHint = (open: boolean, n: number) => (open ? 'Cliquer pour refermer' : `Cliquer pour voir le détail des ${n} éléments regroupés`);
 
 /**
  * The one way to show a breakdown in the app: label, bar, amount, share.
  * The bar length is the share of the total, so 30 % looks the same everywhere.
  */
 export default function Repartition({ items, total, hover, onHover }: { items: RepItem[]; total?: number; hover?: string | null; onHover?: (label: string | null) => void }) {
+  // The grouped lines ("Autres (n)") that are open.
+  const [open, setOpen] = useState<string[]>([]);
   const sum = total ?? items.reduce((s, i) => s + i.value, 0);
   if (sum <= 0) return <p className="text-sm text-ink-faint py-2">Rien à répartir pour l’instant.</p>;
+  const row = (it: RepItem, sub: boolean) => {
+    const pct = (it.value / sum) * 100;
+    const kids = it.children?.length ? it.children : null;
+    const isOpen = !!kids && open.includes(it.label);
+    const toggle = () => setOpen((o) => (o.includes(it.label) ? o.filter((x) => x !== it.label) : [...o, it.label]));
+    return (
+      <div key={it.label} onMouseEnter={onHover && (() => onHover(it.label))} onMouseLeave={onHover && (() => onHover(null))}
+        {...(kids ? { role: 'button', tabIndex: 0, 'aria-expanded': isOpen, title: openHint(isOpen, kids.length), onClick: toggle,
+          onKeyDown: (e: React.KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } } } : {})}
+        className={`num -mx-2 grid grid-cols-[minmax(0,150px)_minmax(60px,1fr)_auto_52px] items-center gap-3 rounded-md px-2 text-sm transition ${sub ? 'py-1' : 'py-1.5'} ${kids ? 'cursor-pointer hover:bg-bg-hover' : ''} ${hover === it.label ? 'bg-bg-hover' : ''} ${hover && hover !== it.label ? 'opacity-60' : ''}`}>
+        <span className={`flex min-w-0 items-center gap-1 ${sub ? 'pl-4 text-[13px] text-ink-muted' : it.muted ? 'text-ink-muted' : 'text-ink'}`}>
+          <span className="truncate" title={it.label}>{it.label}</span>
+          {kids && <ChevronRight className={`h-3.5 w-3.5 shrink-0 transition-transform ${isOpen ? 'rotate-90' : ''}`} />}
+        </span>
+        <div className="h-2 rounded bg-line-soft overflow-hidden">
+          <div className={`h-2 rounded ${it.muted || sub ? 'bg-cash' : 'bg-bar'} ${sub ? 'opacity-60' : ''}`} style={{ width: `${Math.max(0, Math.min(100, pct))}%` }} />
+        </div>
+        <span className={`text-right whitespace-nowrap ${sub ? 'text-[13px] text-ink-muted' : 'text-ink'}`}>{eur0(it.value)}</span>
+        <span className={`text-right text-ink-muted whitespace-nowrap ${sub ? 'text-[13px]' : ''}`}>{fr(pct, 1)}&nbsp;%</span>
+      </div>
+    );
+  };
   return (
     <div>
-      {items.map((it) => {
-        const pct = (it.value / sum) * 100;
-        return (
-          <div key={it.label} onMouseEnter={onHover && (() => onHover(it.label))} onMouseLeave={onHover && (() => onHover(null))}
-            className={`num -mx-2 grid grid-cols-[minmax(0,150px)_minmax(60px,1fr)_auto_52px] items-center gap-3 rounded-md px-2 py-1.5 text-sm transition ${hover === it.label ? 'bg-bg-hover' : ''} ${hover && hover !== it.label ? 'opacity-60' : ''}`}>
-            <span className={`truncate ${it.muted ? 'text-ink-muted' : 'text-ink'}`} title={it.label}>{it.label}</span>
-            <div className="h-2 rounded bg-line-soft overflow-hidden">
-              <div className={`h-2 rounded ${it.muted ? 'bg-cash' : 'bg-bar'}`} style={{ width: `${Math.max(0, Math.min(100, pct))}%` }} />
-            </div>
-            <span className="text-right text-ink whitespace-nowrap">{eur0(it.value)}</span>
-            <span className="text-right text-ink-muted whitespace-nowrap">{fr(pct, 1)}&nbsp;%</span>
-          </div>
-        );
-      })}
+      {items.map((it) => (
+        <Fragment key={it.label}>
+          {row(it, false)}
+          {it.children?.length && open.includes(it.label) ? <div className="mb-1 ml-1 max-h-[244px] overflow-y-auto border-l border-line pr-1">{it.children.map((c) => row(c, true))}</div> : null}
+        </Fragment>
+      ))}
     </div>
   );
 }
@@ -41,6 +64,6 @@ export function topItems(items: RepItem[], max = 6): RepItem[] {
   const head = main.slice(0, max);
   const rest = main.slice(max);
   const out = [...head];
-  if (rest.length) out.push({ label: `Autres (${rest.length})`, value: rest.reduce((s, i) => s + i.value, 0), muted: true });
+  if (rest.length) out.push({ label: `Autres (${rest.length})`, value: rest.reduce((s, i) => s + i.value, 0), muted: true, children: rest });
   return [...out, ...muted];
 }

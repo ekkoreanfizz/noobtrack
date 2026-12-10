@@ -1,4 +1,2 @@
-- Carte des pays : double-clic sur un pays pour voir, dans sa bulle, les lignes qui y investissent (la ligne de texte sous la carte disparaît)
-- Menu : titres de groupe plus discrets, avec un trait de séparation
-- Tous les comptes : poids de chaque compte dans « Tes comptes »
-- « 2 introuvables » : au survol, la liste des lignes dont le cours n'a pas été trouvé
+- Investissements : la ligne « Autres » (pays et secteurs) s'ouvre au clic pour voir ce qu'elle regroupe (aussi sur la Vue d'ensemble)
+- Carte des pays : couleurs plus contrastées, les petits pays se distinguent mieux des pays sans investissement
