@@ -7,7 +7,7 @@ import { cashEur } from '@/fx';
 import { assetClass } from '@/allocation';
 import { statementDue } from '@/todos';
 import { fromStatements } from '@/contractApply';
-import Donut from '@/components/Donut';
+import Donut, { ringFor } from '@/components/Donut';
 import { countryItems, sectorItems } from '@/exposureLines';
 import ExposureMap from '@/components/ExposureMap';
 import Repartition from '@/components/Repartition';
@@ -50,8 +50,8 @@ export default function Breakdowns({ state, set, view, viewEnv, positions, scope
           <section className={`${card} flex flex-col px-5 py-4`}>
             <h2 className="text-[15px] font-semibold text-ink">Composition {view === 'all' ? 'des comptes' : 'du compte'}</h2>
             <p className="num mt-0.5 text-[13px] text-ink-muted">Sur {eur0(scopeStocks + scopeCash)} · ce que contiennent les lignes (un ETF d’actions compte en actions)</p>
-            {/* Centred in its card: next to a long list of sectors, it would otherwise leave a hole below. */}
-            <div className="mt-3 flex flex-1 items-center"><div className="w-full"><Donut items={repComposition} /></div></div>
+            {/* Centred in its card and as big as the sectors' ring next to it, so it doesn't look tiny beside it. */}
+            <div className="mt-3 flex flex-1 items-center"><div className="w-full"><Donut items={repComposition} ring={ringFor(repSectors.filter((i) => i.value > 0.005).length)} /></div></div>
           </section>
           <section className={`${card} px-5 py-4 col-span-full`}>
             <h2 className="text-[15px] font-semibold text-ink">Pays</h2>

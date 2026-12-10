@@ -12,7 +12,11 @@ const PALETTE = ['--brand', '--accent-blue', '--accent-teal', '--accent-amber', 
 const colorAt = (k: number) => (k < PALETTE.length ? `rgb(var(${PALETTE[k]}))` : `rgb(var(${PALETTE[(k + 1) % PALETTE.length]}) / 0.5)`);
 
 /** Breakdown as a ring with its legend (label, amount, share). Grey for "Autres" / "Non renseigné". */
-export default function Donut({ items, total }: { items: RepItem[]; total?: number }) {
+/** Ring size for n slices: 150 px for a few, up to 210 px for a dozen, so a long legend doesn't dwarf it. */
+export const ringFor = (n: number) => Math.round(Math.min(210, Math.max(150, n * 18)));
+
+/** `ring` forces the size, e.g. to match a ring in the card next to it. */
+export default function Donut({ items, total, ring: forced }: { items: RepItem[]; total?: number; ring?: number }) {
   const colors = useChartColors();
   // The slice under the mouse (on the ring or on its legend line): shown in the middle of the ring.
   const [hover, setHover] = useState<number | null>(null);
@@ -27,8 +31,7 @@ export default function Donut({ items, total }: { items: RepItem[]; total?: numb
   let m = 0;
   // Grey slices: the first one ("Autres") full, the next one ("Non renseigné") lighter.
   const data = items.filter((i) => i.value > 0.005).map((i) => ({ ...i, color: i.muted ? `rgb(var(--cash) / ${m++ === 0 ? 1 : 0.45})` : colorAt(k++) }));
-  // The ring grows with the legend (150 px for a few slices, up to 210 px for a dozen), so a long list doesn't dwarf it.
-  const ring = Math.round(Math.min(210, Math.max(150, data.length * 18)));
+  const ring = forced ?? ringFor(data.length);
   return (
     <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
       <div className="relative shrink-0" style={{ width: ring, height: ring }} onMouseLeave={() => setHover(null)}>

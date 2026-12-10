@@ -1,2 +1,1 @@
-- Secteurs : l'anneau grandit quand il y a beaucoup de secteurs, la liste reste compacte
-- Composition des comptes : centrée dans sa carte (plus de grand vide à côté des secteurs)
+- Composition des comptes : l'anneau a la même taille que celui des secteurs à côté
