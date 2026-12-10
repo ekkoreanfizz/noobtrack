@@ -152,11 +152,11 @@ export const INDEX_PRESETS: IndexPreset[] = [
     countries: { [EUROPE_UNDETAILED]: 100 },
   },
   {
-    id: 'eurazeo-pv-europe-3', label: 'Eurazeo Private Value Europe 3 (capital-investissement)', isins: ['FR0013301553'],
-    source: 'Nom du fonds (capital-investissement européen)', asOf: '2026-12-08',
-    caveat: 'Fonds non coté : ni secteurs ni pays publiés. Compté en Europe sans détail, secteur à renseigner.',
-    sectors: { [UNKNOWN]: 100 },
-    countries: { [EUROPE_UNDETAILED]: 100 },
+    id: 'eurazeo-pv-europe-3', label: 'Eurazeo Private Value Europe 3 (capital-investissement et dette privée)', isins: ['FR0013301553'],
+    source: 'Rapport annuel du FCPR Eurazeo Private Value Europe 3 (répartition selon la valorisation des sociétés)', asOf: '2025-06-30',
+    note: 'Fonds non coté : répartition publiée une fois par an (rapport au 30/06/2025). Transport compté en Industrie ; pays arrondis par le rapport (total 101 %).',
+    sectors: { Industrie: 26, Technologie: 23, Santé: 19, 'Conso. cyclique': 10, Communication: 9, Finance: 7, 'Conso. de base': 4, 'Services publics': 1, 'Autres secteurs': 1 },
+    countries: { France: 45, Allemagne: 15, 'Pays-Bas': 7, Italie: 6, 'Royaume-Uni': 6, Suède: 5, Espagne: 4, Norvège: 3, Luxembourg: 3, 'États-Unis': 2, 'Autres pays': 5 },
   },
 ];
 

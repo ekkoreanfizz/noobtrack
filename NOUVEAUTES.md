@@ -1,3 +1,1 @@
-- Plus de pastille « à vérifier » sur les fonds du PER : ce n'était qu'une information sur la source des chiffres
-- Explication du même +/− % sur chaque ligne d'un contrat lu depuis un relevé
-- Le code ISIN n'apparaît plus en double sous le nom d'une ligne
+- Eurazeo Private Value Europe 3 reconnu : secteurs et pays du rapport annuel du fonds (au 30/06/2025)
