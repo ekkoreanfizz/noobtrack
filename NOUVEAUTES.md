@@ -1,3 +1,4 @@
-- Objets de valeur : nouveau bouton « Importer un tableau » pour ajouter d'un coup tous les objets d'un fichier Excel (une ligne par produit : nom, quantité, prix d'achat, ancienne valeur, valeur actuelle). Un aperçu s'affiche avant de valider, et réimporter met à jour les objets au lieu de les doubler
-- Objets de valeur : champ « Quantité » (ex. 4 coffrets identiques) ; les prix sont à l'unité et les totaux tiennent compte de la quantité
-- L'ancienne valeur importée est gardée comme estimation passée, pour voir l'évolution ; la source de chaque estimation s'affiche au survol du nom
+- Tri des tableaux : clique sur le titre d'une colonne pour trier (nom de A à Z, montants du plus grand au plus petit) ; un 2e clic inverse l'ordre. Le tri choisi est gardé
+- Disponible dans Objets de valeur, les lignes de chaque compte, « Tes comptes », les dépenses qui reviennent chaque mois, les frais réels et les dividendes trouvés
+- Lignes d'un compte : un 3e clic revient à ton ordre perso (celui où tu glisses les lignes)
+- Objets de valeur : pastilles par catégorie (Collection, Montre…) au-dessus du tableau pour n'afficher qu'une catégorie, avec son total

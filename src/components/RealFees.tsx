@@ -2,6 +2,7 @@ import type { AppState, BrokerEnvelope } from '@/types';
 import type { ComputedPosition } from '@/positions';
 import { contractPreset } from '@/contracts';
 import { eur, fr } from '@/format';
+import { SortTh, useSort } from '@/components/SortHeader';
 
 /**
  * What the accounts cost in a year, in euros:
@@ -12,7 +13,8 @@ import { eur, fr } from '@/format';
 export default function RealFees({ envs, state, positions, cashEur, year }: {
   envs: BrokerEnvelope[]; state: AppState; positions: ComputedPosition[]; cashEur: (e: BrokerEnvelope) => number; year: number;
 }) {
-  const rows = envs.map((e) => {
+  const { sort, toggle, apply } = useSort('frais-reels', { name: 'text', paid: 'number', yearly: 'number' }, null);
+  const all = envs.map((e) => {
     const orders = state.brokerOrders.filter((o) => o.envelopeId === e.id && o.date.startsWith(String(year)) && o.ticker !== 'DEPOT' && o.ticker !== 'DCA');
     const paid = orders.reduce((s, o) => s + (o.fees || 0) + (o.ttf || 0), 0);
     const held = positions.filter((p) => p.envelopeId === e.id).reduce((s, p) => s + p.value, 0) + cashEur(e);
@@ -29,6 +31,7 @@ export default function RealFees({ envs, state, positions, cashEur, year }: {
     }
     return { e, paid, yearly, how };
   });
+  const rows = apply(all, (r, k) => k === 'name' ? r.e.name : k === 'paid' ? r.paid : r.yearly);
   const total = rows.reduce((s, r) => s + r.paid + r.yearly, 0);
   return (
     <div>
@@ -37,7 +40,8 @@ export default function RealFees({ envs, state, positions, cashEur, year }: {
         <span className="num font-semibold text-ink">{eur(total)}</span>
       </div>
       <table className="num mt-2 w-full text-[13px]">
-        <thead className="text-ink-muted"><tr><th className="py-1 text-left font-normal">Compte</th><th className="pl-2 text-right font-normal">Courtage + TTF</th><th className="pl-2 text-right font-normal">Frais annuels</th></tr></thead>
+        <thead className="text-ink-muted"><tr><SortTh k="name" label="Compte" sort={sort} onSort={toggle} className="py-1 text-left font-normal" /><SortTh k="paid" label="Courtage + TTF" sort={sort} onSort={toggle} right className="pl-2 text-right font-normal" />
+          <SortTh k="yearly" label="Frais annuels" sort={sort} onSort={toggle} right className="pl-2 text-right font-normal" /></tr></thead>
         <tbody>
           {rows.map((r) => (
             <tr key={r.e.id} className="border-t border-line align-top">

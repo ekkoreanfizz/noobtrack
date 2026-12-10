@@ -1,14 +1,16 @@
 import type { RealOp } from '@/types';
 import { findSubscriptions } from '@/subscriptions';
 import { eur, eur0 } from '@/format';
+import { SortTh, useSort } from '@/components/SortHeader';
 
 const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 
 /** Spending found every month in the imported statements, with what it costs a year. */
 export default function Subscriptions({ ops }: { ops: RealOp[] }) {
   const months = new Set(ops.map((o) => o.date.slice(0, 7))).size;
+  const { sort, toggle, apply } = useSort('abonnements', { name: 'text', seen: 'number', monthly: 'number', yearly: 'number' }, null);
   if (!ops.length) return null;
-  const subs = findSubscriptions(ops);
+  const subs = apply(findSubscriptions(ops), (x, k) => k === 'name' ? x.label : k === 'seen' ? x.months : k === 'yearly' ? x.yearly : x.monthly);
   const monthly = subs.reduce((s, x) => s + x.monthly, 0);
   return (
     <div>
@@ -23,7 +25,8 @@ export default function Subscriptions({ ops }: { ops: RealOp[] }) {
       ) : (
         <>
           <table className="num mt-3 w-full text-[13px]">
-            <thead className="text-xs text-ink-muted"><tr><th className="py-1.5 text-left font-normal">Nom</th><th className="py-1.5 text-left font-normal">Vu</th><th className="py-1.5 text-right font-normal">Par mois</th><th className="py-1.5 text-right font-normal">Par an</th></tr></thead>
+            <thead className="text-xs text-ink-muted"><tr><SortTh k="name" label="Nom" sort={sort} onSort={toggle} className="py-1.5 text-left font-normal" /><SortTh k="seen" label="Vu" title="Nombre de mois où la dépense apparaît" sort={sort} onSort={toggle} className="py-1.5 text-left font-normal" />
+              <SortTh k="monthly" label="Par mois" sort={sort} onSort={toggle} right className="py-1.5 text-right font-normal" /><SortTh k="yearly" label="Par an" sort={sort} onSort={toggle} right className="py-1.5 text-right font-normal" /></tr></thead>
             <tbody>
               {subs.map((s) => (
                 <tr key={s.label} className="border-t border-line text-ink">

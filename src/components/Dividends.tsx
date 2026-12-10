@@ -3,6 +3,7 @@ import type { AppState, BrokerEnvelope, DividendPayment } from '@/types';
 import { fetchDividends, newDividends, upcomingDividends, type FoundDividend, type UpcomingDividend } from '@/dividendsAuto';
 import { eur, uid } from '@/format';
 import { Modal, RowMenu } from '@/components/ui';
+import { SortTh, useSort } from '@/components/SortHeader';
 
 export interface DividendTarget { envelopeId: string; ticker: string; name: string }
 
@@ -179,7 +180,9 @@ export function DividendsFinder({ open, onClose, found, status, search, envOf, s
 }) {
   const [keep, setKeep] = useState<Record<string, boolean>>({});
   const [amount, setAmount] = useState<Record<string, string>>({});
+  const { sort, toggle, apply } = useSort('dividendes-trouves', { name: 'text', date: 'number', per: 'number', qty: 'number', amount: 'number' }, null);
   const list = found ?? [];
+  const rows = apply(list, (f, k) => k === 'name' ? f.name : k === 'date' ? f.exDate : k === 'per' ? f.perShare : k === 'qty' ? f.qty : f.convert ? null : f.gross);
   const kept = (f: FoundDividend) => keep[f.key] ?? true;
   const valueOf = (f: FoundDividend) => {
     const raw = amount[f.key];
@@ -215,9 +218,11 @@ export function DividendsFinder({ open, onClose, found, status, search, envOf, s
             <p className="text-[13px] text-ink-muted">Chaque versement de l’année compte (trimestriel, acompte et solde…). Date = détachement, d’après Yahoo ; il faut avoir les actions la veille. Montant = dividende brut × actions détenues : corrige-le si ton relevé indique moins (impôt retenu à l’étranger).</p>
             <div className="mt-3 max-h-[420px] overflow-y-auto">
               <table className="num w-full text-[13px]">
-                <thead className="sticky top-0 bg-bg-card text-xs text-ink-muted"><tr><th className="w-8" /><th className="py-1.5 text-left font-normal">Ligne</th><th className="py-1.5 text-left font-normal">Détaché le</th><th className="py-1.5 text-right font-normal">Par action</th><th className="py-1.5 text-right font-normal">Actions</th><th className="py-1.5 pr-2 text-right font-normal">Montant reçu</th></tr></thead>
+                <thead className="sticky top-0 bg-bg-card text-xs text-ink-muted"><tr><th className="w-8" /><SortTh k="name" label="Ligne" sort={sort} onSort={toggle} className="py-1.5 text-left font-normal" /><SortTh k="date" label="Détaché le" sort={sort} onSort={toggle} className="py-1.5 text-left font-normal" />
+                  <SortTh k="per" label="Par action" sort={sort} onSort={toggle} right className="py-1.5 text-right font-normal" /><SortTh k="qty" label="Actions" sort={sort} onSort={toggle} right className="py-1.5 text-right font-normal" />
+                  <SortTh k="amount" label="Montant reçu" sort={sort} onSort={toggle} right className="py-1.5 pr-2 text-right font-normal" /></tr></thead>
                 <tbody>
-                  {list.map((f) => {
+                  {rows.map((f) => {
                     const env = envOf(f.envelopeId);
                     const unit = env?.currency === 'USD' ? '$' : '€';
                     return (

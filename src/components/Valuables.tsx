@@ -4,7 +4,11 @@ import { eur0, fr, uid } from '@/format';
 import { Modal, RowMenu } from '@/components/ui';
 import ValuableForm, { EstimateForm } from '@/components/valuables/ValuableForm';
 import ImportValuables from '@/components/valuables/ImportValuables';
-import { currentValue, isStale, lastEstimate, paidTotal, qty, STALE_DAYS, unitValue, valuablesTotals, withEstimate } from '@/valuables';
+import { SortTh, useSort } from '@/components/SortHeader';
+import { currentValue, isStale, lastEstimate, paidTotal, qty, STALE_DAYS, unitValue, VALUABLE_CATEGORIES, valuablesTotals, withEstimate } from '@/valuables';
+
+const COLS = { name: 'text', bought: 'number', paid: 'number', value: 'number', date: 'number', gain: 'number' } as const;
+const gainPct = (v: Valuable) => (v.purchasePrice > 0 ? ((currentValue(v) - paidTotal(v)) / paidTotal(v)) * 100 : null);
 
 const monthFr = (ym?: string) => (ym ? ym.split('-').reverse().join('/') : '—');
 const dateMonth = (iso?: string) => (iso ? `${iso.slice(5, 7)}/${iso.slice(0, 4)}` : '—');
@@ -18,6 +22,8 @@ export default function Valuables({ state, set }: { state: AppState; set: (fn: (
   const [estimating, setEstimating] = useState<Valuable | null>(null);
   const [toDelete, setToDelete] = useState<Valuable | null>(null);
   const [importing, setImporting] = useState(false);
+  const [cat, setCat] = useState<string | null>(null);
+  const { sort, toggle, apply } = useSort('objets', COLS, { key: 'value', dir: 'desc' });
   const [undo, setUndo] = useState<{ label: string; restore: () => void } | null>(null);
   const undoTimer = useRef<number>();
   useEffect(() => () => window.clearTimeout(undoTimer.current), []);
@@ -45,7 +51,13 @@ export default function Valuables({ state, set }: { state: AppState; set: (fn: (
   };
 
   const card = 'rounded-xl border border-line bg-bg-card';
-  const sorted = [...list].sort((a, b) => currentValue(b) - currentValue(a));
+  const cats = VALUABLE_CATEGORIES.map((c) => ({ c, n: list.filter((v) => v.category === c).length })).filter((x) => x.n > 0);
+  const category = cat && cats.some((x) => x.c === cat) ? cat : null;
+  const shownList = category ? list.filter((v) => v.category === category) : list;
+  const shownTotals = valuablesTotals({ valuables: shownList });
+  const sorted = apply(shownList, (v, k) => k === 'name' ? v.name : k === 'bought' ? v.purchaseDate : k === 'paid' ? (v.purchasePrice > 0 ? paidTotal(v) : null)
+    : k === 'value' ? currentValue(v) : k === 'date' ? lastEstimate(v)?.date : gainPct(v));
+  const th = 'py-2 font-medium';
   const anyStale = list.some((v) => isStale(v));
   return (
     <div className="mx-auto flex max-w-[1160px] flex-col gap-5">
@@ -85,17 +97,32 @@ export default function Valuables({ state, set }: { state: AppState; set: (fn: (
           </div>
 
           <section className={`${card} px-5 py-3 sm:px-6`}>
+            {cats.length > 1 && (
+              <div role="radiogroup" aria-label="Catégorie affichée" className="flex flex-wrap gap-1.5 pb-2 pt-1">
+                {[{ c: null as string | null, n: list.length, label: 'Toutes' }, ...cats.map((x) => ({ ...x, label: x.c as string }))].map((x) => (
+                  <button key={x.label} role="radio" aria-checked={category === x.c} onClick={() => setCat(x.c)}
+                    title={x.c ? `N’afficher que « ${x.c} »` : 'Afficher tous les objets'}
+                    className={`rounded-full border px-2.5 py-1 text-[12.5px] transition ${category === x.c ? 'border-line-strong bg-bg-hover font-semibold text-ink' : 'border-line text-ink-muted hover:text-ink'}`}>
+                    {x.label} <span className="num font-normal text-ink-muted">{x.n}</span>
+                  </button>
+                ))}
+              </div>
+            )}
             <div className="overflow-x-auto">
               <table className="num w-full min-w-[640px] text-[13.5px]">
                 <thead><tr className="text-[12.5px] text-ink-muted">
-                  <th className="py-2 text-left font-medium">Objet</th><th className="py-2 text-right font-medium">Acheté en</th><th className="py-2 text-right font-medium">Payé</th>
-                  <th className="py-2 text-right font-medium">Valeur estimée</th><th className="py-2 text-right font-medium">Estimée le</th><th className="py-2 text-right font-medium">+/-</th><th />
+                  <SortTh k="name" label="Objet" sort={sort} onSort={toggle} className={`${th} text-left`} />
+                  <SortTh k="bought" label="Acheté en" sort={sort} onSort={toggle} right className={`${th} text-right`} />
+                  <SortTh k="paid" label="Payé" sort={sort} onSort={toggle} right className={`${th} text-right`} />
+                  <SortTh k="value" label="Valeur estimée" sort={sort} onSort={toggle} right className={`${th} text-right`} />
+                  <SortTh k="date" label="Estimée le" sort={sort} onSort={toggle} right className={`${th} text-right`} />
+                  <SortTh k="gain" label="+/-" sort={sort} onSort={toggle} right className={`${th} text-right`} title="Plus ou moins-value en %" /><th />
                 </tr></thead>
                 <tbody>
                   {sorted.map((v) => {
                     const val = currentValue(v);
                     const n = qty(v);
-                    const gain = v.purchasePrice > 0 ? ((val - paidTotal(v)) / paidTotal(v)) * 100 : null;
+                    const gain = gainPct(v);
                     const stale = isStale(v);
                     return (
                       <tr key={v.id} className="border-t border-line-soft">
@@ -122,6 +149,14 @@ export default function Valuables({ state, set }: { state: AppState; set: (fn: (
                       </tr>
                     );
                   })}
+                  {category && (
+                    <tr className="border-t border-line font-semibold text-ink">
+                      <td className="py-2.5">Total {category}</td><td />
+                      <td className="py-2.5 text-right font-normal text-ink-muted">{shownTotals.paid > 0 ? eur0(shownTotals.paid) : '—'}</td>
+                      <td className="py-2.5 text-right">{eur0(shownTotals.value)}</td><td />
+                      <td className={`py-2.5 text-right ${shownTotals.gainPct === null ? 'text-ink-faint' : shownTotals.gain >= 0 ? 'text-gain' : 'text-accent-red'}`}>{shownTotals.gainPct === null ? '—' : `${shownTotals.gainPct >= 0 ? '+' : ''}${fr(shownTotals.gainPct, 1)}\u00a0%`}</td><td />
+                    </tr>
+                  )}
                 </tbody>
               </table>
             </div>

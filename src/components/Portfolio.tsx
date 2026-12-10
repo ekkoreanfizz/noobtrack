@@ -9,6 +9,7 @@ import type { AppState, BrokerEnvelope, BrokerOrder, OrderSide } from '@/types';
 import { eur, eur0, uid, fr, plural } from '@/format';
 import { Modal } from '@/components/ui';
 import DcaSection from '@/components/portfolio/DcaSection';
+import AccountsTable from '@/components/portfolio/AccountsTable';
 import History from '@/components/portfolio/History';
 import Breakdowns from '@/components/portfolio/Breakdowns';
 import { isWithdrawal } from '@/components/portfolio/orders';
@@ -27,7 +28,7 @@ import { type DividendTarget } from '@/components/Dividends';
 import { computePositions, orderCashDelta, type ComputedPosition } from '@/positions';
 import { draftOf } from '@/exposure';
 import { lastQuotesAt, refreshAllPrices } from '@/quotes';
-import { cashEur, envFxRate, usdFmt } from '@/fx';
+import { cashEur, envFxRate } from '@/fx';
 import { QUICK_ACTION_EVENT } from '@/components/Sidebar';
 
 
@@ -288,37 +289,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
       {view === 'all' && state.brokerEnvelopes.length > 0 && (
         <section className={`${card} px-5 py-4`}>
           <h2 className="text-[15px] font-semibold text-ink">Tes comptes</h2>
-          <div className="mt-2 overflow-x-auto">
-            <table className="w-full min-w-[640px] text-sm num">
-              <thead><tr className="border-b border-line text-left text-xs text-ink-muted">
-                <th className="py-2 font-normal">Compte</th><th className="py-2 text-right font-normal">Liquidités</th><th className="py-2 text-right font-normal">Titres</th>
-                <th className="py-2 text-right font-normal">Plus-value</th><th className="py-2 text-right font-normal">Total</th><th className="w-[150px] py-2 pl-5 text-left font-normal">Poids</th></tr></thead>
-              <tbody>
-                {state.brokerEnvelopes.map((e) => {
-                  const ps = envPositionsOf(e.id);
-                  const v = ps.reduce((s, p) => s + p.value, 0);
-                  const pnl = ps.reduce((s, p) => s + p.pnl, 0);
-                  const cost = ps.reduce((s, p) => s + p.cost, 0);
-                  return (
-                    <tr key={e.id} className="cursor-pointer border-b border-line last:border-0 hover:bg-bg-hover/60" onClick={() => setSelectedEnvId(e.id)}>
-                      <td className="py-2.5"><div className="font-medium text-ink">{e.name}</div><div className="text-xs text-ink-muted">{e.kind}{e.currency === 'USD' ? ' en dollars' : ''} · {plural(ps.length, 'ligne')}</div></td>
-                      <td className="py-2.5 text-right text-ink">{eur0(cashEur(e))}{e.currency === 'USD' && <div className="text-xs text-ink-muted">{usdFmt(e.cash, 0)}</div>}</td>
-                      <td className="py-2.5 text-right text-ink">{eur0(v)}</td>
-                      <td className={`py-2.5 text-right ${pnlCls(pnl)}`}>{ps.length ? <>{signedEur(pnl, 0)} <span className="text-xs">({pnl >= 0 ? '+' : ''}{fr(cost ? (pnl / cost) * 100 : 0, 1)}&nbsp;%)</span></> : '—'}</td>
-                      <td className="py-2.5 text-right font-semibold text-ink">{eur0(cashEur(e) + v)}</td>
-                      {/* Share of this account in all the accounts (lines and cash). */}
-                      <td className="py-2.5 pl-5">
-                        <div className="flex items-center gap-2">
-                          <div className="h-2 flex-1 overflow-hidden rounded-full bg-line-soft"><div className="h-2 rounded-full bg-brand" style={{ width: `${totals.totalValue > 0 ? ((cashEur(e) + v) / totals.totalValue) * 100 : 0}%` }} /></div>
-                          <span className="w-12 text-right text-xs text-ink-muted">{fr(totals.totalValue > 0 ? ((cashEur(e) + v) / totals.totalValue) * 100 : 0, 1)}&nbsp;%</span>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          <AccountsTable envs={state.brokerEnvelopes} positionsOf={envPositionsOf} cashEur={cashEur} totalValue={totals.totalValue} onOpen={setSelectedEnvId} />
         </section>
       )}
 

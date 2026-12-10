@@ -4,6 +4,7 @@ import { GripVertical } from 'lucide-react';
 import type { AppState, BrokerEnvelope, Holding, OrderSide } from '@/types';
 import type { ComputedPosition } from '@/positions';
 import { RowMenu } from '@/components/ui';
+import { SortTh, useSort } from '@/components/SortHeader';
 import { eur, fr, plural, qty } from '@/format';
 import { allowsUsd, cashEur, envFxRate, usdFmt, type FxRate } from '@/fx';
 import { exposureOf, isFund, presetById, presetFor, UNKNOWN } from '@/exposure';
@@ -30,6 +31,8 @@ export interface AccountProps {
   setContractImport: (id: string | null) => void;
 }
 /** One account: its header (value, cash, fiscal status), its lines table and their actions. */
+const LINE_COLS = { name: 'text', qty: 'number', avg: 'number', price: 'number', value: 'number', weight: 'number', pnl: 'number' } as const;
+
 export default function AccountView(props: AccountProps) {
   const { state, set, viewEnv, fx, refreshing, envOf, envPositionsOf, holdingOf, openOrder, openEditPosition, setPositionToDelete, setEnvToDelete, setShowCashPrompt, setDividendFor, setContractImport } = props;
   const [draggedTicker, setDraggedTicker] = useState<string | null>(null);
@@ -69,8 +72,11 @@ export default function AccountView(props: AccountProps) {
     entryPct: toPct(c.entryPct), mgmtUcPct: toPct(c.mgmtUcPct), mgmtEuroPct: toPct(c.mgmtEuroPct), pilotPct: toPct(c.pilotPct), tradePct: toPct(c.tradePct),
   });
   const envPositions = envPositionsOf(viewEnv.id);
-  const shown = envPositions.filter((p) => lineFilter === 'all' || (lineFilter === 'etf') === isFund(holdingOf(p)));
+  const { sort, toggle, apply } = useSort('lignes', LINE_COLS, null, true);
+  const filtered = envPositions.filter((p) => lineFilter === 'all' || (lineFilter === 'etf') === isFund(holdingOf(p)));
   const stocks = envPositions.reduce((s, p) => s + p.value, 0);
+  const shown = apply(filtered, (p, k) => k === 'name' ? p.name : k === 'qty' ? p.qty : k === 'avg' ? p.avgCost : k === 'price' ? p.price : k === 'value' || k === 'weight' ? p.value : p.pnlPct);
+  const drag = !sort;
   const cost = envPositions.reduce((s, p) => s + p.cost, 0);
   const pnl = envPositions.reduce((s, p) => s + p.pnl, 0);
   const usdEnv = viewEnv.currency === 'USD';
@@ -217,10 +223,14 @@ export default function AccountView(props: AccountProps) {
           <div className="mt-2 overflow-x-auto">
             <table className="w-full min-w-[900px] text-sm num">
               <thead><tr className="border-b border-line text-left text-xs text-ink-muted">
-                <th className="w-6 py-2 font-normal" aria-label="Ordre" />
-                <th className="py-2 font-normal">Valeur</th><th className="py-2 text-right font-normal">Qté</th>
-                <th className="py-2 text-right font-normal" title="Prix de revient unitaire moyen">Prix moyen</th><th className="py-2 text-right font-normal">Cours</th>
-                <th className="py-2 text-right font-normal">Montant</th><th className="py-2 text-right font-normal">Poids</th><th className="py-2 text-right font-normal">+/-</th>
+                <th className="w-6 py-2 font-normal" aria-label="Ordre" title={drag ? undefined : 'Tri en cours : reclique sur le titre trié jusqu’à revenir à ton ordre pour pouvoir glisser les lignes'} />
+                <SortTh k="name" label="Valeur" sort={sort} onSort={toggle} className="py-2 font-normal" />
+                <SortTh k="qty" label="Qté" sort={sort} onSort={toggle} right className="py-2 text-right font-normal" />
+                <SortTh k="avg" label="Prix moyen" title="Prix de revient unitaire moyen" sort={sort} onSort={toggle} right className="py-2 text-right font-normal" />
+                <SortTh k="price" label="Cours" sort={sort} onSort={toggle} right className="py-2 text-right font-normal" />
+                <SortTh k="value" label="Montant" sort={sort} onSort={toggle} right className="py-2 text-right font-normal" />
+                <SortTh k="weight" label="Poids" sort={sort} onSort={toggle} right className="py-2 text-right font-normal" />
+                <SortTh k="pnl" label="+/-" title="Plus ou moins-value en %" sort={sort} onSort={toggle} right className="py-2 text-right font-normal" />
                 <th className="py-2" aria-label="Actions" />
               </tr></thead>
               <tbody>
@@ -228,13 +238,13 @@ export default function AccountView(props: AccountProps) {
                   const flag = flagOf(r);
                   const h = holdingOf(r);
                   return (
-                    <tr key={r.ticker} draggable
+                    <tr key={r.ticker} draggable={drag}
                       onDragStart={(e) => { setDraggedTicker(r.ticker); e.dataTransfer.effectAllowed = 'move'; }}
                       onDragEnd={() => { setDraggedTicker(null); setDragOverTicker(null); }}
                       onDragOver={(e) => { e.preventDefault(); if (dragOverTicker !== r.ticker) setDragOverTicker(r.ticker); }}
                       onDrop={(e) => { e.preventDefault(); if (draggedTicker && draggedTicker !== r.ticker) reorderPosition(viewEnv.id, draggedTicker, r.ticker); setDraggedTicker(null); setDragOverTicker(null); }}
                       className={`border-b border-line last:border-0 ${draggedTicker === r.ticker ? 'opacity-40' : ''} ${dragOverTicker === r.ticker && draggedTicker && draggedTicker !== r.ticker ? 'bg-bg-hover' : ''}`}>
-                      <td className="cursor-grab py-2.5 text-ink-muted" title="Glisser pour réordonner"><GripVertical className="h-4 w-4" /></td>
+                      <td className={`py-2.5 text-ink-muted ${drag ? 'cursor-grab' : 'opacity-25'}`} title={drag ? 'Glisser pour réordonner' : 'Tableau trié : glisser n’est possible que dans ton ordre'}><GripVertical className="h-4 w-4" /></td>
                       <td className="max-w-[320px] py-2.5 pr-3">
                         <div className="flex items-center gap-2"><span className="truncate font-medium text-ink" title={r.name}>{r.name}</span>
                           {r.currency === 'USD' && viewEnv.currency !== 'USD' && <span className="shrink-0 rounded bg-bg-hover px-1.5 py-px text-[10.5px] font-medium text-ink-muted" title="Titre coté en dollars">USD</span>}

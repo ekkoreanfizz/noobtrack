@@ -21,6 +21,7 @@ import { mapWeights, parsePasted, countryName, sectorName, OTHER_COUNTRIES } fro
 import { needsFetch, fundSource } from '@/fundFetch';
 import { assetClass, isCommodity, currentAllocation } from '@/allocation';
 import { readXlsx } from '@/import/xlsxRead';
+import { sortBy } from '@/components/SortHeader';
 import { parseValuablesTable, mergeImport } from '@/import/valuablesImport';
 import { valuablesTotals, isStale, withEstimate, currentValue } from '@/valuables';
 import { wealthTotals } from '@/wealth';
@@ -306,6 +307,16 @@ eq('camembert : total conservé', ps.reduce((a, s) => a + s.value, 0), totV, 0.0
     const pr = INDEX_PRESETS.find((x) => x.id === id)!;
     eq(`fiche ${id} : pays à 100 %`, Object.values(pr.countries).reduce((t, v) => t + v, 0), 100, 0.02);
   }
+}
+// Tri des tableaux
+{
+  const l = [{ n: 'étoile', v: 3 }, { n: 'Abricot', v: null }, { n: 'zèbre', v: 10 }, { n: 'Coffret 10', v: 2 }, { n: 'Coffret 9', v: 1 }];
+  const get = (x: typeof l[number], k: 'n' | 'v') => x[k];
+  eq('tri : noms A→Z (accents, majuscules, nombres)', sortBy(l, { key: 'n', dir: 'asc' }, get).map((x) => x.n).join(','), 'Abricot,Coffret 9,Coffret 10,étoile,zèbre');
+  eq('tri : noms Z→A', sortBy(l, { key: 'n', dir: 'desc' }, get)[0].n, 'zèbre');
+  eq('tri : valeurs décroissantes, vides à la fin', sortBy(l, { key: 'v', dir: 'desc' }, get).map((x) => x.v ?? '-').join(','), '10,3,2,1,-');
+  eq('tri : valeurs croissantes, vides à la fin', sortBy(l, { key: 'v', dir: 'asc' }, get).map((x) => x.v ?? '-').join(','), '1,2,3,10,-');
+  eq('tri : aucun = ordre d’origine', sortBy(l, null, get).map((x) => x.n).join(','), l.map((x) => x.n).join(','));
 }
 // Import d'un tableau d'objets (.xlsx fictif)
 void (async () => {

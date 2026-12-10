@@ -64,6 +64,32 @@ with sync_playwright() as p:
     res['formulaire : total pour 3']='227' in norm(f.inner_text()) or '226' in norm(f.inner_text())
     f.get_by_role('button',name='Enregistrer').click(); pg.wait_for_timeout(300)
     res['quantité modifiée']='×3' in pg.inner_text('body')
+    # Tri par colonne
+    def names(): return [n.strip() for n in pg.locator('tbody tr td:first-child div.font-medium').all_inner_texts()]
+    pg.get_by_role('button',name='Objet',exact=True).click(); pg.wait_for_timeout(200)
+    n1=names(); res['tri : nom A→Z']=n1==sorted(n1,key=lambda x:x.lower())
+    pg.get_by_role('button',name='Objet',exact=True).click(); pg.wait_for_timeout(200)
+    res['tri : nom Z→A (2e clic)']=names()==n1[::-1]
+    pg.get_by_role('button',name='Valeur estimée',exact=True).click(); pg.wait_for_timeout(200)
+    vals=[int(norm(x).replace(' ','').replace('€','')) for x in pg.locator('tbody tr td:nth-child(4) button').all_inner_texts()]
+    res['tri : valeur décroissante']=vals==sorted(vals,reverse=True)
+    pg.reload(); pg.wait_for_timeout(800)
+    if pg.get_by_role('button',name='Importer un tableau').count()==0: pg.get_by_role('button',name='Objets de valeur').first.click(); pg.wait_for_timeout(600)
+    vals2=[int(norm(x).replace(' ','').replace('€','')) for x in pg.locator('tbody tr td:nth-child(4) button').all_inner_texts()]
+    res['tri gardé après rechargement']=vals2==vals
+    # Pastilles de catégorie
+    res['pas de pastilles avec une seule catégorie']=pg.get_by_role('radiogroup',name='Catégorie affichée').count()==0
+    pg.get_by_role('button',name='+ Ajouter un objet').first.click(); pg.wait_for_timeout(300)
+    f=pg.get_by_role('dialog'); f.get_by_label('Nom').fill('Montre test'); f.get_by_role('radio',name='Montre').click()
+    f.get_by_label('Valeur estimée').click(); pg.keyboard.type('900'); f.get_by_role('button',name='Ajouter').click(); pg.wait_for_timeout(300)
+    g=pg.get_by_role('radiogroup',name='Catégorie affichée')
+    res['pastilles affichées']=g.count()==1 and 'Collection' in g.inner_text() and 'Montre' in g.inner_text()
+    g.get_by_role('radio',name='Montre').click(); pg.wait_for_timeout(200)
+    res['filtre : seulement la montre']=names()==['Montre test'] and 'Total Montre' in pg.inner_text('body')
+    pg.screenshot(path=os.path.join(OUT,'objets_filtre.png'))
+    g.get_by_role('radio',name='Toutes').click(); pg.wait_for_timeout(200)
+    res['filtre : toutes']=len(names())==4
+    pg.screenshot(path=os.path.join(OUT,'objets_tri.png'))
     res['aucune erreur']=not errs
 for k,v in res.items(): print('OK' if v else 'KO',k)
 if errs: print(errs[:3])
