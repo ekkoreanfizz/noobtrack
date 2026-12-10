@@ -205,3 +205,11 @@
 
 /* Grands montants : chiffres proportionnels (les chiffres tabulaires espacent mal le « 1 » dans les polices de titre). */
 .font-display.num, .font-display .num { font-variant-numeric: proportional-nums; }
+
+/* Bilan → "Télécharger en PDF": only the bilan is printed, on a white page. */
+@media print {
+  aside, header, nav, .no-print, [role='status'] { display: none !important; }
+  body, #root, main { background: #fff !important; }
+  .bilan-print { color: #111; }
+  .bilan-print section, .bilan-print > div { break-inside: avoid; }
+}

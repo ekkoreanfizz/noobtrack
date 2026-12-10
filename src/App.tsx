@@ -17,6 +17,7 @@ const LOADERS = {
   employeeSavings: () => import('@/components/EmployeeSavings'),
   tax: () => import('@/components/TaxSimulator'),
   settings: () => import('@/components/Settings'),
+  bilan: () => import('@/components/BilanPage'),
 } satisfies Partial<Record<TabId, () => Promise<unknown>>>;
 const Savings = lazy(LOADERS.savings);
 const Budget = lazy(LOADERS.budget);
@@ -25,6 +26,7 @@ const RealEstate = lazy(LOADERS.realestate);
 const EmployeeSavings = lazy(LOADERS.employeeSavings);
 const TaxSimulator = lazy(LOADERS.tax);
 const Settings = lazy(LOADERS.settings);
+const BilanPage = lazy(LOADERS.bilan);
 import Sidebar, { MobileNav, QUICK_ACTION_EVENT, type TabId, type QuickAction, type Hints } from '@/components/Sidebar';
 import { wealthTotals } from '@/wealth';
 import { refreshAllPrices, applyFx, fillMissingExposure } from '@/quotes';
@@ -201,6 +203,7 @@ function AppInner() {
             {tab === 'budget' && <Budget state={state} set={set} year={year} />}
             {tab === 'tax' && <TaxSimulator state={state} set={set} go={go} />}
             {tab === 'settings' && <Settings state={state} set={set} year={year} />}
+            {tab === 'bilan' && <BilanPage state={state} year={year} />}
           </Suspense>
         </div>
         <UndoToast set={set} />

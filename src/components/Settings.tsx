@@ -598,7 +598,7 @@ function ThemePanel() {
       </Row>
       <Row title="Page au démarrage" sub="La page qui s’ouvre quand tu lances l’appli.">
         <select value={ap.startPage} onChange={(e) => setAppearance({ startPage: e.target.value })} className="input-base min-w-[220px]">
-          {[['dashboard', 'Vue d’ensemble'], ['savings', 'Épargne'], ['investments', 'Investissements'], ['realestate', 'Immobilier'], ['budget', 'Budget'], ['tax', 'Fiscalité']].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+          {[['dashboard', 'Vue d’ensemble'], ['savings', 'Épargne'], ['investments', 'Investissements'], ['realestate', 'Immobilier'], ['budget', 'Budget'], ['tax', 'Fiscalité'], ['bilan', 'Bilan']].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
         </select>
       </Row>
       <div className="flex justify-end border-t border-line pt-3">

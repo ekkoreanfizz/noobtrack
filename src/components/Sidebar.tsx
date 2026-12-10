@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { LayoutDashboard, PiggyBank, TrendingUp, Building2, Home, Wallet, Calculator, Settings as SettingsIcon, Plus, Menu, X, ArrowUpRight, Euro, Minus, RefreshCw } from 'lucide-react';
+import { LayoutDashboard, PiggyBank, TrendingUp, Building2, Home, Wallet, Calculator, Settings as SettingsIcon, Plus, Menu, X, ArrowUpRight, Euro, Minus, RefreshCw, FileText } from 'lucide-react';
 import { BACKUP_EVENT, daysSinceBackup, exportBackup, remindDays } from '@/backup';
 
 export type TabId =
@@ -10,6 +10,7 @@ export type TabId =
   | 'realestate'
   | 'budget'
   | 'tax'
+  | 'bilan'
   | 'settings';
 
 /** Quick actions of the "+" button (mobile) and of other shortcuts. */
@@ -25,6 +26,7 @@ const LINKS: { id: TabId; label: string; icon: typeof LayoutDashboard; group?: s
   { id: 'realestate', label: 'Immobilier', icon: Home },
   { id: 'budget', label: 'Budget', icon: Wallet, group: 'Suivi' },
   { id: 'tax', label: 'Fiscalité', icon: Calculator },
+  { id: 'bilan', label: 'Bilan', icon: FileText },
   { id: 'settings', label: 'Réglages', icon: SettingsIcon },
 ];
 
