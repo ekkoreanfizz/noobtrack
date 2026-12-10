@@ -1,3 +1,4 @@
+import { chartTip } from '@/components/ChartTip';
 import { useMemo, useState } from 'react';
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { eur0, fr } from '@/format';
@@ -83,7 +84,12 @@ export default function Projection({ startDefault, monthlyDefault }: { startDefa
             <CartesianGrid stroke={colors.grid} vertical={false} />
             <XAxis dataKey="an" tick={{ fill: colors.muted, fontSize: 11 }} axisLine={false} tickLine={false} interval="preserveStartEnd" />
             <YAxis tick={{ fill: colors.muted, fontSize: 11 }} axisLine={false} tickLine={false} width={56} tickFormatter={(v) => (v >= 1e6 ? `${fr(v / 1e6, 1)} M` : `${Math.round(v / 1000)} k`)} />
-            <Tooltip formatter={(v, n) => [eur0(Number(v)), n === 'verse' ? 'Versé' : n === 'interets' ? 'Intérêts' : 'Intérêts composés']} contentStyle={{ background: colors.tooltipBg, border: `1px solid ${colors.tooltipBorder}`, borderRadius: 8, fontSize: 13, color: colors.text }} />
+            <Tooltip content={chartTip({
+              title: (l) => (l === 'Auj.' ? 'Aujourd’hui' : `Dans ${String(l)}`),
+              value: (v) => eur0(v),
+              name: (k) => (k === 'verse' ? 'Versé' : k === 'interets' ? 'Intérêts' : 'Intérêts composés'),
+              total: (r) => <span className="flex justify-between gap-3"><span className="text-ink-muted">Total</span><span className="font-semibold">{eur0(['verse', 'interets', 'composes'].reduce((s, k) => s + (Number(r[k]) || 0), 0))}</span></span>,
+            })} />
             <Area type="monotone" dataKey="verse" stackId="1" stroke="rgb(var(--cash))" fill="rgb(var(--cash))" fillOpacity={0.35} />
             <Area type="monotone" dataKey="interets" stackId="1" stroke="rgb(var(--gain))" fill="rgb(var(--gain))" fillOpacity={0.25} />
             <Area type="monotone" dataKey="composes" stackId="1" stroke="rgb(var(--gain))" fill="rgb(var(--gain))" fillOpacity={0.6} />

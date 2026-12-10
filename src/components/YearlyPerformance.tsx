@@ -1,3 +1,4 @@
+import { chartTip } from '@/components/ChartTip';
 import { useEffect, useMemo, useState } from 'react';
 import { Bar, CartesianGrid, ComposedChart, Legend, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { BrokerOrder, Holding } from '@/types';
@@ -108,7 +109,7 @@ export default function YearlyPerformance({ orders, holdings, title }: { orders:
                 <CartesianGrid stroke={colors.grid} vertical={false} />
                 <XAxis dataKey="year" tick={{ fill: colors.muted, fontSize: 12 }} axisLine={false} tickLine={false} />
                 <YAxis tick={{ fill: colors.muted, fontSize: 12 }} axisLine={false} tickLine={false} tickFormatter={(v) => `${v} %`} />
-                <Tooltip formatter={(v, n) => [pctS(typeof v === 'number' ? v : null), String(n)]} contentStyle={{ background: colors.tooltipBg, border: `1px solid ${colors.tooltipBorder}`, borderRadius: 8, fontSize: 13, color: colors.text }} />
+                <Tooltip content={chartTip({ value: (v) => pctS(v) })} />
                 <Legend wrapperStyle={{ fontSize: 12 }} />
                 <Bar dataKey="toi" name="Toi" fill="rgb(var(--brand))" radius={[3, 3, 0, 0]} maxBarSize={44} />
                 <Bar dataKey="bench" name={bench.label} fill="rgb(var(--second))" radius={[3, 3, 0, 0]} maxBarSize={44} />

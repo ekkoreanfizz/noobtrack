@@ -1,3 +1,4 @@
+import UndoToast from '@/components/UndoToast';
 import { useState, useEffect, useRef } from 'react';
 import type { AppState, MultiYearState } from '@/types';
 import { defaultMultiYearState, defaultYearState, demoMultiYearState } from '@/defaults';
@@ -183,6 +184,7 @@ function AppInner() {
           {tab === 'tax' && <TaxSimulator state={state} set={set} go={go} />}
           {tab === 'settings' && <Settings state={state} set={set} year={year} />}
         </div>
+        <UndoToast set={set} />
       </main>
     </div>
   );

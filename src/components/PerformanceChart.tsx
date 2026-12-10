@@ -1,3 +1,4 @@
+import { chartTip } from '@/components/ChartTip';
 import { useEffect, useState, useMemo, useCallback } from 'react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine } from 'recharts';
 import { Activity, Plus, X, TrendingUp, LineChart as LineChartIcon } from 'lucide-react';
@@ -474,20 +475,7 @@ export default function PerformanceChart({ snapshots }: { snapshots: Snapshot[] 
                 width={55}
               />
               <ReferenceLine y={0} stroke={colors.border} strokeWidth={1} />
-              <Tooltip
-                contentStyle={{
-                  background: colors.tooltipBg,
-                  border: `1px solid ${colors.grid}`,
-                  borderRadius: 8,
-                  fontSize: 13,
-                  padding: '8px 12px',
-                }}
-                labelStyle={{ color: colors.text, fontWeight: 600 }}
-                formatter={(v, name) => {
-                  const n = Number(v);
-                  return [v != null ? `${n >= 0 ? '+' : ''}${fr(n, 1)}${chartMode === 'perf' ? '\u00a0pts' : '\u00a0%'}` : '—', String(name)];
-                }}
-              />
+              <Tooltip content={chartTip({ value: (n) => `${n >= 0 ? '+' : ''}${fr(n, 1)}${chartMode === 'perf' ? '\u00a0pts' : '\u00a0%'}` })} />
               {allSeries.map((s) => (
                 !hiddenSeries.includes(s.key) && (
                   <Line

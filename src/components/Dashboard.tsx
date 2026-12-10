@@ -1,3 +1,4 @@
+import { chartTip } from '@/components/ChartTip';
 import { useMemo, useState } from 'react';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { ChevronRight, AlertTriangle, Info, RefreshCw } from 'lucide-react';
@@ -218,7 +219,7 @@ export default function Dashboard({ state, year, set, go, onAction }: {
                 <CartesianGrid stroke={cc.grid} vertical={false} />
                 <XAxis dataKey="date" tick={{ fill: cc.muted, fontSize: 11 }} tickFormatter={(d: string) => d.slice(8, 10) + '/' + d.slice(5, 7)} minTickGap={40} axisLine={false} tickLine={false} />
                 <YAxis tick={{ fill: cc.muted, fontSize: 11 }} tickFormatter={(v: number) => `${fr(v / 1000, 0)}\u00a0k€`} domain={['auto', 'auto']} width={56} axisLine={false} tickLine={false} />
-                <Tooltip contentStyle={{ background: cc.tooltipBg, border: `1px solid ${cc.tooltipBorder}`, borderRadius: 8, fontSize: 12, color: cc.text }} formatter={(v) => [eur0(Number(v)), 'Patrimoine net']} labelFormatter={(d) => String(d).split('-').reverse().join('/')} />
+                <Tooltip content={chartTip({ title: (d) => String(d).split('-').reverse().join('/'), value: (v) => eur0(v), name: () => 'Patrimoine net' })} />
                 <Area type="monotone" dataKey="value" stroke={cc.brand} strokeWidth={2} fill="url(#nwFill)" dot={false} />
               </AreaChart>
             </ResponsiveContainer>

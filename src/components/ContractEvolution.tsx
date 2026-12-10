@@ -1,3 +1,4 @@
+import { chartTip } from '@/components/ChartTip';
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { ContractStatement } from '@/contractStatement';
 import { eur, eur0, fr } from '@/format';
@@ -35,7 +36,10 @@ export default function ContractEvolution({ statements, onImport }: { statements
               <CartesianGrid stroke={colors.grid} vertical={false} />
               <XAxis dataKey="d" tick={{ fill: colors.muted, fontSize: 11 }} axisLine={false} tickLine={false} />
               <YAxis tick={{ fill: colors.muted, fontSize: 11 }} axisLine={false} tickLine={false} width={56} tickFormatter={(v) => `${Math.round(v / 100) / 10} k`} />
-              <Tooltip formatter={(v, n) => [eur0(Number(v)), n === 'valeur' ? 'Valeur' : 'Total versé']} contentStyle={{ background: colors.tooltipBg, border: `1px solid ${colors.tooltipBorder}`, borderRadius: 8, fontSize: 13, color: colors.text }} />
+              <Tooltip content={chartTip({
+                title: (l) => `Relevé du ${String(l)}`, value: (v) => eur0(v), name: (k) => (k === 'valeur' ? 'Valeur' : 'Total versé'),
+                total: (r) => <span className="flex justify-between gap-3"><span className="text-ink-muted">Plus-value</span><span className="font-semibold">{eur0((Number(r.valeur) || 0) - (Number(r.verse) || 0))}</span></span>,
+              })} />
               <Line dataKey="verse" stroke="rgb(var(--second))" strokeDasharray="4 4" strokeWidth={2} dot={false} />
               <Line dataKey="valeur" stroke="rgb(var(--brand))" strokeWidth={2.5} dot={{ r: 3 }} />
             </LineChart>

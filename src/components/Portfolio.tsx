@@ -1,3 +1,4 @@
+import { offerUndo } from '@/undo';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { RefreshCw, CalendarClock, X, ArrowDownToLine, ArrowUpFromLine, GripVertical } from 'lucide-react';
 import type { AppState, BrokerEnvelope, BrokerOrder, OrderSide, DcaSchedule, DcaFrequency, Holding } from '@/types';
@@ -36,13 +37,24 @@ import { QUICK_ACTION_EVENT } from '@/components/Sidebar';
 
 
 
+/** "il y a 12 min", "il y a 3 h", "hier à 18:05"… */
+function sinceText(at: number): string {
+  const min = Math.round((Date.now() - at) / 60000);
+  if (min < 1) return 'à l’instant';
+  if (min < 60) return `il y a ${min} min`;
+  if (min < 24 * 60) return `il y a ${Math.round(min / 60)} h`;
+  const d = new Date(at);
+  const days = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(at).setHours(0, 0, 0, 0)) / 86400000);
+  const hour = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  return days === 1 ? `hier à ${hour}` : `le ${d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })} à ${hour}`;
+}
+
 export default function Portfolio({ state, set }: { state: AppState; set: (fn: (p: AppState) => AppState) => void }) {
   // Country under the mouse, on the map or in the list next to it: both light it up.
   const [countryHover, setCountryHover] = useState<string | null>(null);
   const [showAddEnv, setShowAddEnv] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [refreshStatus, setRefreshStatus] = useState<{ ok: number; fail: number; at: number } | null>(null);
-  const [orderToDelete, setOrderToDelete] = useState<BrokerOrder | null>(null);
   const [editingOrder, setEditingOrder] = useState<BrokerOrder | null>(null);
   const [editOrderForm, setEditOrderForm] = useState({ ticker: '', name: '', isin: '' });
   const [editOrderError, setEditOrderError] = useState<string | null>(null);
@@ -64,7 +76,6 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
   const [isRenamingEnv, setIsRenamingEnv] = useState(false);
   const [priceFetch, setPriceFetch] = useState<{ loading: boolean; status: string | null; ok: boolean }>({ loading: false, status: null, ok: false });
   const [envToDelete, setEnvToDelete] = useState<BrokerEnvelope | null>(null);
-  const [dcaToDelete, setDcaToDelete] = useState<DcaSchedule | null>(null);
   const [showCashPrompt, setShowCashPrompt] = useState<{ envelopeId: string; mode: 'deposit' | 'withdraw' } | null>(null);
   const [cashPromptAmount, setCashPromptAmount] = useState('');
   const [selectedEnvId, setSelectedEnvId] = useState<string | null>(() => (state.brokerEnvelopes.length === 1 ? state.brokerEnvelopes[0].id : null));
@@ -371,10 +382,10 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
     });
   };
 
-  const confirmDeleteOrder = () => {
-    const order = orderToDelete;
-    if (!order) return;
+  // No confirmation: deleted at once, with "Annuler" for a few seconds.
+  const deleteOrder = (order: BrokerOrder) => {
     const id = order.id;
+    offerUndo(order.ticker === 'DEPOT' || order.ticker === 'DCA' ? (isWithdrawal(order) ? 'Retrait supprimé' : 'Apport supprimé') : `${order.side === 'buy' ? 'Achat' : 'Vente'} supprimé${order.side === 'buy' ? '' : 'e'} · liquidités corrigées`, state);
     set((p) => {
       const newEnvelopes = p.brokerEnvelopes.map((e) => {
         if (e.id !== order.envelopeId) return e;
@@ -386,7 +397,6 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
         brokerEnvelopes: newEnvelopes,
       };
     });
-    setOrderToDelete(null);
   };
 
   const openEditPosition = (pos: ComputedPosition) => {
@@ -444,6 +454,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
   const confirmDeletePosition = () => {
     if (!positionToDelete) return;
     const { ticker, envelopeId } = positionToDelete;
+    offerUndo(`Ligne ${positionToDelete.name} supprimée`, state);
     set((p) => {
       const env = p.brokerEnvelopes.find((e) => e.id === envelopeId);
       const posOrders = p.brokerOrders.filter((o) => o.ticker === ticker && o.envelopeId === envelopeId && o.ticker !== 'DEPOT' && o.ticker !== 'DCA');
@@ -526,6 +537,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
   };
 
   const deleteEnvelope = (id: string) => {
+    offerUndo(`Compte ${state.brokerEnvelopes.find((e) => e.id === id)?.name ?? ''} supprimé`, state);
     set((p) => ({
       ...p,
       brokerEnvelopes: p.brokerEnvelopes.filter((e) => e.id !== id),
@@ -602,8 +614,8 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
   };
 
   const deleteDcaSchedule = (id: string) => {
+    offerUndo('Versement programmé supprimé', state);
     set((p) => ({ ...p, dcaSchedules: p.dcaSchedules.filter((d) => d.id !== id) }));
-    setDcaToDelete(null);
   };
 
   const processDcaSchedules = () => {
@@ -785,7 +797,8 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
           {totals.stocksValue > 0 && (
             <div className="num mt-0.5 text-sm">
               <span className={`font-semibold ${pnlCls(totals.pnl)}`}>{totals.pnl >= 0 ? '▲' : '▼'} {signedEur(totals.pnl)} · {totals.pnl >= 0 ? '+' : ''}{fr(totals.pnlPct, 2)}&nbsp;%</span>{' '}
-              <span className="text-ink-muted">de plus-value latente{quotesAt ? ` · cours du ${new Date(quotesAt).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : ''}</span>
+              <span className="text-ink-muted">de plus-value latente</span>
+              {quotesAt ? <span className="text-ink-muted" title={`Cours du ${new Date(quotesAt).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}`}> · {refreshing ? 'cours en cours de mise à jour…' : `cours mis à jour ${sinceText(quotesAt)}`}</span> : null}
             </div>
           )}
         </div>
@@ -1112,12 +1125,12 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
                             {r.currency === 'USD' && r.avgCostCcy && r.priceCcy ? (
                               <>
                                 <td className="py-2.5 text-right text-ink-muted">{usdFmt(r.avgCostCcy)}<div className="text-xs">{eur(r.avgCost)}</div></td>
-                                <td className="py-2.5 text-right text-ink">{usdFmt(r.priceCcy)}<div className="text-xs text-ink-muted">{eur(r.price)}</div></td>
+                                <td className={`py-2.5 text-right text-ink ${refreshing && !h?.manualPrice ? 'animate-pulse' : ''}`}>{usdFmt(r.priceCcy)}<div className="text-xs text-ink-muted">{eur(r.price)}</div></td>
                               </>
                             ) : (
                               <>
                                 <td className="py-2.5 text-right text-ink-muted">{eur(r.avgCost)}</td>
-                                <td className="py-2.5 text-right text-ink">{eur(r.price)}</td>
+                                <td className={`py-2.5 text-right text-ink ${refreshing && !h?.manualPrice ? 'animate-pulse' : ''}`}>{eur(r.price)}</td>
                               </>
                             )}
                             <td className="py-2.5 text-right font-medium text-ink">{r.currency === 'USD' && r.priceCcy ? <>{usdFmt(r.qty * r.priceCcy)}<div className="text-xs font-normal text-ink-muted">{eur(r.value)}</div></> : eur(r.value)}</td>
@@ -1212,7 +1225,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
                 {!d.active && <span className="rounded-full bg-bg-hover px-2 py-0.5 text-[11px] text-ink-muted">en pause</span>}
                 <span className="ml-auto flex gap-3 text-[13px] font-semibold">
                   <button onClick={() => toggleDcaSchedule(d.id)} className="text-brand hover:underline">{d.active ? 'Mettre en pause' : 'Reprendre'}</button>
-                  <button onClick={() => setDcaToDelete(d)} className="text-accent-red hover:underline">Supprimer</button>
+                  <button onClick={() => deleteDcaSchedule(d.id)} className="text-accent-red hover:underline">Supprimer</button>
                 </span>
               </div>
             );
@@ -1239,7 +1252,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
                   <span className={`text-right font-medium ${amt >= 0 ? 'text-gain' : 'text-ink'}`}>{signedMoney(amt, o.envelopeId)}</span>
                   <RowMenu label="Plus d’actions sur cette opération" items={[
                     ...(cashFlow ? [] : [{ label: 'Modifier le titre (ticker, nom, ISIN)', onClick: () => openEditOrder(o) }]),
-                    { label: 'Supprimer l’opération', danger: true, onClick: () => setOrderToDelete(o) },
+                    { label: 'Supprimer l’opération', danger: true, onClick: () => deleteOrder(o) },
                   ]} />
                 </div>
               );
@@ -1389,23 +1402,6 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
       </Modal>
 
       {/* Delete order confirmation */}
-      <Modal open={!!orderToDelete} onClose={() => setOrderToDelete(null)} title="Supprimer l’opération" maxWidth="max-w-md">
-        {orderToDelete && (
-          <div>
-            <p className="text-sm text-ink-muted">
-              Supprimer {orderToDelete.ticker === 'DEPOT' || orderToDelete.ticker === 'DCA'
-                ? <>{isWithdrawal(orderToDelete) ? 'le retrait' : 'l’apport'} de <span className="font-semibold text-ink">{money(Math.abs(orderCashDelta(orderToDelete)), orderToDelete.envelopeId)}</span></>
-                : <>{orderToDelete.side === 'buy' ? 'l’achat' : 'la vente'} de <span className="font-semibold text-ink">{qty(orderToDelete.qty)} {orderToDelete.name}</span></>} du {orderToDelete.date.split('-').reverse().join('/')} ?
-            </p>
-            <p className="text-xs text-ink-faint mt-2">Les liquidités du compte sont corrigées de {signedMoney(-orderCashDelta(orderToDelete), orderToDelete.envelopeId)}.</p>
-            <div className="flex justify-end gap-2 mt-4">
-              <button onClick={() => setOrderToDelete(null)} className="btn-ghost">Annuler</button>
-              <button onClick={confirmDeleteOrder} className="btn-primary bg-accent-red border-accent-red hover:bg-accent-red/90">Supprimer</button>
-            </div>
-          </div>
-        )}
-      </Modal>
-
       {/* Delete envelope confirmation */}
       <Modal open={!!envToDelete} onClose={() => setEnvToDelete(null)} title="Supprimer l'enveloppe" maxWidth="max-w-md">
         {envToDelete && (
@@ -1438,22 +1434,6 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
       </Modal>
 
       {/* Delete DCA confirmation */}
-      <Modal open={!!dcaToDelete} onClose={() => setDcaToDelete(null)} title="Supprimer le versement programmé" maxWidth="max-w-md">
-        {dcaToDelete && (
-          <div>
-            <p className="text-sm text-ink-muted">
-              Supprimer le versement programmé de <span className="font-semibold text-ink">{eur0(dcaToDelete.amount)}</span>
-              {' '}({dcaToDelete.frequency === 'monthly' ? 'mensuel' : 'hebdomadaire'}) ?
-            </p>
-            <div className="flex justify-end gap-2 mt-4">
-              <button onClick={() => setDcaToDelete(null)} className="btn-ghost">Annuler</button>
-              <button onClick={() => deleteDcaSchedule(dcaToDelete.id)} className="btn-primary bg-accent-red border-accent-red hover:bg-accent-red/90">Supprimer</button>
-            </div>
-          </div>
-        )}
-      </Modal>
-
-
       {/* Panneau « Nouvel ordre » (à droite) */}
       {showAddOrderInEnv && orderEnv && (() => {
         const q = Number(orderForm.qty) || 0;
