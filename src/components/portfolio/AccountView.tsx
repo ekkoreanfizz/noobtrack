@@ -236,10 +236,10 @@ export default function AccountView(props: AccountProps) {
                       className={`border-b border-line last:border-0 ${draggedTicker === r.ticker ? 'opacity-40' : ''} ${dragOverTicker === r.ticker && draggedTicker && draggedTicker !== r.ticker ? 'bg-bg-hover' : ''}`}>
                       <td className="cursor-grab py-2.5 text-ink-muted" title="Glisser pour réordonner"><GripVertical className="h-4 w-4" /></td>
                       <td className="max-w-[320px] py-2.5 pr-3">
-                        <div className="flex items-center gap-2"><span className="truncate font-medium text-ink">{r.name}</span>
+                        <div className="flex items-center gap-2"><span className="truncate font-medium text-ink" title={r.name}>{r.name}</span>
                           {r.currency === 'USD' && viewEnv.currency !== 'USD' && <span className="shrink-0 rounded bg-bg-hover px-1.5 py-px text-[10.5px] font-medium text-ink-muted" title="Titre coté en dollars">USD</span>}
-                          {flag && <button onClick={() => openEditPosition(r)} className="shrink-0 rounded-full bg-warn-bg px-2 py-0.5 text-[11px] font-semibold text-accent-amber">{flag}</button>}</div>
-                        <div className="truncate text-xs text-ink-muted">{[isFund(h) ? (h?.type ?? 'ETF') : 'Action', r.ticker, r.isin].filter(Boolean).join(' · ')}</div>
+                          {flag && <button onClick={() => openEditPosition(r)} title={flag === 'à vérifier' ? `${presetFor(h)?.caveat ?? ''} Clique pour voir ou corriger.` : flag === 'composition ?' ? 'Répartition par secteur ou par pays inconnue pour ce fonds : clique pour la renseigner.' : 'Secteur ou pays inconnu : clique pour le renseigner.'} className="shrink-0 rounded-full bg-warn-bg px-2 py-0.5 text-[11px] font-semibold text-accent-amber">{flag}</button>}</div>
+                        <div className="truncate text-xs text-ink-muted">{[isFund(h) ? (h?.type ?? 'ETF') : 'Action', r.ticker, r.isin !== r.ticker ? r.isin : null].filter(Boolean).join(' · ')}</div>
                       </td>
                       <td className="py-2.5 text-right text-ink">{qty(r.qty)}</td>
                       {r.currency === 'USD' && r.avgCostCcy && r.priceCcy ? (
@@ -278,6 +278,9 @@ export default function AccountView(props: AccountProps) {
                 </tr>
               </tbody>
             </table>
+            {viewEnv.statements?.length ? (
+              <p className="mt-2 text-xs text-ink-muted">Même +/− % sur chaque ligne : le relevé de l’assureur ne donne le total versé que pour tout le contrat ({eur(cost)}), réparti ici entre les supports selon leur valeur. Le montant de chaque ligne, lui, est exact.</p>
+            ) : null}
           </div>
         )}
       </section>

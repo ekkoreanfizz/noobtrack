@@ -1,5 +1,3 @@
-Première version avec la mise à jour en un clic.
-
-- Mise à jour depuis Réglages ou le bandeau en haut de l'appli
-- Bilan du mois et de l'année, dividendes automatiques, recherche dans les opérations
-- Secteurs et zones des fonds du PER
+- Plus de pastille « à vérifier » sur les fonds du PER : ce n'était qu'une information sur la source des chiffres
+- Explication du même +/− % sur chaque ligne d'un contrat lu depuis un relevé
+- Le code ISIN n'apparaît plus en double sous le nom d'une ligne

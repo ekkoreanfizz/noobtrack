@@ -111,6 +111,7 @@ export default function ExposureEditor({ value, onChange, isin, name, compact = 
           {exp && (
             <p className="text-xs text-ink-muted">
               {exp.source}{exp.asOf ? ` · au ${fmtDate(exp.asOf)}` : ''}
+              {presetById(exp.presetId)?.note && <span className="block mt-0.5">{presetById(exp.presetId)!.note}</span>}
               {presetById(exp.presetId)?.caveat && (
                 <span className="block text-accent-amber mt-0.5">{presetById(exp.presetId)!.caveat}</span>
               )}
