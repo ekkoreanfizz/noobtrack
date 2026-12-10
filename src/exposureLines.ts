@@ -3,7 +3,7 @@ import type { ComputedPosition } from '@/positions';
 import { breakdown, exposureOf, UNKNOWN } from '@/exposure';
 import { topItems, type RepItem } from '@/components/Repartition';
 
-import { OTHER_SECTORS } from '@/fundNames';
+import { OTHER_COUNTRIES, OTHER_SECTORS } from '@/fundNames';
 export { OTHER_SECTORS };
 
 /** Lines invested in each sector or country, biggest first (an ETF counts for its share only). */
@@ -30,6 +30,12 @@ export function sectorItems(positions: ComputedPosition[], holdings: Holding[]):
   return all.sort((a, b) => rank(a) - rank(b) || b.value - a.value);
 }
 
+/** Inside "Non détaillé par les fonds", the buckets read without their repeated "Autres pays". */
+const BUCKET_SHORT: Record<string, string> = {
+  'Autres pays développés': 'Pays développés', 'Autres pays émergents': 'Pays émergents',
+  [OTHER_COUNTRIES]: 'Sans précision', 'Europe (pays non détaillés)': 'Europe',
+};
+
 /** Buckets the ETF pages don't break down ("Autres pays développés", "Europe (pays non détaillés)"…). */
 export const isCountryBucket = (c: string) => /^Autres pays|non détaill/i.test(c);
 
@@ -41,12 +47,24 @@ export function countryItems(positions: ComputedPosition[], holdings: Holding[])
   const lines = linesBy(positions, holdings, 'countries');
   const all = breakdown(positions, holdings, 'countries').filter((s) => s.value > 0.005);
   const real = all.filter((s) => s.name !== UNKNOWN && !isCountryBucket(s.name)).map((s) => ({ label: s.name, value: s.value, lines: lines.get(s.name) }));
-  const buckets = all.filter((s) => isCountryBucket(s.name)).sort((a, b) => b.value - a.value)
-    .map((s) => ({ label: s.name, value: s.value, muted: true, lines: lines.get(s.name), note: 'Les ETF ne détaillent pas ces pays.' }));
+  // "Autres pays" and "Autres pays (non détaillés)" say the same thing: one line.
+  const bucketName = (n: string) => (n === 'Autres pays' ? OTHER_COUNTRIES : n);
+  const bucketMap = new Map<string, { value: number; lines: Map<string, number> }>();
+  for (const s of all.filter((x) => isCountryBucket(x.name))) {
+    const k = bucketName(s.name);
+    const e = bucketMap.get(k) ?? { value: 0, lines: new Map() };
+    e.value += s.value;
+    for (const l of lines.get(s.name) ?? []) e.lines.set(l.name, (e.lines.get(l.name) ?? 0) + l.value);
+    bucketMap.set(k, e);
+  }
+  const buckets: RepItem[] = [...bucketMap].sort((a, b) => b[1].value - a[1].value).map(([label, e]) => ({
+    label, short: BUCKET_SHORT[label], value: e.value, muted: true, note: 'Les fonds ne détaillent pas ces pays.',
+    lines: [...e.lines].map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value),
+  }));
   const unknown = all.filter((s) => s.name === UNKNOWN).map((s) => ({ label: s.name, value: s.value, muted: true, lines: lines.get(s.name), note: 'Lignes sans pays renseigné.' }));
-  // Several such buckets (one per kind of fund) → one grey line that opens on them.
+  // Several such buckets (one per kind of fund) → one grey line "Non détaillé" (pays que les fonds ne détaillent pas) that opens on them.
   const merged: RepItem[] = buckets.length > 1 ? [{
-    label: `Pays non détaillés (${buckets.length})`, value: buckets.reduce((t, b) => t + b.value, 0), muted: true, children: buckets,
-  }] : buckets;
+    label: 'Non détaillé', value: buckets.reduce((t, b) => t + b.value, 0), muted: true, children: buckets,
+  }] : buckets.map((b) => ({ ...b, short: b.label }));
   return topItems([...real, ...merged, ...unknown]);
 }

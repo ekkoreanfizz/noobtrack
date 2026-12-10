@@ -1,1 +1,3 @@
-- Cours : quand Yahoo ne trouve pas un fonds par son ISIN (ex. iShares MSCI USA CTB), l'appli cherche ses cotations en euros sur justETF (Xetra, Milan…) et redemande le cours avec le bon code
+- Pays : liste plus lisible (noms entiers, barres alignées, pas de barres minuscules dans les détails)
+- Pays : « Autres pays… » regroupés en « Non détaillé » (Pays développés, Pays émergents, Europe, Sans précision), sans doublon
+- Carte : alignée en haut, et la ligne « Hors carte » est résumée en une phrase

@@ -177,7 +177,13 @@ export default function ExposureMap({ positions, holdings, hover, onHover }: {
         </div>
       )}
       {off.length > 0 && (
-        <p className="num mt-2 text-xs text-ink-muted">Hors carte : {off.map(([c, v]) => `${c === UNKNOWN ? 'non renseigné' : c} ${fr((v.value / total) * 100, 1)} %`).join(' · ')}</p>
+        <p className="num mt-2 text-xs text-ink-muted">
+          {/* The list next to the map details these: one short sentence here. */}
+          Hors carte : {[
+            off.some(([c]) => c !== UNKNOWN) && `${fr((off.filter(([c]) => c !== UNKNOWN).reduce((t, [, v]) => t + v.value, 0) / total) * 100, 1)}\u00a0% non détaillé par les fonds`,
+            off.some(([c]) => c === UNKNOWN) && `${fr(((off.find(([c]) => c === UNKNOWN)?.[1].value ?? 0) / total) * 100, 1)}\u00a0% non renseigné`,
+          ].filter(Boolean).join(' · ')} (voir la liste).
+        </p>
       )}
     </div>
   );

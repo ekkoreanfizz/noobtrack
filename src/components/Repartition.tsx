@@ -14,6 +14,8 @@ export interface RepItem {
   lines?: { name: string; value: number }[];
   /** Shown above the lines (e.g. "the ETF doesn't detail these countries"). */
   note?: string;
+  /** Shorter text shown in the list (the full label stays in the hover bubble and the lines). */
+  short?: string;
 }
 
 /** Hover text of a line that opens. */
@@ -42,14 +44,17 @@ export default function Repartition({ items, total, hover, onHover, hint }: { it
         {...(kids ? { role: 'button', tabIndex: 0, 'aria-expanded': isOpen, title: openHint(isOpen, kids.length), onClick: toggle,
           onKeyDown: (e: React.KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } } }
           : it.lines?.length ? linesRowProps(it.label, pin === it.label, () => setPin(pin === it.label ? null : it.label)) : {})}
-        className={`num -mx-2 grid grid-cols-[minmax(0,150px)_minmax(60px,1fr)_auto_52px] items-center gap-3 rounded-md px-2 text-sm transition ${sub ? 'py-1' : 'py-1.5'} ${kids || it.lines?.length ? 'cursor-pointer select-none hover:bg-bg-hover' : ''} ${hover === it.label || pin === it.label ? 'bg-bg-hover' : ''} ${hover && hover !== it.label ? 'opacity-60' : ''}`}>
+        className={`num -mx-2 grid grid-cols-[minmax(0,1.25fr)_minmax(48px,1fr)_76px_52px] items-center gap-3 rounded-md px-2 text-sm transition ${sub ? 'py-1' : 'py-1.5'} ${kids || it.lines?.length ? 'cursor-pointer select-none hover:bg-bg-hover' : ''} ${hover === it.label || pin === it.label ? 'bg-bg-hover' : ''} ${hover && hover !== it.label ? 'opacity-60' : ''}`}>
         <span className={`flex min-w-0 items-center gap-1 ${sub ? 'pl-4 text-[13px] text-ink-muted' : it.muted ? 'text-ink-muted' : 'text-ink'}`}>
-          <span className="truncate">{it.label}</span>
+          <span className="truncate" title={it.short ? it.label : undefined}>{it.short ?? it.label}</span>
           {kids && <ChevronRight className={`h-3.5 w-3.5 shrink-0 transition-transform ${isOpen ? 'rotate-90' : ''}`} />}
         </span>
-        <div className="h-2 rounded bg-line-soft overflow-hidden">
-          <div className={`h-2 rounded ${it.muted || sub ? 'bg-cash' : 'bg-bar'} ${sub ? 'opacity-60' : ''}`} style={{ width: `${Math.max(0, Math.min(100, pct))}%` }} />
-        </div>
+        {/* Detail rows: no bar (a few pixels wide, it would only add noise). */}
+        {sub ? <span /> : (
+          <div className="h-2 rounded bg-line-soft overflow-hidden">
+            <div className={`h-2 rounded ${it.muted ? 'bg-cash' : 'bg-bar'}`} style={{ width: `${Math.max(0, Math.min(100, pct))}%` }} />
+          </div>
+        )}
         <span className={`text-right whitespace-nowrap ${sub ? 'text-[13px] text-ink-muted' : 'text-ink'}`}>{eur0(it.value)}</span>
         <span className={`text-right text-ink-muted whitespace-nowrap ${sub ? 'text-[13px]' : ''}`}>{fr(pct, 1)}&nbsp;%</span>
       </div>
