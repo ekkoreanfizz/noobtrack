@@ -4,6 +4,7 @@ import { handleBenchmarkHistory } from './benchmarkHistory';
 import { handleRates } from './rates';
 import { handleSearch } from './search';
 import { handleFx } from './fx';
+import { handleDividends } from './dividends';
 
 /**
  * Local API served by Vite itself (dev and preview), replacing the former
@@ -14,6 +15,7 @@ import { handleFx } from './fx';
  *   POST /api/benchmark-history  { range?, presets?, tickers? }
  *   POST /api/rates              { file? }  (taux officiels depuis GitHub)
  *   POST /api/fx                 taux de change de référence de la BCE
+ *   POST /api/dividends          { tickers, from }  (dividendes versés, Yahoo)
  */
 export const ROUTES: Record<string, (body: unknown) => Promise<{ status: number; json: unknown }>> = {
   '/api/stock-quotes': handleStockQuotes,
@@ -21,6 +23,7 @@ export const ROUTES: Record<string, (body: unknown) => Promise<{ status: number;
   '/api/rates': handleRates,
   '/api/search': handleSearch,
   '/api/fx': handleFx,
+  '/api/dividends': handleDividends,
 };
 
 const MAX_BODY = 64 * 1024;

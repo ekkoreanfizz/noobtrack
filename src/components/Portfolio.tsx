@@ -1188,7 +1188,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
             </div>
           </section>
           <section className={`${card} px-5 py-4`}>
-            <DividendsCard dividends={(state.dividends ?? []).filter((d) => view === 'all' || d.envelopeId === view)} envOf={envOf} set={set}
+            <DividendsCard state={state} dividends={(state.dividends ?? []).filter((d) => view === 'all' || d.envelopeId === view)} envOf={envOf} set={set}
               onAdd={() => setDividendFor({ envelopeId: '', ticker: '', name: '' })} />
           </section>
           <section className={`${card} px-5 py-4`}>

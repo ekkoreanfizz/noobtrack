@@ -129,6 +129,10 @@ export interface DividendPayment {
   name: string;
   /** Net amount received, in the account's currency (dollars for a dollar account). */
   amount: number;
+  /** Found by the app: the ex-dividend date given by Yahoo, the amount per share and the shares held. */
+  exDate?: string;
+  perShare?: number;
+  qty?: number;
 }
 
 /** What the goal measures: savings only, savings + investments, or the whole net worth. */
@@ -422,6 +426,8 @@ export interface AppState {
   /** Goal shown on the home page as a progress bar. */
   objective?: Objective;
   allocationGoal?: AllocationGoal;
+  /** Dividends found by the app and set aside by the user: "envelopeId|ticker|exDate". */
+  dividendsIgnored?: string[];
   transactions: Transaction[];
   holdings: Holding[];
   allocationTargets: AllocationTargets;
