@@ -1,6 +1,7 @@
+import { statementDue } from '@/todos';
 import { offerUndo } from '@/undo';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { RefreshCw, CalendarClock, X, ArrowDownToLine, ArrowUpFromLine, GripVertical } from 'lucide-react';
+import { RefreshCw, CalendarClock, X, ArrowDownToLine, ArrowUpFromLine, GripVertical, FileUp } from 'lucide-react';
 import type { AppState, BrokerEnvelope, BrokerOrder, OrderSide, DcaSchedule, DcaFrequency, Holding } from '@/types';
 
 /** "0,5" → 0.5; empty or invalid → 0. */
@@ -1195,6 +1196,16 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
           </section>
           {viewEnv?.statements?.length ? (
             <section className={`${card} px-5 py-4 col-span-full`}>
+              {(() => {
+                const last = viewEnv.statements.map((st) => st.date).sort().pop()!;
+                return statementDue(last) && (
+                  <div className="mb-4 flex flex-wrap items-center gap-3 rounded-lg border border-accent-amber/30 bg-warn-bg px-3.5 py-2.5 text-[13px]">
+                    <FileUp className="h-4 w-4 shrink-0 text-accent-amber" />
+                    <span className="flex-1 text-ink"><span className="font-semibold text-accent-amber">Nouveau relevé à importer.</span> Ton dernier relevé date du {last.split('-').reverse().join('/')}, il y a plus de 3 mois.</span>
+                    <button onClick={() => setContractImport(viewEnv.id)} className="btn-primary text-xs">Importer le relevé</button>
+                  </div>
+                );
+              })()}
               <ContractEvolution statements={viewEnv.statements} onImport={() => setContractImport(viewEnv.id)} />
             </section>
           ) : (

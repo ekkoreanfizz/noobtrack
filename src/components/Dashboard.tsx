@@ -1,3 +1,5 @@
+import AllocationCard from '@/components/AllocationCard';
+import NetWorthCompare from '@/components/NetWorthCompare';
 import { chartTip } from '@/components/ChartTip';
 import { useMemo, useState } from 'react';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
@@ -156,6 +158,9 @@ export default function Dashboard({ state, year, set, go, onAction }: {
           <div className="mt-3"><Donut items={patri} /></div>
         </Card>
         <Card className="col-span-full">
+          <AllocationCard state={state} set={set} />
+        </Card>
+        <Card className="col-span-full">
           <Projection startDefault={totals.investmentsTotal + totals.savingsTotal}
             monthlyDefault={(getMonthData(state, new Date().getMonth()).budgetSavings ?? []).reduce((s, x) => s + (x.amount || 0), 0)} />
         </Card>
@@ -225,6 +230,7 @@ export default function Dashboard({ state, year, set, go, onAction }: {
             </ResponsiveContainer>
           </div>
         )}
+        <NetWorthCompare snaps={snaps} />
       </Card>
     </div>
   );

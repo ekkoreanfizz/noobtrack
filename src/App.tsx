@@ -1,5 +1,5 @@
 import UndoToast from '@/components/UndoToast';
-import { useState, useEffect, useRef } from 'react';
+import { lazy, Suspense, useState, useEffect, useRef } from 'react';
 import type { AppState, MultiYearState } from '@/types';
 import { defaultMultiYearState, defaultYearState, demoMultiYearState } from '@/defaults';
 import { useLocalStorage } from '@/useLocalStorage';
@@ -8,13 +8,23 @@ import { recordDailySnapshots } from '@/localSnapshots';
 import { MAIN_STATE_KEY, FIRST_SEEN_KEY, clearAllLocalData } from '@/backup';
 import Welcome from '@/components/Welcome';
 import Dashboard from '@/components/Dashboard';
-import Savings from '@/components/Savings';
-import Budget from '@/components/Budget';
-import Portfolio from '@/components/Portfolio';
-import RealEstate from '@/components/RealEstate';
-import EmployeeSavings from '@/components/EmployeeSavings';
-import TaxSimulator from '@/components/TaxSimulator';
-import Settings from '@/components/Settings';
+// Pages other than the home page load when first opened (faster start), then all in the background.
+const LOADERS = {
+  savings: () => import('@/components/Savings'),
+  budget: () => import('@/components/Budget'),
+  investments: () => import('@/components/Portfolio'),
+  realestate: () => import('@/components/RealEstate'),
+  employeeSavings: () => import('@/components/EmployeeSavings'),
+  tax: () => import('@/components/TaxSimulator'),
+  settings: () => import('@/components/Settings'),
+} satisfies Partial<Record<TabId, () => Promise<unknown>>>;
+const Savings = lazy(LOADERS.savings);
+const Budget = lazy(LOADERS.budget);
+const Portfolio = lazy(LOADERS.investments);
+const RealEstate = lazy(LOADERS.realestate);
+const EmployeeSavings = lazy(LOADERS.employeeSavings);
+const TaxSimulator = lazy(LOADERS.tax);
+const Settings = lazy(LOADERS.settings);
 import Sidebar, { MobileNav, QUICK_ACTION_EVENT, type TabId, type QuickAction, type Hints } from '@/components/Sidebar';
 import { wealthTotals } from '@/wealth';
 import { refreshAllPrices, applyFx, fillMissingExposure } from '@/quotes';
@@ -79,6 +89,11 @@ function AppInner() {
 
   // New calendar year: archive the previous one and continue from the same balances,
   // with this year's own savings matrix. Every dated entry (orders, deposits) is kept.
+  // Once the home page is shown, the other pages load in the background: no wait when opening them.
+  useEffect(() => {
+    const t = window.setTimeout(() => { for (const load of Object.values(LOADERS)) void load(); }, 1500);
+    return () => window.clearTimeout(t);
+  }, []);
   useEffect(() => {
     const now = new Date().getFullYear();
     if (multi.currentYear >= now) return;
@@ -159,7 +174,9 @@ function AppInner() {
     if (a === 'refresh') { void refreshAllPrices(state, set); return; }
     const page: Record<Exclude<QuickAction, 'refresh'>, TabId> = { order: 'investments', addAccount: 'investments', deposit: 'savings', addSavings: 'savings', expense: 'budget', budget: 'budget', addProperty: 'realestate' };
     go(page[a]);
-    setTimeout(() => window.dispatchEvent(new CustomEvent(QUICK_ACTION_EVENT, { detail: a })), 50);
+    // The page may still be loading: its code first, then the action it listens for.
+    const load = (LOADERS as Partial<Record<TabId, () => Promise<unknown>>>)[page[a]];
+    void (load ? load() : Promise.resolve()).then(() => setTimeout(() => window.dispatchEvent(new CustomEvent(QUICK_ACTION_EVENT, { detail: a })), 50));
   };
 
   return (
@@ -176,13 +193,15 @@ function AppInner() {
         )}
         <div className="mx-auto max-w-[1400px] px-4 pt-6 pb-28 md:px-10 md:pt-8 md:pb-12">
           {tab === 'dashboard' && <Dashboard state={state} year={year} set={set} go={go} onAction={onAction} />}
-          {tab === 'savings' && <Savings state={state} set={set} year={year} />}
-          {tab === 'investments' && <Portfolio state={state} set={set} />}
-          {tab === 'employeeSavings' && <EmployeeSavings state={state} set={set} year={year} />}
-          {tab === 'realestate' && <RealEstate state={state} set={set} />}
-          {tab === 'budget' && <Budget state={state} set={set} year={year} />}
-          {tab === 'tax' && <TaxSimulator state={state} set={set} go={go} />}
-          {tab === 'settings' && <Settings state={state} set={set} year={year} />}
+          <Suspense fallback={<div className="py-20 text-center text-sm text-ink-faint">Chargement…</div>}>
+            {tab === 'savings' && <Savings state={state} set={set} year={year} />}
+            {tab === 'investments' && <Portfolio state={state} set={set} />}
+            {tab === 'employeeSavings' && <EmployeeSavings state={state} set={set} year={year} />}
+            {tab === 'realestate' && <RealEstate state={state} set={set} />}
+            {tab === 'budget' && <Budget state={state} set={set} year={year} />}
+            {tab === 'tax' && <TaxSimulator state={state} set={set} go={go} />}
+            {tab === 'settings' && <Settings state={state} set={set} year={year} />}
+          </Suspense>
         </div>
         <UndoToast set={set} />
       </main>

@@ -403,6 +403,16 @@ export interface TaxParams {
   dons66CapRate: number;    // plafond dons 66% : % du revenu imposable
 }
 
+/** Target allocation (Vue d'ensemble): by asset type, by zone or by sector, one set of targets per view. */
+export type AllocView = 'type' | 'zone' | 'secteur';
+export interface AllocationGoal {
+  view: AllocView;
+  /** Targets in %, per view: category → share wanted (they add up to 100). */
+  targets: Partial<Record<AllocView, Record<string, number>>>;
+  /** Amount of the next contribution, to say where to put it. */
+  nextAmount?: number;
+}
+
 export interface AppState {
   envelopes: EnvelopeAccount[];
   savingsAccounts: SavingsAccount[];
@@ -411,6 +421,7 @@ export interface AppState {
   savingsGoal: number;
   /** Goal shown on the home page as a progress bar. */
   objective?: Objective;
+  allocationGoal?: AllocationGoal;
   transactions: Transaction[];
   holdings: Holding[];
   allocationTargets: AllocationTargets;

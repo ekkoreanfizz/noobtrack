@@ -1,3 +1,4 @@
+import LoanSchedule from '@/components/LoanSchedule';
 import { useEffect, useRef, useState } from 'react';
 import type { AppState, RealEstateAsset, RealEstateKind } from '@/types';
 import { eur, eur0, fr, uid } from '@/format';
@@ -212,6 +213,7 @@ export default function RealEstate({ state, set }: { state: AppState; set: (fn: 
               </p>
             )}
             {!loan && rental && a.monthlyRent > 0 && <p className="mt-2.5 text-[12.5px] text-ink-muted">Le loyer est repris dans les revenus du Budget.</p>}
+            {loan && <LoanSchedule asset={a} />}
           </section>
         );
       })}

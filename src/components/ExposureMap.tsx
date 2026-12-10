@@ -7,15 +7,8 @@ import type { Holding } from '@/types';
 import type { ComputedPosition } from '@/positions';
 import { exposureOf, UNKNOWN } from '@/exposure';
 import { eur0, fr } from '@/format';
+import { continentOf, ISO } from '@/continents';
 
-/** The app's country names → ISO 3166 numeric codes used by world-atlas (checked against the file). */
-const ISO: Record<string, string> = {
-  France: '250', 'États-Unis': '840', Allemagne: '276', 'Pays-Bas': '528', 'Royaume-Uni': '826', Suisse: '756', Italie: '380',
-  Espagne: '724', Belgique: '056', Irlande: '372', Luxembourg: '442', Suède: '752', Danemark: '208', Norvège: '578', Finlande: '246',
-  Autriche: '040', Portugal: '620', Pologne: '616', Grèce: '300', Canada: '124', Japon: '392', Australie: '036', Chine: '156',
-  Taïwan: '158', 'Corée du Sud': '410', Inde: '356', Brésil: '076', Mexique: '484', 'Afrique du Sud': '710', 'Arabie saoudite': '682',
-  'Émirats arabes unis': '784', Malaisie: '458', Thaïlande: '764', Indonésie: '360',
-};
 const BY_ISO = Object.fromEntries(Object.entries(ISO).map(([k, v]) => [v, k]));
 
 const W = 760, H = 380;
@@ -23,14 +16,6 @@ const topo = world as unknown as Topology<{ countries: GeometryCollection<{ name
 const shapes = (feature(topo, topo.objects.countries) as unknown as GeoJSON.FeatureCollection<GeoJSON.Geometry, { name: string }>).features
   .filter((f) => f.id !== '010'); // Antarctica
 
-/** Continent of each country of the map, for the bar under it. */
-const CONTINENT: Record<string, string> = {
-  'États-Unis': 'Amérique du Nord', Canada: 'Amérique du Nord', Mexique: 'Amérique latine', Brésil: 'Amérique latine',
-  Japon: 'Asie-Pacifique', Australie: 'Asie-Pacifique', Chine: 'Asie-Pacifique', Taïwan: 'Asie-Pacifique', 'Corée du Sud': 'Asie-Pacifique', Inde: 'Asie-Pacifique',
-  Malaisie: 'Asie-Pacifique', Thaïlande: 'Asie-Pacifique', Indonésie: 'Asie-Pacifique',
-  'Afrique du Sud': 'Afrique, Moyen-Orient', 'Arabie saoudite': 'Afrique, Moyen-Orient', 'Émirats arabes unis': 'Afrique, Moyen-Orient',
-};
-const continentOf = (c: string) => (CONTINENT[c] ?? (ISO[c] ? 'Europe' : 'Autres'));
 const CONTINENT_COLORS: Record<string, string> = {
   Europe: 'rgb(var(--brand))', 'Amérique du Nord': 'rgb(var(--accent-blue))', 'Asie-Pacifique': 'rgb(var(--accent-teal))',
   'Amérique latine': 'rgb(var(--accent-amber))', 'Afrique, Moyen-Orient': 'rgb(var(--accent-violet))', Autres: 'rgb(var(--cash))',
@@ -127,7 +112,7 @@ export default function ExposureMap({ positions, holdings, hover, onHover }: {
             const v = name ? byCountry.get(name)?.value ?? 0 : 0;
             const dim = lit && name !== lit && v > 0;
             return (
-              <path key={p.key} d={p.d} {...events(name, v)} fill={fill(v)} stroke="rgb(var(--bg-card))" strokeWidth={0.6}
+              <path key={p.key} d={p.d} data-country={v > 0 ? name : undefined} {...events(name, v)} fill={fill(v)} stroke="rgb(var(--bg-card))" strokeWidth={0.6}
                 opacity={dim ? 0.45 : 1} className={v > 0 ? 'cursor-pointer transition-opacity' : ''}
                 style={sel === name || lit === name ? { stroke: 'rgb(var(--ink))', strokeWidth: 1.2 } : undefined} />
             );

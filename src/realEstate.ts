@@ -77,3 +77,35 @@ export function syncCredits(state: AppState, today = new Date()): AppState {
   });
   return changed ? { ...state, realEstateAssets: assets } : state;
 }
+
+export interface LoanPayment { month: string; interest: number; principal: number; remaining: number }
+
+/**
+ * Month-by-month schedule of the loan, from the first payment to the last: interest, capital repaid
+ * and capital still due after the payment. The same calculation as `currentRemaining` (payment of
+ * month k after k months), and it starts again from the correction typed from the amortization table.
+ * Undefined without the loan's start, amount and payment.
+ */
+export function loanSchedule(a: RealEstateAsset): LoanPayment[] | undefined {
+  const start = loanStartOf(a);
+  const pay = paymentOf(a);
+  if (!hasLoan(a) || !start || !(a.loanInitialCapital > 0) || !(pay > 0)) return undefined;
+  const [y, m] = start.split('-').map(Number);
+  if (!y || !m) return undefined;
+  const r = (a.loanRate || 0) / 100 / 12;
+  const fix = a.creditCheckpoint ? monthsBetween(start, new Date(`${a.creditCheckpoint.date.slice(0, 7)}-01T12:00:00`)) : -1;
+  const max = Math.max(a.loanDurationMonths || 0, 1) + 24; // a little room if the payment typed is lower than the offer's
+  const out: LoanPayment[] = [];
+  let b = a.loanInitialCapital;
+  for (let k = 1; k <= max && b > 0.005; k++) {
+    if (k - 1 === fix && a.creditCheckpoint) b = a.creditCheckpoint.value;
+    const interest = b * r;
+    // The last payment takes the rounding left over (under 1 €), as the bank does.
+    const principal = b - (pay - interest) < 1 ? b : pay - interest;
+    if (principal <= 0) return undefined; // payment below the interest: the schedule would never end
+    b = Math.max(0, b - principal);
+    const t = y * 12 + (m - 1) + k;
+    out.push({ month: `${Math.floor(t / 12)}-${String((t % 12) + 1).padStart(2, '0')}`, interest: +interest.toFixed(2), principal: +principal.toFixed(2), remaining: +b.toFixed(2) });
+  }
+  return out;
+}

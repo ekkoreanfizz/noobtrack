@@ -1,3 +1,4 @@
+import Subscriptions from '@/components/Subscriptions';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Lock } from 'lucide-react';
 import type { AppState, BudgetExpense, BudgetSaving, ExpenseKind, IncomeSource } from '@/types';
@@ -198,6 +199,11 @@ export default function Budget({ state, set, year }: { state: AppState; set: (fn
       {!editType && (
         <section className={`${card} px-5 py-4`}>
           <RealVsPlanned state={state} set={set} ym={`${thisYear}-${String(monthIdx + 1).padStart(2, '0')}`} planned={[...fixed, ...courantes]} plannedIncome={totalIncome} onImport={() => setImporting(true)} />
+        </section>
+      )}
+      {!editType && (state.realOps ?? []).length > 0 && (
+        <section className={`${card} px-5 py-4`}>
+          <Subscriptions ops={state.realOps ?? []} />
         </section>
       )}
       <StatementImport open={importing} onClose={() => setImporting(false)} state={state} set={set} />

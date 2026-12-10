@@ -15,6 +15,14 @@ export interface Todo {
 
 const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 
+/** A contract statement comes every quarter: the next one is due when the last is over 3 months old. */
+export function statementDue(lastIso: string, today = new Date()): boolean {
+  const d = new Date(`${lastIso}T12:00:00`);
+  d.setMonth(d.getMonth() + 3);
+  d.setDate(d.getDate() + 7); // a week of margin before asking
+  return today.getTime() > d.getTime();
+}
+
 /** Next run date of a monthly schedule. */
 function nextRun(day: number, today: Date): Date {
   const d = new Date(today.getFullYear(), today.getMonth(), Math.min(day, 28));
@@ -37,6 +45,23 @@ export function computeTodos(state: AppState, opts: { ratesToReview: number }, t
   const perConcerned = state.brokerEnvelopes.some((e) => e.kind === 'PER') || (state.taxProfile?.income ?? 0) > 0 || (state.taxProfile?.perPayment ?? 0) > 0;
   if (today.getMonth() >= 10 && perConcerned) {
     out.push({ id: 'per', kind: 'warn', title: `PER : plafond ${today.getFullYear()} à utiliser avant le 31 décembre`, detail: 'Un versement doit être encaissé avant la fin de l’année pour être déduit. Ton avis d’impôt indique ton plafond exact.', cta: 'Voir', go: 'tax' });
+  }
+
+  // Statements to import: a contract (AV, PER) whose last statement is over 3 months old (they come
+  // every quarter), and the current account once a month when its statements are imported.
+  for (const e of state.brokerEnvelopes) {
+    const last = (e.statements ?? []).map((st) => st.date).sort().pop();
+    if (last && statementDue(last, today)) {
+      out.push({ id: `statement-${e.id}`, kind: 'info', title: `${e.name} : nouveau relevé à importer`, detail: `Ton dernier relevé date du ${last.split('-').reverse().join('/')}. Importe le suivant pour mettre à jour le contrat.`, cta: 'Importer', go: 'investments' });
+    }
+  }
+  const lastOp = (state.realOps ?? []).map((o) => o.date).sort().pop();
+  if (lastOp) {
+    const prev = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+    const prevYm = `${prev.getFullYear()}-${String(prev.getMonth() + 1).padStart(2, '0')}`;
+    if (lastOp.slice(0, 7) < prevYm) {
+      out.push({ id: 'bank-statement', kind: 'info', title: `Relevé de compte de ${MONTHS[prev.getMonth()]} à importer`, detail: 'Pour comparer tes vraies dépenses au budget et repérer tes abonnements.', cta: 'Importer', go: 'budget' });
+    }
   }
 
   // Lines without sector/country/composition, and compositions to double-check.
