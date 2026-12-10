@@ -17,9 +17,11 @@ export function parseDividends(data: unknown): { currency: string | null; divide
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const result = (data as any)?.chart?.result?.[0];
   const raw = result?.events?.dividends ?? {};
+  // Timestamps are in UTC: the exchange's offset gives the local day (a midnight in Paris is 23:00 UTC the day before).
+  const offset = typeof result?.meta?.gmtoffset === 'number' ? result.meta.gmtoffset : 0;
   const dividends: DividendEvent[] = Object.values(raw as Record<string, { amount?: unknown; date?: unknown }>)
     .filter((d) => typeof d?.amount === 'number' && d.amount > 0 && typeof d?.date === 'number')
-    .map((d) => ({ date: new Date((d.date as number) * 1000).toISOString().slice(0, 10), amount: +(d.amount as number).toFixed(6) }))
+    .map((d) => ({ date: new Date(((d.date as number) + offset) * 1000).toISOString().slice(0, 10), amount: +(d.amount as number).toFixed(6) }))
     .sort((a, b) => a.date.localeCompare(b.date));
   return { currency: typeof result?.meta?.currency === 'string' ? result.meta.currency : null, dividends };
 }
