@@ -16,7 +16,7 @@ import { pelRate, pelEnd } from '@/savingsRules';
 import { project } from '@/components/Projection';
 import { sectorFromYahoo, countryFromIsin } from '@/exposure';
 import { readFileSync } from 'node:fs';
-import { parseJustEtf } from '../../server/justetf';
+import { parseJustEtf, yahooSymbolsFromListings } from '../../server/justetf';
 import { mapWeights, parsePasted, countryName, sectorName, OTHER_COUNTRIES } from '@/fundNames';
 import { needsFetch, fundSource } from '@/fundFetch';
 let ok = 0, ko = 0;
@@ -228,6 +228,12 @@ eq('camembert : total conservé', ps.reduce((a, s) => a + s.value, 0), totV, 0.0
   eq('noms : biens de consommation cycliques', sectorName('biens de consommation cycliques'), 'Conso. cyclique');
   eq('noms : Korea (South)', countryName('Korea (South)'), 'Corée du Sud');
   eq('noms : inconnu gardé tel quel', countryName('Atlantide'), 'Atlantide');
+}
+// Cours introuvable sur Yahoo par ISIN : cotations en euros lues sur justETF (IE00BHZPJ908, 10/12/2026)
+{
+  const syms = yahooSymbolsFromListings(readFileSync('tests/logic/fixtures/justetf_edmu_cotations.html', 'utf8'));
+  eq('cotations : Xetra puis Milan, en euros seulement', syms.join(','), 'EDMU.DE,EDME.MI');
+  eq('cotations : page sans tableau', yahooSymbolsFromListings('<html></html>').length, 0);
 }
 // Tableau collé à la main
 {

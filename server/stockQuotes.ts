@@ -1,3 +1,4 @@
+import { yahooSymbolsFromJustEtf } from "./justetf";
 
 
 interface QuoteResult {
@@ -197,6 +198,12 @@ async function fetchQuoteByIsin(isin: string, userTicker?: string): Promise<Quot
     // Keep only EQUITY and ETF types with a symbol
     const candidates = quotes.filter((q) => (q.quoteType === "EQUITY" || q.quoteType === "ETF") && q.symbol);
     if (candidates.length === 0) {
+      // Yahoo's search doesn't know every ISIN (e.g. some iShares share classes): justETF lists
+      // where the fund is quoted in euros (EDMU on Xetra → EDMU.DE); ask Yahoo for those symbols.
+      for (const sym of (await yahooSymbolsFromJustEtf(isinUpper)).slice(0, 4)) {
+        const q = await fetchChartQuote(sym);
+        if (typeof q.price === "number" && q.price > 0 && q.currency === "EUR") return { ...q, isin: isinUpper, resolvedSymbol: sym };
+      }
       return { ticker: "", isin: isinUpper, price: null, change: null, changePercent: null, currency: null, name: null, error: "no symbol found for ISIN" };
     }
 

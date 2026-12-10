@@ -1,4 +1,1 @@
-- Pays : « Obligations en dollars » et « Europe (pays non détaillés) » remplacés par les vrais pays (pages officielles iShares), pour tes fonds d'obligations, Europe et Émergents
-- Nouveaux ETF : leurs pays et secteurs sont cherchés automatiquement sur justETF (à l'ajout, puis tous les 3 mois)
-- Sous la carte des pays : « D'où viennent les pays et secteurs de tes fonds ? » montre la source de chaque fonds, avec « Mettre à jour » et « Coller » (pour coller le tableau d'un fonds depuis son site)
-- Pays : les « Autres pays … » sont regroupés en une seule ligne grise « Pays non détaillés », qui s'ouvre au clic
+- Cours : quand Yahoo ne trouve pas un fonds par son ISIN (ex. iShares MSCI USA CTB), l'appli cherche ses cotations en euros sur justETF (Xetra, Milan…) et redemande le cours avec le bon code
