@@ -27,9 +27,11 @@ export default function Donut({ items, total }: { items: RepItem[]; total?: numb
   let m = 0;
   // Grey slices: the first one ("Autres") full, the next one ("Non renseigné") lighter.
   const data = items.filter((i) => i.value > 0.005).map((i) => ({ ...i, color: i.muted ? `rgb(var(--cash) / ${m++ === 0 ? 1 : 0.45})` : colorAt(k++) }));
+  // The ring grows with the legend (150 px for a few slices, up to 210 px for a dozen), so a long list doesn't dwarf it.
+  const ring = Math.round(Math.min(210, Math.max(150, data.length * 18)));
   return (
     <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-      <div className="relative h-[150px] w-[150px] shrink-0" onMouseLeave={() => setHover(null)}>
+      <div className="relative shrink-0" style={{ width: ring, height: ring }} onMouseLeave={() => setHover(null)}>
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
             <Pie data={data} dataKey="value" nameKey="label" innerRadius="58%" outerRadius="100%" stroke={colors.pieStroke} strokeWidth={2} isAnimationActive={false}
@@ -42,7 +44,7 @@ export default function Donut({ items, total }: { items: RepItem[]; total?: numb
         <div className="pointer-events-none absolute inset-[22%] grid place-items-center text-center">
           {hover !== null && data[hover] ? (
             <div className="num leading-tight">
-              <div className="mx-auto max-w-[78px] truncate text-[11px] text-ink-muted" title={data[hover].label}>{data[hover].label}</div>
+              <div className="mx-auto max-w-[96px] truncate text-[11px] text-ink-muted" title={data[hover].label}>{data[hover].label}</div>
               <div className="text-[15px] font-semibold text-ink">{fr((data[hover].value / sum) * 100, 1)}&nbsp;%</div>
               <div className="text-[11px] text-ink-muted">{eur0(data[hover].value)}</div>
             </div>
@@ -54,7 +56,7 @@ export default function Donut({ items, total }: { items: RepItem[]; total?: numb
           )}
         </div>
       </div>
-      <ul className="num min-w-[180px] flex-1 space-y-0.5 text-[13px]" onMouseLeave={() => setHover(null)}>
+      <ul className="num min-w-[180px] max-w-[420px] flex-1 space-y-0.5 text-[13px]" onMouseLeave={() => setHover(null)}>
         {data.map((d, i) => {
           const kids = d.children?.length ? d.children : null;
           const isOpen = !!kids && open === d.label;

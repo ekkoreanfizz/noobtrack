@@ -47,10 +47,11 @@ export default function Breakdowns({ state, set, view, viewEnv, positions, scope
             <p className="num mt-0.5 text-[13px] text-ink-muted">Sur {eur0(scopeStocks)} de titres (hors liquidités) · ETF répartis selon leur indice</p>
             <div className="mt-3"><Donut items={repSectors} total={scopeStocks} /></div>
           </section>
-          <section className={`${card} px-5 py-4`}>
+          <section className={`${card} flex flex-col px-5 py-4`}>
             <h2 className="text-[15px] font-semibold text-ink">Composition {view === 'all' ? 'des comptes' : 'du compte'}</h2>
             <p className="num mt-0.5 text-[13px] text-ink-muted">Sur {eur0(scopeStocks + scopeCash)} · ce que contiennent les lignes (un ETF d’actions compte en actions)</p>
-            <div className="mt-3"><Donut items={repComposition} /></div>
+            {/* Centred in its card: next to a long list of sectors, it would otherwise leave a hole below. */}
+            <div className="mt-3 flex flex-1 items-center"><div className="w-full"><Donut items={repComposition} /></div></div>
           </section>
           <section className={`${card} px-5 py-4 col-span-full`}>
             <h2 className="text-[15px] font-semibold text-ink">Pays</h2>

@@ -1,3 +1,2 @@
-- Secteurs : tous les secteurs sont affichés, plus de gros « Autres »
-- Secteurs et pays : un clic sur une ligne montre tes lignes (actions, ETF) qui y investissent, avec le montant
-- Pays : « Autres pays développés », « Europe (pays non détaillés) »… sont rangés à part, en gris, et non plus dans « Autres »
+- Secteurs : l'anneau grandit quand il y a beaucoup de secteurs, la liste reste compacte
+- Composition des comptes : centrée dans sa carte (plus de grand vide à côté des secteurs)
