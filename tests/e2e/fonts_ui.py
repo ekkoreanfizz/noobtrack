@@ -1,4 +1,4 @@
-import json,sys; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+import json,sys,os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from seed import seed
 from playwright.sync_api import sync_playwright
 from PIL import Image

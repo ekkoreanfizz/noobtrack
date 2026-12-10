@@ -2,9 +2,20 @@ import type { Holding } from '@/types';
 import type { ComputedPosition } from '@/positions';
 import { breakdown, exposureOf, UNKNOWN } from '@/exposure';
 import { topItems, type RepItem } from '@/components/Repartition';
+import { isCommodity } from '@/allocation';
 
 import { OTHER_COUNTRIES, OTHER_SECTORS } from '@/fundNames';
 export { OTHER_SECTORS };
+
+/** Positions that have sectors and countries: all but gold and commodities (set apart, like cash). */
+export function exposurePositions(positions: ComputedPosition[], holdings: Holding[]) {
+  const holdingOf = (p: ComputedPosition) => holdings.find((x) => x.ticker === p.ticker && x.envelopeId === p.envelopeId);
+  const kept = positions.filter((p) => !isCommodity(holdingOf(p), p.name));
+  const apart = positions.reduce((t, p) => t + p.value, 0) - kept.reduce((t, p) => t + p.value, 0);
+  return { kept, total: kept.reduce((t, p) => t + p.value, 0), apart };
+}
+/** "(hors liquidités)" or "(hors liquidités, or et matières premières)" for the subtitles. */
+export const outside = (apart: number) => (apart > 0.005 ? 'hors liquidités, or et matières premières' : 'hors liquidités');
 
 /** Lines invested in each sector or country, biggest first (an ETF counts for its share only). */
 export function linesBy(positions: ComputedPosition[], holdings: Holding[], axis: 'sectors' | 'countries') {

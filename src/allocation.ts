@@ -18,7 +18,11 @@ export function assetClass(h: Holding | undefined, name: string): string {
   if (/\bfcpr\b|\bfcpi\b|\bfip\b|private (equity|value|debt|credit)|dette priv|capital.?investissement|non cot/.test(n)) return 'Non coté';
   if (/\bbond|oblig|aggregate|treasury|govt|gov\b|tr[ée]sor|mon[ée]taire|money market|\bcorp\b/.test(n)) return 'Obligations';
   if (/\bscpi\b|\bsci\b|\bopci\b|immobili|real estate|reit/.test(n)) return 'Immobilier';
-  if (/\bgold\b|\bor physique|\bxau\b/.test(n)) return 'Or';
+  // Gold and other commodities, held through an ETC/ETF. Not the funds of mining or oil companies
+  // ("Gold Miners", "Commodity Producers"): those hold shares.
+  const shares = /miners?|mining|producers?|compan|equit|actions?\b|\bstocks?\b|oil (and|&) gas|energy/.test(n);
+  if (!shares && /\bgold\b|\bor physique|\bor\b.*\b(etc|physique)\b|\bxau\b/.test(n)) return 'Or';
+  if (!shares && /\bsilver\b|argent physique|\bxag\b|platin|palladium|\bcopper\b|cuivre|commodit|mati[eè]res? premi[eè]res|\bbrent\b|\bwti\b|crude|p[ée]trole/.test(n)) return 'Matières premières';
   if (h && !isFund(h) && h.sector === 'Immobilier') return 'Immobilier';
   return 'Actions';
 }
@@ -68,3 +72,6 @@ export function nextContribution(items: Map<string, number>, total: number, targ
   if (rest > 0) for (const [cat, pct] of Object.entries(targets)) out.set(cat, (out.get(cat) ?? 0) + (rest * pct) / 100);
   return [...out].map(([cat, v]) => ({ cat, amount: Math.round(v) })).filter((x) => x.amount >= 1).sort((a, b) => b.amount - a.amount);
 }
+
+/** Gold and other commodities have no sector nor country: set apart from those two breakdowns, like cash. */
+export const isCommodity = (h: Holding | undefined, name: string) => ['Or', 'Matières premières'].includes(assetClass(h, name));

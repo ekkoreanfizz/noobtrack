@@ -8,7 +8,7 @@ import { assetClass } from '@/allocation';
 import { statementDue } from '@/todos';
 import { fromStatements } from '@/contractApply';
 import Donut, { ringFor } from '@/components/Donut';
-import { countryItems, sectorItems } from '@/exposureLines';
+import { countryItems, exposurePositions, outside, sectorItems } from '@/exposureLines';
 import ExposureMap from '@/components/ExposureMap';
 import Repartition from '@/components/Repartition';
 import FundSources from '@/components/portfolio/FundSources';
@@ -31,8 +31,10 @@ export default function Breakdowns({ state, set, view, viewEnv, positions, scope
   const setContractImport = onImportStatement;
   const setDividendFor = onAddDividend;
   const scopeStocks = scopePositions.reduce((s, p) => s + p.value, 0);
-  const repSectors = sectorItems(scopePositions, state.holdings);
-  const repCountries = countryItems(scopePositions, state.holdings);
+  // Sectors and countries: without gold and commodities, which have neither (like cash).
+  const expo = exposurePositions(scopePositions, state.holdings);
+  const repSectors = sectorItems(expo.kept, state.holdings);
+  const repCountries = countryItems(expo.kept, state.holdings);
   // What the lines hold (an equity ETF counts as shares, a bond ETF as bonds), then the cash.
   const byClass = new Map<string, number>();
   for (const p of scopePositions) { const c = assetClass(holdingOf(p), p.name); byClass.set(c, (byClass.get(c) ?? 0) + p.value); }
@@ -45,8 +47,8 @@ export default function Breakdowns({ state, set, view, viewEnv, positions, scope
         <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(440px,100%),1fr))]">
           <section className={`${card} px-5 py-4`}>
             <h2 className="text-[15px] font-semibold text-ink">Secteurs</h2>
-            <p className="num mt-0.5 text-[13px] text-ink-muted">Sur {eur0(scopeStocks)} de titres (hors liquidités) · ETF répartis selon leur indice</p>
-            <div className="mt-3"><Donut items={repSectors} total={scopeStocks} /></div>
+            <p className="num mt-0.5 text-[13px] text-ink-muted">Sur {eur0(expo.total)} de titres ({outside(expo.apart)}) · ETF répartis selon leur indice</p>
+            <div className="mt-3"><Donut items={repSectors} total={expo.total} /></div>
           </section>
           <section className={`${card} flex flex-col px-5 py-4`}>
             <h2 className="text-[15px] font-semibold text-ink">Composition {view === 'all' ? 'des comptes' : 'du compte'}</h2>
@@ -56,11 +58,11 @@ export default function Breakdowns({ state, set, view, viewEnv, positions, scope
           </section>
           <section className={`${card} px-5 py-4 col-span-full`}>
             <h2 className="text-[15px] font-semibold text-ink">Pays</h2>
-            <p className="num mt-0.5 text-[13px] text-ink-muted">Sur {eur0(scopeStocks)} de titres (hors liquidités) · pays des sociétés, ETF répartis selon leur indice</p>
+            <p className="num mt-0.5 text-[13px] text-ink-muted">Sur {eur0(expo.total)} de titres ({outside(expo.apart)}) · pays des sociétés, ETF répartis selon leur indice</p>
             <div className="mt-3 grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:items-start">
-              <ExposureMap positions={scopePositions} holdings={state.holdings} hover={countryHover} onHover={setCountryHover} />
+              <ExposureMap positions={expo.kept} holdings={state.holdings} hover={countryHover} onHover={setCountryHover} />
               <div>
-                <Repartition items={repCountries} total={scopeStocks} hover={countryHover} onHover={setCountryHover} hint="Clique sur un pays pour voir tes lignes dedans." />
+                <Repartition items={repCountries} total={expo.total} hover={countryHover} onHover={setCountryHover} hint="Clique sur un pays pour voir tes lignes dedans." />
                 <FundSources holdings={state.holdings.filter((h) => view === 'all' || h.envelopeId === view)} set={set} />
               </div>
             </div>

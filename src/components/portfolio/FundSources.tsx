@@ -3,6 +3,7 @@ import { Modal } from '@/components/ui';
 import type { AppState, Holding } from '@/types';
 import { exposureOf, isFund, presetFor } from '@/exposure';
 import { applyFetched, fetchFund, fundSource } from '@/fundFetch';
+import { isCommodity } from '@/allocation';
 import PasteBreakdown from '@/components/portfolio/PasteBreakdown';
 
 const date = (d?: string) => (d ? d.split('-').reverse().join('/') : '');
@@ -19,7 +20,7 @@ export default function FundSources({ holdings, set }: { holdings: Holding[]; se
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<Record<string, string>>({});
   // One row per fund (the same ETF can sit in several accounts).
-  const funds = [...new Map(holdings.filter(isFund).map((h) => [(h.isin || h.ticker).toUpperCase(), h])).values()]
+  const funds = [...new Map(holdings.filter((h) => isFund(h) && !isCommodity(h, h.name)).map((h) => [(h.isin || h.ticker).toUpperCase(), h])).values()]
     .sort((a, b) => a.name.localeCompare(b.name, 'fr'));
   if (!funds.length) return null;
   const sameFund = (a: Holding, b: Holding) => (a.isin && b.isin ? a.isin.toUpperCase() === b.isin.toUpperCase() : a.ticker === b.ticker);

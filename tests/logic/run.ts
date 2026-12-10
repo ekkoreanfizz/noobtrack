@@ -19,6 +19,7 @@ import { readFileSync } from 'node:fs';
 import { parseJustEtf, yahooSymbolsFromListings } from '../../server/justetf';
 import { mapWeights, parsePasted, countryName, sectorName, OTHER_COUNTRIES } from '@/fundNames';
 import { needsFetch, fundSource } from '@/fundFetch';
+import { assetClass, isCommodity } from '@/allocation';
 let ok = 0, ko = 0;
 const eq = (name: string, got: unknown, want: unknown, tol = 0.01) => {
   const pass = typeof want === 'number' ? Math.abs((got as number) - want) <= tol : got === want;
@@ -234,6 +235,18 @@ eq('camembert : total conservé', ps.reduce((a, s) => a + s.value, 0), totV, 0.0
   const syms = yahooSymbolsFromListings(readFileSync('tests/logic/fixtures/justetf_edmu_cotations.html', 'utf8'));
   eq('cotations : Xetra puis Milan, en euros seulement', syms.join(','), 'EDMU.DE,EDME.MI');
   eq('cotations : page sans tableau', yahooSymbolsFromListings('<html></html>').length, 0);
+}
+// Or et matières premières : à part, mais pas les fonds de sociétés minières
+{
+  eq('ETC argent', assetClass(undefined, 'iShares Physical Silver ETC'), 'Matières premières');
+  eq('ETC or', assetClass(undefined, 'Amundi Physical Gold ETC'), 'Or');
+  eq('Gold Miners = actions', assetClass(undefined, 'VanEck Gold Miners UCITS ETF'), 'Actions');
+  eq('Commodity producers = actions', assetClass(undefined, 'iShares MSCI World Commodity Producers'), 'Actions');
+  eq('matières premières larges', assetClass(undefined, 'Amundi Bloomberg Equal-weight Commodity ex-Agriculture'), 'Matières premières');
+  eq('pétrole brut', assetClass(undefined, 'WisdomTree WTI Crude Oil'), 'Matières premières');
+  eq('Oil & Gas = actions', assetClass(undefined, 'iShares Oil & Gas Exploration & Production'), 'Actions');
+  eq('or : pas de lecture justETF', needsFetch({ id: 'g', ticker: 'GLD', name: 'Amundi Physical Gold ETC', isin: 'FR0013416716', sectors: [], type: 'ETF', qty: 1, pru: 1, price: 1, dividend: 0 }), false);
+  eq('MSCI World : pas une matière première', isCommodity(undefined, 'Amundi MSCI World'), false);
 }
 // Tableau collé à la main
 {

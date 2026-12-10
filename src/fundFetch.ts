@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import type { AppState, FetchedExposure, Holding } from '@/types';
 import { isFund, presetFor } from '@/exposure';
 import { mapWeights } from '@/fundNames';
+import { isCommodity } from '@/allocation';
 
 /** justETF is read again after this many days (and a fund it doesn't know, after a month). */
 const REFRESH_DAYS = 90;
@@ -22,7 +23,7 @@ export function fundSource(h: Holding): FundSource {
 
 /** A fund justETF should be asked about: no pasted composition, no preset, figures missing or old. */
 export function needsFetch(h: Holding): boolean {
-  if (!isFund(h) || !isinOf(h) || h.exposure || presetFor(h)) return false;
+  if (!isFund(h) || !isinOf(h) || h.exposure || presetFor(h) || isCommodity(h, h.name)) return false;
   const f = h.fetched;
   if (!f) return true;
   return ageDays(f.fetchedAt) > (f.notFound ? RETRY_NOT_FOUND_DAYS : REFRESH_DAYS);

@@ -1,2 +1,2 @@
-- Lignes : le menu « ⋯ » n'est plus coupé en bas du tableau (il s'ouvre vers le haut s'il manque de place)
-- Montants : tous les champs acceptent la virgule (« 33,3 » pouvait devenir 333 dans certains champs)
+- Composition des comptes : nouvelle part « Matières premières » (argent, platine, cuivre, pétrole, ETF de matières premières), à côté de « Or »
+- Secteurs et pays : l'or et les matières premières sont mis à part, comme les liquidités (ils n'ont ni secteur ni pays) ; un ETF de sociétés minières (« Gold Miners ») reste compté en actions

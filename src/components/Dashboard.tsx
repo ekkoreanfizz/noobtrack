@@ -17,7 +17,7 @@ import { changeThisMonth, wealthTotals } from '@/wealth';
 import { lastQuotesAt, refreshAllPrices } from '@/quotes';
 import Repartition from '@/components/Repartition';
 import Donut from '@/components/Donut';
-import { countryItems, sectorItems } from '@/exposureLines';
+import { countryItems, exposurePositions, outside, sectorItems } from '@/exposureLines';
 import Projection from '@/components/Projection';
 import ObjectiveCard from '@/components/ObjectiveCard';
 import { getMonthData } from '@/budgetPlan';
@@ -63,8 +63,10 @@ export default function Dashboard({ state, year, set, go, onAction }: {
 
   const positions = useMemo(() => computePositions(state).filter((p) => p.qty > 0), [state]);
   const stocksTotal = positions.reduce((s, p) => s + p.value, 0);
-  const sectors = useMemo(() => sectorItems(positions, state.holdings), [positions, state.holdings]);
-  const countries = useMemo(() => countryItems(positions, state.holdings), [positions, state.holdings]);
+  // Sectors and countries: without gold and commodities, which have neither (like cash).
+  const expo = useMemo(() => exposurePositions(positions, state.holdings), [positions, state.holdings]);
+  const sectors = useMemo(() => sectorItems(expo.kept, state.holdings), [expo, state.holdings]);
+  const countries = useMemo(() => countryItems(expo.kept, state.holdings), [expo, state.holdings]);
   const top = [...positions].sort((a, b) => b.value - a.value).slice(0, 5);
   const envName = (id: string) => state.brokerEnvelopes.find((e) => e.id === id)?.name ?? '—';
 
@@ -174,12 +176,12 @@ export default function Dashboard({ state, year, set, go, onAction }: {
       {positions.length > 0 && (
         <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(380px,100%),1fr))]">
           <Card>
-            <CardTitle title="Secteurs" sub={`Sur ${eur0(stocksTotal)} de titres (hors liquidités) · ETF répartis selon leur indice`} />
-            <div className="mt-3"><Donut items={sectors} total={stocksTotal} /></div>
+            <CardTitle title="Secteurs" sub={`Sur ${eur0(expo.total)} de titres (${outside(expo.apart)}) · ETF répartis selon leur indice`} />
+            <div className="mt-3"><Donut items={sectors} total={expo.total} /></div>
           </Card>
           <Card>
-            <CardTitle title="Pays" sub={`Sur ${eur0(stocksTotal)} de titres (hors liquidités) · pays des sociétés`} />
-            <div className="mt-3"><Repartition items={countries} total={stocksTotal} hint="Clique sur un pays pour voir tes lignes dedans." /></div>
+            <CardTitle title="Pays" sub={`Sur ${eur0(expo.total)} de titres (${outside(expo.apart)}) · pays des sociétés`} />
+            <div className="mt-3"><Repartition items={countries} total={expo.total} hint="Clique sur un pays pour voir tes lignes dedans." /></div>
           </Card>
         </div>
       )}
