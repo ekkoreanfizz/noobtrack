@@ -80,9 +80,11 @@ export default function Projection({ startDefault, monthlyDefault }: { startDefa
       </div>
       <div className="mt-2 h-[180px]">
         <ResponsiveContainer width="100%" height="100%">
-          <AreaChart data={rows} margin={{ top: 6, right: 6, bottom: 0, left: 0 }}>
+          <AreaChart data={rows} margin={{ top: 6, right: 22, bottom: 0, left: 0 }}>
             <CartesianGrid stroke={colors.grid} vertical={false} />
-            <XAxis dataKey="an" tick={{ fill: colors.muted, fontSize: 11 }} axisLine={false} tickLine={false} interval="preserveStartEnd" />
+            <XAxis dataKey="an" tick={{ fill: colors.muted, fontSize: 11 }} axisLine={false} tickLine={false}
+              // One label a year on 10 years, then every 2 or 5 years: they never overlap.
+              ticks={rows.filter((_, i) => i % (saved.years <= 10 ? 1 : saved.years <= 20 ? 2 : 5) === 0).map((r) => r.an)} interval={0} />
             <YAxis tick={{ fill: colors.muted, fontSize: 11 }} axisLine={false} tickLine={false} width={56} tickFormatter={(v) => (v >= 1e6 ? `${fr(v / 1e6, 1)} M` : `${Math.round(v / 1000)} k`)} />
             <Tooltip content={chartTip({
               title: (l) => (l === 'Auj.' ? 'Aujourd’hui' : `Dans ${String(l)}`),
