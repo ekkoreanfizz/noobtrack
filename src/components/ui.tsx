@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type InputHTMLAttributes, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 
 export function Modal({
@@ -112,28 +113,77 @@ export function Pill({ tone, children }: { tone: 'pos' | 'neg' | 'neutral'; chil
   return <span className={`chip ${cls}`}>{children}</span>;
 }
 
-/** "⋯" menu with the less frequent actions of a row (always visible, works on touch screens). */
+/**
+ * "⋯" menu with the less frequent actions of a row (always visible, works on touch screens).
+ * Drawn above the page (portal, fixed position) so a scrolling table never cuts it, and opened
+ * upwards when there isn't room below the button.
+ */
 export function RowMenu({ items, label }: { items: { label: string; onClick: () => void; danger?: boolean }[]; label: string }) {
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState<{ top?: number; bottom?: number; right: number } | null>(null);
+  const btn = useRef<HTMLButtonElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
+  const open = pos !== null;
+  // Below the button, or above it when there isn't room below.
+  const place = () => {
+    const r = btn.current?.getBoundingClientRect();
+    if (!r || r.bottom < 0 || r.top > window.innerHeight) return null; // button scrolled out of sight
+    const height = items.length * 40 + 12;
+    const right = Math.max(8, window.innerWidth - r.right);
+    return window.innerHeight - r.bottom < height + 8 && r.top > height + 8 ? { bottom: window.innerHeight - r.top + 4, right } : { top: r.bottom + 4, right };
+  };
+  const toggle = () => setPos(open ? null : place());
   useEffect(() => {
     if (!open) return;
-    const on = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
-    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    const on = (e: MouseEvent) => { const t = e.target as Node; if (!menu.current?.contains(t) && !btn.current?.contains(t)) setPos(null); };
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') setPos(null); };
+    // The menu is pinned to the screen: when the page or a table scrolls, it follows its button.
+    const close = () => setPos(place());
     document.addEventListener('mousedown', on);
     document.addEventListener('keydown', key);
-    return () => { document.removeEventListener('mousedown', on); document.removeEventListener('keydown', key); };
+    window.addEventListener('scroll', close, true);
+    window.addEventListener('resize', close);
+    return () => {
+      document.removeEventListener('mousedown', on); document.removeEventListener('keydown', key);
+      window.removeEventListener('scroll', close, true); window.removeEventListener('resize', close);
+    };
   }, [open]);
   return (
-    <div ref={ref} className="relative">
-      <button aria-label={label} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="rounded-md px-2 py-1 font-bold text-ink-muted hover:bg-bg-hover hover:text-ink">⋯</button>
-      {open && (
-        <div role="menu" className="absolute right-0 z-30 mt-1 min-w-[220px] overflow-hidden rounded-lg border border-line bg-bg-card py-1 text-sm shadow-xl">
+    <div className="relative">
+      <button ref={btn} aria-label={label} aria-haspopup="menu" aria-expanded={open} onClick={toggle} className={`rounded-md px-2 py-1 font-bold text-ink-muted hover:bg-bg-hover hover:text-ink ${open ? 'bg-bg-hover text-ink' : ''}`}>⋯</button>
+      {open && createPortal(
+        <div ref={menu} role="menu" style={{ position: 'fixed', top: pos.top, bottom: pos.bottom, right: pos.right }}
+          className="z-50 min-w-[220px] overflow-hidden rounded-lg border border-line bg-bg-card py-1 text-sm shadow-xl">
           {items.map((it) => (
-            <button key={it.label} role="menuitem" onClick={() => { setOpen(false); it.onClick(); }} className={`block w-full px-3 py-2 text-left hover:bg-bg-hover ${it.danger ? 'text-accent-red' : 'text-ink'}`}>{it.label}</button>
+            <button key={it.label} role="menuitem" onClick={() => { setPos(null); it.onClick(); }} className={`block w-full px-3 py-2 text-left hover:bg-bg-hover ${it.danger ? 'text-accent-red' : 'text-ink'}`}>{it.label}</button>
           ))}
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
+  );
+}
+
+/** "33,3" or "33.3" → "33.3" (what Number() reads); spaces (thousands) are dropped. */
+export const toDot = (raw: string) => raw.replace(/[\s\u00a0\u202f]/g, '').replace(',', '.');
+
+/**
+ * Number field that takes a comma as well as a point. The browser's type="number" drops the comma
+ * in some setups ("33,3" became "333"): this is a text field showing a comma, and it hands its
+ * owner the value with a point, as `e.target.value`, so owners read it as before with Number().
+ */
+export function DecimalInput({ value, onChange, ...rest }: Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'value' | 'onChange'> & {
+  value: string | number; onChange: (e: { target: { value: string } }) => void;
+}) {
+  const shown = (v: string | number) => String(v ?? '').replace('.', ',');
+  const [text, setText] = useState(shown(value));
+  // Follow a value changed from outside (prefilled price, reset form), not the one being typed.
+  useEffect(() => { if (toDot(text) !== String(value ?? '') && Number(toDot(text)) !== Number(value)) setText(shown(value)); }, [value]); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <input {...rest} type="text" inputMode="decimal" autoComplete="off" value={text}
+      onChange={(e) => {
+        const raw = e.target.value.replace(/[^\d.,\s\u00a0\u202f-]/g, '');
+        setText(raw);
+        onChange({ target: { value: toDot(raw) } });
+      }} />
   );
 }

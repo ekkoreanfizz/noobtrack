@@ -6,6 +6,7 @@ import {
   type Exposure, type Weights,
 } from '@/exposure';
 import { fr } from '@/format';
+import { DecimalInput } from '@/components/ui';
 
 export interface ExposureDraft {
   type: HoldingType;
@@ -165,7 +166,7 @@ function WeightsTable({ weights, options, onChange }: { weights: Weights; option
               {free.map((o) => <option key={o} value={o}>{o}</option>)}
             </select>
             <div className="relative w-24 shrink-0">
-              <input type="number" step="0.01" min="0" max="100" value={w}
+              <DecimalInput step="0.01" min="0" max="100" value={w}
                 onChange={(e) => setRow(name, name, Math.max(0, Number(e.target.value) || 0))}
                 className="input-base w-full !py-1 pr-6 text-right num text-sm" />
               <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-ink-faint">%</span>

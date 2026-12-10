@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Percent, Plus, Trash2, Tag } from 'lucide-react';
 import type { AppState, BrokerEnvelopeKind } from '@/types';
 import { fr } from '@/format';
-import { Panel } from '@/components/ui';
+import { Panel, DecimalInput } from '@/components/ui';
 import { BackupCard, BrokersCard, DataCard } from '@/components/SettingsCards';
 import RatesPanel from '@/components/RatesPanel';
 import UpdateCard from '@/components/UpdateCard';
@@ -91,8 +91,7 @@ export default function Settings({
                   <tr key={kind} className="border-b border-line-soft hover:bg-bg-hover transition">
                     <td className="py-2.5 font-medium text-ink">{kind}</td>
                     <td className="py-2.5 text-right">
-                      <input
-                        type="number"
+                      <DecimalInput
                         step="0.1"
                         value={cfg.flatTax}
                         onChange={(e) => setTax(kind, 'flatTax', Math.max(0, Number(e.target.value) || 0))}
@@ -100,8 +99,7 @@ export default function Settings({
                       />
                     </td>
                     <td className="py-2.5 text-right">
-                      <input
-                        type="number"
+                      <DecimalInput
                         step="0.1"
                         value={cfg.socialContrib}
                         onChange={(e) => setTax(kind, 'socialContrib', Math.max(0, Number(e.target.value) || 0))}
@@ -109,8 +107,7 @@ export default function Settings({
                       />
                     </td>
                     <td className="py-2.5 text-right">
-                      <input
-                        type="number"
+                      <DecimalInput
                         step="0.01"
                         value={cfg.ttf}
                         onChange={(e) => setTax(kind, 'ttf', Math.max(0, Number(e.target.value) || 0))}

@@ -4,6 +4,7 @@ import type { AppState, BrokerEnvelope } from '@/types';
 import { fr, uid } from '@/format';
 import { allowsUsd, fxDateFr, refreshFx, type FxRate } from '@/fx';
 import { contractPreset, contractSummary, feesOf, isContractKind, OTHER_CONTRACT, presetsFor, type ContractFees } from '@/contracts';
+import { DecimalInput } from '@/components/ui';
 
 const card = 'rounded-xl border border-line bg-bg-card';
 /** The "Nouveau compte" form: kind, broker or contract (with its fees), currency, starting cash. */
@@ -81,10 +82,10 @@ export default function NewAccountForm({ state, set, fx, onClose }: {
                 </select></label>
             )}
             <label className="block"><span className="label-cap mb-1.5 block">Liquidités au départ ({envForm.currency === 'USD' && allowsUsd(envForm.kind) ? '$' : '€'})</span>
-              <input type="number" value={envForm.cash} onChange={(e) => setEnvForm({ ...envForm, cash: e.target.value })} placeholder="0" className="input-base w-full" /></label>
+              <DecimalInput value={envForm.cash} onChange={(e) => setEnvForm({ ...envForm, cash: e.target.value })} placeholder="0" className="input-base w-full" /></label>
             {allowsUsd(envForm.kind) && envForm.currency === 'USD' && !fx && (
               <label className="block"><span className="label-cap mb-1.5 block">Taux du jour : 1 € =</span>
-                <input type="number" step="0.0001" value={envForm.fxRate} onChange={(e) => setEnvForm({ ...envForm, fxRate: e.target.value })} placeholder="ex. 1,08" className="input-base w-full" /></label>
+                <DecimalInput step="0.0001" value={envForm.fxRate} onChange={(e) => setEnvForm({ ...envForm, fxRate: e.target.value })} placeholder="ex. 1,08" className="input-base w-full" /></label>
             )}
           </div>
           <p className="mt-2 text-xs text-ink-muted">{allowsUsd(envForm.kind)

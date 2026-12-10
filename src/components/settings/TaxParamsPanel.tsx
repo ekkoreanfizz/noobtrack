@@ -1,7 +1,7 @@
 import { Plus, Trash2, Scale, Landmark, Briefcase } from 'lucide-react';
 import type { AppState, ProfessionalStatus } from '@/types';
 import { qty } from '@/format';
-import { Panel } from '@/components/ui';
+import { Panel, DecimalInput } from '@/components/ui';
 import { uid } from '@/format';
 import { PROFESSIONAL_STATUSES } from '@/defaults';
 
@@ -108,8 +108,7 @@ export default function TaxParamsPanel({ state, set }: { state: AppState; set: (
                   <tr key={b.id} className="border-b border-line-soft">
                     <td className="py-2.5 font-medium text-ink">{i === 0 ? 'Tranche 0\u00a0% (non imposable)' : `Tranche ${qty(b.rate)}\u00a0%`}</td>
                     <td className="py-2.5 text-right">
-                      <input
-                        type="number"
+                      <DecimalInput
                         value={b.limit}
                         onChange={(e) => setBracketLimit(b.id, Math.max(0, Number(e.target.value) || 0))}
                         className="input-base w-32 text-right num"
@@ -117,8 +116,7 @@ export default function TaxParamsPanel({ state, set }: { state: AppState; set: (
                       />
                     </td>
                     <td className="py-2.5 text-right">
-                      <input
-                        type="number"
+                      <DecimalInput
                         step="0.1"
                         value={b.rate}
                         onChange={(e) => setBracketRate(b.id, Math.max(0, Number(e.target.value) || 0))}
@@ -313,8 +311,7 @@ function TaxField({
   return (
     <label className="block">
       <span className="label-cap block mb-1.5 text-[11px]">{label}</span>
-      <input
-        type="number"
+      <DecimalInput
         step={step}
         value={value}
         onChange={(e) => onChange(Math.max(0, Number(e.target.value) || 0))}

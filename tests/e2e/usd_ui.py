@@ -38,7 +38,7 @@ with sync_playwright() as p:
     res['pas de choix € / $ par ligne']=pg.get_by_role('radio',name='$ Dollar').count()==0
     pg.get_by_role('combobox',name='Rechercher un titre').fill('apple'); pg.wait_for_timeout(800)
     pg.get_by_role('option',name='Apple Inc.').first.click(); pg.wait_for_timeout(1400)
-    res['cours en $ prérempli']=pg.get_by_label('Cours d’exécution ($)').input_value()=='201.1'
+    res['cours en $ prérempli']=pg.get_by_label('Cours d’exécution ($)').input_value()=='201,1'
     pg.get_by_label('Quantité',exact=False).first.fill('3'); pg.wait_for_timeout(300)
     t=norm(pg.inner_text('body'))
     fee_eur=None
@@ -54,7 +54,7 @@ with sync_playwright() as p:
     # dépôt
     pg.get_by_role('button',name='Déposer').first.click(); pg.wait_for_timeout(300)
     res['dépôt : montant en $']=pg.get_by_text('Montant ($)').count()==1
-    pg.locator('input[type=number]').last.fill('100'); pg.keyboard.press('Enter'); pg.wait_for_timeout(500)
+    pg.locator('input[inputmode=decimal]').last.fill('100'); pg.keyboard.press('Enter'); pg.wait_for_timeout(500)
     s=state(pg,y); e2=next(x for x in s['brokerEnvelopes'] if x['name']=='CTO US')
     res['dépôt +100 $']=abs(e2['cash']-e['cash']-100)<0.01
     # nouveau taux + cours 205 $

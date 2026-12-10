@@ -1,3 +1,2 @@
-- Pays : la liste des sources des fonds n'est plus affichée sous la carte. Un petit lien « Sources des fonds » l'ouvre dans une fenêtre
-- Pays : un message n'apparaît que si un fonds n'a ni pays ni secteurs, avec « Compléter »
-- Pays : « Autres pays développés » s'appelle maintenant « Non détaillé » (le détail s'affiche au clic)
+- Lignes : le menu « ⋯ » n'est plus coupé en bas du tableau (il s'ouvre vers le haut s'il manque de place)
+- Montants : tous les champs acceptent la virgule (« 33,3 » pouvait devenir 333 dans certains champs)

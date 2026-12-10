@@ -2,7 +2,7 @@ import type { RefObject } from 'react';
 import { ArrowDownToLine, ArrowUpFromLine, X } from 'lucide-react';
 import type { AppState, BrokerEnvelope } from '@/types';
 import type { ComputedPosition } from '@/positions';
-import { Modal } from '@/components/ui';
+import { Modal, DecimalInput } from '@/components/ui';
 import ContractImport from '@/components/ContractImport';
 import { DividendForm, type DividendTarget } from '@/components/Dividends';
 import ExposureEditor from '@/components/ExposureEditor';
@@ -175,15 +175,15 @@ export default function OrderPanel(props: PanelProps) {
 
                 <div className="grid grid-cols-2 gap-3">
                   <label className="block"><span className="mb-1.5 block text-[12.5px] text-ink-muted">Quantité{orderForm.side === 'sell' && held ? ` (max ${qty(held.qty)})` : ''}</span>
-                    <input type="number" inputMode="decimal" min="0" value={orderForm.qty} onChange={(e) => setOrderForm({ ...orderForm, qty: e.target.value })} placeholder="0" className="input-base w-full" /></label>
+                    <DecimalInput inputMode="decimal" min="0" value={orderForm.qty} onChange={(e) => setOrderForm({ ...orderForm, qty: e.target.value })} placeholder="0" className="input-base w-full" /></label>
                   <label className="block"><span className="mb-1.5 block text-[12.5px] text-ink-muted">{initial ? `PRU de ta banque (${orderUsd ? '$' : '€'})` : `Cours d’exécution (${orderUsd ? '$' : '€'})`}</span>
-                    <input type="number" inputMode="decimal" step="0.01" min="0" value={orderForm.price} onChange={(e) => setOrderForm({ ...orderForm, price: e.target.value })} placeholder="0,00" className="input-base w-full" /></label>
+                    <DecimalInput inputMode="decimal" step="0.01" min="0" value={orderForm.price} onChange={(e) => setOrderForm({ ...orderForm, price: e.target.value })} placeholder="0,00" className="input-base w-full" /></label>
                 </div>
 
                 {orderUsd && (
                   <label className="block"><span className="mb-1.5 block text-[12.5px] text-ink-muted">Taux appliqué : 1 € =</span>
                     <div className="relative">
-                      <input type="number" inputMode="decimal" step="0.0001" min="0" aria-label="Taux de change (dollars pour 1 euro)"
+                      <DecimalInput inputMode="decimal" step="0.0001" min="0" aria-label="Taux de change (dollars pour 1 euro)"
                         value={orderForm.fxRate || (fx ? String(fx.usd) : '')} onChange={(e) => setOrderForm({ ...orderForm, fxRate: e.target.value })}
                         placeholder="1,0000" className="input-base w-full pr-8" />
                       <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-ink-muted">$</span>
@@ -206,13 +206,13 @@ export default function OrderPanel(props: PanelProps) {
                   <div className="flex justify-between"><span className="text-ink-muted">Montant</span><span className="text-ink">{orderUsd ? usdFmt(grossCcy) : eur(gross)}</span></div>
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-ink-muted">Frais {orderEnv.contract ? (contractPreset(orderEnv.contract.presetId)?.name ?? 'du contrat') : (profile?.name ?? '')} <button onClick={() => setOrderForm({ ...orderForm, autoFees: !orderForm.autoFees, fees: orderForm.autoFees ? (fees * k).toFixed(2) : orderForm.fees })} className="font-semibold text-brand hover:underline">{orderForm.autoFees ? 'modifier' : 'auto'}</button></span>
-                    {orderForm.autoFees ? <span className="text-ink">{m(fees)}</span> : <input type="number" step="0.01" value={orderForm.fees} onChange={(e) => setOrderForm({ ...orderForm, fees: e.target.value })} aria-label="Frais" className="input-base w-24 py-1 text-right" />}
+                    {orderForm.autoFees ? <span className="text-ink">{m(fees)}</span> : <DecimalInput step="0.01" value={orderForm.fees} onChange={(e) => setOrderForm({ ...orderForm, fees: e.target.value })} aria-label="Frais" className="input-base w-24 py-1 text-right" />}
                   </div>
                   {orderForm.side === 'buy' && (
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-ink-muted">TTF {fr(TTF_RATE, 1)}&nbsp;% · {!orderForm.isin.trim() ? 'ISIN inconnu' : isTtfSubject(orderForm.isin) ? `soumis en ${TTF_YEAR}` : `non soumis en ${TTF_YEAR}`}{' '}
                         <button onClick={() => setOrderForm({ ...orderForm, autoTtf: !orderForm.autoTtf, ttf: orderForm.autoTtf ? (ttf * k).toFixed(2) : orderForm.ttf })} className="font-semibold text-brand hover:underline">{orderForm.autoTtf ? 'modifier' : 'auto'}</button></span>
-                      {orderForm.autoTtf ? <span className="text-ink">{m(ttf)}</span> : <input type="number" step="0.01" value={orderForm.ttf} onChange={(e) => setOrderForm({ ...orderForm, ttf: e.target.value })} aria-label="TTF" className="input-base w-24 py-1 text-right" />}
+                      {orderForm.autoTtf ? <span className="text-ink">{m(ttf)}</span> : <DecimalInput step="0.01" value={orderForm.ttf} onChange={(e) => setOrderForm({ ...orderForm, ttf: e.target.value })} aria-label="TTF" className="input-base w-24 py-1 text-right" />}
                     </div>
                   )}
                   <div className="flex justify-between pt-1 text-[15px] font-semibold text-ink"><span>{orderForm.side === 'buy' ? 'Total débité' : 'Montant crédité'}</span><span>{orderUsd ? usdFmt(totalCcy) : eur(total)}</span></div>
@@ -249,8 +249,7 @@ export default function OrderPanel(props: PanelProps) {
           <div className="space-y-4">
             <div>
               <label className="label-cap mb-1.5 block">Montant ({envOf(showCashPrompt.envelopeId)?.currency === 'USD' ? '$' : '€'})</label>
-              <input
-                type="number"
+              <DecimalInput
                 step="100"
                 autoFocus
                 value={cashPromptAmount}

@@ -4,7 +4,7 @@ import type { AppState, DcaFrequency, DcaSchedule } from '@/types';
 import { uid } from '@/format';
 import { eur0 } from '@/format';
 import { offerUndo } from '@/undo';
-import { Modal } from '@/components/ui';
+import { Modal, DecimalInput } from '@/components/ui';
 
 const card = 'rounded-xl border border-line bg-bg-card';
 
@@ -94,7 +94,7 @@ export default function DcaSection({ state, set, schedules, open, onOpen, onClos
             <span className="label-cap block mb-1.5">Montant</span>
             <div className="relative">
               <span className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-faint text-sm pointer-events-none">€</span>
-              <input type="number" value={dcaForm.amount} onChange={(e) => setDcaForm({ ...dcaForm, amount: e.target.value })}
+              <DecimalInput value={dcaForm.amount} onChange={(e) => setDcaForm({ ...dcaForm, amount: e.target.value })}
                 placeholder="100" className="input-base w-full pl-7" />
             </div>
           </label>
