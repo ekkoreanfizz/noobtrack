@@ -1,6 +1,6 @@
 import type { Holding } from '@/types';
 import type { ComputedPosition } from '@/positions';
-import { breakdown, exposureOf, UNKNOWN } from '@/exposure';
+import { breakdown, exposureOf, isFund, UNKNOWN } from '@/exposure';
 import { topItems, type RepItem } from '@/components/Repartition';
 import { isCommodity } from '@/allocation';
 
@@ -79,3 +79,9 @@ export function countryItems(positions: ComputedPosition[], holdings: Holding[])
   }] : buckets.map((b) => ({ ...b, short: 'Non détaillé', note: `${BUCKET_SHORT[b.label] ?? b.label} : les fonds ne détaillent pas ces pays.` }));
   return topItems([...real, ...merged, ...unknown]);
 }
+
+/** Which lines the sectors and countries are shown for: all, the ETF and funds, or the shares held directly. */
+export type LineKind = 'all' | 'etf' | 'stock';
+/** Same split as the filter above the lines: a fund (ETF, fund, tracker…) or not. */
+export const lineKind = (h: Pick<Holding, 'type'> | undefined): Exclude<LineKind, 'all'> => (isFund(h) ? 'etf' : 'stock');
+export const LINE_KIND_LABEL: Record<LineKind, string> = { all: 'toutes les lignes', etf: 'les ETF et fonds', stock: 'les actions (hors ETF et fonds)' };

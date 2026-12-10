@@ -5,6 +5,7 @@ import type { AppState, BrokerEnvelope, Holding, OrderSide } from '@/types';
 import type { ComputedPosition } from '@/positions';
 import { RowMenu } from '@/components/ui';
 import { SortTh, useSort } from '@/components/SortHeader';
+import { useLineKind } from '@/components/portfolio/LineKindPicker';
 import { eur, fr, plural, qty } from '@/format';
 import { allowsUsd, cashEur, envFxRate, usdFmt, type FxRate } from '@/fx';
 import { exposureOf, isFund, presetById, presetFor, UNKNOWN } from '@/exposure';
@@ -39,7 +40,7 @@ export default function AccountView(props: AccountProps) {
   const [dragOverTicker, setDragOverTicker] = useState<string | null>(null);
   const [envNameDraft, setEnvNameDraft] = useState('');
   const [isRenamingEnv, setIsRenamingEnv] = useState(false);
-  const [lineFilter, setLineFilter] = useState<'all' | 'etf' | 'stock'>('all');
+  const [lineFilter, setLineFilter] = useLineKind();
   const [showFees, setShowFees] = useState(false);
   const [feesDraft, setFeesDraft] = useState<Record<keyof ContractFees, string> | null>(null);
   const reorderPosition = (envelopeId: string, fromTicker: string, toTicker: string) => {

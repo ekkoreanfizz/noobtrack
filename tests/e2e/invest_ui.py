@@ -25,9 +25,9 @@ with sync_playwright() as p:
     h=pg.evaluate("document.getElementById('main-scroll').scrollHeight"); pg.set_viewport_size({'width':1440,'height':h+20}); pg.wait_for_timeout(500)
     pg.screenshot(path=f'{OUT}/invest.png'); pg.set_viewport_size({'width':1440,'height':900})
     # filtre
-    pg.get_by_role('radio',name='Actions').click(); pg.wait_for_timeout(200)
+    pg.get_by_role('radiogroup',name='Filtrer').get_by_role('radio',name='Actions').click(); pg.wait_for_timeout(200)
     res['filtre actions : 3 lignes']=pg.locator('table').first.locator('tbody tr').count()==4
-    pg.get_by_role('radio',name='Tout').click()
+    pg.get_by_role('radiogroup',name='Filtrer').get_by_role('radio',name='Tout').click()
     # menu ⋯
     pg.get_by_role('button',name='Plus d’actions pour Veolia').click(); pg.wait_for_timeout(200)
     res['menu ⋯ visible']=pg.get_by_role('menuitem',name='Supprimer la ligne').is_visible()

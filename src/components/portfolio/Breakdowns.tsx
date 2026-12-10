@@ -8,7 +8,8 @@ import { assetClass } from '@/allocation';
 import { statementDue } from '@/todos';
 import { fromStatements } from '@/contractApply';
 import Donut, { ringFor } from '@/components/Donut';
-import { countryItems, exposurePositions, outside, sectorItems } from '@/exposureLines';
+import { countryItems, exposurePositions, LINE_KIND_LABEL, lineKind, outside, sectorItems } from '@/exposureLines';
+import LineKindPicker, { useLineKind } from '@/components/portfolio/LineKindPicker';
 import ExposureMap from '@/components/ExposureMap';
 import Repartition from '@/components/Repartition';
 import FundSources from '@/components/portfolio/FundSources';
@@ -32,7 +33,14 @@ export default function Breakdowns({ state, set, view, viewEnv, positions, scope
   const setDividendFor = onAddDividend;
   const scopeStocks = scopePositions.reduce((s, p) => s + p.value, 0);
   // Sectors and countries: without gold and commodities, which have neither (like cash).
-  const expo = exposurePositions(scopePositions, state.holdings);
+  // Worked out on all the lines, or only the ETF and funds, or only the shares (pills shown when there are both).
+  const [kindPick, setKind] = useLineKind();
+  const sum = (k: 'etf' | 'stock') => scopePositions.filter((p) => lineKind(holdingOf(p)) === k).reduce((s, p) => s + p.value, 0);
+  const amounts = { all: scopeStocks, etf: sum('etf'), stock: sum('stock') };
+  const both = amounts.etf > 0 && amounts.stock > 0;
+  const kind = both ? kindPick : 'all';
+  const expo = exposurePositions(kind === 'all' ? scopePositions : scopePositions.filter((p) => lineKind(holdingOf(p)) === kind), state.holdings);
+  const of = kind === 'all' ? '' : ` · ${LINE_KIND_LABEL[kind]}`;
   const repSectors = sectorItems(expo.kept, state.holdings);
   const repCountries = countryItems(expo.kept, state.holdings);
   // What the lines hold (an equity ETF counts as shares, a bond ETF as bonds), then the cash.
@@ -45,9 +53,10 @@ export default function Breakdowns({ state, set, view, viewEnv, positions, scope
   if (!scopePositions.length) return null;
   return (
         <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(440px,100%),1fr))]">
+          {both && <LineKindPicker kind={kind} onChange={setKind} amounts={amounts} />}
           <section className={`${card} px-5 py-4`}>
             <h2 className="text-[15px] font-semibold text-ink">Secteurs</h2>
-            <p className="num mt-0.5 text-[13px] text-ink-muted">Sur {eur0(expo.total)} de titres ({outside(expo.apart)}) · ETF répartis selon leur indice</p>
+            <p className="num mt-0.5 text-[13px] text-ink-muted">Sur {eur0(expo.total)} de titres{of} ({outside(expo.apart)}){kind === 'stock' ? '' : ' · ETF répartis selon leur indice'}</p>
             <div className="mt-3"><Donut items={repSectors} total={expo.total} /></div>
           </section>
           <section className={`${card} flex flex-col px-5 py-4`}>
@@ -58,7 +67,7 @@ export default function Breakdowns({ state, set, view, viewEnv, positions, scope
           </section>
           <section className={`${card} px-5 py-4 col-span-full`}>
             <h2 className="text-[15px] font-semibold text-ink">Pays</h2>
-            <p className="num mt-0.5 text-[13px] text-ink-muted">Sur {eur0(expo.total)} de titres ({outside(expo.apart)}) · pays des sociétés, ETF répartis selon leur indice</p>
+            <p className="num mt-0.5 text-[13px] text-ink-muted">Sur {eur0(expo.total)} de titres{of} ({outside(expo.apart)}) · pays des sociétés{kind === 'stock' ? '' : ', ETF répartis selon leur indice'}</p>
             <div className="mt-3 grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:items-start">
               <ExposureMap positions={expo.kept} holdings={state.holdings} hover={countryHover} onHover={setCountryHover} />
               <div>

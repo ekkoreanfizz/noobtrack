@@ -1,4 +1,3 @@
-- Tri des tableaux : clique sur le titre d'une colonne pour trier (nom de A à Z, montants du plus grand au plus petit) ; un 2e clic inverse l'ordre. Le tri choisi est gardé
-- Disponible dans Objets de valeur, les lignes de chaque compte, « Tes comptes », les dépenses qui reviennent chaque mois, les frais réels et les dividendes trouvés
-- Lignes d'un compte : un 3e clic revient à ton ordre perso (celui où tu glisses les lignes)
-- Objets de valeur : pastilles par catégorie (Collection, Montre…) au-dessus du tableau pour n'afficher qu'une catégorie, avec son total
+- Investissements : les secteurs et les pays peuvent se calculer sur « Tout », seulement sur les « ETF et fonds » ou seulement sur les « Actions ». Choisis avec les pastilles au-dessus des secteurs, ou avec le filtre au-dessus des lignes : les deux vont ensemble
+- La carte du monde, les pourcentages et le clic pour voir les lignes suivent ce choix ; « Composition » et le reste de la page ne changent pas
+- Le choix est gardé d'une visite à l'autre
