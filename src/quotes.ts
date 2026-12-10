@@ -23,11 +23,11 @@ export function applyFx(state: AppState, fx: FxRate | null): AppState {
 }
 
 /** Updates the price of every held line (manual prices are kept) and the dollar rate. */
-export async function refreshAllPrices(state: AppState, set: (fn: (p: AppState) => AppState) => void): Promise<{ ok: number; fail: number }> {
+export async function refreshAllPrices(state: AppState, set: (fn: (p: AppState) => AppState) => void): Promise<{ ok: number; fail: number; missing: string[] }> {
   // Lines priced by hand or by the insurer's statement are not looked up on the stock exchange.
   const manual = (p: { ticker: string; envelopeId: string }) => state.holdings.some((h) => h.ticker === p.ticker && h.envelopeId === p.envelopeId && h.manualPrice);
   const positions = computePositions(state).filter((p) => !manual(p));
-  if (!positions.length) return { ok: 0, fail: 0 };
+  if (!positions.length) return { ok: 0, fail: 0, missing: [] };
   const isUsd = (ticker: string, env: string) => state.holdings.some((h) => h.ticker === ticker && h.envelopeId === env && h.currency === 'USD');
   const usdPos = positions.filter((p) => isUsd(p.ticker, p.envelopeId));
   const eurPos = positions.filter((p) => !isUsd(p.ticker, p.envelopeId));
@@ -38,12 +38,14 @@ export async function refreshAllPrices(state: AppState, set: (fn: (p: AppState) 
   ]);
   let ok = 0;
   let fail = 0;
+  // Lines whose price was not found, to show which ones ("2 introuvables" on hover).
+  const missing: string[] = [];
   for (const p of eurPos) {
     const q = quoteMap.get(p.ticker);
-    if (q && typeof q.price === 'number' && q.price > 0) ok++; else fail++;
+    if (q && typeof q.price === 'number' && q.price > 0) ok++; else { fail++; missing.push(`${p.name} (${p.ticker})`); }
   }
   for (const p of usdPos) {
-    if (nativeMap.get(p.ticker)?.currency === 'USD') ok++; else fail++;
+    if (nativeMap.get(p.ticker)?.currency === 'USD') ok++; else { fail++; missing.push(`${p.name} (${p.ticker})`); }
   }
   set((s) => ({
     ...s,
@@ -61,7 +63,7 @@ export async function refreshAllPrices(state: AppState, set: (fn: (p: AppState) 
   }));
   if (ok > 0) localStorage.setItem(AT_KEY, String(Date.now()));
   void fillMissingExposure(state, set);
-  return { ok, fail };
+  return { ok, fail, missing };
 }
 
 

@@ -1,3 +1,3 @@
-- Tous les comptes : nouvelle carte « Répartition entre les comptes » (PEA, PER, assurance vie…)
-- Composition d'un compte selon ce que contiennent les lignes : actions, obligations, non coté, liquidités (un ETF d'actions compte en actions)
-- Mise à jour : Noobtrack redémarre bien tout seul après l'installation
+- Menu : titres de groupe plus discrets, avec un trait de séparation
+- Tous les comptes : poids de chaque compte directement dans « Tes comptes » (plus de case vide)
+- « 2 introuvables » : au survol, la liste des lignes dont le cours n'a pas été trouvé

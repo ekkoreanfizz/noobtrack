@@ -1,3 +1,4 @@
+import MissingQuotes from '@/components/MissingQuotes';
 import AllocationCard from '@/components/AllocationCard';
 import NetWorthCompare from '@/components/NetWorthCompare';
 import { chartTip } from '@/components/ChartTip';
@@ -58,6 +59,7 @@ export default function Dashboard({ state, year, set, go, onAction }: {
   const todos = useMemo(() => computeTodos(state, { ratesToReview }, today), [state, ratesToReview]); // eslint-disable-line react-hooks/exhaustive-deps
   const [refreshing, setRefreshing] = useState(false);
   const [refreshMsg, setRefreshMsg] = useState<string | null>(null);
+  const [missing, setMissing] = useState<string[]>([]);
 
   const positions = useMemo(() => computePositions(state).filter((p) => p.qty > 0), [state]);
   const stocksTotal = positions.reduce((s, p) => s + p.value, 0);
@@ -77,9 +79,11 @@ export default function Dashboard({ state, year, set, go, onAction }: {
   const refresh = async () => {
     setRefreshing(true);
     setRefreshMsg(null);
+    setMissing([]);
     try {
       const r = await refreshAllPrices(state, set);
-      setRefreshMsg(r.ok + r.fail === 0 ? 'Aucune ligne à actualiser' : r.fail ? `${r.ok} cours à jour, ${r.fail} introuvable${r.fail > 1 ? 's' : ''}` : `${r.ok} cours à jour`);
+      setMissing(r.missing);
+      setRefreshMsg(r.ok + r.fail === 0 ? 'Aucune ligne à actualiser' : r.fail ? `${r.ok} cours à jour, ` : `${r.ok} cours à jour`);
     } catch {
       setRefreshMsg('Cours indisponibles pour l’instant');
     } finally {
@@ -112,7 +116,7 @@ export default function Dashboard({ state, year, set, go, onAction }: {
           )}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {refreshMsg && <span className="text-xs text-ink-muted">{refreshMsg}</span>}
+          {refreshMsg && <span className="text-xs text-ink-muted">{refreshMsg}<MissingQuotes names={missing} /></span>}
           <button onClick={() => void refresh()} disabled={refreshing || positions.length === 0} className="btn border border-line bg-bg-card text-ink font-medium hover:bg-bg-hover" title={quotesAt ? `Dernière mise à jour : ${new Date(quotesAt).toLocaleString('fr-FR')}` : undefined}>
             <RefreshCw size={15} className={refreshing ? 'animate-spin' : ''} /> Actualiser les cours
           </button>

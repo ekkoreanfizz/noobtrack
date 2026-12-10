@@ -1,3 +1,4 @@
+import MissingQuotes from '@/components/MissingQuotes';
 import { offerUndo } from '@/undo';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { RefreshCw, CalendarClock } from 'lucide-react';
@@ -46,7 +47,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
   // Country under the mouse, on the map or in the list next to it: both light it up.
   const [showAddEnv, setShowAddEnv] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  const [refreshStatus, setRefreshStatus] = useState<{ ok: number; fail: number; at: number } | null>(null);
+  const [refreshStatus, setRefreshStatus] = useState<{ ok: number; fail: number; missing: string[]; at: number } | null>(null);
   const [showAddOrderInEnv, setShowAddOrderInEnv] = useState(false);
   const orderModalRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -180,10 +181,10 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
     setRefreshing(true);
     setRefreshStatus(null);
     try {
-      const { ok, fail } = await refreshAllPrices(state, set);
-      setRefreshStatus({ ok, fail, at: Date.now() });
+      const { ok, fail, missing } = await refreshAllPrices(state, set);
+      setRefreshStatus({ ok, fail, missing, at: Date.now() });
     } catch {
-      setRefreshStatus({ ok: 0, fail: positions.length, at: Date.now() });
+      setRefreshStatus({ ok: 0, fail: positions.length, missing: [], at: Date.now() });
     } finally {
       setRefreshing(false);
     }
@@ -246,7 +247,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
         <div className="flex flex-wrap items-center gap-2">
           {refreshStatus && (
             <span className="text-xs text-ink-muted">
-              {refreshStatus.ok > 0 ? `${refreshStatus.ok} cours à jour` : ''}{refreshStatus.ok > 0 && refreshStatus.fail > 0 ? ' · ' : ''}{refreshStatus.fail > 0 ? `${refreshStatus.fail} introuvable${refreshStatus.fail > 1 ? 's' : ''}` : ''}
+              {refreshStatus.ok > 0 ? `${refreshStatus.ok} cours à jour` : ''}{refreshStatus.ok > 0 && refreshStatus.fail > 0 ? ' · ' : ''}{refreshStatus.missing.length ? <MissingQuotes names={refreshStatus.missing} /> : refreshStatus.fail > 0 ? `${refreshStatus.fail} introuvable${refreshStatus.fail > 1 ? 's' : ''}` : ''}
             </span>
           )}
           <button onClick={refreshPrices} disabled={refreshing || positions.length === 0} className="btn border border-line bg-bg-card font-medium text-ink hover:bg-bg-hover">
@@ -288,7 +289,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
             <table className="w-full min-w-[640px] text-sm num">
               <thead><tr className="border-b border-line text-left text-xs text-ink-muted">
                 <th className="py-2 font-normal">Compte</th><th className="py-2 text-right font-normal">Liquidités</th><th className="py-2 text-right font-normal">Titres</th>
-                <th className="py-2 text-right font-normal">Plus-value</th><th className="py-2 text-right font-normal">Total</th></tr></thead>
+                <th className="py-2 text-right font-normal">Plus-value</th><th className="py-2 text-right font-normal">Total</th><th className="w-[150px] py-2 pl-5 text-left font-normal">Poids</th></tr></thead>
               <tbody>
                 {state.brokerEnvelopes.map((e) => {
                   const ps = envPositionsOf(e.id);
@@ -302,6 +303,13 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
                       <td className="py-2.5 text-right text-ink">{eur0(v)}</td>
                       <td className={`py-2.5 text-right ${pnlCls(pnl)}`}>{ps.length ? <>{signedEur(pnl, 0)} <span className="text-xs">({pnl >= 0 ? '+' : ''}{fr(cost ? (pnl / cost) * 100 : 0, 1)}&nbsp;%)</span></> : '—'}</td>
                       <td className="py-2.5 text-right font-semibold text-ink">{eur0(cashEur(e) + v)}</td>
+                      {/* Share of this account in all the accounts (lines and cash). */}
+                      <td className="py-2.5 pl-5">
+                        <div className="flex items-center gap-2">
+                          <div className="h-2 flex-1 overflow-hidden rounded-full bg-line-soft"><div className="h-2 rounded-full bg-brand" style={{ width: `${totals.totalValue > 0 ? ((cashEur(e) + v) / totals.totalValue) * 100 : 0}%` }} /></div>
+                          <span className="w-12 text-right text-xs text-ink-muted">{fr(totals.totalValue > 0 ? ((cashEur(e) + v) / totals.totalValue) * 100 : 0, 1)}&nbsp;%</span>
+                        </div>
+                      </td>
                     </tr>
                   );
                 })}
