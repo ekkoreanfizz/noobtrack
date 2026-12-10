@@ -1,1 +1,3 @@
-- Eurazeo Private Value Europe 3 reconnu : secteurs et pays du rapport annuel du fonds (au 30/06/2025)
+- Tous les comptes : nouvelle carte « Répartition entre les comptes » (PEA, PER, assurance vie…)
+- Composition d'un compte selon ce que contiennent les lignes : actions, obligations, non coté, liquidités (un ETF d'actions compte en actions)
+- Mise à jour : Noobtrack redémarre bien tout seul après l'installation

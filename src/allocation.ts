@@ -14,6 +14,8 @@ export const ALLOC_VIEWS: { id: AllocView; label: string; scope: string }[] = [
 export function assetClass(h: Holding | undefined, name: string): string {
   const n = `${name} ${h?.name ?? ''}`.toLowerCase();
   if (/fonds? euros?|fonds g[ée]n[ée]ral|euro fund/.test(n)) return 'Fonds euros';
+  // Unlisted funds (private equity, private debt): checked before bonds, a "private debt" fund is not a bond ETF.
+  if (/\bfcpr\b|\bfcpi\b|\bfip\b|private (equity|value|debt|credit)|dette priv|capital.?investissement|non cot/.test(n)) return 'Non coté';
   if (/\bbond|oblig|aggregate|treasury|govt|gov\b|tr[ée]sor|mon[ée]taire|money market|\bcorp\b/.test(n)) return 'Obligations';
   if (/\bscpi\b|\bsci\b|\bopci\b|immobili|real estate|reit/.test(n)) return 'Immobilier';
   if (/\bgold\b|\bor physique|\bxau\b/.test(n)) return 'Or';

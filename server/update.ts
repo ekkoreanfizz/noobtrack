@@ -92,7 +92,9 @@ export async function applyUpdate(current: string, log: (m: string) => void): Pr
     log(`mise à jour ${current} → ${info.latest} : redémarrage`);
     // The new one waits for this one to free the port, then opens its window.
     setTimeout(() => {
-      spawn(exe, ['--apres-maj'], { cwd: dir, detached: true, stdio: 'ignore', windowsHide: true }).unref();
+      // pkg runs "process.execPath + args" as plain Node: the app's own entry (argv[1], inside the .exe)
+      // must come first for the new .exe to start Noobtrack itself.
+      spawn(exe, [process.argv[1], '--apres-maj'], { cwd: dir, detached: true, stdio: 'ignore', windowsHide: true }).unref();
       process.exit(0);
     }, 300);
     return { ok: true };

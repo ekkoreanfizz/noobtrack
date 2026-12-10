@@ -4,7 +4,8 @@ import type { AppState, BrokerEnvelope, Holding } from '@/types';
 import type { ComputedPosition } from '@/positions';
 import { eur0 } from '@/format';
 import { cashEur } from '@/fx';
-import { breakdown, isFund, UNKNOWN } from '@/exposure';
+import { breakdown, UNKNOWN } from '@/exposure';
+import { assetClass } from '@/allocation';
 import { statementDue } from '@/todos';
 import { fromStatements } from '@/contractApply';
 import Donut from '@/components/Donut';
@@ -31,16 +32,27 @@ export default function Breakdowns({ state, set, view, viewEnv, positions, scope
   const scopeStocks = scopePositions.reduce((s, p) => s + p.value, 0);
   const repSectors = topItems(breakdown(scopePositions, state.holdings, 'sectors').map((s) => ({ label: s.name, value: s.value, muted: s.name === UNKNOWN })));
   const repCountries = topItems(breakdown(scopePositions, state.holdings, 'countries').map((s) => ({ label: s.name, value: s.value, muted: s.name === UNKNOWN })));
-  const etfValue = scopePositions.filter((p) => isFund(holdingOf(p))).reduce((s, p) => s + p.value, 0);
-  const etfCount = scopePositions.filter((p) => isFund(holdingOf(p))).length;
+  // What the lines hold (an equity ETF counts as shares, a bond ETF as bonds), then the cash.
+  const byClass = new Map<string, number>();
+  for (const p of scopePositions) { const c = assetClass(holdingOf(p), p.name); byClass.set(c, (byClass.get(c) ?? 0) + p.value); }
   const repComposition = [
-    { label: `ETF et fonds (${etfCount})`, value: etfValue },
-    { label: `Actions (${scopePositions.length - etfCount})`, value: scopeStocks - etfValue },
+    ...[...byClass].sort((a, b) => b[1] - a[1]).map(([label, value]) => ({ label, value })),
     { label: 'Liquidités', value: scopeCash, muted: true },
   ].filter((i) => i.value > 0.005);
+  // All accounts: how the money is spread between them (lines and cash of each).
+  const repAccounts = view === 'all' ? state.brokerEnvelopes
+    .map((e) => ({ label: `${e.name}${e.name.toUpperCase().includes(e.kind.toUpperCase()) ? '' : ` (${e.kind})`}`, value: positions.filter((p) => p.envelopeId === e.id).reduce((s, p) => s + p.value, 0) + cashEur(e) }))
+    .filter((i) => i.value > 0.005).sort((a, b) => b.value - a.value) : [];
   if (!scopePositions.length) return null;
   return (
         <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(440px,100%),1fr))]">
+          {repAccounts.length > 1 && (
+            <section className={`${card} px-5 py-4`}>
+              <h2 className="text-[15px] font-semibold text-ink">Répartition entre les comptes</h2>
+              <p className="num mt-0.5 text-[13px] text-ink-muted">Sur {eur0(repAccounts.reduce((s, a) => s + a.value, 0))} · titres et liquidités de chaque compte</p>
+              <div className="mt-3"><Donut items={repAccounts} /></div>
+            </section>
+          )}
           <section className={`${card} px-5 py-4`}>
             <h2 className="text-[15px] font-semibold text-ink">Secteurs</h2>
             <p className="num mt-0.5 text-[13px] text-ink-muted">Sur {eur0(scopeStocks)} de titres (hors liquidités) · ETF répartis selon leur indice</p>
@@ -48,7 +60,7 @@ export default function Breakdowns({ state, set, view, viewEnv, positions, scope
           </section>
           <section className={`${card} px-5 py-4`}>
             <h2 className="text-[15px] font-semibold text-ink">Composition {view === 'all' ? 'des comptes' : 'du compte'}</h2>
-            <p className="num mt-0.5 text-[13px] text-ink-muted">Sur {eur0(scopeStocks + scopeCash)} · ce qui est investi et ce qui attend</p>
+            <p className="num mt-0.5 text-[13px] text-ink-muted">Sur {eur0(scopeStocks + scopeCash)} · ce que contiennent les lignes (un ETF d’actions compte en actions)</p>
             <div className="mt-3"><Donut items={repComposition} /></div>
           </section>
           <section className={`${card} px-5 py-4 col-span-full`}>
