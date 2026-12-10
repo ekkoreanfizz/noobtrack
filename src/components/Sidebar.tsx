@@ -98,8 +98,9 @@ export default function Sidebar({ tab, setTab, hints }: { tab: TabId; setTab: (t
           if (l.id === 'settings') return <div key={l.id} className="mt-auto pt-4">{link}</div>;
           if (!l.group) return link;
           return (
-            <div key={l.id} className={l.id === 'dashboard' ? '' : 'pt-4'}>
-              <div className="px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-ink-muted">{l.group}</div>
+            // Each group opens with a thin line and a small, light title: it reads as a heading, not a link.
+            <div key={l.id} className={l.id === 'dashboard' ? 'border-t border-line pt-3' : 'mt-4 border-t border-line pt-3'}>
+              <div className="px-3 pb-1.5 text-[10px] font-medium uppercase tracking-[0.12em] text-ink-muted/70">{l.group}</div>
               {link}
             </div>
           );
