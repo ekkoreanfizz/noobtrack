@@ -48,6 +48,9 @@ Utilisateur : Aubin, PC Windows `pcfixeaubin`, appli dans `C:\Users\aubin\Downlo
   `contractStatement.ts`, `contractApply.ts`, fichiers OCR copiés par `scripts/copy-ocr.mjs`).
 - Serveur exe : `server/standalone.ts` (port 5173, s'arrête 3 min après la fermeture de la fenêtre),
   APIs dans `server/*.ts` (cours Yahoo, recherche, historique, dividendes, taux BCE).
+- Pays/secteurs des fonds, par priorité : collé à la main (`h.exposure`, `PasteBreakdown`) > fiche vérifiée (`INDEX_PRESETS`)
+  > justETF (`h.fetched`, `server/justetf.ts` + `fundFetch.ts`, lu à l'ajout puis tous les 3 mois ; 4–5 premiers seulement).
+  Noms traduits dans `fundNames.ts`. Liste des sources : `components/portfolio/FundSources.tsx` (sous la carte des pays).
 - Divers : `allocation.ts` (répartition cible), `dividendsAuto.ts`, `bilan.ts`, `subscriptions.ts`, `todos.ts`, `undo.ts`.
 
 ## À savoir

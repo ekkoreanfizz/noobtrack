@@ -11,6 +11,7 @@ import Donut, { ringFor } from '@/components/Donut';
 import { countryItems, sectorItems } from '@/exposureLines';
 import ExposureMap from '@/components/ExposureMap';
 import Repartition from '@/components/Repartition';
+import FundSources from '@/components/portfolio/FundSources';
 import { DividendsCard } from '@/components/Dividends';
 import RealFees from '@/components/RealFees';
 import ContractEvolution from '@/components/ContractEvolution';
@@ -60,6 +61,7 @@ export default function Breakdowns({ state, set, view, viewEnv, positions, scope
               <ExposureMap positions={scopePositions} holdings={state.holdings} hover={countryHover} onHover={setCountryHover} />
               <Repartition items={repCountries} total={scopeStocks} hover={countryHover} onHover={setCountryHover} hint="Clique sur un pays pour voir tes lignes dedans." />
             </div>
+            <FundSources holdings={state.holdings.filter((h) => view === 'all' || h.envelopeId === view)} set={set} />
           </section>
           <section className={`${card} px-5 py-4`}>
             <DividendsCard state={state} dividends={(state.dividends ?? []).filter((d) => view === 'all' || d.envelopeId === view)} envOf={envOf} set={set}

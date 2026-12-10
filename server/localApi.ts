@@ -5,6 +5,7 @@ import { handleRates } from './rates';
 import { handleSearch } from './search';
 import { handleFx } from './fx';
 import { handleDividends } from './dividends';
+import { handleJustEtf } from './justetf';
 
 /**
  * Local API served by Vite itself (dev and preview), replacing the former
@@ -16,6 +17,7 @@ import { handleDividends } from './dividends';
  *   POST /api/rates              { file? }  (taux officiels depuis GitHub)
  *   POST /api/fx                 taux de change de référence de la BCE
  *   POST /api/dividends          { tickers, from }  (dividendes versés, Yahoo)
+ *   POST /api/justetf            { isin }  (pays et secteurs d’un ETF, page justETF)
  */
 export const ROUTES: Record<string, (body: unknown) => Promise<{ status: number; json: unknown }>> = {
   '/api/stock-quotes': handleStockQuotes,
@@ -24,6 +26,7 @@ export const ROUTES: Record<string, (body: unknown) => Promise<{ status: number;
   '/api/search': handleSearch,
   '/api/fx': handleFx,
   '/api/dividends': handleDividends,
+  '/api/justetf': handleJustEtf,
 };
 
 const MAX_BODY = 64 * 1024;

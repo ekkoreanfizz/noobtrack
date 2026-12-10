@@ -3,8 +3,8 @@ import type { ComputedPosition } from '@/positions';
 import { breakdown, exposureOf, UNKNOWN } from '@/exposure';
 import { topItems, type RepItem } from '@/components/Repartition';
 
-/** The preset bucket of the ETF pages: what they leave out. Grey, like "Non renseigné". */
-export const OTHER_SECTORS = 'Autres secteurs';
+import { OTHER_SECTORS } from '@/fundNames';
+export { OTHER_SECTORS };
 
 /** Lines invested in each sector or country, biggest first (an ETF counts for its share only). */
 export function linesBy(positions: ComputedPosition[], holdings: Holding[], axis: 'sectors' | 'countries') {
@@ -44,5 +44,9 @@ export function countryItems(positions: ComputedPosition[], holdings: Holding[])
   const buckets = all.filter((s) => isCountryBucket(s.name)).sort((a, b) => b.value - a.value)
     .map((s) => ({ label: s.name, value: s.value, muted: true, lines: lines.get(s.name), note: 'Les ETF ne détaillent pas ces pays.' }));
   const unknown = all.filter((s) => s.name === UNKNOWN).map((s) => ({ label: s.name, value: s.value, muted: true, lines: lines.get(s.name), note: 'Lignes sans pays renseigné.' }));
-  return topItems([...real, ...buckets, ...unknown]);
+  // Several such buckets (one per kind of fund) → one grey line that opens on them.
+  const merged: RepItem[] = buckets.length > 1 ? [{
+    label: `Pays non détaillés (${buckets.length})`, value: buckets.reduce((t, b) => t + b.value, 0), muted: true, children: buckets,
+  }] : buckets;
+  return topItems([...real, ...merged, ...unknown]);
 }

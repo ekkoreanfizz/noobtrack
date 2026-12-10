@@ -1,6 +1,7 @@
 import MissingQuotes from '@/components/MissingQuotes';
 import { offerUndo } from '@/undo';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useFundAutoFetch } from '@/fundFetch';
 import { RefreshCw, CalendarClock } from 'lucide-react';
 import type { AppState, BrokerEnvelope, BrokerOrder, OrderSide } from '@/types';
 
@@ -174,6 +175,8 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
   // Run due DCA schedules once when the page opens.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { set((p) => runDueSchedules(p)); }, []);
+  // Funds with no verified preset: countries and sectors read on justETF (at the start, then every 3 months).
+  useFundAutoFetch(state, set);
 
   // ── Price refresh ──
   const refreshPrices = async () => {

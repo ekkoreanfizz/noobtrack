@@ -208,6 +208,16 @@ export type Region =
   | 'Océanie'
   | 'Monde';
 
+/** Countries and sectors read on justETF for a fund (top 4–5 + "Autres"). */
+export interface FetchedExposure {
+  sectors?: Record<string, number>;
+  countries?: Record<string, number>;
+  /** Day the page was read (AAAA-MM-JJ). */
+  fetchedAt: string;
+  /** The page exists but shows no composition, or the fund isn't on justETF. */
+  notFound?: boolean;
+}
+
 export interface Holding {
   id: string;
   name: string;
@@ -223,6 +233,8 @@ export interface Holding {
   country?: string;
   /** Fund/ETF: composition in % (sectors and countries). */
   exposure?: import('@/exposure').Exposure;
+  /** Fund/ETF: what justETF gives (used when there is no pasted composition and no verified preset). */
+  fetched?: FetchedExposure;
   type: HoldingType;
   qty: number;
   pru: number;

@@ -15,6 +15,10 @@ import { contractTradeFee, feesOf } from '@/contracts';
 import { pelRate, pelEnd } from '@/savingsRules';
 import { project } from '@/components/Projection';
 import { sectorFromYahoo, countryFromIsin } from '@/exposure';
+import { readFileSync } from 'node:fs';
+import { parseJustEtf } from '../../server/justetf';
+import { mapWeights, parsePasted, countryName, sectorName, OTHER_COUNTRIES } from '@/fundNames';
+import { needsFetch, fundSource } from '@/fundFetch';
 let ok = 0, ko = 0;
 const eq = (name: string, got: unknown, want: unknown, tol = 0.01) => {
   const pass = typeof want === 'number' ? Math.abs((got as number) - want) <= tol : got === want;
@@ -206,5 +210,56 @@ eq('camembert : total conservé', ps.reduce((a, s) => a + s.value, 0), totV, 0.0
   eq('pays ISIN NL', countryFromIsin('NL0012866412'), 'Pays-Bas');
   eq('ISIN invalide', countryFromIsin('NL00'), undefined);
   eq('ligne reprise : pas de mouvement de cash', orderCashDelta({ id: 'i', date: '2026-01-01', side: 'buy', ticker: 'X', name: 'X', qty: 3, price: 100, envelopeId: 'e', fees: 0, ttf: 0, initial: true }), 0);
+}
+
+// justETF : extrait réel de la page de l'ETF IE00BH4G7D40 (10/12/2026)
+{
+  const j = parseJustEtf(readFileSync('tests/logic/fixtures/justetf_36ba.html', 'utf8'))!;
+  eq('justETF : 5 lignes de pays', Object.keys(j.countries).length, 5);
+  eq('justETF : États-Unis 79,73', j.countries['États-Unis'], 79.73);
+  eq('justETF : secteurs Soins de santé 10,44', j.sectors['Soins de santé'], 10.44);
+  eq('justETF : page sans tableau → rien', parseJustEtf('<html>rien</html>'), null);
+  const c = mapWeights(j.countries, 'countries'), sct = mapWeights(j.sectors, 'sectors');
+  eq('noms : Grande-Bretagne → Royaume-Uni', c['Royaume-Uni'], 4.55);
+  eq('noms : Autre → pays non détaillés', c[OTHER_COUNTRIES], 10.48);
+  eq('noms : Soins de santé → Santé', sct['Santé'], 10.44);
+  eq('noms : Télécommunication → Communication', sct['Communication'], 5.84);
+  eq('noms : Autre → Autres secteurs', sct['Autres secteurs'], 27.19);
+  eq('noms : biens de consommation cycliques', sectorName('biens de consommation cycliques'), 'Conso. cyclique');
+  eq('noms : Korea (South)', countryName('Korea (South)'), 'Corée du Sud');
+  eq('noms : inconnu gardé tel quel', countryName('Atlantide'), 'Atlantide');
+}
+// Tableau collé à la main
+{
+  const a = parsePasted('Pays\nFrance 41,2 %\nAllemagne\t18.5%\nItalie\n12\nAutres 28,3 %', 'countries');
+  eq('collé : 4 lignes', a.rows.length, 4);
+  eq('collé : nom et % sur deux lignes', a.rows.find((r) => r.name === 'Italie')?.pct, 12);
+  eq('collé : total', a.total, 100);
+  eq('collé : Autres → pays non détaillés', a.rows.some((r) => r.name === OTHER_COUNTRIES), true);
+  const b = parsePasted('United States 83.66\nUnited Kingdom 4.84\nOther 1.13\nCash and/or Derivatives 0.25', 'countries');
+  eq('collé anglais : États-Unis', b.rows.find((r) => r.name === 'États-Unis')?.pct, 83.66);
+  eq('collé : Other + liquidités regroupés', b.rows.find((r) => r.name === OTHER_COUNTRIES)?.pct, 1.38);
+  eq('collé : rien de lisible', parsePasted('bonjour\nau revoir', 'sectors').rows.length, 0);
+}
+// Ordre des sources : collé > fiche > justETF
+{
+  const base = { id: 'x', ticker: 'XX', sectors: [], type: 'ETF' as const, qty: 1, pru: 1, price: 1, dividend: 0 };
+  const fetched = { fetchedAt: '2026-12-10', countries: { 'États-Unis': 80, [OTHER_COUNTRIES]: 20 }, sectors: { Finance: 100 } };
+  const unknownFund = { ...base, name: 'Fonds Z', isin: 'IE00BQZJBM26', fetched };
+  eq('justETF utilisé sans fiche', exposureOf(unknownFund).countries['États-Unis'], 80);
+  eq('source justETF', fundSource(unknownFund), 'justetf');
+  const withPreset = { ...base, name: 'iShares $ Corp', isin: 'IE00BH4G7D40', fetched };
+  eq('la fiche passe avant justETF', exposureOf(withPreset).countries['États-Unis'], 83.66);
+  eq('fonds avec fiche : pas de lecture justETF', needsFetch(withPreset), false);
+  const pasted = { ...withPreset, exposure: { sectors: { Finance: 100 }, countries: { Japon: 100 }, source: 'Collé à la main' } };
+  eq('le collé passe avant la fiche', exposureOf(pasted).countries['Japon'], 100);
+  eq('fonds sans données : à lire', needsFetch({ ...base, name: 'Fonds Y', isin: 'IE00BQZJBM26' }), true);
+  eq('lu il y a 10 jours : pas relu', needsFetch(unknownFund), false);
+  eq('lu il y a 4 mois : relu', needsFetch({ ...unknownFund, fetched: { ...fetched, fetchedAt: '2026-08-01' } }), true);
+  eq('action : jamais lue sur justETF', needsFetch({ ...base, type: 'Action' as const, name: 'Total', isin: 'FR0000120271' }), false);
+  for (const id of ['ishares-europe-ctb', 'ishares-em-ctb', 'ishares-usd-corp-sri', 'ishares-eur-corp-sri']) {
+    const pr = INDEX_PRESETS.find((x) => x.id === id)!;
+    eq(`fiche ${id} : pays à 100 %`, Object.values(pr.countries).reduce((t, v) => t + v, 0), 100, 0.02);
+  }
 }
 console.log(`\n${ok} OK, ${ko} KO`); if (ko) process.exit(1);

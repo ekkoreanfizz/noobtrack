@@ -18,13 +18,12 @@ export const COUNTRIES = [
   'Portugal', 'Pologne', 'Grèce', 'Canada', 'Japon', 'Australie', 'Hong Kong', 'Singapour',
   'Chine', 'Taïwan', 'Corée du Sud', 'Inde', 'Brésil', 'Mexique', 'Afrique du Sud',
   'Arabie saoudite', 'Émirats arabes unis', 'Malaisie', 'Thaïlande', 'Indonésie',
-  'Autres pays développés', 'Autres pays émergents', 'Autres pays',
+  'Autres pays développés', 'Autres pays émergents', 'Autres pays', 'Autres pays (non détaillés)',
 ] as const;
 
 export const UNKNOWN = 'Non renseigné';
 /** A zone whose countries the fund does not publish (shown in the zone, off the map). */
 export const EUROPE_UNDETAILED = 'Europe (pays non détaillés)';
-export const USD_BONDS_UNDETAILED = 'Obligations en dollars (pays non détaillés)';
 
 /** Yahoo Finance's 11 sectors → the app's (same GICS split). */
 const YAHOO_SECTORS: Record<string, (typeof SECTORS)[number]> = {
@@ -106,8 +105,8 @@ export const INDEX_PRESETS: IndexPreset[] = [
     countries: { Allemagne: 32.78, Suisse: 24.44, 'Royaume-Uni': 12.25, France: 10.28, Italie: 7.08, 'Pays-Bas': 4.92, Finlande: 3.0, Norvège: 1.54, Belgique: 1.39, Pologne: 1.04, Danemark: 0.83, 'Autres pays': 0.45 },
   },
   // ── Funds of the PER (iShares CTB Enhanced ESG and ESG SRI ranges): sectors from each fund's page
-  // (BlackRock, "Exposure breakdowns", 8 Dec 2026). Those pages show no country weights: a fund on a
-  // single-country index gets that country; the others are counted in their zone, not detailed.
+  // (BlackRock, "Exposure breakdowns", 8 Dec 2026). Countries from the "Geography" tab of the same pages
+  // (10 largest; the rest, with cash, counted in the zone without detail).
   // The pages show 10 sectors: what they leave out is "Autres secteurs".
   {
     id: 'ishares-usa-ctb', label: 'MSCI USA ESG Enhanced CTB (iShares)', isins: ['IE00BHZPJ908', 'IE000U7L59A3'],
@@ -119,16 +118,16 @@ export const INDEX_PRESETS: IndexPreset[] = [
   {
     id: 'ishares-europe-ctb', label: 'MSCI Europe ESG Enhanced CTB (iShares)', isins: ['IE00BHZPJ783'],
     source: 'Page du fonds iShares MSCI Europe CTB Enhanced ESG UCITS ETF (BlackRock)', asOf: '2026-12-08',
-    note: 'Page du fonds : 10 secteurs affichés (98,2 %). Pays non publiés sur la page : compté en Europe sans détail.',
+    note: 'Page du fonds : 10 secteurs affichés (98,2 %) et 10 pays (onglet « Geography »), le reste (5,7 % avec les liquidités) compté en Europe sans détail.',
     sectors: { Finance: 25.77, Industrie: 18.32, Santé: 15.08, 'Conso. de base': 8.36, Technologie: 7.72, 'Conso. cyclique': 5.79, 'Services publics': 5.57, Matériaux: 4.97, Énergie: 3.54, Communication: 3.11, 'Autres secteurs': 1.77 },
-    countries: { [EUROPE_UNDETAILED]: 100 },
+    countries: { 'Royaume-Uni': 21.32, Suisse: 15.42, France: 14.95, Allemagne: 12.53, 'Pays-Bas': 8.69, Espagne: 6.1, Italie: 5.51, Suède: 5.35, Danemark: 2.38, Belgique: 2.04, [EUROPE_UNDETAILED]: 5.71 },
   },
   {
     id: 'ishares-em-ctb', label: 'MSCI EM ESG Enhanced CTB (iShares)', isins: ['IE00BHZPJ239'],
     source: 'Page du fonds iShares MSCI EM CTB Enhanced ESG UCITS ETF (BlackRock)', asOf: '2026-12-08',
-    note: 'Page du fonds : 10 secteurs affichés (97,8 %). Pays non publiés sur la page : compté en pays émergents sans détail.',
+    note: 'Page du fonds : 10 secteurs affichés (97,8 %) et 10 pays (onglet « Geography »), le reste (6,7 % avec les liquidités) compté en pays émergents sans détail.',
     sectors: { Technologie: 38.72, Finance: 21.64, 'Conso. cyclique': 7.71, Industrie: 6.55, Communication: 6.22, Matériaux: 5.42, Énergie: 3.44, Santé: 3.31, 'Conso. de base': 2.84, 'Services publics': 1.97, 'Autres secteurs': 2.18 },
-    countries: { 'Autres pays émergents': 100 },
+    countries: { Taïwan: 25.97, Chine: 20.26, 'Corée du Sud': 18.87, Inde: 14.28, Brésil: 3.71, 'Afrique du Sud': 3.14, 'Arabie saoudite': 2.45, Mexique: 1.77, 'Émirats arabes unis': 1.69, Pologne: 1.21, 'Autres pays émergents': 6.65 },
   },
   {
     id: 'ishares-japan-ctb', label: 'MSCI Japan ESG Enhanced CTB (iShares)', isins: ['IE00BHZPJ452', 'IE0002SCQ8X0'],
@@ -140,16 +139,16 @@ export const INDEX_PRESETS: IndexPreset[] = [
   {
     id: 'ishares-usd-corp-sri', label: 'Obligations d’entreprises en dollars (Bloomberg MSCI US Corporate ESG SRI)', isins: ['IE00BH4G7D40'],
     source: 'Page du fonds iShares $ Corp Bond ESG SRI UCITS ETF (BlackRock)', asOf: '2026-12-08',
-    note: 'Secteurs des émetteurs (Banques + Assurance → Finance, Biens d’équipement → Industrie…), 10 affichés. Pays non publiés : l’indice prend les obligations en dollars quel que soit le pays de l’émetteur.',
+    note: 'Secteurs des émetteurs (Banques + Assurance → Finance, Biens d’équipement → Industrie…), 10 affichés. Pays des émetteurs au 01/10/2026 (onglet « Geography ») : 10 pays, le reste (1,4 % avec les liquidités) non détaillé.',
     sectors: { Finance: 37.09, Technologie: 14.26, Santé: 11.7, Communication: 9.13, 'Conso. cyclique': 8.65, Industrie: 4.53, 'Conso. de base': 4.17, Immobilier: 2.72, Matériaux: 1.96, 'Autres secteurs': 5.79 },
-    countries: { [USD_BONDS_UNDETAILED]: 100 },
+    countries: { 'États-Unis': 83.66, 'Royaume-Uni': 4.84, Japon: 2.95, Canada: 2.71, Australie: 0.92, Espagne: 0.84, Irlande: 0.78, Suisse: 0.78, 'Pays-Bas': 0.61, Allemagne: 0.54, 'Autres pays (non détaillés)': 1.38 },
   },
   {
     id: 'ishares-eur-corp-sri', label: 'Obligations d’entreprises en euros (Bloomberg MSCI Euro Corporate ESG SRI)', isins: ['IE00BYZTVT56'],
     source: 'Page du fonds iShares € Corp Bond ESG SRI UCITS ETF (BlackRock)', asOf: '2026-12-08',
-    note: 'Secteurs des émetteurs (Banques + Assurance → Finance, Transport → Industrie…), 10 affichés (90,4 %). Pays non publiés : compté en Europe sans détail.',
+    note: 'Secteurs des émetteurs (Banques + Assurance → Finance, Transport → Industrie…), 10 affichés (90,4 %). Pays des émetteurs (onglet « Geography ») : 10 pays, le reste (14,2 % avec les liquidités) non détaillé.',
     sectors: { Finance: 44.27, Communication: 8.48, 'Conso. cyclique': 7.75, Santé: 7.41, 'Conso. de base': 6.06, Industrie: 9.39, Technologie: 3.96, Immobilier: 3.1, 'Autres secteurs': 9.58 },
-    countries: { [EUROPE_UNDETAILED]: 100 },
+    countries: { 'États-Unis': 23.13, France: 18.99, Allemagne: 10.48, 'Royaume-Uni': 9.36, Espagne: 5.7, 'Pays-Bas': 4.96, Suisse: 3.82, Italie: 3.81, Suède: 2.96, Japon: 2.6, 'Autres pays (non détaillés)': 14.2 },
   },
   {
     id: 'eurazeo-pv-europe-3', label: 'Eurazeo Private Value Europe 3 (capital-investissement et dette privée)', isins: ['FR0013301553'],
@@ -220,13 +219,15 @@ function complete(w: Weights): Weights {
   return out;
 }
 
-/** Exposure of one line, from the most precise information available. */
+/** Exposure of one line, from the most precise information available: pasted/typed, verified preset, justETF. */
 export function exposureOf(h?: Holding | null): Exposure {
   if (!h) return { sectors: { [UNKNOWN]: 100 }, countries: { [UNKNOWN]: 100 } };
   if (h.exposure) return { ...h.exposure, sectors: complete(h.exposure.sectors), countries: complete(h.exposure.countries) };
   if (isFund(h)) {
     const p = presetFor(h);
     if (p) { const e = presetExposure(p); return { ...e, sectors: complete(e.sectors), countries: complete(e.countries) }; }
+    const f = h.fetched;
+    if (f && !f.notFound) return { sectors: complete(f.sectors ?? {}), countries: complete(f.countries ?? {}), source: 'justETF (4–5 premiers pays et secteurs)', asOf: f.fetchedAt };
   }
   const sector = h.sector ?? (h.sectors ?? []).map((s) => LEGACY_SECTOR[s]).find(Boolean);
   const country = h.country ?? ((h.regions ?? []).includes('France') && (h.regions ?? []).length === 1 ? 'France' : undefined);
