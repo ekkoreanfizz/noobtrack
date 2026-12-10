@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { AppState, BrokerEnvelope, DividendPayment } from '@/types';
-import { fetchDividends, newDividends, type FoundDividend } from '@/dividendsAuto';
+import { fetchDividends, newDividends, upcomingDividends, type FoundDividend, type UpcomingDividend } from '@/dividendsAuto';
 import { eur, uid } from '@/format';
 import { Modal, RowMenu } from '@/components/ui';
 
@@ -73,7 +73,7 @@ export function DividendsCard({ state, dividends, envOf, onAdd, set }: {
   onAdd: () => void;
   set: (fn: (p: AppState) => AppState) => void;
 }) {
-  const { found, status, search } = useFoundDividends(state);
+  const { found, upcoming, status, search } = useFoundDividends(state);
   const [finder, setFinder] = useState(false);
   const now = new Date().getFullYear();
   const years = [...new Set([now, ...dividends.map((d) => Number(d.date.slice(0, 4)))])].sort((a, b) => b - a);
@@ -136,6 +136,7 @@ export function DividendsCard({ state, dividends, envOf, onAdd, set }: {
           )}
         </>
       )}
+      {upcoming && upcoming.length > 0 && <Upcoming list={upcoming} envOf={envOf} />}
     </div>
   );
 }
@@ -149,12 +150,14 @@ const fmtAmt = (v: number, ccy: string | null) => (ccy && ccy !== 'EUR' ? `${v.t
  */
 export function useFoundDividends(state: AppState) {
   const [found, setFound] = useState<FoundDividend[] | null>(null);
+  const [upcoming, setUpcoming] = useState<UpcomingDividend[] | null>(null);
   const [status, setStatus] = useState<'idle' | 'loading' | 'error'>('idle');
   const search = async () => {
     setStatus('loading');
     try {
       const r = await fetchDividends(state);
       setFound(newDividends(state, r));
+      setUpcoming(upcomingDividends(state, r));
       setStatus('idle');
     } catch { setStatus('error'); }
   };
@@ -167,7 +170,7 @@ export function useFoundDividends(state: AppState) {
   }, []);
   // What was added or set aside meanwhile disappears from the list.
   const pending = found ? found.filter((f) => !(state.dividendsIgnored ?? []).includes(f.key) && !(state.dividends ?? []).some((d) => d.exDate === f.exDate && d.ticker === f.ticker && d.envelopeId === f.envelopeId)) : null;
-  return { found: pending, status, search };
+  return { found: pending, upcoming, status, search };
 }
 
 export function DividendsFinder({ open, onClose, found, status, search, envOf, set }: {
@@ -245,5 +248,34 @@ export function DividendsFinder({ open, onClose, found, status, search, envOf, s
           </div>
         )}
     </Modal>
+  );
+}
+
+const MONTHS_SHORT = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+
+/** The next 12 months, estimated from the last 12: month by month. */
+function Upcoming({ list, envOf }: { list: UpcomingDividend[]; envOf: (id: string) => BrokerEnvelope | undefined }) {
+  const [open, setOpen] = useState(false);
+  const eurOf = (u: UpcomingDividend) => { const e = envOf(u.envelopeId); return e?.currency === 'USD' && e.fxRate ? u.amount / e.fxRate : u.amount; };
+  const total = list.reduce((s, u) => s + eurOf(u), 0);
+  const shown = open ? list : list.slice(0, 4);
+  return (
+    <div className="mt-4 border-t border-line pt-3">
+      <div className="flex items-baseline justify-between gap-2">
+        <span className="text-[13px] font-semibold text-ink">À venir sur 12 mois <span className="font-normal text-ink-muted">· estimé</span></span>
+        <span className="num text-[13px] font-semibold text-gain">≈ {eur(total)}</span>
+      </div>
+      <ul className="num mt-1.5 space-y-1 text-[13px]">
+        {shown.map((u) => (
+          <li key={`${u.ticker}-${u.month}-${u.perShare}`} className="flex items-center gap-3">
+            <span className="w-[104px] shrink-0 whitespace-nowrap text-ink-muted">vers {MONTHS_SHORT[Number(u.month.slice(5, 7)) - 1]} {u.month.slice(0, 4)}</span>
+            <span className="min-w-0 flex-1 truncate text-ink">{u.name} <span className="text-ink-muted">· {u.qty.toLocaleString('fr-FR')} × {fmtAmt(u.perShare, u.currency)}</span></span>
+            <span className="text-ink">≈ {fmtAmt(u.amount, u.currency)}</span>
+          </li>
+        ))}
+      </ul>
+      {list.length > 4 && <button onClick={() => setOpen(!open)} className="mt-1 text-[13px] font-semibold text-brand hover:underline">{open ? 'Réduire' : `Voir les ${list.length}`}</button>}
+      <p className="mt-1.5 text-xs text-ink-muted">Les versements des 12 derniers mois reconduits un an plus tard, avec tes actions d’aujourd’hui : une société peut changer ou supprimer son dividende.</p>
+    </div>
   );
 }

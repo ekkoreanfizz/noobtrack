@@ -80,3 +80,28 @@ export async function fetchDividends(state: AppState): Promise<Record<string, { 
   if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
   return (await resp.json()).results ?? {};
 }
+
+export interface UpcomingDividend { month: string; envelopeId: string; ticker: string; name: string; perShare: number; qty: number; amount: number; currency: string | null }
+
+/**
+ * Next 12 months, estimated: each payment of the last 12 months comes back one year later, same
+ * amount per share, with the shares held today. Only an estimate: a company can change or skip it.
+ */
+export function upcomingDividends(state: AppState, results: Record<string, { currency: string | null; dividends: { date: string; amount: number }[] } | { error: string }>, today = new Date()): UpcomingDividend[] {
+  const iso = (d: Date) => d.toISOString().slice(0, 10);
+  const yearAgo = new Date(today); yearAgo.setFullYear(yearAgo.getFullYear() - 1);
+  const tomorrow = new Date(today); tomorrow.setDate(tomorrow.getDate() + 1);
+  const out: UpcomingDividend[] = [];
+  for (const line of dividendLines(state)) {
+    const r = results[line.ticker];
+    if (!r || 'error' in r) continue;
+    const qty = sharesBefore(state.brokerOrders, line.envelopeId, line.ticker, iso(tomorrow));
+    if (!(qty > 0)) continue;
+    for (const d of r.dividends) {
+      if (d.date <= iso(yearAgo) || d.date > iso(today)) continue;
+      const next = `${Number(d.date.slice(0, 4)) + 1}${d.date.slice(4, 7)}`;
+      out.push({ month: next, envelopeId: line.envelopeId, ticker: line.ticker, name: line.name, perShare: d.amount, qty, amount: +(d.amount * qty).toFixed(2), currency: r.currency });
+    }
+  }
+  return out.sort((a, b) => a.month.localeCompare(b.month));
+}

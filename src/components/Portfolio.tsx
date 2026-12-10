@@ -1,7 +1,7 @@
 import { statementDue } from '@/todos';
 import { offerUndo } from '@/undo';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { RefreshCw, CalendarClock, X, ArrowDownToLine, ArrowUpFromLine, GripVertical, FileUp } from 'lucide-react';
+import { RefreshCw, CalendarClock, X, ArrowDownToLine, ArrowUpFromLine, GripVertical, FileUp, Search } from 'lucide-react';
 import type { AppState, BrokerEnvelope, BrokerOrder, OrderSide, DcaSchedule, DcaFrequency, Holding } from '@/types';
 
 /** "0,5" → 0.5; empty or invalid → 0. */
@@ -53,6 +53,7 @@ function sinceText(at: number): string {
 export default function Portfolio({ state, set }: { state: AppState; set: (fn: (p: AppState) => AppState) => void }) {
   // Country under the mouse, on the map or in the list next to it: both light it up.
   const [countryHover, setCountryHover] = useState<string | null>(null);
+  const [histQuery, setHistQuery] = useState('');
   const [showAddEnv, setShowAddEnv] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [refreshStatus, setRefreshStatus] = useState<{ ok: number; fail: number; at: number } | null>(null);
@@ -783,6 +784,18 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
   const typeLabel = (o: BrokerOrder) => (o.initial ? 'REPRISE' : o.ticker === 'DEPOT' ? (isWithdrawal(o) ? 'RETRAIT' : 'APPORT') : o.ticker === 'DCA' ? 'VERSEMENT' : o.side === 'buy' ? 'ACHAT' : 'VENTE');
   /** Signed amount of an operation, in its account's currency. */
   const orderAmount = (o: BrokerOrder) => (o.initial ? -o.qty * (o.currency === 'USD' && o.priceCcy !== undefined ? o.priceCcy : o.price) : orderCashDelta(o));
+  // Search in the history: name, ticker, ISIN, kind, date (as written, 12/03/2026 or 03/2026) or amount (1234,5 or 1 234,50).
+  const histOrders = (() => {
+    const q = histQuery.trim().toLowerCase();
+    if (!q) return scopeOrders;
+    const qNum = q.replace(/[\s\u00a0\u202f€$]/g, '').replace(',', '.');
+    return scopeOrders.filter((o) => {
+      const text = `${o.name} ${o.ticker} ${o.isin ?? ''} ${typeLabel(o)} ${o.date.split('-').reverse().join('/')}`.toLowerCase();
+      if (text.includes(q)) return true;
+      const amt = Math.abs(orderAmount(o));
+      return /^\d+(\.\d+)?$/.test(qNum) && (amt.toFixed(2).includes(qNum) || String(+amt.toFixed(2)).includes(qNum));
+    });
+  })();
   const envOf = (id: string) => state.brokerEnvelopes.find((e) => e.id === id);
   /** Amount in the account's currency (dollars for a dollar account). */
   const money = (v: number, envId?: string, d = 2) => (envId && envOf(envId)?.currency === 'USD' ? usdFmt(v, d) : eur(v, d));
@@ -1249,10 +1262,19 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
         <section className={`${card} px-5 py-4`}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-[15px] font-semibold text-ink">Historique <span className="font-normal text-ink-muted">· {plural(scopeOrders.length, 'opération')}</span></h2>
-            {scopeOrders.length > 3 && <button onClick={() => setShowEnvHistory((s) => !s)} className="text-[13px] font-semibold text-brand hover:underline">{showEnvHistory ? 'Réduire' : 'Tout afficher ›'}</button>}
+            <div className="flex items-center gap-3">
+              {scopeOrders.length > 3 && (
+                <label className="relative">
+                  <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted" />
+                  <input type="search" value={histQuery} onChange={(e) => setHistQuery(e.target.value)} placeholder="Nom, date, montant…" aria-label="Chercher dans l’historique" className="input-base w-52 py-1.5 pl-8 text-[13px]" />
+                </label>
+              )}
+              {scopeOrders.length > 3 && !histQuery && <button onClick={() => setShowEnvHistory((s) => !s)} className="text-[13px] font-semibold text-brand hover:underline">{showEnvHistory ? 'Réduire' : 'Tout afficher ›'}</button>}
+            </div>
           </div>
+          {histQuery && <p className="mt-1 text-xs text-ink-muted">{plural(histOrders.length, 'opération trouvée', 'opérations trouvées')}</p>}
           <div className="mt-2">
-            {(showEnvHistory ? scopeOrders : scopeOrders.slice(0, 3)).map((o) => {
+            {(histQuery ? histOrders : showEnvHistory ? scopeOrders : scopeOrders.slice(0, 3)).map((o) => {
               const amt = orderAmount(o);
               const cashFlow = o.ticker === 'DEPOT' || o.ticker === 'DCA';
               return (

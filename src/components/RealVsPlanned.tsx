@@ -1,3 +1,4 @@
+import { Search } from 'lucide-react';
 import { useState } from 'react';
 import type { AppState, BudgetExpense, RealOp } from '@/types';
 import { eur } from '@/format';
@@ -19,7 +20,16 @@ export default function RealVsPlanned({ state, set, ym, planned, plannedIncome, 
   onImport: () => void;
 }) {
   const [showOps, setShowOps] = useState(false);
+  const [q, setQ] = useState('');
   const ops = (state.realOps ?? []).filter((o) => o.date.startsWith(ym)).sort((a, b) => b.date.localeCompare(a.date));
+  // With a search: every imported statement, not just this month.
+  const shown = (() => {
+    const t = q.trim().toLowerCase();
+    if (!t) return ops;
+    const n = t.replace(/[\s\u00a0\u202f€+−-]/g, '').replace(',', '.');
+    return (state.realOps ?? []).filter((o) => `${o.label} ${o.raw} ${o.category} ${dateFr(o.date)}`.toLowerCase().includes(t)
+      || (/^\d+(\.\d+)?$/.test(n) && Math.abs(o.amount).toFixed(2).includes(n))).sort((a, b) => b.date.localeCompare(a.date));
+  })();
   const cats = opCategories(state);
 
   const real = new Map<string, number>();
@@ -72,10 +82,17 @@ export default function RealVsPlanned({ state, set, ym, planned, plannedIncome, 
           </div>
           <button onClick={() => setShowOps((v) => !v)} className="mt-2 text-[13px] font-semibold text-brand hover:underline">{showOps ? 'Masquer' : `Voir les ${ops.length} opérations`}</button>
           {showOps && (
+            <label className="relative mt-2 block">
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted" />
+              <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Chercher dans tous tes relevés : nom, montant, catégorie…" aria-label="Chercher une opération" className="input-base w-full py-1.5 pl-8 text-[13px]" />
+            </label>
+          )}
+          {showOps && q.trim() && <p className="mt-1 text-xs text-ink-muted">{shown.length} opération{shown.length > 1 ? 's' : ''} trouvée{shown.length > 1 ? 's' : ''} dans tous tes relevés{shown.length ? ` · ${eur(Math.abs(shown.reduce((s2, o) => s2 + o.amount, 0)))} au total` : ''}</p>}
+          {showOps && (
             <ul className="num mt-1 divide-y divide-line border-t border-line text-[13px]">
-              {ops.map((o) => (
+              {shown.map((o) => (
                 <li key={o.id} className="flex items-center gap-2 py-1.5">
-                  <span className="w-[44px] shrink-0 text-ink-muted">{dateFr(o.date).slice(0, 5)}</span>
+                  <span className={`${q.trim() ? 'w-[78px]' : 'w-[44px]'} shrink-0 text-ink-muted`}>{q.trim() ? dateFr(o.date) : dateFr(o.date).slice(0, 5)}</span>
                   <span className="min-w-0 flex-1 truncate text-ink" title={o.raw}>{o.label}</span>
                   <select aria-label={`Catégorie de ${o.label}`} value={o.category} onChange={(e) => setCat(o, e.target.value)}
                     className={`max-w-[150px] rounded-md border bg-bg-input px-1.5 py-1 text-xs ${o.category === UNSORTED ? 'border-accent-amber text-ink' : 'border-line text-ink-muted'}`}>
