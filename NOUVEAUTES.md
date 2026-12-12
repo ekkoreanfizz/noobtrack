@@ -1,5 +1,3 @@
-- Objectif : nouvelle mesure « Économisé cette année ». Elle ne compte que l'argent mis de côté pendant l'année (versements moins retraits sur les livrets, apports moins retraits sur les comptes de bourse), sans l'argent déjà là, les intérêts ni les gains. Elle va jusqu'au 31 décembre et repart à zéro chaque année
-- Dans cet objectif, une case « Déjà mis de côté avant d'utiliser l'appli » pour l'année en cours
-- Livrets : un versement ou un retrait peut être noté « Déjà compris dans le solde » (pour les mouvements passés : le solde ne bouge pas)
-- Livrets : nouveau type « Intérêts » ; les intérêts comptent dans le solde mais pas comme argent mis de côté
-- Livrets : le menu ⋯ d'un mouvement permet de le passer en « déjà compris dans le solde » (ou l'inverse), ou de le marquer comme intérêts
+- Mises à jour : Noobtrack vérifie à chaque lancement (puis toutes les 3 heures) si une nouvelle version existe, au lieu d'une fois par jour
+- Le bandeau « Nouvelle version disponible » s'affiche en haut de la page d'accueil (il était caché tout en bas)
+- Bouton « Voir les nouveautés » dans le bandeau ; « Plus tard » le masque jusqu'au prochain lancement

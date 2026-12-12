@@ -4,8 +4,6 @@ import { fileMirror } from '@/fileStore';
 /** What /api/update says (only Noobtrack.exe has it). */
 export interface UpdateInfo { current: string; latest: string | null; available: boolean; notes?: string; size?: number; error?: string }
 export const APP_VERSION = __APP_VERSION__;
-const CHECKED_KEY = 'noobtrack-update-checked';
-const DAY = 24 * 3600 * 1000;
 
 export async function checkUpdate(): Promise<UpdateInfo> {
   const r = await fetch('/api/update', { cache: 'no-store' });
@@ -33,21 +31,15 @@ export async function installUpdate(): Promise<{ ok: boolean; error?: string }> 
   return { ok: false, error: 'la nouvelle version ne répond pas : relance Noobtrack' };
 }
 
-/** Once a day, in Noobtrack.exe only: is there a new version? */
+/** In Noobtrack.exe only: is there a new version? Asked a few seconds after each launch, then every 3 hours. */
 export function useUpdateCheck(): UpdateInfo | null {
   const [info, setInfo] = useState<UpdateInfo | null>(null);
   useEffect(() => {
-    const t = window.setTimeout(() => {
-      if (!fileMirror) return; // the dev server has no update
-      let last = 0;
-      try { last = Number(localStorage.getItem(CHECKED_KEY)) || 0; } catch { /* no storage */ }
-      if (Date.now() - last < DAY) return;
-      checkUpdate().then((i) => {
-        try { localStorage.setItem(CHECKED_KEY, String(Date.now())); } catch { /* no storage */ }
-        if (i.available) setInfo(i);
-      }).catch(() => {});
-    }, 4000);
-    return () => window.clearTimeout(t);
+    if (!fileMirror) return; // the dev server has no update
+    const ask = () => checkUpdate().then((i) => { if (i.available) setInfo(i); }).catch(() => {});
+    const first = window.setTimeout(ask, 3000);
+    const again = window.setInterval(ask, 3 * 3600 * 1000);
+    return () => { window.clearTimeout(first); window.clearInterval(again); };
   }, []);
   return info;
 }
