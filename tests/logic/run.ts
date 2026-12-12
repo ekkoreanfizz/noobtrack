@@ -22,6 +22,7 @@ import { needsFetch, fundSource } from '@/fundFetch';
 import { assetClass, isCommodity, currentAllocation } from '@/allocation';
 import { readXlsx } from '@/import/xlsxRead';
 import { sortBy } from '@/components/SortHeader';
+import { savedInYear } from '@/wealth';
 import { parseValuablesTable, mergeImport } from '@/import/valuablesImport';
 import { valuablesTotals, isStale, withEstimate, currentValue } from '@/valuables';
 import { wealthTotals } from '@/wealth';
@@ -317,6 +318,27 @@ eq('camembert : total conservé', ps.reduce((a, s) => a + s.value, 0), totV, 0.0
   eq('tri : valeurs décroissantes, vides à la fin', sortBy(l, { key: 'v', dir: 'desc' }, get).map((x) => x.v ?? '-').join(','), '10,3,2,1,-');
   eq('tri : valeurs croissantes, vides à la fin', sortBy(l, { key: 'v', dir: 'asc' }, get).map((x) => x.v ?? '-').join(','), '1,2,3,10,-');
   eq('tri : aucun = ordre d’origine', sortBy(l, null, get).map((x) => x.n).join(','), l.map((x) => x.n).join(','));
+}
+// Économisé dans l'année : versements, sans solde de départ ni intérêts
+{
+  const st = {
+    savingsDeposits: [
+      { id: 'a', accountId: 'l', date: '2026-02-01', amount: 2000, inBalance: true },
+      { id: 'b', accountId: 'l', date: '2026-05-01', amount: 3000 },
+      { id: 'c', accountId: 'l', date: '2026-06-01', amount: -500 },
+      { id: 'd', accountId: 'l', date: '2026-12-31', amount: 120, interest: true },
+      { id: 'e', accountId: 'l', date: '2025-05-01', amount: 9000 },
+    ],
+    brokerOrders: [
+      { id: 'o1', date: '2026-03-01', side: 'buy', ticker: 'DEPOT', name: 'Apport', qty: 1, price: 1000, envelopeId: 'p', fees: 0 },
+      { id: 'o2', date: '2026-04-01', side: 'sell', ticker: 'DEPOT', name: 'Retrait', qty: 1, price: 200, envelopeId: 'p', fees: 0 },
+      { id: 'o3', date: '2026-04-01', side: 'buy', ticker: 'CW8.PA', name: 'MSCI', qty: 2, price: 500, envelopeId: 'p', fees: 0, initial: true },
+    ],
+  } as unknown as Parameters<typeof savedInYear>[0];
+  const r = savedInYear(st, 2026);
+  eq('économisé : livrets (versés, déjà compris inclus, sans intérêts ni autre année)', r.savings, 4500);
+  eq('économisé : placements (apport − retrait, sans ligne déjà détenue)', r.invest, 800);
+  eq('économisé : total', r.total, 5300);
 }
 // Import d'un tableau d'objets (.xlsx fictif)
 void (async () => {

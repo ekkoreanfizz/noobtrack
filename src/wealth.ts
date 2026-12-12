@@ -41,6 +41,19 @@ export function wealthTotals(state: AppState, year: number) {
   };
 }
 
+/**
+ * Money put aside during a year: payments minus withdrawals on the savings accounts (interest left out)
+ * and on the investment accounts. Money already there before, interest and market gains don't count.
+ */
+export function savedInYear(state: AppState, year: number): { savings: number; invest: number; total: number } {
+  const y = String(year);
+  const savings = (state.savingsDeposits ?? []).filter((d) => !d.interest && d.date.startsWith(y)).reduce((s, d) => s + d.amount, 0);
+  const invest = (state.brokerOrders ?? [])
+    .filter((o) => (o.ticker === 'DCA' || o.ticker === 'DEPOT') && !o.initial && o.date.startsWith(y))
+    .reduce((s, o) => s + (o.side === 'sell' || /^retrait/i.test(o.name) ? -1 : 1) * o.qty * o.price, 0);
+  return { savings, invest, total: savings + invest };
+}
+
 /** Change of net worth since the start of the current month, from the daily history. */
 export function changeThisMonth(snaps: NetWorthSnapshot[], netWorth: number, today = new Date()): { delta: number; since: string } | null {
   const monthStart = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-01`;

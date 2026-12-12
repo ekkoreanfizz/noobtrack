@@ -136,13 +136,15 @@ export interface DividendPayment {
 }
 
 /** What the goal measures: savings only, savings + investments, or the whole net worth. */
-export type ObjectiveMeasure = 'epargne' | 'epargne-placements' | 'patrimoine';
+export type ObjectiveMeasure = 'annee' | 'epargne' | 'epargne-placements' | 'patrimoine';
 export interface Objective {
   label: string;
   target: number;
   measure: ObjectiveMeasure;
   /** Optional date to reach it (AAAA-MM). */
   deadline?: string;
+  /** "Économisé cette année": what was put aside that year before using the app, typed in once. */
+  before?: { year: number; amount: number };
 }
 
 /** A real operation of the current account, imported from a bank statement. */
@@ -381,6 +383,10 @@ export interface SavingsDeposit {
   date: string;
   accountId: string;
   amount: number;
+  /** Noted afterwards: already inside the balance typed in, so it didn't change the balance. */
+  inBalance?: boolean;
+  /** Interest paid by the bank: in the balance, but not money put aside. */
+  interest?: boolean;
 }
 
 export interface TaxBracket {

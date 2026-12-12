@@ -54,7 +54,7 @@ export function computeBilan(state: AppState, snaps: NetWorthSnapshot[], year: n
   const deposits = state.brokerOrders
     .filter((o) => (o.ticker === 'DEPOT' || o.ticker === 'DCA') && inPeriod(o.date, partialFrom ?? from, to))
     .reduce((s, o) => s + (o.side === 'sell' || /^retrait/i.test(o.name) ? -1 : 1) * o.qty * o.price, 0);
-  const savingsIn = (state.savingsDeposits ?? []).filter((d) => inPeriod(d.date, partialFrom ?? from, to)).reduce((s, d) => s + d.amount, 0);
+  const savingsIn = (state.savingsDeposits ?? []).filter((d) => !d.interest && inPeriod(d.date, partialFrom ?? from, to)).reduce((s, d) => s + d.amount, 0);
   const dividends = (state.dividends ?? []).filter((d) => inPeriod(d.date, partialFrom ?? from, to)).reduce((s, d) => s + d.amount, 0);
   const fees = state.brokerOrders.filter((o) => !o.initial && inPeriod(o.date, from, to)).reduce((s, o) => s + (o.fees || 0), 0);
   const ymFrom = (partialFrom ?? from).slice(0, 7), ymTo = to.slice(0, 7);

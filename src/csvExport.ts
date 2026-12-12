@@ -23,7 +23,7 @@ export function operationsCsv(state: AppState): string {
   }
   for (const d of state.savingsDeposits ?? []) {
     const acc = state.savingsAccounts.find((a) => a.id === d.accountId)?.name ?? 'Livret supprimé';
-    rows.push([d.date, acc, d.amount >= 0 ? 'Versement' : 'Retrait', '', '', '', '', '', '', '', d.amount, 'EUR', '', '']);
+    rows.push([d.date, acc, d.interest ? 'Intérêts' : d.amount >= 0 ? 'Versement' : 'Retrait', '', '', '', '', '', '', '', d.amount, 'EUR', '', '']);
   }
   const [head, ...body] = rows;
   body.sort((a, b) => String(a[0]).localeCompare(String(b[0])));

@@ -40,7 +40,7 @@ export function savedInMonth(state: AppState, target: string | undefined, year: 
   const future = year > today.getFullYear() || (year === today.getFullYear() && month > today.getMonth());
   if (kind === 'savings') {
     if (!state.savingsAccounts.some((a) => a.id === id)) return null;
-    const paid = (state.savingsDeposits ?? []).filter((d) => d.accountId === id && d.date.startsWith(prefix) && d.amount > 0).reduce((s, d) => s + d.amount, 0);
+    const paid = (state.savingsDeposits ?? []).filter((d) => d.accountId === id && !d.interest && d.date.startsWith(prefix) && d.amount > 0).reduce((s, d) => s + d.amount, 0);
     return { paid, scheduled: 0, future };
   }
   if (kind === 'broker') {

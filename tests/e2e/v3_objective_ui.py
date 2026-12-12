@@ -13,7 +13,7 @@ with sync_playwright() as p:
     d=pg.get_by_role('dialog',name='Mon objectif')
     d.get_by_role('button',name='Enregistrer').click(); pg.wait_for_timeout(200)
     res['montant obligatoire']='Indique le montant' in norm(d.inner_text())
-    d.get_by_label('Nom').fill('Apport'); d.get_by_label('Montant à atteindre (€)').fill('48104')
+    d.get_by_label('Nom',exact=True).fill('Apport'); d.get_by_label('Montant à atteindre (€)').fill('48104')
     d.get_by_role('button',name='Enregistrer').click(); pg.wait_for_timeout(400)
     t=norm(pg.inner_text('main'))
     # épargne 11 610 + placements (9 944 + 2 498,08 cash) = 24 052 → 50 %

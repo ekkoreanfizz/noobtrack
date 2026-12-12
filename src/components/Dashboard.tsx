@@ -13,7 +13,7 @@ import { computePositions } from '@/positions';
 import { stateDifferences, useRates } from '@/rates';
 import FirstSteps from '@/components/FirstSteps';
 import { computeTodos } from '@/todos';
-import { changeThisMonth, wealthTotals } from '@/wealth';
+import { changeThisMonth, savedInYear, wealthTotals } from '@/wealth';
 import { lastQuotesAt, refreshAllPrices } from '@/quotes';
 import Repartition from '@/components/Repartition';
 import Donut from '@/components/Donut';
@@ -140,7 +140,8 @@ export default function Dashboard({ state, year, set, go, onAction }: {
         ))}
         <ObjectiveCard objective={state.objective} set={set}
           monthly={(getMonthData(state, new Date().getMonth()).budgetSavings ?? []).reduce((s0, x) => s0 + (x.amount || 0), 0)}
-          values={{ epargne: totals.savingsTotal, 'epargne-placements': totals.savingsTotal + totals.investmentsTotal, patrimoine: totals.netWorth }} />
+          year={year} saved={savedInYear(state, year)}
+          values={{ annee: savedInYear(state, year).total + (state.objective?.before?.year === year ? state.objective.before.amount : 0), epargne: totals.savingsTotal, 'epargne-placements': totals.savingsTotal + totals.investmentsTotal, patrimoine: totals.netWorth }} />
       </div>
 
       {/* À faire + patrimoine */}

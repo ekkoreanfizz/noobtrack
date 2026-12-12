@@ -16,7 +16,7 @@ export default function SavingsYears({ accounts, deposits }: { accounts: Savings
     let paid = 0, interest = 0, end = 0;
     for (const a of accounts) {
       const moves = deposits.filter((d) => d.accountId === a.id);
-      paid += moves.filter((d) => d.date.startsWith(String(y))).reduce((s, d) => s + d.amount, 0);
+      paid += moves.filter((d) => !d.interest && d.date.startsWith(String(y))).reduce((s, d) => s + d.amount, 0);
       const balanceAt = (m: string) => a.balance - moves.filter((d) => d.date.slice(0, 7) > m).reduce((s, d) => s + d.amount, 0);
       for (let mo = 1; mo <= 12; mo++) {
         const m = `${y}-${String(mo).padStart(2, '0')}`;
@@ -52,7 +52,7 @@ export default function SavingsYears({ accounts, deposits }: { accounts: Savings
           })}
         </tbody>
       </table>
-      <p className="mt-2 text-xs text-ink-muted">Les banques calculent les intérêts par quinzaine et les versent au 31 décembre : c’est une estimation ({fr(accounts.reduce((s, a) => s + a.balance * a.rate, 0) / Math.max(1, accounts.reduce((s, a) => s + a.balance, 0)), 2)} % en moyenne aujourd’hui). Si tu notes les intérêts reçus comme un versement, ils comptent aussi dans « Versé ».</p>
+      <p className="mt-2 text-xs text-ink-muted">Les banques calculent les intérêts par quinzaine et les versent au 31 décembre : c’est une estimation ({fr(accounts.reduce((s, a) => s + a.balance * a.rate, 0) / Math.max(1, accounts.reduce((s, a) => s + a.balance, 0)), 2)} % en moyenne aujourd’hui). Les intérêts notés comme « Intérêts » ne comptent pas dans « Versé ».</p>
     </div>
   );
 }

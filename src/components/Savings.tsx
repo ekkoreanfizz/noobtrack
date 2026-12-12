@@ -7,6 +7,7 @@ import { appliedRates, livretRate } from '@/rates';
 import { getMonthData, savedInMonth } from '@/budgetPlan';
 import { QUICK_ACTION_EVENT } from '@/components/Sidebar';
 import SavingsYears from '@/components/SavingsYears';
+import MoveModal, { type MoveForm } from '@/components/savings/MoveModal';
 import { isStateSet, LIVRET_JEUNE_CEILING, PEL_CEILING, pelEnd, pelRate } from '@/savingsRules';
 
 const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
@@ -22,7 +23,6 @@ const toNum = (v: string) => Number(String(v).replace(/\s/g, '').replace(',', '.
 const interestOf = (a: SavingsAccount) => ((a.ceiling > 0 ? Math.min(a.balance, a.ceiling) : a.balance) * a.rate) / 100;
 const REGULATED = ['livretA', 'ldds', 'lep', 'livretJeune'];
 
-type MoveForm = { accountId: string; side: 'in' | 'out'; amount: string; date: string };
 type EditForm = { id: string | null; presetKey: string; name: string; rate: string; ceiling: string; balance: string; openedOn: string };
 
 export default function Savings({ state, set, year }: { state: AppState; set: (fn: (p: AppState) => AppState) => void; year: number }) {
@@ -30,7 +30,6 @@ export default function Savings({ state, set, year }: { state: AppState; set: (f
   const todayIso = today.toISOString().slice(0, 10);
   const accounts = state.savingsAccounts;
   const [move, setMove] = useState<MoveForm | null>(null);
-  const [moveError, setMoveError] = useState<string | null>(null);
   const [edit, setEdit] = useState<EditForm | null>(null);
   const [editError, setEditError] = useState<string | null>(null);
   const [toDelete, setToDelete] = useState<SavingsAccount | null>(null);
@@ -100,26 +99,29 @@ export default function Savings({ state, set, year }: { state: AppState; set: (f
   };
 
   // ── Versement / retrait ──
-  const openMove = (accountId: string, side: 'in' | 'out') => { setMoveError(null); setMove({ accountId, side, amount: '', date: todayIso }); };
-  const moveAcc = move ? accounts.find((a) => a.id === move.accountId) : undefined;
-  const moveAmount = move ? toNum(move.amount) : 0;
-  const overCeiling = move && moveAcc && move.side === 'in' && moveAcc.ceiling > 0 && moveAcc.balance + moveAmount > moveAcc.ceiling;
-  const submitMove = () => {
-    if (!move || !moveAcc) return;
-    if (!(moveAmount > 0)) { setMoveError('Indique un montant.'); return; }
-    if (move.side === 'out' && moveAmount > moveAcc.balance + 1e-9) { setMoveError(`Le solde de ${moveAcc.name} est de ${eur(moveAcc.balance)} : impossible de retirer plus.`); return; }
-    const signed = move.side === 'in' ? moveAmount : -moveAmount;
-    const dep: SavingsDeposit = { id: uid(), date: move.date || todayIso, accountId: moveAcc.id, amount: signed };
+  const openMove = (accountId: string, side: 'in' | 'out') => setMove({ accountId, side, amount: '', date: todayIso, inBalance: false });
+  const saveMove = (dep: SavingsDeposit, delta: number) => {
     set((p) => ({
       ...p,
-      savingsAccounts: p.savingsAccounts.map((a) => (a.id === moveAcc.id ? { ...a, balance: +(a.balance + signed).toFixed(2) } : a)),
+      savingsAccounts: delta ? p.savingsAccounts.map((a) => (a.id === dep.accountId ? { ...a, balance: +(a.balance + delta).toFixed(2) } : a)) : p.savingsAccounts,
       savingsDeposits: [...(p.savingsDeposits ?? []), dep],
     }));
     setMove(null);
   };
+  /** A move inside the balance doesn't change it when removed or changed; one that was added to it does. */
+  const balanceShift = (accountId: string, delta: number) => (list: SavingsAccount[]) =>
+    delta ? list.map((a) => (a.id === accountId ? { ...a, balance: +(a.balance + delta).toFixed(2) } : a)) : list;
+  const setInBalance = (d: SavingsDeposit, inBalance: boolean) => withUndo(inBalance ? `${eur(Math.abs(d.amount))} retirés du solde (déjà compris)` : `${eur(Math.abs(d.amount))} ajoutés au solde`, () => set((p) => ({
+    ...p,
+    savingsAccounts: balanceShift(d.accountId, inBalance ? -d.amount : d.amount)(p.savingsAccounts),
+    savingsDeposits: (p.savingsDeposits ?? []).map((x) => (x.id === d.id ? { ...x, inBalance: inBalance || undefined } : x)),
+  })));
+  const setInterest = (d: SavingsDeposit, interest: boolean) => set((p) => ({
+    ...p, savingsDeposits: (p.savingsDeposits ?? []).map((x) => (x.id === d.id ? { ...x, interest: interest || undefined } : x)),
+  }));
   const delMove = (d: SavingsDeposit) => withUndo(`${d.amount >= 0 ? 'Versement' : 'Retrait'} de ${eur(Math.abs(d.amount))} supprimé`, () => set((p) => ({
     ...p,
-    savingsAccounts: p.savingsAccounts.map((a) => (a.id === d.accountId ? { ...a, balance: +(a.balance - d.amount).toFixed(2) } : a)),
+    savingsAccounts: balanceShift(d.accountId, d.inBalance ? 0 : -d.amount)(p.savingsAccounts),
     savingsDeposits: (p.savingsDeposits ?? []).filter((x) => x.id !== d.id),
   })));
 
@@ -267,10 +269,15 @@ export default function Savings({ state, set, year }: { state: AppState; set: (f
                 return (
                   <div key={d.id} className="num grid grid-cols-[84px_minmax(0,1fr)_auto_28px] items-center gap-3 border-t border-line py-2 text-sm sm:grid-cols-[96px_90px_minmax(0,1fr)_110px_28px]">
                     <span className="text-ink-muted">{dateFr(d.date)}</span>
-                    <span className={`hidden text-xs font-semibold sm:inline ${pos ? 'text-gain' : 'text-accent-red'}`}>{pos ? 'VERSEMENT' : 'RETRAIT'}</span>
-                    <span className="truncate text-ink">{acc?.name ?? 'Livret supprimé'}</span>
+                    <span className={`hidden text-xs font-semibold sm:inline ${pos ? 'text-gain' : 'text-accent-red'}`}>{d.interest ? 'INTÉRÊTS' : pos ? 'VERSEMENT' : 'RETRAIT'}</span>
+                    <span className="truncate text-ink">{acc?.name ?? 'Livret supprimé'}{d.inBalance && <span className="ml-2 text-xs text-ink-muted" title="Noté après coup : déjà compris dans le solde, il ne l’a pas changé">déjà dans le solde</span>}</span>
                     <span className={`text-right font-medium ${pos ? 'text-gain' : 'text-accent-red'}`}>{pos ? '+' : '−'}{eur(Math.abs(d.amount))}</span>
-                    <RowMenu label="Plus d’actions sur ce mouvement" items={[{ label: 'Supprimer le mouvement', danger: true, onClick: () => delMove(d) }]} />
+                    <RowMenu label="Plus d’actions sur ce mouvement" items={[
+                      d.inBalance ? { label: `Ajouter au solde (${pos ? '+' : '−'}${eur(Math.abs(d.amount))})`, onClick: () => setInBalance(d, false) }
+                        : { label: 'Déjà compris dans le solde (le retirer du solde)', onClick: () => setInBalance(d, true) },
+                      ...(pos ? [d.interest ? { label: 'C’est un versement, pas des intérêts', onClick: () => setInterest(d, false) } : { label: 'Ce sont des intérêts', onClick: () => setInterest(d, true) }] : []),
+                      { label: 'Supprimer le mouvement', danger: true, onClick: () => delMove(d) },
+                    ]} />
                   </div>
                 );
               })}
@@ -280,38 +287,7 @@ export default function Savings({ state, set, year }: { state: AppState; set: (f
       )}
 
       {/* Versement / retrait */}
-      <Modal open={!!move} onClose={() => setMove(null)} title={move?.side === 'out' ? 'Retrait' : 'Versement'} maxWidth="max-w-md">
-        {move && (
-          <div className="flex flex-col gap-3.5">
-            <div role="radiogroup" aria-label="Sens" className="flex gap-1 rounded-lg bg-bg-hover p-1 text-sm">
-              {(['in', 'out'] as const).map((sd) => (
-                <button key={sd} role="radio" aria-checked={move.side === sd} onClick={() => { setMoveError(null); setMove({ ...move, side: sd }); }}
-                  className={`flex-1 rounded-md py-1.5 ${move.side === sd ? 'bg-bg-card font-semibold text-ink shadow-sm' : 'text-ink-muted'}`}>{sd === 'in' ? 'Versement' : 'Retrait'}</button>
-              ))}
-            </div>
-            <div className="grid grid-cols-[minmax(0,1fr)_150px] gap-3">
-              <label className="block"><span className="mb-1.5 block text-[12.5px] text-ink-muted">Livret</span>
-                <select value={move.accountId} onChange={(e) => { setMoveError(null); setMove({ ...move, accountId: e.target.value }); }} className="input-base w-full">
-                  {accounts.map((a) => <option key={a.id} value={a.id}>{a.name} · {eur0(a.balance)}</option>)}
-                </select></label>
-              <label className="block"><span className="mb-1.5 block text-[12.5px] text-ink-muted">Date</span>
-                <input type="date" value={move.date} max={todayIso} onChange={(e) => setMove({ ...move, date: e.target.value })} className="input-base w-full" /></label>
-            </div>
-            <label className="block"><span className="mb-1.5 block text-[12.5px] text-ink-muted">Montant (€)</span>
-              <input inputMode="decimal" autoFocus value={move.amount} onChange={(e) => { setMoveError(null); setMove({ ...move, amount: e.target.value.replace(/[^\d.,\s]/g, '') }); }}
-                onKeyDown={(e) => { if (e.key === 'Enter') submitMove(); }} placeholder="0" className="input-base num w-full text-right" /></label>
-            {moveAcc && moveAmount > 0 && (
-              <p className="num text-[13px] text-ink-muted">Solde après : <strong className="text-ink">{eur(moveAcc.balance + (move.side === 'in' ? moveAmount : -moveAmount))}</strong></p>
-            )}
-            {overCeiling && moveAcc && <p className="rounded-lg bg-warn-bg px-3 py-2 text-[13px] text-ink">Ce versement dépasse le plafond de {moveAcc.name} ({eur0(moveAcc.ceiling)}) : ta banque le refusera sans doute. Seuls les intérêts versés peuvent faire passer le solde au-dessus.</p>}
-            {moveError && <p className="text-sm text-accent-red">{moveError}</p>}
-            <div className="flex justify-end gap-2 pt-1">
-              <button onClick={() => setMove(null)} className="btn-ghost">Annuler</button>
-              <button onClick={submitMove} className="btn-primary">{move.side === 'in' ? 'Enregistrer le versement' : 'Enregistrer le retrait'}</button>
-            </div>
-          </div>
-        )}
-      </Modal>
+      {move && <MoveModal start={move} accounts={accounts} todayIso={todayIso} onClose={() => setMove(null)} onSave={saveMove} />}
 
       {/* Ajouter / modifier un livret */}
       <Modal open={!!edit} onClose={() => setEdit(null)} title={edit?.id ? 'Modifier le livret' : 'Ajouter un livret'} maxWidth="max-w-md">
