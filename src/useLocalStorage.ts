@@ -217,6 +217,8 @@ export function useLocalStorage<T>(key: string, initial: T): [T, (v: T | ((p: T)
         const parsed = JSON.parse(raw);
         if (key === 'fin-tracker-v1' || key.startsWith('fin-tracker-v2')) return migrateToMultiYear(parsed) as unknown as T;
         if (Array.isArray(initial)) return (Array.isArray(parsed) ? parsed : initial) as unknown as T;
+        // A number, text or yes/no is kept as it is (spreading it would give an empty object).
+        if (initial === null || typeof initial !== 'object') return (typeof parsed === typeof initial || initial === null ? parsed : initial) as T;
         return { ...(initial as object), ...parsed } as T;
       }
     } catch {

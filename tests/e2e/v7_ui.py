@@ -67,7 +67,13 @@ with sync_playwright() as p:
     al=pg.get_by_role('status').filter(has_text='depuis hier').first
     at=norm(al.inner_text()) if al.count() else ''
     res['alerte : Saint-Gobain −8,2 %']='Saint-Gobain a perdu 8,2 % depuis hier' in at
+    res['alerte : seulement les gros mouvements']='Veolia' not in at
     if al.count(): al.screenshot(path=f'{OUT}/alerte.png')
+    al.locator('select').select_option('8'); pg.reload(); pg.wait_for_timeout(2500)
+    al=pg.get_by_role('status').filter(has_text='depuis hier').first; at=norm(al.inner_text()) if al.count() else ''
+    res['alerte : seuil gardé au redémarrage']=al.locator('select').input_value()=='8' and 'Veolia' not in at and 'Saint-Gobain' in at
+    al.get_by_role('button',name='Masquer l’alerte pour aujourd’hui').click(); pg.reload(); pg.wait_for_timeout(2500)
+    res['alerte : masquée jusqu’à demain']=pg.get_by_role('status').filter(has_text='depuis hier').count()==0
     # Carte Évolution du patrimoine
     ev=pg.get_by_role('region',name='Évolution du patrimoine'); ev.scroll_into_view_if_needed(); pg.wait_for_timeout(800); et=norm(ev.inner_text())
     res['patrimoine : objets de valeur']='Objets de valeur' in et
