@@ -1,12 +1,3 @@
-- Analyse des titres : nouvel onglet « Cours et risque » sur chaque fiche (52 semaines, risque, pire baisse, courbe avec moyennes 20 et 50 jours, lecture technique des gros mouvements, comparaison à un ETF MSCI World avec le même argent aux mêmes dates, tableau des concurrents)
-- Alerte sur la vue d'ensemble quand une de tes lignes bouge fort dans la journée (seuil réglable)
-- « Et si je renforce ? » dans le menu d'une ligne : nouveau PRU, nouveau poids, parts achetées et dividende en plus pour un montant donné
-- Investissements : tes ETF qui se recoupent, et ce que te coûtent tes ETF chaque année (frais lus sur justETF)
-- Plus-values réalisées : le gain de tes ventes est enfin affiché (en tête, par compte et dans une carte dédiée) ; le prix de revient suit l'ordre réel des achats et ventes
-- Récap du jour : clique sur un indice pour une explication courte de sa journée ; chaque ligne en 2 phrases simples
-- Carte « Évolution du patrimoine » refaite : objets de valeur comptés, périodes (1 semaine à tout, ou dates précises), gain réel séparé des versements, courbe
-- Bilan : performance de tes investissements (gain, plus-values réalisées, dividendes, meilleures et pires lignes) et choix de l'année (le bilan de l'année passée reste visible)
-- Cours actualisés tout seuls à l'ouverture, toutes les 15 minutes pendant la bourse et après la clôture
-- Versements programmés : les mois sautés sont rattrapés, chacun à sa date
-- Budget : relier une épargne à un compte vaut pour tous les mois ; immobilier : échéancier sans doublon du restant dû
-- Secteurs : noms en entier, montant au survol quand la place manque ; alerte si le navigateur ne peut plus enregistrer
+- Vue d'ensemble personnalisable : bouton « Personnaliser » pour monter, descendre ou masquer chaque carte (une carte masquée se remet en un clic, « Ordre d'origine » remet tout comme avant)
+- Investissements : le pourcentage de plus-value précise « sur les titres » (tes liquidités n'y comptent pas)
+- Analyse des titres : un message et un bouton Réessayer quand les dividendes n'ont pas pu être lus, au lieu d'un tableau vide
