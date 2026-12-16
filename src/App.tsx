@@ -1,4 +1,5 @@
 import UpdateBanner from '@/components/UpdateBanner';
+import { runDueSchedules } from '@/dcaRun';
 import UndoToast from '@/components/UndoToast';
 import { lazy, Suspense, useState, useEffect, useRef } from 'react';
 import type { AppState, MultiYearState } from '@/types';
@@ -124,6 +125,13 @@ function AppInner() {
   useEffect(() => {
     if (welcome) return;
     if (syncCredits(state) !== state) set((p) => syncCredits(p));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [year, welcome]);
+
+  // Scheduled payments due (monthly or weekly): recorded at launch, whatever page opens first.
+  useEffect(() => {
+    if (welcome) return;
+    set((p) => runDueSchedules(p));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [year, welcome]);
 

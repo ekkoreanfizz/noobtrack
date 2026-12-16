@@ -10,6 +10,9 @@ export interface PriceQuote {
   resolvedSymbol?: string | null;
   nativePrice?: number | null;
   nativeCurrency?: string | null;
+  /** Change since the previous session's close, in %, and time of the price. */
+  changePercent?: number | null;
+  marketTime?: string | null;
   error?: string;
 }
 
@@ -24,6 +27,7 @@ interface RawQuote {
   resolvedSymbol?: string | null;
   nativePrice?: number | null;
   nativeCurrency?: string | null;
+  marketTime?: string | null;
   error?: string;
 }
 
@@ -110,14 +114,14 @@ export async function fetchPricesBatch(
  * Lines quoted in dollars: fetch each symbol as typed (no euro listing probe)
  * and keep the exchange's own price. Map keyed by ticker.
  */
-export async function fetchNativeBatch(tickers: string[]): Promise<Map<string, { price: number; currency: string; name?: string | null }>> {
+export async function fetchNativeBatch(tickers: string[]): Promise<Map<string, { price: number; currency: string; name?: string | null; changePercent?: number | null; marketTime?: string | null; resolvedSymbol?: string | null }>> {
   const clean = [...new Set(tickers.map((t) => t.trim().toUpperCase()).filter(Boolean))];
-  const out = new Map<string, { price: number; currency: string; name?: string | null }>();
+  const out = new Map<string, { price: number; currency: string; name?: string | null; changePercent?: number | null; marketTime?: string | null; resolvedSymbol?: string | null }>();
   if (!clean.length) return out;
   const quotes = await postQuotes({ nativeTickers: clean });
   for (const q of quotes) {
     if (q.ticker && typeof q.nativePrice === 'number' && q.nativePrice > 0 && q.nativeCurrency) {
-      out.set(q.ticker.toUpperCase(), { price: q.nativePrice, currency: q.nativeCurrency, name: q.name });
+      out.set(q.ticker.toUpperCase(), { price: q.nativePrice, currency: q.nativeCurrency, name: q.name, changePercent: q.changePercent, marketTime: q.marketTime, resolvedSymbol: q.resolvedSymbol });
     }
   }
   return out;

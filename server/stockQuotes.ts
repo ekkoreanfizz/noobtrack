@@ -13,6 +13,8 @@ interface QuoteResult {
   /** Price and currency as quoted by the exchange, before any conversion. */
   nativePrice?: number | null;
   nativeCurrency?: string | null;
+  /** Time of the price (ISO), to tell a closed market from today's session. */
+  marketTime?: string | null;
   error?: string;
 }
 
@@ -294,7 +296,25 @@ async function fetchQuoteByTicker(ticker: string): Promise<QuoteResult> {
   return lastProbe ?? (await fetchChartQuote(base, ticker));
 }
 
-async function fetchChartQuote(yahooSymbol: string, originalTicker?: string): Promise<QuoteResult> {
+/**
+ * Close of the session before the last price. The chart covers 5 days, so `chartPreviousClose` is the close
+ * before those 5 days: the daily change is taken from the last close of an earlier day than the price.
+ */
+export function previousDayClose(meta: { regularMarketTime?: number; previousClose?: number; chartPreviousClose?: number; exchangeTimezoneName?: string }, timestamps: number[], closes: (number | null)[]): number | null {
+  if (typeof meta.previousClose === "number") return meta.previousClose;
+  const tz = meta.exchangeTimezoneName || "UTC";
+  const day = (t: number) => { try { return new Date(t * 1000).toLocaleDateString("en-CA", { timeZone: tz }); } catch { return new Date(t * 1000).toISOString().slice(0, 10); } };
+  const last = meta.regularMarketTime ?? timestamps[timestamps.length - 1];
+  if (typeof last !== "number") return meta.chartPreviousClose ?? null;
+  const today = day(last);
+  for (let i = timestamps.length - 1; i >= 0; i--) {
+    const c = closes[i];
+    if (typeof c === "number" && day(timestamps[i]) < today) return c;
+  }
+  return meta.chartPreviousClose ?? null;
+}
+
+export async function fetchChartQuote(yahooSymbol: string, originalTicker?: string): Promise<QuoteResult> {
   const chartUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahooSymbol)}?interval=1d&range=5d`;
   const ticker = originalTicker ?? yahooSymbol;
 
@@ -324,7 +344,7 @@ async function fetchChartQuote(yahooSymbol: string, originalTicker?: string): Pr
     const quotes = result.indicators?.quote?.[0];
     const closes = quotes?.close ?? [];
     let price = meta.regularMarketPrice ?? closes[closes.length - 1] ?? null;
-    const prevClose = meta.chartPreviousClose ?? closes[closes.length - 2] ?? null;
+    const prevClose = previousDayClose(meta, result.timestamp ?? [], closes);
     let currency = meta.currency ?? null;
     const nativePrice = typeof price === "number" ? +price.toFixed(4) : null;
     const nativeCurrency = currency;
@@ -338,8 +358,9 @@ async function fetchChartQuote(yahooSymbol: string, originalTicker?: string): Pr
       }
     }
 
-    const change = price != null && prevClose != null ? price - prevClose : null;
-    const changePercent = change != null && prevClose !== 0 ? (change / prevClose) * 100 : null;
+    // Change worked out in the exchange's currency (the previous close is in it), then put on the euro price.
+    const changePercent = nativePrice != null && prevClose != null && prevClose > 0 ? ((nativePrice - prevClose) / prevClose) * 100 : null;
+    const change = price != null && changePercent != null ? price - price / (1 + changePercent / 100) : null;
 
     return {
       ticker,
@@ -351,6 +372,7 @@ async function fetchChartQuote(yahooSymbol: string, originalTicker?: string): Pr
       nativeCurrency,
       resolvedSymbol: meta.symbol ?? yahooSymbol,
       name: meta.longName ?? meta.shortName ?? meta.symbol ?? null,
+      marketTime: typeof meta.regularMarketTime === "number" ? new Date(meta.regularMarketTime * 1000).toISOString() : null,
     };
   } catch (err) {
     return { ticker, price: null, change: null, changePercent: null, currency: null, name: null, error: err instanceof Error ? err.message : "fetch error" };

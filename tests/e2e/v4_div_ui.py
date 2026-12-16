@@ -30,12 +30,13 @@ with sync_playwright() as p:
     d.screenshot(path='out/div_found.png')
     d.get_by_label('Garder BESI du 01/07/2026').uncheck()
     d.get_by_label('Montant reçu pour BESI du 01/10/2026').fill('2,13')
+    cash0=json.loads(pg.evaluate("localStorage.getItem('fin-tracker-v2')"))['years'][y]['brokerEnvelopes'][0]['cash']
     d.get_by_role('button',name='Ajouter les 2').click(); pg.wait_for_timeout(500)
     s=json.loads(pg.evaluate("localStorage.getItem('fin-tracker-v2')"))['years'][y]
     divs=s.get('dividends',[])
     res['2 dividendes ajoutés']=len(divs)==2 and sorted(round(x['amount'],2) for x in divs)==[2.13,35.2]
     res['décoché ignoré']=s.get('dividendsIgnored')==[s['brokerEnvelopes'][0]['id']+'|BESI.AS|2026-07-01']
-    res['liquidités +37,33']=abs(s['brokerEnvelopes'][0]['cash']-(2498.08+37.33))<0.01
+    res['liquidités +37,33']=abs(s['brokerEnvelopes'][0]['cash']-(cash0+37.33))<0.01
     pg.get_by_role('button',name='Chercher',exact=True).click(); pg.wait_for_timeout(800)
     res['nouvelle recherche : plus rien']='Aucun nouveau dividende' in norm(pg.get_by_role('dialog').inner_text())
     # recherche dans l'historique

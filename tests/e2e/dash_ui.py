@@ -15,7 +15,7 @@ with sync_playwright() as p:
     res['coût immo 950 €']='950 € / mois' in t
     res['menu montants']='95 287 €' in t and '12 442 €' in t
     res['à faire : CW8 à compléter']='à compléter' in t or 'secteur ou pays' in t
-    res['à faire : versement 15']='Prochain le 15' in t
+    res['à faire : versement 28']='Prochain le 28' in t
     res['à faire : date PEA']='date d’ouverture' in t
     res['secteurs hors liquidités']='hors liquidités' in t
     h=pg.evaluate("document.getElementById('main-scroll').scrollHeight"); pg.set_viewport_size({'width':1440,'height':h+20}); pg.wait_for_timeout(600)

@@ -23,6 +23,8 @@ import { assetClass, isCommodity, currentAllocation } from '@/allocation';
 import { readXlsx } from '@/import/xlsxRead';
 import { sortBy } from '@/components/SortHeader';
 import { savedInYear } from '@/wealth';
+import { buildRecap, moodOf, tagOf, benchFor } from '@/recap';
+import { previousDayClose } from '../../server/stockQuotes';
 import { parseValuablesTable, mergeImport } from '@/import/valuablesImport';
 import { valuablesTotals, isStale, withEstimate, currentValue } from '@/valuables';
 import { wealthTotals } from '@/wealth';
@@ -339,6 +341,41 @@ eq('camembert : total conservé', ps.reduce((a, s) => a + s.value, 0), totV, 0.0
   eq('économisé : livrets (versés, déjà compris inclus, sans intérêts ni autre année)', r.savings, 4500);
   eq('économisé : placements (apport − retrait, sans ligne déjà détenue)', r.invest, 800);
   eq('économisé : total', r.total, 5300);
+}
+// Récap du jour
+{
+  // Séances (heure de Paris) : lun 14/12, mar 15/12, mer 16/12 (en cours, cours à 15 h)
+  const ts = [Date.UTC(2026, 11, 14, 8) / 1000, Date.UTC(2026, 11, 15, 8) / 1000, Date.UTC(2026, 11, 16, 8) / 1000];
+  const meta = { regularMarketTime: Date.UTC(2026, 11, 16, 14) / 1000, chartPreviousClose: 90, exchangeTimezoneName: 'Europe/Paris' };
+  eq('veille : clôture de mardi (pas celle d’avant les 5 jours)', previousDayClose(meta, ts, [100, 102, 101]), 102);
+  eq('veille : marché fermé (cours = séance de mardi) → lundi', previousDayClose({ ...meta, regularMarketTime: Date.UTC(2026, 11, 15, 16, 30) / 1000 }, ts.slice(0, 2), [100, 102]), 100);
+  eq('veille : previousClose donné par Yahoo prioritaire', previousDayClose({ ...meta, previousClose: 99 }, ts, [100, 102, 101]), 99);
+  eq('tag : suit le marché', tagOf(-0.6, -0.5), 'suit');
+  eq('tag : moins bien', tagOf(-3.1, -0.4), 'moins');
+  eq('tag : mieux', tagOf(0.9, -0.3), 'mieux');
+  eq('tag : grosse journée, écart relatif', tagOf(-4.5, -4), 'suit');
+  eq('marché : action française → CAC 40', benchFor({ type: 'Action', country: 'France' } as never, 'Veolia'), 'cac');
+  eq('marché : or → or', benchFor({ type: 'ETF', name: 'Amundi Physical Gold' } as never, 'Amundi Physical Gold'), 'gold');
+  const positions = [
+    { ticker: 'SGO', name: 'Saint-Gobain', envelopeId: 'p', qty: 10, value: 1200, avgCost: 0, price: 120, cost: 0, pnl: 0, pnlPct: 0, weight: 0, sectors: [], regions: [], sortOrder: null },
+    { ticker: 'CW8', name: 'MSCI World', envelopeId: 'p', qty: 5, value: 3000, avgCost: 0, price: 600, cost: 0, pnl: 0, pnlPct: 0, weight: 0, sectors: [], regions: [], sortOrder: null },
+    { ticker: 'INS', name: 'Assurance', envelopeId: 'p', qty: 5, value: 1000, avgCost: 0, price: 200, cost: 0, pnl: 0, pnlPct: 0, weight: 0, sectors: [], regions: [], sortOrder: null },
+  ] as never[];
+  const holdings = [{ ticker: 'SGO', envelopeId: 'p', type: 'Action', country: 'France' }, { ticker: 'CW8', envelopeId: 'p', type: 'ETF', exposure: { sectors: {}, countries: { 'États-Unis': 70, Japon: 30 } } }, { ticker: 'INS', envelopeId: 'p', type: 'ETF', exposure: { sectors: {}, countries: { Allemagne: 40, France: 30, Suisse: 30 } } }] as never[];
+  const daily = new Map([['p|SGO', { pct: -3, time: null, symbol: 'SGO.PA' }], ['p|CW8', { pct: -0.6, time: null, symbol: 'CW8.PA' }], ['p|INS', { pct: 1, time: '2026-12-16T16:35:00Z', symbol: 'INS.DE' }]]);
+  const idx = [{ id: 'cac', label: 'CAC 40', changePercent: -0.4, price: 7000, marketTime: null }, { id: 'sp', label: 'S&P 500', changePercent: -0.9, price: 6000, marketTime: null }, { id: 'stoxx', label: 'Stoxx 600', changePercent: -0.3, price: 500, marketTime: null }, { id: 'world', label: 'Monde (MSCI World)', changePercent: -0.7, price: 150, marketTime: null }];
+  const r = buildRecap(positions, holdings, daily, idx);
+  eq('récap : plus gros mouvement en premier', r.lines[0].name, 'Saint-Gobain');
+  eq('récap : gain du jour en euros (1200 → −37,11 €)', Math.round(r.lines[0].dayEur * 100) / 100, -37.11);
+  eq('récap : comparé au CAC 40, moins bien', `${r.lines[0].bench?.id} ${r.lines[0].tag}`, 'cac moins');
+  eq('récap : ETF USA comparé au S&P 500', r.lines.find((l) => l.name === 'MSCI World')?.bench?.id, 'sp');
+  eq('récap : ETF Europe comparé au Stoxx 600, mieux', `${r.lines.find((l) => l.name === 'Assurance')?.bench?.id} ${r.lines.find((l) => l.name === 'Assurance')?.tag}`, 'stoxx mieux');
+  eq('récap : part de la baisse', /\(\d+\u00a0% de ta baisse\)/.test(r.lines[0].why), true);
+  eq('récap : ligne qui amortit', r.lines.find((l) => l.name === 'Assurance')?.why.includes('amorti'), true);
+  eq('récap : séance = heure la plus récente', r.session, '2026-12-16T16:35:00Z');
+  eq('ambiance : VIX 22 nerveuse', moodOf(22)?.label, 'nerveuse');
+  eq('ambiance : VIX 13 calme', moodOf(13)?.label, 'calme');
+  eq('ambiance : pas de VIX', moodOf(null), null);
 }
 // Import d'un tableau d'objets (.xlsx fictif)
 void (async () => {

@@ -25,10 +25,11 @@ with sync_playwright() as p:
     pg.get_by_role('button',name='Investissements').first.click(); pg.wait_for_timeout(800)
     pg.get_by_role('button',name='Plus d’actions pour Veolia').click(); pg.get_by_role('menuitem',name='Ajouter un dividende').click(); pg.wait_for_timeout(300)
     dlg=pg.get_by_role('dialog',name='Ajouter un dividende')
+    cash0=json.loads(pg.evaluate("localStorage.getItem('fin-tracker-v2')"))['years'][y]['brokerEnvelopes'][0]['cash']
     dlg.get_by_label('Montant net reçu (€)').fill('12,50'); dlg.get_by_role('button',name='Ajouter').click(); pg.wait_for_timeout(400)
     st=json.loads(pg.evaluate("localStorage.getItem('fin-tracker-v2')")); s=st['years'][y]
     res['dividende enregistré']=len(s['dividends'])==1 and s['dividends'][0]['amount']==12.5
-    res['liquidités +12,50']=abs(s['brokerEnvelopes'][0]['cash']-(2498.08+12.5))<0.01
+    res['liquidités +12,50']=abs(s['brokerEnvelopes'][0]['cash']-(cash0+12.5))<0.01
     t=norm(pg.inner_text('main'))
     res['carte dividendes']='Dividendes reçus' in t and 'Veolia 12,50 €' in t
     res['frais réels']=f'Frais réels {y}' in t and 'Courtage + TTF' in t

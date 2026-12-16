@@ -1,0 +1,48 @@
+import json,sys,os,datetime; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+from seed import seed
+from playwright.sync_api import sync_playwright
+OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'out'); res={}; errs=[]
+now=datetime.datetime.now(datetime.timezone.utc).isoformat()
+PCT={'SGO':-3.1}
+def quotes(route):
+    body=json.loads(route.request.post_data or '{}')
+    out=[{'ticker':t,'price':None,'changePercent':PCT.get(t.split('.')[0].split(':')[-1],-0.5),'marketTime':now,'resolvedSymbol':t+'.PA','currency':'EUR'} for t in (body.get('tickers') or [])]
+    for q in out: q['price']=100.0
+    out+=[{'ticker':t,'price':100,'nativePrice':100,'nativeCurrency':'USD','changePercent':0.8,'marketTime':now,'resolvedSymbol':t} for t in (body.get('nativeTickers') or [])]
+    route.fulfill(status=200,content_type='application/json',body=json.dumps({'quotes':out}))
+def marche(route):
+    ix=[('cac','CAC 40',-0.4,7300),('stoxx','Stoxx 600',-0.3,560),('world','Monde (MSCI World)',-0.6,170),('sp','S&P 500',-0.9,6500),('nasdaq','Nasdaq',-1.4,21000),('gold','Or',0.8,2700),('eurusd','Euro / dollar',0.2,1.052),('vix','Indice de peur (VIX)',5,22)]
+    route.fulfill(status=200,content_type='application/json',body=json.dumps({'indices':[{'id':a,'label':b,'changePercent':c,'price':d,'marketTime':now} for a,b,c,d in ix]}))
+def actus(route):
+    items=json.loads(route.request.post_data or '{}').get('items',[])
+    route.fulfill(status=200,content_type='application/json',body=json.dumps({'news':{i['key']:[{'title':'Titre test pour '+i['symbol'],'publisher':'Source test','link':'https://example.com/a','time':now}] for i in items}}))
+with sync_playwright() as p:
+    b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
+    pg=b.new_page(viewport={'width':1440,'height':900}); pg.on('pageerror',lambda e: errs.append(str(e)[:300]))
+    pg.route('**/api/stock-quotes',quotes); pg.route('**/api/marche',marche); pg.route('**/api/actus',actus); pg.route('**/api/justetf**',lambda r: r.fulfill(status=404,body=''))
+    seed(pg); pg.wait_for_timeout(2500)
+    sec=pg.get_by_role('region',name='Récap du jour')
+    t=sec.inner_text().replace(' ',' ').replace('\xa0',' ')
+    res['carte affichée']='Récap du jour' in t
+    res['séance du jour']='Aujourd’hui · cours de' in t
+    res['ambiance nerveuse (VIX 22)']='nerveuse' in t
+    res['indices affichés']='CAC 40' in t and 'Nasdaq' in t and '1,052' in t
+    res['plus gros mouvement en premier, moins bien que son marché']='moins bien que son marché' in t
+    res['explication ouverte avec actu']='Titre test pour' in t and 'Source test' in t and 'vient surtout' in t
+    res['variation des placements']='tes placements sur la séance' in t
+    sec.screenshot(path=os.path.join(OUT,'recap.png'))
+    sec.get_by_role('button',name='Récap du jour').click(); pg.wait_for_timeout(200)
+    res['repliable']='Ambiance du marché' not in sec.inner_text()
+    pg.reload(); pg.wait_for_timeout(1500)
+    res['reste replié']='Ambiance du marché' not in pg.get_by_role('region',name='Récap du jour').inner_text()
+    pg.get_by_role('region',name='Récap du jour').get_by_role('button',name='Récap du jour').click(); pg.wait_for_timeout(1500)
+    res['rouvert']='Ambiance du marché' in pg.get_by_role('region',name='Récap du jour').inner_text()
+    # Site indisponible
+    pg.unroute('**/api/stock-quotes'); pg.unroute('**/api/marche')
+    pg.route('**/api/stock-quotes',lambda r: r.fulfill(status=502,body='{}')); pg.route('**/api/marche',lambda r: r.fulfill(status=502,body='{}'))
+    pg.get_by_role('region',name='Récap du jour').get_by_role('button',name='Mettre à jour').click(); pg.wait_for_timeout(1500)
+    res['erreur claire si cotations indisponibles']='n’ont pas pu être lus' in pg.get_by_role('region',name='Récap du jour').inner_text()
+    res['aucune erreur']=not errs
+    for k,v in res.items(): print('OK ' if v else 'KO ', k)
+    if errs: print(errs)
+    b.close()

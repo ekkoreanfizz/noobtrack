@@ -1,3 +1,3 @@
-- Mises à jour : Noobtrack vérifie à chaque lancement (puis toutes les 3 heures) si une nouvelle version existe, au lieu d'une fois par jour
-- Le bandeau « Nouvelle version disponible » s'affiche en haut de la page d'accueil (il était caché tout en bas)
-- Bouton « Voir les nouveautés » dans le bandeau ; « Plus tard » le masque jusqu'au prochain lancement
+- Vue d'ensemble : nouvelle carte « Récap du jour ». Ta variation sur la séance, l'ambiance du marché (CAC 40, Stoxx 600, S&P 500, Nasdaq, or, euro/dollar, indice de peur VIX) et tes 3 plus gros mouvements, expliqués en les comparant à leur marché, avec les titres d'actualité liés (Yahoo Finance). La carte se replie
+- Correction : la variation du jour des lignes est maintenant calculée sur la clôture de la veille (avant, elle pouvait porter sur plusieurs jours) et, pour les lignes en dollars, dans leur devise
+- Correction : les versements programmés sont enregistrés dès le lancement de l'appli, même sans ouvrir la page Investissements (avant, le Budget et la Vue d'ensemble pouvaient les oublier)

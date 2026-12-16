@@ -23,6 +23,6 @@ def seed(pg, empty_click=True):
     s['budgetSavings']=[{'id':'s1','name':'PEA','amount':300},{'id':'s2','name':'Livret A','amount':200}]
     s['savingsAccounts']=[{'id':'la','name':'Livret A','rate':1.7,'ceiling':22950,'balance':8000,'isPreset':True,'presetKey':'livretA'},{'id':'ld','name':'LDDS','rate':1.7,'ceiling':12000,'balance':3610,'isPreset':True,'presetKey':'ldds'}]
     s['savingsDeposits']=[{'id':'d1','accountId':'la','amount':5800,'date':f'{y}-03-01'}]
-    s['dcaSchedules']=[{'id':'dca1','envelopeId':'pea1','amount':200,'frequency':'monthly','dayOfMonth':15,'active':True,'lastRun':None}]
+    s['dcaSchedules']=[{'id':'dca1','envelopeId':'pea1','amount':200,'frequency':'monthly','dayOfMonth':28,'active':True,'lastRun':None}]
     pg.evaluate("(v)=>localStorage.setItem('fin-tracker-v2',v)", json.dumps(st)); pg.reload(); pg.wait_for_timeout(1500)
     return y

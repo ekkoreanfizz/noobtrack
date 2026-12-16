@@ -1,4 +1,4 @@
-import json,sys,os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+import json,re,sys,os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from seed import seed
 from playwright.sync_api import sync_playwright
 OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'out'); os.makedirs(OUT,exist_ok=True); res={}; errs=[]
@@ -28,7 +28,7 @@ with sync_playwright() as p:
     t=norm(pg.inner_text('main'))
     res['KPI dépenses 1 709,87 €']='1 709,87 €' in t
     res['reste libre 790,13 €']='790,13 €' in t
-    res['note PEA : 200 € programmés le 15/12 · 100 € à compléter']='200,00 € programmés le 15/12 · 100,00 € à compléter' in t
+    res['note PEA : 200 € programmés le 28 · 100 € à compléter']=bool(re.search(r'200,00 € programmés le 28/\d\d · 100,00 € à compléter', t))
     res['note Livret A : pas encore versé']='Pas encore versé ce mois' in t
     res['taux d’épargne 16,7 %']='16,7 %' in t
     h=pg.evaluate("document.getElementById('main-scroll').scrollHeight"); pg.set_viewport_size({'width':1440,'height':h+20}); pg.wait_for_timeout(300)

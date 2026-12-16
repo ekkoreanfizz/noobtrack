@@ -20,6 +20,7 @@ import Donut from '@/components/Donut';
 import { countryItems, exposurePositions, outside, sectorItems } from '@/exposureLines';
 import Projection from '@/components/Projection';
 import ObjectiveCard from '@/components/ObjectiveCard';
+import DailyRecap from '@/components/DailyRecap';
 import { getMonthData } from '@/budgetPlan';
 import type { TabId, QuickAction } from '@/components/Sidebar';
 
@@ -143,6 +144,8 @@ export default function Dashboard({ state, year, set, go, onAction }: {
           year={year} saved={savedInYear(state, year)}
           values={{ annee: savedInYear(state, year).total + (state.objective?.before?.year === year ? state.objective.before.amount : 0), epargne: totals.savingsTotal, 'epargne-placements': totals.savingsTotal + totals.investmentsTotal, patrimoine: totals.netWorth }} />
       </div>
+
+      <DailyRecap state={state} />
 
       {/* À faire + patrimoine */}
       <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(380px,100%),1fr))]">

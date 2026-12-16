@@ -52,10 +52,11 @@ with sync_playwright() as p:
     res['cours auto 172,50']='862,50 €' in t
     pg.get_by_label('ISIN').count()
     pg.screenshot(path=f'{OUT}/drawer_achat.png')
+    cash0=json.loads(pg.evaluate("localStorage.getItem('fin-tracker-v2')"))['years'][y]['brokerEnvelopes'][0]['cash']
     pg.get_by_role('button',name='Enregistrer l’achat').click(); pg.wait_for_timeout(600)
     st=json.loads(pg.evaluate("localStorage.getItem('fin-tracker-v2')")); s=st['years'][y]
     res['achat enregistré']=any(o['ticker']=='AI.PA' and o['qty']==5 for o in s['brokerOrders'])
-    res['cash débité']=abs(s['brokerEnvelopes'][0]['cash']-(2498.08-862.5-fee if (fee:=next(o['fees'] for o in s['brokerOrders'] if o['ticker']=='AI.PA')) is not None else 0))<0.01
+    res['cash débité']=abs(s['brokerEnvelopes'][0]['cash']-(cash0-862.5-fee if (fee:=next(o['fees'] for o in s['brokerOrders'] if o['ticker']=='AI.PA')) is not None else 0))<0.01
     # tous les comptes
     pg.get_by_role('tab',name='Tous les comptes').click(); pg.wait_for_timeout(400)
     res['vue tous les comptes']='Tes comptes' in pg.inner_text('main')
