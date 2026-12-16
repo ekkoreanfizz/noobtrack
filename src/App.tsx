@@ -181,7 +181,7 @@ function AppInner() {
   const hints: Hints = {
     savings: state.savingsAccounts.length ? eur0(totals.savingsTotal) : undefined,
     investments: state.brokerEnvelopes.length ? eur0(totals.investmentsTotal) : undefined,
-    employeeSavings: totals.employeeSavingsTotal > 0 ? eur0(totals.employeeSavingsTotal) : '—',
+    employeeSavings: totals.employeeSavingsTotal > 0 ? eur0(totals.employeeSavingsTotal) : undefined,
     realestate: state.realEstateAssets.length ? eur0(totals.realEstateNet) : undefined,
     valuables: state.valuables?.length ? eur0(totals.valuablesTotal) : undefined,
   };

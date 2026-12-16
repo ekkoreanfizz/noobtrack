@@ -37,8 +37,8 @@ with sync_playwright() as p:
     path=dl.value.path(); raw=open(path,'rb').read().decode('utf-8-sig')
     res['csv : en-tête + 9 opérations']=raw.startswith('Date;Compte;Type') and len(raw.split('\r\n'))==1+8+1
     # objectif
-    pg.get_by_label('Objectif d’épargne de l’année').fill('12000'); pg.wait_for_timeout(200)
-    res['objectif enregistré']=st(pg,y)['savingsGoal']==12000
+    # l'ancien « Objectif d'épargne de l'année » n'était lu nulle part : remplacé par un renvoi vers la carte Objectif
+    res['objectif : renvoi vers la vue d’ensemble']=pg.get_by_text('Ton objectif se règle sur la vue d’ensemble').is_visible()
     # tout effacer : bouton bloqué tant que pas EFFACER
     pg.get_by_role('button',name='Tout effacer…').click(); pg.wait_for_timeout(200)
     res['effacer protégé']=pg.get_by_role('button',name='Tout effacer',exact=True).is_disabled()

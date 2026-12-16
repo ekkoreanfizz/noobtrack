@@ -2,6 +2,7 @@ import { dueDates, runDueSchedules } from '@/dcaRun';
 import { shouldRefresh } from '@/useAutoQuotes';
 import { isoLocal } from '@/format';
 import { computeBilan } from '@/bilan';
+import { linkSaving, getMonthData } from '@/budgetPlan';
 import { defaultYearState } from '@/defaults';
 import type { AppState, DcaSchedule } from '@/types';
 
@@ -58,6 +59,15 @@ eq('soir avec dollars : relu pendant New York', shouldRefresh(wed(21), wed(20, 3
 eq('après la clôture de New York : une lecture', shouldRefresh(wed(22, 15), wed(21, 55).getTime(), true, false), true);
 eq('week-end : rien (hors ouverture)', shouldRefresh(at(2026, 12, 19, 11), at(2026, 12, 18, 18).getTime(), true, false), false);
 eq('nuit : rien', shouldRefresh(wed(3), wed(2).getTime() - 600 * mn, false, false), false);
+
+// Budget : relier une épargne à un compte vaut pour tous les mois, sans créer de mois à part.
+const bs: AppState = { ...base, budgetSavings: [{ id: 's1', name: 'PEA', amount: 300 }], budgetMonths: { 11: { incomeSources: [], budgetExpenses: [], budgetSavings: [{ id: 's1', name: 'PEA', amount: 250 }] } } };
+const linked = linkSaving(bs, 's1', 'broker:e', 'PEA');
+eq('lien : budget type', linked.budgetSavings[0].target, 'broker:e');
+eq('lien : mois à part (décembre)', linked.budgetMonths[11]!.budgetSavings[0].target, 'broker:e');
+eq('lien : montant de décembre gardé', linked.budgetMonths[11]!.budgetSavings[0].amount, 250);
+eq('lien : janvier suit toujours le budget type', linked.budgetMonths[0], undefined);
+eq('lien : janvier relié aussi', getMonthData(linked, 0).budgetSavings[0].target, 'broker:e');
 
 console.log(`v8 : ${ok} OK, ${ko} KO`);
 if (ko) process.exitCode = 1;
