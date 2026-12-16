@@ -1,3 +1,3 @@
-- Récap du jour : une synthèse pour chaque gros mouvement. Ta ligne face à son marché, puis la nouvelle du jour (rachat, résultats, objectif de cours, avertissement…) avec le titre de l'article et le journal
-- Nouvelle source d'actualités : Google Actualités en français (Zonebourse, Boursorama, ABC Bourse…), en plus de Yahoo ; seulement les articles du jour
-- S'il n'y a aucun article du jour sur une ligne, le récap le dit clairement
+- Récap du jour plus court : une phrase par ligne (sa variation, son marché et ce dont parle la presse ce jour-là), puis le titre de l'article du jour avec le lien
+- Seulement des articles de journaux financiers (Zonebourse, Boursorama, ABC Bourse, Les Échos…) ; noms des sociétés raccourcis
+- Correction : les dividendes s'affichent à nouveau dans Investissements à chaque ouverture de la page, y compris « À venir » pour une ligne entrée récemment

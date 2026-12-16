@@ -90,10 +90,14 @@ const mentions = (title: string, name: string) => {
   return norm(title).includes(word);
 };
 
+/** Financial outlets kept from Google News (a lifestyle or fashion site saying the name explains nothing). */
+const FINANCE = /(zonebourse|marketscreener|boursorama|abc ?bourse|bfm|tradingsat|les ?[ée]chos|investir|le revenu|capital\b|reuters|\baof\b|\bafp\b|cercle finance|figaro|la tribune|option finance|id[ée]al investisseur|yahoo|bloomberg|boursier|agefi|challenges|le monde|fortuneo|easybourse|journal du net|\bjdn\b|morningstar|usine nouvelle|cnbc|financial times|wall street journal|\bwsj\b|barron|marketwatch|investing\.com|euronext|boursedirect|bourse direct|moneyvox|mieux vivre votre argent|l'express|lexpansion|les affaires|finanzen|handelsblatt|il sole|milano finanza|cinco d[ií]as|expansi[oó]n)/i;
+export const isFinanceSource = (publisher: string) => FINANCE.test(publisher);
+
 async function googleNews(name: string): Promise<NewsItem[]> {
   const q = `"${searchName(name)}" when:2d`;
   const xml = await getText(`https://news.google.com/rss/search?q=${encodeURIComponent(q)}&hl=fr&gl=FR&ceid=FR:fr`);
-  return xml ? parseGoogleNews(xml).filter((n) => mentions(n.title, searchName(name))) : [];
+  return xml ? parseGoogleNews(xml).filter((n) => isFinanceSource(n.publisher) && mentions(n.title, searchName(name))) : [];
 }
 
 /** Articles of the last two days about a line: Google News in French, then Yahoo; newest first. */

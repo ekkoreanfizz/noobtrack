@@ -6,7 +6,7 @@ import { continentOf } from '@/continents';
 import { isCommodity } from '@/allocation';
 import { fetchNativeBatch, fetchPricesBatch } from '@/services/priceService';
 import { fr } from '@/format';
-import { newsOfDay, type NewsLike } from '@/newsKind';
+import { KIND_PHRASE, kindsOfDay, newsOfDay, type NewsLike } from '@/newsKind';
 
 /** Daily recap: how the lines moved today, compared with their market. Worked out from prices only. */
 export interface MarketIndex { id: string; label: string; changePercent: number | null; price: number | null; marketTime: string | null }
@@ -21,6 +21,11 @@ export interface RecapLine {
   weight: string;
 }
 export interface Recap { lines: RecapLine[]; dayEur: number; dayPct: number; covered: number; session: string | null }
+
+/** Short company name: "Compagnie de Saint-Gobain S.A." → "Saint-Gobain", "EssilorLuxottica Société anonyme" → "EssilorLuxottica". */
+export const cleanName = (name: string) => name
+  .replace(/\b(soci[ée]t[ée] anonyme|s\.?a\.?|s\.?e\.?|se|sa|nv|n\.v\.|plc|inc\.?|corp\.?|corporation|ag)\b/gi, ' ')
+  .replace(/^\s*compagnie (de |des |du )?/i, '').replace(/[.,]+(?=\s|$)/g, ' ').replace(/\s+/g, ' ').trim() || name;
 
 export const keyOf = (p: { ticker: string; envelopeId: string }) => `${p.envelopeId}|${p.ticker}`;
 const pctTxt = (v: number) => `${v >= 0 ? '+' : '−'}${fr(Math.abs(v), 1)}\u00a0%`;
@@ -87,7 +92,7 @@ export function buildRecap(positions: ComputedPosition[], holdings: Holding[], d
     let why = '';
     if (bench && tag === 'suit') why = `${what} ${q.pct >= 0 ? 'monte' : 'baisse'} à peu près comme ${the(bench.id, bench.label)} (${pctTxt(bench.pct)}) : le mouvement vient surtout du marché.`;
     else if (bench) why = `${what} fait ${tag === 'mieux' ? 'mieux' : 'moins bien'} que ${the(bench.id, bench.label)} (${pctTxt(bench.pct)}) : l’écart vient surtout ${fund ? 'de ce que contient le fonds (ses secteurs ou ses pays)' : 'de la société elle-même ou de son secteur'}, pas du marché dans son ensemble.`;
-    lines.push({ key: keyOf(p), name: p.name, value: p.value, pct: q.pct, dayEur, symbol: q.symbol, bench, tag, why, fund, weight: '' });
+    lines.push({ key: keyOf(p), name: cleanName(p.name), value: p.value, pct: q.pct, dayEur, symbol: q.symbol, bench, tag, why, fund, weight: '' });
   }
   const dayEur = lines.reduce((s, l) => s + l.dayEur, 0);
   const covered = lines.reduce((s, l) => s + l.value, 0);
@@ -117,23 +122,25 @@ export function moodOf(vix: number | null): { label: string; tone: 'ok' | 'mid' 
 }
 
 /**
- * The day's summary of a line, put together without AI: the move against its market, then the news of the
- * day (its type from the headline's words, and the headline itself), or plainly no article.
+ * The day's summary of a line, put together without AI and kept short (the move is already on the row):
+ * the main article of the day with its type, or one plain sentence when there is none.
  */
-export function explainLine(l: RecapLine, news: NewsLike[], cutoff: string): { text: string; kind: string | null; list: NewsLike[] } {
-  const move = `${l.name} ${l.pct >= 0 ? 'monte' : 'recule'} de ${fr(Math.abs(l.pct), 1)}\u00a0%`;
-  const vs = l.bench ? ` alors que ${the(l.bench.id, l.bench.label)} ${l.bench.pct >= 0 ? 'gagne' : 'perd'} ${fr(Math.abs(l.bench.pct), 1)}\u00a0%` : '';
-  if (l.fund) return { text: `${move}${vs}. ${l.why}${l.weight}`.replace(/\. Le fonds /, '. Le fonds '), kind: null, list: [] };
+export function explainLine(l: RecapLine, news: NewsLike[], cutoff: string): { kind: string | null; main: NewsLike | null; more: number; text: string } {
+  const vs = l.bench ? `${the(l.bench.id, l.bench.label)} ${pctTxt(l.bench.pct)}` : '';
+  const share = l.weight.match(/\((\d+)\u00a0% de ta (hausse|baisse)\)/);
+  const weight = share ? ` · ${share[1]}\u00a0% de ta ${share[2]}` : '';
+  if (l.fund) return { kind: null, main: null, more: 0, text: `${l.tag === 'suit' ? 'Suit son marché' : l.tag === 'mieux' ? 'Fait mieux que son marché' : 'Fait moins bien que son marché'}${vs ? ` (${vs})` : ''}${weight}.` };
   const day = newsOfDay(news, cutoff);
-  let tail: string;
   if (day.main) {
-    tail = day.kind
-      ? ` Nouvelle du jour (${day.kind}${day.count > 1 ? `, ${day.count} articles` : ''}) : « ${day.main.title} » (${day.main.publisher}).`
-      : ` À la une aujourd’hui : « ${day.main.title} » (${day.main.publisher}).`;
-  } else {
-    tail = l.tag === 'suit' ? ' Aucun article du jour trouvé : le mouvement suit surtout le marché.'
-      : ' Aucun article du jour trouvé : l’écart vient peut-être de son secteur ou d’une nouvelle pas encore publiée.';
+    // One sentence, from facts only: the move, the day's types of news and who reports them (no cause claimed).
+    const kinds = kindsOfDay(day.list).slice(0, 2);
+    const outlets = [...new Set(kinds.flatMap((k) => k.outlets))].slice(0, 3);
+    const verb = l.pct >= 0 ? 'Monte' : 'Recule';
+    const text = kinds.length
+      ? `${verb} de ${fr(Math.abs(l.pct), 1)}\u00a0%${vs ? ` (${vs})` : ''} le jour où la presse parle ${kinds.map((k) => KIND_PHRASE[k.kind] ?? `de ${k.kind}`).join(' et ')} (${outlets.join(', ')})${weight}.`
+      : `${verb} de ${fr(Math.abs(l.pct), 1)}\u00a0%${vs ? ` (${vs})` : ''}. Article du jour ci-dessous${weight}.`;
+    return { kind: day.kind, main: day.main, more: Math.max(0, day.list.length - 1), text };
   }
-  const main = day.main;
-  return { text: `${move}${vs}.${tail}${l.weight}`, kind: day.kind ?? (day.main ? null : 'pas d’article aujourd’hui'), list: main ? [main, ...day.list.filter((n) => n !== main)].slice(0, 3) : [] };
+  const why = l.tag === 'suit' ? 'suit le marché' : l.tag === 'mieux' ? 'fait mieux que le marché' : 'baisse plus que le marché';
+  return { kind: null, main: null, more: 0, text: `Pas d’article du jour : ${l.pct >= 0 && l.tag === 'moins' ? 'monte moins que le marché' : why}${vs ? ` (${vs})` : ''}${weight}.` };
 }

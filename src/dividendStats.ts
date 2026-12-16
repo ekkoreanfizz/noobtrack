@@ -30,18 +30,25 @@ export interface LineDividend {
 
 const YEARS_BACK = 11;
 let cache: { at: number; key: string; results: DivResults } | null = null;
+let pending: { key: string; p: Promise<DivResults> } | null = null;
 
-export async function fetchDividendHistory(state: AppState, today = new Date()): Promise<DivResults> {
+export async function fetchDividendHistory(state: AppState, force = false, today = new Date()): Promise<DivResults> {
   const tickers = [...new Set(dividendLines(state).map((l) => l.ticker))].sort();
   if (!tickers.length) return {};
   const from = new Date(today); from.setFullYear(from.getFullYear() - YEARS_BACK); from.setMonth(0, 1);
   const key = tickers.join(',');
-  if (cache && cache.key === key && Date.now() - cache.at < 30 * 60 * 1000) return cache.results;
-  const resp = await fetch('/api/dividends', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tickers, from: from.toISOString().slice(0, 10) }) });
-  if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-  const results = ((await resp.json()).results ?? {}) as DivResults;
-  cache = { at: Date.now(), key, results };
-  return results;
+  if (!force && cache && cache.key === key && Date.now() - cache.at < 30 * 60 * 1000) return cache.results;
+  // One request at a time for the same lines (two cards opening together share it).
+  if (pending && pending.key === key) return pending.p;
+  const p = (async () => {
+    const resp = await fetch('/api/dividends', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tickers, from: from.toISOString().slice(0, 10) }) });
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const results = ((await resp.json()).results ?? {}) as DivResults;
+    cache = { at: Date.now(), key, results };
+    return results;
+  })().finally(() => { pending = null; });
+  pending = { key, p };
+  return p;
 }
 
 /** Yearly totals per share: complete years only, the current one apart. */

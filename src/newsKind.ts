@@ -34,3 +34,27 @@ export function newsOfDay(news: NewsLike[], cutoff: string): { kind: string | nu
   if (best) return { kind: best[0], count: best[1].length, main: best[1][0], list };
   return { kind: null, count: list.length, main: list[0] ?? null, list };
 }
+
+/** The type of news inside a sentence, with its "de" ("le jour où la presse parle d’un rachat…"). */
+export const KIND_PHRASE: Record<string, string> = {
+  'offre de rachat': 'd’une offre de rachat',
+  'prévisions abaissées': 'de prévisions revues à la baisse',
+  'prévisions relevées': 'de prévisions revues à la hausse',
+  'objectif de cours abaissé': 'd’un objectif de cours abaissé par un analyste',
+  'objectif de cours relevé': 'd’un objectif de cours relevé par un analyste',
+  'analyste plus prudent': 'd’un analyste devenu plus prudent',
+  'analyste plus positif': 'd’un analyste devenu plus positif',
+  'rachat ou cession': 'd’un rachat ou d’une cession',
+  'résultats': 'de ses résultats',
+  'justice ou enquête': 'd’une affaire de justice ou d’une enquête',
+  'dividende': 'de son dividende',
+  'contrat ou commande': 'd’un contrat ou d’une commande',
+  'direction': 'd’un changement à la direction',
+};
+
+/** Types of news of the day, the most frequent first, with the outlets that speak of them. */
+export function kindsOfDay(list: NewsLike[]): { kind: string; outlets: string[] }[] {
+  const m = new Map<string, Set<string>>();
+  for (const n of list) { const k = kindOf(n.title); if (k) m.set(k, (m.get(k) ?? new Set()).add(n.publisher)); }
+  return [...m.entries()].sort((a, b) => b[1].size - a[1].size).map(([kind, o]) => ({ kind, outlets: [...o] }));
+}

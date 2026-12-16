@@ -40,7 +40,6 @@ export default function DailyRecap({ state }: { state: AppState }) {
   const [data, setData] = useState<Loaded | null>(cache && cache.sig === sig ? cache : null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
-  const [open, setOpen] = useState<string | null>(null);
   const [hidden, setHidden] = useState(() => { try { return localStorage.getItem(HIDE_KEY) === '1'; } catch { return false; } });
 
   const load = async (force = false) => {
@@ -55,7 +54,6 @@ export default function DailyRecap({ state }: { state: AppState }) {
       cache = { at: Date.now(), sig, daily, indices, news: n?.news ?? {} };
       if (!daily.size && !indices.some((i) => typeof i.changePercent === 'number')) setError(true);
       setData(cache);
-      setOpen((o) => o ?? top[0]?.key ?? null);
     } catch {
       setError(true);
     } finally {
@@ -117,32 +115,27 @@ export default function DailyRecap({ state }: { state: AppState }) {
                 <div className="mt-4">
                   <div className="text-[13px] font-semibold text-ink">Ce qui a fait bouger ta journée</div>
                   {top.map((l) => {
-                    const isOpen = open === l.key;
                     const ex = explainLine(l, data.news[l.key] ?? [], cutoff);
-                    const news = ex.list;
                     return (
                       <div key={l.key} className="border-t border-line-soft py-2.5 first:mt-1.5">
-                        <button onClick={() => setOpen(isOpen ? null : l.key)} aria-expanded={isOpen} className="flex w-full items-center justify-between gap-3 text-left">
-                          <span className="min-w-0 text-[13.5px] text-ink"><span className="truncate">{l.name}</span>{ex.kind && ex.kind !== 'pas d’article aujourd’hui' ? <span className="ml-2 whitespace-nowrap rounded-full bg-warn-bg px-2 py-0.5 text-[11px] text-accent-amber" title="Type de nouvelle repéré dans les titres du jour">{ex.kind}</span>
-                            : l.tag && <span className="ml-2 whitespace-nowrap rounded-full bg-bg-hover px-2 py-0.5 text-[11px] text-ink-muted">{l.fund || ex.kind === null ? TAG_LABEL[l.tag] : `${TAG_LABEL[l.tag]} · pas d’article aujourd’hui`}</span>}</span>
+                        <div className="flex items-center justify-between gap-3">
+                          <span className="min-w-0 text-[13.5px] text-ink"><span className="truncate">{l.name}</span>
+                            {ex.kind ? <span className="ml-2 whitespace-nowrap rounded-full bg-warn-bg px-2 py-0.5 text-[11px] text-accent-amber" title="Type de nouvelle repéré dans les titres du jour">{ex.kind}</span>
+                              : l.tag && !ex.main && <span className="ml-2 whitespace-nowrap rounded-full bg-bg-hover px-2 py-0.5 text-[11px] text-ink-muted">{TAG_LABEL[l.tag]}</span>}</span>
                           <span className={`num whitespace-nowrap text-[13.5px] font-semibold ${tone(l.pct)}`}>{pct(l.pct)} · {signed(l.dayEur)}</span>
-                        </button>
-                        {isOpen && (
-                          <div className="mt-2 text-[13px] leading-relaxed text-ink-muted">
-                            {ex.text}
-                            {news.map((n) => (
-                              <a key={n.link} href={n.link} target="_blank" rel="noreferrer" className="mt-1.5 block text-[12.5px] text-ink hover:underline">
-                                « {n.title} » <span className="text-ink-faint">· {n.publisher ? `${n.publisher} · ` : ''}{ago(n.time)}</span>
-                              </a>
-                            ))}
-                          </div>
+                        </div>
+                        <p className="mt-1 text-[12.5px] text-ink">{ex.text}</p>
+                        {ex.main && (
+                          <a href={ex.main.link} target="_blank" rel="noreferrer" title="Ouvrir l’article" className="mt-0.5 block truncate text-[12px] text-ink-muted hover:text-ink hover:underline">
+                            « {ex.main.title} » <span className="text-ink-faint">· {ex.main.publisher} · {ago(ex.main.time)}{ex.more > 0 ? ` · +${ex.more}` : ''}</span>
+                          </a>
                         )}
                       </div>
                     );
                   })}
                 </div>
               ) : !busy && <p className="mt-3 text-[13px] text-ink-muted">Pas encore de mouvement lu pour tes lignes aujourd’hui.</p>}
-              <p className="mt-2.5 text-[11.5px] text-ink-faint">Synthèse assemblée par l’appli à partir des chiffres du jour et des titres d’actualité du jour (Google Actualités, Yahoo Finance) : à vérifier dans les articles. Ni avis ni conseil.</p>
+              <p className="mt-2.5 text-[11.5px] text-ink-faint">Articles du jour de journaux financiers (Google Actualités, Yahoo Finance), type de nouvelle repéré par l’appli : à vérifier dans l’article. Ni avis ni conseil.</p>
             </>
           )}
         </>

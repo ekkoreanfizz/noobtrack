@@ -17,7 +17,7 @@ def actus(route):
     items=json.loads(route.request.post_data or '{}').get('items',[])
     names.extend(i.get('name','') for i in items)
     def fake(i):
-        if 'Saint-Gobain' in i.get('name',''): return [{'title':'Saint-Gobain négocie le rachat d’un concurrent (titre fictif)','publisher':'Journal test','link':'https://example.com/a','time':now},{'title':'Saint-Gobain : accord en vue pour une acquisition (titre fictif)','publisher':'Autre journal','link':'https://example.com/b','time':now}]
+        if 'Saint-Gobain' in i.get('name',''): return [{'title':'Saint-Gobain négocie le rachat d’un concurrent (titre fictif)','publisher':'Zonebourse','link':'https://example.com/a','time':now},{'title':'Saint-Gobain : accord en vue pour une acquisition (titre fictif)','publisher':'Boursorama','link':'https://example.com/b','time':now}]
         return []
     route.fulfill(status=200,content_type='application/json',body=json.dumps({'news':{i['key']:fake(i) for i in items}}))
 with sync_playwright() as p:
@@ -32,12 +32,14 @@ with sync_playwright() as p:
     res['ambiance nerveuse (VIX 22)']='nerveuse' in t
     res['indices affichés']='CAC 40' in t and 'Nasdaq' in t and '1,052' in t
     res['autres lignes : suit le marché']='suit le marché' in t
-    res['synthèse : chiffres + nouvelle du jour']='Saint-Gobain recule de 3,1 % alors que le CAC 40 perd 0,4 %. Nouvelle du jour (rachat ou cession, 2 articles)' in t
+    res['article du jour sous la ligne, une seule fois']=t.count('Saint-Gobain négocie le rachat')==1
+    res['phrase de synthèse']='Recule de 3,1 % (le CAC 40 −0,4 %) le jour où la presse parle d’un rachat ou d’une cession (Zonebourse, Boursorama)' in t
     res['étiquette du type de nouvelle']='rachat ou cession' in t
     res['nom envoyé pour chercher les articles']='Saint-Gobain' in ' '.join(names)
     res['variation des placements']='tes placements sur la séance' in t
     sec.screenshot(path=os.path.join(OUT,'recap.png'))
     sec.get_by_role('button',name='Récap du jour').click(); pg.wait_for_timeout(200)
+    res['ligne sans article : phrase courte']='Pas d’article du jour' in t or 'Suit son marché' in t
     res['repliable']='Ambiance du marché' not in sec.inner_text()
     pg.reload(); pg.wait_for_timeout(1500)
     res['reste replié']='Ambiance du marché' not in pg.get_by_role('region',name='Récap du jour').inner_text()

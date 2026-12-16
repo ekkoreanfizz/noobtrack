@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { AppState, BrokerEnvelope, DividendPayment } from '@/types';
-import { fetchDividends, newDividends, upcomingDividends, type FoundDividend, type UpcomingDividend } from '@/dividendsAuto';
+import { newDividends, upcomingDividends, type FoundDividend, type UpcomingDividend } from '@/dividendsAuto';
+import { fetchDividendHistory } from '@/dividendStats';
 import { eur, uid } from '@/format';
 import { Modal, RowMenu } from '@/components/ui';
 import { SortTh, useSort } from '@/components/SortHeader';
@@ -96,7 +97,7 @@ export function DividendsCard({ state, dividends, envOf, onAdd, set }: {
       <div className="flex items-baseline justify-between gap-2">
         <h2 className="text-[15px] font-semibold text-ink">Dividendes reçus</h2>
         <span className="flex gap-3">
-          <button onClick={() => { setFinder(true); void search(); }} className="text-[13px] font-semibold text-brand hover:underline">Chercher</button>
+          <button onClick={() => { setFinder(true); void search(true); }} className="text-[13px] font-semibold text-brand hover:underline">Chercher</button>
           <button onClick={onAdd} className="text-[13px] font-semibold text-brand hover:underline">+ Ajouter</button>
         </span>
       </div>
@@ -142,7 +143,6 @@ export function DividendsCard({ state, dividends, envOf, onAdd, set }: {
   );
 }
 
-const SEARCHED_KEY = 'noobtrack-dividends-searched';
 const fmtAmt = (v: number, ccy: string | null) => (ccy && ccy !== 'EUR' ? `${v.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 4 })} ${ccy === 'USD' ? '$' : ccy}` : eur(v));
 
 /**
@@ -153,20 +153,20 @@ export function useFoundDividends(state: AppState) {
   const [found, setFound] = useState<FoundDividend[] | null>(null);
   const [upcoming, setUpcoming] = useState<UpcomingDividend[] | null>(null);
   const [status, setStatus] = useState<'idle' | 'loading' | 'error'>('idle');
-  const search = async () => {
+  const search = async (force = false) => {
     setStatus('loading');
     try {
-      const r = await fetchDividends(state);
+      // Same 10-year history as « Analyse des titres » (kept 30 minutes): the found ones start at each purchase,
+      // the coming ones use the last 12 months even for a line bought recently.
+      const r = await fetchDividendHistory(state, force);
       setFound(newDividends(state, r));
       setUpcoming(upcomingDividends(state, r));
       setStatus('idle');
     } catch { setStatus('error'); }
   };
-  // Once per opening of the app, quietly, when there are lines.
+  // At each opening of the page, quietly, when there are lines (the history is kept in memory meanwhile).
   useEffect(() => {
-    let done = false;
-    try { done = sessionStorage.getItem(SEARCHED_KEY) === '1'; sessionStorage.setItem(SEARCHED_KEY, '1'); } catch { /* no storage: search anyway */ }
-    if (!done && state.brokerOrders.length) void search();
+    if (state.brokerOrders.length) void search();
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   // What was added or set aside meanwhile disappears from the list.
