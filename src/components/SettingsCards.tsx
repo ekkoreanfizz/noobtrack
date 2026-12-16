@@ -179,20 +179,13 @@ export function BrokersCard({ state, set }: { state: AppState; set: (fn: (p: App
 }
 
 // ── Données ────────────────────────────────────────────────────────────────
-export function DataCard({ state, set, year }: { state: AppState; set: (fn: (p: AppState) => AppState) => void; year: number }) {
-  const [goal, setGoal] = useState(n(state.savingsGoal));
+export function DataCard({ state, year }: { state: AppState; year: number }) {
   const [confirmClear, setConfirmClear] = useState(false);
   const [typed, setTyped] = useState('');
   return (
     <section className={card}>
       <h2 className="text-[15px] font-semibold text-ink">Données</h2>
-      <label className="mt-3 block max-w-sm"><span className="mb-1.5 block text-[12.5px] text-ink-muted">Objectif d’épargne de l’année (si le budget ne prévoit rien)</span>
-        <div className="relative">
-          <input inputMode="decimal" value={goal} onChange={(e) => { setGoal(e.target.value); set((p) => ({ ...p, savingsGoal: toNum(e.target.value) })); }} placeholder="0" aria-label="Objectif d’épargne de l’année" className="input-base num w-full pr-12 text-right" />
-          <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-ink-muted">€/an</span>
-        </div>
-        <span className="mt-1 block text-xs text-ink-muted">La vue d’ensemble prend d’abord l’épargne prévue au Budget ; ce montant sert seulement si le budget est vide.</span>
-      </label>
+      <p className="mt-1 text-xs text-ink-muted">Ton objectif se règle sur la vue d’ensemble (carte « Objectif »).</p>
       <div className="mt-4 flex flex-wrap gap-2">
         <button onClick={() => downloadOperationsCsv(state, year)} className={btn}>Exporter les opérations en tableur (.csv)</button>
         <button onClick={() => { setTyped(''); setConfirmClear(true); }} className="rounded-lg border border-accent-red/40 px-3.5 py-2 text-[13px] font-medium text-accent-red hover:bg-accent-red/10">Tout effacer…</button>

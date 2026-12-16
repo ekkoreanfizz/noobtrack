@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react';
+import { Fragment, useCallback, useRef, useState } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { Cell, Pie, PieChart, ResponsiveContainer } from 'recharts';
 import { eur0, fr } from '@/format';
@@ -25,6 +25,23 @@ export default function Donut({ items, total, ring: forced }: { items: RepItem[]
   // The item whose lines are shown (click on its row or slice), like the countries map.
   const [pin, setPin] = useState<string | null>(null);
   const hasLines = items.some((i) => i.lines?.length);
+  // When a name would be cut ("Technolo…"), the amount in € leaves the legend (it stays in the middle of the
+  // ring on hover) so that every name shows in full. It comes back if the legend gets wider again.
+  const [narrow, setNarrow] = useState(false);
+  const ro = useRef<ResizeObserver | null>(null);
+  const cutAt = useRef(0);
+  const legendRef = useCallback((el: HTMLUListElement | null) => {
+    ro.current?.disconnect();
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const check = () => {
+      const w = el.clientWidth;
+      if (cutAt.current) { if (w > cutAt.current + 60) { cutAt.current = 0; setNarrow(false); } return; }
+      const cut = [...el.querySelectorAll<HTMLElement>('[data-name]')].some((n) => n.scrollWidth > n.clientWidth + 1);
+      if (cut) { cutAt.current = w; setNarrow(true); }
+    };
+    ro.current = new ResizeObserver(() => requestAnimationFrame(check));
+    ro.current.observe(el);
+  }, []);
   const sum = total ?? items.reduce((s, i) => s + i.value, 0);
   if (sum <= 0) return <p className="py-2 text-sm text-ink-faint">Rien à répartir pour l’instant.</p>;
   let k = 0;
@@ -59,7 +76,7 @@ export default function Donut({ items, total, ring: forced }: { items: RepItem[]
           )}
         </div>
       </div>
-      <ul className="num min-w-[180px] max-w-[420px] flex-1 space-y-0.5 text-[13px]" onMouseLeave={() => setHover(null)}>
+      <ul ref={legendRef} className="num min-w-[180px] max-w-[420px] flex-1 space-y-0.5 text-[13px]" onMouseLeave={() => setHover(null)}>
         {data.map((d, i) => {
           const kids = d.children?.length ? d.children : null;
           const isOpen = !!kids && open === d.label;
@@ -73,10 +90,10 @@ export default function Donut({ items, total, ring: forced }: { items: RepItem[]
                 className={`-mx-1.5 flex select-none items-center gap-2 rounded-md px-1.5 py-0.5 transition ${kids || d.lines?.length ? 'cursor-pointer' : ''} ${pin === d.label ? 'bg-bg-hover' : ''} ${hover === i ? 'bg-bg-hover' : ''} ${hover !== null && hover !== i ? 'opacity-60' : ''}`}>
                 <span className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: d.color }} />
                 <span className={`flex min-w-0 flex-1 items-center gap-1 ${d.muted ? 'text-ink-muted' : 'text-ink'}`}>
-                  <span className="truncate">{d.label}</span>
+                  <span data-name className={narrow ? 'whitespace-nowrap' : 'truncate'}>{d.label}</span>
                   {kids && <ChevronRight className={`h-3.5 w-3.5 shrink-0 transition-transform ${isOpen ? 'rotate-90' : ''}`} />}
                 </span>
-                <span className="text-ink-muted">{eur0(d.value)}</span>
+                {!narrow && <span className="text-ink-muted">{eur0(d.value)}</span>}
                 <span className="w-12 text-right text-ink">{fr((d.value / sum) * 100, 1)}&nbsp;%</span>
               </li>
               {pin === d.label && d.lines?.length ? <li><LinesBlock label={d.label} lines={d.lines} note={d.note} onClose={() => setPin(null)} /></li> : null}
@@ -90,7 +107,7 @@ export default function Donut({ items, total, ring: forced }: { items: RepItem[]
             </Fragment>
           );
         })}
-        {hasLines && <li className="pt-1 text-[11px] text-ink-faint">Clique sur un secteur pour voir tes lignes dedans.</li>}
+        {hasLines && <li className="pt-1 text-[11px] text-ink-faint">{narrow ? 'Survole un secteur pour son montant en €, clique pour voir tes lignes dedans.' : 'Clique sur un secteur pour voir tes lignes dedans.'}</li>}
       </ul>
     </div>
   );

@@ -10,7 +10,7 @@ import BudgetFlow, { type FlowGroup } from '@/components/BudgetFlow';
 import StatementImport from '@/components/StatementImport';
 import RealVsPlanned from '@/components/RealVsPlanned';
 import { useLocalStorage } from '@/useLocalStorage';
-import { getMonthData, incomeForMonth, incomeKindOf, INCOME_KINDS, RENT_PREFIX, rentIncomes, savedInMonth, type BudgetData } from '@/budgetPlan';
+import { getMonthData, incomeForMonth, incomeKindOf, INCOME_KINDS, RENT_PREFIX, rentIncomes, linkSaving, savedInMonth, type BudgetData } from '@/budgetPlan';
 
 const LOAN_PREFIX = 'loan-';
 const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
@@ -284,7 +284,7 @@ export default function Budget({ state, set, year }: { state: AppState; set: (fn
           ))}
         </Section>
 
-        <Section title="Épargne prévue" total={totalSavings} sub="Relie chaque ligne à un compte : le versé se met à jour tout seul" onAdd={addSaving} addLabel="Ajouter une épargne" empty="Aucune épargne prévue.">
+        <Section title="Épargne prévue" total={totalSavings} sub="Relie chaque ligne à un compte (pour tous les mois) : le versé se met à jour tout seul" onAdd={addSaving} addLabel="Ajouter une épargne" empty="Aucune épargne prévue.">
           {savings.map((s, i) => {
             const note = noteFor(s, i);
             return (
@@ -293,7 +293,8 @@ export default function Budget({ state, set, year }: { state: AppState; set: (fn
                   <select aria-label={`Compte de ${s.name || 'cette épargne'}`} value={s.target ?? ''} onChange={(ev) => {
                     const t = ev.target.value || undefined;
                     const lbl = targets.find((x) => x.id === t)?.label;
-                    setSaving(s.id, { target: t, ...(!s.name && lbl ? { name: lbl } : {}) });
+                    // The link counts for every month (budget type and months with their own figures).
+                    set((p) => linkSaving(p, s.id, t, lbl));
                   }} className="max-w-[140px] rounded-md border border-line bg-bg-input px-1.5 py-1 text-xs text-ink-muted">
                     <option value="">Compte…</option>
                     {['Investissements', 'Épargne'].map((g) => targets.some((x) => x.group === g) && (

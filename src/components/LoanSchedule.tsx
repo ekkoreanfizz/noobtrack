@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react';
 import type { RealEstateAsset } from '@/types';
 import { loanSchedule } from '@/realEstate';
-import { eur0, fr } from '@/format';
+import { eur0 } from '@/format';
 
 const MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 const monthLabel = (ym: string) => `${MONTHS[Number(ym.slice(5, 7)) - 1]} ${ym.slice(0, 4)}`;
 
-/** The loan's schedule: what is left, the interest paid and to pay, then year by year (or month by month). */
+/** The loan's schedule (the capital still due and the share repaid are shown above it, once): payments made, the interest paid and to pay, then year by year (or month by month). */
 export default function LoanSchedule({ asset, today = new Date() }: { asset: RealEstateAsset; today?: Date }) {
   const [open, setOpen] = useState<'none' | 'years' | 'months'>('none');
   const rows = useMemo(() => loanSchedule(asset), [asset]);
@@ -14,10 +14,8 @@ export default function LoanSchedule({ asset, today = new Date() }: { asset: Rea
   const now = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
   const paid = rows.filter((r) => r.month <= now);
   const left = rows.filter((r) => r.month > now);
-  const remaining = paid.length ? paid[paid.length - 1].remaining : asset.loanInitialCapital;
   const interestPaid = paid.reduce((s, r) => s + r.interest, 0);
   const interestLeft = left.reduce((s, r) => s + r.interest, 0);
-  const done = Math.max(0, Math.min(1, 1 - remaining / asset.loanInitialCapital));
 
   const years = new Map<string, { principal: number; interest: number; remaining: number }>();
   for (const r of rows) {
@@ -36,17 +34,12 @@ export default function LoanSchedule({ asset, today = new Date() }: { asset: Rea
         <span className="text-xs text-ink-muted">calculé avec ton taux et ta mensualité</span>
       </div>
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-        {[['Restant dû', eur0(remaining)], ['Intérêts payés', eur0(interestPaid)], ['Intérêts restants', eur0(interestLeft)], ['Fin du crédit', monthLabel(rows[rows.length - 1].month)]].map(([l, v]) => (
+        {[['Mensualités payées', `${paid.length} / ${rows.length}`], ['Intérêts payés', eur0(interestPaid)], ['Intérêts restants', eur0(interestLeft)], ['Fin du crédit', monthLabel(rows[rows.length - 1].month)]].map(([l, v]) => (
           <div key={l} className="rounded-lg bg-bg-base px-3 py-2.5">
             <div className="text-xs text-ink-muted">{l}</div>
             <div className="num mt-0.5 text-[17px] font-semibold text-ink">{v}</div>
           </div>
         ))}
-      </div>
-      <div className="num mt-3 flex items-center gap-3 text-xs text-ink-muted">
-        <span>Remboursé : <span className="font-semibold text-ink">{fr(done * 100, 0)}&nbsp;%</span></span>
-        <div className="h-2 flex-1 overflow-hidden rounded-full bg-line-soft"><div className="h-2 rounded-full bg-brand" style={{ width: `${done * 100}%` }} /></div>
-        <span>{paid.length} / {rows.length} mensualités</span>
       </div>
 
       {open === 'months' ? (

@@ -2,10 +2,11 @@ import { useState } from 'react';
 import type { Valuable, ValuableCategory } from '@/types';
 import { DecimalInput, Modal } from '@/components/ui';
 import { VALUABLE_CATEGORIES, lastEstimate, qty, unitValue } from '@/valuables';
+import { isoLocal } from '@/format';
 
 const lbl = 'mb-1.5 block text-[12.5px] text-ink-muted';
 const num = (v: string) => Math.max(0, Number(v) || 0);
-const todayIso = () => new Date().toISOString().slice(0, 10);
+const todayIso = () => isoLocal();
 
 /** Adding or changing an object: name, category, purchase (month, price), estimated value and its date. */
 export default function ValuableForm({ initial, onClose, onSave }: {

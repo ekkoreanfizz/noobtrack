@@ -46,7 +46,7 @@ export default function Settings({
 
       <ThemePanel />
 
-      <DataCard state={state} set={set} year={year ?? new Date().getFullYear()} />
+      <DataCard state={state} year={year ?? new Date().getFullYear()} />
 
       {/* Réglages avancés : rarement utiles, gardés pour corriger un cas particulier à la main. */}
       <details className="group rounded-xl border border-line bg-bg-card">

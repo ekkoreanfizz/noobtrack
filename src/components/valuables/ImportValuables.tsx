@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import type { Valuable } from '@/types';
 import { Modal } from '@/components/ui';
-import { eur0 } from '@/format';
+import { eur0, isoLocal } from '@/format';
 import { readXlsx } from '@/import/xlsxRead';
 import { mergeImport, parseValuablesTable, type ImportLine } from '@/import/valuablesImport';
 
 const lbl = 'mb-1.5 block text-[12.5px] text-ink-muted';
-const todayIso = () => new Date().toISOString().slice(0, 10);
+const todayIso = () => isoLocal();
 const monthsAgo = (n: number) => { const d = new Date(); d.setMonth(d.getMonth() - n); return d.toISOString().slice(0, 10); };
 
 /** Importing a table of objects from an Excel file: choose the file, check the preview, confirm. */

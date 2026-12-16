@@ -116,3 +116,15 @@ export function rentIncomes(state: AppState): IncomeSource[] {
 export function yearlyPayFromBudget(state: AppState): number {
   return (state.incomeSources ?? []).filter((i) => { const k = incomeKindOf(i); return k === 'salaire' || k === 'prime'; }).reduce((s, i) => s + incomeForYear(i), 0);
 }
+
+/**
+ * Links a planned saving to an account (or unlinks it) in the budget type and in every month that has
+ * its own figures: a link is not an amount that changes from month to month. A month that follows the
+ * budget type keeps following it (no month of its own is created).
+ */
+export function linkSaving(state: AppState, id: string, target: string | undefined, label?: string): AppState {
+  const patch = (list: BudgetData['budgetSavings']) => list.map((s) => (s.id === id ? { ...s, target, ...(!s.name && label ? { name: label } : {}) } : s));
+  const months: AppState['budgetMonths'] = {};
+  for (const [k, md] of Object.entries(state.budgetMonths ?? {})) if (md) months[Number(k)] = { ...md, budgetSavings: patch(md.budgetSavings ?? []) };
+  return { ...state, budgetSavings: patch(state.budgetSavings ?? []), budgetMonths: months };
+}

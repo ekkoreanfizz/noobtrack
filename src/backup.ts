@@ -50,8 +50,13 @@ export function appSnapshot(): Record<string, unknown> {
       data[k] = raw;
     }
   }
+  // Values the browser refused to store (storage full): the backup and the "donnees" copy still get them.
+  for (const [k, v] of unsaved) data[k] = v;
   return data;
 }
+
+/** Latest values that could not be written to the browser's storage, by key. */
+export const unsaved = new Map<string, unknown>();
 
 /** Writes a snapshot back into this browser (only the app's keys). */
 export function writeSnapshot(data: Record<string, unknown>): number {

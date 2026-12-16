@@ -6,7 +6,7 @@ import { brokerFee } from '@/fees';
 import { contractTradeFee, isContractKind } from '@/contracts';
 import { countryFromIsin, draftToHolding } from '@/exposure';
 import { envFxRate, usdFmt, useFx } from '@/fx';
-import { eur, eur0, qty as qtyFmt, uid } from '@/format';
+import { eur, eur0, isoLocal, qty as qtyFmt, uid } from '@/format';
 import { fetchNativeBatch, fetchPriceByTicker } from '@/services/priceService';
 import { orderCashDelta, type ComputedPosition } from '@/positions';
 
@@ -28,7 +28,7 @@ export function useOrderForm({ state, set, selectedEnv, positions, setPriceFetch
   const [editExposure, setEditExposure] = useState(false);
   const [orderForm, setOrderForm] = useState({
     side: 'buy' as OrderSide,
-    date: new Date().toISOString().slice(0, 10),
+    date: isoLocal(),
     ticker: '',
     name: '',
     isin: '',
@@ -233,7 +233,7 @@ export function useOrderForm({ state, set, selectedEnv, positions, setPriceFetch
     setOrderDraft({ type: 'Action', sector: '', country: '' });
     setOrderForm({
       side: 'buy',
-      date: new Date().toISOString().slice(0, 10),
+      date: isoLocal(),
       ticker: '',
       name: '',
       isin: '',

@@ -2,6 +2,7 @@ import { upgradeLegacyExposure } from '@/exposure';
 import { useEffect, useRef, useState } from 'react';
 import type { AppState, BrokerEnvelope, BrokerOrder, BudgetExpense, EmployeePlanKind, Holding, MultiYearState } from '@/types';
 import { defaultYearState } from '@/defaults';
+import { unsaved } from '@/backup';
 import type { DcaSchedule } from '@/types';
 
 function migrateHolding(h: Partial<Holding>): Holding {
@@ -204,6 +205,10 @@ function migrateToMultiYear(raw: unknown): MultiYearState {
   };
 }
 
+/** Fired when saving in the browser fails (storage full) and again when it works again. */
+export const STORAGE_FULL_EVENT = 'noobtrack:storage-full';
+export let storageFull = false;
+
 export function useLocalStorage<T>(key: string, initial: T): [T, (v: T | ((p: T) => T)) => void] {
   const [value, setValue] = useState<T>(() => {
     try {
@@ -228,8 +233,13 @@ export function useLocalStorage<T>(key: string, initial: T): [T, (v: T | ((p: T)
     }
     try {
       localStorage.setItem(key, JSON.stringify(value));
+      unsaved.delete(key);
+      if (storageFull && unsaved.size === 0) { storageFull = false; window.dispatchEvent(new Event(STORAGE_FULL_EVENT)); }
     } catch {
-      /* ignore */
+      // Browser storage full (or blocked): the change would be lost at the next launch. Say so.
+      unsaved.set(key, value);
+      storageFull = true;
+      window.dispatchEvent(new Event(STORAGE_FULL_EVENT));
     }
   }, [key, value]);
 
