@@ -1,0 +1,15 @@
+export type SheetTab = 'dividende' | 'risque';
+
+/** The two tabs of a line's sheet in « Analyse des titres ». */
+export default function SheetTabs({ tab, onTab }: { tab: SheetTab; onTab: (t: SheetTab) => void }) {
+  const b = (t: SheetTab, label: string, title: string) => (
+    <button type="button" onClick={() => onTab(t)} title={title} aria-pressed={tab === t}
+      className={`rounded-lg px-3 py-1.5 text-[13px] ${tab === t ? 'bg-brand font-semibold text-on-brand' : 'text-ink-muted hover:bg-bg-hover hover:text-ink'}`}>{label}</button>
+  );
+  return (
+    <div className="-mt-1 mb-3 flex gap-1" role="tablist">
+      {b('dividende', 'Dividende', 'Ce dividende est-il intéressant ?')}
+      {b('risque', 'Cours et risque', 'Où en est le cours, combien il bouge, sa lecture technique et ses concurrents')}
+    </div>
+  );
+}

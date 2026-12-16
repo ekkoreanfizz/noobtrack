@@ -9,6 +9,8 @@ import { SortTh, useSort } from '@/components/SortHeader';
 import DividendSheet, { toneCls } from '@/components/analysis/DividendSheet';
 import DividendCalendar from '@/components/analysis/DividendCalendar';
 import DividendProjectionCard from '@/components/analysis/DividendProjectionCard';
+import RiskSheet from '@/components/analysis/RiskSheet';
+import SheetTabs, { type SheetTab } from '@/components/analysis/SheetTabs';
 
 const card = 'rounded-xl border border-line bg-bg-card px-5 py-4 sm:px-6';
 const COLS = { name: 'text', day: 'number', value: 'number', yield: 'number', yoc: 'number', total: 'number' } as const;
@@ -19,6 +21,8 @@ export default function Analysis({ state, set }: { state: AppState; set: (fn: (p
   const [results, setResults] = useState<DivResults | null>(null);
   const [status, setStatus] = useState<'loading' | 'error' | 'ok'>('loading');
   const [open, setOpen] = useState<string | null>(null);
+  const [tab, setTab] = useState<SheetTab>('dividende');
+  const openLine = (k: string) => { setTab('dividende'); setOpen(k); };
   const daily = useDaily(state);
   const load = () => {
     setStatus('loading');
@@ -54,7 +58,7 @@ export default function Analysis({ state, set }: { state: AppState; set: (fn: (p
       {status === 'error' && <p className="rounded-lg bg-warn-bg px-3 py-2 text-[13px] text-ink">L’historique des dividendes n’a pas pu être lu (connexion ou Yahoo Finance indisponible). <button onClick={load} className="font-semibold text-brand hover:underline">Réessayer</button></p>}
 
       <section className={card} aria-label="Tes titres">
-        <div className="flex items-baseline justify-between gap-2"><h2 className="text-[15px] font-semibold text-ink">Tes titres</h2><span className="text-xs text-ink-muted">Clique sur une ligne pour sa fiche dividende</span></div>
+        <div className="flex items-baseline justify-between gap-2"><h2 className="text-[15px] font-semibold text-ink">Tes titres</h2><span className="text-xs text-ink-muted">Clique sur une ligne pour sa fiche : dividende, cours et risque</span></div>
         {status === 'loading' && !results ? <p className="mt-3 text-[13px] text-ink-muted">Lecture de l’historique des dividendes…</p> : (
           <div className="mt-2 overflow-x-auto">
             <table className="num w-full min-w-[720px] text-sm">
@@ -72,7 +76,7 @@ export default function Analysis({ state, set }: { state: AppState; set: (fn: (p
                   const d = dayOf(l.key);
                   const first = l.tags[0];
                   return (
-                    <tr key={l.key} onClick={() => setOpen(l.key)} className="cursor-pointer border-b border-line last:border-0 hover:bg-bg-hover/60" title="Ouvrir la fiche dividende">
+                    <tr key={l.key} onClick={() => openLine(l.key)} className="cursor-pointer border-b border-line last:border-0 hover:bg-bg-hover/60" title="Ouvrir la fiche : dividende, cours et risque">
                       <td className="py-2.5 pr-3"><div className="font-medium text-ink">{l.name}</div><div className="text-xs text-ink-muted">{envName(l.envelopeId)} · {l.ticker}</div></td>
                       <td className={`py-2.5 text-right ${d === null ? 'text-ink-faint' : tone(d)}`}>{d === null ? '—' : `${d >= 0 ? '+' : '−'}${fr(Math.abs(d), 2)}\u00a0%`}</td>
                       <td className="py-2.5 text-right text-ink">{eur(l.value)}</td>
@@ -91,7 +95,7 @@ export default function Analysis({ state, set }: { state: AppState; set: (fn: (p
 
       <section className={card} aria-label="Calendrier des dividendes">
         <h2 className="mb-3 text-[15px] font-semibold text-ink">Calendrier des dividendes</h2>
-        {results ? <DividendCalendar state={state} upcoming={upcoming} lines={lines} onOpen={setOpen} /> : <p className="text-[13px] text-ink-muted">{status === 'loading' ? 'Lecture…' : '—'}</p>}
+        {results ? <DividendCalendar state={state} upcoming={upcoming} lines={lines} onOpen={openLine} /> : <p className="text-[13px] text-ink-muted">{status === 'loading' ? 'Lecture…' : '—'}</p>}
       </section>
 
       <section className={card} aria-label="Projection des dividendes">
@@ -99,7 +103,8 @@ export default function Analysis({ state, set }: { state: AppState; set: (fn: (p
         {results ? <DividendProjectionCard lines={lines} savingDefault={savingDefault || 3000} /> : <p className="text-[13px] text-ink-muted">{status === 'loading' ? 'Lecture…' : '—'}</p>}
       </section>
 
-      {sheet && <DividendSheet line={sheet} accountName={envName(sheet.envelopeId)} onClose={() => setOpen(null)} set={set} />}
+      {sheet && tab === 'dividende' && <DividendSheet line={sheet} accountName={envName(sheet.envelopeId)} onClose={() => setOpen(null)} set={set} tabs={<SheetTabs tab={tab} onTab={setTab} />} />}
+      {sheet && tab === 'risque' && <RiskSheet line={sheet} state={state} set={set} accountName={envName(sheet.envelopeId)} onTab={setTab} onClose={() => setOpen(null)} />}
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { AppState } from '@/types';
 import type { LineDividend, Tone } from '@/dividendStats';
 import { tagsFor } from '@/dividendStats';
@@ -9,8 +9,8 @@ export const toneCls: Record<Tone, string> = { ok: 'bg-gain/15 text-gain', mid: 
 const pct = (v: number | null, d = 1) => (v === null ? '—' : `${fr(v, d)}\u00a0%`);
 
 /** "Ce dividende est-il intéressant ?": yields, regularity, growth, total return, net, payout typed by hand. */
-export default function DividendSheet({ line, accountName, onClose, set }: {
-  line: LineDividend; accountName: string; onClose: () => void; set: (fn: (p: AppState) => AppState) => void;
+export default function DividendSheet({ line, accountName, onClose, set, tabs }: {
+  line: LineDividend; accountName: string; onClose: () => void; set: (fn: (p: AppState) => AppState) => void; tabs?: ReactNode;
 }) {
   const [payout, setPayout] = useState(line.payoutRatio !== null ? String(line.payoutRatio).replace('.', ',') : '');
   const typed = payout.trim() ? Number(toDot(payout)) : null;
@@ -28,6 +28,7 @@ export default function DividendSheet({ line, accountName, onClose, set }: {
   return (
     <Modal open onClose={onClose} title={line.name} maxWidth="max-w-lg">
       <p className="-mt-2 text-[13px] text-ink-muted">{accountName} · {line.qty.toLocaleString('fr-FR')} part{line.qty > 1 ? 's' : ''} · Ce dividende est-il intéressant ?</p>
+      {tabs && <div className="mt-3">{tabs}</div>}
       {none ? (
         <p className="mt-4 rounded-lg bg-bg-hover px-3 py-3 text-[13px] text-ink-muted">Aucun dividende versé ces 10 dernières années d’après Yahoo Finance. Si c’est un ETF capitalisant, c’est normal : il réinvestit ses dividendes dans son cours.</p>
       ) : (

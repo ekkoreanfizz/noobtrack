@@ -7,6 +7,7 @@ import { handleFx } from './fx';
 import { handleDividends } from './dividends';
 import { handleJustEtf } from './justetf';
 import { handleMarket, handleNews } from './market';
+import { handlePriceHistory } from './priceHistory';
 
 /**
  * Local API served by Vite itself (dev and preview), replacing the former
@@ -21,6 +22,7 @@ import { handleMarket, handleNews } from './market';
  *   POST /api/justetf            { isin }  (pays et secteurs d’un ETF, page justETF)
  *   POST /api/marche             indices du jour (récap)
  *   POST /api/actus              { items: [{ key, symbol }] }  (titres d’actualité, Yahoo)
+ *   POST /api/historique         { tickers, range? }  (cours quotidiens avec volume, Cours et risque)
  */
 export const ROUTES: Record<string, (body: unknown) => Promise<{ status: number; json: unknown }>> = {
   '/api/stock-quotes': handleStockQuotes,
@@ -32,6 +34,7 @@ export const ROUTES: Record<string, (body: unknown) => Promise<{ status: number;
   '/api/justetf': handleJustEtf,
   '/api/marche': handleMarket,
   '/api/actus': handleNews,
+  '/api/historique': handlePriceHistory,
 };
 
 const MAX_BODY = 64 * 1024;

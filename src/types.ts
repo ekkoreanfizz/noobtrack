@@ -250,6 +250,8 @@ export interface Holding {
   /** Line quoted in dollars: `price` is in euros at the day's rate, `priceCcy` in dollars. */
   currency?: 'USD';
   priceCcy?: number;
+  /** Peers chosen in « Cours et risque » (Yahoo symbol and name). */
+  peers?: { ticker: string; name: string }[];
 }
 
 export interface Snapshot {
