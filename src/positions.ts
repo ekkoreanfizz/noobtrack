@@ -35,10 +35,18 @@ export interface ComputedPosition {
   costEurNet?: number;
 }
 
+/**
+ * Orders oldest first, a purchase before a sale on the same day. The app stores them newest first
+ * (order panel, DCA): read in that order, a sale came before its purchase and made a wrong PRU.
+ */
+export function chronological<T extends { date: string; side: string }>(orders: T[]): T[] {
+  return orders.map((o, i) => ({ o, i })).sort((a, b) => a.o.date.localeCompare(b.o.date) || (a.o.side === b.o.side ? 0 : a.o.side === 'buy' ? -1 : 1) || a.i - b.i).map((x) => x.o);
+}
+
 export function computePositions(state: Pick<AppState, 'brokerOrders' | 'holdings'>): ComputedPosition[] {
   const map = new Map<string, ComputedPosition>();
 
-  for (const o of state.brokerOrders ?? []) {
+  for (const o of chronological(state.brokerOrders ?? [])) {
     if (o.ticker === 'DEPOT' || o.ticker === 'DCA') continue;
     const key = `${o.ticker}__${o.envelopeId}`;
     let pos = map.get(key);

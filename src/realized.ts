@@ -1,4 +1,5 @@
 import type { AppState } from '@/types';
+import { chronological } from '@/positions';
 
 /**
  * Gains made when selling (« plus-values réalisées »): each sale, in date order, against the average cost
@@ -10,8 +11,7 @@ export interface RealizedLine { key: string; envelopeId: string; ticker: string;
 export function realizedGains(state: Pick<AppState, 'brokerOrders'>, year?: number): { lines: RealizedLine[]; total: number } {
   const book = new Map<string, { qty: number; cost: number }>();
   const out = new Map<string, RealizedLine>();
-  const orders = [...(state.brokerOrders ?? [])].filter((o) => o.ticker !== 'DEPOT' && o.ticker !== 'DCA')
-    .map((o, i) => ({ o, i })).sort((a, b) => a.o.date.localeCompare(b.o.date) || a.i - b.i).map((x) => x.o);
+  const orders = chronological((state.brokerOrders ?? []).filter((o) => o.ticker !== 'DEPOT' && o.ticker !== 'DCA'));
   for (const o of orders) {
     const key = `${o.envelopeId}|${o.ticker}`;
     const b = book.get(key) ?? { qty: 0, cost: 0 };
