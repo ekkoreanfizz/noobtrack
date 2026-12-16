@@ -85,7 +85,7 @@ export default function NetWorthCard({ state, snaps, netWorth }: { state: AppSta
         const vals = curve.map((c) => c.value);
         const dec = Math.max(...vals) - Math.min(...vals) < 5000 ? 1 : 0;
         return (
-        <div className="mt-3 h-[180px]">
+        <div className="mt-3 h-[220px]">
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={curve} margin={{ top: 5, right: 8, left: 0, bottom: 0 }}>
               <defs><linearGradient id="nwFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={cc.brand} stopOpacity={0.22} /><stop offset="100%" stopColor={cc.brand} stopOpacity={0} /></linearGradient></defs>

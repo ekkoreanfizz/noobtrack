@@ -1,3 +1,4 @@
+- Vue d'ensemble personnalisable : monte, descends ou masque chaque carte (bouton « Personnaliser »)
 - Analyse des titres : nouvel onglet « Cours et risque » sur chaque fiche (52 semaines, risque, pire baisse, courbe avec moyennes 20 et 50 jours, lecture technique des gros mouvements, comparaison à un ETF MSCI World avec le même argent aux mêmes dates, tableau des concurrents)
 - Alerte sur la vue d'ensemble quand une de tes lignes bouge fort dans la journée (seuil réglable)
 - « Et si je renforce ? » dans le menu d'une ligne : nouveau PRU, nouveau poids, parts achetées et dividende en plus pour un montant donné

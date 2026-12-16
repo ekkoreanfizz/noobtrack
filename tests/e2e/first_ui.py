@@ -5,7 +5,10 @@ def norm(t): return t.replace(' ',' ').replace('\xa0',' ')
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
     pg=b.new_page(viewport={'width':1440,'height':900}); pg.on('pageerror',lambda e: errs.append(str(e)[:300]))
-    pg.goto('http://localhost:5173/'); pg.evaluate("localStorage.clear()"); pg.reload(); pg.wait_for_timeout(800)
+    pg.goto('http://localhost:5173/'); pg.wait_for_timeout(300)
+    for _ in range(3):  # une écriture en attente de la page précédente peut passer après clear() : on rejoue
+        pg.evaluate("localStorage.clear()"); pg.reload(); pg.wait_for_timeout(800)
+        if pg.get_by_role('button',name='Commencer',exact=False).count(): break
     t=norm(pg.inner_text('body'))
     res['accueil']='Tout ton patrimoine, au même endroit.' in t and 'Voir un exemple' in t
     pg.screenshot(path=f'{OUT}/accueil.png')
