@@ -6,6 +6,8 @@ import type { ComputedPosition } from '@/positions';
 import { RowMenu } from '@/components/ui';
 import { SortTh, useSort } from '@/components/SortHeader';
 import { useLineKind } from '@/components/portfolio/LineKindPicker';
+import { useDaily } from '@/useDaily';
+import { keyOf } from '@/recap';
 import { eur, fr, plural, qty } from '@/format';
 import { allowsUsd, cashEur, envFxRate, usdFmt, type FxRate } from '@/fx';
 import { exposureOf, isFund, presetById, presetFor, UNKNOWN } from '@/exposure';
@@ -78,6 +80,19 @@ export default function AccountView(props: AccountProps) {
   const stocks = envPositions.reduce((s, p) => s + p.value, 0);
   const shown = apply(filtered, (p, k) => k === 'name' ? p.name : k === 'qty' ? p.qty : k === 'avg' ? p.avgCost : k === 'price' ? p.price : k === 'value' || k === 'weight' ? p.value : p.pnlPct);
   const drag = !sort;
+  const daily = useDaily(state);
+  // Change since the previous session's close, under the price (lines priced by hand have none).
+  const dayOf = (r: { ticker: string; envelopeId: string; value: number }) => {
+    const d = daily?.get(keyOf(r));
+    return d ? { pct: d.pct, eur: r.value - r.value / (1 + d.pct / 100) } : null;
+  };
+  const dayCell = (r: { ticker: string; envelopeId: string; value: number }) => {
+    const d = dayOf(r);
+    if (!d) return null;
+    return <div className={`text-xs ${d.pct > 0 ? 'text-gain' : d.pct < 0 ? 'text-accent-red' : 'text-ink-muted'}`} title={`Depuis la clôture de la veille : ${d.eur >= 0 ? '+' : '−'}${eur(Math.abs(d.eur))} sur cette ligne`}>{d.pct >= 0 ? '+' : '−'}{fr(Math.abs(d.pct), 2)}&nbsp;% auj.</div>;
+  };
+  const dayTotal = shown.reduce((s, r) => s + (dayOf(r)?.eur ?? 0), 0);
+  const dayKnown = shown.some((r) => dayOf(r));
   const cost = envPositions.reduce((s, p) => s + p.cost, 0);
   const pnl = envPositions.reduce((s, p) => s + p.pnl, 0);
   const usdEnv = viewEnv.currency === 'USD';
@@ -256,12 +271,12 @@ export default function AccountView(props: AccountProps) {
                       {r.currency === 'USD' && r.avgCostCcy && r.priceCcy ? (
                         <>
                           <td className="py-2.5 text-right text-ink-muted">{usdFmt(r.avgCostCcy)}<div className="text-xs">{eur(r.avgCost)}</div></td>
-                          <td className={`py-2.5 text-right text-ink ${refreshing && !h?.manualPrice ? 'animate-pulse' : ''}`}>{usdFmt(r.priceCcy)}<div className="text-xs text-ink-muted">{eur(r.price)}</div></td>
+                          <td className={`py-2.5 text-right text-ink ${refreshing && !h?.manualPrice ? 'animate-pulse' : ''}`}>{usdFmt(r.priceCcy)}<div className="text-xs text-ink-muted">{eur(r.price)}</div>{dayCell(r)}</td>
                         </>
                       ) : (
                         <>
                           <td className="py-2.5 text-right text-ink-muted">{eur(r.avgCost)}</td>
-                          <td className={`py-2.5 text-right text-ink ${refreshing && !h?.manualPrice ? 'animate-pulse' : ''}`}>{eur(r.price)}</td>
+                          <td className={`py-2.5 text-right text-ink ${refreshing && !h?.manualPrice ? 'animate-pulse' : ''}`}>{eur(r.price)}{dayCell(r)}</td>
                         </>
                       )}
                       <td className="py-2.5 text-right font-medium text-ink">{r.currency === 'USD' && r.priceCcy ? <>{usdFmt(r.qty * r.priceCcy)}<div className="text-xs font-normal text-ink-muted">{eur(r.value)}</div></> : eur(r.value)}</td>
@@ -283,7 +298,8 @@ export default function AccountView(props: AccountProps) {
                   );
                 })}
                 <tr className="font-semibold">
-                  <td /><td className="py-2.5 text-ink">Total titres</td><td /><td /><td />
+                  <td /><td className="py-2.5 text-ink">Total titres</td><td /><td />
+                  <td className={`py-2.5 text-right text-xs font-normal ${dayTotal > 0 ? 'text-gain' : dayTotal < 0 ? 'text-accent-red' : 'text-ink-muted'}`} title="Variation de ces lignes depuis la clôture de la veille">{dayKnown ? `${dayTotal >= 0 ? '+' : '−'}${eur(Math.abs(dayTotal))} auj.` : ''}</td>
                   <td className="py-2.5 text-right text-ink">{eur(stocks)}</td><td className="py-2.5 text-right font-normal text-ink-muted">100&nbsp;%</td>
                   <td className={`py-2.5 text-right ${pnlCls(pnl)}`}>{signedEur(pnl)}</td><td />
                 </tr>

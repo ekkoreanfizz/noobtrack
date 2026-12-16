@@ -24,6 +24,8 @@ import { readXlsx } from '@/import/xlsxRead';
 import { sortBy } from '@/components/SortHeader';
 import { savedInYear } from '@/wealth';
 import { buildRecap, moodOf, tagOf, benchFor } from '@/recap';
+import { yearTotals, regularity, growth, tagsFor } from '@/dividendStats';
+import { projectDividends } from '@/dividendProjection';
 import { previousDayClose } from '../../server/stockQuotes';
 import { parseValuablesTable, mergeImport } from '@/import/valuablesImport';
 import { valuablesTotals, isStale, withEstimate, currentValue } from '@/valuables';
@@ -376,6 +378,33 @@ eq('camembert : total conservé', ps.reduce((a, s) => a + s.value, 0), totV, 0.0
   eq('ambiance : VIX 22 nerveuse', moodOf(22)?.label, 'nerveuse');
   eq('ambiance : VIX 13 calme', moodOf(13)?.label, 'calme');
   eq('ambiance : pas de VIX', moodOf(null), null);
+}
+// Analyse des dividendes
+{
+  const today = new Date('2026-12-16T12:00:00');
+  const divs = [2019, 2020, 2021, 2022, 2023, 2024, 2025].flatMap((y, i) => [{ date: `${y}-05-10`, amount: 1 + i * 0.1 }, { date: `${y}-11-10`, amount: 1 + i * 0.1 }]).concat([{ date: '2026-05-10', amount: 2 }]);
+  const t = yearTotals(divs, today);
+  eq('div : années complètes seulement', `${t.years[0].year}-${t.years[t.years.length - 1].year}`, '2019-2025');
+  eq('div : total annuel (2 versements)', t.years[0].amount, 2);
+  eq('div : année en cours à part', t.thisYear, 2);
+  eq('div : régulier, pas de baisse', JSON.stringify(regularity(t.years)), JSON.stringify({ noCutYears: 6, cutYear: null }));
+  eq('div : baisse repérée', regularity([{ year: 2022, amount: 2 }, { year: 2023, amount: 1.5 }, { year: 2024, amount: 1.6 }]).cutYear, 2023);
+  eq('div : année sans versement = baisse', regularity(yearTotals([{ date: '2021-05-01', amount: 1 }, { date: '2023-05-01', amount: 1 }], today).years).cutYear, 2024);
+  eq('div : croissance sur 5 ans', Math.round((growth(t.years) ?? 0) * 10) / 10, Math.round((Math.pow(3.2 / 2.2, 1 / 5) - 1) * 1000) / 10);
+  eq('div : pas assez d’années', growth([{ year: 2024, amount: 1 }, { year: 2025, amount: 1 }]), null);
+  const base = { years: t.years, noCutYears: 6, cutYear: null, growthPct: 7.8, price: 100, avgCost: 90 };
+  eq('étiquettes : régulier + hausse + moyen', tagsFor({ ...base, yieldPct: 3, payoutRatio: null }).map((x) => x.tone).join(','), 'ok,ok,mid');
+  eq('étiquettes : rendement très élevé', tagsFor({ ...base, yieldPct: 9, payoutRatio: null }).some((x) => x.tone === 'warn'), true);
+  eq('étiquettes : plus que le bénéfice', tagsFor({ ...base, yieldPct: 3, payoutRatio: 120 }).some((x) => x.label === 'Verse plus que son bénéfice'), true);
+  const line = { key: 'p|A', name: 'A', qty: 10, price: 100, perShare12: 4, netFactor: 1 } as never;
+  const flat = projectDividends([line], { saving: 0, sharePct: 50, divGrowth: 0, priceGrowth: 0, years: 3, reinvest: false }, 2026);
+  eq('projection div : sans versement ni hausse = stable', flat.final, 40);
+  eq('projection div : cumul 3 ans', flat.cumulative, 120);
+  const grow = projectDividends([line], { saving: 2000, sharePct: 50, divGrowth: 0, priceGrowth: 0, years: 1, reinvest: false }, 2026);
+  eq('projection div : 1 000 € investis = 10 actions de plus', grow.perLine[0].qtyEnd, 20);
+  eq('projection div : dividende sur 20 actions', grow.final, 80);
+  const re = projectDividends([line], { saving: 0, sharePct: 0, divGrowth: 0, priceGrowth: 0, years: 2, reinvest: true }, 2026);
+  eq('projection div : réinvesti → 2e année plus haute', re.rows[1]['p|A'] > re.rows[0]['p|A'], true);
 }
 // Import d'un tableau d'objets (.xlsx fictif)
 void (async () => {

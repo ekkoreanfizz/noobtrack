@@ -56,6 +56,9 @@ Utilisateur : Aubin, PC Windows `pcfixeaubin`, appli dans `C:\Users\aubin\Downlo
 - Récap du jour (Vue d'ensemble) : `components/DailyRecap.tsx` + `recap.ts` (variation de la séance, comparaison à l'indice,
   ambiance par le VIX) ; serveur `server/market.ts` (`/api/marche` indices, `/api/actus` titres Yahoo). Variation du jour :
   `previousDayClose` dans `server/stockQuotes.ts` (clôture de la veille, pas `chartPreviousClose` qui date d'avant les 5 jours).
+- Analyse des titres (onglet `analysis`) : `components/Analysis.tsx` + `components/analysis/*` (DividendSheet, DividendCalendar,
+  DividendProjectionCard), calculs `dividendStats.ts` (historique 10 ans via `/api/dividends`) et `dividendProjection.ts`.
+  Variation du jour partagée : `useDaily.ts`. Projection 3 scénarios : `ProjectionScenarios.tsx`.
 - Divers : `allocation.ts` (répartition cible), `dividendsAuto.ts`, `bilan.ts`, `subscriptions.ts`, `todos.ts`, `undo.ts`.
 
 ## À savoir

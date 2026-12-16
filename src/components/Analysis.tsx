@@ -1,0 +1,105 @@
+import { useEffect, useMemo, useState } from 'react';
+import type { AppState } from '@/types';
+import { fetchDividendHistory, lineDividends, type DivResults } from '@/dividendStats';
+import { upcomingDividends } from '@/dividendsAuto';
+import { getMonthData } from '@/budgetPlan';
+import { useDaily } from '@/useDaily';
+import { eur, fr } from '@/format';
+import { SortTh, useSort } from '@/components/SortHeader';
+import DividendSheet, { toneCls } from '@/components/analysis/DividendSheet';
+import DividendCalendar from '@/components/analysis/DividendCalendar';
+import DividendProjectionCard from '@/components/analysis/DividendProjectionCard';
+
+const card = 'rounded-xl border border-line bg-bg-card px-5 py-4 sm:px-6';
+const COLS = { name: 'text', day: 'number', value: 'number', yield: 'number', yoc: 'number', total: 'number' } as const;
+const tone = (v: number) => (v > 0 ? 'text-gain' : v < 0 ? 'text-accent-red' : 'text-ink-muted');
+
+/** "Analyse des titres": each line's dividend and day, the dividend calendar and its projection. */
+export default function Analysis({ state, set }: { state: AppState; set: (fn: (p: AppState) => AppState) => void }) {
+  const [results, setResults] = useState<DivResults | null>(null);
+  const [status, setStatus] = useState<'loading' | 'error' | 'ok'>('loading');
+  const [open, setOpen] = useState<string | null>(null);
+  const daily = useDaily(state);
+  const load = () => {
+    setStatus('loading');
+    fetchDividendHistory(state).then((r) => { setResults(r); setStatus('ok'); }).catch(() => setStatus('error'));
+  };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(load, [state.brokerOrders.length]);
+  const lines = useMemo(() => (results ? lineDividends(state, results) : []), [state, results]);
+  const upcoming = useMemo(() => (results ? upcomingDividends(state, results) : []), [state, results]);
+  const { sort, toggle, apply } = useSort('analyse-titres', COLS, { key: 'value', dir: 'desc' });
+  const envName = (id: string) => state.brokerEnvelopes.find((e) => e.id === id)?.name ?? '';
+  const dayOf = (key: string) => daily?.get(key)?.pct ?? null;
+  const rows = apply(lines, (l, k) => k === 'name' ? l.name : k === 'day' ? dayOf(l.key) : k === 'value' ? l.value : k === 'yield' ? l.yieldPct : k === 'yoc' ? l.yocPct : l.totalReturnPct);
+  const savingDefault = (getMonthData(state, new Date().getMonth()).budgetSavings ?? []).reduce((s, x) => s + (x.amount || 0), 0) * 12;
+  const sheet = open ? lines.find((l) => l.key === open) : null;
+  const th = 'py-2 font-normal';
+
+  if (!state.brokerOrders.some((o) => o.ticker !== 'DEPOT' && o.ticker !== 'DCA')) {
+    return (
+      <div className="mx-auto max-w-[1160px]">
+        <h1 className="font-display text-[28px] font-semibold text-ink">Analyse des titres</h1>
+        <div className={`${card} mt-4 text-center`}><p className="text-[15px] font-semibold text-ink">Ajoute une première ligne</p>
+          <p className="mt-1 text-[13px] text-ink-muted">Dès que tu as une action ou un ETF dans Investissements, tu verras ici son dividende, sa régularité et le calendrier des versements.</p></div>
+      </div>
+    );
+  }
+  return (
+    <div className="mx-auto flex max-w-[1160px] flex-col gap-5">
+      <div>
+        <h1 className="font-display text-[28px] font-semibold text-ink">Analyse des titres</h1>
+        <p className="text-[13px] text-ink-muted">Le dividende de chaque ligne, le calendrier des versements et ce qu’ils pourraient rapporter plus tard. PEA et comptes-titres (l’assurance vie et le PER réinvestissent leurs dividendes).</p>
+      </div>
+      {status === 'error' && <p className="rounded-lg bg-warn-bg px-3 py-2 text-[13px] text-ink">L’historique des dividendes n’a pas pu être lu (connexion ou Yahoo Finance indisponible). <button onClick={load} className="font-semibold text-brand hover:underline">Réessayer</button></p>}
+
+      <section className={card} aria-label="Tes titres">
+        <div className="flex items-baseline justify-between gap-2"><h2 className="text-[15px] font-semibold text-ink">Tes titres</h2><span className="text-xs text-ink-muted">Clique sur une ligne pour sa fiche dividende</span></div>
+        {status === 'loading' && !results ? <p className="mt-3 text-[13px] text-ink-muted">Lecture de l’historique des dividendes…</p> : (
+          <div className="mt-2 overflow-x-auto">
+            <table className="num w-full min-w-[720px] text-sm">
+              <thead><tr className="border-b border-line text-left text-xs text-ink-muted">
+                <SortTh k="name" label="Ligne" sort={sort} onSort={toggle} className={th} />
+                <SortTh k="day" label="Aujourd’hui" sort={sort} onSort={toggle} right className={`${th} text-right`} title="Variation depuis la clôture de la veille" />
+                <SortTh k="value" label="Montant" sort={sort} onSort={toggle} right className={`${th} text-right`} />
+                <SortTh k="yield" label="Rendement" sort={sort} onSort={toggle} right className={`${th} text-right`} title="Dividendes des 12 derniers mois ÷ cours" />
+                <SortTh k="yoc" label="Sur ton PRU" sort={sort} onSort={toggle} right className={`${th} text-right`} title="Dividendes des 12 derniers mois ÷ ton prix de revient" />
+                <th className={`${th} pl-4`}>Dividende</th>
+                <SortTh k="total" label="Rendement total" sort={sort} onSort={toggle} right className={`${th} text-right`} title="Hausse du cours + dividendes notés, sur ce que tu as payé" />
+              </tr></thead>
+              <tbody>
+                {rows.map((l) => {
+                  const d = dayOf(l.key);
+                  const first = l.tags[0];
+                  return (
+                    <tr key={l.key} onClick={() => setOpen(l.key)} className="cursor-pointer border-b border-line last:border-0 hover:bg-bg-hover/60" title="Ouvrir la fiche dividende">
+                      <td className="py-2.5 pr-3"><div className="font-medium text-ink">{l.name}</div><div className="text-xs text-ink-muted">{envName(l.envelopeId)} · {l.ticker}</div></td>
+                      <td className={`py-2.5 text-right ${d === null ? 'text-ink-faint' : tone(d)}`}>{d === null ? '—' : `${d >= 0 ? '+' : '−'}${fr(Math.abs(d), 2)}\u00a0%`}</td>
+                      <td className="py-2.5 text-right text-ink">{eur(l.value)}</td>
+                      <td className="py-2.5 text-right text-ink">{l.yieldPct === null ? <span className="text-ink-faint">—</span> : `${fr(l.yieldPct, 2)}\u00a0%`}</td>
+                      <td className="py-2.5 text-right text-ink-muted">{l.yocPct === null ? '—' : `${fr(l.yocPct, 2)}\u00a0%`}</td>
+                      <td className="py-2.5 pl-4">{first ? <span title={first.hint} className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs ${toneCls[first.tone]}`}>{first.label}</span> : <span className="text-xs text-ink-faint">{l.perShare12 > 0 ? '' : 'pas de dividende'}</span>}</td>
+                      <td className={`py-2.5 text-right ${l.totalReturnPct === null ? 'text-ink-faint' : tone(l.totalReturnPct)}`}>{l.totalReturnPct === null ? '—' : `${l.totalReturnPct >= 0 ? '+' : ''}${fr(l.totalReturnPct, 1)}\u00a0%`}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      <section className={card} aria-label="Calendrier des dividendes">
+        <h2 className="mb-3 text-[15px] font-semibold text-ink">Calendrier des dividendes</h2>
+        {results ? <DividendCalendar state={state} upcoming={upcoming} lines={lines} onOpen={setOpen} /> : <p className="text-[13px] text-ink-muted">{status === 'loading' ? 'Lecture…' : '—'}</p>}
+      </section>
+
+      <section className={card} aria-label="Projection des dividendes">
+        <h2 className="mb-2 text-[15px] font-semibold text-ink">Projection des dividendes</h2>
+        {results ? <DividendProjectionCard lines={lines} savingDefault={savingDefault || 3000} /> : <p className="text-[13px] text-ink-muted">{status === 'loading' ? 'Lecture…' : '—'}</p>}
+      </section>
+
+      {sheet && <DividendSheet line={sheet} accountName={envName(sheet.envelopeId)} onClose={() => setOpen(null)} set={set} />}
+    </div>
+  );
+}

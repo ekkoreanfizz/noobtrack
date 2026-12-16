@@ -9,7 +9,7 @@ import LinesBlock, { linesRowProps } from '@/components/LinesBlock';
 // No grey in the palette: grey is kept for "Autres" and "Non renseigné", so they never look like a real slice.
 const PALETTE = ['--brand', '--accent-blue', '--accent-teal', '--accent-amber', '--accent-violet', '--gain', '--accent-red'];
 // Past 7 slices: lighter tints of the same colours (still never grey).
-const colorAt = (k: number) => (k < PALETTE.length ? `rgb(var(${PALETTE[k]}))` : `rgb(var(${PALETTE[(k + 1) % PALETTE.length]}) / 0.5)`);
+export const colorAt = (k: number) => (k < PALETTE.length ? `rgb(var(${PALETTE[k]}))` : `rgb(var(${PALETTE[(k + 1) % PALETTE.length]}) / 0.5)`);
 
 /** Breakdown as a ring with its legend (label, amount, share). Grey for "Autres" / "Non renseigné". */
 /** Ring size for n slices: 150 px for a few, up to 210 px for a dozen, so a long legend doesn't dwarf it. */

@@ -242,6 +242,8 @@ export interface Holding {
   pru: number;
   price: number;
   manualPrice?: number | null;
+  /** Share of the profit paid out as dividend (%), typed by hand from a broker's page. */
+  payoutRatio?: number;
   dividend: number;
   envelopeId?: string;
   sortOrder?: number | null;

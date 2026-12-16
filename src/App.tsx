@@ -15,6 +15,7 @@ const LOADERS = {
   savings: () => import('@/components/Savings'),
   budget: () => import('@/components/Budget'),
   investments: () => import('@/components/Portfolio'),
+  analysis: () => import('@/components/Analysis'),
   realestate: () => import('@/components/RealEstate'),
   valuables: () => import('@/components/Valuables'),
   employeeSavings: () => import('@/components/EmployeeSavings'),
@@ -25,6 +26,7 @@ const LOADERS = {
 const Savings = lazy(LOADERS.savings);
 const Budget = lazy(LOADERS.budget);
 const Portfolio = lazy(LOADERS.investments);
+const Analysis = lazy(LOADERS.analysis);
 const RealEstate = lazy(LOADERS.realestate);
 const Valuables = lazy(LOADERS.valuables);
 const EmployeeSavings = lazy(LOADERS.employeeSavings);
@@ -211,6 +213,7 @@ function AppInner() {
           <Suspense fallback={<div className="py-20 text-center text-sm text-ink-faint">Chargement…</div>}>
             {tab === 'savings' && <Savings state={state} set={set} year={year} />}
             {tab === 'investments' && <Portfolio state={state} set={set} />}
+            {tab === 'analysis' && <Analysis state={state} set={set} />}
             {tab === 'employeeSavings' && <EmployeeSavings state={state} set={set} year={year} />}
             {tab === 'realestate' && <RealEstate state={state} set={set} />}
             {tab === 'valuables' && <Valuables state={state} set={set} />}

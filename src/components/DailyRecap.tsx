@@ -3,7 +3,8 @@ import { ChevronDown, RefreshCw } from 'lucide-react';
 import type { AppState } from '@/types';
 import { computePositions } from '@/positions';
 import { eur0, fr } from '@/format';
-import { buildRecap, fetchDaily, moodOf, TAG_LABEL, type DayQuote, type MarketIndex } from '@/recap';
+import { buildRecap, moodOf, TAG_LABEL, type DayQuote, type MarketIndex } from '@/recap';
+import { getDaily } from '@/useDaily';
 
 type News = { title: string; publisher: string; link: string; time: string };
 interface Loaded { at: number; sig: string; daily: Map<string, DayQuote>; indices: MarketIndex[]; news: Record<string, News[]> }
@@ -47,7 +48,7 @@ export default function DailyRecap({ state }: { state: AppState }) {
     if (!force && cache && cache.sig === sig && Date.now() - cache.at < FRESH) { setData(cache); return; }
     setBusy(true); setError(false);
     try {
-      const [daily, m] = await Promise.all([fetchDaily(state), post('/api/marche', {}).catch(() => ({ indices: [] }))]);
+      const [daily, m] = await Promise.all([getDaily(state, force), post('/api/marche', {}).catch(() => ({ indices: [] }))]);
       const indices: MarketIndex[] = Array.isArray(m?.indices) ? m.indices : [];
       const top = buildRecap(positions, state.holdings, daily, indices).lines.slice(0, 3).filter((l) => l.symbol);
       const n = top.length ? await post('/api/actus', { items: top.map((l) => ({ key: l.key, symbol: l.symbol })) }).catch(() => ({ news: {} })) : { news: {} };

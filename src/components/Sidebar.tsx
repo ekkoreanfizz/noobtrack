@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { LayoutDashboard, PiggyBank, TrendingUp, Building2, Home, Wallet, Calculator, Settings as SettingsIcon, Plus, Menu, X, ArrowUpRight, Euro, Minus, RefreshCw, FileText, Gem } from 'lucide-react';
+import { LayoutDashboard, PiggyBank, TrendingUp, Building2, Home, Wallet, Calculator, Settings as SettingsIcon, Plus, Menu, X, ArrowUpRight, Euro, Minus, RefreshCw, FileText, Gem, ScanSearch } from 'lucide-react';
 import { BACKUP_EVENT, daysSinceBackup, exportBackup, remindDays } from '@/backup';
 
 export type TabId =
   | 'dashboard'
   | 'savings'
   | 'investments'
+  | 'analysis'
   | 'employeeSavings'
   | 'realestate'
   | 'valuables'
@@ -23,6 +24,7 @@ const LINKS: { id: TabId; label: string; icon: typeof LayoutDashboard; group?: s
   { id: 'dashboard', label: 'Vue d’ensemble', icon: LayoutDashboard, group: 'Patrimoine' },
   { id: 'savings', label: 'Épargne', icon: PiggyBank },
   { id: 'investments', label: 'Investissements', icon: TrendingUp },
+  { id: 'analysis', label: 'Analyse des titres', icon: ScanSearch },
   { id: 'employeeSavings', label: 'Épargne salariale', icon: Building2 },
   { id: 'realestate', label: 'Immobilier', icon: Home },
   { id: 'valuables', label: 'Objets de valeur', icon: Gem },

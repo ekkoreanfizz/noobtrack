@@ -81,7 +81,7 @@ export async function fetchDividends(state: AppState): Promise<Record<string, { 
   return (await resp.json()).results ?? {};
 }
 
-export interface UpcomingDividend { month: string; envelopeId: string; ticker: string; name: string; perShare: number; qty: number; amount: number; currency: string | null }
+export interface UpcomingDividend { month: string; /** Estimated day: last year's ex-date, one year later. */ date: string; envelopeId: string; ticker: string; name: string; perShare: number; qty: number; amount: number; currency: string | null }
 
 /**
  * Next 12 months, estimated: each payment of the last 12 months comes back one year later, same
@@ -100,8 +100,8 @@ export function upcomingDividends(state: AppState, results: Record<string, { cur
     for (const d of r.dividends) {
       if (d.date <= iso(yearAgo) || d.date > iso(today)) continue;
       const next = `${Number(d.date.slice(0, 4)) + 1}${d.date.slice(4, 7)}`;
-      out.push({ month: next, envelopeId: line.envelopeId, ticker: line.ticker, name: line.name, perShare: d.amount, qty, amount: +(d.amount * qty).toFixed(2), currency: r.currency });
+      out.push({ month: next, date: `${Number(d.date.slice(0, 4)) + 1}${d.date.slice(4)}`, envelopeId: line.envelopeId, ticker: line.ticker, name: line.name, perShare: d.amount, qty, amount: +(d.amount * qty).toFixed(2), currency: r.currency });
     }
   }
-  return out.sort((a, b) => a.month.localeCompare(b.month));
+  return out.sort((a, b) => a.date.localeCompare(b.date));
 }
