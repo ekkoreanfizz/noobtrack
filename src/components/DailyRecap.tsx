@@ -3,7 +3,7 @@ import { ChevronDown, RefreshCw } from 'lucide-react';
 import type { AppState } from '@/types';
 import { computePositions } from '@/positions';
 import { eur0, fr } from '@/format';
-import { buildRecap, moodOf, TAG_LABEL, type DayQuote, type MarketIndex } from '@/recap';
+import { buildRecap, explainLine, moodOf, TAG_LABEL, type DayQuote, type MarketIndex } from '@/recap';
 import { getDaily } from '@/useDaily';
 
 type News = { title: string; publisher: string; link: string; time: string };
@@ -50,8 +50,8 @@ export default function DailyRecap({ state }: { state: AppState }) {
     try {
       const [daily, m] = await Promise.all([getDaily(state, force), post('/api/marche', {}).catch(() => ({ indices: [] }))]);
       const indices: MarketIndex[] = Array.isArray(m?.indices) ? m.indices : [];
-      const top = buildRecap(positions, state.holdings, daily, indices).lines.slice(0, 3).filter((l) => l.symbol);
-      const n = top.length ? await post('/api/actus', { items: top.map((l) => ({ key: l.key, symbol: l.symbol })) }).catch(() => ({ news: {} })) : { news: {} };
+      const top = buildRecap(positions, state.holdings, daily, indices).lines.slice(0, 3).filter((l) => l.symbol && !l.fund);
+      const n = top.length ? await post('/api/actus', { items: top.map((l) => ({ key: l.key, symbol: l.symbol, name: l.name })) }).catch(() => ({ news: {} })) : { news: {} };
       cache = { at: Date.now(), sig, daily, indices, news: n?.news ?? {} };
       if (!daily.size && !indices.some((i) => typeof i.changePercent === 'number')) setError(true);
       setData(cache);
@@ -73,6 +73,8 @@ export default function DailyRecap({ state }: { state: AppState }) {
   const mood = moodOf(idx('vix')?.price ?? null);
   const moodCls = { ok: 'bg-gain/15 text-gain', mid: 'bg-bg-hover text-ink', warn: 'bg-warn-bg text-accent-amber', bad: 'bg-accent-red/15 text-accent-red' };
   const top = recap?.lines.slice(0, 3) ?? [];
+  // Articles of the day: the 24 hours before the last price (a weekend keeps those of Friday's session).
+  const cutoff = new Date(new Date(recap?.session ?? Date.now()).getTime() - 24 * 3600 * 1000).toISOString();
 
   return (
     <section aria-label="Récap du jour" className="rounded-xl border border-line bg-bg-card px-5 py-4 sm:px-6">
@@ -116,16 +118,18 @@ export default function DailyRecap({ state }: { state: AppState }) {
                   <div className="text-[13px] font-semibold text-ink">Ce qui a fait bouger ta journée</div>
                   {top.map((l) => {
                     const isOpen = open === l.key;
-                    const news = data.news[l.key] ?? [];
+                    const ex = explainLine(l, data.news[l.key] ?? [], cutoff);
+                    const news = ex.list;
                     return (
                       <div key={l.key} className="border-t border-line-soft py-2.5 first:mt-1.5">
                         <button onClick={() => setOpen(isOpen ? null : l.key)} aria-expanded={isOpen} className="flex w-full items-center justify-between gap-3 text-left">
-                          <span className="min-w-0 text-[13.5px] text-ink"><span className="truncate">{l.name}</span>{l.tag && <span className="ml-2 whitespace-nowrap rounded-full bg-bg-hover px-2 py-0.5 text-[11px] text-ink-muted">{TAG_LABEL[l.tag]}</span>}</span>
+                          <span className="min-w-0 text-[13.5px] text-ink"><span className="truncate">{l.name}</span>{ex.kind && ex.kind !== 'pas d’article aujourd’hui' ? <span className="ml-2 whitespace-nowrap rounded-full bg-warn-bg px-2 py-0.5 text-[11px] text-accent-amber" title="Type de nouvelle repéré dans les titres du jour">{ex.kind}</span>
+                            : l.tag && <span className="ml-2 whitespace-nowrap rounded-full bg-bg-hover px-2 py-0.5 text-[11px] text-ink-muted">{l.fund || ex.kind === null ? TAG_LABEL[l.tag] : `${TAG_LABEL[l.tag]} · pas d’article aujourd’hui`}</span>}</span>
                           <span className={`num whitespace-nowrap text-[13.5px] font-semibold ${tone(l.pct)}`}>{pct(l.pct)} · {signed(l.dayEur)}</span>
                         </button>
                         {isOpen && (
                           <div className="mt-2 text-[13px] leading-relaxed text-ink-muted">
-                            {l.why || 'Pas d’indice de comparaison disponible aujourd’hui.'}
+                            {ex.text}
                             {news.map((n) => (
                               <a key={n.link} href={n.link} target="_blank" rel="noreferrer" className="mt-1.5 block text-[12.5px] text-ink hover:underline">
                                 « {n.title} » <span className="text-ink-faint">· {n.publisher ? `${n.publisher} · ` : ''}{ago(n.time)}</span>
@@ -138,7 +142,7 @@ export default function DailyRecap({ state }: { state: AppState }) {
                   })}
                 </div>
               ) : !busy && <p className="mt-3 text-[13px] text-ink-muted">Pas encore de mouvement lu pour tes lignes aujourd’hui.</p>}
-              <p className="mt-2.5 text-[11.5px] text-ink-faint">Explications calculées en comparant chaque ligne à son marché ; titres d’actualité de Yahoo Finance. Ni avis ni conseil.</p>
+              <p className="mt-2.5 text-[11.5px] text-ink-faint">Synthèse assemblée par l’appli à partir des chiffres du jour et des titres d’actualité du jour (Google Actualités, Yahoo Finance) : à vérifier dans les articles. Ni avis ni conseil.</p>
             </>
           )}
         </>

@@ -1,6 +1,3 @@
-- Nouvel onglet « Analyse des titres » : tes titres avec leur variation du jour, le rendement de leur dividende (au cours et sur ton prix d'achat), une étiquette (régulier, a baissé…) et le rendement total. Tableau triable
-- Fiche « Ce dividende est-il intéressant ? » au clic sur une ligne : rendements, dividende sur 10 ans, régularité, hausse moyenne, net après impôt, rendement total, et le taux de distribution à remplir toi-même
-- Calendrier des dividendes mois par mois (dates estimées d'après l'an dernier) : prochain détachement, estimé sur 12 mois, reçus sur 12 mois
-- Projection des dividendes : part de ton épargne, hausse du dividende et du cours, horizon, réinvestir ou non ; graphique et détail par ligne
-- Vue d'ensemble : la projection peut afficher 3 scénarios (prudent, moyen, optimiste), avec ton âge et un âge cible
-- Investissements : variation du jour sous le cours de chaque ligne, et total du jour
+- Récap du jour : une synthèse pour chaque gros mouvement. Ta ligne face à son marché, puis la nouvelle du jour (rachat, résultats, objectif de cours, avertissement…) avec le titre de l'article et le journal
+- Nouvelle source d'actualités : Google Actualités en français (Zonebourse, Boursorama, ABC Bourse…), en plus de Yahoo ; seulement les articles du jour
+- S'il n'y a aucun article du jour sur une ligne, le récap le dit clairement

@@ -54,7 +54,7 @@ Utilisateur : Aubin, PC Windows `pcfixeaubin`, appli dans `C:\Users\aubin\Downlo
   > justETF (`h.fetched`, `server/justetf.ts` + `fundFetch.ts`, lu à l'ajout puis tous les 3 mois ; 4–5 premiers seulement).
   Noms traduits dans `fundNames.ts`. Liste des sources : `components/portfolio/FundSources.tsx` (sous la carte des pays).
 - Récap du jour (Vue d'ensemble) : `components/DailyRecap.tsx` + `recap.ts` (variation de la séance, comparaison à l'indice,
-  ambiance par le VIX) ; serveur `server/market.ts` (`/api/marche` indices, `/api/actus` titres Yahoo). Variation du jour :
+  ambiance par le VIX) ; serveur `server/market.ts` (`/api/marche` indices, `/api/actus` titres Google Actualités FR + Yahoo ; synthèse sans IA : `newsKind.ts` + `explainLine`). Variation du jour :
   `previousDayClose` dans `server/stockQuotes.ts` (clôture de la veille, pas `chartPreviousClose` qui date d'avant les 5 jours).
 - Analyse des titres (onglet `analysis`) : `components/Analysis.tsx` + `components/analysis/*` (DividendSheet, DividendCalendar,
   DividendProjectionCard), calculs `dividendStats.ts` (historique 10 ans via `/api/dividends`) et `dividendProjection.ts`.

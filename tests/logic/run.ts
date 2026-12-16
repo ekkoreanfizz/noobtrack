@@ -23,7 +23,9 @@ import { assetClass, isCommodity, currentAllocation } from '@/allocation';
 import { readXlsx } from '@/import/xlsxRead';
 import { sortBy } from '@/components/SortHeader';
 import { savedInYear } from '@/wealth';
-import { buildRecap, moodOf, tagOf, benchFor } from '@/recap';
+import { buildRecap, moodOf, tagOf, benchFor, explainLine } from '@/recap';
+import { kindOf, newsOfDay } from '@/newsKind';
+import { parseGoogleNews, searchName } from '../../server/market';
 import { yearTotals, regularity, growth, tagsFor } from '@/dividendStats';
 import { projectDividends } from '@/dividendProjection';
 import { previousDayClose } from '../../server/stockQuotes';
@@ -372,12 +374,42 @@ eq('camembert : total conservé', ps.reduce((a, s) => a + s.value, 0), totV, 0.0
   eq('récap : comparé au CAC 40, moins bien', `${r.lines[0].bench?.id} ${r.lines[0].tag}`, 'cac moins');
   eq('récap : ETF USA comparé au S&P 500', r.lines.find((l) => l.name === 'MSCI World')?.bench?.id, 'sp');
   eq('récap : ETF Europe comparé au Stoxx 600, mieux', `${r.lines.find((l) => l.name === 'Assurance')?.bench?.id} ${r.lines.find((l) => l.name === 'Assurance')?.tag}`, 'stoxx mieux');
-  eq('récap : part de la baisse', /\(\d+\u00a0% de ta baisse\)/.test(r.lines[0].why), true);
-  eq('récap : ligne qui amortit', r.lines.find((l) => l.name === 'Assurance')?.why.includes('amorti'), true);
+  eq('récap : part de la baisse', /\(\d+\u00a0% de ta baisse\)/.test(r.lines[0].weight), true);
+  eq('récap : ligne qui amortit', r.lines.find((l) => l.name === 'Assurance')?.weight.includes('amorti'), true);
   eq('récap : séance = heure la plus récente', r.session, '2026-12-16T16:35:00Z');
   eq('ambiance : VIX 22 nerveuse', moodOf(22)?.label, 'nerveuse');
   eq('ambiance : VIX 13 calme', moodOf(13)?.label, 'calme');
   eq('ambiance : pas de VIX', moodOf(null), null);
+}
+// Synthèse du jour sans IA (titres fictifs)
+{
+  eq('nouvelle : rachat', kindOf('Le groupe X va racheter une participation de 15 % dans Y'), 'rachat ou cession');
+  eq('nouvelle : objectif abaissé', kindOf('Jefferies abaisse son objectif de cours sur X'), 'objectif de cours abaissé');
+  eq('nouvelle : avertissement', kindOf('X lance un avertissement sur ses résultats annuels'), 'prévisions abaissées');
+  eq('nouvelle : analyste dégrade', kindOf('HSBC dégrade X à conserver'), 'analyste plus prudent');
+  eq('nouvelle : résultats', kindOf('X : chiffre d’affaires en hausse au troisième trimestre'), 'résultats');
+  eq('nouvelle : rien', kindOf('Le CAC 40 termine en baisse'), null);
+  const now = '2026-12-16T15:00:00Z';
+  const news = [
+    { title: 'X négocie le rachat de 15 % de Y', publisher: 'Zonebourse', link: 'https://a', time: '2026-12-16T10:40:00Z' },
+    { title: 'X recule sous un support technique', publisher: 'ABC Bourse', link: 'https://b', time: '2026-12-16T09:00:00Z' },
+    { title: 'X : accord en vue pour une participation dans Y', publisher: 'Boursorama', link: 'https://c', time: '2026-12-16T08:00:00Z' },
+    { title: 'X rachète un fournisseur italien', publisher: 'Vieux journal', link: 'https://d', time: '2026-12-01T08:00:00Z' },
+  ];
+  const d = newsOfDay(news, '2026-12-15T15:00:00Z');
+  eq('jour : article trop vieux écarté', d.list.length, 3);
+  eq('jour : type le plus fréquent', `${d.kind} ${d.count}`, 'rachat ou cession 2');
+  eq('jour : article principal = le plus récent de ce type', d.main?.publisher, 'Zonebourse');
+  const line = { key: 'p|X', name: 'X', value: 600, pct: -4.3, dayEur: -27, symbol: 'X.PA', bench: { id: 'cac', label: 'CAC 40', pct: -0.8 }, tag: 'moins' as const, why: '', fund: false, weight: '' };
+  const ex = explainLine(line, news, '2026-12-15T15:00:00Z');
+  eq('synthèse : chiffres + nouvelle du jour', ex.text, 'X recule de 4,3\u00a0% alors que le CAC 40 perd 0,8\u00a0%. Nouvelle du jour (rachat ou cession, 2 articles) : « X négocie le rachat de 15 % de Y » (Zonebourse).');
+  eq('synthèse : sans article', explainLine(line, [], '2026-12-15T15:00:00Z').text.includes('Aucun article du jour trouvé'), true);
+  const xml = `<rss><channel><item><title>X négocie le rachat de Y - Zonebourse</title><link>https://news.google.com/rss/articles/abc</link><pubDate>Wed, 16 Dec 2026 10:40:00 GMT</pubDate><source url="https://www.zonebourse.com">Zonebourse</source></item><item><title>Vieux &amp; oublié - Z</title><link>https://news.google.com/x</link><pubDate>Mon, 01 Dec 2026 10:00:00 GMT</pubDate><source url="https://z">Z</source></item></channel></rss>`;
+  const g = parseGoogleNews(xml, Date.parse(now));
+  eq('flux Google : titre sans le journal, journal à part', `${g[0]?.title} | ${g[0]?.publisher}`, 'X négocie le rachat de Y | Zonebourse');
+  eq('flux Google : vieux article écarté', g.length, 1);
+  eq('nom cherché : Compagnie de Saint-Gobain S.A.', searchName('Compagnie de Saint-Gobain S.A.'), 'Saint-Gobain');
+  eq('nom cherché : EssilorLuxottica Société anonyme', searchName('EssilorLuxottica Société anonyme'), 'EssilorLuxottica');
 }
 // Analyse des dividendes
 {

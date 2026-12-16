@@ -1,7 +1,7 @@
 import json,sys,os,datetime; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from seed import seed
 from playwright.sync_api import sync_playwright
-OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'out'); res={}; errs=[]
+OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'out'); res={}; errs=[]; names=[]
 now=datetime.datetime.now(datetime.timezone.utc).isoformat()
 PCT={'SGO':-3.1}
 def quotes(route):
@@ -15,7 +15,11 @@ def marche(route):
     route.fulfill(status=200,content_type='application/json',body=json.dumps({'indices':[{'id':a,'label':b,'changePercent':c,'price':d,'marketTime':now} for a,b,c,d in ix]}))
 def actus(route):
     items=json.loads(route.request.post_data or '{}').get('items',[])
-    route.fulfill(status=200,content_type='application/json',body=json.dumps({'news':{i['key']:[{'title':'Titre test pour '+i['symbol'],'publisher':'Source test','link':'https://example.com/a','time':now}] for i in items}}))
+    names.extend(i.get('name','') for i in items)
+    def fake(i):
+        if 'Saint-Gobain' in i.get('name',''): return [{'title':'Saint-Gobain négocie le rachat d’un concurrent (titre fictif)','publisher':'Journal test','link':'https://example.com/a','time':now},{'title':'Saint-Gobain : accord en vue pour une acquisition (titre fictif)','publisher':'Autre journal','link':'https://example.com/b','time':now}]
+        return []
+    route.fulfill(status=200,content_type='application/json',body=json.dumps({'news':{i['key']:fake(i) for i in items}}))
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
     pg=b.new_page(viewport={'width':1440,'height':900}); pg.on('pageerror',lambda e: errs.append(str(e)[:300]))
@@ -27,8 +31,10 @@ with sync_playwright() as p:
     res['séance du jour']='Aujourd’hui · cours de' in t
     res['ambiance nerveuse (VIX 22)']='nerveuse' in t
     res['indices affichés']='CAC 40' in t and 'Nasdaq' in t and '1,052' in t
-    res['plus gros mouvement en premier, moins bien que son marché']='moins bien que son marché' in t
-    res['explication ouverte avec actu']='Titre test pour' in t and 'Source test' in t and 'vient surtout' in t
+    res['autres lignes : suit le marché']='suit le marché' in t
+    res['synthèse : chiffres + nouvelle du jour']='Saint-Gobain recule de 3,1 % alors que le CAC 40 perd 0,4 %. Nouvelle du jour (rachat ou cession, 2 articles)' in t
+    res['étiquette du type de nouvelle']='rachat ou cession' in t
+    res['nom envoyé pour chercher les articles']='Saint-Gobain' in ' '.join(names)
     res['variation des placements']='tes placements sur la séance' in t
     sec.screenshot(path=os.path.join(OUT,'recap.png'))
     sec.get_by_role('button',name='Récap du jour').click(); pg.wait_for_timeout(200)

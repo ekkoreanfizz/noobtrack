@@ -6,6 +6,7 @@ import { continentOf } from '@/continents';
 import { isCommodity } from '@/allocation';
 import { fetchNativeBatch, fetchPricesBatch } from '@/services/priceService';
 import { fr } from '@/format';
+import { newsOfDay, type NewsLike } from '@/newsKind';
 
 /** Daily recap: how the lines moved today, compared with their market. Worked out from prices only. */
 export interface MarketIndex { id: string; label: string; changePercent: number | null; price: number | null; marketTime: string | null }
@@ -14,6 +15,10 @@ export type Tag = 'suit' | 'mieux' | 'moins';
 export interface RecapLine {
   key: string; name: string; value: number; pct: number; dayEur: number; symbol: string | null;
   bench: { id: string; label: string; pct: number } | null; tag: Tag | null; why: string;
+  /** A fund or an ETF: its move comes from what it holds, no company news. */
+  fund: boolean;
+  /** Part of the day's move (sentence), added to the explanation. */
+  weight: string;
 }
 export interface Recap { lines: RecapLine[]; dayEur: number; dayPct: number; covered: number; session: string | null }
 
@@ -82,7 +87,7 @@ export function buildRecap(positions: ComputedPosition[], holdings: Holding[], d
     let why = '';
     if (bench && tag === 'suit') why = `${what} ${q.pct >= 0 ? 'monte' : 'baisse'} à peu près comme ${the(bench.id, bench.label)} (${pctTxt(bench.pct)}) : le mouvement vient surtout du marché.`;
     else if (bench) why = `${what} fait ${tag === 'mieux' ? 'mieux' : 'moins bien'} que ${the(bench.id, bench.label)} (${pctTxt(bench.pct)}) : l’écart vient surtout ${fund ? 'de ce que contient le fonds (ses secteurs ou ses pays)' : 'de la société elle-même ou de son secteur'}, pas du marché dans son ensemble.`;
-    lines.push({ key: keyOf(p), name: p.name, value: p.value, pct: q.pct, dayEur, symbol: q.symbol, bench, tag, why });
+    lines.push({ key: keyOf(p), name: p.name, value: p.value, pct: q.pct, dayEur, symbol: q.symbol, bench, tag, why, fund, weight: '' });
   }
   const dayEur = lines.reduce((s, l) => s + l.dayEur, 0);
   const covered = lines.reduce((s, l) => s + l.value, 0);
@@ -92,9 +97,9 @@ export function buildRecap(positions: ComputedPosition[], holdings: Holding[], d
   const same = lines.filter((l) => Math.sign(l.dayEur) === Math.sign(dayEur)).reduce((s, l) => s + l.dayEur, 0);
   lines.forEach((l, i) => {
     if (i === 0 && Math.abs(dayEur) >= 1 && Math.sign(l.dayEur) === Math.sign(dayEur) && same !== 0) {
-      l.why += ` C’est la ligne qui a le plus pesé aujourd’hui (${Math.round((l.dayEur / same) * 100)}\u00a0% de ta ${dayEur >= 0 ? 'hausse' : 'baisse'}).`;
+      l.weight = ` C’est la ligne qui a le plus pesé aujourd’hui (${Math.round((l.dayEur / same) * 100)}\u00a0% de ta ${dayEur >= 0 ? 'hausse' : 'baisse'}).`;
     } else if (Math.sign(l.dayEur) !== Math.sign(dayEur) && Math.abs(l.dayEur) >= 1) {
-      l.why += dayEur < 0 ? ' Cette ligne a amorti ta journée.' : ' Cette ligne a freiné ta journée.';
+      l.weight = dayEur < 0 ? ' Cette ligne a amorti ta journée.' : ' Cette ligne a freiné ta journée.';
     }
   });
   const times = [...daily.values()].map((d) => d.time).filter((t): t is string => !!t).sort();
@@ -109,4 +114,26 @@ export function moodOf(vix: number | null): { label: string; tone: 'ok' | 'mid' 
   if (vix < 20) return { label: 'normale', tone: 'mid', hint: `indice de peur VIX à ${v} (de 15 à 20 = normal)` };
   if (vix < 30) return { label: 'nerveuse', tone: 'warn', hint: `indice de peur VIX à ${v} (au-dessus de 20 = nerveux)` };
   return { label: 'peur', tone: 'bad', hint: `indice de peur VIX à ${v} (30 et plus = forte peur)` };
+}
+
+/**
+ * The day's summary of a line, put together without AI: the move against its market, then the news of the
+ * day (its type from the headline's words, and the headline itself), or plainly no article.
+ */
+export function explainLine(l: RecapLine, news: NewsLike[], cutoff: string): { text: string; kind: string | null; list: NewsLike[] } {
+  const move = `${l.name} ${l.pct >= 0 ? 'monte' : 'recule'} de ${fr(Math.abs(l.pct), 1)}\u00a0%`;
+  const vs = l.bench ? ` alors que ${the(l.bench.id, l.bench.label)} ${l.bench.pct >= 0 ? 'gagne' : 'perd'} ${fr(Math.abs(l.bench.pct), 1)}\u00a0%` : '';
+  if (l.fund) return { text: `${move}${vs}. ${l.why}${l.weight}`.replace(/\. Le fonds /, '. Le fonds '), kind: null, list: [] };
+  const day = newsOfDay(news, cutoff);
+  let tail: string;
+  if (day.main) {
+    tail = day.kind
+      ? ` Nouvelle du jour (${day.kind}${day.count > 1 ? `, ${day.count} articles` : ''}) : « ${day.main.title} » (${day.main.publisher}).`
+      : ` À la une aujourd’hui : « ${day.main.title} » (${day.main.publisher}).`;
+  } else {
+    tail = l.tag === 'suit' ? ' Aucun article du jour trouvé : le mouvement suit surtout le marché.'
+      : ' Aucun article du jour trouvé : l’écart vient peut-être de son secteur ou d’une nouvelle pas encore publiée.';
+  }
+  const main = day.main;
+  return { text: `${move}${vs}.${tail}${l.weight}`, kind: day.kind ?? (day.main ? null : 'pas d’article aujourd’hui'), list: main ? [main, ...day.list.filter((n) => n !== main)].slice(0, 3) : [] };
 }
