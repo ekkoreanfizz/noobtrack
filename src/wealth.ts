@@ -9,7 +9,9 @@ export const monthlyCost = (a: RealEstateAsset) => (a.loanMonthlyPayment || 0) +
 export const isRental = (a: RealEstateAsset) => a.kind === 'Investissement locatif';
 
 /** The figures shown everywhere (sidebar, overview): one computation, one truth. */
-export function wealthTotals(state: AppState, year: number) {
+// `_year` is no longer used (the former « saved since January » figure was never shown); kept so the callers don't change.
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export function wealthTotals(state: AppState, _year?: number) {
   const savingsTotal = state.savingsAccounts.reduce((s, a) => s + a.balance, 0);
   const pf = portfolioTotals(state);
   const employeeSavingsTotal = employeeTotal(state);
@@ -24,20 +26,11 @@ export function wealthTotals(state: AppState, year: number) {
   }, 0);
   const ownCost = state.realEstateAssets.filter((a) => !isRental(a)).reduce((s, a) => s + monthlyCost(a), 0);
   const rentalCashFlow = state.realEstateAssets.filter(isRental).reduce((s, a) => s + (a.monthlyRent || 0) - monthlyCost(a), 0);
-  const ytdContribution = Object.values(state.savingsMatrix).reduce(
-    (sum, months) => sum + Object.values(months).reduce((s, v) => s + (v ?? 0), 0), 0,
-  ) + (state.brokerOrders ?? [])
-    .filter((o) => (o.ticker === 'DCA' || o.ticker === 'DEPOT') && o.date.startsWith(String(year)))
-    // Withdrawals count negatively (side "sell", or the former « Retrait rapide » entries).
-    .reduce((s, o) => s + (o.side === 'sell' || /^retrait/i.test(o.name) ? -1 : 1) * o.qty * o.price, 0)
-  + (state.savingsDeposits ?? [])
-    .filter((d) => d.date.startsWith(String(year)))
-    .reduce((s, d) => s + d.amount, 0);
   return {
     savingsTotal, investmentsTotal: pf.totalValue, stocksValue: pf.stocksValue, cash: pf.totalCash,
     investPv: pf.pnl, investPvPct: pf.pnlPct, employeeSavingsTotal,
     realEstateGross, realEstateDebt, realEstateNet, valuablesTotal, netWorth, savingsInterest, ownCost, rentalCashFlow,
-    hasRental: state.realEstateAssets.some(isRental), ytdContribution,
+    hasRental: state.realEstateAssets.some(isRental),
   };
 }
 

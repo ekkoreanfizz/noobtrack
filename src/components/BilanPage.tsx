@@ -16,7 +16,13 @@ const signed = (v: number) => `${v > 0.5 ? '+' : v < -0.5 ? '−' : ''}${eur0(Ma
 const tone = (v: number | null) => (v === null ? 'text-ink' : v > 0.5 ? 'text-gain' : v < -0.5 ? 'text-accent-red' : 'text-ink');
 
 /** Bilan of a month or of the year: net worth, money put aside, markets, budget. Printable as a PDF. */
-export default function BilanPage({ state, year }: { state: AppState; year: number }) {
+export default function BilanPage({ state, year: currentYear, years = [currentYear], stateFor }: { state: AppState; year: number; years?: number[]; stateFor?: (y: number) => AppState | undefined }) {
+  // A past year: dated entries (orders, deposits, dividends) come from today's data, the budget from that year's.
+  const [year, setYear] = useState(currentYear);
+  const view = useMemo(() => {
+    const past = year !== currentYear ? stateFor?.(year) : undefined;
+    return past ? { ...state, budgetMonths: past.budgetMonths, incomeSources: past.incomeSources, budgetExpenses: past.budgetExpenses, budgetSavings: past.budgetSavings } : state;
+  }, [state, year, currentYear, stateFor]);
   const snaps = useNetWorthSnapshots();
   const pf = usePortfolioSnapshots();
   const cc = useChartColors();
@@ -30,7 +36,7 @@ export default function BilanPage({ state, year }: { state: AppState; year: numb
     return () => { window.removeEventListener('beforeprint', on); window.removeEventListener('afterprint', off); };
   }, []);
   const [month, setMonth] = useState(year === today.getFullYear() ? today.getMonth() : 11);
-  const b = useMemo(() => computeBilan(state, snaps, year, mode === 'month' ? month : null, today, pf), [state, snaps, pf, year, mode, month]); // eslint-disable-line react-hooks/exhaustive-deps
+  const b = useMemo(() => computeBilan(view, snaps, year, mode === 'month' ? month : null, today, pf), [view, snaps, pf, year, mode, month]); // eslint-disable-line react-hooks/exhaustive-deps
   const title = mode === 'month' ? `${MONTHS[month][0].toUpperCase()}${MONTHS[month].slice(1)} ${year}` : `Année ${year}`;
   const lastMonth = year === today.getFullYear() ? today.getMonth() : 11;
   const card = 'rounded-xl border border-line bg-bg-card';
@@ -49,6 +55,13 @@ export default function BilanPage({ state, year }: { state: AppState; year: numb
           <div className="flex items-center gap-1.5">
             {mode === 'month' && <button aria-label="Mois précédent" disabled={month === 0} onClick={() => setMonth(month - 1)} className="no-print rounded-md p-1 text-ink-muted hover:bg-bg-hover disabled:opacity-30"><ChevronLeft size={16} /></button>}
             <span className="text-[15px] font-semibold text-ink">{title}</span>
+            {years.length > 1 && (
+              <select aria-label="Année du bilan" title="Choisir l’année du bilan" value={year}
+                onChange={(e) => { const y = Number(e.target.value); setYear(y); setMonth(y === today.getFullYear() ? today.getMonth() : 11); }}
+                className="no-print ml-1 rounded-md border border-line bg-bg-card px-1.5 py-0.5 text-xs text-ink">
+                {[...years].sort((a, b) => b - a).map((y) => <option key={y} value={y}>{y}</option>)}
+              </select>
+            )}
             {mode === 'month' && <button aria-label="Mois suivant" disabled={month >= lastMonth} onClick={() => setMonth(month + 1)} className="no-print rounded-md p-1 text-ink-muted hover:bg-bg-hover disabled:opacity-30"><ChevronRight size={16} /></button>}
           </div>
         </div>

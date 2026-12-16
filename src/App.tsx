@@ -1,7 +1,9 @@
 import UpdateBanner from '@/components/UpdateBanner';
 import { runDueSchedules } from '@/dcaRun';
 import UndoToast from '@/components/UndoToast';
-import { lazy, Suspense, useState, useEffect, useRef } from 'react';
+import StorageAlert from '@/components/StorageAlert';
+import { useAutoQuotes } from '@/useAutoQuotes';
+import { lazy, Suspense, useState, useEffect, useRef, useCallback } from 'react';
 import type { AppState, MultiYearState } from '@/types';
 import { defaultMultiYearState, defaultYearState, demoMultiYearState } from '@/defaults';
 import { useLocalStorage } from '@/useLocalStorage';
@@ -96,7 +98,8 @@ function AppInner() {
   const [welcome, setWelcome] = useState(isFirstRun);
 
   // New calendar year: archive the previous one and continue from the same balances,
-  // with this year's own savings matrix. Every dated entry (orders, deposits) is kept.
+  // with this year's own savings matrix and month-by-month budget (the year's base budget carries on).
+  // Every dated entry (orders, deposits) is kept; the Bilan can still show the past years.
   // Once the home page is shown, the other pages load in the background: no wait when opening them.
   useEffect(() => {
     const t = window.setTimeout(() => { for (const load of Object.values(LOADERS)) void load(); }, 1500);
@@ -108,12 +111,13 @@ function AppInner() {
     setMulti((prev) => {
       if (prev.currentYear >= now) return prev;
       const last = prev.years[prev.currentYear] ?? defaultYearState(now);
-      return { ...prev, currentYear: now, years: { ...prev.years, [now]: { ...last, savingsMatrix: defaultYearState(now).savingsMatrix } } };
+      return { ...prev, currentYear: now, years: { ...prev.years, [now]: { ...last, savingsMatrix: defaultYearState(now).savingsMatrix, budgetMonths: {} } } };
     });
   }, [multi.currentYear, setMulti]);
 
   const year = multi.currentYear;
   const state: AppState = multi.years[year] ?? defaultYearState(year);
+  const stateFor = useCallback((y: number) => multi.years[y], [multi.years]);
 
   const set = (fn: (p: AppState) => AppState) =>
     setMulti((prev) => ({
@@ -122,6 +126,7 @@ function AppInner() {
     }));
 
   useDailySnapshots(welcome ? defaultYearState(year) : state);
+  useAutoQuotes(state, set, !welcome && !multi.demo);
 
   // Capital still due on property loans: recalculated each month from the loan.
   useEffect(() => {
@@ -209,6 +214,7 @@ function AppInner() {
         )}
         <div className="mx-auto max-w-[1400px] px-4 pt-6 pb-28 md:px-10 md:pt-8 md:pb-12">
           <UpdateBanner />
+          <StorageAlert />
           {tab === 'dashboard' && <Dashboard state={state} year={year} set={set} go={go} onAction={onAction} />}
           <Suspense fallback={<div className="py-20 text-center text-sm text-ink-faint">Chargement…</div>}>
             {tab === 'savings' && <Savings state={state} set={set} year={year} />}
@@ -220,7 +226,7 @@ function AppInner() {
             {tab === 'budget' && <Budget state={state} set={set} year={year} />}
             {tab === 'tax' && <TaxSimulator state={state} set={set} go={go} />}
             {tab === 'settings' && <Settings state={state} set={set} year={year} />}
-            {tab === 'bilan' && <BilanPage state={state} year={year} />}
+            {tab === 'bilan' && <BilanPage state={state} year={year} years={Object.keys(multi.years).map(Number)} stateFor={stateFor} />}
           </Suspense>
         </div>
         <UndoToast set={set} />

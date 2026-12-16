@@ -39,3 +39,7 @@ export const uid = (): string =>
 
 /** "1 position", "3 positions"; irregular plural optional. */
 export const plural = (n: number, one: string, many = `${one}s`): string => `${n}\u00a0${n > 1 ? many : one}`;
+
+/** Date 'AAAA-MM-JJ' at the computer's local time (toISOString gives London's: the day before between midnight and 1–2 am). */
+export const isoLocal = (d: Date = new Date()): string =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
