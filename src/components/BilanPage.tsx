@@ -2,7 +2,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { ChevronLeft, ChevronRight, Download } from 'lucide-react';
 import type { AppState } from '@/types';
-import { useNetWorthSnapshots } from '@/localSnapshots';
+import { useNetWorthSnapshots, usePortfolioSnapshots } from '@/localSnapshots';
+import BilanInvest from '@/components/BilanInvest';
+import { at, investGain } from '@/netWorthPeriod';
 import { computeBilan } from '@/bilan';
 import { eur0, fr } from '@/format';
 import { chartTip } from '@/components/ChartTip';
@@ -16,6 +18,7 @@ const tone = (v: number | null) => (v === null ? 'text-ink' : v > 0.5 ? 'text-ga
 /** Bilan of a month or of the year: net worth, money put aside, markets, budget. Printable as a PDF. */
 export default function BilanPage({ state, year }: { state: AppState; year: number }) {
   const snaps = useNetWorthSnapshots();
+  const pf = usePortfolioSnapshots();
   const cc = useChartColors();
   const today = new Date();
   const [mode, setMode] = useState<'month' | 'year'>('month');
@@ -27,7 +30,7 @@ export default function BilanPage({ state, year }: { state: AppState; year: numb
     return () => { window.removeEventListener('beforeprint', on); window.removeEventListener('afterprint', off); };
   }, []);
   const [month, setMonth] = useState(year === today.getFullYear() ? today.getMonth() : 11);
-  const b = useMemo(() => computeBilan(state, snaps, year, mode === 'month' ? month : null, today), [state, snaps, year, mode, month]); // eslint-disable-line react-hooks/exhaustive-deps
+  const b = useMemo(() => computeBilan(state, snaps, year, mode === 'month' ? month : null, today, pf), [state, snaps, pf, year, mode, month]); // eslint-disable-line react-hooks/exhaustive-deps
   const title = mode === 'month' ? `${MONTHS[month][0].toUpperCase()}${MONTHS[month].slice(1)} ${year}` : `Année ${year}`;
   const lastMonth = year === today.getFullYear() ? today.getMonth() : 11;
   const card = 'rounded-xl border border-line bg-bg-card';
@@ -72,6 +75,13 @@ export default function BilanPage({ state, year }: { state: AppState; year: numb
           </div>
         ))}
       </div>
+
+      {(() => {
+        const from = b.partialFrom ?? b.from;
+        const p0 = at(pf, new Date(new Date(`${from}T12:00:00Z`).getTime() - 864e5).toISOString().slice(0, 10)) ?? null;
+        const gain = pf.length ? investGain(state, pf, p0 && p0.date < from ? p0.date : from, b.to) : null;
+        return <BilanInvest state={state} from={from} to={b.to} gain={gain} startValue={p0?.value ?? null} dividends={b.dividends} />;
+      })()}
 
       {b.change !== null && (
         <section className={`${card} px-5 py-4`}>

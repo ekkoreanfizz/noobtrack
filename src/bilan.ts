@@ -1,4 +1,5 @@
-import type { AppState } from '@/types';
+import type { AppState, Snapshot } from '@/types';
+import { investGain } from '@/netWorthPeriod';
 import type { NetWorthSnapshot } from '@/localSnapshots';
 import { getMonthData, incomeForMonth } from '@/budgetPlan';
 import { loanSchedule } from '@/realEstate';
@@ -34,7 +35,7 @@ function snapAt(snaps: NetWorthSnapshot[], iso: string): NetWorthSnapshot | null
  * The bilan of a period (a month, or a year of the state): where the change of net worth comes from
  * (money put in, markets, dividends, loan repaid, the rest), and the budget of the period.
  */
-export function computeBilan(state: AppState, snaps: NetWorthSnapshot[], year: number, month: number | null, today = new Date()): Bilan {
+export function computeBilan(state: AppState, snaps: NetWorthSnapshot[], year: number, month: number | null, today = new Date(), pf?: Snapshot[]): Bilan {
   const from = `${year}-${String((month ?? 0) + 1).padStart(2, '0')}-01`;
   const endOfPeriod = month === null ? `${year}-12-31` : lastDay(year, month);
   const todayIso = today.toISOString().slice(0, 10);
@@ -61,7 +62,9 @@ export function computeBilan(state: AppState, snaps: NetWorthSnapshot[], year: n
   let loanPrincipal = 0;
   for (const asset of state.realEstateAssets) for (const r of loanSchedule(asset) ?? []) if (r.month >= ymFrom && r.month <= ymTo) loanPrincipal += r.principal;
   // Markets: the change of the investment accounts that is neither money put in nor dividends.
-  const markets = has ? b!.investments - a!.investments - deposits - dividends : null;
+  // With the portfolio's own history (value and money put in), lines typed into the app don't count as a gain.
+  const gain = has && pf?.length ? investGain(state, pf, a!.date, b!.date) : null;
+  const markets = !has ? null : gain !== null ? gain - dividends : b!.investments - a!.investments - deposits - dividends;
 
   const parts: BilanPart[] = [];
   if (change !== null) {
