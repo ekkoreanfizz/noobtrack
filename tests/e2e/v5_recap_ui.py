@@ -1,6 +1,7 @@
 import json,sys,os,datetime; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from seed import seed
 from playwright.sync_api import sync_playwright
+def norm(x): return x.replace(' ',' ').replace('\xa0',' ')
 OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'out'); res={}; errs=[]; names=[]
 now=datetime.datetime.now(datetime.timezone.utc).isoformat()
 PCT={'SGO':-3.1}
@@ -17,6 +18,7 @@ def actus(route):
     items=json.loads(route.request.post_data or '{}').get('items',[])
     names.extend(i.get('name','') for i in items)
     def fake(i):
+        if i.get('name')=='CAC 40': return [{'title':'Le CAC 40 recule avant la décision de la BCE sur les taux (titre fictif)','publisher':'BFM Bourse','link':'https://example.com/c','time':now}]
         if 'Saint-Gobain' in i.get('name',''): return [{'title':'Saint-Gobain négocie le rachat d’un concurrent (titre fictif)','publisher':'Zonebourse','link':'https://example.com/a','time':now},{'title':'Saint-Gobain : accord en vue pour une acquisition (titre fictif)','publisher':'Boursorama','link':'https://example.com/b','time':now}]
         return []
     route.fulfill(status=200,content_type='application/json',body=json.dumps({'news':{i['key']:fake(i) for i in items}}))
@@ -31,15 +33,24 @@ with sync_playwright() as p:
     res['séance du jour']='Aujourd’hui · cours de' in t
     res['ambiance nerveuse (VIX 22)']='nerveuse' in t
     res['indices affichés']='CAC 40' in t and 'Nasdaq' in t and '1,052' in t
-    res['autres lignes : suit le marché']='suit le marché' in t
-    res['article du jour sous la ligne, une seule fois']=t.count('Saint-Gobain négocie le rachat')==1
-    res['phrase de synthèse']='Recule de 3,1 % (le CAC 40 −0,4 %) le jour où la presse parle d’un rachat ou d’une cession (Zonebourse, Boursorama)' in t
-    res['étiquette du type de nouvelle']='rachat ou cession' in t
+    res['autres lignes : suit le marché']='suit la baisse de son marché' in t
+    res['articles repliés']='Saint-Gobain négocie le rachat' not in t and 'Voir les 2 articles' in t
+    res['1re ligne : la raison']='Saint-Gobain : la presse parle d’un rachat ou d’une cession.' in t
+    res['2e ligne : société ou marché']='Baisse bien plus forte que le CAC 40 (−0,4 %) : c’est lié à la société, pas au marché.' in t
+    sec.get_by_role('button',name='Voir les 2 articles').click(); pg.wait_for_timeout(200)
+    res['articles dépliés']=norm(sec.inner_text()).count('Saint-Gobain négocie le rachat')==1
+    sec.get_by_role('button',name='Masquer les 2 articles').click()
+    sec.locator('button[aria-pressed]',has_text='CAC 40').first.click(); pg.wait_for_timeout(800)
+    ti=norm(sec.inner_text())
+    res['clic sur le CAC 40 : raison']='CAC 40 −0,4 % : la presse parle surtout des taux d’intérêt et les banques centrales.' in ti
+    res['clic sur le CAC 40 : mouvement mondial']='Toutes les grandes bourses baissent aujourd’hui : le mouvement est mondial, pas propre à la France.' in ti
+    sec.screenshot(path=os.path.join(OUT,'recap_indice.png'))
+    sec.locator('button[aria-pressed]',has_text='CAC 40').first.click(); pg.wait_for_timeout(200)
     res['nom envoyé pour chercher les articles']='Saint-Gobain' in ' '.join(names)
     res['variation des placements']='tes placements sur la séance' in t
     sec.screenshot(path=os.path.join(OUT,'recap.png'))
     sec.get_by_role('button',name='Récap du jour').click(); pg.wait_for_timeout(200)
-    res['ligne sans article : phrase courte']='Pas d’article du jour' in t or 'Suit son marché' in t
+    res['ligne sans article : phrase courte']='pas d’article aujourd’hui' in t or 'suit la baisse de son marché' in t
     res['repliable']='Ambiance du marché' not in sec.inner_text()
     pg.reload(); pg.wait_for_timeout(1500)
     res['reste replié']='Ambiance du marché' not in pg.get_by_role('region',name='Récap du jour').inner_text()

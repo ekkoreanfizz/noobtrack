@@ -3,7 +3,7 @@ export type SheetTab = 'dividende' | 'risque';
 /** The two tabs of a line's sheet in « Analyse des titres ». */
 export default function SheetTabs({ tab, onTab }: { tab: SheetTab; onTab: (t: SheetTab) => void }) {
   const b = (t: SheetTab, label: string, title: string) => (
-    <button type="button" onClick={() => onTab(t)} title={title} aria-pressed={tab === t}
+    <button type="button" role="tab" onClick={() => onTab(t)} title={title} aria-selected={tab === t}
       className={`rounded-lg px-3 py-1.5 text-[13px] ${tab === t ? 'bg-brand font-semibold text-on-brand' : 'text-ink-muted hover:bg-bg-hover hover:text-ink'}`}>{label}</button>
   );
   return (

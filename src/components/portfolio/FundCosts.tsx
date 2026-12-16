@@ -36,9 +36,9 @@ export default function FundCosts({ positions, holdings }: { positions: Computed
         <tbody>
           {c.list.map((r) => (
             <tr key={r.name} className="border-b border-line">
-              <td className="max-w-0 truncate py-2 pr-2 text-ink" title={r.name}>{r.name}</td>
-              <td className="py-2 text-right text-ink">{r.pct !== null ? `${fr(r.pct, 2)}\u00a0%` : <span className="text-ink-faint" title={r.known ? 'justETF n’affiche pas de frais pour ce fonds' : 'Lecture sur justETF au prochain démarrage (il faut l’ISIN du fonds)'}>{r.known ? 'inconnu' : '…'}</span>}</td>
-              <td className="py-2 text-right text-ink">{r.pct !== null ? `≈\u00a0${eur((r.value * r.pct) / 100, 0)}` : '—'}</td>
+              <td className="py-2 pr-3 leading-snug text-ink [overflow-wrap:anywhere]" title={r.name}>{r.name}</td>
+              <td className="whitespace-nowrap py-2 pl-2 text-right align-top text-ink">{r.pct !== null ? `${fr(r.pct, 2)}\u00a0%` : <span className="text-ink-faint" title={r.known ? 'justETF n’affiche pas de frais pour ce fonds' : 'Lecture sur justETF au prochain démarrage (il faut l’ISIN du fonds)'}>{r.known ? 'inconnu' : '…'}</span>}</td>
+              <td className="whitespace-nowrap py-2 pl-2 text-right align-top text-ink">{r.pct !== null ? `≈\u00a0${eur((r.value * r.pct) / 100, 0)}` : '—'}</td>
             </tr>
           ))}
           <tr className="font-semibold text-ink"><td className="py-2">Total</td><td className="py-2 text-right font-normal text-ink-muted">{c.avg !== null ? `${fr(c.avg, 2)}\u00a0% en moyenne` : ''}</td><td className="py-2 text-right">≈&nbsp;{eur(c.yearly, 0)} / an</td></tr>
