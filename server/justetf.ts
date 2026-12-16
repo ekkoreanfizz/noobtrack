@@ -1,6 +1,7 @@
 /**
  * An ETF's page on justETF (French version), read for two things:
- * - its countries and sectors:  POST /api/justetf { isin } → { countries: { nom: % }, sectors: { nom: % } } | { notFound: true }
+ * - its countries and sectors:  POST /api/justetf { isin } → { countries: { nom: % }, sectors: { nom: % } } | { notFound: true },
+ *   plus `ter`, its yearly fees in % (null if the page doesn't show them)
  *   (justETF shows the 4–5 largest and the rest as "Autre"; names are mapped by the app, src/fundNames.ts).
  *   The app asks once when an ETF is added, then every 3 months: no load on the site.
  * - where it is quoted in euros, when Yahoo's search doesn't know its ISIN (yahooSymbolsFromJustEtf).
@@ -18,6 +19,13 @@ function rows(html: string, kind: 'countries' | 'sectors'): Record<string, numbe
   const out: Record<string, number> = {};
   names.forEach((n, i) => { const v = values[i]; if (n && Number.isFinite(v) && v > 0) out[n] = (out[n] ?? 0) + v; });
   return out;
+}
+
+/** Yearly fees (TER) in %, from the page header (« 0,20% p.a. »), or null. */
+export function parseTer(html: string): number | null {
+  const m = html.match(/etf-profile-header_ter-value">\s*([\d.,]+)\s*%/);
+  const v = m ? pct(m[1]) : NaN;
+  return Number.isFinite(v) && v >= 0 && v < 10 ? v : null;
 }
 
 export function parseJustEtf(html: string): { countries: Record<string, number>; sectors: Record<string, number> } | null {
@@ -64,8 +72,9 @@ export async function handleJustEtf(body: unknown): Promise<{ status: number; js
   const isin = String((body as { isin?: unknown })?.isin ?? '').trim().toUpperCase();
   if (!/^[A-Z]{2}[A-Z0-9]{9}\d$/.test(isin)) return { status: 400, json: { error: 'ISIN invalide' } };
   try {
-    const parsed = parseJustEtf(await page(isin));
-    return { status: 200, json: parsed ?? { notFound: true } };
+    const html = await page(isin);
+    const parsed = parseJustEtf(html);
+    return { status: 200, json: { ...(parsed ?? { notFound: true }), ter: parseTer(html) } };
   } catch (e) {
     return { status: 502, json: { error: e instanceof Error ? e.message : 'réseau indisponible' } };
   }

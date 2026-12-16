@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { BrokerEnvelope, Holding, OrderSide } from '@/types';
+import type { AppState, BrokerEnvelope, Holding, OrderSide } from '@/types';
 import type { ComputedPosition } from '@/positions';
 import { RowMenu } from '@/components/ui';
 import { SortTh, type Sort } from '@/components/SortHeader';
@@ -8,6 +8,7 @@ import { eur, fr, qty } from '@/format';
 import { usdFmt } from '@/fx';
 import { isFund, presetFor } from '@/exposure';
 import type { DividendTarget } from '@/components/Dividends';
+import ReinforceSim from '@/components/portfolio/ReinforceSim';
 
 export const LINE_COLS = { name: 'text', price: 'number', value: 'number', pnl: 'number' } as const;
 type ColKey = keyof typeof LINE_COLS;
@@ -23,8 +24,8 @@ const pill = (v: number) => (v > 0 ? 'bg-gain/10 text-gain' : v < 0 ? 'bg-accent
  * The lines of one account, in 4 readable columns: the line (name, type, shares, PRU), its price with the
  * day's change, its amount with its weight, its gain. Small A / V buttons buy or sell.
  */
-export default function LinesTable({ env, shown, stocks, sort, toggle, drag, refreshing, holdingOf, flagOf, dayOf, openOrder, openEditPosition, setPositionToDelete, setDividendFor, reorder }: {
-  env: BrokerEnvelope; shown: ComputedPosition[]; stocks: number;
+export default function LinesTable({ state, env, shown, stocks, sort, toggle, drag, refreshing, holdingOf, flagOf, dayOf, openOrder, openEditPosition, setPositionToDelete, setDividendFor, reorder }: {
+  state: AppState; env: BrokerEnvelope; shown: ComputedPosition[]; stocks: number;
   sort: Sort<ColKey>; toggle: (k: ColKey) => void; drag: boolean; refreshing: boolean;
   holdingOf: (p: ComputedPosition) => Holding | undefined; flagOf: (p: ComputedPosition) => string | null;
   dayOf: (p: ComputedPosition) => { pct: number; eur: number } | null;
@@ -36,12 +37,14 @@ export default function LinesTable({ env, shown, stocks, sort, toggle, drag, ref
 }) {
   const [dragged, setDragged] = useState<string | null>(null);
   const [over, setOver] = useState<string | null>(null);
+  const [sim, setSim] = useState<ComputedPosition | null>(null);
   const pnl = shown.reduce((s, p) => s + p.pnl, 0);
   const dayTotal = shown.reduce((s, r) => s + (dayOf(r)?.eur ?? 0), 0);
   const dayKnown = shown.some((r) => dayOf(r));
   const usdEnv = env.currency === 'USD';
   const ab = 'flex h-7 w-7 items-center justify-center rounded-md border border-line text-[12.5px] font-semibold text-ink-muted hover:bg-bg-hover hover:text-ink';
   return (
+    <>
     <table className="w-full min-w-[640px] text-sm num">
       <thead><tr className="border-b border-line text-left text-xs text-ink-muted">
         <SortTh k="name" label="Ligne" sort={sort} onSort={toggle} className="py-2 pl-1 font-normal" />
@@ -94,6 +97,7 @@ export default function LinesTable({ env, shown, stocks, sort, toggle, drag, ref
                   <button onClick={() => openOrder(env.id, 'buy', r)} className={ab} title={`Acheter ${short}`} aria-label={`Acheter ${short}`}>A</button>
                   <button onClick={() => openOrder(env.id, 'sell', r)} className={ab} title={`Vendre ${short}`} aria-label={`Vendre ${short}`}>V</button>
                   <RowMenu label={`Plus d’actions pour ${short}`} items={[
+                    ...(env.kind === 'Assurance Vie' || env.kind === 'PER' ? [] : [{ label: 'Et si je renforce ?', onClick: () => setSim(r) }]),
                     { label: 'Ajouter un dividende', onClick: () => setDividendFor({ envelopeId: env.id, ticker: r.ticker, name: r.name }) },
                     { label: 'Modifier (nom, secteur, composition…)', onClick: () => openEditPosition(r) },
                     { label: 'Supprimer la ligne', danger: true, onClick: () => setPositionToDelete(r) },
@@ -111,5 +115,7 @@ export default function LinesTable({ env, shown, stocks, sort, toggle, drag, ref
         </tr>
       </tbody>
     </table>
+    {sim && <ReinforceSim p={sim} env={env} holding={holdingOf(sim)} state={state} stocks={stocks} onClose={() => setSim(null)} onOrder={() => { setSim(null); openOrder(env.id, 'buy', sim); }} />}
+    </>
   );
 }

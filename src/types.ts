@@ -250,6 +250,8 @@ export interface Holding {
   /** Line quoted in dollars: `price` is in euros at the day's rate, `priceCcy` in dollars. */
   currency?: 'USD';
   priceCcy?: number;
+  /** Fund/ETF: yearly fees in % read on justETF (pct null: not shown there). */
+  terInfo?: { pct: number | null; fetchedAt: string };
   /** Peers chosen in « Cours et risque » (Yahoo symbol and name). */
   peers?: { ticker: string; name: string }[];
 }

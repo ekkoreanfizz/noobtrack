@@ -13,6 +13,8 @@ import LineKindPicker, { useLineKind } from '@/components/portfolio/LineKindPick
 import ExposureMap from '@/components/ExposureMap';
 import Repartition from '@/components/Repartition';
 import FundSources from '@/components/portfolio/FundSources';
+import FundOverlap, { overlapOf } from '@/components/portfolio/FundOverlap';
+import FundCosts, { fundCosts } from '@/components/portfolio/FundCosts';
 import { DividendsCard } from '@/components/Dividends';
 import RealFees from '@/components/RealFees';
 import ContractEvolution from '@/components/ContractEvolution';
@@ -76,6 +78,8 @@ export default function Breakdowns({ state, set, view, viewEnv, positions, scope
               </div>
             </div>
           </section>
+          {overlapOf(scopePositions, state.holdings).same.length >= 2 && <section className={`${card} px-5 py-4`}><FundOverlap positions={scopePositions} holdings={state.holdings} /></section>}
+          {fundCosts(scopePositions, state.holdings).list.length > 0 && <section className={`${card} px-5 py-4`}><FundCosts positions={scopePositions} holdings={state.holdings} /></section>}
           <section className={`${card} px-5 py-4`}>
             <DividendsCard state={state} dividends={(state.dividends ?? []).filter((d) => view === 'all' || d.envelopeId === view)} envOf={envOf} set={set}
               onAdd={() => setDividendFor()} />

@@ -226,7 +226,7 @@ export default function AccountView(props: AccountProps) {
           </div>
         ) : (
           <div className="mt-2 overflow-x-auto">
-            <LinesTable env={viewEnv} shown={shown} stocks={stocks} sort={sort} toggle={toggle} drag={drag} refreshing={refreshing}
+            <LinesTable state={state} env={viewEnv} shown={shown} stocks={stocks} sort={sort} toggle={toggle} drag={drag} refreshing={refreshing}
               holdingOf={holdingOf} flagOf={flagOf} dayOf={dayOf} openOrder={openOrder} openEditPosition={openEditPosition}
               setPositionToDelete={setPositionToDelete} setDividendFor={setDividendFor} reorder={(f, t) => reorderPosition(viewEnv.id, f, t)} />
             {viewEnv.statements?.length ? (

@@ -21,6 +21,7 @@ import { countryItems, exposurePositions, outside, sectorItems } from '@/exposur
 import Projection from '@/components/Projection';
 import ObjectiveCard from '@/components/ObjectiveCard';
 import DailyRecap from '@/components/DailyRecap';
+import MoveAlert from '@/components/MoveAlert';
 import { getMonthData } from '@/budgetPlan';
 import type { TabId, QuickAction } from '@/components/Sidebar';
 
@@ -128,6 +129,7 @@ export default function Dashboard({ state, year, set, go, onAction }: {
         </div>
       </div>
 
+      <MoveAlert state={state} go={go} />
       <FirstSteps state={state} onAction={onAction} />
 
       {/* Cartes */}
