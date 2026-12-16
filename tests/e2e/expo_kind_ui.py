@@ -22,7 +22,7 @@ with sync_playwright() as p:
     g.get_by_role('radio',name='Actions').click(); pg.wait_for_timeout(300)
     t=main()
     res['actions : sous-titre']='les actions (hors ETF et fonds)' in t
-    pays=norm(pg.locator('section',has_text='Pays').last.inner_text())
+    pays=norm(pg.locator('section:has(> h2:text-is("Pays"))').first.inner_text())
     res['actions : pays des actions seulement (France, Pays-Bas)']='France' in pays and 'Pays-Bas' in pays and 'États-Unis' not in pays
     res['composition inchangée']=compo()==c0
     pg.screenshot(path=os.path.join(OUT,'expo_actions.png'),full_page=True)
