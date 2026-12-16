@@ -18,6 +18,8 @@ export interface NetWorthSnapshot {
   investments: number;
   employeeSavings: number;
   realEstate: number;
+  /** Objets de valeur (kept apart since 1.4.0; before, the total had them without a post). */
+  valuables?: number;
 }
 
 export const PORTFOLIO_SNAPSHOTS_KEY = 'portfolio-snapshots-v1';
@@ -83,6 +85,7 @@ export function recordDailySnapshots(s: AppState) {
     investments: round2(investments),
     employeeSavings: round2(employeeSavings),
     realEstate: round2(realEstate),
+    valuables: round2(valuables),
   });
 }
 

@@ -25,6 +25,7 @@ import NewAccountForm from '@/components/portfolio/NewAccountForm';
 
 
 import { type DividendTarget } from '@/components/Dividends';
+import { realizedGains } from '@/realized';
 import { computePositions, orderCashDelta, type ComputedPosition } from '@/positions';
 import { draftOf } from '@/exposure';
 import { lastQuotesAt, refreshAllPrices } from '@/quotes';
@@ -227,6 +228,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
 
   const card = 'rounded-xl border border-line bg-bg-card';
   const pnlCls = (v: number) => (v >= 0 ? 'text-gain' : 'text-accent-red');
+  const realized = realizedGains(state).total;
   const signedEur = (v: number, d = 2) => `${v >= 0 ? '+' : '−'}${eur(Math.abs(v), d)}`;
 
   /** Signed amount of an operation, in its account's currency. */
@@ -244,6 +246,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
             <div className="num mt-0.5 text-sm">
               <span className={`font-semibold ${pnlCls(totals.pnl)}`}>{totals.pnl >= 0 ? '▲' : '▼'} {signedEur(totals.pnl)} · {totals.pnl >= 0 ? '+' : ''}{fr(totals.pnlPct, 2)}&nbsp;%</span>{' '}
               <span className="text-ink-muted">de plus-value latente</span>
+              {Math.abs(realized) >= 0.5 && <span className="text-ink-muted" title="Gains (ou pertes) des lignes vendues, en plus de la plus-value des lignes encore détenues"> · <span className={`font-semibold ${pnlCls(realized)}`}>{signedEur(realized)}</span> réalisés</span>}
               {quotesAt ? <span className="text-ink-muted" title={`Cours du ${new Date(quotesAt).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}`}> · {refreshing ? 'cours en cours de mise à jour…' : `cours mis à jour ${sinceText(quotesAt)}`}</span> : null}
             </div>
           )}

@@ -7,6 +7,7 @@ import LinesTable, { LINE_COLS, lineSortValue } from '@/components/portfolio/Lin
 import { useLineKind } from '@/components/portfolio/LineKindPicker';
 import { useDaily } from '@/useDaily';
 import { keyOf } from '@/recap';
+import { realizedGains } from '@/realized';
 import { eur, fr, plural } from '@/format';
 import { allowsUsd, cashEur, envFxRate, usdFmt, type FxRate } from '@/fx';
 import { exposureOf, isFund, presetById, presetFor, UNKNOWN } from '@/exposure';
@@ -84,6 +85,7 @@ export default function AccountView(props: AccountProps) {
   const drag = !sort;
   const cost = envPositions.reduce((s, p) => s + p.cost, 0);
   const pnl = envPositions.reduce((s, p) => s + p.pnl, 0);
+  const realizedHere = realizedGains(state).lines.filter((l) => l.envelopeId === viewEnv.id).reduce((s, l) => s + l.gain, 0);
   const usdEnv = viewEnv.currency === 'USD';
   const stocksCcy = envPositions.reduce((s, p) => s + p.qty * (p.priceCcy ?? p.price * envFxRate(viewEnv)), 0);
   const fxEff = envPositions.reduce((s, p) => s + (p.fxEffect ?? 0), 0);
@@ -191,6 +193,7 @@ export default function AccountView(props: AccountProps) {
           <div className="text-[13px] text-ink-muted">Plus-value latente</div>
           <div className={`font-display num mt-1 text-[20px] sm:text-[24px] font-semibold ${envPositions.length ? pnlCls(pnl) : 'text-ink'}`}>{envPositions.length ? signedEur(pnl) : '—'}</div>
           {envPositions.length > 0 && <div className={`num mt-1.5 text-[13px] ${pnlCls(pnl)}`}>{pnl >= 0 ? '▲ +' : '▼ '}{fr(cost ? (pnl / cost) * 100 : 0, 2)}&nbsp;%{usdEnv && Math.abs(fxEff) >= 0.005 && <span className="text-ink-muted"> · dont change {signedEur(fxEff)}</span>}</div>}
+          {Math.abs(realizedHere) >= 0.5 && <div className="num mt-1 text-xs text-ink-muted" title="Gains (ou pertes) des ventes de ce compte, en plus de la plus-value des lignes détenues">+ réalisée : <span className={`font-semibold ${pnlCls(realizedHere)}`}>{signedEur(realizedHere)}</span></div>}
         </div>
         <div className={`${card} px-4 py-4`}>
           <div className="text-[13px] text-ink-muted">Fiscalité du {viewEnv.kind}</div>

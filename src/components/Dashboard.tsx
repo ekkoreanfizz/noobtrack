@@ -1,13 +1,10 @@
 import MissingQuotes from '@/components/MissingQuotes';
 import AllocationCard from '@/components/AllocationCard';
-import NetWorthCompare from '@/components/NetWorthCompare';
-import { chartTip } from '@/components/ChartTip';
+import NetWorthCard from '@/components/NetWorthCard';
 import { useMemo, useState } from 'react';
-import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { ChevronRight, AlertTriangle, Info, RefreshCw } from 'lucide-react';
 import type { AppState } from '@/types';
 import { eur0, fr } from '@/format';
-import { useChartColors } from '@/theme';
 import { useNetWorthSnapshots } from '@/localSnapshots';
 import { computePositions } from '@/positions';
 import { stateDifferences, useRates } from '@/rates';
@@ -22,6 +19,7 @@ import Projection from '@/components/Projection';
 import ObjectiveCard from '@/components/ObjectiveCard';
 import DailyRecap from '@/components/DailyRecap';
 import MoveAlert from '@/components/MoveAlert';
+import { realizedGains } from '@/realized';
 import { getMonthData } from '@/budgetPlan';
 import type { TabId, QuickAction } from '@/components/Sidebar';
 
@@ -51,7 +49,6 @@ export default function Dashboard({ state, year, set, go, onAction }: {
   go: (t: TabId) => void;
   onAction: (a: QuickAction) => void;
 }) {
-  const cc = useChartColors();
   const today = new Date();
   const totals = useMemo(() => wealthTotals(state, year), [state, year]);
   const snaps = useNetWorthSnapshots();
@@ -97,10 +94,10 @@ export default function Dashboard({ state, year, set, go, onAction }: {
   };
   const quotesAt = lastQuotesAt();
 
-  const nw = snaps.map((s) => ({ date: s.date, value: s.total }));
+  const realized = realizedGains(state).total;
   const kpis = [
     { label: 'Épargne disponible', value: eur0(totals.savingsTotal), sub: totals.savingsTotal > 0 ? `≈\u00a0${eur0(totals.savingsInterest)} d’intérêts / an` : 'Aucun livret', tone: 'muted', go: 'savings' as TabId },
-    { label: 'Investissements', value: eur0(totals.investmentsTotal), sub: totals.stocksValue > 0 ? `${totals.investPv >= 0 ? '▲' : '▼'} ${signed(totals.investPv)} · ${totals.investPv >= 0 ? '+' : ''}${fr(totals.investPvPct, 2)}\u00a0%` : 'Aucune ligne', tone: totals.stocksValue > 0 ? (totals.investPv >= 0 ? 'gain' : 'loss') : 'muted', go: 'investments' as TabId },
+    { label: 'Investissements', value: eur0(totals.investmentsTotal), sub: totals.stocksValue > 0 ? `${totals.investPv >= 0 ? '▲' : '▼'} ${signed(totals.investPv)} · ${totals.investPv >= 0 ? '+' : ''}${fr(totals.investPvPct, 2)}\u00a0%${Math.abs(realized) >= 0.5 ? ` · ${signed(realized)} réalisés` : ''}` : 'Aucune ligne', tone: totals.stocksValue > 0 ? (totals.investPv >= 0 ? 'gain' : 'loss') : 'muted', go: 'investments' as TabId },
     totals.hasRental
       ? { label: 'Immobilier net', value: eur0(totals.realEstateNet), sub: `Cash-flow locatif ${signed(totals.rentalCashFlow)} / mois`, tone: totals.rentalCashFlow >= 0 ? 'gain' : 'loss', go: 'realestate' as TabId }
       : { label: 'Immobilier net', value: eur0(totals.realEstateNet), sub: totals.ownCost > 0 ? `${eur0(totals.ownCost)} / mois de crédit et charges` : state.realEstateAssets.length ? 'Aucun coût mensuel' : 'Aucun bien', tone: 'muted', go: 'realestate' as TabId },
@@ -222,29 +219,7 @@ export default function Dashboard({ state, year, set, go, onAction }: {
       )}
 
       {/* Évolution */}
-      <Card>
-        <CardTitle title="Évolution du patrimoine" sub={nw.length >= 7 ? `Depuis le ${longDate(new Date(nw[0].date + 'T12:00:00'))}` : 'La courbe apparaîtra après quelques jours d’utilisation (un relevé par jour d’ouverture de l’appli).'} />
-        {nw.length >= 7 && (
-          <div className="mt-3 h-[220px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={nw} margin={{ top: 5, right: 8, left: 0, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="nwFill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor={cc.brand} stopOpacity={0.22} />
-                    <stop offset="100%" stopColor={cc.brand} stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid stroke={cc.grid} vertical={false} />
-                <XAxis dataKey="date" tick={{ fill: cc.muted, fontSize: 11 }} tickFormatter={(d: string) => d.slice(8, 10) + '/' + d.slice(5, 7)} minTickGap={40} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fill: cc.muted, fontSize: 11 }} tickFormatter={(v: number) => `${fr(v / 1000, 0)}\u00a0k€`} domain={['auto', 'auto']} width={56} axisLine={false} tickLine={false} />
-                <Tooltip content={chartTip({ title: (d) => String(d).split('-').reverse().join('/'), value: (v) => eur0(v), name: () => 'Patrimoine net' })} />
-                <Area type="monotone" dataKey="value" stroke={cc.brand} strokeWidth={2} fill="url(#nwFill)" dot={false} />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
-        )}
-        <NetWorthCompare snaps={snaps} />
-      </Card>
+      <NetWorthCard state={state} snaps={snaps} netWorth={totals.netWorth} />
     </div>
   );
 }
