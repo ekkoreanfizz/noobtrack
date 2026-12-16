@@ -24,8 +24,8 @@ with sync_playwright() as p:
     y=seed(pg)
     pg.get_by_role('button',name='Investissements').first.click(); pg.wait_for_timeout(1500)
     t=norm(pg.inner_text('main'))
-    res['perf par année affichée']='Performance par année' in t and '2026' in t
-    res['demande mensuelle max']=any(r.get('interval')=='1mo' and r.get('range')=='max' for r in reqs)
+    res['courbe d’évolution affichée']='Évolution' in t and 'Ton compte' in t
+    res['demande journalière']=any(r.get('interval')=='1d' for r in reqs)
     res['carte du monde']=pg.locator('svg[aria-label^="Carte du monde"]').count()==1
     fr_path=pg.locator('svg[aria-label^="Carte du monde"] path[data-country="France"]')
     fr_path.evaluate('e=>{const r=e.ownerSVGElement.getBoundingClientRect();e.dispatchEvent(new MouseEvent("mousemove",{bubbles:true,clientX:r.left+360,clientY:r.top+100}))}'); pg.wait_for_timeout(200)
@@ -37,7 +37,7 @@ with sync_playwright() as p:
     res['camembert secteurs']=pg.locator('.recharts-pie').count()>=2
     pg.get_by_role('radio',name='CAC 40').click(); pg.wait_for_timeout(1200)
     t=norm(pg.inner_text('main'))
-    res['comparaison CAC 40']='CAC 40, cumulé' in t
+    res['comparaison CAC 40']=pg.get_by_role('radio',name='CAC 40').get_attribute('aria-checked')=='true'
     print('DBG',[l for l in t.split('\n') if '2026' in l][:4])
     h=pg.evaluate("document.getElementById('main-scroll').scrollHeight"); pg.set_viewport_size({'width':1440,'height':h+20}); pg.wait_for_timeout(700)
     pg.screenshot(path=f'{OUT}/invest_full.png')

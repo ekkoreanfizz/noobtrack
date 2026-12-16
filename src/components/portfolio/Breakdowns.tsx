@@ -16,7 +16,7 @@ import FundSources from '@/components/portfolio/FundSources';
 import { DividendsCard } from '@/components/Dividends';
 import RealFees from '@/components/RealFees';
 import ContractEvolution from '@/components/ContractEvolution';
-import YearlyPerformance from '@/components/YearlyPerformance';
+import PerformanceCurve from '@/components/PerformanceCurve';
 
 const card = 'rounded-xl border border-line bg-bg-card';
 
@@ -100,7 +100,7 @@ export default function Breakdowns({ state, set, view, viewEnv, positions, scope
           ) : (
             <section className={`${card} px-5 py-4 col-span-full`}>
               {/* Accounts read from statements have their own evolution: left out here. */}
-              <YearlyPerformance title={view === 'all' ? 'Performance par année' : `Performance par année · ${viewEnv?.name ?? ''}`}
+              <PerformanceCurve title={view === 'all' ? 'Évolution de tes titres' : `Évolution · ${viewEnv?.name ?? ''}`}
                 orders={state.brokerOrders.filter((o) => (view === 'all' || o.envelopeId === view) && !fromStatements(state, o.envelopeId))}
                 holdings={state.holdings.filter((h) => (view === 'all' || h.envelopeId === view) && !fromStatements(state, h.envelopeId ?? ''))} />
               {view === 'all' && state.brokerEnvelopes.some((e) => e.statements?.length) && <p className="mt-1 text-xs text-ink-muted">Sans {state.brokerEnvelopes.filter((e) => e.statements?.length).map((e) => e.name).join(', ')} : leur évolution vient des relevés de l’assureur (voir le compte).</p>}

@@ -1,14 +1,13 @@
 import { useState } from 'react';
 import { toPct } from '@/components/portfolio/orders';
-import { GripVertical } from 'lucide-react';
 import type { AppState, BrokerEnvelope, Holding, OrderSide } from '@/types';
 import type { ComputedPosition } from '@/positions';
-import { RowMenu } from '@/components/ui';
-import { SortTh, useSort } from '@/components/SortHeader';
+import { useSort } from '@/components/SortHeader';
+import LinesTable, { LINE_COLS, lineSortValue } from '@/components/portfolio/LinesTable';
 import { useLineKind } from '@/components/portfolio/LineKindPicker';
 import { useDaily } from '@/useDaily';
 import { keyOf } from '@/recap';
-import { eur, fr, plural, qty } from '@/format';
+import { eur, fr, plural } from '@/format';
 import { allowsUsd, cashEur, envFxRate, usdFmt, type FxRate } from '@/fx';
 import { exposureOf, isFund, presetById, presetFor, UNKNOWN } from '@/exposure';
 import { contractPreset, contractSummary, feesOf, isContractKind, OTHER_CONTRACT, presetsFor, type ContractFees } from '@/contracts';
@@ -34,12 +33,9 @@ export interface AccountProps {
   setContractImport: (id: string | null) => void;
 }
 /** One account: its header (value, cash, fiscal status), its lines table and their actions. */
-const LINE_COLS = { name: 'text', qty: 'number', avg: 'number', price: 'number', value: 'number', weight: 'number', pnl: 'number' } as const;
 
 export default function AccountView(props: AccountProps) {
   const { state, set, viewEnv, fx, refreshing, envOf, envPositionsOf, holdingOf, openOrder, openEditPosition, setPositionToDelete, setEnvToDelete, setShowCashPrompt, setDividendFor, setContractImport } = props;
-  const [draggedTicker, setDraggedTicker] = useState<string | null>(null);
-  const [dragOverTicker, setDragOverTicker] = useState<string | null>(null);
   const [envNameDraft, setEnvNameDraft] = useState('');
   const [isRenamingEnv, setIsRenamingEnv] = useState(false);
   const [lineFilter, setLineFilter] = useLineKind();
@@ -75,24 +71,17 @@ export default function AccountView(props: AccountProps) {
     entryPct: toPct(c.entryPct), mgmtUcPct: toPct(c.mgmtUcPct), mgmtEuroPct: toPct(c.mgmtEuroPct), pilotPct: toPct(c.pilotPct), tradePct: toPct(c.tradePct),
   });
   const envPositions = envPositionsOf(viewEnv.id);
-  const { sort, toggle, apply } = useSort('lignes', LINE_COLS, null, true);
-  const filtered = envPositions.filter((p) => lineFilter === 'all' || (lineFilter === 'etf') === isFund(holdingOf(p)));
-  const stocks = envPositions.reduce((s, p) => s + p.value, 0);
-  const shown = apply(filtered, (p, k) => k === 'name' ? p.name : k === 'qty' ? p.qty : k === 'avg' ? p.avgCost : k === 'price' ? p.price : k === 'value' || k === 'weight' ? p.value : p.pnlPct);
-  const drag = !sort;
   const daily = useDaily(state);
   // Change since the previous session's close, under the price (lines priced by hand have none).
   const dayOf = (r: { ticker: string; envelopeId: string; value: number }) => {
     const d = daily?.get(keyOf(r));
     return d ? { pct: d.pct, eur: r.value - r.value / (1 + d.pct / 100) } : null;
   };
-  const dayCell = (r: { ticker: string; envelopeId: string; value: number }) => {
-    const d = dayOf(r);
-    if (!d) return null;
-    return <div className={`text-xs ${d.pct > 0 ? 'text-gain' : d.pct < 0 ? 'text-accent-red' : 'text-ink-muted'}`} title={`Depuis la clôture de la veille : ${d.eur >= 0 ? '+' : '−'}${eur(Math.abs(d.eur))} sur cette ligne`}>{d.pct >= 0 ? '+' : '−'}{fr(Math.abs(d.pct), 2)}&nbsp;% auj.</div>;
-  };
-  const dayTotal = shown.reduce((s, r) => s + (dayOf(r)?.eur ?? 0), 0);
-  const dayKnown = shown.some((r) => dayOf(r));
+  const { sort, toggle, apply } = useSort('lignes', LINE_COLS, null, true);
+  const filtered = envPositions.filter((p) => lineFilter === 'all' || (lineFilter === 'etf') === isFund(holdingOf(p)));
+  const stocks = envPositions.reduce((s, p) => s + p.value, 0);
+  const shown = apply(filtered, (p, k) => lineSortValue(p, k, (x) => dayOf(x)?.pct ?? null));
+  const drag = !sort;
   const cost = envPositions.reduce((s, p) => s + p.cost, 0);
   const pnl = envPositions.reduce((s, p) => s + p.pnl, 0);
   const usdEnv = viewEnv.currency === 'USD';
@@ -237,74 +226,9 @@ export default function AccountView(props: AccountProps) {
           </div>
         ) : (
           <div className="mt-2 overflow-x-auto">
-            <table className="w-full min-w-[900px] text-sm num">
-              <thead><tr className="border-b border-line text-left text-xs text-ink-muted">
-                <th className="w-6 py-2 font-normal" aria-label="Ordre" title={drag ? undefined : 'Tri en cours : reclique sur le titre trié jusqu’à revenir à ton ordre pour pouvoir glisser les lignes'} />
-                <SortTh k="name" label="Valeur" sort={sort} onSort={toggle} className="py-2 font-normal" />
-                <SortTh k="qty" label="Qté" sort={sort} onSort={toggle} right className="py-2 text-right font-normal" />
-                <SortTh k="avg" label="Prix moyen" title="Prix de revient unitaire moyen" sort={sort} onSort={toggle} right className="py-2 text-right font-normal" />
-                <SortTh k="price" label="Cours" sort={sort} onSort={toggle} right className="py-2 text-right font-normal" />
-                <SortTh k="value" label="Montant" sort={sort} onSort={toggle} right className="py-2 text-right font-normal" />
-                <SortTh k="weight" label="Poids" sort={sort} onSort={toggle} right className="py-2 text-right font-normal" />
-                <SortTh k="pnl" label="+/-" title="Plus ou moins-value en %" sort={sort} onSort={toggle} right className="py-2 text-right font-normal" />
-                <th className="py-2" aria-label="Actions" />
-              </tr></thead>
-              <tbody>
-                {shown.map((r) => {
-                  const flag = flagOf(r);
-                  const h = holdingOf(r);
-                  return (
-                    <tr key={r.ticker} draggable={drag}
-                      onDragStart={(e) => { setDraggedTicker(r.ticker); e.dataTransfer.effectAllowed = 'move'; }}
-                      onDragEnd={() => { setDraggedTicker(null); setDragOverTicker(null); }}
-                      onDragOver={(e) => { e.preventDefault(); if (dragOverTicker !== r.ticker) setDragOverTicker(r.ticker); }}
-                      onDrop={(e) => { e.preventDefault(); if (draggedTicker && draggedTicker !== r.ticker) reorderPosition(viewEnv.id, draggedTicker, r.ticker); setDraggedTicker(null); setDragOverTicker(null); }}
-                      className={`border-b border-line last:border-0 ${draggedTicker === r.ticker ? 'opacity-40' : ''} ${dragOverTicker === r.ticker && draggedTicker && draggedTicker !== r.ticker ? 'bg-bg-hover' : ''}`}>
-                      <td className={`py-2.5 text-ink-muted ${drag ? 'cursor-grab' : 'opacity-25'}`} title={drag ? 'Glisser pour réordonner' : 'Tableau trié : glisser n’est possible que dans ton ordre'}><GripVertical className="h-4 w-4" /></td>
-                      <td className="max-w-[320px] py-2.5 pr-3">
-                        <div className="flex items-center gap-2"><span className="truncate font-medium text-ink" title={r.name}>{r.name}</span>
-                          {r.currency === 'USD' && viewEnv.currency !== 'USD' && <span className="shrink-0 rounded bg-bg-hover px-1.5 py-px text-[10.5px] font-medium text-ink-muted" title="Titre coté en dollars">USD</span>}
-                          {flag && <button onClick={() => openEditPosition(r)} title={flag === 'à vérifier' ? `${presetFor(h)?.caveat ?? ''} Clique pour voir ou corriger.` : flag === 'composition ?' ? 'Répartition par secteur ou par pays inconnue pour ce fonds : clique pour la renseigner.' : 'Secteur ou pays inconnu : clique pour le renseigner.'} className="shrink-0 rounded-full bg-warn-bg px-2 py-0.5 text-[11px] font-semibold text-accent-amber">{flag}</button>}</div>
-                        <div className="truncate text-xs text-ink-muted">{[isFund(h) ? (h?.type ?? 'ETF') : 'Action', r.ticker, r.isin !== r.ticker ? r.isin : null].filter(Boolean).join(' · ')}</div>
-                      </td>
-                      <td className="py-2.5 text-right text-ink">{qty(r.qty)}</td>
-                      {r.currency === 'USD' && r.avgCostCcy && r.priceCcy ? (
-                        <>
-                          <td className="py-2.5 text-right text-ink-muted">{usdFmt(r.avgCostCcy)}<div className="text-xs">{eur(r.avgCost)}</div></td>
-                          <td className={`py-2.5 text-right text-ink ${refreshing && !h?.manualPrice ? 'animate-pulse' : ''}`}>{usdFmt(r.priceCcy)}<div className="text-xs text-ink-muted">{eur(r.price)}</div>{dayCell(r)}</td>
-                        </>
-                      ) : (
-                        <>
-                          <td className="py-2.5 text-right text-ink-muted">{eur(r.avgCost)}</td>
-                          <td className={`py-2.5 text-right text-ink ${refreshing && !h?.manualPrice ? 'animate-pulse' : ''}`}>{eur(r.price)}{dayCell(r)}</td>
-                        </>
-                      )}
-                      <td className="py-2.5 text-right font-medium text-ink">{r.currency === 'USD' && r.priceCcy ? <>{usdFmt(r.qty * r.priceCcy)}<div className="text-xs font-normal text-ink-muted">{eur(r.value)}</div></> : eur(r.value)}</td>
-                      <td className="py-2.5 text-right text-ink-muted">{fr(stocks ? (r.value / stocks) * 100 : 0, 1)}&nbsp;%</td>
-                      <td className={`py-2.5 text-right ${pnlCls(r.pnl)}`}><div className="font-semibold">{r.pnlPct >= 0 ? '▲ +' : '▼ '}{fr(r.pnlPct, 2)}&nbsp;%</div><div className="text-xs">{signedEur(r.pnl)}</div>
-                        {r.fxEffect !== undefined && Math.abs(r.fxEffect) >= 0.005 && <div className="text-xs text-ink-muted" title="Part de la plus-value due au dollar depuis l’achat">dont change {signedEur(r.fxEffect)}</div>}</td>
-                      <td className="py-2.5 pl-3">
-                        <div className="flex items-center justify-end gap-1.5">
-                          <button onClick={() => openOrder(viewEnv.id, 'buy', r)} className="rounded-md border border-line px-2.5 py-1 text-[12.5px] font-medium text-ink hover:bg-bg-hover">Acheter</button>
-                          <button onClick={() => openOrder(viewEnv.id, 'sell', r)} className="rounded-md border border-line px-2.5 py-1 text-[12.5px] font-medium text-ink hover:bg-bg-hover">Vendre</button>
-                          <RowMenu label={`Plus d’actions pour ${r.name}`} items={[
-                            { label: 'Ajouter un dividende', onClick: () => setDividendFor({ envelopeId: viewEnv.id, ticker: r.ticker, name: r.name }) },
-                            { label: 'Modifier (nom, secteur, composition…)', onClick: () => openEditPosition(r) },
-                            { label: 'Supprimer la ligne', danger: true, onClick: () => setPositionToDelete(r) },
-                          ]} />
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-                <tr className="font-semibold">
-                  <td /><td className="py-2.5 text-ink">Total titres</td><td /><td />
-                  <td className={`py-2.5 text-right text-xs font-normal ${dayTotal > 0 ? 'text-gain' : dayTotal < 0 ? 'text-accent-red' : 'text-ink-muted'}`} title="Variation de ces lignes depuis la clôture de la veille">{dayKnown ? `${dayTotal >= 0 ? '+' : '−'}${eur(Math.abs(dayTotal))} auj.` : ''}</td>
-                  <td className="py-2.5 text-right text-ink">{eur(stocks)}</td><td className="py-2.5 text-right font-normal text-ink-muted">100&nbsp;%</td>
-                  <td className={`py-2.5 text-right ${pnlCls(pnl)}`}>{signedEur(pnl)}</td><td />
-                </tr>
-              </tbody>
-            </table>
+            <LinesTable env={viewEnv} shown={shown} stocks={stocks} sort={sort} toggle={toggle} drag={drag} refreshing={refreshing}
+              holdingOf={holdingOf} flagOf={flagOf} dayOf={dayOf} openOrder={openOrder} openEditPosition={openEditPosition}
+              setPositionToDelete={setPositionToDelete} setDividendFor={setDividendFor} reorder={(f, t) => reorderPosition(viewEnv.id, f, t)} />
             {viewEnv.statements?.length ? (
               <p className="mt-2 text-xs text-ink-muted">Même +/− % sur chaque ligne : le relevé de l’assureur ne donne le total versé que pour tout le contrat ({eur(cost)}), réparti ici entre les supports selon leur valeur. Le montant de chaque ligne, lui, est exact.</p>
             ) : null}

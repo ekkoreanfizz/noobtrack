@@ -11,6 +11,7 @@ import { fr, pct, qty, plural } from '@/format';
 import { breakdown, exposureOf, upgradeLegacyExposure, pieSlices, presetForIsin, INDEX_PRESETS, UNKNOWN } from '@/exposure';
 import { computePositions, orderCashDelta } from '@/positions';
 import { yearlyPerformance, benchmarkYears, cumulate } from '@/performance';
+import { dailyPerformance, periodStart, rebase } from '@/dailyPerformance';
 import { contractTradeFee, feesOf } from '@/contracts';
 import { pelRate, pelEnd } from '@/savingsRules';
 import { project } from '@/components/Projection';
@@ -472,5 +473,32 @@ void (async () => {
   const evo = parseValuablesTable([['Produit', 'Valeur actuelle'], ['ETB Évolutions Prismatiques', 120], ['Total', 120]]);
   eq('import : « Évolutions » n’est pas une ligne de total', 'lines' in evo ? evo.lines.length : -1, 1);
   eq('import : mauvais tableau', 'error' in parseValuablesTable([['a', 'b'], [1, 2]]), true);
+
+{
+  // Courbe jour par jour : 10 titres à 100 le 1er déc., +10 % le 2, achat de 10 à 110 le 3 (cours inchangé), +10 % le 4
+  const o = (id: string, date: string, q: number, p: number, extra = {}) => ({ id, date, side: 'buy' as const, ticker: 'X.PA', name: 'X', qty: q, price: p, envelopeId: 'e', fees: 0, ttf: 0, ...extra });
+  const c = new Map([['2026-11-30', 95], ['2026-12-01', 100], ['2026-12-02', 110], ['2026-12-03', 110], ['2026-12-04', 121]]);
+  const r = dailyPerformance({ orders: [o('a', '2026-12-01', 10, 100), o('b', '2026-12-03', 10, 110)], closes: new Map([['X.PA', c]]), usdTickers: new Set() });
+  eq('courbe : commence au 1er ordre', r.perf[0].date, '2026-12-01');
+  eq('courbe : +10 % le 2', (r.perf[1].index - 1) * 100, 10);
+  eq('courbe : un achat ne fait pas monter la courbe', (r.perf[2].index - 1) * 100, 10);
+  eq('courbe : +21 % au total', (r.perf[3].index - 1) * 100, 21);
+  eq('courbe : valeur finale 20 × 121', r.perf[3].value, 2420);
+  eq('valeur à quantités actuelles : 20 × 95 au début de l’historique', r.atCurrentQty[0].value, 1900);
+  eq('valeur à quantités actuelles : depuis le 30 nov.', r.valueFrom, '2026-11-30');
+  // Vente totale : pas de saut aberrant
+  const rs = dailyPerformance({ orders: [o('a', '2026-12-01', 10, 100), o('s', '2026-12-03', 10, 110, { side: 'sell' })], closes: new Map([['X.PA', c]]), usdTickers: new Set() });
+  eq('courbe : vente totale sans saut', (rs.perf[2].index - 1) * 100, 10);
+  eq('courbe : rien détenu → pas de valeur à quantités actuelles', rs.atCurrentQty.length, 0);
+  // Ligne déjà détenue à PRU 50, cours 100 : pas de « gain » à l’entrée
+  const ri = dailyPerformance({ orders: [o('i', '2026-12-01', 10, 50, { initial: true })], closes: new Map([['X.PA', c]]), usdTickers: new Set() });
+  eq('courbe : ligne reprise à 0 % à l’entrée', (ri.perf[0].index - 1) * 100, 0);
+  // Dollars : 110 $ et 1 € = 1,10 $ → 100 €
+  const ru = dailyPerformance({ orders: [{ ...o('u', '2026-12-01', 1, 100), ticker: 'AAPL' }], closes: new Map([['AAPL', new Map([['2026-12-01', 110]])]]), usdTickers: new Set(['AAPL']), eurusd: new Map([['2026-12-01', 1.1]]) });
+  eq('courbe : ligne en dollars convertie', ru.perf[0].value, 100);
+  eq('période 6 mois', periodStart('2026-12-16', '6m'), '2026-06-16');
+  eq('période depuis janvier', periodStart('2026-12-16', 'ytd'), '2026-01-01');
+  eq('indice rebasé', rebase(['2026-12-01', '2026-12-04'], c)[1]!, 21);
+}
   console.log(`\n${ok} OK, ${ko} KO`); if (ko) process.exit(1);
 })();

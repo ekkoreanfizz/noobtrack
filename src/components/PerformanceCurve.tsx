@@ -1,0 +1,206 @@
+import { chartTip } from '@/components/ChartTip';
+import { useEffect, useMemo, useState } from 'react';
+import { Area, CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import type { BrokerOrder, Holding } from '@/types';
+import { dailyPerformance, periodStart, rebase, type DailyCloses } from '@/dailyPerformance';
+import YearlyPerformance, { BENCHMARKS } from '@/components/YearlyPerformance';
+import { useLocalStorage } from '@/useLocalStorage';
+import { useChartColors } from '@/theme';
+import TickerSearch from '@/components/TickerSearch';
+import { eur, fr } from '@/format';
+
+type Mode = 'perf' | 'value';
+type PeriodKey = '1m' | '3m' | '6m' | 'ytd' | '1y' | '3y' | 'all';
+const PERIODS: Record<Mode, { key: PeriodKey; label: string; title: string }[]> = {
+  perf: [
+    { key: '1m', label: '1 mois', title: 'Le dernier mois' }, { key: '3m', label: '3 mois', title: 'Les 3 derniers mois' },
+    { key: '6m', label: '6 mois', title: 'Les 6 derniers mois' }, { key: '1y', label: '1 an', title: 'La dernière année' },
+    { key: 'all', label: 'Depuis le début', title: 'Depuis ton premier ordre enregistré' },
+  ],
+  value: [
+    { key: '1m', label: '1M', title: 'Le dernier mois' }, { key: '6m', label: '6M', title: 'Les 6 derniers mois' },
+    { key: 'ytd', label: 'YTD', title: 'Depuis le 1er janvier' }, { key: '1y', label: '1A', title: 'La dernière année' },
+    { key: '3y', label: '3A', title: 'Les 3 dernières années' },
+  ],
+};
+const MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+const dayLabel = (d: string, year = false) => `${Number(d.slice(8))} ${MONTHS[Number(d.slice(5, 7)) - 1]}${year ? ` ${d.slice(0, 4)}` : ''}`;
+const monthLabel = (d: string) => `${MONTHS[Number(d.slice(5, 7)) - 1]} ${d.slice(2, 4)}`;
+const pctS = (v: number | null | undefined, d = 1) => (v === null || v === undefined || !Number.isFinite(v) ? '—' : `${v > 0 ? '+' : v < 0 ? '−' : ''}${fr(Math.abs(v), d)}\u00a0%`);
+const signedEur = (v: number) => `${v >= 0 ? '+' : '−'}${eur(Math.abs(v), 0)}`;
+const addDays = (d: string, n: number) => { const x = new Date(`${d}T12:00:00Z`); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+const tone = (v: number | null | undefined) => (v === null || v === undefined ? 'text-ink' : v > 0 ? 'text-gain' : v < 0 ? 'text-accent-red' : 'text-ink');
+
+/** Daily closes from /api/benchmark-history rows ({ date, KEY: close }). */
+function toDaily(rows: { date: string; [k: string]: string | number | null }[]): Map<string, DailyCloses> {
+  const out = new Map<string, DailyCloses>();
+  for (const r of rows) for (const [k, v] of Object.entries(r)) {
+    if (k === 'date' || typeof v !== 'number') continue;
+    if (!out.has(k)) out.set(k, new Map());
+    out.get(k)!.set(String(r.date).slice(0, 10), v);
+  }
+  return out;
+}
+
+/**
+ * « Évolution » of the securities: either the performance (payments taken out) day by day against an
+ * index, or the value in euros at today's quantities. The year-by-year table follows from 2 years.
+ */
+export default function PerformanceCurve({ orders, holdings, title }: { orders: BrokerOrder[]; holdings: Holding[]; title: string }) {
+  const colors = useChartColors();
+  // One object (this hook keeps objects, not bare strings): the view and the period chosen in each view.
+  const [view, setView] = useLocalStorage<{ mode: Mode; perf: PeriodKey; value: PeriodKey }>('perf-curve', { mode: 'perf', perf: 'all', value: '1y' });
+  const mode: Mode = view.mode === 'value' ? 'value' : 'perf';
+  const setMode = (m: Mode) => setView({ ...view, mode: m });
+  const [bench, setBench] = useLocalStorage<{ symbol: string; label: string }>('perf-benchmark', { symbol: BENCHMARKS[0].symbol, label: BENCHMARKS[0].label });
+  const [picking, setPicking] = useState(false);
+  const [closes, setCloses] = useState<Map<string, DailyCloses> | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const tickers = useMemo(() => [...new Set(orders.filter((o) => o.ticker !== 'DEPOT' && o.ticker !== 'DCA').map((o) => o.ticker.toUpperCase()))], [orders]);
+  const usd = useMemo(() => new Set(holdings.filter((h) => h.currency === 'USD').map((h) => h.ticker.toUpperCase())), [holdings]);
+  const key = [...tickers, bench.symbol.toUpperCase(), usd.size ? 'EURUSD=X' : ''].join(',');
+
+  useEffect(() => {
+    if (!tickers.length) return;
+    let off = false;
+    setError(null);
+    fetch('/api/benchmark-history', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ presets: [], tickers: key.split(',').filter(Boolean), range: '5y', interval: '1d' }),
+    }).then((r) => r.json()).then((j) => {
+      if (off) return;
+      if (!Array.isArray(j?.benchmarks)) throw new Error(j?.error ?? 'réponse inattendue');
+      setCloses(toDaily(j.benchmarks));
+    }).catch((e) => { if (!off) { setError(e instanceof Error ? e.message : 'réseau indisponible'); setCloses(null); } });
+    return () => { off = true; };
+  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const daily = useMemo(() => closes && dailyPerformance({
+    orders: orders.map((o) => ({ ...o, ticker: o.ticker.toUpperCase() })), closes, usdTickers: usd, eurusd: closes.get('EURUSD=X'),
+  }), [closes, orders, usd]);
+
+  // The periods longer than the history are not offered (except the last one, to see everything).
+  const firstDay = mode === 'perf' ? daily?.perf[0]?.date : daily?.atCurrentQty[0]?.date;
+  const lastDay = mode === 'perf' ? daily?.perf.at(-1)?.date : daily?.atCurrentQty.at(-1)?.date;
+  const offered = PERIODS[mode].filter((p, i, all) => {
+    if (!firstDay || !lastDay || p.key === 'all' || p.key === 'ytd' || i === all.length - 1) return true;
+    return (periodStart(lastDay, p.key) ?? '') >= firstDay || i === 0;
+  });
+  const period = offered.some((p) => p.key === view[mode]) ? view[mode] : offered.at(-1)!.key;
+  const from = lastDay ? periodStart(lastDay, period) : null;
+
+  const perfView = useMemo(() => {
+    if (!daily || !closes) return null;
+    const pts = daily.perf.filter((p) => !from || p.date >= from);
+    if (pts.length < 2) return null;
+    const b = rebase(pts.map((p) => p.date), closes.get(bench.symbol.toUpperCase()));
+    const i0 = pts[0].index;
+    const rows = pts.map((p, i) => ({ date: p.date, toi: +((p.index / i0 - 1) * 100).toFixed(2), bench: b[i] === null ? null : +b[i]!.toFixed(2), value: p.value }));
+    const last = rows.at(-1)!;
+    return { rows, toi: last.toi, bench: last.bench };
+  }, [daily, closes, from, bench.symbol]);
+
+  const valueView = useMemo(() => {
+    if (!daily) return null;
+    const rows = daily.atCurrentQty.filter((p) => !from || p.date >= from).map((p) => ({ date: p.date, value: +p.value.toFixed(2) }));
+    if (rows.length < 2) return null;
+    const gain = rows.at(-1)!.value - rows[0].value;
+    return { rows, gain, pct: rows[0].value ? (gain / rows[0].value) * 100 : 0, short: !!from && rows[0].date > addDays(from, 7) };
+  }, [daily, from]);
+
+  const preset = BENCHMARKS.find((b) => b.symbol === bench.symbol);
+  const names = new Map(holdings.map((h) => [h.ticker.toUpperCase(), h.name]));
+  const longSpan = (rows: { date: string }[]) => rows.length > 1 && rows[0].date.slice(0, 4) !== rows.at(-1)!.date.slice(0, 4) && rows.length > 260;
+  const tab = (on: boolean) => `rounded-md border px-2.5 py-0.5 ${on ? 'border-line bg-bg-hover font-semibold text-ink' : 'border-line text-ink-muted hover:text-ink'}`;
+  const tile = 'rounded-lg bg-bg-hover px-3.5 py-2.5';
+
+  return (
+    <div>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-[15px] font-semibold text-ink">{title}</h2>
+        <div className="flex gap-1 text-[13px]" role="radiogroup" aria-label="Afficher">
+          {([['perf', 'Performance en %', 'Ta performance, versements retirés, comparée à un indice'], ['value', 'Valeur en €', 'La valeur de tes titres en euros, à quantités actuelles']] as const).map(([m, l, t]) => (
+            <button key={m} role="radio" aria-checked={mode === m} title={t} onClick={() => setMode(m)} className={`rounded-md px-2.5 py-1 ${mode === m ? 'bg-bg-hover font-medium text-ink' : 'text-ink-muted hover:text-ink'}`}>{l}</button>
+          ))}
+        </div>
+      </div>
+      {mode === 'perf' && (
+        <>
+          <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[13px]" role="radiogroup" aria-label="Comparer à">
+            <span className="text-ink-muted">Comparer à :</span>
+            {BENCHMARKS.map((b) => (
+              <button key={b.symbol} role="radio" aria-checked={bench.symbol === b.symbol} onClick={() => setBench({ symbol: b.symbol, label: b.label })}
+                className={`rounded-md border px-2 py-0.5 ${bench.symbol === b.symbol ? 'border-brand bg-brand-glow font-medium text-ink' : 'border-line text-ink-muted hover:text-ink'}`}>{b.label}</button>
+            ))}
+            {!preset && <span className="rounded-md border border-brand bg-brand-glow px-2 py-0.5 font-medium text-ink">{bench.label}</span>}
+            <button onClick={() => setPicking((v) => !v)} className="font-semibold text-brand hover:underline">{picking ? 'Fermer' : '+ Une action ou un indice'}</button>
+          </div>
+          {picking && <div className="mt-2 max-w-md"><TickerSearch autoFocus held={[]} onPick={(s) => { setBench({ symbol: s.symbol, label: s.name }); setPicking(false); }} /></div>}
+        </>
+      )}
+      <div className="mt-2 flex flex-wrap gap-1.5 text-[13px]" role="radiogroup" aria-label="Période">
+        {offered.map((p) => <button key={p.key} role="radio" aria-checked={period === p.key} title={p.title} onClick={() => setView({ ...view, [mode]: p.key })} className={tab(period === p.key)}>{p.label}</button>)}
+      </div>
+
+      {!tickers.length ? (
+        <p className="mt-3 rounded-lg bg-bg-base p-4 text-[13px] text-ink-muted">Enregistre tes lignes pour voir leur évolution.</p>
+      ) : error ? (
+        <p className="mt-3 rounded-lg bg-bg-base p-4 text-[13px] text-ink-muted">Historique des cours indisponible pour l’instant ({error}). Il faut une connexion internet : réessaie plus tard.</p>
+      ) : !daily ? (
+        <p className="mt-3 text-[13px] text-ink-muted">Récupération de l’historique des cours…</p>
+      ) : mode === 'perf' ? (
+        !perfView ? (
+          <p className="mt-3 rounded-lg bg-bg-base p-4 text-[13px] text-ink-muted">Pas encore assez de jours de cotation depuis ton premier ordre pour tracer la courbe. Reviens dans quelques jours.</p>
+        ) : (
+          <>
+            <div className="mt-3 grid grid-cols-3 gap-2">
+              <div className={tile}><div className="text-[12.5px] text-ink-muted">Ton compte</div><div className={`num text-[18px] font-semibold ${tone(perfView.toi)}`}>{pctS(perfView.toi)}</div></div>
+              <div className={tile}><div className="truncate text-[12.5px] text-ink-muted">{bench.label}</div><div className="num text-[18px] font-semibold text-ink">{pctS(perfView.bench)}</div></div>
+              <div className={tile} title="Ta performance moins celle de l’indice, en points de pourcentage"><div className="text-[12.5px] text-ink-muted">Écart</div>
+                <div className={`num text-[18px] font-semibold ${tone(perfView.bench === null ? null : perfView.toi - perfView.bench)}`}>{perfView.bench === null ? '—' : `${perfView.toi - perfView.bench >= 0 ? '+' : '−'}${fr(Math.abs(perfView.toi - perfView.bench), 1)}\u00a0pt`}</div></div>
+            </div>
+            <div className="mt-3 h-[230px]">
+              <ResponsiveContainer width="100%" height="100%">
+                <ComposedChart data={perfView.rows} margin={{ top: 8, right: 8, bottom: 0, left: -4 }}>
+                  <CartesianGrid stroke={colors.grid} vertical={false} />
+                  <XAxis dataKey="date" tick={{ fill: colors.muted, fontSize: 12 }} axisLine={false} tickLine={false} minTickGap={40} tickFormatter={(d) => (longSpan(perfView.rows) ? monthLabel(String(d)) : dayLabel(String(d)))} />
+                  <YAxis tick={{ fill: colors.muted, fontSize: 12 }} axisLine={false} tickLine={false} width={62} tickFormatter={(v) => pctS(Number(v))} />
+                  <ReferenceLine y={0} stroke={colors.muted} strokeDasharray="2 3" />
+                  <Tooltip content={chartTip({ title: (d) => dayLabel(String(d), true), value: (v) => pctS(v, 2), total: (r) => <span className="text-ink-muted">Valeur des titres : <b className="text-ink">{eur(Number(r.value), 0)}</b></span> })} />
+                  <Line dataKey="toi" name="Ton compte" stroke={colors.brand} strokeWidth={2} dot={false} isAnimationActive={false} />
+                  <Line dataKey="bench" name={bench.label} stroke={colors.second} strokeWidth={1.5} strokeDasharray="4 3" dot={false} connectNulls isAnimationActive={false} />
+                </ComposedChart>
+              </ResponsiveContainer>
+            </div>
+            <div className="mt-1 flex gap-4 text-xs text-ink-muted"><span><span className="mr-1 inline-block h-0.5 w-3 align-middle" style={{ background: colors.brand }} />Ton compte</span><span><span className="mr-1 inline-block w-3 border-t border-dashed align-middle" style={{ borderColor: colors.second }} />{bench.label}</span></div>
+            <p className="mt-2 text-xs text-ink-muted">Versements retirés du calcul · frais inclus · hors dividendes. {preset ? `${preset.label} : ${preset.note}.` : `${bench.label} : cours de Yahoo Finance, hors dividendes.`} La courbe part de ton premier ordre enregistré.</p>
+          </>
+        )
+      ) : !valueView ? (
+        <p className="mt-3 rounded-lg bg-bg-base p-4 text-[13px] text-ink-muted">Historique des cours introuvable pour au moins une de tes lignes : la valeur ne peut pas être recalculée.</p>
+      ) : (
+        <>
+          <div className="mt-3 text-[15px]"><span className={`num font-semibold ${tone(valueView.gain)}`}>{signedEur(valueView.gain)} ({pctS(valueView.pct, 2)})</span> <span className="text-ink-muted">sur la période</span></div>
+          <div className="mt-2 h-[230px]">
+            <ResponsiveContainer width="100%" height="100%">
+              <ComposedChart data={valueView.rows} margin={{ top: 8, right: 8, bottom: 0, left: 4 }}>
+                <CartesianGrid stroke={colors.grid} vertical={false} strokeDasharray="3 3" />
+                <XAxis dataKey="date" tick={{ fill: colors.muted, fontSize: 12 }} axisLine={false} tickLine={false} minTickGap={40} tickFormatter={(d) => (longSpan(valueView.rows) ? monthLabel(String(d)) : dayLabel(String(d)))} />
+                <YAxis tick={{ fill: colors.muted, fontSize: 12 }} axisLine={false} tickLine={false} width={72} domain={['auto', 'auto']} tickFormatter={(v) => eur(Number(v), 0)} />
+                <Tooltip content={chartTip({ title: (d) => dayLabel(String(d), true), value: (v) => eur(v, 0) })} />
+                <Area dataKey="value" name="Valeur des titres" stroke={valueView.gain >= 0 ? colors.gain : colors.loss} fill={valueView.gain >= 0 ? colors.gain : colors.loss} fillOpacity={0.1} strokeWidth={2} dot={false} isAnimationActive={false} />
+              </ComposedChart>
+            </ResponsiveContainer>
+          </div>
+          <p className="mt-2 text-xs text-ink-muted">
+            Valeur recalculée avec tes quantités d’aujourd’hui, espèces non comprises : comme si tu avais toujours eu ces lignes. Elle montre comment tes titres ont bougé, pas ce que tu as réellement gagné.
+            {valueView.short && daily.valueFrom && ` Historique disponible depuis le ${dayLabel(daily.valueFrom, true)}, ${daily.latestLine && names.get(daily.latestLine) ? `la ligne ${names.get(daily.latestLine)}` : 'une ligne'} étant plus récente.`}
+          </p>
+        </>
+      )}
+      {daily && daily.missing.length > 0 && <p className="mt-1 text-xs text-ink-muted">Historique introuvable pour {daily.missing.map((t) => (t === 'EURUSD' ? 'le cours du dollar' : names.get(t) ?? t)).join(', ')} : compté à son dernier prix d’achat.</p>}
+      {mode === 'perf' && <YearlyPerformance orders={orders} holdings={holdings} bench={bench} />}
+    </div>
+  );
+}

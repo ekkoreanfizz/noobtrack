@@ -1,15 +1,10 @@
-import { chartTip } from '@/components/ChartTip';
 import { useEffect, useMemo, useState } from 'react';
-import { Bar, CartesianGrid, ComposedChart, Legend, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { BrokerOrder, Holding } from '@/types';
 import { benchmarkYears, cumulate, yearlyPerformance, type Closes } from '@/performance';
-import { useLocalStorage } from '@/useLocalStorage';
-import { useChartColors } from '@/theme';
-import TickerSearch from '@/components/TickerSearch';
 import { fr } from '@/format';
 
 /** Yahoo symbols of the comparison indices (prices in their own currency, dividends not included). */
-const BENCHMARKS = [
+export const BENCHMARKS = [
   { symbol: 'CW8.PA', label: 'MSCI World', note: 'via l’ETF Amundi MSCI World (CW8), en euros' },
   { symbol: '^GSPC', label: 'S&P 500', note: 'indice en dollars, hors dividendes' },
   { symbol: '^FCHI', label: 'CAC 40', note: 'indice hors dividendes' },
@@ -33,21 +28,22 @@ function toCloses(rows: { date: string; [k: string]: string | number | null }[])
   return out;
 }
 
-export default function YearlyPerformance({ orders, holdings, title }: { orders: BrokerOrder[]; holdings: Holding[]; title: string }) {
-  const colors = useChartColors();
-  const [bench, setBench] = useLocalStorage<{ symbol: string; label: string }>('perf-benchmark', { symbol: BENCHMARKS[0].symbol, label: BENCHMARKS[0].label });
-  const [picking, setPicking] = useState(false);
+/**
+ * Performance year by year, under the daily curve: shown only once there are 2 years or more
+ * (with a single year, it repeats the curve).
+ */
+export default function YearlyPerformance({ orders, holdings, bench }: { orders: BrokerOrder[]; holdings: Holding[]; bench: { symbol: string; label: string } }) {
   const [closes, setCloses] = useState<Map<string, Closes> | null>(null);
-  const [error, setError] = useState<string | null>(null);
 
   const tickers = useMemo(() => [...new Set(orders.filter((o) => o.ticker !== 'DEPOT' && o.ticker !== 'DCA').map((o) => o.ticker.toUpperCase()))], [orders]);
   const usd = useMemo(() => new Set(holdings.filter((h) => h.currency === 'USD').map((h) => h.ticker.toUpperCase())), [holdings]);
   const key = [...tickers, bench.symbol, usd.size ? 'EURUSD=X' : ''].join(',');
+  const firstYear = orders.length ? Math.min(...orders.map((o) => Number(o.date.slice(0, 4)))) : new Date().getFullYear();
+  const enough = firstYear < new Date().getFullYear();
 
   useEffect(() => {
-    if (!tickers.length) return;
+    if (!tickers.length || !enough) return;
     let off = false;
-    setError(null);
     fetch('/api/benchmark-history', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ presets: [], tickers: key.split(',').filter(Boolean), range: 'max', interval: '1mo' }),
@@ -55,11 +51,11 @@ export default function YearlyPerformance({ orders, holdings, title }: { orders:
       if (off) return;
       if (!Array.isArray(j?.benchmarks)) throw new Error(j?.error ?? 'réponse inattendue');
       setCloses(toCloses(j.benchmarks));
-    }).catch((e) => { if (!off) { setError(e instanceof Error ? e.message : 'réseau indisponible'); setCloses(null); } });
+    }).catch(() => { if (!off) setCloses(null); });
     return () => { off = true; };
-  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [key, enough]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const result = useMemo(() => {
+  const rows = useMemo(() => {
     if (!closes) return null;
     const live = new Map(holdings.map((h) => [h.ticker.toUpperCase(), h.price]));
     const perf = yearlyPerformance({
@@ -68,76 +64,27 @@ export default function YearlyPerformance({ orders, holdings, title }: { orders:
     });
     const b = perf.firstMonth && closes.get(bench.symbol.toUpperCase()) ? benchmarkYears(closes.get(bench.symbol.toUpperCase())!, perf.years, perf.firstMonth) : perf.years.map(() => null);
     const bc = cumulate(b);
-    return { perf, rows: perf.years.map((y, i) => ({ year: String(y.year), toi: +y.pct.toFixed(2), toiCumul: +y.cumulativePct.toFixed(2), bench: b[i] === null ? null : +b[i]!.toFixed(2), benchCumul: bc[i] === null ? null : +bc[i]!.toFixed(2), partial: y.partialFrom })) };
+    return perf.years.map((y, i) => ({ year: String(y.year), toi: +y.pct.toFixed(2), toiCumul: +y.cumulativePct.toFixed(2), bench: b[i] === null ? null : +b[i]!.toFixed(2), benchCumul: bc[i] === null ? null : +bc[i]!.toFixed(2), partial: y.partialFrom }));
   }, [closes, orders, holdings, usd, bench.symbol]);
 
-  const preset = BENCHMARKS.find((b) => b.symbol === bench.symbol);
-  const names = new Map(holdings.map((h) => [h.ticker.toUpperCase(), h.name]));
-
+  if (!enough || !rows || rows.length < 2) return null;
   return (
-    <div>
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-[15px] font-semibold text-ink">{title}</h2>
-        <span className="text-[12.5px] text-ink-muted">Versements retirés du calcul · frais inclus · hors dividendes</span>
-      </div>
-      <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[13px]" role="radiogroup" aria-label="Comparer à">
-        <span className="text-ink-muted">Comparer à :</span>
-        {BENCHMARKS.map((b) => (
-          <button key={b.symbol} role="radio" aria-checked={bench.symbol === b.symbol} onClick={() => setBench({ symbol: b.symbol, label: b.label })}
-            className={`rounded-md border px-2 py-0.5 ${bench.symbol === b.symbol ? 'border-brand bg-brand-glow font-medium text-ink' : 'border-line text-ink-muted hover:text-ink'}`}>{b.label}</button>
-        ))}
-        {!preset && <span className="rounded-md border border-brand bg-brand-glow px-2 py-0.5 font-medium text-ink">{bench.label}</span>}
-        <button onClick={() => setPicking((v) => !v)} className="font-semibold text-brand hover:underline">{picking ? 'Fermer' : '+ Une action ou un indice'}</button>
-      </div>
-      {picking && (
-        <div className="mt-2 max-w-md">
-          <TickerSearch autoFocus held={[]} onPick={(s) => { setBench({ symbol: s.symbol, label: s.name }); setPicking(false); }} />
-        </div>
-      )}
-
-      {!tickers.length ? (
-        <p className="mt-3 rounded-lg bg-bg-base p-4 text-[13px] text-ink-muted">Enregistre tes lignes pour voir leur performance année par année.</p>
-      ) : error ? (
-        <p className="mt-3 rounded-lg bg-bg-base p-4 text-[13px] text-ink-muted">Historique des cours indisponible pour l’instant ({error}). Il faut une connexion internet : réessaie plus tard.</p>
-      ) : !result ? (
-        <p className="mt-3 text-[13px] text-ink-muted">Récupération de l’historique des cours…</p>
-      ) : (
-        <>
-          <div className="mt-3 h-[240px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <ComposedChart data={result.rows} margin={{ top: 8, right: 8, bottom: 0, left: -8 }}>
-                <CartesianGrid stroke={colors.grid} vertical={false} />
-                <XAxis dataKey="year" tick={{ fill: colors.muted, fontSize: 12 }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fill: colors.muted, fontSize: 12 }} axisLine={false} tickLine={false} tickFormatter={(v) => `${v} %`} />
-                <Tooltip content={chartTip({ value: (v) => pctS(v) })} />
-                <Legend wrapperStyle={{ fontSize: 12 }} />
-                <Bar dataKey="toi" name="Toi" fill="rgb(var(--brand))" radius={[3, 3, 0, 0]} maxBarSize={44} />
-                <Bar dataKey="bench" name={bench.label} fill="rgb(var(--second))" radius={[3, 3, 0, 0]} maxBarSize={44} />
-                <Line dataKey="toiCumul" name="Toi, cumulé" stroke="rgb(var(--brand))" strokeWidth={2} dot={{ r: 3 }} />
-                <Line dataKey="benchCumul" name={`${bench.label}, cumulé`} stroke="rgb(var(--second))" strokeDasharray="4 4" strokeWidth={2} dot={false} />
-              </ComposedChart>
-            </ResponsiveContainer>
-          </div>
-          <table className="num mt-3 w-full text-[13px]">
-            <thead className="text-ink-muted"><tr><th className="py-1 text-left font-normal">Année</th><th className="text-right font-normal">Toi</th><th className="text-right font-normal">{bench.label}</th><th className="text-right font-normal">Écart</th><th className="hidden text-right font-normal sm:table-cell">Toi, cumulé</th></tr></thead>
-            <tbody>
-              {result.rows.map((r) => (
-                <tr key={r.year} className="border-t border-line">
-                  <td className="py-1.5 text-ink">{r.year}{r.partial ? <span className="text-ink-muted"> (depuis {['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'][Number(r.partial.slice(5)) - 1]})</span> : ''}{r.year === String(new Date().getFullYear()) ? <span className="text-ink-muted"> (en cours)</span> : ''}</td>
-                  <td className={`whitespace-nowrap pl-2 text-right ${r.toi >= 0 ? 'text-gain' : 'text-accent-red'}`}>{pctS(r.toi)}</td>
-                  <td className="whitespace-nowrap pl-2 text-right text-ink-muted">{pctS(r.bench)}</td>
-                  <td className="whitespace-nowrap pl-2 text-right text-ink">{r.bench === null ? '—' : pctS(r.toi - r.bench)}</td>
-                  <td className="hidden whitespace-nowrap text-right text-ink sm:table-cell">{pctS(r.toiCumul)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <p className="mt-2 text-xs text-ink-muted">
-            {preset ? `${preset.label} : ${preset.note}. ` : `${bench.label} : cours de Yahoo Finance, hors dividendes. `}
-            {result.perf.missing.length > 0 && `Historique introuvable pour ${result.perf.missing.length > 3 ? `${result.perf.missing.length} lignes` : result.perf.missing.map((t) => names.get(t) ?? t).join(', ')} : compté à son dernier prix connu (connexion internet nécessaire).`}
-          </p>
-        </>
-      )}
+    <div className="mt-4">
+      <h3 className="text-[13.5px] font-semibold text-ink">Année par année</h3>
+      <table className="num mt-1 w-full text-[13px]">
+        <thead className="text-ink-muted"><tr><th className="py-1 text-left font-normal">Année</th><th className="text-right font-normal">Ton compte</th><th className="text-right font-normal">{bench.label}</th><th className="text-right font-normal">Écart</th><th className="hidden text-right font-normal sm:table-cell">Ton compte, cumulé</th></tr></thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.year} className="border-t border-line">
+              <td className="py-1.5 text-ink">{r.year}{r.partial ? <span className="text-ink-muted"> (depuis {['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'][Number(r.partial.slice(5)) - 1]})</span> : ''}{r.year === String(new Date().getFullYear()) ? <span className="text-ink-muted"> (en cours)</span> : ''}</td>
+              <td className={`whitespace-nowrap pl-2 text-right ${r.toi >= 0 ? 'text-gain' : 'text-accent-red'}`}>{pctS(r.toi)}</td>
+              <td className="whitespace-nowrap pl-2 text-right text-ink-muted">{pctS(r.bench)}</td>
+              <td className="whitespace-nowrap pl-2 text-right text-ink">{r.bench === null ? '—' : pctS(r.toi - r.bench)}</td>
+              <td className="hidden whitespace-nowrap text-right text-ink sm:table-cell">{pctS(r.toiCumul)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }

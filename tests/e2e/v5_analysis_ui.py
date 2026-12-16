@@ -23,7 +23,7 @@ with sync_playwright() as p:
     # Variation du jour dans les lignes
     pg.get_by_role('button',name='Investissements').first.click(); pg.wait_for_timeout(1500)
     t=norm(pg.inner_text('main'))
-    res['lignes : variation du jour sous le cours']='−2,50 % auj.' in t and '+0,40 % auj.' in t
+    res['lignes : variation du jour sous le cours']='−2,50 %' in t and '+0,40 %' in t
     res['lignes : total du jour']='auj.' in t
     # Analyse
     pg.get_by_role('button',name='Analyse des titres').first.click(); pg.wait_for_timeout(1500)

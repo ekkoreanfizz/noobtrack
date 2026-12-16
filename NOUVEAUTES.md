@@ -1,3 +1,4 @@
-- Récap du jour plus court : une phrase par ligne (sa variation, son marché et ce dont parle la presse ce jour-là), puis le titre de l'article du jour avec le lien
-- Seulement des articles de journaux financiers (Zonebourse, Boursorama, ABC Bourse, Les Échos…) ; noms des sociétés raccourcis
-- Correction : les dividendes s'affichent à nouveau dans Investissements à chaque ouverture de la page, y compris « À venir » pour une ligne entrée récemment
+- Tableau des lignes plus lisible : 4 colonnes (la ligne avec ses parts et son PRU, le cours avec la variation du jour, le montant avec son poids, la plus-value), petits boutons A (acheter) et V (vendre)
+- Nouvelle courbe « Évolution » : ta performance jour par jour comparée à un indice (MSCI World, S&P 500, CAC 40… ou une action), sur 1 mois, 3 mois, 6 mois, 1 an ou depuis le début ; les versements sont retirés du calcul
+- Bouton « Valeur en € » sur la même carte : la valeur de tes titres en euros à quantités actuelles, sur 1M, 6M, YTD, 1A ou 3A, avec le gain sur la période
+- Le tableau année par année ne s'affiche qu'à partir de 2 années
