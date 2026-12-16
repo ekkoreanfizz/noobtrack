@@ -28,4 +28,5 @@ build/
 release/
 public/ocr/
 tests/e2e/out/
+/out/
 tests/e2e/__pycache__/
