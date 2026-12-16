@@ -245,7 +245,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
           {totals.stocksValue > 0 && (
             <div className="num mt-0.5 text-sm">
               <span className={`font-semibold ${pnlCls(totals.pnl)}`}>{totals.pnl >= 0 ? '▲' : '▼'} {signedEur(totals.pnl)} · {totals.pnl >= 0 ? '+' : ''}{fr(totals.pnlPct, 2)}&nbsp;%</span>{' '}
-              <span className="text-ink-muted">de plus-value latente</span>
+              <span className="text-ink-muted" title="Sur tes titres seulement : les liquidités ne comptent pas dans ce pourcentage">de plus-value latente sur tes titres</span>
               {Math.abs(realized) >= 0.5 && <span className="text-ink-muted" title="Gains (ou pertes) des lignes vendues, en plus de la plus-value des lignes encore détenues"> · <span className={`font-semibold ${pnlCls(realized)}`}>{signedEur(realized)}</span> réalisés</span>}
               {quotesAt ? <span className="text-ink-muted" title={`Cours du ${new Date(quotesAt).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}`}> · {refreshing ? 'cours en cours de mise à jour…' : `cours mis à jour ${sinceText(quotesAt)}`}</span> : null}
             </div>

@@ -19,6 +19,7 @@ import Projection from '@/components/Projection';
 import ObjectiveCard from '@/components/ObjectiveCard';
 import DailyRecap from '@/components/DailyRecap';
 import MoveAlert from '@/components/MoveAlert';
+import DashboardBlocks, { useDashboardLayout } from '@/components/DashboardLayout';
 import { realizedGains } from '@/realized';
 import { getMonthData } from '@/budgetPlan';
 import type { TabId, QuickAction } from '@/components/Sidebar';
@@ -58,6 +59,8 @@ export default function Dashboard({ state, year, set, go, onAction }: {
   const todos = useMemo(() => computeTodos(state, { ratesToReview }, today), [state, ratesToReview]); // eslint-disable-line react-hooks/exhaustive-deps
   const [refreshing, setRefreshing] = useState(false);
   const [refreshMsg, setRefreshMsg] = useState<string | null>(null);
+  const [layout, setLayout] = useDashboardLayout();
+  const [editing, setEditing] = useState(false);
   const [missing, setMissing] = useState<string[]>([]);
 
   const positions = useMemo(() => computePositions(state).filter((p) => p.qty > 0), [state]);
@@ -97,7 +100,7 @@ export default function Dashboard({ state, year, set, go, onAction }: {
   const realized = realizedGains(state).total;
   const kpis = [
     { label: 'Épargne disponible', value: eur0(totals.savingsTotal), sub: totals.savingsTotal > 0 ? `≈\u00a0${eur0(totals.savingsInterest)} d’intérêts / an` : 'Aucun livret', tone: 'muted', go: 'savings' as TabId },
-    { label: 'Investissements', value: eur0(totals.investmentsTotal), sub: totals.stocksValue > 0 ? `${totals.investPv >= 0 ? '▲' : '▼'} ${signed(totals.investPv)} · ${totals.investPv >= 0 ? '+' : ''}${fr(totals.investPvPct, 2)}\u00a0%${Math.abs(realized) >= 0.5 ? ` · ${signed(realized)} réalisés` : ''}` : 'Aucune ligne', tone: totals.stocksValue > 0 ? (totals.investPv >= 0 ? 'gain' : 'loss') : 'muted', go: 'investments' as TabId },
+    { label: 'Investissements', value: eur0(totals.investmentsTotal), sub: totals.stocksValue > 0 ? `${totals.investPv >= 0 ? '▲' : '▼'} ${signed(totals.investPv)} · ${totals.investPv >= 0 ? '+' : ''}${fr(totals.investPvPct, 2)}\u00a0% sur les titres${Math.abs(realized) >= 0.5 ? ` · ${signed(realized)} réalisés` : ''}` : 'Aucune ligne', tone: totals.stocksValue > 0 ? (totals.investPv >= 0 ? 'gain' : 'loss') : 'muted', go: 'investments' as TabId },
     totals.hasRental
       ? { label: 'Immobilier net', value: eur0(totals.realEstateNet), sub: `Cash-flow locatif ${signed(totals.rentalCashFlow)} / mois`, tone: totals.rentalCashFlow >= 0 ? 'gain' : 'loss', go: 'realestate' as TabId }
       : { label: 'Immobilier net', value: eur0(totals.realEstateNet), sub: totals.ownCost > 0 ? `${eur0(totals.ownCost)} / mois de crédit et charges` : state.realEstateAssets.length ? 'Aucun coût mensuel' : 'Aucun bien', tone: 'muted', go: 'realestate' as TabId },
@@ -122,6 +125,7 @@ export default function Dashboard({ state, year, set, go, onAction }: {
           <button onClick={() => void refresh()} disabled={refreshing || positions.length === 0} className="btn border border-line bg-bg-card text-ink font-medium hover:bg-bg-hover" title={quotesAt ? `Dernière mise à jour : ${new Date(quotesAt).toLocaleString('fr-FR')}` : undefined}>
             <RefreshCw size={15} className={refreshing ? 'animate-spin' : ''} /> Actualiser les cours
           </button>
+          <button onClick={() => setEditing((v) => !v)} aria-pressed={editing} className={editing ? 'btn-primary' : 'btn border border-line bg-bg-card text-ink font-medium hover:bg-bg-hover'} title="Choisir l’ordre des cartes et masquer celles qui ne te servent pas">{editing ? 'Terminer' : 'Personnaliser'}</button>
           <button onClick={() => onAction('order')} className="btn-primary">+ Nouvel ordre</button>
         </div>
       </div>
@@ -144,9 +148,10 @@ export default function Dashboard({ state, year, set, go, onAction }: {
           values={{ annee: savedInYear(state, year).total + (state.objective?.before?.year === year ? state.objective.before.amount : 0), epargne: totals.savingsTotal, 'epargne-placements': totals.savingsTotal + totals.investmentsTotal, patrimoine: totals.netWorth }} />
       </div>
 
-      <DailyRecap state={state} />
-
-      {/* À faire + patrimoine */}
+      {/* Cards in the order chosen by the user (Personnaliser), some maybe hidden */}
+      <DashboardBlocks layout={layout} setLayout={setLayout} editing={editing} onEdit={() => setEditing(true)} onDone={() => setEditing(false)} blocks={[
+        { id: 'recap', label: 'Récap du jour', node: <DailyRecap state={state} /> },
+        { id: 'todo', label: 'À faire · Répartition', node: (
       <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(380px,100%),1fr))]">
         <Card>
           <CardTitle title="À faire" right={<span className="text-[13px] text-ink-muted">{todos.length ? `${todos.length} point${todos.length > 1 ? 's' : ''}` : 'rien d’urgent'}</span>} />
@@ -167,17 +172,20 @@ export default function Dashboard({ state, year, set, go, onAction }: {
           <CardTitle title="Répartition du patrimoine" sub={`Sur ${eur0(Math.max(0, totals.netWorth))} · immobilier compté net du crédit`} />
           <div className="mt-3"><Donut items={patri} /></div>
         </Card>
-        <Card className="col-span-full">
+      </div>
+        ) },
+        { id: 'allocation', label: 'Répartition voulue', node: (
+        <Card>
           <AllocationCard state={state} set={set} />
         </Card>
-        <Card className="col-span-full">
+        ) },
+        { id: 'projection', label: 'Projection', node: (
+        <Card>
           <Projection startDefault={totals.investmentsTotal + totals.savingsTotal}
             monthlyDefault={(getMonthData(state, new Date().getMonth()).budgetSavings ?? []).reduce((s, x) => s + (x.amount || 0), 0)} />
         </Card>
-      </div>
-
-      {/* Secteurs / pays */}
-      {positions.length > 0 && (
+        ) },
+        ...(positions.length > 0 ? [{ id: 'expo', label: 'Secteurs · Pays', node: (
         <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(380px,100%),1fr))]">
           <Card>
             <CardTitle title="Secteurs" sub={`Sur ${eur0(expo.total)} de titres (${outside(expo.apart)}) · ETF répartis selon leur indice`} />
@@ -188,10 +196,8 @@ export default function Dashboard({ state, year, set, go, onAction }: {
             <div className="mt-3"><Repartition items={countries} total={expo.total} hint="Clique sur un pays pour voir tes lignes dedans." /></div>
           </Card>
         </div>
-      )}
-
-      {/* Principales lignes */}
-      {top.length > 0 && (
+        ) }] : []),
+        ...(top.length > 0 ? [{ id: 'top', label: 'Principales lignes', node: (
         <Card>
           <CardTitle title="Principales lignes" right={<button onClick={() => go('investments')} className="text-[13px] font-semibold text-brand hover:underline">Voir les {positions.length} lignes ›</button>} />
           <div className="mt-2.5 overflow-x-auto">
@@ -216,10 +222,9 @@ export default function Dashboard({ state, year, set, go, onAction }: {
             </table>
           </div>
         </Card>
-      )}
-
-      {/* Évolution */}
-      <NetWorthCard state={state} snaps={snaps} netWorth={totals.netWorth} />
+        ) }] : []),
+        { id: 'evolution', label: 'Évolution du patrimoine', node: <NetWorthCard state={state} snaps={snaps} netWorth={totals.netWorth} /> },
+      ]} />
     </div>
   );
 }

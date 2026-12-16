@@ -59,7 +59,10 @@ export default function Analysis({ state, set }: { state: AppState; set: (fn: (p
 
       <section className={card} aria-label="Tes titres">
         <div className="flex items-baseline justify-between gap-2"><h2 className="text-[15px] font-semibold text-ink">Tes titres</h2><span className="text-xs text-ink-muted">Clique sur une ligne pour sa fiche : dividende, cours et risque</span></div>
-        {status === 'loading' && !results ? <p className="mt-3 text-[13px] text-ink-muted">Lecture de l’historique des dividendes…</p> : (
+        {status === 'loading' && !results ? <p className="mt-3 text-[13px] text-ink-muted">Lecture de l’historique des dividendes…</p> : results && !lines.length && Object.values(results).length > 0 && Object.values(results).every((r) => 'error' in r) ? (
+          // Read, but nothing usable for any line (each one failed): say it instead of an empty table.
+          <p className="mt-3 text-[13px] text-ink-muted">Aucune de tes lignes n’a pu être lue sur Yahoo Finance (connexion, ou tickers inconnus). <button onClick={load} className="font-semibold text-brand hover:underline">Réessayer</button></p>
+        ) : (
           <div className="mt-2 overflow-x-auto">
             <table className="num w-full min-w-[720px] text-sm">
               <thead><tr className="border-b border-line text-left text-xs text-ink-muted">
