@@ -3,7 +3,9 @@ import { ChevronDown, RefreshCw } from 'lucide-react';
 import type { AppState } from '@/types';
 import { computePositions } from '@/positions';
 import { eur0, fr } from '@/format';
-import { buildRecap, explainLine, moodOf, TAG_LABEL, type DayQuote, type MarketIndex } from '@/recap';
+import { buildRecap, moodOf, type DayQuote, type MarketIndex } from '@/recap';
+import { indexTwo, INDEX_QUERY, lineTwo } from '@/recapText';
+import RecapRow from '@/components/RecapRow';
 import { getDaily } from '@/useDaily';
 
 type News = { title: string; publisher: string; link: string; time: string };
@@ -21,10 +23,6 @@ const post = async (url: string, body: unknown) => {
 const pct = (v: number, d = 1) => `${v >= 0 ? '+' : '−'}${fr(Math.abs(v), d)}\u00a0%`;
 const signed = (v: number) => `${v >= 0 ? '+' : '−'}${eur0(Math.abs(v))}`;
 const tone = (v: number) => (v > 0 ? 'text-gain' : v < 0 ? 'text-accent-red' : 'text-ink-muted');
-const ago = (iso: string) => {
-  const m = Math.max(1, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
-  return m < 60 ? `il y a ${m} min` : m < 48 * 60 ? `il y a ${Math.round(m / 60)} h` : `il y a ${Math.round(m / 1440)} j`;
-};
 function sessionText(iso: string | null): string {
   if (!iso) return '';
   const d = new Date(iso), now = new Date();
@@ -40,6 +38,8 @@ export default function DailyRecap({ state }: { state: AppState }) {
   const [data, setData] = useState<Loaded | null>(cache && cache.sig === sig ? cache : null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
+  const [picked, setPicked] = useState<string | null>(null);
+  const [idxNews, setIdxNews] = useState<Record<string, News[] | 'loading'>>({});
   const [hidden, setHidden] = useState(() => { try { return localStorage.getItem(HIDE_KEY) === '1'; } catch { return false; } });
 
   const load = async (force = false) => {
@@ -62,6 +62,17 @@ export default function DailyRecap({ state }: { state: AppState }) {
   };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { if (!hidden) void load(); }, [sig, hidden]);
+
+  const pick = (id: string) => {
+    const next = picked === id ? null : id;
+    setPicked(next);
+    const q = next ? INDEX_QUERY[next] : undefined;
+    if (!next || !q || idxNews[next]) return;
+    setIdxNews((m) => ({ ...m, [next]: 'loading' }));
+    post('/api/actus', { items: [{ key: next, symbol: q.symbol, name: q.q }] })
+      .then((r) => setIdxNews((m) => ({ ...m, [next]: Array.isArray(r?.news?.[next]) ? r.news[next] : [] })))
+      .catch(() => setIdxNews((m) => ({ ...m, [next]: [] })));
+  };
 
   if (!positions.length) return null;
   const toggleHidden = () => { const v = !hidden; setHidden(v); try { localStorage.setItem(HIDE_KEY, v ? '1' : '0'); } catch { /* not kept */ } };
@@ -102,40 +113,43 @@ export default function DailyRecap({ state }: { state: AppState }) {
                 </button>
               </div>
               <div className="mt-2 flex flex-wrap gap-2">
-                {CHIPS.map((id) => idx(id)).filter((i): i is MarketIndex => !!i && typeof i.changePercent === 'number').map((i) => (
-                  <div key={i.id} className="min-w-[96px] rounded-lg border border-line px-2.5 py-1.5 text-xs text-ink-muted" title={i.id === 'gold' ? 'Cours de l’or en dollars' : undefined}>
-                    {i.label}
-                    <div className={`num text-[13px] font-semibold ${i.id === 'eurusd' ? 'text-ink' : tone(i.changePercent!)}`}>
-                      {i.id === 'eurusd' && i.price ? <>{fr(i.price, 3)} <span className={`text-[11px] ${tone(i.changePercent!)}`}>{pct(i.changePercent!)}</span></> : pct(i.changePercent!)}
-                    </div>
-                  </div>
-                ))}
+                {CHIPS.map((id) => idx(id)).filter((i): i is MarketIndex => !!i && typeof i.changePercent === 'number').map((i) => {
+                  const can = !!INDEX_QUERY[i.id];
+                  const on = picked === i.id;
+                  return (
+                    <button key={i.id} type="button" disabled={!can} onClick={() => pick(i.id)} aria-pressed={on}
+                      title={can ? `Pourquoi ${i.label} bouge aujourd’hui` : i.id === 'gold' ? 'Cours de l’or en dollars' : undefined}
+                      className={`min-w-[96px] rounded-lg border px-2.5 py-1.5 text-left text-xs text-ink-muted ${on ? 'border-2 border-brand bg-bg-hover' : 'border-line'} ${can ? 'cursor-pointer hover:border-line-strong' : 'cursor-default'}`}>
+                      {i.label}
+                      <div className={`num text-[13px] font-semibold ${i.id === 'eurusd' ? 'text-ink' : tone(i.changePercent!)}`}>
+                        {i.id === 'eurusd' && i.price ? <>{fr(i.price, 3)} <span className={`text-[11px] ${tone(i.changePercent!)}`}>{pct(i.changePercent!)}</span></> : pct(i.changePercent!)}
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
+              {picked && (() => {
+                const i = idx(picked);
+                const n = idxNews[picked];
+                if (!i) return null;
+                return (
+                  <div className="mt-2 rounded-lg bg-bg-hover px-4 py-3">
+                    {n === 'loading' || !n ? <p className="text-[13px] text-ink-muted">Lecture des articles du jour…</p> : <RecapRow t={indexTwo(i, data.indices, n, cutoff)} />}
+                  </div>
+                );
+              })()}
+              {!picked && <p className="mt-1 text-xs text-ink-faint">Clique sur un indice pour savoir pourquoi il bouge.</p>}
               {top.length > 0 ? (
                 <div className="mt-4">
                   <div className="text-[13px] font-semibold text-ink">Ce qui a fait bouger ta journée</div>
-                  {top.map((l) => {
-                    const ex = explainLine(l, data.news[l.key] ?? [], cutoff);
-                    return (
-                      <div key={l.key} className="border-t border-line-soft py-2.5 first:mt-1.5">
-                        <div className="flex items-center justify-between gap-3">
-                          <span className="min-w-0 text-[13.5px] text-ink"><span className="truncate">{l.name}</span>
-                            {ex.kind ? <span className="ml-2 whitespace-nowrap rounded-full bg-warn-bg px-2 py-0.5 text-[11px] text-accent-amber" title="Type de nouvelle repéré dans les titres du jour">{ex.kind}</span>
-                              : l.tag && !ex.main && <span className="ml-2 whitespace-nowrap rounded-full bg-bg-hover px-2 py-0.5 text-[11px] text-ink-muted">{TAG_LABEL[l.tag]}</span>}</span>
-                          <span className={`num whitespace-nowrap text-[13.5px] font-semibold ${tone(l.pct)}`}>{pct(l.pct)} · {signed(l.dayEur)}</span>
-                        </div>
-                        <p className="mt-1 text-[12.5px] text-ink">{ex.text}</p>
-                        {ex.main && (
-                          <a href={ex.main.link} target="_blank" rel="noreferrer" title="Ouvrir l’article" className="mt-0.5 block truncate text-[12px] text-ink-muted hover:text-ink hover:underline">
-                            « {ex.main.title} » <span className="text-ink-faint">· {ex.main.publisher} · {ago(ex.main.time)}{ex.more > 0 ? ` · +${ex.more}` : ''}</span>
-                          </a>
-                        )}
-                      </div>
-                    );
-                  })}
+                  {top.map((l) => (
+                    <div key={l.key} className="border-t border-line-soft py-2.5 first:mt-1.5">
+                      <RecapRow t={lineTwo(l, data.news[l.key] ?? [], cutoff)} right={<span className={`num whitespace-nowrap text-[13.5px] font-semibold ${tone(l.pct)}`}>{pct(l.pct)} · {signed(l.dayEur)}</span>} />
+                    </div>
+                  ))}
                 </div>
               ) : !busy && <p className="mt-3 text-[13px] text-ink-muted">Pas encore de mouvement lu pour tes lignes aujourd’hui.</p>}
-              <p className="mt-2.5 text-[11.5px] text-ink-faint">Articles du jour de journaux financiers (Google Actualités, Yahoo Finance), type de nouvelle repéré par l’appli : à vérifier dans l’article. Ni avis ni conseil.</p>
+              <p className="mt-2.5 text-[11.5px] text-ink-faint">Raison repérée dans les titres des articles du jour (journaux financiers, via Google Actualités et Yahoo Finance), sans IA : à vérifier dans l’article. Ni avis ni conseil.</p>
             </>
           )}
         </>

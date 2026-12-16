@@ -58,3 +58,25 @@ export function kindsOfDay(list: NewsLike[]): { kind: string; outlets: string[] 
   for (const n of list) { const k = kindOf(n.title); if (k) m.set(k, (m.get(k) ?? new Set()).add(n.publisher)); }
   return [...m.entries()].sort((a, b) => b[1].size - a[1].size).map(([kind, o]) => ({ kind, outlets: [...o] }));
 }
+
+/** What a headline about a whole market (an index) speaks of: the macro themes, the most precise first. */
+const MARKET_RULES: { label: string; re: RegExp }[] = [
+  { label: 'les droits de douane', re: /(droits? de douane|tarifs? douaniers?|guerre commerciale|protectionn|tariff)/ },
+  { label: 'l’inflation', re: /(inflation|prix a la consommation|\bcpi\b|\bpce\b|deflation)/ },
+  { label: 'les taux d’intérêt et les banques centrales', re: /(\btaux\b|\bbce\b|\bfed\b|reserve federale|banque centrale|obligataire|rendements? (des |obligataires|a 10 ans)|powell|lagarde|rate (cut|hike)|treasury|yields?)/ },
+  { label: 'les chiffres de l’emploi', re: /(emploi|chomage|payrolls|jobs report)/ },
+  { label: 'le pétrole', re: /(petrole|brent|\bwti\b|opep|\bopec\b|\boil\b)/ },
+  { label: 'la politique et le budget', re: /(election|gouvernement|premier ministre|motion de censure|dissolution|budget|dette (publique|francaise|americaine)|shutdown|matignon|elysee)/ },
+  { label: 'les tensions dans le monde', re: /(guerre|conflit|ukraine|russie|israel|iran|gaza|taiwan|geopoliti|sanctions|missile)/ },
+  { label: 'les valeurs technologiques et l’IA', re: /(intelligence artificielle|\bia\b|\bai\b|nvidia|semi-?conducteurs?|puces|\btech\b|technologiques?|microsoft|apple|alphabet|meta\b)/ },
+  { label: 'les résultats des entreprises', re: /(resultats|saison des publications|publications trimestrielles|earnings)/ },
+  { label: 'la croissance économique', re: /(recession|croissance|\bpib\b|ralentissement|\bgdp\b|activite economique|\bpmi\b)/ },
+];
+export const marketKindOf = (title: string): string | null => MARKET_RULES.find((r) => r.re.test(norm(title)))?.label ?? null;
+
+/** Themes of the day's articles on a market, the most frequent first. */
+export function marketKindsOfDay(list: NewsLike[]): { kind: string; count: number }[] {
+  const m = new Map<string, number>();
+  for (const n of list) { const k = marketKindOf(n.title); if (k) m.set(k, (m.get(k) ?? 0) + 1); }
+  return [...m.entries()].sort((a, b) => b[1] - a[1]).map(([kind, count]) => ({ kind, count }));
+}
