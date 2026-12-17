@@ -89,6 +89,10 @@ Utilisateur : Aubin, PC Windows `pcfixeaubin`, appli dans `C:\Users\aubin\Downlo
 - 1.7.2 : figures `chartShapes.ts` (triangle/biseau, headShoulders, cupHandle, flag, consolidation, compression) et `chartSignals.ts`
   (divergence RSI 10, pullBack, gaps sur high/low quotidiens) ; textes `analysis/shapeFigures.ts`, tracés `analysis/ShapeLayers.tsx` (`Figure.draw`) ;
   groupes « Afficher » `consolidation` et `signaux` allumés une fois (`noobtrack-fiche-afficher-172`). Seuils réglés sur marches aléatoires (~6 puces/graphique).
+- 1.8.0 : onglet « Entreprise » (`analysis/CompanySheet.tsx` + `CompanyDetails.tsx`, `SheetTabs` 'entreprise', ISIN via ordres/holding ou `WatchItem.isin`).
+  Serveur `server/company.ts` (`/api/entreprise` { isin } : GLEIF `lei-records?filter[isin]=` → filings.xbrl.org `/api/entities/{lei}/filings` → xBRL-JSON),
+  lecture `server/companyFacts.ts` (`parseReport`, `mergeReports` ; fin de période exclusive → veille). Calculs `src/company.ts` (PER, perHistory, debtYears,
+  piotroski, altman) + `companyPoints.ts`. Cache `noobtrack-entreprise` 30 j (`useCompany.ts`). Format vérifié sur Air Liquide ; ESEF ≈ 5 ans. US (SEC) et concurrents : plus tard.
 - Cartes du marché 1.5.0 : `SectorRotation.tsx` + `sectorRotation.ts` (fonds sectoriels iShares STOXX 600 / SPDR via `/api/historique`),
   `FridayVideo.tsx` (flux YouTube de Le Podcast de la Bourse, sommaire de la description) et `Readings.tsx` (Substack) via
   `src/feeds.ts` et `server/feeds.ts` (`/api/flux`, seulement `*.substack.com/feed` et les flux de chaîne YouTube).

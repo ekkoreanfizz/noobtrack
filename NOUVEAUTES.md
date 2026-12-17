@@ -1,4 +1,4 @@
-- Nouvelles figures sur le graphique de la fiche d'un titre : triangles (symétrique, ascendant, descendant), biseaux, épaule-tête-épaule (et inversée), drapeaux, tasse avec anse
-- Zone de consolidation (le cours fait du surplace dans une bande étroite) et compression (le cours bouge bien moins que d'habitude)
-- Signaux : divergence entre le cours et le RSI, pull-back sur une zone cassée, trous (gaps) non comblés
-- Chaque figure est tracée sur le graphique, expliquée en dessous avec sa règle, et peut être masquée dans « Afficher »
+- Nouvel onglet « Entreprise » dans la fiche d'un titre : ce que disent les comptes officiels de l'entreprise (rapports annuels européens)
+- Prix de l'action (PER) comparé à sa moyenne des années passées, dette en années de bénéfice, note de solidité sur 9 (Piotroski) avec le détail de chaque test, risque de faillite (Altman) quand les chiffres sont publiés
+- Points forts et points faibles écrits à partir des chiffres, et ventes et bénéfice année par année
+- Pour les sociétés cotées dans l'Union européenne qui ont un code ISIN (environ 5 ans de comptes). Les sociétés américaines et la comparaison avec les concurrents viendront plus tard
