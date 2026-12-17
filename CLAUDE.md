@@ -100,6 +100,10 @@ Utilisateur : Aubin, PC Windows `pcfixeaubin`, appli dans `C:\Users\aubin\Downlo
   ≥ 3 rebonds (5 pour la 200 j) et ≥ 3× les cassures ; ~10 % de faux positifs sur marches aléatoires), `Figure.ma` trace la moyenne (`mm50mByDate`), puce groupe `tendance`.
 - 1.8.3 : MM50 mensuelle sur tout l'historique (`maSupports(daily, monthly)`, `PriceChart` lit `max` toujours, `TodayList` aussi) ; touche sur le plus bas du mois
   (±5 %, clôture ≥ −10 %), rebond +20 % en 12 mois, 6 mois au-dessus avant ; vérifié sur NVDA (2014, 2019, 2022). `touchNow`.
+- Refonte (branche `claude/refonte-da`) : bandeaux bruns `savings/SavingsHero`, `employee/EmployeeHero` (barres du mois par type de versement),
+  `realestate/RealEstateHero` (courbe du reste à rembourser via `loanSchedule`), `valuables/ValuablesHero` (par catégorie, trait = payé) ; cartes `DASH_FRAME`.
+  Épargne salariale : fonds saisis à la main `EmployeePlan.funds` (`employee/FundsModal`, `PlanFunds`, `fundsTotal`/`moveIntoFund` dans `employee.ts`) :
+  avec des fonds, le solde = leur total et un versement va dans le fonds choisi ; mouvements par plan `employee/PlanMoves`. Immobilier : `realestate/AssetCard`, échéancier en fenêtre.
 - Cartes du marché 1.5.0 : `SectorRotation.tsx` + `sectorRotation.ts` (fonds sectoriels iShares STOXX 600 / SPDR via `/api/historique`),
   `FridayVideo.tsx` (flux YouTube de Le Podcast de la Bourse, sommaire de la description) et `Readings.tsx` (Substack) via
   `src/feeds.ts` et `server/feeds.ts` (`/api/flux`, seulement `*.substack.com/feed` et les flux de chaîne YouTube).

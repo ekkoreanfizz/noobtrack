@@ -43,6 +43,18 @@ export interface EmployeePlan {
   available?: number;
   /** Date of the statement (YYYY-MM-DD). */
   balanceDate?: string;
+  /** Funds the plan is invested in (FCPE…), copied by hand from the statement. When there are some, the balance is their total. */
+  funds?: EmployeeFund[];
+}
+
+/** One fund of an employee plan: number of units and value of one unit, from the statement. */
+export interface EmployeeFund {
+  id: string;
+  name: string;
+  /** Code on the statement (ISIN or the manager's code), shown only. */
+  code?: string;
+  units: number;
+  unitValue: number;
 }
 
 export type EmployeeMoveKind = 'versement' | 'abondement' | 'interessement' | 'participation' | 'retrait' | 'releve';

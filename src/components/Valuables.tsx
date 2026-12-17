@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import type { AppState, Valuable } from '@/types';
 import { eur0, fr, uid } from '@/format';
+import { Car, Coins, Gem, Layers, Package, Palette, Watch } from 'lucide-react';
 import { Modal, RowMenu } from '@/components/ui';
+import { DASH_FRAME } from '@/components/dashboard/DashCard';
+import ValuablesHero from '@/components/valuables/ValuablesHero';
 import ValuableForm, { EstimateForm } from '@/components/valuables/ValuableForm';
 import ImportValuables from '@/components/valuables/ImportValuables';
 import { SortTh, useSort } from '@/components/SortHeader';
@@ -12,12 +15,12 @@ const gainPct = (v: Valuable) => (v.purchasePrice > 0 ? ((currentValue(v) - paid
 
 const monthFr = (ym?: string) => (ym ? ym.split('-').reverse().join('/') : '—');
 const dateMonth = (iso?: string) => (iso ? `${iso.slice(5, 7)}/${iso.slice(0, 4)}` : '—');
-const signed = (n: number) => `${n >= 0 ? '+' : '−'}${eur0(Math.abs(n))}`;
+const ICONS: Record<string, typeof Gem> = { Collection: Layers, Montre: Watch, 'Or / métal physique': Coins, Véhicule: Car, Art: Palette, Autre: Package };
+const ICON_BG: Record<string, string> = { Collection: 'bg-[#f6e6ef] text-[#8e6386]', Montre: 'bg-[#e3eef3] text-accent-blue', 'Or / métal physique': 'bg-[#f7ecd2] text-accent-amber', Véhicule: 'bg-[#eef0e3] text-accent-teal', Art: 'bg-[#f6e3da] text-[#a4573a]', Autre: 'bg-bg-hover text-ink-muted' };
 
 /** "Objets de valeur": collections, watches, physical gold… counted in net worth at their estimated value. */
 export default function Valuables({ state, set }: { state: AppState; set: (fn: (p: AppState) => AppState) => void }) {
   const list = state.valuables ?? [];
-  const t = valuablesTotals(state);
   const [editing, setEditing] = useState<Valuable | 'new' | null>(null);
   const [estimating, setEstimating] = useState<Valuable | null>(null);
   const [toDelete, setToDelete] = useState<Valuable | null>(null);
@@ -50,7 +53,8 @@ export default function Valuables({ state, set }: { state: AppState; set: (fn: (
     toast(`${v.name} supprimé`, () => set((p) => ({ ...p, valuables: before })));
   };
 
-  const card = 'rounded-xl border border-line bg-bg-card';
+  const card = DASH_FRAME;
+  const pill = 'rounded-full border-[1.5px] border-line-strong/60 bg-bg-card px-4 py-1.5 text-[13px] font-semibold text-ink hover:bg-bg-hover';
   const cats = VALUABLE_CATEGORIES.map((c) => ({ c, n: list.filter((v) => v.category === c).length })).filter((x) => x.n > 0);
   const category = cat && cats.some((x) => x.c === cat) ? cat : null;
   const shownList = category ? list.filter((v) => v.category === category) : list;
@@ -60,16 +64,12 @@ export default function Valuables({ state, set }: { state: AppState; set: (fn: (
   const th = 'py-2 font-medium';
   const anyStale = list.some((v) => isStale(v));
   return (
-    <div className="mx-auto flex max-w-[1160px] flex-col gap-5">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <div className="text-[13px] text-ink-muted">Objets de valeur · {t.items} objet{t.items > 1 ? 's' : ''}{t.items !== list.length ? ` sur ${list.length} lignes` : ''}</div>
-          <h1 className="font-display num mt-1 text-[34px] sm:text-[40px] font-semibold leading-tight text-ink">{eur0(t.value)}</h1>
-          <div className="mt-0.5 text-sm text-ink-muted">Collections, montres, or physique… comptés dans ton patrimoine à leur valeur estimée</div>
-        </div>
-        <div className="flex gap-2">
-          <button onClick={() => setImporting(true)} className="btn-ghost" title="Importer plusieurs objets d’un coup depuis un fichier Excel">Importer un tableau</button>
-          <button onClick={() => setEditing('new')} className="btn-primary">+ Ajouter un objet</button>
+    <div className="mx-auto flex max-w-[1160px] flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="font-display text-[22px] font-semibold text-ink">Objets de valeur</h1>
+        <div className="flex flex-wrap gap-2">
+          <button onClick={() => setImporting(true)} className={pill} title="Importer plusieurs objets d’un coup depuis un fichier Excel">Importer un tableau</button>
+          <button onClick={() => setEditing('new')} className="btn-primary rounded-full py-1.5 text-[13px]">+ Ajouter un objet</button>
         </div>
       </div>
 
@@ -84,32 +84,25 @@ export default function Valuables({ state, set }: { state: AppState; set: (fn: (
         </section>
       ) : (
         <>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <div className={`${card} px-5 py-4`}><div className="text-[12.5px] text-ink-muted">Valeur estimée</div><div className="num mt-0.5 text-2xl font-semibold text-ink">{eur0(t.value)}</div></div>
-            <div className={`${card} px-5 py-4`} title="Les objets sans prix payé comptent pour 0"><div className="text-[12.5px] text-ink-muted">Payé</div><div className="num mt-0.5 text-2xl font-semibold text-ink">{eur0(t.paid)}</div></div>
-            <div className={`${card} px-5 py-4`} title="Sur les objets dont le prix payé est connu">
-              <div className="text-[12.5px] text-ink-muted">Plus-value estimée</div>
-              {t.gainPct === null ? <div className="mt-1 text-sm text-ink-faint">Indique un prix payé pour la voir</div> : (
-                <><div className={`num mt-0.5 text-2xl font-semibold ${t.gain >= 0 ? 'text-gain' : 'text-accent-red'}`}>{signed(t.gain)}</div>
-                  <div className={`num text-xs ${t.gain >= 0 ? 'text-gain' : 'text-accent-red'}`}>{t.gainPct >= 0 ? '+' : ''}{fr(t.gainPct, 1)}&nbsp;%</div></>
-              )}
-            </div>
-          </div>
+          <ValuablesHero list={list} onCategory={(c) => setCat(c)} />
 
-          <section className={`${card} px-5 py-3 sm:px-6`}>
+          <section className={`${card} px-5 py-4 sm:px-6`}>
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b-[1.5px] border-line pb-3">
+              <h2 className="text-[15px] font-semibold text-ink">Tes objets</h2>
             {cats.length > 1 && (
-              <div role="radiogroup" aria-label="Catégorie affichée" className="flex flex-wrap gap-1.5 pb-2 pt-1">
+              <div role="radiogroup" aria-label="Catégorie affichée" className="flex flex-wrap gap-1.5">
                 {[{ c: null as string | null, n: list.length, label: 'Toutes' }, ...cats.map((x) => ({ ...x, label: x.c as string }))].map((x) => (
                   <button key={x.label} role="radio" aria-checked={category === x.c} onClick={() => setCat(x.c)}
                     title={x.c ? `N’afficher que « ${x.c} »` : 'Afficher tous les objets'}
-                    className={`rounded-full border px-2.5 py-1 text-[12.5px] transition ${category === x.c ? 'border-line-strong bg-bg-hover font-semibold text-ink' : 'border-line text-ink-muted hover:text-ink'}`}>
-                    {x.label} <span className="num font-normal text-ink-muted">{x.n}</span>
+                    className={`rounded-full border-[1.5px] px-3 py-1 text-[12.5px] transition ${category === x.c ? 'border-brand bg-brand font-semibold text-white' : 'border-line text-ink-muted hover:text-ink'}`}>
+                    {x.label} <span className={`num font-normal ${category === x.c ? 'text-white/75' : 'text-ink-muted'}`}>{x.n}</span>
                   </button>
                 ))}
               </div>
             )}
+            </div>
             <div className="overflow-x-auto">
-              <table className="num w-full min-w-[640px] text-[13.5px]">
+              <table className="num mt-1 w-full min-w-[640px] text-[13.5px]">
                 <thead><tr className="text-[12.5px] text-ink-muted">
                   <SortTh k="name" label="Objet" sort={sort} onSort={toggle} className={`${th} text-left`} />
                   <SortTh k="bought" label="Acheté en" sort={sort} onSort={toggle} right className={`${th} text-right`} />
@@ -124,11 +117,16 @@ export default function Valuables({ state, set }: { state: AppState; set: (fn: (
                     const n = qty(v);
                     const gain = gainPct(v);
                     const stale = isStale(v);
+                    const Icon = ICONS[v.category] ?? Package;
                     return (
                       <tr key={v.id} className="border-t border-line-soft">
-                        <td className="py-2.5" title={v.note}>
+                        <td className="py-2" title={v.note}>
+                          <div className="flex items-center gap-2.5">
+                          <span aria-hidden="true" className={`grid h-[30px] w-[30px] shrink-0 place-items-center rounded-lg ${ICON_BG[v.category] ?? ICON_BG.Autre}`}><Icon size={15} /></span>
+                          <div className="min-w-0">
                           <div className="font-medium text-ink">{v.name}{n > 1 && <span className="ml-1.5 rounded bg-bg-hover px-1.5 py-px text-[11.5px] font-semibold text-ink-muted" title={`${n} exemplaires`}>×{n}</span>}</div>
                           <div className="text-xs text-ink-muted">{v.category}{n > 1 && <> · {eur0(unitValue(v))} l’unité</>}{v.note && <span className="ml-1 text-ink-faint" aria-label={v.note}>ⓘ</span>}</div>
+                          </div></div>
                         </td>
                         <td className="py-2.5 text-right text-ink-muted">{monthFr(v.purchaseDate)}</td>
                         <td className="py-2.5 text-right text-ink-muted">{v.purchasePrice > 0 ? eur0(paidTotal(v)) : '—'}</td>

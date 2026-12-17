@@ -7,8 +7,8 @@ const MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'aoû
 const monthLabel = (ym: string) => `${MONTHS[Number(ym.slice(5, 7)) - 1]} ${ym.slice(0, 4)}`;
 
 /** The loan's schedule (the capital still due and the share repaid are shown above it, once): payments made, the interest paid and to pay, then year by year (or month by month). */
-export default function LoanSchedule({ asset, today = new Date() }: { asset: RealEstateAsset; today?: Date }) {
-  const [open, setOpen] = useState<'none' | 'years' | 'months'>('none');
+export default function LoanSchedule({ asset, today = new Date(), inWindow = false }: { asset: RealEstateAsset; today?: Date; /** Shown in its own window: all the years at once, no title. */ inWindow?: boolean }) {
+  const [open, setOpen] = useState<'none' | 'years' | 'months'>(inWindow ? 'years' : 'none');
   const rows = useMemo(() => loanSchedule(asset), [asset]);
   if (!rows?.length) return null;
   const now = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
@@ -28,14 +28,14 @@ export default function LoanSchedule({ asset, today = new Date() }: { asset: Rea
   const yearRows = [...years].filter(([y]) => open !== 'none' || y === thisYear || y === String(today.getFullYear() + 1));
 
   return (
-    <div className="mt-4 border-t border-line pt-4">
+    <div className={inWindow ? '' : 'mt-4 border-t border-line pt-4'}>
       <div className="mb-3 flex items-baseline justify-between gap-3">
-        <h3 className="text-sm font-semibold text-ink">Échéancier du crédit</h3>
+        {!inWindow && <h3 className="text-sm font-semibold text-ink">Échéancier du crédit</h3>}
         <span className="text-xs text-ink-muted">calculé avec ton taux et ta mensualité</span>
       </div>
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
         {[['Mensualités payées', `${paid.length} / ${rows.length}`], ['Intérêts payés', eur0(interestPaid)], ['Intérêts restants', eur0(interestLeft)], ['Fin du crédit', monthLabel(rows[rows.length - 1].month)]].map(([l, v]) => (
-          <div key={l} className="rounded-lg bg-bg-base px-3 py-2.5">
+          <div key={l} className="rounded-xl border-[1.5px] border-line bg-bg-hover/60 px-3 py-2.5">
             <div className="text-xs text-ink-muted">{l}</div>
             <div className="num mt-0.5 text-[17px] font-semibold text-ink">{v}</div>
           </div>
@@ -69,9 +69,9 @@ export default function LoanSchedule({ asset, today = new Date() }: { asset: Rea
         </table>
       )}
       <div className="mt-2 flex gap-4 text-[13px] font-semibold text-brand">
-        {open !== 'years' && <button onClick={() => setOpen('years')} className="hover:underline">Toutes les années</button>}
+        {open !== 'years' && (!inWindow || open === 'months') && <button onClick={() => setOpen('years')} className="hover:underline">Toutes les années</button>}
         {open !== 'months' && <button onClick={() => setOpen('months')} className="hover:underline">Mois par mois</button>}
-        {open !== 'none' && <button onClick={() => setOpen('none')} className="text-ink-muted hover:underline">Réduire</button>}
+        {open !== 'none' && !inWindow && <button onClick={() => setOpen('none')} className="text-ink-muted hover:underline">Réduire</button>}
       </div>
     </div>
   );

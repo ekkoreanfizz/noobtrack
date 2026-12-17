@@ -22,3 +22,14 @@ export const MOVE_LABELS: Record<EmployeeMoveKind, string> = {
 
 /** Retirement plans (PER collectif, PERCO): employer top-up cap of 16 % of the PASS, else 8 %. */
 export const isRetirementPlan = (k: EmployeePlanKind) => k === 'PER collectif' || k === 'PERCO';
+
+/** Total of a plan's funds (units × value of one unit), rounded to the cent. */
+export const fundsTotal = (funds: { units: number; unitValue: number }[]): number => +funds.reduce((s, f) => s + f.units * f.unitValue, 0).toFixed(2);
+
+/**
+ * A payment (amount > 0) or a withdrawal (amount < 0) put into or taken from one fund, at the value of
+ * its unit: its number of units changes, never below 0. The other funds stay as they are.
+ */
+export function moveIntoFund<T extends { id: string; units: number; unitValue: number }>(funds: T[], fundId: string, amount: number): T[] {
+  return funds.map((f) => (f.id !== fundId || !(f.unitValue > 0) ? f : { ...f, units: +Math.max(0, f.units + amount / f.unitValue).toFixed(4) }));
+}
