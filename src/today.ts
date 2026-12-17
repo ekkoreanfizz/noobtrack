@@ -2,6 +2,7 @@ import type { Candle } from '@/priceStats';
 import { doubles, watchSignals } from '@/chartPatterns';
 import { consolidation, flag, headShoulders, triangle } from '@/chartShapes';
 import { fr } from '@/format';
+import { maSupports } from '@/maSupports';
 
 /**
  * « À regarder aujourd’hui »: why a title deserves a look, read on its daily closes (the last year), by fixed rules.
@@ -28,6 +29,7 @@ export function todayOf(daily: Candle[]): TodayItem | null {
     else if (s.startsWith('volume')) (s.includes('en hausse') ? up : down).push(s);
     else watch.push(s);
   }
+  for (const a of maSupports(daily)) if (Math.abs(a.gapPct) <= 4) watch.push(`proche de sa ${a.short}, sur laquelle il a rebondi ${a.bounces} fois`);
   const reasons = [...up, ...down, ...watch];
   if (!reasons.length) return null;
   const tone = up.length > down.length ? 'up' : down.length > up.length ? 'down' : 'watch';

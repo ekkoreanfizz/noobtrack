@@ -1,4 +1,2 @@
-- Analyse des titres : nouvelle liste « À regarder aujourd'hui », seulement les titres (tes lignes et ta watchlist) où il se passe quelque chose, avec la raison en une phrase. Un clic ouvre la fiche
-- Fiche d'un titre : « En un coup d'œil » en haut, avec trois pastilles (Graphique, Entreprise, Dividende), chacune avec un mot et sa raison. Un clic ouvre l'onglet
-- Bouton « Afficher » du graphique : réglages tout faits « Simple » (par défaut : cours, moyenne 50 jours, zones, lignes de tendance, volume) et « Complet » (tout)
-- Volumes : signal « volume inhabituel » quand une séance échange au moins 2 fois plus de titres que d'habitude
+- Supports historiques sur une moyenne : la fiche repère quand un cours rebondit encore et encore sur sa moyenne 50 mois (MM50 mensuelle), sa moyenne 200 semaines ou sa moyenne 200 jours, dit combien de fois, et trace la moyenne sur le graphique
+- « À regarder aujourd'hui » signale aussi un titre qui revient près d'une de ces moyennes

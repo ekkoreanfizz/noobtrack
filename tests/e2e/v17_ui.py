@@ -22,6 +22,9 @@ def close(sym,i):
         k=i-(N-252)
         if k<0: return 40+20*i/(N-252)
         return lin([(0,60),(90,80),(150,100),(170,90),(190,110),(210,91),(230,100.5),(251,95)],k)
+    if sym.startswith('VIE'):
+        t=50*math.exp(0.0006*i); ph=(i%300)/300
+        return t*(1.25+0.1*math.sin(ph*12) if ph<0.8 else 1.25-math.sin((ph-0.8)/0.2*math.pi)*0.1)
     return 100+3*math.sin(i/7)
 def hist(route):
     b=json.loads(route.request.post_data or '{}'); out={}
@@ -52,7 +55,7 @@ with sync_playwright() as p:
         pg.get_by_role('button',name='Analyse des titres').first.click(); pg.wait_for_timeout(3500)
         td=pg.get_by_role('region',name='À regarder aujourd’hui'); t=norm(td.inner_text())
         res['liste du jour : Saint-Gobain']='Saint-Gobain' in t and 'RSI 10 j' in t
-        res['liste du jour : tri, baisse et hausse avant « à surveiller »']=t.find('Saint-Gobain')>t.find('Veolia')
+        res['liste du jour : tri, baisse et hausse avant « à surveiller »']=t.find('Saint-Gobain')>t.find('BESI')
         td.screenshot(path=f'{OUT}/v17_today.png')
         td.get_by_role('button').filter(has_text='Saint-Gobain').click(); pg.wait_for_timeout(2500)
         dlg=pg.get_by_role('dialog'); g=dlg.get_by_role('group',name='En un coup d’œil'); gt=norm(g.inner_text())
@@ -66,6 +69,12 @@ with sync_playwright() as p:
         res['Complet : tout affiché']='Épaule-tête-épaule' in norm(dlg.inner_text()) and dlg.get_by_role('button',name='Afficher · Complet').count()==1
         dlg.get_by_role('button',name='Afficher').click(); pg.wait_for_timeout(200)
         dlg.screenshot(path=f'{OUT}/v17_fiche.png')
+        pg.keyboard.press('Escape'); pg.wait_for_timeout(400)
+        pg.get_by_role('region',name='Tes titres').locator('tr').filter(has_text='Veolia').first.click(); pg.wait_for_timeout(2500)
+        dlg=pg.get_by_role('dialog'); dlg.get_by_role('button',name='10 ans',exact=True).click(); pg.wait_for_timeout(800); d=norm(dlg.inner_text())
+        res['support historique sur une moyenne']='Rebondit sur sa MM200 jours' in d and 'Support historique' in d
+        dlg.screenshot(path=f'{OUT}/v18_mm.png')
+        g=dlg.get_by_role('group',name='En un coup d’œil')
         g.get_by_role('button').filter(has_text='Entreprise').click(); pg.wait_for_timeout(800)
         res['pastille : ouvre son onglet']=dlg.get_by_role('tab',name='Entreprise').get_attribute('aria-selected')=='true'
     except Exception as e:

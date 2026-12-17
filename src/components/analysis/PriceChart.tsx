@@ -12,13 +12,14 @@ import ShowMenu, { DEFAULT_SHOWN, type ShowKey } from '@/components/analysis/Sho
 import { useLocalStorage } from '@/useLocalStorage';
 import { dayLabel } from '@/components/analysis/fmt';
 import { shapeLayers } from '@/components/analysis/ShapeLayers';
+import { mm50mByDate } from '@/maSupports';
 
 const tile = 'rounded-xl border border-line bg-bg-card px-4 py-3';
 /** Periods: in sessions; 0 = all the history Yahoo has (monthly candles). */
 const SPANS = [{ days: 126, label: '6 mois' }, { days: 252, label: '1 an' }, { days: 1260, label: '5 ans' }, { days: 2520, label: '10 ans' }, { days: 0, label: 'Tout' }];
 export const pill = (on: boolean) => `rounded-lg border px-2.5 py-1 text-[12.5px] ${on ? 'border-brand bg-brand font-semibold text-on-brand' : 'border-line text-ink-muted hover:bg-bg-hover hover:text-ink'}`;
 const TREND_CLS = { haussière: 'bg-gain/15 text-gain', baissière: 'bg-accent-red/10 text-accent-red', neutre: 'bg-bg-hover text-ink-muted' };
-const NAMES: Record<string, string> = { close: 'Cours', m20: 'Moyenne 20 jours', m50: 'Moyenne 50 jours', m200: 'Moyenne 200 jours', m200w: 'Moyenne 200 semaines', chUp: 'Haut du canal', chDn: 'Bas du canal', tlS: 'Support montant', tlR: 'Résistance descendante', vol: 'Volume' };
+const NAMES: Record<string, string> = { close: 'Cours', m20: 'Moyenne 20 jours', m50: 'Moyenne 50 jours', m200: 'Moyenne 200 jours', m200w: 'Moyenne 200 semaines', m50m: 'Moyenne 50 mois', chUp: 'Haut du canal', chDn: 'Bas du canal', tlS: 'Support montant', tlR: 'Résistance descendante', vol: 'Volume' };
 
 /** The price chart of a title: period, what to show (averages, zones, trend lines, channel, volume), the trends and the figures. */
 export default function PriceChart({ pts, symbol, ccyNote, unit, moves, children }: {
@@ -55,13 +56,16 @@ export default function PriceChart({ pts, symbol, ccyNote, unit, moves, children
   // A figure is drawn when its kind is shown (« Afficher ») and its chip is not switched off.
   const drawn = figures.filter((f) => on(f.group) && !hidden.includes(f.id) && !(f.minor && f.id.startsWith('zone') && hidden.includes('zones')));
   const ch = drawn.find((f) => f.channel)?.channel;
+  // An average the price bounces on (« Rebondit sur sa … ») is drawn with it.
+  const maOn = new Set(drawn.map((f) => f.ma).filter(Boolean));
+  const m50m = useMemo(() => (maOn.has('m50m') ? mm50mByDate(pts) : null), [maOn.has('m50m'), pts]); // eslint-disable-line react-hooks/exhaustive-deps
   const tlS = drawn.find((f) => f.line?.kind === 'support')?.line, tlR = drawn.find((f) => f.line?.kind === 'resistance')?.line;
   const data = series.map((p) => {
     const i = byDate.get(p.date);
     const c = ch ? channelAt(ch, p.date) : null;
-    const m = (k: keyof typeof avg) => (on(k) && i !== undefined ? avg[k][i] : null);
+    const m = (k: keyof typeof avg) => ((on(k) || maOn.has(k as 'm200')) && i !== undefined ? avg[k][i] : null);
     return {
-      date: p.date, close: p.close, m20: m('m20'), m50: m('m50'), m200: m('m200'), m200w: m('m200w'), chUp: c?.up ?? null, chDn: c?.dn ?? null,
+      date: p.date, close: p.close, m20: m('m20'), m50: m('m50'), m200: m('m200'), m200w: m('m200w'), m50m: m50m?.get(p.date) ?? null, chUp: c?.up ?? null, chDn: c?.dn ?? null,
       tlS: tlS && p.date >= tlS.from.date ? tlS.at(p.date) : null, tlR: tlR && p.date >= tlR.from.date ? tlR.at(p.date) : null, vol: on('volume') ? p.volume : null,
     };
   });
@@ -69,7 +73,7 @@ export default function PriceChart({ pts, symbol, ccyNote, unit, moves, children
   const tr = useMemo(() => trends(pts), [pts]);
   const label = days === 0 ? (Array.isArray(all) ? `depuis ${all[0].date.slice(0, 4)}` : 'tout l’historique') : `sur ${SPANS.find((x) => x.days === days)!.label}`;
   const fmtX = (d: string) => (days === 0 || days > 252 ? new Date(`${d}T12:00:00`).toLocaleDateString('fr-FR', { month: 'short', year: 'numeric' }) : dayLabel(d));
-  const avgLine = (k: 'm20' | 'm50' | 'm200' | 'm200w', color: string) => on(k) && <Line yAxisId="p" dataKey={k} stroke={color} strokeWidth={1.5} dot={false} isAnimationActive={false} connectNulls={days > 252} />;
+  const avgLine = (k: 'm20' | 'm50' | 'm200' | 'm200w', color: string) => (on(k) || maOn.has(k as 'm200')) && <Line yAxisId="p" dataKey={k} stroke={color} strokeWidth={1.5} dot={false} isAnimationActive={false} connectNulls={days > 252} />;
 
   return (
     <div className={tile}>
@@ -109,6 +113,7 @@ export default function PriceChart({ pts, symbol, ccyNote, unit, moves, children
             {ch && <Line yAxisId="p" dataKey="chDn" stroke={cc.gain} strokeDasharray="4 3" strokeWidth={1.25} dot={false} isAnimationActive={false} />}
             {tlS && <Line yAxisId="p" dataKey="tlS" stroke="rgb(var(--accent-blue))" strokeWidth={1.75} dot={false} isAnimationActive={false} />}
             {tlR && <Line yAxisId="p" dataKey="tlR" stroke="rgb(var(--accent-red))" strokeWidth={1.75} dot={false} isAnimationActive={false} />}
+            {m50m && <Line yAxisId="p" dataKey="m50m" stroke="rgb(var(--accent-blue))" strokeWidth={1.75} strokeDasharray="6 3" dot={false} isAnimationActive={false} connectNulls />}
             {avgLine('m200w', 'rgb(var(--accent-violet))')}
             {avgLine('m200', 'rgb(var(--accent-teal))')}
             {avgLine('m50', 'rgb(var(--accent-amber))')}
@@ -120,7 +125,7 @@ export default function PriceChart({ pts, symbol, ccyNote, unit, moves, children
           </ComposedChart>
         </ResponsiveContainer>
       </div>
-      <div className="mt-1 text-xs text-ink-muted"><span style={{ color: cc.text }}>━</span> cours{on('m20') && <> · <span className="text-accent-blue">━</span> moy. 20 j</>}{on('m50') && <> · <span className="text-accent-amber">━</span> moy. 50 j</>}{on('m200') && <> · <span className="text-accent-teal">━</span> moy. 200 j</>}{on('m200w') && <> · <span className="text-accent-violet">━</span> moy. 200 semaines{!has200w ? <span className="text-accent-amber"> (il faut près de 4 ans de cours)</span> : typeof avg.m200w.at(-1) === 'number' && <span className="text-ink"> (cours {pts[pts.length - 1].close >= avg.m200w.at(-1)! ? 'au-dessus' : 'en dessous'} de sa MM200 semaines, {fr(avg.m200w.at(-1)!, 2)})</span>}</>}{short && <> · ● gros mouvement</>}{on('volume') && maxVol > 0 && <> · barres grises = volume</>}</div>
+      <div className="mt-1 text-xs text-ink-muted"><span style={{ color: cc.text }}>━</span> cours{on('m20') && <> · <span className="text-accent-blue">━</span> moy. 20 j</>}{on('m50') && <> · <span className="text-accent-amber">━</span> moy. 50 j</>}{(on('m200') || maOn.has('m200')) && <> · <span className="text-accent-teal">━</span> moy. 200 j</>}{m50m && <> · <span className="text-accent-blue">╍</span> moy. 50 mois</>}{(on('m200w') || maOn.has('m200w')) && <> · <span className="text-accent-violet">━</span> moy. 200 semaines{!has200w ? <span className="text-accent-amber"> (il faut près de 4 ans de cours)</span> : typeof avg.m200w.at(-1) === 'number' && <span className="text-ink"> (cours {pts[pts.length - 1].close >= avg.m200w.at(-1)! ? 'au-dessus' : 'en dessous'} de sa MM200 semaines, {fr(avg.m200w.at(-1)!, 2)})</span>}</>}{short && <> · ● gros mouvement</>}{on('volume') && maxVol > 0 && <> · barres grises = volume</>}</div>
       <ChartFigures figures={figures.filter((f) => on(f.group))} hidden={hidden} toggle={() => undefined} part="cards" />
       {children}
     </div>

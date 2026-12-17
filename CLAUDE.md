@@ -96,6 +96,8 @@ Utilisateur : Aubin, PC Windows `pcfixeaubin`, appli dans `C:\Users\aubin\Downlo
 - 1.8.1 : « À regarder aujourd'hui » `analysis/TodayList.tsx` + `today.ts` (`todayOf` : sorties de consolidation/triangle/drapeau, ETE et doubles confirmés, `watchSignals`) ;
   ouverture d'une fiche watchlist par l'événement `noobtrack-watch-open`. « En un coup d'œil » `analysis/Glance.tsx` + `glance.ts` (chart/company/dividendVerdict).
   `ShowMenu` : `SIMPLE` / `FULL` / `presetOf`, Simple imposé une fois (`noobtrack-fiche-afficher-181`). `volumeSpike` (≥ 2× la moyenne des 20 séances) dans `watchSignals`.
+- 1.8.2 : supports historiques sur moyenne `src/maSupports.ts` (`bounces` : arrivée d'au-dessus à ±3 %, rebond +8 % (+6 % pour la 200 j) sans clôture −3 % ;
+  ≥ 3 rebonds (5 pour la 200 j) et ≥ 3× les cassures ; ~10 % de faux positifs sur marches aléatoires), `Figure.ma` trace la moyenne (`mm50mByDate`), puce groupe `tendance`.
 - Cartes du marché 1.5.0 : `SectorRotation.tsx` + `sectorRotation.ts` (fonds sectoriels iShares STOXX 600 / SPDR via `/api/historique`),
   `FridayVideo.tsx` (flux YouTube de Le Podcast de la Bourse, sommaire de la description) et `Readings.tsx` (Substack) via
   `src/feeds.ts` et `server/feeds.ts` (`/api/flux`, seulement `*.substack.com/feed` et les flux de chaîne YouTube).
