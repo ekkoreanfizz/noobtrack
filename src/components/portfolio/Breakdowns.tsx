@@ -1,3 +1,4 @@
+import { CustomBlocks } from '@/components/CustomBlocks';
 import { useState } from 'react';
 import { FileUp } from 'lucide-react';
 import type { AppState, BrokerEnvelope, Holding } from '@/types';
@@ -23,6 +24,7 @@ import ContractEvolution from '@/components/ContractEvolution';
 import PerformanceCurve from '@/components/PerformanceCurve';
 
 const card = 'rounded-xl border border-line bg-bg-card';
+export const BREAKDOWN_LABELS: Record<string, string> = { secteurs: 'Secteurs', composition: 'Composition', pays: 'Pays', realise: 'Plus-values réalisées', recoupement: 'ETF qui se recoupent', couts: 'Coût de tes ETF', dividendes: 'Dividendes reçus', frais: 'Frais réels', evolution: 'Évolution' };
 
 /** Below the lines: sectors, composition, countries, dividends, fees, and the performance (or the statements' evolution). */
 export default function Breakdowns({ state, set, view, viewEnv, positions, scopePositions, scopeCash, holdingOf, envOf, onAddDividend, onImportStatement }: {
@@ -58,17 +60,23 @@ export default function Breakdowns({ state, set, view, viewEnv, positions, scope
   return (
         <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(440px,100%),1fr))]">
           {both && <LineKindPicker kind={kind} onChange={setKind} amounts={amounts} />}
+          <CustomBlocks blocks={[
+            { id: 'secteurs', label: 'Secteurs', node: (
           <section className={`${card} px-5 py-4`}>
             <h2 className="text-[15px] font-semibold text-ink">Secteurs</h2>
             <p className="num mt-0.5 text-[13px] text-ink-muted">Sur {eur0(expo.total)} de titres{of} ({outside(expo.apart)}){kind === 'stock' ? '' : ' · ETF répartis selon leur indice'}</p>
             <div className="mt-3"><Donut items={repSectors} total={expo.total} /></div>
           </section>
+            ) },
+            { id: 'composition', label: 'Composition', node: (
           <section className={`${card} flex flex-col px-5 py-4`}>
             <h2 className="text-[15px] font-semibold text-ink">Composition {view === 'all' ? 'des comptes' : 'du compte'}</h2>
             <p className="num mt-0.5 text-[13px] text-ink-muted">Sur {eur0(scopeStocks + scopeCash)} · ce que contiennent les lignes (un ETF d’actions compte en actions)</p>
             {/* Centred in its card and as big as the sectors' ring next to it, so it doesn't look tiny beside it. */}
             <div className="mt-3 flex flex-1 items-center"><div className="w-full"><Donut items={repComposition} ring={ringFor(repSectors.filter((i) => i.value > 0.005).length)} /></div></div>
           </section>
+            ) },
+            { id: 'pays', label: 'Pays', wide: true, node: (
           <section className={`${card} px-5 py-4 col-span-full`}>
             <h2 className="text-[15px] font-semibold text-ink">Pays</h2>
             <p className="num mt-0.5 text-[13px] text-ink-muted">Sur {eur0(expo.total)} de titres{of} ({outside(expo.apart)}) · pays des sociétés{kind === 'stock' ? '' : ', ETF répartis selon leur indice'}</p>
@@ -80,17 +88,22 @@ export default function Breakdowns({ state, set, view, viewEnv, positions, scope
               </div>
             </div>
           </section>
-          {realizedGains(state).lines.some((l) => view === 'all' || l.envelopeId === view) && <section className={`${card} px-5 py-4`}><RealizedCard state={state} envelopeId={view === 'all' ? undefined : view} /></section>}
-          {overlapOf(scopePositions, state.holdings).same.length >= 2 && <section className={`${card} px-5 py-4`}><FundOverlap positions={scopePositions} holdings={state.holdings} /></section>}
-          {fundCosts(scopePositions, state.holdings).list.length > 0 && <section className={`${card} px-5 py-4`}><FundCosts positions={scopePositions} holdings={state.holdings} /></section>}
+            ) },
+            ...(realizedGains(state).lines.some((l) => view === 'all' || l.envelopeId === view) ? [{ id: 'realise', label: 'Plus-values réalisées', node: <section className={`${card} px-5 py-4`}><RealizedCard state={state} envelopeId={view === 'all' ? undefined : view} /></section> }] : []),
+            ...(overlapOf(scopePositions, state.holdings).same.length >= 2 ? [{ id: 'recoupement', label: 'ETF qui se recoupent', node: <section className={`${card} px-5 py-4`}><FundOverlap positions={scopePositions} holdings={state.holdings} /></section> }] : []),
+            ...(fundCosts(scopePositions, state.holdings).list.length > 0 ? [{ id: 'couts', label: 'Coût de tes ETF', node: <section className={`${card} px-5 py-4`}><FundCosts positions={scopePositions} holdings={state.holdings} /></section> }] : []),
+            { id: 'dividendes', label: 'Dividendes reçus', node: (
           <section className={`${card} px-5 py-4`}>
             <DividendsCard state={state} dividends={(state.dividends ?? []).filter((d) => view === 'all' || d.envelopeId === view)} envOf={envOf} set={set}
               onAdd={() => setDividendFor()} />
           </section>
+            ) },
+            { id: 'frais', label: 'Frais réels', node: (
           <section className={`${card} px-5 py-4`}>
             <RealFees envs={view === 'all' ? state.brokerEnvelopes : state.brokerEnvelopes.filter((e) => e.id === view)} state={state} positions={positions} cashEur={cashEur} year={new Date().getFullYear()} />
           </section>
-          {viewEnv?.statements?.length ? (
+            ) },
+            { id: 'evolution', label: 'Évolution', wide: true, node: (viewEnv?.statements?.length ? (
             <section className={`${card} px-5 py-4 col-span-full`}>
               {(() => {
                 const last = viewEnv.statements.map((st) => st.date).sort().pop()!;
@@ -112,7 +125,8 @@ export default function Breakdowns({ state, set, view, viewEnv, positions, scope
                 holdings={state.holdings.filter((h) => (view === 'all' || h.envelopeId === view) && !fromStatements(state, h.envelopeId ?? ''))} />
               {view === 'all' && state.brokerEnvelopes.some((e) => e.statements?.length) && <p className="mt-1 text-xs text-ink-muted">Sans {state.brokerEnvelopes.filter((e) => e.statements?.length).map((e) => e.name).join(', ')} : leur évolution vient des relevés de l’assureur (voir le compte).</p>}
             </section>
-          )}
+          )) },
+          ]} />
         </div>
   );
 }

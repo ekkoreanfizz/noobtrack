@@ -18,6 +18,8 @@ import { useOrderForm } from '@/components/portfolio/useOrderForm';
 import OrderPanel from '@/components/portfolio/OrderPanel';
 import AccountView from '@/components/portfolio/AccountView';
 import InvestKpis from '@/components/portfolio/InvestKpis';
+import { CustomBar, CustomBlocks, CustomButton, CustomProvider, useCustomPage } from '@/components/CustomBlocks';
+import { BREAKDOWN_LABELS } from '@/components/portfolio/Breakdowns';
 import { dayGain } from '@/dayGain';
 import { useDaily } from '@/useDaily';
 import { useLineEdits } from '@/components/portfolio/useLineEdits';
@@ -48,6 +50,8 @@ function sinceText(at: number): string {
   const hour = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
   return days === 1 ? `hier à ${hour}` : `le ${d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })} à ${hour}`;
 }
+
+const LABELS: Record<string, string> = { kpis: 'En bref', compte: 'Le compte et ses lignes', cartes: 'Répartitions, frais et évolution', versements: 'Versements programmés', historique: 'Historique', ...BREAKDOWN_LABELS };
 
 export default function Portfolio({ state, set }: { state: AppState; set: (fn: (p: AppState) => AppState) => void }) {
   // Country under the mouse, on the map or in the list next to it: both light it up.
@@ -234,12 +238,14 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
 
   const card = 'rounded-xl border border-line bg-bg-card';
   const realized = realizedGains(state).total;
+  const custom = useCustomPage('noobtrack-invest-layout');
 
   /** Signed amount of an operation, in its account's currency. */
   const envOf = (id: string) => state.brokerEnvelopes.find((e) => e.id === id);
   /** Amount in the account's currency (dollars for a dollar account). */
 
   return (
+    <CustomProvider value={custom}>
     <div className="mx-auto flex max-w-[1160px] flex-col gap-5">
       {/* En-tête */}
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -253,6 +259,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
           {totals.totalCash >= 1 && <div className="num mt-0.5 text-sm text-ink-muted" title="Argent posé sur tes comptes titres, pas encore investi">dont {eur0(totals.totalCash)} de liquidités à placer</div>}
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <CustomButton className="mr-1" />
           {refreshStatus && (
             <span className="text-xs text-ink-muted">
               {refreshStatus.ok > 0 ? `${refreshStatus.ok} cours à jour` : ''}{refreshStatus.ok > 0 && refreshStatus.fail > 0 ? ' · ' : ''}{refreshStatus.missing.length ? <MissingQuotes names={refreshStatus.missing} /> : refreshStatus.fail > 0 ? `${refreshStatus.fail} introuvable${refreshStatus.fail > 1 ? 's' : ''}` : ''}
@@ -265,7 +272,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
         </div>
       </div>
 
-      {positions.some((p) => p.qty > 0) && <InvestKpis state={state} positions={positions.filter((p) => p.qty > 0)} daily={daily} pnl={totals.pnl} pnlPct={totals.pnlPct} invested={totals.stocksCost} realized={realized} />}
+      {positions.some((p) => p.qty > 0) && <CustomBlocks blocks={[{ id: 'kpis', label: 'En bref', node: <InvestKpis state={state} positions={positions.filter((p) => p.qty > 0)} daily={daily} pnl={totals.pnl} pnlPct={totals.pnlPct} invested={totals.stocksCost} realized={realized} /> }]} />}
 
       {/* Onglets */}
       <div role="tablist" aria-label="Comptes" className="-mx-1 flex gap-1 overflow-x-auto border-b border-line px-1">
@@ -288,28 +295,29 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
         </section>
       )}
 
-      {/* Vue « Tous les comptes » : un résumé par compte */}
-      {view === 'all' && state.brokerEnvelopes.length > 0 && (
-        <section className={`${card} px-5 py-4`}>
-          <h2 className="text-[15px] font-semibold text-ink">Tes comptes</h2>
-          <AccountsTable envs={state.brokerEnvelopes} positionsOf={envPositionsOf} cashEur={cashEur} totalValue={totals.totalValue} onOpen={setSelectedEnvId} dayOf={(id) => dayOfEnv(id)} />
-        </section>
-      )}
-
-      {/* Vue d’un compte */}
-      {viewEnv && <AccountView state={state} set={set} viewEnv={viewEnv} fx={fx} refreshing={refreshing} envOf={envOf} envPositionsOf={envPositionsOf} holdingOf={holdingOf}
-        openOrder={openOrder} openEditPosition={openEditPosition} setPositionToDelete={setPositionToDelete} setEnvToDelete={setEnvToDelete} setShowCashPrompt={setShowCashPrompt}
-        setDividendFor={setDividendFor} setContractImport={setContractImport} />}
-
-      {/* Répartitions, dividendes, frais, performance */}
-      <Breakdowns state={state} set={set} view={view} viewEnv={viewEnv} positions={positions} scopePositions={scopePositions} scopeCash={scopeCash} holdingOf={holdingOf} envOf={envOf}
-        onAddDividend={() => setDividendFor({ envelopeId: '', ticker: '', name: '' })} onImportStatement={(id) => setContractImport(id)} />
-
-      {/* Versements programmés (liste et fenêtre d’ajout) */}
-      <DcaSection state={state} set={set} schedules={scopeDca} open={showAddDca} onOpen={() => setShowAddDca(true)} onClose={() => setShowAddDca(false)} />
-
-      {/* Historique */}
-      <History orders={scopeOrders} view={view} envelopes={state.brokerEnvelopes} onEdit={openEditOrder} onDelete={deleteOrder} />
+      <CustomBlocks blocks={[
+        { id: 'compte', label: view === 'all' ? 'Tes comptes' : 'Le compte et ses lignes', bare: view !== 'all', node: (
+          <>
+            {/* Vue « Tous les comptes » : un résumé par compte */}
+            {view === 'all' && state.brokerEnvelopes.length > 0 && (
+              <section className={`${card} px-5 py-4`}>
+                <h2 className="text-[15px] font-semibold text-ink">Tes comptes</h2>
+                <AccountsTable envs={state.brokerEnvelopes} positionsOf={envPositionsOf} cashEur={cashEur} totalValue={totals.totalValue} onOpen={setSelectedEnvId} dayOf={(id) => dayOfEnv(id)} />
+              </section>
+            )}
+            {/* Vue d’un compte */}
+            {viewEnv && <AccountView state={state} set={set} viewEnv={viewEnv} fx={fx} refreshing={refreshing} envOf={envOf} envPositionsOf={envPositionsOf} holdingOf={holdingOf}
+              openOrder={openOrder} openEditPosition={openEditPosition} setPositionToDelete={setPositionToDelete} setEnvToDelete={setEnvToDelete} setShowCashPrompt={setShowCashPrompt}
+              setDividendFor={setDividendFor} setContractImport={setContractImport} />}
+          </>
+        ) },
+        // Répartitions, dividendes, frais, performance (chaque carte se masque aussi à part)
+        { id: 'cartes', label: 'Répartitions, frais et évolution', bare: true, node: <Breakdowns state={state} set={set} view={view} viewEnv={viewEnv} positions={positions} scopePositions={scopePositions} scopeCash={scopeCash} holdingOf={holdingOf} envOf={envOf}
+          onAddDividend={() => setDividendFor({ envelopeId: '', ticker: '', name: '' })} onImportStatement={(id) => setContractImport(id)} /> },
+        { id: 'versements', label: 'Versements programmés', node: <DcaSection state={state} set={set} schedules={scopeDca} open={showAddDca} onOpen={() => setShowAddDca(true)} onClose={() => setShowAddDca(false)} /> },
+        { id: 'historique', label: 'Historique', node: <History orders={scopeOrders} view={view} envelopes={state.brokerEnvelopes} onEdit={openEditOrder} onDelete={deleteOrder} /> },
+      ]} />
+      <CustomBar labels={LABELS} />
 
       {/* Modifier / supprimer une ligne ou une opération */}
       {lineEdits.modals}
@@ -353,5 +361,6 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
         showCashPrompt={showCashPrompt} setShowCashPrompt={setShowCashPrompt} cashPromptAmount={cashPromptAmount} setCashPromptAmount={setCashPromptAmount} quickCashAdjust={quickCashAdjust}
         dividendFor={dividendFor} setDividendFor={setDividendFor} contractImport={contractImport} setContractImport={setContractImport} />
     </div>
+    </CustomProvider>
   );
 }

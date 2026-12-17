@@ -1,6 +1,2 @@
-- Investissements : 4 tuiles « en bref » en haut (plus-value latente, aujourd'hui avec le CAC 40 et ta meilleure ligne, ce mois-ci hors argent ajouté comparé au MSCI World, dividendes de l'année et le prochain attendu) ; en-tête plus simple avec tes liquidités à placer
-- Actualité du marché : nouveau résumé « La semaine » (indices sur 7 jours, ce que tes placements ont gagné, tes lignes qui ont le plus monté et baissé)
-- Fiche d'une ligne : « Dividende » s'ouvre dans la même fenêtre, sans en rouvrir une autre
-- Graphique de la fiche : périodes 6 mois, 1 an et 5 ans, et la moyenne mobile 200 semaines (MM200 semaines) à afficher d'un clic
-- « Évolution de tes titres » en euros : seulement les lignes que tu avais vraiment chaque jour d'après tes ordres, avec la courbe de l'argent investi ; échelle en chiffres ronds et plus de ligne en pointillé inexpliquée
-- « Où va l'argent » : l'Europe passe de 7 à 19 secteurs (tous les fonds sectoriels iShares STOXX Europe 600)
+- Investissements et Actualité du marché : nouveau bouton « Personnaliser » (comme sur la Vue d'ensemble). Masque les cartes qui ne te servent pas et change leur ordre avec ▲ ▼ ; une carte masquée revient d'un clic, et « Ordre d'origine » remet tout comme avant
+- Ton choix est gardé d'une ouverture à l'autre (et dans la sauvegarde)

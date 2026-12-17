@@ -71,6 +71,9 @@ Utilisateur : Aubin, PC Windows `pcfixeaubin`, appli dans `C:\Users\aubin\Downlo
   `market/WeekSummary.tsx` + `weekSummary.ts` (gain via `investGain` si un jour noté ~7 j avant, sinon estimation sur les lignes) ;
   fiche unique `analysis/LineSheetModal.tsx` (RiskSheet/DividendSheet = corps seuls), MM200 semaines `sma200w`, `fetchCandles(…, '10y')` par paquets de 12 ;
   courbe en € = quantités réellement détenues (`dailyPerformance` `invested`), graduations `niceTicks`. Europe : 19 fonds iShares STOXX 600.
+- 1.6.2 : « Personnaliser » d'Investissements et d'Actualité du marché : `components/CustomBlocks.tsx` (`useCustomPage(clé)`,
+  `CustomBlocks` = un groupe de cartes déplaçables entre elles, `CustomBar` = cartes masquées), clés `noobtrack-invest-layout`
+  et `noobtrack-marche-layout` ; cartes de `Breakdowns` masquables une par une (`BREAKDOWN_LABELS`).
 - Cartes du marché 1.5.0 : `SectorRotation.tsx` + `sectorRotation.ts` (fonds sectoriels iShares STOXX 600 / SPDR via `/api/historique`),
   `FridayVideo.tsx` (flux YouTube de Le Podcast de la Bourse, sommaire de la description) et `Readings.tsx` (Substack) via
   `src/feeds.ts` et `server/feeds.ts` (`/api/flux`, seulement `*.substack.com/feed` et les flux de chaîne YouTube).
