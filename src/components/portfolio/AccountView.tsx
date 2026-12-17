@@ -234,13 +234,13 @@ export default function AccountView(props: AccountProps) {
           </div>
         ) : (
           <div className="mt-2 overflow-x-auto">
-            <LinesTable state={state} env={viewEnv} shown={shown} stocks={stocks} sort={sort} toggle={toggle} drag={drag} refreshing={refreshing}
+            <LinesTable state={state} set={set} env={viewEnv} shown={shown} stocks={stocks} sort={sort} toggle={toggle} drag={drag} refreshing={refreshing}
               holdingOf={holdingOf} flagOf={flagOf} dayOf={dayOf} openOrder={openOrder} openSheet={setSheetOf} openEditPosition={openEditPosition}
               setPositionToDelete={setPositionToDelete} setDividendFor={setDividendFor} reorder={(f, t) => reorderPosition(viewEnv.id, f, t)} />
             {sheetOf && <LineSheet state={state} set={set} position={sheetOf} accountName={viewEnv.name} onClose={() => setSheetOf(null)}
               onOrder={(side) => { const p = sheetOf; setSheetOf(null); openOrder(viewEnv.id, side, p); }} />}
-            {viewEnv.statements?.length ? (
-              <p className="mt-2 text-xs text-ink-muted">Même +/− % sur chaque ligne : le relevé de l’assureur ne donne le total versé que pour tout le contrat ({eur(cost)}), réparti ici entre les supports selon leur valeur. Le montant de chaque ligne, lui, est exact.</p>
+            {viewEnv.statements?.length && envPositions.some((p) => !holdingOf(p)?.pruSaisi) ? (
+              <p className="mt-2 text-xs text-ink-muted">« PRU estimé » : le relevé de l’assureur ne donne le total versé que pour tout le contrat ({eur(cost)}), réparti ici entre les supports selon leur valeur, d’où le même +/− % sur ces lignes. Pour la vraie plus-value d’une ligne, saisis son PRU (menu « … » → Saisir le PRU) : ton appli BoursoBank l’affiche sous le cours. Les ETF cotés suivent leur cours en Bourse ; les autres supports gardent la valeur du relevé.</p>
             ) : null}
           </div>
         )}

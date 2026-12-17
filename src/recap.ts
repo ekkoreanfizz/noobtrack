@@ -1,3 +1,4 @@
+import { isManual, plausible } from '@/insurerQuotes';
 import type { AppState, Holding } from '@/types';
 import type { ComputedPosition } from '@/positions';
 import { computePositions } from '@/positions';
@@ -32,7 +33,8 @@ const pctTxt = (v: number) => `${v >= 0 ? '+' : '−'}${fr(Math.abs(v), 1)}\u00a
 
 /** Daily change of each line (lines priced by hand are left out). */
 export async function fetchDaily(state: AppState): Promise<Map<string, DayQuote>> {
-  const manual = (p: ComputedPosition) => state.holdings.some((h) => h.ticker === p.ticker && h.envelopeId === p.envelopeId && h.manualPrice);
+  const holdingOf = (p: ComputedPosition) => state.holdings.find((h) => h.ticker === p.ticker && h.envelopeId === p.envelopeId);
+  const manual = (p: ComputedPosition) => { const h = holdingOf(p); return !!h && isManual(state, h); };
   const positions = computePositions(state).filter((p) => p.qty > 0 && !manual(p));
   const usd = (p: ComputedPosition) => state.holdings.some((h) => h.ticker === p.ticker && h.envelopeId === p.envelopeId && h.currency === 'USD');
   const eur = positions.filter((p) => !usd(p)), us = positions.filter(usd);
@@ -43,7 +45,8 @@ export async function fetchDaily(state: AppState): Promise<Map<string, DayQuote>
   const out = new Map<string, DayQuote>();
   for (const p of eur) {
     const q = qm.get(p.ticker);
-    if (q && typeof q.changePercent === 'number') out.set(keyOf(p), { pct: q.changePercent, time: q.marketTime ?? null, symbol: q.resolvedSymbol ?? null });
+    const h = holdingOf(p);
+    if (q && typeof q.changePercent === 'number' && (!h || typeof q.price !== 'number' || plausible(h, q.price))) out.set(keyOf(p), { pct: q.changePercent, time: q.marketTime ?? null, symbol: q.resolvedSymbol ?? null });
   }
   for (const p of us) {
     const q = nm.get(p.ticker.toUpperCase());

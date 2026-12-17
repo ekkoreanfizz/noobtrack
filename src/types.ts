@@ -242,6 +242,8 @@ export interface Holding {
   pru: number;
   price: number;
   manualPrice?: number | null;
+  /** 1.6.3: PRU typed by the user for an insurer's support (the statement has none): the line's real gain. */
+  pruSaisi?: number | null;
   /** Share of the profit paid out as dividend (%), typed by hand from a broker's page. */
   payoutRatio?: number;
   dividend: number;

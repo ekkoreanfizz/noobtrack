@@ -1,6 +1,11 @@
 import { buildWeek } from '@/weekSummary';
 import { niceTicks } from '@/format';
 import { groupRotation, type Rotation } from '@/sectorRotation';
+import { applyContractStatement, setStatementPru } from '@/contractApply';
+import { isAutoQuoted, isManual, plausible } from '@/insurerQuotes';
+import { computePositions } from '@/positions';
+import { defaultYearState } from '@/defaults';
+import type { AppState } from '@/types';
 import type { ComputedPosition } from '@/positions';
 import type { Candle } from '@/priceStats';
 import type { DayQuote } from '@/recap';
@@ -47,5 +52,20 @@ eq('groupes : 2 grands secteurs', g.rows.map((x) => x.label), ['Santé', 'Financ
 eq('groupes : Finance = moyenne', Math.round(g.rows[1].gap * 100) / 100, -0.87);
 eq('groupes : détail trié', g.rows[1].members!.map((m) => m.label), ['Assurance', 'Services financiers', 'Banques']);
 eq('groupes : secteur seul sans détail', g.rows[0].members, undefined);
+// 1.6.3 : PRU saisi d'un support d'assurance (fictif), gardé au relevé suivant ; cours automatiques des ETF.
+const base = { ...defaultYearState(2026), brokerEnvelopes: [{ id: 'per', name: 'PER', kind: 'PER', cash: 0 }], brokerOrders: [], holdings: [] } as unknown as AppState;
+const st1 = { date: '2026-12-01', paidIn: 1500, value: 2000, lines: [{ name: 'AMUNDI MSCI USA ETF', isin: 'IE00BFNM3G45', units: 100, value: 1000 }, { name: 'FONDS PRIVE', units: 10, value: 1000 }], payments: [], balanced: true, sumLines: 2000 };
+let ps = applyContractStatement(base, 'per', st1 as never);
+const posOf = (s: AppState, t: string) => computePositions(s).find((x) => x.ticker === t)!;
+eq('PER : PRU estimé = part du total versé (+33 %)', Math.round(posOf(ps, 'IE00BFNM3G45').pnlPct), 33);
+ps = setStatementPru(ps, 'per', 'IE00BFNM3G45', 12.5);
+eq('PER : PRU saisi → vraie plus-value (−20 %)', Math.round(posOf(ps, 'IE00BFNM3G45').pnlPct), -20);
+ps = applyContractStatement(ps, 'per', { ...st1, date: '2026-12-15' } as never);
+eq('PER : PRU saisi gardé au relevé suivant', [posOf(ps, 'IE00BFNM3G45').avgCost, ps.holdings.find((h) => h.ticker === 'IE00BFNM3G45')!.pruSaisi], [12.5, 12.5]);
+ps = setStatementPru(ps, 'per', 'IE00BFNM3G45', null);
+eq('PER : PRU effacé → estimé', Math.round(posOf(ps, 'IE00BFNM3G45').pnlPct), 33);
+const etf = ps.holdings.find((h) => h.ticker === 'IE00BFNM3G45')!, prive = ps.holdings.find((h) => h.ticker !== 'IE00BFNM3G45')!;
+eq('PER : ETF avec ISIN suivi en Bourse, fonds non coté non', [isAutoQuoted(ps, etf), isManual(ps, etf), isAutoQuoted(ps, prive), isManual(ps, prive)], [true, false, false, true]);
+eq('PER : cours trop loin du relevé refusé', [plausible(etf, 11), plausible(etf, 20)], [true, false]);
 console.log(`v11 : ${ok} OK, ${ko} KO`);
 if (ko) process.exitCode = 1;

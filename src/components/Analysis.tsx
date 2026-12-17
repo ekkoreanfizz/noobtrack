@@ -6,6 +6,7 @@ import { getMonthData } from '@/budgetPlan';
 import { useDaily } from '@/useDaily';
 import { eur, fr } from '@/format';
 import { SortTh, useSort } from '@/components/SortHeader';
+import Watchlist from '@/components/analysis/Watchlist';
 import { toneCls } from '@/components/analysis/DividendSheet';
 import DividendCalendar from '@/components/analysis/DividendCalendar';
 import DividendProjectionCard from '@/components/analysis/DividendProjectionCard';
@@ -48,6 +49,7 @@ export default function Analysis({ state, set }: { state: AppState; set: (fn: (p
         <h1 className="font-display text-[28px] font-semibold text-ink">Analyse des titres</h1>
         <div className={`${card} mt-4 text-center`}><p className="text-[15px] font-semibold text-ink">Ajoute une première ligne</p>
           <p className="mt-1 text-[13px] text-ink-muted">Dès que tu as une action ou un ETF dans Investissements, tu verras ici son dividende, sa régularité et le calendrier des versements.</p></div>
+        <div className="mt-5"><Watchlist state={state} set={set} /></div>
       </div>
     );
   }
@@ -57,6 +59,8 @@ export default function Analysis({ state, set }: { state: AppState; set: (fn: (p
         <h1 className="font-display text-[28px] font-semibold text-ink">Analyse des titres</h1>
         <p className="text-[13px] text-ink-muted">Le dividende de chaque ligne, le calendrier des versements et ce qu’ils pourraient rapporter plus tard. PEA et comptes-titres (l’assurance vie et le PER réinvestissent leurs dividendes).</p>
       </div>
+
+      <Watchlist state={state} set={set} />
 
       <section className={card} aria-label="Tes titres">
         <div className="flex items-baseline justify-between gap-2"><h2 className="text-[15px] font-semibold text-ink">Tes titres</h2><span className="text-xs text-ink-muted">Clique sur une ligne pour sa fiche : cours, risque et dividende</span></div>
@@ -93,6 +97,7 @@ export default function Analysis({ state, set }: { state: AppState; set: (fn: (p
                 })}
               </tbody>
             </table>
+            {results && !rows.length && <p className="mt-3 text-[13px] text-ink-muted">Aucune ligne de PEA ou de compte-titres à analyser : l’historique des dividendes de tes lignes n’a pas pu être lu sur Yahoo Finance, ou tes titres sont tous dans une assurance vie ou un PER. <button onClick={load} className="font-semibold text-brand hover:underline">Réessayer</button></p>}
           </div>
         )}
       </section>

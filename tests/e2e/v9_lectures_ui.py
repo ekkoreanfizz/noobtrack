@@ -40,7 +40,7 @@ with sync_playwright() as p:
     ro=pg.get_by_role('region',name='Où va l’argent en ce moment'); rt=norm(ro.inner_text()) if ro.count() else ''
     res['rotation : carte affichée']=ro.count()==1
     res['rotation : phrase']='font mieux que le marché' in rt and 'font moins bien' in rt
-    res['rotation : santé en tête']=rt.find('Santé')<rt.find('Banques') and rt.find('Santé')>0
+    res['rotation : santé en tête']=rt.find('Santé')<rt.find('Finance') and rt.find('Santé')>0  # 1.6.3 : Banques est dans le détail replié de Finance
     res['rotation : ta part (Saint-Gobain = industrie)']='Industrie' in rt
     if ro.count(): ro.screenshot(path=f'{OUT}/rotation.png')
     res['rotation : États-Unis à côté (1.6.0)']='S&P 500' in rt and 'Conso de base' in rt

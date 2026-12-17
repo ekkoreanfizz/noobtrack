@@ -1,5 +1,6 @@
 import type { AppState, Holding } from '@/types';
 import { computePositions } from '@/positions';
+import { isAutoQuoted, isManual, plausible } from '@/insurerQuotes';
 import { fetchPricesBatch, fetchNativeBatch } from '@/services/priceService';
 import { refreshFx, type FxRate } from '@/fx';
 import { countryFromIsin, countryFromTicker, sectorFromYahoo } from '@/exposure';
@@ -25,7 +26,7 @@ export function applyFx(state: AppState, fx: FxRate | null): AppState {
 /** Updates the price of every held line (manual prices are kept) and the dollar rate. */
 export async function refreshAllPrices(state: AppState, set: (fn: (p: AppState) => AppState) => void): Promise<{ ok: number; fail: number; missing: string[] }> {
   // Lines priced by hand or by the insurer's statement are not looked up on the stock exchange.
-  const manual = (p: { ticker: string; envelopeId: string }) => state.holdings.some((h) => h.ticker === p.ticker && h.envelopeId === p.envelopeId && h.manualPrice);
+  const manual = (p: { ticker: string; envelopeId: string }) => state.holdings.some((h) => h.ticker === p.ticker && h.envelopeId === p.envelopeId && isManual(state, h));
   const positions = computePositions(state).filter((p) => !manual(p));
   if (!positions.length) return { ok: 0, fail: 0, missing: [] };
   const isUsd = (ticker: string, env: string) => state.holdings.some((h) => h.ticker === ticker && h.envelopeId === env && h.currency === 'USD');
@@ -40,9 +41,11 @@ export async function refreshAllPrices(state: AppState, set: (fn: (p: AppState) 
   let fail = 0;
   // Lines whose price was not found, to show which ones ("2 introuvables" on hover).
   const missing: string[] = [];
+  const holdingAt = (p: { ticker: string; envelopeId: string }) => state.holdings.find((h) => h.ticker === p.ticker && h.envelopeId === p.envelopeId);
   for (const p of eurPos) {
     const q = quoteMap.get(p.ticker);
-    if (q && typeof q.price === 'number' && q.price > 0) ok++; else { fail++; missing.push(`${p.name} (${p.ticker})`); }
+    const h = holdingAt(p);
+    if (q && typeof q.price === 'number' && q.price > 0 && (!h || plausible(h, q.price))) ok++; else { fail++; missing.push(`${p.name} (${p.ticker})`); }
   }
   for (const p of usdPos) {
     if (nativeMap.get(p.ticker)?.currency === 'USD') ok++; else { fail++; missing.push(`${p.name} (${p.ticker})`); }
@@ -50,15 +53,16 @@ export async function refreshAllPrices(state: AppState, set: (fn: (p: AppState) 
   set((s) => ({
     ...s,
     holdings: s.holdings.map((h) => {
-      if (h.manualPrice) return h;
+      if (isManual(s, h)) return h;
       if (h.currency === 'USD') {
         const n = nativeMap.get(h.ticker.toUpperCase());
         const next = n && n.currency === 'USD' ? { ...h, priceCcy: n.price, name: h.name || n.name || h.name } : h;
         return usdHoldingAt(next, fx);
       }
       const q = quoteMap.get(h.ticker);
-      if (!q || typeof q.price !== 'number' || q.price <= 0) return h;
-      return { ...h, price: q.price, name: q.name || h.name };
+      if (!q || typeof q.price !== 'number' || q.price <= 0 || !plausible(h, q.price)) return h;
+      // An insurer's support keeps the statement's name (the exchange's name is another share class's).
+      return { ...h, price: q.price, name: isAutoQuoted(s, h) ? h.name : q.name || h.name };
     }),
   }));
   if (ok > 0) localStorage.setItem(AT_KEY, String(Date.now()));

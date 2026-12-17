@@ -93,8 +93,10 @@ export async function fetchPricesBatch(
   const isinTickers: string[] = [];
   for (const p of positions) {
     const t = p.ticker.trim().toUpperCase();
-    if (t) tickers.push(t);
-    const i = (p.isin ?? '').trim().toUpperCase();
+    // An insurer's support has its ISIN as ticker: looked up by ISIN only (Yahoo has no such symbol).
+    const isinOnly = /^[A-Z]{2}[A-Z0-9]{9}\d$/.test(t);
+    if (t && !isinOnly) tickers.push(t);
+    const i = (p.isin ?? (isinOnly ? t : '')).trim().toUpperCase();
     if (i) { isins.push(i); isinTickers.push(t); }
   }
   if (tickers.length === 0 && isins.length === 0) return new Map();

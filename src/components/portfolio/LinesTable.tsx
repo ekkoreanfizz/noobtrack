@@ -9,6 +9,8 @@ import { usdFmt } from '@/fx';
 import { isFund, presetFor } from '@/exposure';
 import type { DividendTarget } from '@/components/Dividends';
 import ReinforceSim from '@/components/portfolio/ReinforceSim';
+import PruPrompt from '@/components/portfolio/PruPrompt';
+import { setStatementPru } from '@/contractApply';
 
 export const LINE_COLS = { name: 'text', price: 'number', value: 'number', pnl: 'number' } as const;
 type ColKey = keyof typeof LINE_COLS;
@@ -24,7 +26,7 @@ const pill = (v: number) => (v > 0 ? 'bg-gain/10 text-gain' : v < 0 ? 'bg-accent
  * The lines of one account, in 4 readable columns: the line (name, type, shares, PRU), its price with the
  * day's change, its amount with its weight, its gain. Small A / V buttons buy or sell.
  */
-export default function LinesTable({ state, env, shown, stocks, sort, toggle, drag, refreshing, holdingOf, flagOf, dayOf, openOrder, openSheet, openEditPosition, setPositionToDelete, setDividendFor, reorder }: {
+export default function LinesTable({ state, env, shown, stocks, sort, toggle, drag, refreshing, holdingOf, flagOf, dayOf, openOrder, openSheet, openEditPosition, setPositionToDelete, setDividendFor, reorder, set }: {
   state: AppState; env: BrokerEnvelope; shown: ComputedPosition[]; stocks: number;
   sort: Sort<ColKey>; toggle: (k: ColKey) => void; drag: boolean; refreshing: boolean;
   holdingOf: (p: ComputedPosition) => Holding | undefined; flagOf: (p: ComputedPosition) => string | null;
@@ -36,7 +38,10 @@ export default function LinesTable({ state, env, shown, stocks, sort, toggle, dr
   setPositionToDelete: (p: ComputedPosition | null) => void;
   setDividendFor: (t: DividendTarget | null) => void;
   reorder: (from: string, to: string) => void;
+  set?: (fn: (p: AppState) => AppState) => void;
 }) {
+  const [pruOf, setPruOf] = useState<ComputedPosition | null>(null);
+  const insurer = !!env.statements?.length;
   const [dragged, setDragged] = useState<string | null>(null);
   const [over, setOver] = useState<string | null>(null);
   const [sim, setSim] = useState<ComputedPosition | null>(null);
@@ -77,13 +82,13 @@ export default function LinesTable({ state, env, shown, stocks, sort, toggle, dr
                   {r.currency === 'USD' && !usdEnv && <span className="shrink-0 rounded bg-bg-hover px-1.5 py-px text-[10.5px] font-medium text-ink-muted" title="Titre coté en dollars">USD</span>}
                   {flag && <button onClick={() => openEditPosition(r)} title={flag === 'à vérifier' ? `${presetFor(h)?.caveat ?? ''} Clique pour voir ou corriger.` : flag === 'composition ?' ? 'Répartition par secteur ou par pays inconnue pour ce fonds : clique pour la renseigner.' : 'Secteur ou pays inconnu : clique pour le renseigner.'} className="shrink-0 rounded-full bg-warn-bg px-2 py-0.5 text-[11px] font-semibold text-accent-amber">{flag}</button>}</div>
                 <div className="truncate text-xs text-ink-muted" title={[r.ticker, r.isin !== r.ticker ? r.isin : null].filter(Boolean).join(' · ')}>
-                  {isFund(h) ? (h?.type ?? 'ETF') : 'Action'} · {qty(r.qty)} {r.qty > 1 ? 'parts' : 'part'} · PRU {usdLine && r.avgCostCcy ? usdFmt(r.avgCostCcy) : eur(r.avgCost)}
+                  {isFund(h) ? (h?.type ?? 'ETF') : 'Action'} · {qty(r.qty)} {r.qty > 1 ? 'parts' : 'part'} · {insurer && !h?.pruSaisi ? <span title="Estimé d’après le total versé du contrat : saisis le vrai PRU (menu …) pour la vraie plus-value de la ligne">PRU estimé</span> : 'PRU'} {usdLine && r.avgCostCcy ? usdFmt(r.avgCostCcy) : eur(r.avgCost)}
                 </div>
               </td>
               <td className={`py-3 text-right ${refreshing && !h?.manualPrice ? 'animate-pulse' : ''}`}>
                 <div className="text-ink">{usdLine ? usdFmt(r.priceCcy!) : eur(r.price)}</div>
                 {d ? <span className={`mt-0.5 inline-block rounded px-1.5 py-px text-xs font-medium ${pill(d.pct)}`} title={`Depuis la clôture de la veille : ${signedEur(d.eur)} sur cette ligne`}>{signedPct(d.pct)}</span>
-                  : <div className="text-xs text-ink-muted" title={h?.manualPrice ? 'Cours saisi à la main : pas de variation du jour' : 'Variation du jour pas encore connue'}>—</div>}
+                  : <div className="text-xs text-ink-muted" title={h?.manualPrice ? (env.statements?.length ? 'Valeur de la part d’après le relevé de l’assureur : pas de cours en Bourse pour ce support' : 'Cours saisi à la main : pas de variation du jour') : 'Variation du jour pas encore connue'}>—</div>}
               </td>
               <td className="py-3 pl-3 text-right">
                 <div className="font-semibold text-ink">{usdLine ? usdFmt(r.qty * r.priceCcy!) : eur(r.value)}</div>
@@ -102,6 +107,7 @@ export default function LinesTable({ state, env, shown, stocks, sort, toggle, dr
                   <button onClick={() => openOrder(env.id, 'sell', r)} className={ab} title={`Vendre ${short}`} aria-label={`Vendre ${short}`}>V</button>
                   <RowMenu label={`Plus d’actions pour ${short}`} items={[
                     ...(env.kind === 'Assurance Vie' || env.kind === 'PER' ? [] : [{ label: 'Et si je renforce ?', onClick: () => setSim(r) }]),
+                    ...(insurer && set ? [{ label: h?.pruSaisi ? 'Modifier le PRU' : 'Saisir le PRU', onClick: () => setPruOf(r) }] : []),
                     { label: 'Ajouter un dividende', onClick: () => setDividendFor({ envelopeId: env.id, ticker: r.ticker, name: r.name }) },
                     { label: 'Modifier (nom, secteur, composition…)', onClick: () => openEditPosition(r) },
                     { label: 'Supprimer la ligne', danger: true, onClick: () => setPositionToDelete(r) },
@@ -119,6 +125,7 @@ export default function LinesTable({ state, env, shown, stocks, sort, toggle, dr
         </tr>
       </tbody>
     </table>
+    {pruOf && set && <PruPrompt p={pruOf} h={holdingOf(pruOf)} onClose={() => setPruOf(null)} onSave={(v) => { set((s) => setStatementPru(s, env.id, pruOf.ticker, v)); setPruOf(null); }} />}
     {sim && <ReinforceSim p={sim} env={env} holding={holdingOf(sim)} state={state} stocks={stocks} onClose={() => setSim(null)} onOrder={() => { setSim(null); openOrder(env.id, 'buy', sim); }} />}
     </>
   );
