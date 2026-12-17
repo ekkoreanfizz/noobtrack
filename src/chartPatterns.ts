@@ -44,7 +44,7 @@ export function pivots(pts: Candle[], w: number): { i: number; kind: 'high' | 'l
 }
 
 /** Window and tolerance by the length of the series: wider on long periods. */
-const settings = (n: number) => ({ w: n > 300 ? 6 : n > 150 ? 5 : 4, tol: n > 300 ? 0.03 : 0.02 });
+export const settings = (n: number) => ({ w: n > 300 ? 6 : n > 150 ? 5 : 4, tol: n > 300 ? 0.03 : 0.02 });
 
 /** Pivots (highs and lows together) grouped when they lie within the tolerance of each other; kept when met at least twice. */
 function groups(pts: Candle[]): { c: number; idx: number[] }[] {

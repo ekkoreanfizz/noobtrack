@@ -77,7 +77,7 @@ with sync_playwright() as p:
         res['Tout : depuis 2000']='Cours depuis 2000' in d
         dlg.get_by_role('button',name='Afficher').click(); pg.wait_for_timeout(200)
         menu=pg.get_by_role('menu',name='Afficher sur le graphique')
-        for lab in ['Zones de support et de résistance','Lignes de tendance','Canal de tendance','Double sommet / double creux','Croisement des moyennes 50 / 200 jours']: menu.locator('label').filter(has_text=lab).click()
+        for lab in ['Zones de support et de résistance','Lignes de tendance','Canal de tendance','Figures classiques','Consolidation et compression','Divergence RSI, pull-back, gaps','Croisement des moyennes 50 / 200 jours']: menu.locator('label').filter(has_text=lab).click()
         menu.locator('label').filter(has_text='Volume').click(); pg.wait_for_timeout(300); d=norm(dlg.inner_text())
         res['Afficher : figures coupées']='Ce que montrent ces figures' not in d and 'Figures repérées' not in d
         res['Afficher : volume']='barres grises = volume' in d

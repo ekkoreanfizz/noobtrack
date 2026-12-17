@@ -86,6 +86,9 @@ Utilisateur : Aubin, PC Windows `pcfixeaubin`, appli dans `C:\Users\aubin\Downlo
 - 1.7.1 : Actualité du marché en onglets Jour / Semaine (`noobtrack-marche-vue` ; période des secteurs pilotée par `days`/`onDays` de `SectorRotation`).
   Fiche `max-w-[min(1480px,96vw)]` ; `chartTrends.ts` (`trendLines` en log, `trends` CT/MT/LT), zones en bandes (`Level.lo/hi`, `otherZones`),
   menu `analysis/ShowMenu.tsx` (`noobtrack-fiche-afficher`). Concurrents de la watchlist : `PeerStore` (Peers ← RiskSheet ← LineSheetModal), `WatchItem.peers`.
+- 1.7.2 : figures `chartShapes.ts` (triangle/biseau, headShoulders, cupHandle, flag, consolidation, compression) et `chartSignals.ts`
+  (divergence RSI 10, pullBack, gaps sur high/low quotidiens) ; textes `analysis/shapeFigures.ts`, tracés `analysis/ShapeLayers.tsx` (`Figure.draw`) ;
+  groupes « Afficher » `consolidation` et `signaux` allumés une fois (`noobtrack-fiche-afficher-172`). Seuils réglés sur marches aléatoires (~6 puces/graphique).
 - Cartes du marché 1.5.0 : `SectorRotation.tsx` + `sectorRotation.ts` (fonds sectoriels iShares STOXX 600 / SPDR via `/api/historique`),
   `FridayVideo.tsx` (flux YouTube de Le Podcast de la Bourse, sommaire de la description) et `Readings.tsx` (Substack) via
   `src/feeds.ts` et `server/feeds.ts` (`/api/flux`, seulement `*.substack.com/feed` et les flux de chaîne YouTube).

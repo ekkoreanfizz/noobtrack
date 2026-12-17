@@ -1,7 +1,4 @@
-- Actualité du marché : deux onglets. « Aujourd'hui » : la séance et les secteurs du jour. « Cette semaine » : le résumé de la semaine, les secteurs de la semaine et les vidéos (Podcast de la Bourse, Nicolas Chéron). Tes lectures sont dans les deux
-- Fiche d'un titre plus grande (presque tout l'écran) avec un graphique plus haut
-- Tendance court, moyen et long terme (20, 50 et 200 jours) : haussière, baissière ou neutre
-- Zones de support et de résistance en bandes (là où le cours a vraiment hésité), plus les autres grandes zones de la période
-- Lignes de tendance long terme : support montant qui relie les grands creux, résistance descendante qui relie les grands sommets
-- Bouton « Afficher » : choisis les moyennes (20, 50, 200 jours, 200 semaines), les zones, les lignes, le canal, les figures et le volume
-- Concurrents : colonnes « Cours » et « Jour », et concurrents suggérés aussi pour les titres de ta watchlist
+- Nouvelles figures sur le graphique de la fiche d'un titre : triangles (symétrique, ascendant, descendant), biseaux, épaule-tête-épaule (et inversée), drapeaux, tasse avec anse
+- Zone de consolidation (le cours fait du surplace dans une bande étroite) et compression (le cours bouge bien moins que d'habitude)
+- Signaux : divergence entre le cours et le RSI, pull-back sur une zone cassée, trous (gaps) non comblés
+- Chaque figure est tracée sur le graphique, expliquée en dessous avec sa règle, et peut être masquée dans « Afficher »

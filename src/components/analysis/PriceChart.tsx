@@ -8,9 +8,10 @@ import { channelAt, toWeekly } from '@/chartPatterns';
 import { trends } from '@/chartTrends';
 import { buildFigures } from '@/components/analysis/chartFigures';
 import ChartFigures from '@/components/analysis/ChartFigures';
-import ShowMenu, { DEFAULT_SHOWN, type ShowKey } from '@/components/analysis/ShowMenu';
+import ShowMenu, { DEFAULT_SHOWN, NEW_172, type ShowKey } from '@/components/analysis/ShowMenu';
 import { useLocalStorage } from '@/useLocalStorage';
 import { dayLabel } from '@/components/analysis/fmt';
+import { shapeLayers } from '@/components/analysis/ShapeLayers';
 
 const tile = 'rounded-xl border border-line bg-bg-card px-4 py-3';
 /** Periods: in sessions; 0 = all the history Yahoo has (monthly candles). */
@@ -27,6 +28,11 @@ export default function PriceChart({ pts, symbol, ccyNote, unit, moves, children
   const [span, setSpan] = useLocalStorage<number>('noobtrack-fiche-periode', 252);
   const [shownKeys, setShownKeys] = useLocalStorage<ShowKey[]>('noobtrack-fiche-afficher', DEFAULT_SHOWN);
   const on = (k: ShowKey) => shownKeys.includes(k);
+  useEffect(() => {
+    if (localStorage.getItem('noobtrack-fiche-afficher-172')) return;
+    localStorage.setItem('noobtrack-fiche-afficher-172', '1');
+    setShownKeys((k) => [...k, ...NEW_172.filter((x) => !k.includes(x))]);
+  }, [setShownKeys]);
   const [hidden, setHidden] = useState<string[]>([]);
   const [all, setAll] = useState<Candle[] | null | 'err'>(null);
   const days = SPANS.some((x) => x.days === span) ? span : 252;
@@ -106,6 +112,7 @@ export default function PriceChart({ pts, symbol, ccyNote, unit, moves, children
             {avgLine('m200', 'rgb(var(--accent-teal))')}
             {avgLine('m50', 'rgb(var(--accent-amber))')}
             {avgLine('m20', 'rgb(var(--accent-blue))')}
+            {shapeLayers(drawn, series[series.length - 1]?.date, cc.bg)}
             <Line yAxisId="p" dataKey="close" stroke={cc.text} strokeWidth={2} dot={false} isAnimationActive={false} />
             {short && moves.filter((m) => m.index >= pts.length - days).map((m) => <ReferenceDot key={m.index} yAxisId="p" x={pts[m.index].date} y={pts[m.index].close} r={5} fill={m.pct < 0 ? cc.loss : cc.gain} stroke={cc.bg} strokeWidth={2} />)}
             {drawn.filter((f) => f.double).flatMap((f) => [f.double!.p1, f.double!.p2].map((p) => <ReferenceDot key={`${f.id}${p.date}`} yAxisId="p" x={p.date} y={p.close} r={6} fill={f.color} stroke={cc.bg} strokeWidth={2} />))}

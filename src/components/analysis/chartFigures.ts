@@ -3,10 +3,14 @@ import { channel, doubles, levels, maCross, otherZones, recordGap, type Channel,
 import { trendLines, type TrendLine } from '@/chartTrends';
 import { fr } from '@/format';
 import { dayLabel } from '@/components/analysis/fmt';
+import { buildShapeFigures } from '@/components/analysis/shapeFigures';
 
 /** One figure of the chart: its chip, its card (what it means, what to watch, the rule) and its colour. */
 /** `group`: what the « Afficher » menu shows or hides (zones, tendance, canal, figures, moyennes). */
-export interface Figure { id: string; group: 'zones' | 'tendance' | 'canal' | 'figures' | 'croisement'; chip: string; title: string; state: string; body: string; rule: string; color: string; level?: Level; channel?: Channel; double?: Double; cross?: Cross; line?: TrendLine; minor?: boolean }
+export interface Seg { x1: string; y1: number; x2: string; y2: number }
+/** Drawing of the other figures: `box` = a rectangle (dates and prices), `segs` = straight segments, `hline` = a level, `dots` = marked points. */
+export interface Drawing { box?: { x1: string; x2: string; y1: number; y2: number }; boxes?: { x1: string; y1: number; y2: number }[]; segs?: Seg[]; hline?: number; dots?: { date: string; close: number }[] }
+export interface Figure { id: string; group: 'zones' | 'tendance' | 'canal' | 'figures' | 'croisement' | 'consolidation' | 'signaux'; draw?: Drawing; chip: string; title: string; state: string; body: string; rule: string; color: string; level?: Level; channel?: Channel; double?: Double; cross?: Cross; line?: TrendLine; minor?: boolean }
 
 export const FIG_COLORS = { resistance: 'rgb(var(--accent-red))', support: 'rgb(var(--accent-blue))', channel: 'rgb(var(--gain))', double: 'rgb(var(--accent-amber))', cross: 'rgb(var(--accent-violet))' };
 const p2 = (x: number) => fr(x, 2);
@@ -75,6 +79,7 @@ export function buildFigures(pts: Candle[], daily: Candle[] | null, unit: string
       rule: `Droite de tendance calculée sur les clôtures (en % par an), gardée si le cours la suit bien (r² = ${fr(c.r2, 2)}, au moins 0,6) ; canal = plus grand écart au-dessus et en dessous.`,
     });
   }
+  out.push(...buildShapeFigures(pts, daily, unit, levels(pts)));
   const x = daily ? maCross(daily) : null;
   if (x && x.sessionsAgo <= 60) {
     out.push({

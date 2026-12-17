@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 
-export type ShowKey = 'm20' | 'm50' | 'm200' | 'm200w' | 'zones' | 'tendance' | 'canal' | 'figures' | 'croisement' | 'volume';
-export const DEFAULT_SHOWN: ShowKey[] = ['m20', 'm50', 'zones', 'tendance', 'canal', 'figures', 'croisement'];
+export type ShowKey = 'm20' | 'm50' | 'm200' | 'm200w' | 'zones' | 'tendance' | 'canal' | 'figures' | 'consolidation' | 'signaux' | 'croisement' | 'volume';
+export const DEFAULT_SHOWN: ShowKey[] = ['m20', 'm50', 'zones', 'tendance', 'canal', 'figures', 'consolidation', 'signaux', 'croisement'];
+/** Kinds added in 1.7.2: switched on once for a choice saved before. */
+export const NEW_172: ShowKey[] = ['consolidation', 'signaux'];
 const GROUPS: { title: string; items: { k: ShowKey; label: string; hint: string }[] }[] = [
   { title: 'Moyennes', items: [
     { k: 'm20', label: 'Moyenne 20 jours', hint: 'Tendance courte' },
@@ -14,7 +16,9 @@ const GROUPS: { title: string; items: { k: ShowKey; label: string; hint: string 
     { k: 'zones', label: 'Zones de support et de résistance', hint: 'Bandes où le cours s’est arrêté plusieurs fois' },
     { k: 'tendance', label: 'Lignes de tendance', hint: 'Support montant et résistance descendante de long terme' },
     { k: 'canal', label: 'Canal de tendance', hint: 'Deux lignes parallèles autour de la tendance de la période' },
-    { k: 'figures', label: 'Double sommet / double creux', hint: 'Deux sommets (ou creux) au même niveau' },
+    { k: 'figures', label: 'Figures classiques', hint: 'Doubles sommets, triangles, biseaux, épaule-tête-épaule, drapeaux, tasse avec anse' },
+    { k: 'consolidation', label: 'Consolidation et compression', hint: 'Le cours fait du surplace ou bouge bien moins que d’habitude' },
+    { k: 'signaux', label: 'Divergence RSI, pull-back, gaps', hint: 'Élan qui faiblit, retour sur une zone cassée, trous entre deux séances' },
     { k: 'croisement', label: 'Croisement des moyennes 50 / 200 jours', hint: 'Signalé pendant 60 séances' },
   ] },
   { title: 'Autre', items: [{ k: 'volume', label: 'Volume', hint: 'Nombre de titres échangés, en barres sous le cours' }] },
