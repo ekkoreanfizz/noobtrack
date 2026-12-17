@@ -59,6 +59,10 @@ Utilisateur : Aubin, PC Windows `pcfixeaubin`, appli dans `C:\Users\aubin\Downlo
 - Analyse des titres (onglet `analysis`) : `components/Analysis.tsx` + `components/analysis/*` (DividendSheet, DividendCalendar,
   DividendProjectionCard), calculs `dividendStats.ts` (historique 10 ans via `/api/dividends`) et `dividendProjection.ts`.
   Variation du jour partagée : `useDaily.ts`. Projection 3 scénarios : `ProjectionScenarios.tsx`.
+- Vue d'ensemble 1.5.0 : `SectorRotation.tsx` + `sectorRotation.ts` (fonds sectoriels iShares STOXX 600 / SPDR via `/api/historique`),
+  `FridayVideo.tsx` (flux YouTube de Le Podcast de la Bourse, sommaire de la description) et `Readings.tsx` (Substack) via
+  `src/feeds.ts` et `server/feeds.ts` (`/api/flux`, seulement `*.substack.com/feed` et les flux de chaîne YouTube).
+  Zone Bourse : leurs CGU interdisent toute reprise, même un lien sans autorisation → ne pas l'utiliser.
 - Divers : `allocation.ts` (répartition cible), `dividendsAuto.ts`, `bilan.ts`, `subscriptions.ts`, `todos.ts`, `undo.ts`.
 
 ## À savoir

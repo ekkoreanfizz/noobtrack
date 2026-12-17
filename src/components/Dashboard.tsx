@@ -19,6 +19,9 @@ import Projection from '@/components/Projection';
 import ObjectiveCard from '@/components/ObjectiveCard';
 import DailyRecap from '@/components/DailyRecap';
 import MoveAlert from '@/components/MoveAlert';
+import SectorRotation from '@/components/SectorRotation';
+import FridayVideo from '@/components/FridayVideo';
+import Readings from '@/components/Readings';
 import DashboardBlocks, { useDashboardLayout } from '@/components/DashboardLayout';
 import { realizedGains } from '@/realized';
 import { getMonthData } from '@/budgetPlan';
@@ -151,6 +154,13 @@ export default function Dashboard({ state, year, set, go, onAction }: {
       {/* Cards in the order chosen by the user (Personnaliser), some maybe hidden */}
       <DashboardBlocks layout={layout} setLayout={setLayout} editing={editing} onEdit={() => setEditing(true)} onDone={() => setEditing(false)} blocks={[
         { id: 'recap', label: 'Récap du jour', node: <DailyRecap state={state} /> },
+        { id: 'rotation', label: 'Où va l’argent', node: <SectorRotation state={state} /> },
+        { id: 'lectures', label: 'Vidéo du vendredi · Mes lectures', node: (
+      <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(440px,100%),1fr))] items-start">
+        <FridayVideo state={state} />
+        <Readings state={state} />
+      </div>
+        ) },
         { id: 'todo', label: 'À faire · Répartition', node: (
       <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(380px,100%),1fr))]">
         <Card>

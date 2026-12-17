@@ -8,6 +8,7 @@ import { handleDividends } from './dividends';
 import { handleJustEtf } from './justetf';
 import { handleMarket, handleNews } from './market';
 import { handlePriceHistory } from './priceHistory';
+import { handleFeed } from './feeds';
 
 /**
  * Local API served by Vite itself (dev and preview), replacing the former
@@ -35,6 +36,7 @@ export const ROUTES: Record<string, (body: unknown) => Promise<{ status: number;
   '/api/marche': handleMarket,
   '/api/actus': handleNews,
   '/api/historique': handlePriceHistory,
+  '/api/flux': handleFeed,
 };
 
 const MAX_BODY = 64 * 1024;

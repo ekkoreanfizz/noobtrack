@@ -1,0 +1,96 @@
+import type { Candle } from '@/priceStats';
+
+/**
+ * « Où va l'argent en ce moment »: how each sector did against the whole market, from a fund that follows
+ * the sector (prices read on Yahoo Finance, checked in December 2026). `app` = the app's sector name, to show
+ * the user's own share of it. Europe: iShares STOXX Europe 600 sector funds (Xetra); United States: SPDR sector funds.
+ */
+export interface SectorFund { ticker: string; label: string; app: string; defensive: boolean }
+export const ZONES = {
+  europe: {
+    label: 'Europe', market: 'EXSA.DE', marketLabel: 'STOXX Europe 600',
+    funds: [
+      { ticker: 'EXV3.DE', label: 'Tech', app: 'Technologie', defensive: false },
+      { ticker: 'EXV1.DE', label: 'Banques', app: 'Finance', defensive: false },
+      { ticker: 'EXH1.DE', label: 'Énergie (pétrole, gaz)', app: 'Énergie', defensive: false },
+      { ticker: 'EXV4.DE', label: 'Santé', app: 'Santé', defensive: true },
+      { ticker: 'EXV5.DE', label: 'Automobile', app: 'Conso. cyclique', defensive: false },
+      { ticker: 'EXH4.DE', label: 'Industrie', app: 'Industrie', defensive: false },
+      { ticker: 'EXH9.DE', label: 'Services publics (électricité, eau)', app: 'Services publics', defensive: true },
+    ] as SectorFund[],
+  },
+  us: {
+    label: 'États-Unis', market: '^GSPC', marketLabel: 'S&P 500',
+    funds: [
+      { ticker: 'XLK', label: 'Tech', app: 'Technologie', defensive: false },
+      { ticker: 'XLF', label: 'Finance', app: 'Finance', defensive: false },
+      { ticker: 'XLE', label: 'Énergie', app: 'Énergie', defensive: false },
+      { ticker: 'XLV', label: 'Santé', app: 'Santé', defensive: true },
+      { ticker: 'XLY', label: 'Conso (voitures, loisirs, commerce)', app: 'Conso. cyclique', defensive: false },
+      { ticker: 'XLP', label: 'Conso de base (alimentation, hygiène)', app: 'Conso. de base', defensive: true },
+      { ticker: 'XLI', label: 'Industrie', app: 'Industrie', defensive: false },
+      { ticker: 'XLB', label: 'Matériaux', app: 'Matériaux', defensive: false },
+      { ticker: 'XLU', label: 'Services publics', app: 'Services publics', defensive: true },
+      { ticker: 'XLRE', label: 'Immobilier', app: 'Immobilier', defensive: true },
+      { ticker: 'XLC', label: 'Communication', app: 'Communication', defensive: false },
+    ] as SectorFund[],
+  },
+} as const;
+export type Zone = keyof typeof ZONES;
+export const PERIODS = [{ days: 7, label: '1 sem.', long: 'Sur une semaine' }, { days: 30, label: '1 mois', long: 'Sur un mois' }, { days: 91, label: '3 mois', long: 'Sur 3 mois' }] as const;
+
+/** Change in % between the last close and the last close at least `days` days before it (null if too short). */
+export function changeOverDays(pts: Candle[], days: number): { pct: number; from: string; to: string } | null {
+  if (pts.length < 2) return null;
+  const last = pts[pts.length - 1];
+  const limit = new Date(new Date(last.date).getTime() - days * 86400000).toISOString().slice(0, 10);
+  let i = pts.length - 1;
+  while (i > 0 && pts[i].date > limit) i--;
+  if (pts[i].date > limit) return null;
+  return { pct: (last.close / pts[i].close - 1) * 100, from: pts[i].date, to: last.date };
+}
+
+export interface SectorRow extends SectorFund { pct: number; gap: number }
+export interface Rotation { rows: SectorRow[]; market: number; from: string; to: string; missing: string[] }
+
+/** Each sector's change minus the market's, best first. */
+export function rotation(zone: Zone, days: number, candles: Record<string, Candle[] | undefined>): Rotation | null {
+  const z = ZONES[zone];
+  const m = changeOverDays(candles[z.market] ?? [], days);
+  if (!m) return null;
+  const rows: SectorRow[] = [];
+  const missing: string[] = [];
+  for (const f of z.funds) {
+    const c = changeOverDays(candles[f.ticker] ?? [], days);
+    if (c) rows.push({ ...f, pct: c.pct, gap: c.pct - m.pct }); else missing.push(f.label);
+  }
+  if (rows.length < 3) return null;
+  return { rows: rows.sort((a, b) => b.gap - a.gap), market: m.pct, from: m.from, to: m.to, missing };
+}
+
+/** The sector's name inside a sentence, with its article. */
+const NAMED: Record<string, string> = {
+  Tech: 'la Tech', Banques: 'les banques', Énergie: 'l’énergie', Santé: 'la santé', Automobile: 'l’automobile', Industrie: 'l’industrie',
+  'Services publics': 'les services publics', Finance: 'la finance', Conso: 'la conso', 'Conso de base': 'la conso de base',
+  Matériaux: 'les matériaux', Immobilier: 'l’immobilier', Communication: 'la communication',
+};
+const lower = (label: string) => { const k = label.replace(/ \(.*\)$/, ''); return NAMED[k] ?? k.toLowerCase(); };
+const list = (names: string[]) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} et ${names[names.length - 1]}` : names[0]);
+const fmt = (v: number) => `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(1).replace('.', ',')}\u00a0%`;
+
+/**
+ * One sentence, fixed rules (no AI): the 2 sectors furthest ahead and behind (at least 1 point from the market),
+ * and when the leaders are all « defensive » (health, utilities, staples, real estate), that the market plays safe.
+ */
+export function rotationSentence(r: Rotation, periodLong: string): string {
+  const ahead = r.rows.filter((x) => x.gap >= 1).slice(0, 2);
+  const behind = r.rows.filter((x) => x.gap <= -1).slice(-2).reverse();
+  const short = (x: SectorRow) => lower(x.label);
+  if (!ahead.length && !behind.length) return `${periodLong}, tous les secteurs suivent à peu près le marché (${fmt(r.market)}) : pas de rotation nette.`;
+  const parts: string[] = [];
+  if (ahead.length) parts.push(`${list(ahead.map(short))} ${ahead.length > 1 ? 'font' : 'fait'} mieux que le marché`);
+  if (behind.length) parts.push(`${list(behind.map(short))} ${behind.length > 1 ? 'font' : 'fait'} moins bien`);
+  const mood = ahead.length && ahead.every((x) => x.defensive) ? ' : le marché joue la prudence' : ahead.length && ahead.every((x) => !x.defensive) && behind.some((x) => x.defensive) ? ' : le marché reprend des risques' : '';
+  const s = `${periodLong}, ${parts.join(' ; ')} (marché ${fmt(r.market)})${mood}.`;
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
