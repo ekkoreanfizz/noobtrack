@@ -6,6 +6,7 @@ import { useSort } from '@/components/SortHeader';
 import LinesTable, { LINE_COLS, lineSortValue } from '@/components/portfolio/LinesTable';
 import { useLineKind } from '@/components/portfolio/LineKindPicker';
 import { useDaily } from '@/useDaily';
+import { useLocalStorage } from '@/useLocalStorage';
 import DayGain from '@/components/portfolio/DayGain';
 import LineSheet from '@/components/portfolio/LineSheet';
 import { dayGain } from '@/dayGain';
@@ -43,6 +44,8 @@ export default function AccountView(props: AccountProps) {
   const [envNameDraft, setEnvNameDraft] = useState('');
   const [isRenamingEnv, setIsRenamingEnv] = useState(false);
   const [lineFilter, setLineFilter] = useLineKind();
+  // The lines table can be folded (« Masquer les lignes »); the choice is kept for all accounts.
+  const [linesOpen, setLinesOpen] = useLocalStorage<boolean>('noobtrack-lignes-ouvertes', true);
   const [showFees, setShowFees] = useState(false);
   const [feesDraft, setFeesDraft] = useState<Record<keyof ContractFees, string> | null>(null);
   const reorderPosition = (envelopeId: string, fromTicker: string, toTicker: string) => {
@@ -222,13 +225,19 @@ export default function AccountView(props: AccountProps) {
       <section className={`${card} px-5 py-4`}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-[15px] font-semibold text-ink">Lignes du {viewEnv.name}</h2>
-          <div className="flex gap-1 text-[13px]" role="radiogroup" aria-label="Filtrer">
+          <div className="flex flex-wrap items-center gap-2">
+          {linesOpen && envPositions.length > 0 && <div className="flex gap-1 text-[13px]" role="radiogroup" aria-label="Filtrer">
             {([['all', 'Tout'], ['etf', 'ETF et fonds'], ['stock', 'Actions']] as const).map(([v, l]) => (
               <button key={v} role="radio" aria-checked={lineFilter === v} onClick={() => setLineFilter(v)} className={`rounded-md px-2.5 py-1 ${lineFilter === v ? 'bg-bg-hover font-medium text-ink' : 'text-ink-muted hover:text-ink'}`}>{l}</button>
             ))}
+          </div>}
+          {envPositions.length > 0 && <button type="button" aria-expanded={linesOpen} onClick={() => setLinesOpen(!linesOpen)} className="btn-ghost text-[13px]"
+            title={linesOpen ? 'Replier le tableau des lignes (ton choix est gardé)' : 'Afficher le tableau des lignes'}>{linesOpen ? 'Masquer les lignes' : `Voir les lignes (${envPositions.length})`}</button>}
           </div>
         </div>
-        {envPositions.length === 0 ? (
+        {envPositions.length > 0 && !linesOpen ? (
+          <p className="mt-1 text-[13px] text-ink-muted">{plural(envPositions.length, 'ligne')} · {eur(envPositions.reduce((t, p) => t + p.value, 0))} · <button onClick={() => setLinesOpen(true)} className="font-semibold text-brand hover:underline">voir le détail</button></p>
+        ) : envPositions.length === 0 ? (
           <div className="py-8 text-center text-sm text-ink-muted">
             Aucune ligne dans ce compte. <button onClick={() => openOrder(viewEnv.id)} className="font-semibold text-brand hover:underline">Enregistrer un premier achat</button>
           </div>

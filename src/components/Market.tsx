@@ -8,7 +8,7 @@ import Readings from '@/components/Readings';
 import WeekSummary from '@/components/market/WeekSummary';
 import { CustomBar, CustomBlocks, CustomButton, CustomProvider, useCustomPage } from '@/components/CustomBlocks';
 
-const LABELS: Record<string, string> = { seance: 'La séance', semaine: 'La semaine', secteurs: 'Où va l’argent', video: 'La vidéo du vendredi', lectures: 'Mes lectures' };
+const LABELS: Record<string, string> = { seance: 'La séance', semaine: 'La semaine', secteurs: 'Où va l’argent', video: 'La vidéo du vendredi', mardi: 'Le point de marché du mardi', lectures: 'Mes lectures' };
 
 /**
  * « Actualité du marché »: the day's session and the user's lines, where the money goes (Europe and
@@ -42,6 +42,7 @@ export default function Market({ state }: { state: AppState }) {
       <div className="grid items-start gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(440px,100%),1fr))]">
         <CustomBlocks blocks={[
           { id: 'video', label: LABELS.video, node: <FridayVideo state={state} /> },
+          { id: 'mardi', label: LABELS.mardi, node: <FridayVideo state={state} kind="mardi" /> },
           { id: 'lectures', label: LABELS.lectures, node: <Readings state={state} /> },
         ]} />
       </div>

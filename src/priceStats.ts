@@ -10,7 +10,7 @@ const YEAR = 252;
 const cache = new Map<string, { at: number; p: Promise<CandleResults> }>();
 /** Candles of these tickers over 5 years (one request per set, kept 30 minutes). */
 /** Daily candles (5 years, or 10 for the long averages); the last one is the live price during the session. Kept `maxAge` (30 min by default). */
-export function fetchCandles(tickers: string[], maxAge = 30 * 60 * 1000, range: '5y' | '10y' = '5y'): Promise<CandleResults> {
+export function fetchCandles(tickers: string[], maxAge = 30 * 60 * 1000, range: '5y' | '10y' | 'max' = '5y'): Promise<CandleResults> {
   const list = [...new Set(tickers)].sort();
   const key = `${range}:${list.join(',')}`;
   const hit = cache.get(key);

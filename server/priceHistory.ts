@@ -1,13 +1,14 @@
 import { toYahooSymbol } from './stockQuotes';
 
 /**
- * POST /api/historique { tickers: string[], range?: '1y' | '2y' | '5y' | '10y' }
+ * POST /api/historique { tickers: string[], range?: '1y' | '2y' | '5y' | '10y' | 'max' }
+ * ('max' = all the history Yahoo has, in monthly candles: Yahoo answers monthly for it anyway)
  * Daily candles of each line, for « Cours et risque » (52 weeks, risk, averages, RSI, volume):
  *   → { results: { [ticker]: { currency, points: [{ date, close, high, low, volume }] } | { error } } }
  */
 const SYMBOL_RE = /^[A-Za-z0-9^.=:_-]{1,20}$/;
 const HOSTS = ['query1.finance.yahoo.com', 'query2.finance.yahoo.com'];
-const RANGES = new Set(['1y', '2y', '5y', '10y']);
+const RANGES = new Set(['1y', '2y', '5y', '10y', 'max']);
 const MAX = 12;
 
 export interface Candle { date: string; close: number; high: number; low: number; volume: number | null }
@@ -37,7 +38,7 @@ export function parseCandles(data: unknown): { currency: string | null; points: 
 async function fetchOne(symbol: string, range: string): Promise<{ currency: string | null; points: Candle[] }> {
   let last: Error | null = null;
   for (const host of HOSTS) {
-    const url = `https://${host}/v8/finance/chart/${encodeURIComponent(symbol)}?interval=1d&range=${range}`;
+    const url = `https://${host}/v8/finance/chart/${encodeURIComponent(symbol)}?interval=${range === 'max' ? '1mo' : '1d'}&range=${range}`;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 8000);
     try {

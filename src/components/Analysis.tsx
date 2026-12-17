@@ -6,6 +6,7 @@ import { getMonthData } from '@/budgetPlan';
 import { useDaily } from '@/useDaily';
 import { eur, fr } from '@/format';
 import { SortTh, useSort } from '@/components/SortHeader';
+import WatchBadge, { useSignals } from '@/components/analysis/WatchBadge';
 import Watchlist from '@/components/analysis/Watchlist';
 import { toneCls } from '@/components/analysis/DividendSheet';
 import DividendCalendar from '@/components/analysis/DividendCalendar';
@@ -41,6 +42,8 @@ export default function Analysis({ state, set }: { state: AppState; set: (fn: (p
   const rows = apply(lines, (l, k) => k === 'name' ? l.name : k === 'day' ? dayOf(l.key) : k === 'value' ? l.value : k === 'yield' ? l.yieldPct : k === 'yoc' ? l.yocPct : l.totalReturnPct);
   const savingDefault = (getMonthData(state, new Date().getMonth()).budgetSavings ?? []).reduce((s, x) => s + (x.amount || 0), 0) * 12;
   const sheet = open ? lines.find((l) => l.key === open) : null;
+  const symOf = (l: { key: string; ticker: string }) => daily?.get(l.key)?.symbol ?? l.ticker;
+  const signals = useSignals(lines.map(symOf));
   const th = 'py-2 font-normal';
 
   if (!state.brokerOrders.some((o) => o.ticker !== 'DEPOT' && o.ticker !== 'DCA')) {
@@ -85,7 +88,7 @@ export default function Analysis({ state, set }: { state: AppState; set: (fn: (p
                   const first = l.tags[0];
                   return (
                     <tr key={l.key} onClick={() => openLine(l.key)} className="cursor-pointer border-b border-line last:border-0 hover:bg-bg-hover/60" title="Ouvrir la fiche : cours, risque et dividende">
-                      <td className="py-2.5 pr-3"><div className="font-medium text-ink">{l.name}</div><div className="text-xs text-ink-muted">{envName(l.envelopeId)} · {l.ticker}</div></td>
+                      <td className="py-2.5 pr-3"><div className="font-medium text-ink">{l.name}<WatchBadge signals={signals[symOf(l)]} /></div><div className="text-xs text-ink-muted">{envName(l.envelopeId)} · {l.ticker}</div></td>
                       <td className={`py-2.5 text-right ${d === null ? 'text-ink-faint' : tone(d)}`}>{d === null ? '—' : `${d >= 0 ? '+' : '−'}${fr(Math.abs(d), 2)}\u00a0%`}</td>
                       <td className="py-2.5 text-right text-ink">{eur(l.value)}</td>
                       <td className="py-2.5 text-right text-ink">{l.yieldPct === null ? <span className="text-ink-faint">—</span> : `${fr(l.yieldPct, 2)}\u00a0%`}</td>

@@ -7,6 +7,8 @@ export interface Author { name: string; url: string }
 export const DEFAULT_AUTHORS: Author[] = [{ name: 'Marc Bond', url: 'https://marcbondinvest.substack.com/feed' }];
 /** Le Podcast de la Bourse (channel id read on the channel's page, December 2026). */
 export const FRIDAY_CHANNEL = { name: 'Le Podcast de la Bourse', url: 'https://www.youtube.com/feeds/videos.xml?channel_id=UCThl4vA0pKxcCu8TCv5T1hQ' };
+/** Nicolas Chéron (@NCheron_bourse, channel id read on the channel's page, December 2026): « Point de marché », live one Tuesday in two. */
+export const CHERON_CHANNEL = { name: 'Nicolas Chéron', url: 'https://www.youtube.com/feeds/videos.xml?channel_id=UCq0ziDwwrbypsReqS44bfJw' };
 
 const cache = new Map<string, { at: number; p: Promise<FeedItem[]> }>();
 /** Items of a feed (kept 30 minutes); throws with the server's sentence when it can't be read. */
@@ -73,6 +75,16 @@ export function weeklyVideo(items: FeedItem[]): (FeedItem & { chapters: Chapter[
   for (const it of items) {
     const chapters = chaptersOf(it.text);
     if (chapters.length >= 8) return { ...it, chapters };
+  }
+  return null;
+}
+
+/** The latest « Point de marché » of Nicolas Chéron (its table of contents has only a few parts). */
+export function marketPointVideo(items: FeedItem[]): (FeedItem & { chapters: Chapter[] }) | null {
+  for (const it of items) {
+    if (!/^point de march/i.test(it.title)) continue;
+    const chapters = chaptersOf(it.text);
+    if (chapters.length) return { ...it, chapters };
   }
   return null;
 }

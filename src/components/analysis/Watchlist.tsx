@@ -5,6 +5,8 @@ import type { LineDividend } from '@/dividendStats';
 import { fetchCandles, type Candle } from '@/priceStats';
 import { fetchPricesBatch, type PriceQuote } from '@/services/priceService';
 import { useLocalStorage } from '@/useLocalStorage';
+import { watchSignals } from '@/chartPatterns';
+import WatchBadge from '@/components/analysis/WatchBadge';
 import { WATCH_KEY, watchStats, type WatchItem } from '@/watchlist';
 import TickerSearch from '@/components/TickerSearch';
 import LineSheetModal from '@/components/analysis/LineSheetModal';
@@ -58,7 +60,7 @@ export default function Watchlist({ state, set }: { state: AppState; set: (fn: (
     const q = quotes.get(w.symbol.toUpperCase());
     const pts = candles[w.symbol];
     const price = q?.price ?? pts?.at(-1)?.close ?? null;
-    return { w, price, day: q?.changePercent ?? null, ...watchStats(pts, divs[w.symbol], price) };
+    return { w, price, day: q?.changePercent ?? null, signals: pts ? watchSignals(pts) : undefined, ...watchStats(pts, divs[w.symbol], price) };
   }), [items, quotes, candles, divs]);
   const sheet = open ? rows.find((r) => r.w.symbol === open) : null;
 
@@ -94,7 +96,7 @@ export default function Watchlist({ state, set }: { state: AppState; set: (fn: (
               {rows.map((r) => (
                 <tr key={r.w.symbol} className="cursor-pointer border-b border-line last:border-0 hover:bg-bg-hover/60" title={`Voir la fiche de ${r.w.name}`}
                   onClick={(e) => { if (!(e.target as HTMLElement).closest('button') && r.price) setOpen(r.w.symbol); }}>
-                  <td className="py-2.5 pr-3"><div className="font-medium text-ink">{r.w.name}</div><div className="text-xs text-ink-muted">{r.w.symbol}{r.w.type ? ` · ${r.w.type}` : ''}</div></td>
+                  <td className="py-2.5 pr-3"><div className="font-medium text-ink">{r.w.name}<WatchBadge signals={r.signals} /></div><div className="text-xs text-ink-muted">{r.w.symbol}{r.w.type ? ` · ${r.w.type}` : ''}</div></td>
                   <td className="text-right text-ink">{r.price ? eur(r.price) : '…'}</td>
                   <td className={`text-right ${tone(r.day)}`}>{pct(r.day, 2)}</td>
                   <td className={`text-right ${tone(r.yearPct)}`}>{pct(r.yearPct)}</td>

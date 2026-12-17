@@ -42,7 +42,7 @@ with sync_playwright() as p:
         pg.get_by_role('button',name='Personnaliser').first.click(); pg.wait_for_timeout(300)
         pg.get_by_role('button',name='Masquer La semaine').click(); pg.wait_for_timeout(300)
         res['marché : La semaine masquée']=pg.get_by_role('region',name='La semaine').count()==0 and pg.get_by_role('region',name='Où va l’argent en ce moment').count()==1
-        pg.get_by_role('button',name='Monter Mes lectures').click(); pg.wait_for_timeout(300)
+        for _ in range(2): pg.get_by_role('button',name='Monter Mes lectures').click(); pg.wait_for_timeout(300)  # 1.7.0 : la carte du mardi est entre les deux
         h=heads(pg); res['marché : lectures avant la vidéo']=h.index('Mes lectures')<h.index('La vidéo du vendredi')
         pg.get_by_role('button',name='Terminer').last.click(); pg.wait_for_timeout(300)
         res['marché : rappel']='1 carte masquée (La semaine)' in norm(pg.inner_text('main'))
