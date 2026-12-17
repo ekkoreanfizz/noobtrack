@@ -74,6 +74,10 @@ Utilisateur : Aubin, PC Windows `pcfixeaubin`, appli dans `C:\Users\aubin\Downlo
 - 1.6.2 : « Personnaliser » d'Investissements et d'Actualité du marché : `components/CustomBlocks.tsx` (`useCustomPage(clé)`,
   `CustomBlocks` = un groupe de cartes déplaçables entre elles, `CustomBar` = cartes masquées), clés `noobtrack-invest-layout`
   et `noobtrack-marche-layout` ; cartes de `Breakdowns` masquables une par une (`BREAKDOWN_LABELS`).
+- 1.6.3 : secteurs groupés en 11 grands (`groupRotation` dans `sectorRotation.ts`, `members` dépliables dans `RotationZone`) ;
+  watchlist `analysis/Watchlist.tsx` + `watchlist.ts` (clé `noobtrack-watchlist`) ; contrats lus par relevé : ETF à ISIN cotés
+  automatiquement (`insurerQuotes.ts` : `isAutoQuoted`, `isManual`, garde-fou `plausible` ±25 %), PRU saisi `Holding.pruSaisi`
+  (`portfolio/PruPrompt.tsx`, `setStatementPru` dans `contractApply.ts`). PER des secteurs repoussé (Yahoo demande un crumb).
 - Cartes du marché 1.5.0 : `SectorRotation.tsx` + `sectorRotation.ts` (fonds sectoriels iShares STOXX 600 / SPDR via `/api/historique`),
   `FridayVideo.tsx` (flux YouTube de Le Podcast de la Bourse, sommaire de la description) et `Readings.tsx` (Substack) via
   `src/feeds.ts` et `server/feeds.ts` (`/api/flux`, seulement `*.substack.com/feed` et les flux de chaîne YouTube).

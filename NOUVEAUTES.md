@@ -1,2 +1,4 @@
-- Investissements et Actualité du marché : nouveau bouton « Personnaliser » (comme sur la Vue d'ensemble). Masque les cartes qui ne te servent pas et change leur ordre avec ▲ ▼ ; une carte masquée revient d'un clic, et « Ordre d'origine » remet tout comme avant
-- Ton choix est gardé d'une ouverture à l'autre (et dans la sauvegarde)
+- Actualité du marché : les mêmes 11 grands secteurs en Europe et aux États-Unis. En Europe, clique sur un secteur (ex. Finance) pour voir le détail de ses fonds (Banques, Assurance, Services financiers)
+- Analyse des titres : nouvelle « Ma watchlist » pour suivre des titres sans les avoir (cours, jour, 1 an, position par rapport à la MM200, rendement) ; clic sur un titre = sa fiche
+- PER et assurance vie lus par relevé : les ETF avec un code ISIN suivent maintenant leur cours en Bourse ; les fonds non cotés (ex. Eurazeo) gardent la valeur du relevé
+- Ces lignes affichent « PRU estimé » tant que tu n'as rien saisi : menu « … » → « Saisir le PRU » (celui de ton appli BoursoBank) pour avoir ta vraie plus-value. Il est gardé aux relevés suivants
