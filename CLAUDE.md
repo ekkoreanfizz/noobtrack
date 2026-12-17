@@ -78,6 +78,11 @@ Utilisateur : Aubin, PC Windows `pcfixeaubin`, appli dans `C:\Users\aubin\Downlo
   watchlist `analysis/Watchlist.tsx` + `watchlist.ts` (clé `noobtrack-watchlist`) ; contrats lus par relevé : ETF à ISIN cotés
   automatiquement (`insurerQuotes.ts` : `isAutoQuoted`, `isManual`, garde-fou `plausible` ±25 %), PRU saisi `Holding.pruSaisi`
   (`portfolio/PruPrompt.tsx`, `setStatementPru` dans `contractApply.ts`). PER des secteurs repoussé (Yahoo demande un crumb).
+- 1.7.0 : menu en 3 parties (`Sidebar.tsx` LINKS : Patrimoine / Investir / Suivi). Fiche : `analysis/PriceChart.tsx` (périodes 6 mois → Tout ;
+  au-delà d'1 an points hebdo `toWeekly`, « Tout » = `/api/historique` range `max` en bougies mensuelles), figures `chartPatterns.ts`
+  (levels, channel r² ≥ 0,6, doubles, maCross, recordGap, watchSignals) + textes `analysis/chartFigures.ts` + `ChartFigures.tsx`,
+  `RsiCard.tsx` (RSI 10 j). Pastille `analysis/WatchBadge.tsx` (`useSignals`). Lignes repliables (`noobtrack-lignes-ouvertes`).
+  Carte Nicolas Chéron : `FridayVideo kind="mardi"` (`CHERON_CHANNEL`, `marketPointVideo`). Idées à venir : fichier du projet `idees-a-venir.md`.
 - Cartes du marché 1.5.0 : `SectorRotation.tsx` + `sectorRotation.ts` (fonds sectoriels iShares STOXX 600 / SPDR via `/api/historique`),
   `FridayVideo.tsx` (flux YouTube de Le Podcast de la Bourse, sommaire de la description) et `Readings.tsx` (Substack) via
   `src/feeds.ts` et `server/feeds.ts` (`/api/flux`, seulement `*.substack.com/feed` et les flux de chaîne YouTube).

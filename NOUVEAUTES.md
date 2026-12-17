@@ -1,4 +1,7 @@
-- Actualité du marché : les mêmes 11 grands secteurs en Europe et aux États-Unis. En Europe, clique sur un secteur (ex. Finance) pour voir le détail de ses fonds (Banques, Assurance, Services financiers)
-- Analyse des titres : nouvelle « Ma watchlist » pour suivre des titres sans les avoir (cours, jour, 1 an, position par rapport à la MM200, rendement) ; clic sur un titre = sa fiche
-- PER et assurance vie lus par relevé : les ETF avec un code ISIN suivent maintenant leur cours en Bourse ; les fonds non cotés (ex. Eurazeo) gardent la valeur du relevé
-- Ces lignes affichent « PRU estimé » tant que tu n'as rien saisi : menu « … » → « Saisir le PRU » (celui de ton appli BoursoBank) pour avoir ta vraie plus-value. Il est gardé aux relevés suivants
+- Menu : nouvelle partie « Investir » avec Analyse des titres et Actualité du marché
+- Fiche d'un titre : nouvelles périodes « 10 ans » et « Tout » (depuis le premier cours connu)
+- Bouton « Figures » : support, résistance, canal de tendance, double sommet ou creux, croisement des moyennes 50 et 200 jours, repérés sur la période choisie. Chaque figure est expliquée, avec le niveau à surveiller et sa règle ; clic sur une pastille pour la masquer
+- Humeur des acheteurs : RSI 10 jours toujours visible (zones survendu / suracheté) et écart au record
+- Pastille « à surveiller » dans ta watchlist et dans « Tes titres » : près d'un grand support ou d'une résistance, croisement récent des moyennes, ou RSI sous 30 / au-dessus de 70
+- Investissements : bouton « Masquer les lignes » / « Voir les lignes » (ton choix est gardé)
+- Actualité du marché : nouvelle carte « Le point de marché du mardi » de Nicolas Chéron (sommaire et liens aux bons moments)
