@@ -34,20 +34,21 @@ with sync_playwright() as p:
     pg.route('**/api/historique',historique); pg.route('**/api/flux',flux)
     pg.route('**/api/marche',lambda r: r.fulfill(status=200,content_type='application/json',body='{"indices":[]}'))
     pg.route('**/api/actus',lambda r: r.fulfill(status=200,content_type='application/json',body='{"news":{}}'))
-    seed(pg); pg.wait_for_timeout(2500)
+    seed(pg); pg.wait_for_timeout(1500)
+    # 1.6.0 : ces cartes sont dans l’onglet Actualité du marché
+    pg.get_by_role('button',name='Actualité du marché').first.click(); pg.wait_for_timeout(2500)
     ro=pg.get_by_role('region',name='Où va l’argent en ce moment'); rt=norm(ro.inner_text()) if ro.count() else ''
     res['rotation : carte affichée']=ro.count()==1
     res['rotation : phrase']='font mieux que le marché' in rt and 'font moins bien' in rt
     res['rotation : santé en tête']=rt.find('Santé')<rt.find('Banques') and rt.find('Santé')>0
     res['rotation : ta part (Saint-Gobain = industrie)']='Industrie' in rt
     if ro.count(): ro.screenshot(path=f'{OUT}/rotation.png')
-    ro.get_by_role('button',name='États-Unis').click(); pg.wait_for_timeout(1200); rt2=norm(ro.inner_text())
-    res['rotation : États-Unis']='S&P 500' in rt2 and 'Conso de base' in rt2
+    res['rotation : États-Unis à côté (1.6.0)']='S&P 500' in rt and 'Conso de base' in rt
     ro.get_by_role('button',name='3 mois').click(); pg.wait_for_timeout(300)
     res['rotation : 3 mois']='Sur 3 mois' in norm(ro.inner_text())
-    pg.reload(); pg.wait_for_timeout(2500)
+    pg.reload(); pg.wait_for_timeout(1500); pg.get_by_role('button',name='Actualité du marché').first.click(); pg.wait_for_timeout(2500)
     ro=pg.get_by_role('region',name='Où va l’argent en ce moment')
-    res['rotation : zone et période gardées']=ro.get_by_role('button',name='États-Unis').get_attribute('aria-pressed')=='true' and ro.get_by_role('button',name='3 mois').get_attribute('aria-pressed')=='true'
+    res['rotation : période gardée']=ro.get_by_role('button',name='3 mois').get_attribute('aria-pressed')=='true'
     fv=pg.get_by_role('region',name='La vidéo du vendredi'); ft=norm(fv.inner_text()) if fv.count() else ''
     res['vidéo : la longue, pas l’extrait']='BOURSE : la semaine en exemple' in ft and 'Un court extrait' not in ft
     res['vidéo : tes lignes']='Saint-Gobain · 1:01:44' in ft and 'BESI · 1:13:57' in ft
@@ -66,7 +67,7 @@ with sync_playwright() as p:
     le.get_by_role('button',name='Ajouter',exact=True).click(); pg.wait_for_timeout(800)
     res['lectures : flux demandé à la bonne adresse']='https://autre.substack.com/feed' in flux_reqs
     res['lectures : erreur polie']='Articles de Autre pas lus' in norm(le.inner_text())
-    pg.reload(); pg.wait_for_timeout(2000)
+    pg.reload(); pg.wait_for_timeout(1500); pg.get_by_role('button',name='Actualité du marché').first.click(); pg.wait_for_timeout(2000)
     res['lectures : auteur gardé']='Autre' in norm(pg.get_by_role('region',name='Mes lectures').inner_text())
     pg.screenshot(path=f'{OUT}/accueil_v9.png',full_page=True)
     res['aucune erreur']=not errs

@@ -37,6 +37,16 @@ export default function BilanPage({ state, year: currentYear, years = [currentYe
   }, []);
   const [month, setMonth] = useState(year === today.getFullYear() ? today.getMonth() : 11);
   const b = useMemo(() => computeBilan(view, snaps, year, mode === 'month' ? month : null, today, pf), [view, snaps, pf, year, mode, month]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The month before, to compare (December of the year before for January).
+  const prevYm = month === 0 ? { y: year - 1, m: 11 } : { y: year, m: month - 1 };
+  const prev = useMemo(() => {
+    if (mode !== 'month') return null;
+    const base = prevYm.y === currentYear ? state : (stateFor?.(prevYm.y) ?? state);
+    const p = computeBilan(base, snaps, prevYm.y, prevYm.m, today, pf);
+    return p.change === null ? null : p;
+  }, [state, snaps, pf, mode, prevYm.y, prevYm.m, currentYear, stateFor]); // eslint-disable-line react-hooks/exhaustive-deps
+  const vsPrev = (now: number | null, before: number | null | undefined) => (prev && now !== null && before !== null && before !== undefined
+    ? `en ${MONTHS[prevYm.m]} : ${signed(before)}` : null);
   const title = mode === 'month' ? `${MONTHS[month][0].toUpperCase()}${MONTHS[month].slice(1)} ${year}` : `Année ${year}`;
   const lastMonth = year === today.getFullYear() ? today.getMonth() : 11;
   const card = 'rounded-xl border border-line bg-bg-card';
@@ -69,22 +79,25 @@ export default function BilanPage({ state, year: currentYear, years = [currentYe
       </div>
 
       {b.change === null ? (
-        <p className={`${card} px-5 py-4 text-sm text-ink-muted`}>Pas encore d’historique pour cette période : l’appli enregistre ton patrimoine chaque jour où elle est ouverte, à partir de ton premier lancement.</p>
+        <p className={`${card} px-5 py-4 text-sm text-ink-muted`}>{b.partialFrom
+          ? `Pas encore assez d’historique : l’appli a noté ton patrimoine pour la première fois le ${b.partialFrom.split('-').reverse().join('/')}. Le bilan s’affichera dès le lendemain, en comparant les deux jours.`
+          : 'Pas encore d’historique pour cette période : l’appli enregistre ton patrimoine chaque jour où elle est ouverte, à partir de ton premier lancement.'}</p>
       ) : b.partialFrom && (
         <p className="text-xs text-ink-muted">L’historique commence le {b.partialFrom.split('-').reverse().join('/')} : le bilan part de ce jour-là.</p>
       )}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[
-          { l: 'Patrimoine net', v: b.endNet !== null ? eur0(b.endNet) : '—', s: b.change !== null ? `${signed(b.change)} ${period}` : '', t: tone(b.change) },
-          { l: 'Mis de côté', v: eur0(b.saved), s: b.savingRate !== null ? `taux d’épargne ${fr(b.savingRate * 100, 1)} %` : 'versements et capital remboursé', t: 'text-ink-muted' },
-          { l: 'Marchés', v: b.markets !== null ? signed(b.markets) : '—', s: 'hors versements et dividendes', t: 'text-ink-muted', vt: tone(b.markets) },
-          { l: 'Dividendes', v: eur0(b.dividends), s: `frais d’ordres payés : ${eur0(b.fees)}`, t: 'text-ink-muted' },
+          { l: 'Patrimoine net', v: b.endNet !== null ? eur0(b.endNet) : '—', s: b.change !== null ? `${signed(b.change)} ${period}` : '', t: tone(b.change), p: vsPrev(b.change, prev?.change) },
+          { l: 'Mis de côté', v: eur0(b.saved), s: b.savingRate !== null ? `taux d’épargne ${fr(b.savingRate * 100, 1)} %` : 'versements et capital remboursé', t: 'text-ink-muted', p: vsPrev(b.saved, prev?.saved)?.replace(/[+−]/, '') },
+          { l: 'Marchés', v: b.markets !== null ? signed(b.markets) : '—', s: 'hors versements et dividendes', t: 'text-ink-muted', vt: tone(b.markets), p: vsPrev(b.markets, prev?.markets) },
+          { l: 'Dividendes', v: eur0(b.dividends), s: `frais d’ordres payés : ${eur0(b.fees)}`, t: 'text-ink-muted', p: vsPrev(b.dividends, prev?.dividends)?.replace(/[+−]/, '') },
         ].map((x) => (
           <div key={x.l} className={`${card} px-4 py-3`}>
             <div className="text-xs text-ink-muted">{x.l}</div>
             <div className={`num mt-0.5 text-xl font-semibold ${x.vt ?? 'text-ink'}`}>{x.v}</div>
             <div className={`num mt-0.5 text-xs ${x.t}`}>{x.s}</div>
+            {x.p && <div className="num mt-0.5 text-[11.5px] text-ink-faint" title="Le même chiffre pour le mois d’avant, pour comparer">{x.p}</div>}
           </div>
         ))}
       </div>

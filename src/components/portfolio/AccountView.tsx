@@ -6,6 +6,9 @@ import { useSort } from '@/components/SortHeader';
 import LinesTable, { LINE_COLS, lineSortValue } from '@/components/portfolio/LinesTable';
 import { useLineKind } from '@/components/portfolio/LineKindPicker';
 import { useDaily } from '@/useDaily';
+import DayGain from '@/components/portfolio/DayGain';
+import LineSheet from '@/components/portfolio/LineSheet';
+import { dayGain } from '@/dayGain';
 import { keyOf } from '@/recap';
 import { realizedGains } from '@/realized';
 import { eur, fr, plural } from '@/format';
@@ -73,6 +76,7 @@ export default function AccountView(props: AccountProps) {
   });
   const envPositions = envPositionsOf(viewEnv.id);
   const daily = useDaily(state);
+  const [sheetOf, setSheetOf] = useState<ComputedPosition | null>(null);
   // Change since the previous session's close, under the price (lines priced by hand have none).
   const dayOf = (r: { ticker: string; envelopeId: string; value: number }) => {
     const d = daily?.get(keyOf(r));
@@ -188,6 +192,7 @@ export default function AccountView(props: AccountProps) {
           <div className="text-[13px] text-ink-muted">Titres</div>
           <div className="font-display num mt-1 text-[20px] sm:text-[24px] font-semibold text-ink">{usdEnv ? usdFmt(stocksCcy) : eur(stocks)}</div>
           <div className="num mt-1.5 text-[13px] text-ink-muted">{usdEnv && <>≈ {eur(stocks)} · </>}{plural(envPositions.length, 'ligne')} · {eur(cost)} investis</div>
+          <DayGain g={dayGain(envPositions, daily)} className="mt-1 block text-[13px]" />
         </div>
         <div className={`${card} px-4 py-4`}>
           <div className="text-[13px] text-ink-muted">Plus-value latente</div>
@@ -230,8 +235,10 @@ export default function AccountView(props: AccountProps) {
         ) : (
           <div className="mt-2 overflow-x-auto">
             <LinesTable state={state} env={viewEnv} shown={shown} stocks={stocks} sort={sort} toggle={toggle} drag={drag} refreshing={refreshing}
-              holdingOf={holdingOf} flagOf={flagOf} dayOf={dayOf} openOrder={openOrder} openEditPosition={openEditPosition}
+              holdingOf={holdingOf} flagOf={flagOf} dayOf={dayOf} openOrder={openOrder} openSheet={setSheetOf} openEditPosition={openEditPosition}
               setPositionToDelete={setPositionToDelete} setDividendFor={setDividendFor} reorder={(f, t) => reorderPosition(viewEnv.id, f, t)} />
+            {sheetOf && <LineSheet state={state} set={set} position={sheetOf} accountName={viewEnv.name} onClose={() => setSheetOf(null)}
+              onOrder={(side) => { const p = sheetOf; setSheetOf(null); openOrder(viewEnv.id, side, p); }} />}
             {viewEnv.statements?.length ? (
               <p className="mt-2 text-xs text-ink-muted">Même +/− % sur chaque ligne : le relevé de l’assureur ne donne le total versé que pour tout le contrat ({eur(cost)}), réparti ici entre les supports selon leur valeur. Le montant de chaque ligne, lui, est exact.</p>
             ) : null}

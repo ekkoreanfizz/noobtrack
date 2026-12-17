@@ -2,26 +2,27 @@ import MissingQuotes from '@/components/MissingQuotes';
 import AllocationCard from '@/components/AllocationCard';
 import NetWorthCard from '@/components/NetWorthCard';
 import { useMemo, useState } from 'react';
-import { ChevronRight, AlertTriangle, Info, RefreshCw } from 'lucide-react';
+import { ChevronRight, AlertTriangle, Info } from 'lucide-react';
 import type { AppState } from '@/types';
 import { eur0, fr } from '@/format';
-import { useNetWorthSnapshots } from '@/localSnapshots';
+import { useNetWorthSnapshots, usePortfolioSnapshots } from '@/localSnapshots';
+import { gainThisMonth } from '@/netWorthPeriod';
 import { computePositions } from '@/positions';
 import { stateDifferences, useRates } from '@/rates';
 import FirstSteps from '@/components/FirstSteps';
 import { computeTodos } from '@/todos';
-import { changeThisMonth, savedInYear, wealthTotals } from '@/wealth';
+import { savedInYear, wealthTotals } from '@/wealth';
 import { lastQuotesAt, refreshAllPrices } from '@/quotes';
 import Repartition from '@/components/Repartition';
 import Donut from '@/components/Donut';
 import { countryItems, exposurePositions, outside, sectorItems } from '@/exposureLines';
 import Projection from '@/components/Projection';
 import ObjectiveCard from '@/components/ObjectiveCard';
-import DailyRecap from '@/components/DailyRecap';
+import DayGain from '@/components/portfolio/DayGain';
+import { dayGain } from '@/dayGain';
+import { useDaily } from '@/useDaily';
 import MoveAlert from '@/components/MoveAlert';
-import SectorRotation from '@/components/SectorRotation';
-import FridayVideo from '@/components/FridayVideo';
-import Readings from '@/components/Readings';
+import MarketSummary from '@/components/market/MarketSummary';
 import DashboardBlocks, { useDashboardLayout } from '@/components/DashboardLayout';
 import { realizedGains } from '@/realized';
 import { getMonthData } from '@/budgetPlan';
@@ -29,6 +30,14 @@ import type { TabId, QuickAction } from '@/components/Sidebar';
 
 const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 const longDate = (d: Date) => `${d.getDate() === 1 ? '1ᵉʳ' : d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+/** « 10 h 15 » today, « hier 18 h 05 », else the day. */
+const quoteTime = (at: number) => {
+  const d = new Date(at), now = new Date();
+  const t = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }).replace(':', '\u00a0h\u00a0');
+  if (d.toDateString() === now.toDateString()) return t;
+  const y = new Date(now); y.setDate(now.getDate() - 1);
+  return d.toDateString() === y.toDateString() ? `hier ${t}` : `${d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })} ${t}`;
+};
 const signed = (v: number) => `${v >= 0 ? '+' : '−'}${eur0(Math.abs(v))}`;
 
 function Card({ children, className = '' }: { children: React.ReactNode; className?: string }) {
@@ -56,7 +65,8 @@ export default function Dashboard({ state, year, set, go, onAction }: {
   const today = new Date();
   const totals = useMemo(() => wealthTotals(state, year), [state, year]);
   const snaps = useNetWorthSnapshots();
-  const change = changeThisMonth(snaps, totals.netWorth, today);
+  const pf = usePortfolioSnapshots();
+  const earned = useMemo(() => gainThisMonth(state, pf, today), [state, pf]); // eslint-disable-line react-hooks/exhaustive-deps
   const rates = useRates();
   const ratesToReview = (rates.hasUpdate ? rates.changes.length || 1 : 0) || (stateDifferences(state, rates.applied).length ? 1 : 0);
   const todos = useMemo(() => computeTodos(state, { ratesToReview }, today), [state, ratesToReview]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -72,6 +82,8 @@ export default function Dashboard({ state, year, set, go, onAction }: {
   const expo = useMemo(() => exposurePositions(positions, state.holdings), [positions, state.holdings]);
   const sectors = useMemo(() => sectorItems(expo.kept, state.holdings), [expo, state.holdings]);
   const countries = useMemo(() => countryItems(expo.kept, state.holdings), [expo, state.holdings]);
+  const daily = useDaily(state);
+  const dayNow = useMemo(() => dayGain(positions, daily), [positions, daily]);
   const top = [...positions].sort((a, b) => b.value - a.value).slice(0, 5);
   const envName = (id: string) => state.brokerEnvelopes.find((e) => e.id === id)?.name ?? '—';
 
@@ -91,9 +103,9 @@ export default function Dashboard({ state, year, set, go, onAction }: {
     try {
       const r = await refreshAllPrices(state, set);
       setMissing(r.missing);
-      setRefreshMsg(r.ok + r.fail === 0 ? 'Aucune ligne à actualiser' : r.fail ? `${r.ok} cours à jour, ` : `${r.ok} cours à jour`);
+      setRefreshMsg(r.ok + r.fail === 0 ? 'aucune ligne à actualiser' : r.fail ? `${r.ok} cours à jour, ` : `cours à jour (${quoteTime(Date.now())})`);
     } catch {
-      setRefreshMsg('Cours indisponibles pour l’instant');
+      setRefreshMsg('cours indisponibles pour l’instant');
     } finally {
       setRefreshing(false);
     }
@@ -116,21 +128,24 @@ export default function Dashboard({ state, year, set, go, onAction }: {
         <div>
           <div className="text-[13px] text-ink-muted">Patrimoine net · {longDate(today)}</div>
           <h1 className="font-display num mt-1 text-[40px] sm:text-[44px] font-semibold leading-tight tracking-tight text-ink">{eur0(totals.netWorth)}</h1>
-          {change && (
-            <div className="num mt-0.5 text-sm">
-              <span className={`font-semibold ${change.delta >= 0 ? 'text-gain' : 'text-accent-red'}`}>{change.delta >= 0 ? '▲' : '▼'} {signed(change.delta)}</span>{' '}
-              <span className="text-ink-muted">depuis le {longDate(new Date(change.since + 'T12:00:00')).replace(` ${today.getFullYear()}`, '')}</span>
-            </div>
-          )}
+          <div className="num mt-0.5 flex flex-wrap items-baseline gap-x-1.5 text-sm">
+            {earned && (
+              <span title="Ce que tes placements ont rapporté (hausse ou baisse des cours, ventes, dividendes). L’argent que tu as versé n’est pas compté : ce n’est pas un gain.">
+                <span className={`font-semibold ${earned.gain >= 0 ? 'text-gain' : 'text-accent-red'}`}>{earned.gain >= 0 ? '▲' : '▼'} {signed(earned.gain)}</span>{' '}
+                <span className="text-ink-muted">{earned.gain >= 0 ? 'gagnés' : 'perdus'} sur tes placements {earned.since.endsWith('-01') ? 'ce mois-ci' : `depuis le ${longDate(new Date(earned.since + 'T12:00:00')).replace(` ${today.getFullYear()}`, '')}`}, hors argent ajouté</span>
+              </span>
+            )}
+            {positions.length > 0 && (
+              <span className="text-[13px] text-ink-muted">
+                {earned && <span aria-hidden="true">· </span>}
+                {refreshing ? 'mise à jour des cours…' : refreshMsg ?? (quotesAt ? `cours de ${quoteTime(quotesAt)}` : 'cours pas encore lus')}
+                {missing.length > 0 && <MissingQuotes names={missing} />}
+                {!refreshing && <> · <button onClick={() => void refresh()} className="font-semibold text-brand hover:underline" title={quotesAt ? `Dernière mise à jour : ${new Date(quotesAt).toLocaleString('fr-FR')}. Clique pour relire tous les cours.` : 'Lire tous les cours'}>actualiser</button></>}
+              </span>
+            )}
+          </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {refreshMsg && <span className="text-xs text-ink-muted">{refreshMsg}<MissingQuotes names={missing} /></span>}
-          <button onClick={() => void refresh()} disabled={refreshing || positions.length === 0} className="btn border border-line bg-bg-card text-ink font-medium hover:bg-bg-hover" title={quotesAt ? `Dernière mise à jour : ${new Date(quotesAt).toLocaleString('fr-FR')}` : undefined}>
-            <RefreshCw size={15} className={refreshing ? 'animate-spin' : ''} /> Actualiser les cours
-          </button>
-          <button onClick={() => setEditing((v) => !v)} aria-pressed={editing} className={editing ? 'btn-primary' : 'btn border border-line bg-bg-card text-ink font-medium hover:bg-bg-hover'} title="Choisir l’ordre des cartes et masquer celles qui ne te servent pas">{editing ? 'Terminer' : 'Personnaliser'}</button>
-          <button onClick={() => onAction('order')} className="btn-primary">+ Nouvel ordre</button>
-        </div>
+        <button onClick={() => setEditing((v) => !v)} aria-pressed={editing} className={editing ? 'btn-primary' : 'text-[13px] text-ink-muted hover:text-ink hover:underline'} title="Choisir l’ordre des cartes et masquer celles qui ne te servent pas">{editing ? 'Terminer' : 'Personnaliser'}</button>
       </div>
 
       <MoveAlert state={state} go={go} />
@@ -143,6 +158,7 @@ export default function Dashboard({ state, year, set, go, onAction }: {
             <div className="flex justify-between text-[13px] text-ink-muted"><span>{k.label}</span><ChevronRight size={15} /></div>
             <div className="font-display num mt-1 text-[19px] sm:text-[26px] font-semibold text-ink">{k.value}</div>
             <div className={`num mt-1 text-xs sm:text-[13px] ${k.tone === 'gain' ? 'text-gain' : k.tone === 'loss' ? 'text-accent-red' : 'text-ink-muted'}`}>{k.sub}</div>
+            {k.go === 'investments' && <DayGain g={dayNow} className="mt-0.5 text-xs sm:text-[13px]" />}
           </button>
         ))}
         <ObjectiveCard objective={state.objective} set={set}
@@ -153,14 +169,8 @@ export default function Dashboard({ state, year, set, go, onAction }: {
 
       {/* Cards in the order chosen by the user (Personnaliser), some maybe hidden */}
       <DashboardBlocks layout={layout} setLayout={setLayout} editing={editing} onEdit={() => setEditing(true)} onDone={() => setEditing(false)} blocks={[
-        { id: 'recap', label: 'Récap du jour', node: <DailyRecap state={state} /> },
-        { id: 'rotation', label: 'Où va l’argent', node: <SectorRotation state={state} /> },
-        { id: 'lectures', label: 'Vidéo du vendredi · Mes lectures', node: (
-      <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(440px,100%),1fr))] items-start">
-        <FridayVideo state={state} />
-        <Readings state={state} />
-      </div>
-        ) },
+        { id: 'marche', label: 'Le marché aujourd’hui', node: <MarketSummary state={state} go={go} /> },
+        { id: 'evolution', label: 'Évolution du patrimoine', node: <NetWorthCard state={state} snaps={snaps} netWorth={totals.netWorth} /> },
         { id: 'todo', label: 'À faire · Répartition', node: (
       <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(380px,100%),1fr))]">
         <Card>
@@ -233,7 +243,6 @@ export default function Dashboard({ state, year, set, go, onAction }: {
           </div>
         </Card>
         ) }] : []),
-        { id: 'evolution', label: 'Évolution du patrimoine', node: <NetWorthCard state={state} snaps={snaps} netWorth={totals.netWorth} /> },
       ]} />
     </div>
   );

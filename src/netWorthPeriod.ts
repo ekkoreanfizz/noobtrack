@@ -55,3 +55,18 @@ export function investGain(state: Pick<AppState, 'brokerOrders' | 'dividends'>, 
 const DAY = 864e5;
 /** No % while the history is under a month old from its first day: it would count what was typed as a gain. */
 export const showPct = (first: string, from: string) => (new Date(from).getTime() - new Date(first).getTime()) / DAY >= 30;
+
+/**
+ * What the investments earned since the start of the month (sales, dividends and the rise or fall of the lines),
+ * money put in left out. From the last day recorded before the month, or the first day of the history.
+ */
+export function gainThisMonth(state: Pick<AppState, 'brokerOrders' | 'dividends'>, pf: Snapshot[], today = new Date()): { gain: number; since: string } | null {
+  if (!pf.length) return null;
+  const monthStart = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-01`;
+  const before = pf.filter((s) => s.date < monthStart).at(-1);
+  const from = before?.date ?? pf.find((s) => s.date >= monthStart)?.date;
+  const last = pf.at(-1)!.date;
+  if (!from || from >= last) return null;
+  const gain = investGain(state, pf, from, last);
+  return gain === null ? null : { gain, since: before ? monthStart : from };
+}

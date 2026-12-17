@@ -9,10 +9,22 @@ export const LAYOUT_KEY = 'noobtrack-dashboard-layout';
 export interface Layout { order: string[]; hidden: string[] }
 export interface Block { id: string; label: string; node: ReactNode }
 
+/**
+ * 1.6.0: the market cards moved to their own page (« Le marché aujourd’hui » stands for them) and
+ * « Évolution du patrimoine » goes up under the figures: an order saved before is updated once.
+ */
+const MOVED_160 = ['recap', 'rotation', 'lectures', 'evolution'];
+export function migrate160(l: Layout): Layout {
+  return { order: l.order.filter((id) => !MOVED_160.includes(id)), hidden: l.hidden.filter((id) => !['recap', 'rotation', 'lectures'].includes(id)) };
+}
+
 function readLayout(): Layout {
   try {
     const v = JSON.parse(localStorage.getItem(LAYOUT_KEY) ?? 'null');
-    if (v && Array.isArray(v.order) && Array.isArray(v.hidden)) return { order: v.order.map(String), hidden: v.hidden.map(String) };
+    if (v && Array.isArray(v.order) && Array.isArray(v.hidden)) {
+      const l = { order: v.order.map(String), hidden: v.hidden.map(String) };
+      return v.v === 160 ? l : migrate160(l);
+    }
   } catch { /* default */ }
   return { order: [], hidden: [] };
 }
@@ -41,7 +53,7 @@ export function move(ids: string[], id: string, dir: -1 | 1): string[] {
 
 export function useDashboardLayout() {
   const [layout, setLayout] = useState<Layout>(readLayout);
-  useEffect(() => { try { localStorage.setItem(LAYOUT_KEY, JSON.stringify(layout)); } catch { /* storage full: layout only */ } }, [layout]);
+  useEffect(() => { try { localStorage.setItem(LAYOUT_KEY, JSON.stringify({ ...layout, v: 160 })); } catch { /* storage full: layout only */ } }, [layout]);
   return [layout, setLayout] as const;
 }
 

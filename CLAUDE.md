@@ -59,7 +59,15 @@ Utilisateur : Aubin, PC Windows `pcfixeaubin`, appli dans `C:\Users\aubin\Downlo
 - Analyse des titres (onglet `analysis`) : `components/Analysis.tsx` + `components/analysis/*` (DividendSheet, DividendCalendar,
   DividendProjectionCard), calculs `dividendStats.ts` (historique 10 ans via `/api/dividends`) et `dividendProjection.ts`.
   Variation du jour partagée : `useDaily.ts`. Projection 3 scénarios : `ProjectionScenarios.tsx`.
-- Vue d'ensemble 1.5.0 : `SectorRotation.tsx` + `sectorRotation.ts` (fonds sectoriels iShares STOXX 600 / SPDR via `/api/historique`),
+- Onglet « Actualité du marché » 1.6.0 (`market`, `components/Market.tsx`) : `DailyRecap` en mode `page` (« La séance », toutes les lignes,
+  relu toutes les 15 min), `SectorRotation both` (Europe + États-Unis, `market/RotationZone.tsx`, période « Aujourd'hui » = `days: 1`,
+  `periodWords`), vidéo + lectures. Accueil : `market/MarketSummary.tsx` ; disposition migrée une fois (`migrate160`, `v: 160`).
+  Gain du mois hors versements : `gainThisMonth` (`netWorthPeriod.ts`) ; gain du jour : `dayGain.ts` + `portfolio/DayGain.tsx`.
+  Clic sur une ligne : `portfolio/LineSheet.tsx` (RiskSheet/DividendSheet + Acheter/Vendre). Concurrents suggérés : `/api/concurrents`
+  (`server/peers.ts` : recommendationsbysymbol du titre et du ticker sans place, filtrés par industrie puis secteur via la recherche Yahoo),
+  `Holding.peersAuto`. « nouveau » lu : `useSeen.ts`. Actions rapides : renvoyées toutes les 100 ms jusqu'à ce que la page les prenne
+  (`e.preventDefault()` dans chaque écouteur).
+- Cartes du marché 1.5.0 : `SectorRotation.tsx` + `sectorRotation.ts` (fonds sectoriels iShares STOXX 600 / SPDR via `/api/historique`),
   `FridayVideo.tsx` (flux YouTube de Le Podcast de la Bourse, sommaire de la description) et `Readings.tsx` (Substack) via
   `src/feeds.ts` et `server/feeds.ts` (`/api/flux`, seulement `*.substack.com/feed` et les flux de chaîne YouTube).
   Zone Bourse : leurs CGU interdisent toute reprise, même un lien sans autorisation → ne pas l'utiliser.

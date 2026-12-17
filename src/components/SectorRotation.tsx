@@ -4,99 +4,103 @@ import { computePositions } from '@/positions';
 import { breakdown } from '@/exposure';
 import { exposurePositions } from '@/exposureLines';
 import { fetchCandles, type Candle } from '@/priceStats';
-import { PERIODS, rotation, rotationSentence, ZONES, type Zone } from '@/sectorRotation';
+import { PERIODS, periodWords, rotation, rotationSentence, ZONES, type Rotation, type Zone } from '@/sectorRotation';
 import { useLocalStorage } from '@/useLocalStorage';
 import { fr } from '@/format';
+import RotationZone from '@/components/market/RotationZone';
 
-const pts = (v: number) => `${v >= 0 ? '+' : '−'}${fr(Math.abs(v), 1)}\u00a0pt${Math.abs(v) >= 2 ? 's' : ''}`;
 const day = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
 const btn = (on: boolean) => `rounded-lg border px-2.5 py-1 text-[12.5px] ${on ? 'border-brand bg-brand font-semibold text-on-brand' : 'border-line text-ink-muted hover:bg-bg-hover hover:text-ink'}`;
+const QUARTER = 15 * 60 * 1000;
+const IN_ZONE: Record<Zone, string> = { europe: 'en Europe', us: 'aux États-Unis' };
 
-/** « Où va l'argent en ce moment »: sector funds against the market, and the user's share of each sector. */
-export default function SectorRotation({ state }: { state: AppState }) {
+/**
+ * « Où va l'argent »: sector funds against the market, and the user's share of each sector.
+ * `both`: Europe and United States side by side (Actualité du marché); otherwise one zone at a time.
+ * « Aujourd’hui » is read again every 15 minutes while the page is open.
+ */
+export default function SectorRotation({ state, both = false }: { state: AppState; both?: boolean }) {
   const [zone, setZone] = useLocalStorage<string>('noobtrack-rotation-zone', 'europe');
   const [days, setDays] = useLocalStorage<number>('noobtrack-rotation-periode', 30);
   const z: Zone = zone === 'us' ? 'us' : 'europe';
-  const [candles, setCandles] = useState<Record<string, Candle[]> | null>(null);
+  const zones: Zone[] = both ? ['europe', 'us'] : [z];
+  const [candles, setCandles] = useState<Partial<Record<Zone, Record<string, Candle[]>>> | null>(null);
   const [failed, setFailed] = useState(false);
+  const [tick, setTick] = useState(0);
+  const period = PERIODS.find((p) => p.days === days) ?? PERIODS[2];
+
+  useEffect(() => {
+    if (period.days !== 1) return;
+    const t = window.setInterval(() => setTick((n) => n + 1), QUARTER);
+    return () => window.clearInterval(t);
+  }, [period.days]);
 
   useEffect(() => {
     let live = true;
-    setCandles(null); setFailed(false);
-    const zz = ZONES[z];
-    fetchCandles([zz.market, ...zz.funds.map((f) => f.ticker)]).then((res) => {
-      if (!live) return;
+    if (!tick) { setCandles(null); setFailed(false); }
+    Promise.all(zones.map(async (k) => {
+      const zz = ZONES[k];
+      const res = await fetchCandles([zz.market, ...zz.funds.map((f) => f.ticker)], period.days === 1 ? QUARTER - 30000 : undefined);
       const out: Record<string, Candle[]> = {};
       for (const [t, r] of Object.entries(res)) if ('points' in r) out[t] = r.points;
-      setCandles(out);
+      return [k, out] as const;
+    })).then((list) => {
+      if (!live) return;
+      // Nothing read for any market: the connection failed, not « not enough prices ».
+      if (!list.some(([k, out]) => out[ZONES[k].market]?.length)) { setFailed(true); return; }
+      setFailed(false);
+      setCandles(Object.fromEntries(list));
     }).catch(() => { if (live) setFailed(true); });
     return () => { live = false; };
-  }, [z]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [z, both, tick, period.days === 1]);
 
   const shares = useMemo(() => {
     const expo = exposurePositions(computePositions(state).filter((p) => p.qty > 0 && p.value > 0), state.holdings);
     return new Map(breakdown(expo.kept, state.holdings, 'sectors').map((s) => [s.name, s.pct]));
   }, [state]);
 
-  const period = PERIODS.find((p) => p.days === days) ?? PERIODS[1];
-  const rot = candles ? rotation(z, period.days, candles) : null;
-  const max = rot ? Math.max(1, ...rot.rows.map((r) => Math.abs(r.gap))) : 1;
-  const behindMine = rot ? rot.rows.filter((r) => r.gap <= -1).slice(-2) : [];
+  const rots = zones.map((k) => ({ k, rot: candles?.[k] ? rotation(k, period.days, candles[k]!) : null })).filter((x): x is { k: Zone; rot: Rotation } => !!x.rot);
+  const first = rots[0]?.rot;
+  const behindMine = first ? first.rows.filter((r) => r.gap <= -1).slice(-2) : [];
   const mine = [...new Set(behindMine.map((r) => r.app))].reduce((s, a) => s + (shares.get(a) ?? 0), 0);
+  const words = (rot: Rotation, k: Zone) => `${periodWords(period.days, rot.to)}${both ? ` ${IN_ZONE[k]}` : ''}`;
 
   return (
     <section aria-label="Où va l’argent en ce moment" className="rounded-xl border border-line bg-bg-card px-5 py-4 sm:px-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-[15px] font-semibold text-ink">Où va l’argent en ce moment</h2>
-          <p className="mt-0.5 text-[13px] text-ink-muted">Chaque secteur comparé à tout le marché ({ZONES[z].marketLabel}), d’après un fonds qui suit ce secteur</p>
+          <p className="mt-0.5 text-[13px] text-ink-muted">Chaque secteur comparé à tout le marché{both ? '' : ` (${ZONES[z].marketLabel})`}, d’après un fonds qui suit ce secteur</p>
         </div>
         <div className="flex flex-wrap gap-3">
-          <div className="flex gap-1" role="group" aria-label="Zone">
-            {(['europe', 'us'] as Zone[]).map((k) => <button key={k} type="button" aria-pressed={z === k} onClick={() => setZone(k)} className={btn(z === k)}>{ZONES[k].label}</button>)}
-          </div>
+          {!both && (
+            <div className="flex gap-1" role="group" aria-label="Zone">
+              {(['europe', 'us'] as Zone[]).map((k) => <button key={k} type="button" aria-pressed={z === k} onClick={() => setZone(k)} className={btn(z === k)}>{ZONES[k].label}</button>)}
+            </div>
+          )}
           <div className="flex gap-1" role="group" aria-label="Période">
-            {PERIODS.map((p) => <button key={p.days} type="button" aria-pressed={period.days === p.days} onClick={() => setDays(p.days)} className={btn(period.days === p.days)}>{p.label}</button>)}
+            {PERIODS.map((p) => <button key={p.days} type="button" aria-pressed={period.days === p.days} onClick={() => setDays(p.days)} className={btn(period.days === p.days)}
+              title={p.days === 1 ? 'Dernier cours contre la clôture de la séance d’avant (relu toutes les 15 min)' : undefined}>{p.label}</button>)}
           </div>
         </div>
       </div>
 
       {failed && <p className="mt-3 rounded-lg bg-warn-bg px-3 py-2 text-[13px] text-ink">Les cours des fonds sectoriels n’ont pas pu être lus (connexion ou Yahoo Finance indisponible). Réessaie plus tard.</p>}
       {!failed && !candles && <p className="mt-3 text-[13px] text-ink-muted">Lecture des cours des secteurs…</p>}
-      {candles && !rot && !failed && <p className="mt-3 text-[13px] text-ink-muted">Pas assez de cours pour cette période.</p>}
+      {candles && !rots.length && !failed && <p className="mt-3 text-[13px] text-ink-muted">Pas assez de cours pour cette période.</p>}
 
-      {rot && (
+      {first && (
         <>
           <div className="mt-3 rounded-lg bg-bg-hover/70 px-4 py-3">
-            <p className="text-[14px] font-semibold text-ink">{rotationSentence(rot, period.long)}</p>
-            {mine >= 5 && <p className="mt-0.5 text-[13px] text-ink-muted">Toi : {fr(mine, 0)}&nbsp;% de tes titres sont dans {behindMine.length > 1 ? 'les deux secteurs les plus en retard' : 'le secteur le plus en retard'}.</p>}
+            {rots.map(({ k, rot }) => <p key={k} className="text-[14px] font-semibold text-ink">{rotationSentence(rot, words(rot, k))}</p>)}
+            {mine >= 5 && <p className="mt-0.5 text-[13px] text-ink-muted">Toi : {fr(mine, 0)}&nbsp;% de tes titres sont dans {behindMine.length > 1 ? 'les deux secteurs les plus en retard' : 'le secteur le plus en retard'}{both ? ' en Europe' : ''}.</p>}
           </div>
-          <table className="num mt-2 w-full text-[13px]">
-            <thead><tr className="text-left text-xs text-ink-muted">
-              <th className="py-1.5 font-normal">Secteur</th><th className="py-1.5 font-normal"><span className="sr-only">Écart</span></th>
-              <th className="py-1.5 text-right font-normal" title="Variation du fonds du secteur moins celle du marché, en points de %">Écart avec le marché</th>
-              <th className="py-1.5 text-right font-normal" title="Part de tes titres dans ce secteur (fonds répartis selon leur indice)">Ta part</th>
-            </tr></thead>
-            <tbody>
-              {rot.rows.map((r) => {
-                const w = (Math.abs(r.gap) / max) * 50;
-                const share = shares.get(r.app) ?? 0;
-                return (
-                  <tr key={r.ticker} className="border-t border-line" title={`${r.label} : ${r.pct >= 0 ? '+' : '−'}${fr(Math.abs(r.pct), 1)}\u00a0% (fonds ${r.ticker}) contre ${rot.market >= 0 ? '+' : '−'}${fr(Math.abs(rot.market), 1)}\u00a0% pour le marché`}>
-                    <td className="py-2 pr-3 font-medium text-ink">{r.label}</td>
-                    <td className="w-[38%] py-2"><div className="relative h-2.5" aria-hidden="true">
-                      <span className="absolute left-1/2 top-[-3px] h-4 w-px bg-ink-faint" />
-                      <i className={`absolute top-0 h-2.5 rounded-sm ${r.gap >= 0 ? 'bg-gain' : 'bg-accent-red'}`} style={{ left: `${r.gap >= 0 ? 50 : 50 - w}%`, width: `${w}%` }} />
-                    </div></td>
-                    <td className={`whitespace-nowrap py-2 pl-3 text-right ${r.gap >= 0 ? 'text-gain' : 'text-accent-red'}`}>{pts(r.gap)}</td>
-                    <td className="whitespace-nowrap py-2 pl-3 text-right text-ink-muted">{share >= 0.5 ? `${fr(share, 0)}\u00a0%` : '—'}{r.app !== r.label.replace(/ \(.*\)$/, '') && share >= 0.5 ? <span className="text-ink-faint"> ({r.app.toLowerCase()})</span> : null}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+          <div className={both ? 'mt-2 grid gap-x-8 gap-y-4 md:grid-cols-2' : 'mt-2'}>
+            {rots.map(({ k, rot }) => <RotationZone key={k} rot={rot} shares={shares} compact={both} title={both ? `${ZONES[k].label} · ${ZONES[k].marketLabel}` : undefined} />)}
+          </div>
           <p className="mt-2 text-[11.5px] text-ink-faint">
-            Du {day(rot.from)} au {day(rot.to)} · cours Yahoo Finance des fonds {z === 'europe' ? 'iShares STOXX Europe 600 de chaque secteur' : 'SPDR de chaque secteur'}{rot.missing.length ? ` (${rot.missing.join(', ')} : cours indisponible)` : ''}. Une rotation se confirme sur plusieurs semaines : ni avis, ni conseil.
+            {period.days === 1 ? `Séance du ${day(first.to)} contre la clôture du ${day(first.from)}` : `Du ${day(first.from)} au ${day(first.to)}`} · cours Yahoo Finance des fonds {both ? 'iShares STOXX Europe 600 et SPDR' : z === 'europe' ? 'iShares STOXX Europe 600' : 'SPDR'} de chaque secteur{rots.flatMap((x) => x.rot.missing).length ? ` (${rots.flatMap((x) => x.rot.missing).join(', ')} : cours indisponible)` : ''}{both ? ' · ta part de chaque secteur au survol' : ''}. Une rotation se confirme sur plusieurs semaines : ni avis, ni conseil.
           </p>
         </>
       )}

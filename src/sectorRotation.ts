@@ -37,7 +37,16 @@ export const ZONES = {
   },
 } as const;
 export type Zone = keyof typeof ZONES;
-export const PERIODS = [{ days: 7, label: '1 sem.', long: 'Sur une semaine' }, { days: 30, label: '1 mois', long: 'Sur un mois' }, { days: 91, label: '3 mois', long: 'Sur 3 mois' }] as const;
+/** `days: 1` = the day's session: the last price against the close of the session before. */
+export const PERIODS = [{ days: 1, label: 'Aujourd’hui', long: 'Aujourd’hui' }, { days: 7, label: '1 sem.', long: 'Sur une semaine' }, { days: 30, label: '1 mois', long: 'Sur un mois' }, { days: 91, label: '3 mois', long: 'Sur 3 mois' }] as const;
+const WEEKDAYS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
+/** The words of the period in the sentence; for the day, « Lors de la séance de vendredi » when the market is closed today. */
+export function periodWords(days: number, lastDay: string, today = new Date()): string {
+  const p = PERIODS.find((x) => x.days === days) ?? PERIODS[2];
+  if (days !== 1) return p.long;
+  const iso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+  return lastDay === iso ? 'Aujourd’hui' : `Lors de la séance de ${WEEKDAYS[new Date(`${lastDay}T12:00:00`).getDay()]}`;
+}
 
 /** Change in % between the last close and the last close at least `days` days before it (null if too short). */
 export function changeOverDays(pts: Candle[], days: number): { pct: number; from: string; to: string } | null {
@@ -74,7 +83,7 @@ const NAMED: Record<string, string> = {
   'Services publics': 'les services publics', Finance: 'la finance', Conso: 'la conso', 'Conso de base': 'la conso de base',
   Matériaux: 'les matériaux', Immobilier: 'l’immobilier', Communication: 'la communication',
 };
-const lower = (label: string) => { const k = label.replace(/ \(.*\)$/, ''); return NAMED[k] ?? k.toLowerCase(); };
+export const lower = (label: string) => { const k = label.replace(/ \(.*\)$/, ''); return NAMED[k] ?? k.toLowerCase(); };
 const list = (names: string[]) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} et ${names[names.length - 1]}` : names[0]);
 const fmt = (v: number) => `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(1).replace('.', ',')}\u00a0%`;
 

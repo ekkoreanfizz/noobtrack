@@ -118,7 +118,9 @@ export default function TaxSimulator({ state, set, go }: { state: AppState; set?
             </div>
             <span className="mt-1 block text-xs text-ink-muted">
               {!income && payFromBudget > 0
-                ? `D’après ton budget : ${eur0(payFromBudget)} de salaires et primes nets versés par an. Le net imposable est en général un peu plus élevé : prends celui de ta fiche de paie.`
+                ? <>D’après ton budget : {eur0(payFromBudget)} de salaires et primes nets versés par an. Le net imposable est en général un peu plus élevé : prends celui de ta fiche de paie.{' '}
+                  <button type="button" onClick={(e) => { e.preventDefault(); setIncome(String(Math.round(payFromBudget))); }} className="font-semibold text-brand hover:underline"
+                    title="Remplit le revenu avec le total de ton budget, pour une première estimation">Utiliser les {eur0(payFromBudget)} du budget</button></>
                 : 'Le montant « net imposable » de ta fiche de paie de décembre (cumul annuel).'}
             </span>
           </label>
@@ -199,7 +201,7 @@ export default function TaxSimulator({ state, set, go }: { state: AppState; set?
         </div>
         <div className="mt-3.5 grid grid-cols-1 gap-4 md:grid-cols-3">
           <Lever title="PER" help="Plan d’épargne retraite : les versements se déduisent du revenu imposable."
-            desc={`Déduit de ton revenu : l’économie dépend de ta tranche (${pct(r.avecPer.tmi, 0)}). Bloqué jusqu’à la retraite, sauf cas prévus (achat de la résidence principale…).`}
+            desc={`Déduit de ton revenu : l’économie dépend de ta tranche (${(toNum(income) ?? 0) > 0 ? pct(r.avecPer.tmi, 0) : 'indique ton revenu en haut pour la connaître'}). Bloqué jusqu’à la retraite, sauf cas prévus (achat de la résidence principale…).`}
             value={perPayment} onChange={setPerPayment} cap={r.capInfo.cap} fill={r.capInfo.cap ? r.per / r.capInfo.cap : 0}
             capText={r.capInfo.estimated
               ? `plafond ${year} : ${eur0(r.capInfo.cap)} (estimé) · ${r.per < r.capInfo.cap ? `encore ${eur0(r.capInfo.cap - r.per)}` : 'atteint'} · le montant exact est sur ton avis d’impôt`

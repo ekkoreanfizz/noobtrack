@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ExternalLink } from 'lucide-react';
 import type { AppState } from '@/types';
 import { computePositions } from '@/positions';
+import { markSeen, useSeen } from '@/useSeen';
 import { chapterLabel, feedDate, fetchFeed, FRIDAY_CHANNEL, isRecent, linesIn, weeklyVideo, type FeedItem, type Chapter } from '@/feeds';
 
 const SHOWN = 8;
@@ -24,17 +25,18 @@ export default function FridayVideo({ state }: { state: AppState }) {
   }, []);
 
   const video = items ? weeklyVideo(items) : null;
+  const seen = useSeen();
   const marked = useMemo(() => (video ? video.chapters.map((c) => ({ c, lines: linesIn(c.title.replace(/\//g, ' '), positions) })) : []), [video, positions]);
   const mine = marked.filter((m) => m.lines.length);
   // The table of contents: themes first, then the chapters with the user's lines; « all » shows every one.
   const shown = all ? marked : marked.filter((m, i) => m.lines.length || i < SHOWN).slice(0, SHOWN + mine.length);
 
   return (
-    <section aria-label="La vidéo du vendredi" className="rounded-xl border border-line bg-bg-card px-5 py-4 sm:px-6">
+    <section aria-label="La vidéo du vendredi" onClick={(e) => { if (video && (e.target as HTMLElement).closest('a')) markSeen(video.link); }} className="rounded-xl border border-line bg-bg-card px-5 py-4 sm:px-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-[15px] font-semibold text-ink">La vidéo du vendredi</h2>
-          <p className="mt-0.5 text-[13px] text-ink-muted">{FRIDAY_CHANNEL.name}{video ? ` · ${feedDate(video.date)}` : ''}{video && isRecent(video.date) ? <span className="ml-1.5 rounded-full bg-gain/15 px-2 py-px text-xs font-semibold text-gain">nouvelle</span> : null}</p>
+          <p className="mt-0.5 text-[13px] text-ink-muted">{FRIDAY_CHANNEL.name}{video ? ` · ${feedDate(video.date)}` : ''}{video && isRecent(video.date) && !seen(video.link) ? <span className="ml-1.5 rounded-full bg-gain/15 px-2 py-px text-xs font-semibold text-gain">nouvelle</span> : null}</p>
         </div>
         {video && <a href={video.link} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[13px] font-semibold text-brand hover:underline">Voir sur YouTube <ExternalLink size={12} /></a>}
       </div>

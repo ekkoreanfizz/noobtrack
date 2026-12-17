@@ -1,7 +1,7 @@
 import type { AppState, Snapshot } from '@/types';
 import { investGain } from '@/netWorthPeriod';
 import type { NetWorthSnapshot } from '@/localSnapshots';
-import { getMonthData, incomeForMonth } from '@/budgetPlan';
+import { getMonthData, incomeForMonth, loanExpenses } from '@/budgetPlan';
 import { loanSchedule } from '@/realEstate';
 import { TRANSFER, INCOME } from '@/statementImport';
 
@@ -21,6 +21,7 @@ export interface Bilan {
 }
 
 const dayBefore = (iso: string) => { const d = new Date(`${iso}T12:00:00`); d.setDate(d.getDate() - 1); return d.toISOString().slice(0, 10); };
+const dayAfter = (iso: string) => { const d = new Date(`${iso}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + 1); return d.toISOString().slice(0, 10); };
 const lastDay = (y: number, m: number) => new Date(Date.UTC(y, m + 1, 0)).toISOString().slice(0, 10);
 const inPeriod = (iso: string, from: string, to: string) => iso >= from && iso <= to;
 
@@ -48,17 +49,20 @@ export function computeBilan(state: AppState, snaps: NetWorthSnapshot[], year: n
     if (first) { a = first; partialFrom = first.date; }
   }
   const b = snapAt(snaps, to);
-  const has = !!a && !!b && b.date >= a.date;
+  // With a single day of history there is nothing to compare yet (it would show money put in as a market drop).
+  const has = !!a && !!b && (b.date > a.date || (!partialFrom && b.date >= a.date));
+  // The first record already holds what was put in that day: count the flows from the next day.
+  const start = partialFrom ? dayAfter(partialFrom) : from;
   const change = has ? b!.total - a!.total : null;
 
   // Money put into the investment accounts (withdrawals count negative), in euros.
   const deposits = state.brokerOrders
-    .filter((o) => (o.ticker === 'DEPOT' || o.ticker === 'DCA') && inPeriod(o.date, partialFrom ?? from, to))
+    .filter((o) => (o.ticker === 'DEPOT' || o.ticker === 'DCA') && inPeriod(o.date, start, to))
     .reduce((s, o) => s + (o.side === 'sell' || /^retrait/i.test(o.name) ? -1 : 1) * o.qty * o.price, 0);
-  const savingsIn = (state.savingsDeposits ?? []).filter((d) => !d.interest && inPeriod(d.date, partialFrom ?? from, to)).reduce((s, d) => s + d.amount, 0);
-  const dividends = (state.dividends ?? []).filter((d) => inPeriod(d.date, partialFrom ?? from, to)).reduce((s, d) => s + d.amount, 0);
+  const savingsIn = (state.savingsDeposits ?? []).filter((d) => !d.interest && inPeriod(d.date, start, to)).reduce((s, d) => s + d.amount, 0);
+  const dividends = (state.dividends ?? []).filter((d) => inPeriod(d.date, start, to)).reduce((s, d) => s + d.amount, 0);
   const fees = state.brokerOrders.filter((o) => !o.initial && inPeriod(o.date, from, to)).reduce((s, o) => s + (o.fees || 0), 0);
-  const ymFrom = (partialFrom ?? from).slice(0, 7), ymTo = to.slice(0, 7);
+  const ymFrom = start.slice(0, 7), ymTo = to.slice(0, 7);
   let loanPrincipal = 0;
   for (const asset of state.realEstateAssets) for (const r of loanSchedule(asset) ?? []) if (r.month >= ymFrom && r.month <= ymTo) loanPrincipal += r.principal;
   // Markets: the change of the investment accounts that is neither money put in nor dividends.
@@ -79,16 +83,18 @@ export function computeBilan(state: AppState, snaps: NetWorthSnapshot[], year: n
   // Budget of the period (months of this year's budget).
   const months = month === null ? Array.from({ length: 12 }, (_, m) => m).filter((m) => `${year}-${String(m + 1).padStart(2, '0')}` <= todayIso.slice(0, 7)) : [month];
   let income = 0, spentPlanned = 0;
+  // The property loans are fixed expenses of the budget too (taken from Immobilier, as on the Budget page).
+  const loans = loanExpenses(state);
   for (const m of months) {
     const md = getMonthData(state, m);
     income += (md.incomeSources ?? []).reduce((s, i) => s + incomeForMonth(i, m), 0);
-    spentPlanned += (md.budgetExpenses ?? []).reduce((s, e) => s + (e.amount || 0), 0);
+    spentPlanned += (md.budgetExpenses ?? []).reduce((s, e) => s + (e.amount || 0), 0) + loans.reduce((s, e) => s + e.amount, 0);
   }
   const ops = (state.realOps ?? []).filter((o) => inPeriod(o.date, from, to) && o.amount < 0 && o.category !== TRANSFER && o.category !== INCOME);
   const spentFromStatements = ops.length > 0;
   const byCat = new Map<string, number>();
   if (spentFromStatements) for (const o of ops) byCat.set(o.category, (byCat.get(o.category) ?? 0) - o.amount);
-  else for (const m of months) for (const e of getMonthData(state, m).budgetExpenses ?? []) byCat.set(e.category, (byCat.get(e.category) ?? 0) + (e.amount || 0));
+  else for (const m of months) for (const e of [...(getMonthData(state, m).budgetExpenses ?? []), ...loans]) byCat.set(e.category, (byCat.get(e.category) ?? 0) + (e.amount || 0));
   const spent = spentFromStatements ? [...byCat.values()].reduce((s, v) => s + v, 0) : spentPlanned;
   const topSpend = [...byCat].sort((x, y) => y[1] - x[1]).slice(0, 3);
   const saved = Math.max(0, deposits) + Math.max(0, savingsIn) + loanPrincipal;

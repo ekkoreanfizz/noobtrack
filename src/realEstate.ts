@@ -96,14 +96,17 @@ export function loanSchedule(a: RealEstateAsset): LoanPayment[] | undefined {
   const fix = a.creditCheckpoint ? monthsBetween(start, new Date(`${a.creditCheckpoint.date.slice(0, 7)}-01T12:00:00`)) : -1;
   const max = Math.max(a.loanDurationMonths || 0, 1) + 24; // a little room if the payment typed is lower than the offer's
   const out: LoanPayment[] = [];
-  let b = a.loanInitialCapital;
+  // The corrected value is what is due once the payment of its month is made (as in currentRemaining):
+  // that month's row ends on it, so the table and the « restant dû » of today always agree.
+  const cp = a.creditCheckpoint;
+  let b = cp && fix === 0 ? cp.value : a.loanInitialCapital;
   for (let k = 1; k <= max && b > 0.005; k++) {
-    if (k - 1 === fix && a.creditCheckpoint) b = a.creditCheckpoint.value;
     const interest = b * r;
     // The last payment takes the rounding left over (under 1 €), as the bank does.
-    const principal = b - (pay - interest) < 1 ? b : pay - interest;
+    let principal = b - (pay - interest) < 1 ? b : pay - interest;
     if (principal <= 0) return undefined; // payment below the interest: the schedule would never end
-    b = Math.max(0, b - principal);
+    if (cp && k === fix) principal = Math.max(0, b - cp.value);
+    b = cp && k === fix ? cp.value : Math.max(0, b - principal);
     const t = y * 12 + (m - 1) + k;
     out.push({ month: `${Math.floor(t / 12)}-${String((t % 12) + 1).padStart(2, '0')}`, interest: +interest.toFixed(2), principal: +principal.toFixed(2), remaining: +b.toFixed(2) });
   }

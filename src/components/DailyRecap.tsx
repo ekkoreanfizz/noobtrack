@@ -3,7 +3,7 @@ import { ChevronDown, RefreshCw } from 'lucide-react';
 import type { AppState } from '@/types';
 import { computePositions } from '@/positions';
 import { eur0, fr } from '@/format';
-import { buildRecap, moodOf, type DayQuote, type MarketIndex } from '@/recap';
+import { buildRecap, moodOf, TAG_LABEL, type DayQuote, type MarketIndex } from '@/recap';
 import { indexTwo, INDEX_QUERY, lineTwo } from '@/recapText';
 import RecapRow from '@/components/RecapRow';
 import { getDaily } from '@/useDaily';
@@ -31,8 +31,14 @@ function sessionText(iso: string | null): string {
   return `Dernière séance : ${d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })} (marchés fermés depuis)`;
 }
 
-/** "Récap du jour" on the overview: the day of the lines, the market's mood and why the biggest lines moved. */
-export default function DailyRecap({ state }: { state: AppState }) {
+/** Last moves read (for the overview's short card). */
+export const recapCache = () => cache;
+
+/**
+ * "La séance" of Actualité du marché: the day of the lines, the market's mood and why the biggest lines moved.
+ * `page`: all the lines (the others under « + N autres lignes »), read again every 15 minutes.
+ */
+export default function DailyRecap({ state, page = false }: { state: AppState; page?: boolean }) {
   const positions = useMemo(() => computePositions(state).filter((p) => p.qty > 0), [state]);
   const sig = positions.map((p) => `${p.envelopeId}|${p.ticker}`).sort().join(',');
   const [data, setData] = useState<Loaded | null>(cache && cache.sig === sig ? cache : null);
@@ -40,7 +46,9 @@ export default function DailyRecap({ state }: { state: AppState }) {
   const [error, setError] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
   const [idxNews, setIdxNews] = useState<Record<string, News[] | 'loading'>>({});
-  const [hidden, setHidden] = useState(() => { try { return localStorage.getItem(HIDE_KEY) === '1'; } catch { return false; } });
+  const [hiddenSaved, setHidden] = useState(() => { try { return localStorage.getItem(HIDE_KEY) === '1'; } catch { return false; } });
+  const hidden = !page && hiddenSaved;
+  const [more, setMore] = useState(false);
 
   const load = async (force = false) => {
     if (!positions.length) return;
@@ -62,6 +70,12 @@ export default function DailyRecap({ state }: { state: AppState }) {
   };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { if (!hidden) void load(); }, [sig, hidden]);
+  useEffect(() => {
+    if (!page) return;
+    const t = window.setInterval(() => { if (document.visibilityState === 'visible') void load(true); }, 15 * 60 * 1000);
+    return () => window.clearInterval(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [page, sig]);
 
   const pick = (id: string) => {
     const next = picked === id ? null : id;
@@ -75,23 +89,27 @@ export default function DailyRecap({ state }: { state: AppState }) {
   };
 
   if (!positions.length) return null;
-  const toggleHidden = () => { const v = !hidden; setHidden(v); try { localStorage.setItem(HIDE_KEY, v ? '1' : '0'); } catch { /* not kept */ } };
+  const toggleHidden = () => { const v = !hiddenSaved; setHidden(v); try { localStorage.setItem(HIDE_KEY, v ? '1' : '0'); } catch { /* not kept */ } };
   const recap = data ? buildRecap(positions, state.holdings, data.daily, data.indices) : null;
   const idx = (id: string) => data?.indices.find((i) => i.id === id);
   const cac = idx('cac');
   const mood = moodOf(idx('vix')?.price ?? null);
   const moodCls = { ok: 'bg-gain/15 text-gain', mid: 'bg-bg-hover text-ink', warn: 'bg-warn-bg text-accent-amber', bad: 'bg-accent-red/15 text-accent-red' };
   const top = recap?.lines.slice(0, 3) ?? [];
+  const rest = page ? recap?.lines.slice(3) ?? [] : [];
+  const chips = CHIPS.map((id) => idx(id)).filter((i): i is MarketIndex => !!i && typeof i.changePercent === 'number');
   // Articles of the day: the 24 hours before the last price (a weekend keeps those of Friday's session).
   const cutoff = new Date(new Date(recap?.session ?? Date.now()).getTime() - 24 * 3600 * 1000).toISOString();
 
   return (
-    <section aria-label="Récap du jour" className="rounded-xl border border-line bg-bg-card px-5 py-4 sm:px-6">
+    <section aria-label={page ? "La séance" : "Récap du jour"} className="rounded-xl border border-line bg-bg-card px-5 py-4 sm:px-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
+          {page ? <h2 className="text-[15px] font-semibold text-ink">La séance</h2> : (
           <button onClick={toggleHidden} aria-expanded={!hidden} className="flex items-center gap-1.5 text-[15px] font-semibold text-ink" title={hidden ? 'Afficher le récap' : 'Replier le récap'}>
             Récap du jour <ChevronDown size={15} className={`text-ink-muted transition ${hidden ? '-rotate-90' : ''}`} />
           </button>
+          )}
           {!hidden && <div className="text-xs text-ink-muted">{busy && !recap ? 'Lecture des cours…' : sessionText(recap?.session ?? cac?.marketTime ?? null)}</div>}
         </div>
         {!hidden && recap && recap.covered > 0 && (
@@ -106,14 +124,18 @@ export default function DailyRecap({ state }: { state: AppState }) {
           {error && !busy && <p className="mt-3 text-[13px] text-ink-muted">Les cours n’ont pas pu être lus (connexion ou site de cotation indisponible). <button onClick={() => void load(true)} className="font-semibold text-brand hover:underline">Réessayer</button></p>}
           {data && (
             <>
+              {!mood && !chips.length ? (
+                <p className="mt-3 text-[13px] text-ink-muted">Les indices (CAC 40, S&P 500…) n’ont pas pu être lus pour l’instant. <button onClick={() => void load(true)} disabled={busy} className="font-semibold text-brand hover:underline">Réessayer</button></p>
+              ) : (
               <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] text-ink-muted">
                 {mood && <>Ambiance du marché : <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${moodCls[mood.tone]}`}>{mood.label}</span><span className="text-ink-faint">· {mood.hint}</span></>}
                 <button onClick={() => void load(true)} disabled={busy} title="Relire les cours et les actualités" className="ml-auto inline-flex items-center gap-1 text-xs text-ink-muted hover:text-ink">
                   <RefreshCw size={12} className={busy ? 'animate-spin' : ''} /> Mettre à jour
                 </button>
               </div>
+              )}
               <div className="mt-2 flex flex-wrap gap-2">
-                {CHIPS.map((id) => idx(id)).filter((i): i is MarketIndex => !!i && typeof i.changePercent === 'number').map((i) => {
+                {chips.map((i) => {
                   const can = !!INDEX_QUERY[i.id];
                   const on = picked === i.id;
                   return (
@@ -138,15 +160,26 @@ export default function DailyRecap({ state }: { state: AppState }) {
                   </div>
                 );
               })()}
-              {!picked && <p className="mt-1 text-xs text-ink-faint">Clique sur un indice pour savoir pourquoi il bouge.</p>}
+              {!picked && chips.some((i) => INDEX_QUERY[i.id]) && <p className="mt-1 text-xs text-ink-faint">Clique sur un indice pour savoir pourquoi il bouge.</p>}
               {top.length > 0 ? (
                 <div className="mt-4">
-                  <div className="text-[13px] font-semibold text-ink">Ce qui a fait bouger ta journée</div>
+                  <div className="text-[13px] font-semibold text-ink">{page ? 'Tes lignes aujourd’hui' : 'Ce qui a fait bouger ta journée'}</div>
                   {top.map((l) => (
                     <div key={l.key} className="border-t border-line-soft py-2.5 first:mt-1.5">
                       <RecapRow t={lineTwo(l, data.news[l.key] ?? [], cutoff)} right={<span className={`num whitespace-nowrap text-[13.5px] font-semibold ${tone(l.pct)}`}>{pct(l.pct)} · {signed(l.dayEur)}</span>} />
                     </div>
                   ))}
+                  {rest.length > 0 && (
+                    <>
+                      <button type="button" onClick={() => setMore((m) => !m)} aria-expanded={more} className="mt-1 text-xs font-semibold text-ink-muted hover:text-ink">{more ? 'Masquer les autres lignes' : `+ ${rest.length} autre${rest.length > 1 ? 's' : ''} ligne${rest.length > 1 ? 's' : ''}`}</button>
+                      {more && rest.map((l) => (
+                        <div key={l.key} className="flex items-baseline justify-between gap-3 border-t border-line-soft py-2 text-[13px]">
+                          <span className="min-w-0 truncate text-ink" title={l.why}>{l.name}{l.tag ? <span className="text-ink-muted"> · {TAG_LABEL[l.tag]}</span> : null}</span>
+                          <span className={`num whitespace-nowrap font-semibold ${tone(l.pct)}`}>{pct(l.pct)} · {signed(l.dayEur)}</span>
+                        </div>
+                      ))}
+                    </>
+                  )}
                 </div>
               ) : !busy && <p className="mt-3 text-[13px] text-ink-muted">Pas encore de mouvement lu pour tes lignes aujourd’hui.</p>}
               <p className="mt-2.5 text-[11.5px] text-ink-faint">Raison repérée dans les titres des articles du jour (journaux financiers, via Google Actualités et Yahoo Finance), sans IA : à vérifier dans l’article. Ni avis ni conseil.</p>

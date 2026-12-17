@@ -1,7 +1,6 @@
 import { employeeTotal } from '@/employee';
 import type { AppState, RealEstateAsset } from '@/types';
 import { portfolioTotals } from '@/positions';
-import type { NetWorthSnapshot } from '@/localSnapshots';
 import { valuablesTotals } from '@/valuables';
 
 /** Monthly cost of a property: loan, insurance and charges (rent not deducted). */
@@ -47,13 +46,3 @@ export function savedInYear(state: AppState, year: number): { savings: number; i
   return { savings, invest, total: savings + invest };
 }
 
-/** Change of net worth since the start of the current month, from the daily history. */
-export function changeThisMonth(snaps: NetWorthSnapshot[], netWorth: number, today = new Date()): { delta: number; since: string } | null {
-  const monthStart = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-01`;
-  const before = snaps.filter((s) => s.date < monthStart).at(-1);
-  const ref = before ?? snaps.find((s) => s.date >= monthStart);
-  if (!ref) return null;
-  const todayIso = today.toISOString().slice(0, 10);
-  if (!before && ref.date >= todayIso) return null;
-  return { delta: netWorth - ref.total, since: before ? monthStart : ref.date };
-}

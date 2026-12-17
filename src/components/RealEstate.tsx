@@ -49,7 +49,7 @@ export default function RealEstate({ state, set }: { state: AppState; set: (fn: 
   const undoTimer = useRef<number>();
   useEffect(() => () => window.clearTimeout(undoTimer.current), []);
   useEffect(() => {
-    const on = (e: Event) => { if ((e as CustomEvent).detail === 'addProperty') { setError(null); setEditing({ id: null, form: emptyForm() }); } };
+    const on = (e: Event) => { if ((e as CustomEvent).detail === 'addProperty') { e.preventDefault(); setError(null); setEditing({ id: null, form: emptyForm() }); } };
     window.addEventListener(QUICK_ACTION_EVENT, on);
     return () => window.removeEventListener(QUICK_ACTION_EVENT, on);
   }, []);

@@ -128,3 +128,20 @@ export function linkSaving(state: AppState, id: string, target: string | undefin
   for (const [k, md] of Object.entries(state.budgetMonths ?? {})) if (md) months[Number(k)] = { ...md, budgetSavings: patch(md.budgetSavings ?? []) };
   return { ...state, budgetSavings: patch(state.budgetSavings ?? []), budgetMonths: months };
 }
+
+export const LOAN_PREFIX = 'loan-';
+/** Property loans (monthly payment + insurance) from Immobilier, as fixed expenses of the budget. */
+export function loanExpenses(state: Pick<AppState, 'realEstateAssets'>): BudgetExpense[] {
+  return (state.realEstateAssets ?? [])
+    .filter((a) => (a.loanMonthlyPayment || 0) + (a.loanMonthlyInsurance || 0) > 0 && (a.remainingCredit || 0) > 0)
+    .map((a) => ({ id: `${LOAN_PREFIX}${a.id}`, name: `Crédit ${a.name}`, category: 'Crédits', kind: 'fixe' as const, amount: (a.loanMonthlyPayment || 0) + (a.loanMonthlyInsurance || 0) }));
+}
+
+const plainName = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+/** The only account whose name is the one of a savings line (accents and case aside), if there is exactly one. */
+export function sameNameTarget<T extends { id: string; label: string }>(name: string, targets: T[]): T | null {
+  const n = plainName(name);
+  if (!n) return null;
+  const hits = targets.filter((t) => plainName(t.label) === n);
+  return hits.length === 1 ? hits[0] : null;
+}

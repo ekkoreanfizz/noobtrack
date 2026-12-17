@@ -46,6 +46,8 @@ with sync_playwright() as p:
     pr.screenshot(path=os.path.join(OUT,'analyse_projection.png'))
     # Fiche
     pg.get_by_role('region',name='Tes titres').get_by_text('Saint-Gobain').first.click(); pg.wait_for_timeout(400)
+    res['fiche : s’ouvre sur Cours et risque (1.6.0)']=pg.get_by_role('tab',name='Cours et risque').get_attribute('aria-selected')=='true'
+    pg.get_by_role('tab',name='Dividende').click(); pg.wait_for_timeout(300)
     d=pg.get_by_role('dialog'); dt=norm(d.inner_text())
     res['fiche : rendements']='Rendement au cours' in dt and 'Sur ton prix d’achat' in dt and 'Rendement total' in dt
     res['fiche : PEA sans impôt']='PEA' in dt

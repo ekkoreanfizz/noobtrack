@@ -43,6 +43,8 @@ export default function Savings({ state, set, year }: { state: AppState; set: (f
       const a = (e as CustomEvent).detail;
       if (a === 'addSavings' || (a === 'deposit' && !state.savingsAccounts.length)) openAdd();
       else if (a === 'deposit') openMove(state.savingsAccounts[0].id, 'in');
+      else return;
+      e.preventDefault(); // handled: the app stops sending it
     };
     window.addEventListener(QUICK_ACTION_EVENT, on);
     return () => window.removeEventListener(QUICK_ACTION_EVENT, on);

@@ -17,6 +17,9 @@ import { runDueSchedules } from '@/dcaRun';
 import { useOrderForm } from '@/components/portfolio/useOrderForm';
 import OrderPanel from '@/components/portfolio/OrderPanel';
 import AccountView from '@/components/portfolio/AccountView';
+import DayGain from '@/components/portfolio/DayGain';
+import { dayGain } from '@/dayGain';
+import { useDaily } from '@/useDaily';
 import { useLineEdits } from '@/components/portfolio/useLineEdits';
 import NewAccountForm from '@/components/portfolio/NewAccountForm';
 
@@ -69,6 +72,8 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
   // ── Computed positions from orders ──
   const { brokerOrders, holdings } = state;
   const positions = useMemo(() => computePositions({ brokerOrders, holdings }), [brokerOrders, holdings]);
+  const daily = useDaily(state);
+  const dayOfEnv = (id?: string) => dayGain(positions.filter((p) => p.qty > 0), daily, id);
 
   const totals = useMemo(() => {
     const stocksValue = positions.reduce((s, p) => s + p.value, 0);
@@ -157,11 +162,12 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
   // ── DCA schedules ──
   const [showAddDca, setShowAddDca] = useState(false);
 
-  // "+ Nouvel ordre" from the overview or the mobile "+" button: open the order form.
+  // The mobile "+" button or the first steps guide: open the order form.
   useEffect(() => {
     const on = (e: Event) => {
-      if ((e as CustomEvent).detail === 'addAccount') { setShowAddEnv(true); return; }
+      if ((e as CustomEvent).detail === 'addAccount') { e.preventDefault(); setShowAddEnv(true); return; }
       if ((e as CustomEvent).detail !== 'order') return;
+      e.preventDefault(); // handled: the app stops sending it
       const env = state.brokerEnvelopes[0];
       if (!env) { setShowAddEnv(true); return; }
       setSelectedEnvId(env.id);
@@ -250,6 +256,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
               {quotesAt ? <span className="text-ink-muted" title={`Cours du ${new Date(quotesAt).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}`}> · {refreshing ? 'cours en cours de mise à jour…' : `cours mis à jour ${sinceText(quotesAt)}`}</span> : null}
             </div>
           )}
+          <DayGain g={dayOfEnv()} className="mt-0.5 block text-sm" />
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {refreshStatus && (
@@ -292,7 +299,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
       {view === 'all' && state.brokerEnvelopes.length > 0 && (
         <section className={`${card} px-5 py-4`}>
           <h2 className="text-[15px] font-semibold text-ink">Tes comptes</h2>
-          <AccountsTable envs={state.brokerEnvelopes} positionsOf={envPositionsOf} cashEur={cashEur} totalValue={totals.totalValue} onOpen={setSelectedEnvId} />
+          <AccountsTable envs={state.brokerEnvelopes} positionsOf={envPositionsOf} cashEur={cashEur} totalValue={totals.totalValue} onOpen={setSelectedEnvId} dayOf={(id) => dayOfEnv(id)} />
         </section>
       )}
 

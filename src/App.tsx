@@ -18,6 +18,7 @@ const LOADERS = {
   budget: () => import('@/components/Budget'),
   investments: () => import('@/components/Portfolio'),
   analysis: () => import('@/components/Analysis'),
+  market: () => import('@/components/Market'),
   realestate: () => import('@/components/RealEstate'),
   valuables: () => import('@/components/Valuables'),
   employeeSavings: () => import('@/components/EmployeeSavings'),
@@ -29,6 +30,7 @@ const Savings = lazy(LOADERS.savings);
 const Budget = lazy(LOADERS.budget);
 const Portfolio = lazy(LOADERS.investments);
 const Analysis = lazy(LOADERS.analysis);
+const Market = lazy(LOADERS.market);
 const RealEstate = lazy(LOADERS.realestate);
 const Valuables = lazy(LOADERS.valuables);
 const EmployeeSavings = lazy(LOADERS.employeeSavings);
@@ -195,9 +197,18 @@ function AppInner() {
     if (a === 'refresh') { void refreshAllPrices(state, set); return; }
     const page: Record<Exclude<QuickAction, 'refresh'>, TabId> = { order: 'investments', addAccount: 'investments', deposit: 'savings', addSavings: 'savings', expense: 'budget', budget: 'budget', addProperty: 'realestate' };
     go(page[a]);
-    // The page may still be loading: its code first, then the action it listens for.
+    // The page may still be loading (its code, then its first display): the action is sent again every
+    // 100 ms until the page takes it (it cancels the event), for 3 seconds at most. Opening the page is enough for 'budget'.
+    if (a === 'budget') return;
     const load = (LOADERS as Partial<Record<TabId, () => Promise<unknown>>>)[page[a]];
-    void (load ? load() : Promise.resolve()).then(() => setTimeout(() => window.dispatchEvent(new CustomEvent(QUICK_ACTION_EVENT, { detail: a })), 50));
+    void (load ? load() : Promise.resolve()).then(() => {
+      let tries = 0;
+      const send = () => {
+        const taken = !window.dispatchEvent(new CustomEvent(QUICK_ACTION_EVENT, { detail: a, cancelable: true }));
+        if (!taken && ++tries < 30) window.setTimeout(send, 100);
+      };
+      window.setTimeout(send, 50);
+    });
   };
 
   return (
@@ -220,6 +231,7 @@ function AppInner() {
             {tab === 'savings' && <Savings state={state} set={set} year={year} />}
             {tab === 'investments' && <Portfolio state={state} set={set} />}
             {tab === 'analysis' && <Analysis state={state} set={set} />}
+            {tab === 'market' && <Market state={state} />}
             {tab === 'employeeSavings' && <EmployeeSavings state={state} set={set} year={year} />}
             {tab === 'realestate' && <RealEstate state={state} set={set} />}
             {tab === 'valuables' && <Valuables state={state} set={set} />}

@@ -47,7 +47,7 @@ export default function MoveAlert({ state, go }: { state: AppState; go: (t: TabI
         </label>
       </div>
       <div className="flex items-center gap-3">
-        <button type="button" onClick={() => go('analysis')} className="text-[13px] font-semibold text-brand hover:underline">Voir l’analyse</button>
+        <button type="button" onClick={() => go('market')} className="text-[13px] font-semibold text-brand hover:underline" title="La séance de tes lignes et les articles du jour, dans Actualité du marché">Voir pourquoi</button>
         <button type="button" onClick={() => setSeen(sig)} title="Masquer pour aujourd’hui" aria-label="Masquer l’alerte pour aujourd’hui" className="text-ink-muted hover:text-ink"><X size={16} /></button>
       </div>
     </div>

@@ -1,4 +1,13 @@
-- Nouvelle carte « Où va l'argent en ce moment » : chaque secteur (Tech, banques, santé, énergie…) comparé au marché sur 1 semaine, 1 mois ou 3 mois, en Europe ou aux États-Unis, avec ta part dans chacun et une phrase qui résume la rotation
-- Nouvelle carte « La vidéo du vendredi » (Le Podcast de la Bourse) : le sommaire de la dernière vidéo, tes lignes dont il parle surlignées, un clic ouvre la vidéo au bon moment
-- Nouvelle carte « Mes lectures » : les derniers articles de Marc Bond (et des auteurs Substack que tu ajoutes), avec le début de l'article et tes lignes citées
-- Ces cartes se déplacent ou se masquent avec « Personnaliser », comme les autres
+- Nouvel onglet « Actualité du marché » : la séance (indices, toutes tes lignes et pourquoi elles bougent), « Où va l'argent » avec l'Europe et les États-Unis côte à côte, la vidéo du vendredi et tes lectures, au même endroit
+- « Où va l'argent » : nouvelle période « Aujourd'hui » (dernier cours contre la clôture de la veille, relue toutes les 15 minutes ; « séance de vendredi » quand la bourse est fermée)
+- Vue d'ensemble plus légère : une carte « Le marché aujourd'hui » résume la journée, « Évolution du patrimoine » remonte juste sous les chiffres, « Nouvel ordre » quitte l'accueil, l'actualisation des cours devient un petit lien
+- En haut de l'accueil : ce que tes placements ont vraiment gagné ce mois-ci, sans compter l'argent que tu as versé
+- Gain du jour : « Aujourd'hui : +X € (+Y %) » en haut d'Investissements, pour chaque compte et sur la carte Investissements de l'accueil
+- Un clic sur une ligne dans Investissements ouvre sa fiche « Cours et risque », avec Acheter et Vendre ; Analyse des titres ouvre aussi la fiche sur le cours
+- Concurrents ajoutés tout seuls dans la fiche d'une action (même secteur, d'après Yahoo Finance), marqués « suggéré » et retirables d'un clic
+- Bilan : le crédit immobilier compte dans les dépenses, comparaison avec le mois d'avant, et plus de chiffres absurdes le premier jour
+- Immobilier : le tableau du crédit repart bien du restant dû que tu as corrigé
+- Budget : une épargne prévue au nom d'un compte (PEA, Livret A…) se relie toute seule à ce compte ; textes moins serrés sur écran moyen
+- Fiscalité : bouton « Utiliser les … du budget » pour le revenu, et plus de « tranche 0 % » quand le revenu est vide
+- Les étiquettes « nouveau » disparaissent une fois l'article ou la vidéo ouverts
+- Messages plus clairs quand Yahoo Finance ne répond pas (Analyse des titres, frais des fonds, récap)

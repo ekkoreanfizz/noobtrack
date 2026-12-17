@@ -252,8 +252,10 @@ export interface Holding {
   priceCcy?: number;
   /** Fund/ETF: yearly fees in % read on justETF (pct null: not shown there). */
   terInfo?: { pct: number | null; fetchedAt: string };
-  /** Peers chosen in « Cours et risque » (Yahoo symbol and name). */
-  peers?: { ticker: string; name: string }[];
+  /** Peers in « Cours et risque » (Yahoo symbol and name); `suggested`: added by the app, not chosen. */
+  peers?: { ticker: string; name: string; suggested?: boolean }[];
+  /** The app has already suggested peers for this line (removed ones don't come back). */
+  peersAuto?: boolean;
 }
 
 export interface Snapshot {

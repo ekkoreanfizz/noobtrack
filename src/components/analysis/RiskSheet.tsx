@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { CartesianGrid, ComposedChart, Line, ReferenceDot, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { AppState } from '@/types';
 import type { LineDividend } from '@/dividendStats';
@@ -16,8 +16,10 @@ import { dayLabel, pctS, RISK_CLS, toneOf } from '@/components/analysis/fmt';
 const tile = 'rounded-xl border border-line bg-bg-card px-4 py-3';
 
 /** « Cours et risque » of a line: 52 weeks, risk, the same money in an ETF World, 6-month chart, technical reading, peers. */
-export default function RiskSheet({ line, state, set, accountName, onTab, onClose }: {
+export default function RiskSheet({ line, state, set, accountName, onTab, onClose, actions, noDividend }: {
   line: LineDividend; state: AppState; set: (fn: (p: AppState) => AppState) => void; accountName: string; onTab: (t: SheetTab) => void; onClose: () => void;
+  /** Buttons shown beside the tabs (Acheter, Vendre from Investissements). */
+  actions?: ReactNode; noDividend?: boolean;
 }) {
   const cc = useChartColors();
   const [pts, setPts] = useState<Candle[] | null>(null);
@@ -57,7 +59,7 @@ export default function RiskSheet({ line, state, set, accountName, onTab, onClos
   return (
     <Modal open onClose={onClose} title={line.name} maxWidth="max-w-4xl">
       <p className="-mt-2 mb-2 text-[13px] text-ink-muted">{accountName} · {line.qty.toLocaleString('fr-FR')} part{line.qty > 1 ? 's' : ''} · PRU {eur(line.avgCost)} · cours {eur(line.price)}</p>
-      <SheetTabs tab="risque" onTab={onTab} />
+      <div className="flex flex-wrap items-start justify-between gap-2"><SheetTabs tab="risque" onTab={onTab} noDividend={noDividend} />{actions}</div>
       {err && <p className="rounded-lg bg-warn-bg px-3 py-2 text-[13px] text-ink">L’historique des cours n’a pas pu être lu (connexion ou Yahoo Finance indisponible).</p>}
       {!pts && !err && <p className="text-[13px] text-ink-muted">Lecture de l’historique des cours…</p>}
       {pts && (

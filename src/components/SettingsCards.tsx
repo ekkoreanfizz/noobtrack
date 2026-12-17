@@ -185,7 +185,7 @@ export function DataCard({ state, year }: { state: AppState; year: number }) {
   return (
     <section className={card}>
       <h2 className="text-[15px] font-semibold text-ink">Données</h2>
-      <p className="mt-1 text-xs text-ink-muted">Ton objectif se règle sur la vue d’ensemble (carte « Objectif »).</p>
+      <p className="mt-1 text-xs text-ink-muted">Exporte tes opérations pour les garder dans un tableur, ou repars de zéro.</p>
       <div className="mt-4 flex flex-wrap gap-2">
         <button onClick={() => downloadOperationsCsv(state, year)} className={btn}>Exporter les opérations en tableur (.csv)</button>
         <button onClick={() => { setTyped(''); setConfirmClear(true); }} className="rounded-lg border border-accent-red/40 px-3.5 py-2 text-[13px] font-medium text-accent-red hover:bg-accent-red/10">Tout effacer…</button>

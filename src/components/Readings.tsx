@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ExternalLink, X } from 'lucide-react';
 import type { AppState } from '@/types';
 import { computePositions } from '@/positions';
+import { markSeen, useSeen } from '@/useSeen';
 import { DEFAULT_AUTHORS, excerpt, feedDate, fetchFeed, isRecent, linesIn, substackFeed, type Author, type FeedItem } from '@/feeds';
 import { useLocalStorage } from '@/useLocalStorage';
 
@@ -14,6 +15,7 @@ export default function Readings({ state }: { state: AppState }) {
   const [posts, setPosts] = useState<Post[] | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
   const [adding, setAdding] = useState(false);
+  const seen = useSeen();
   const [draft, setDraft] = useState({ name: '', url: '' });
   const [more, setMore] = useState(false);
   const positions = useMemo(() => computePositions(state), [state]);
@@ -77,10 +79,10 @@ export default function Readings({ state }: { state: AppState }) {
       {list.map((p, i) => {
         const cited = linesIn(`${p.title} ${p.text}`, positions);
         return (
-          <article key={p.link} className="border-t border-line py-3 first-of-type:mt-2">
+          <article key={p.link} onClick={(e) => { if ((e.target as HTMLElement).closest('a')) markSeen(p.link); }} className="border-t border-line py-3 first-of-type:mt-2">
             <div className="flex flex-wrap items-center gap-1.5 text-xs text-ink-muted">
               <span>{p.author}</span><span>·</span><span>{feedDate(p.date)}</span>
-              {isRecent(p.date) && <span className="rounded-full bg-gain/15 px-2 py-px font-semibold text-gain">nouveau</span>}
+              {isRecent(p.date) && !seen(p.link) && <span className="rounded-full bg-gain/15 px-2 py-px font-semibold text-gain">nouveau</span>}
             </div>
             <a href={p.link} target="_blank" rel="noreferrer" className="mt-0.5 block text-[14.5px] font-semibold text-ink hover:underline">{p.title}</a>
             {i === 0 && p.text && <p className="mt-1 text-[13px] leading-relaxed text-ink-muted">{excerpt(p.text)}</p>}

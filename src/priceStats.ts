@@ -8,13 +8,13 @@ export type CandleResults = Record<string, { currency: string | null; points: Ca
 
 const YEAR = 252;
 const cache = new Map<string, { at: number; p: Promise<CandleResults> }>();
-
 /** Candles of these tickers over 5 years (one request per set, kept 30 minutes). */
-export function fetchCandles(tickers: string[]): Promise<CandleResults> {
+/** Daily candles (5 years); the last one is the live price during the session. Kept `maxAge` (30 min by default). */
+export function fetchCandles(tickers: string[], maxAge = 30 * 60 * 1000): Promise<CandleResults> {
   const list = [...new Set(tickers)].sort();
   const key = list.join(',');
   const hit = cache.get(key);
-  if (hit && Date.now() - hit.at < 30 * 60 * 1000) return hit.p;
+  if (hit && Date.now() - hit.at < maxAge) return hit.p;
   const p = fetch('/api/historique', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tickers: list, range: '5y' }) })
     .then(async (r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return ((await r.json()).results ?? {}) as CandleResults; });
   p.catch(() => cache.delete(key));

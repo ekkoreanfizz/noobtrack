@@ -26,10 +26,12 @@ with sync_playwright() as p:
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
     pg=b.new_page(viewport={'width':1440,'height':900}); pg.on('pageerror',lambda e: errs.append(str(e)[:300]))
     pg.route('**/api/stock-quotes',quotes); pg.route('**/api/marche',marche); pg.route('**/api/actus',actus); pg.route('**/api/justetf**',lambda r: r.fulfill(status=404,body=''))
-    seed(pg); pg.wait_for_timeout(2500)
-    sec=pg.get_by_role('region',name='Récap du jour')
+    seed(pg); pg.wait_for_timeout(1500)
+    # 1.6.0 : ces cartes sont dans l’onglet Actualité du marché
+    pg.get_by_role('button',name='Actualité du marché').first.click(); pg.wait_for_timeout(2500)
+    sec=pg.get_by_role('region',name='La séance')
     t=sec.inner_text().replace(' ',' ').replace('\xa0',' ')
-    res['carte affichée']='Récap du jour' in t
+    res['carte affichée']='La séance' in t
     res['séance du jour']='Aujourd’hui · cours de' in t
     res['ambiance nerveuse (VIX 22)']='nerveuse' in t
     res['indices affichés']='CAC 40' in t and 'Nasdaq' in t and '1,052' in t
@@ -49,18 +51,13 @@ with sync_playwright() as p:
     res['nom envoyé pour chercher les articles']='Saint-Gobain' in ' '.join(names)
     res['variation des placements']='tes placements sur la séance' in t
     sec.screenshot(path=os.path.join(OUT,'recap.png'))
-    sec.get_by_role('button',name='Récap du jour').click(); pg.wait_for_timeout(200)
     res['ligne sans article : phrase courte']='pas d’article aujourd’hui' in t or 'suit la baisse de son marché' in t
-    res['repliable']='Ambiance du marché' not in sec.inner_text()
-    pg.reload(); pg.wait_for_timeout(1500)
-    res['reste replié']='Ambiance du marché' not in pg.get_by_role('region',name='Récap du jour').inner_text()
-    pg.get_by_role('region',name='Récap du jour').get_by_role('button',name='Récap du jour').click(); pg.wait_for_timeout(1500)
-    res['rouvert']='Ambiance du marché' in pg.get_by_role('region',name='Récap du jour').inner_text()
+    res['onglet : la séance reste ouverte (pas repliable)']=sec.get_by_role('button',name='La séance').count()==0 and 'Ambiance du marché' in sec.inner_text()
     # Site indisponible
     pg.unroute('**/api/stock-quotes'); pg.unroute('**/api/marche')
     pg.route('**/api/stock-quotes',lambda r: r.fulfill(status=502,body='{}')); pg.route('**/api/marche',lambda r: r.fulfill(status=502,body='{}'))
-    pg.get_by_role('region',name='Récap du jour').get_by_role('button',name='Mettre à jour').click(); pg.wait_for_timeout(1500)
-    res['erreur claire si cotations indisponibles']='n’ont pas pu être lus' in pg.get_by_role('region',name='Récap du jour').inner_text()
+    pg.get_by_role('region',name='La séance').get_by_role('button',name='Mettre à jour').click(); pg.wait_for_timeout(1500)
+    res['erreur claire si cotations indisponibles']='n’ont pas pu être lus' in pg.get_by_role('region',name='La séance').inner_text()
     res['aucune erreur']=not errs
     for k,v in res.items(): print('OK ' if v else 'KO ', k)
     if errs: print(errs)

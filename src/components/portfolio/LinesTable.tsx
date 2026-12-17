@@ -24,12 +24,14 @@ const pill = (v: number) => (v > 0 ? 'bg-gain/10 text-gain' : v < 0 ? 'bg-accent
  * The lines of one account, in 4 readable columns: the line (name, type, shares, PRU), its price with the
  * day's change, its amount with its weight, its gain. Small A / V buttons buy or sell.
  */
-export default function LinesTable({ state, env, shown, stocks, sort, toggle, drag, refreshing, holdingOf, flagOf, dayOf, openOrder, openEditPosition, setPositionToDelete, setDividendFor, reorder }: {
+export default function LinesTable({ state, env, shown, stocks, sort, toggle, drag, refreshing, holdingOf, flagOf, dayOf, openOrder, openSheet, openEditPosition, setPositionToDelete, setDividendFor, reorder }: {
   state: AppState; env: BrokerEnvelope; shown: ComputedPosition[]; stocks: number;
   sort: Sort<ColKey>; toggle: (k: ColKey) => void; drag: boolean; refreshing: boolean;
   holdingOf: (p: ComputedPosition) => Holding | undefined; flagOf: (p: ComputedPosition) => string | null;
   dayOf: (p: ComputedPosition) => { pct: number; eur: number } | null;
   openOrder: (envId: string, side?: OrderSide, from?: ComputedPosition) => void;
+  /** Click on a line (outside its buttons): its sheet, « Cours et risque ». */
+  openSheet: (p: ComputedPosition) => void;
   openEditPosition: (pos: ComputedPosition) => void;
   setPositionToDelete: (p: ComputedPosition | null) => void;
   setDividendFor: (t: DividendTarget | null) => void;
@@ -67,7 +69,9 @@ export default function LinesTable({ state, env, shown, stocks, sort, toggle, dr
               onDragEnd={() => { setDragged(null); setOver(null); }}
               onDragOver={(e) => { e.preventDefault(); if (over !== r.ticker) setOver(r.ticker); }}
               onDrop={(e) => { e.preventDefault(); if (dragged && dragged !== r.ticker) reorder(dragged, r.ticker); setDragged(null); setOver(null); }}
-              className={`border-b border-line last:border-0 ${drag ? 'cursor-grab' : ''} ${dragged === r.ticker ? 'opacity-40' : ''} ${over === r.ticker && dragged && dragged !== r.ticker ? 'bg-bg-hover' : ''}`}>
+              onClick={(e) => { if (!(e.target as HTMLElement).closest('button, a, input, select, [role="menu"]')) openSheet(r); }}
+              title={`Voir la fiche de ${short} : cours, risque et concurrents`}
+              className={`border-b border-line last:border-0 hover:bg-bg-hover/60 ${drag ? 'cursor-grab' : 'cursor-pointer'} ${dragged === r.ticker ? 'opacity-40' : ''} ${over === r.ticker && dragged && dragged !== r.ticker ? 'bg-bg-hover' : ''}`}>
               <td className="max-w-[340px] py-3 pl-1 pr-3">
                 <div className="flex items-center gap-2"><span className="truncate font-medium text-ink" title={r.name}>{short}</span>
                   {r.currency === 'USD' && !usdEnv && <span className="shrink-0 rounded bg-bg-hover px-1.5 py-px text-[10.5px] font-medium text-ink-muted" title="Titre coté en dollars">USD</span>}

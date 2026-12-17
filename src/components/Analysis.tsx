@@ -17,12 +17,14 @@ const COLS = { name: 'text', day: 'number', value: 'number', yield: 'number', yo
 const tone = (v: number) => (v > 0 ? 'text-gain' : v < 0 ? 'text-accent-red' : 'text-ink-muted');
 
 /** "Analyse des titres": each line's dividend and day, the dividend calendar and its projection. */
+const UNREAD = 'Pas lu pour l’instant : l’historique de tes lignes n’a pas pu être lu sur Yahoo Finance (connexion). Il s’affichera dès que la lecture réussira.';
+
 export default function Analysis({ state, set }: { state: AppState; set: (fn: (p: AppState) => AppState) => void }) {
   const [results, setResults] = useState<DivResults | null>(null);
   const [status, setStatus] = useState<'loading' | 'error' | 'ok'>('loading');
   const [open, setOpen] = useState<string | null>(null);
-  const [tab, setTab] = useState<SheetTab>('dividende');
-  const openLine = (k: string) => { setTab('dividende'); setOpen(k); };
+  const [tab, setTab] = useState<SheetTab>('risque');
+  const openLine = (k: string) => { setTab('risque'); setOpen(k); };
   const daily = useDaily(state);
   const load = () => {
     setStatus('loading');
@@ -31,6 +33,8 @@ export default function Analysis({ state, set }: { state: AppState; set: (fn: (p
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(load, [state.brokerOrders.length]);
   const lines = useMemo(() => (results ? lineDividends(state, results) : []), [state, results]);
+  // Nothing could be read (no connection): say so instead of « no dividend ».
+  const allFailed = status === 'error' || (!!results && !lines.length && Object.values(results).length > 0 && Object.values(results).every((r) => 'error' in r));
   const upcoming = useMemo(() => (results ? upcomingDividends(state, results) : []), [state, results]);
   const { sort, toggle, apply } = useSort('analyse-titres', COLS, { key: 'value', dir: 'desc' });
   const envName = (id: string) => state.brokerEnvelopes.find((e) => e.id === id)?.name ?? '';
@@ -55,11 +59,10 @@ export default function Analysis({ state, set }: { state: AppState; set: (fn: (p
         <h1 className="font-display text-[28px] font-semibold text-ink">Analyse des titres</h1>
         <p className="text-[13px] text-ink-muted">Le dividende de chaque ligne, le calendrier des versements et ce qu’ils pourraient rapporter plus tard. PEA et comptes-titres (l’assurance vie et le PER réinvestissent leurs dividendes).</p>
       </div>
-      {status === 'error' && <p className="rounded-lg bg-warn-bg px-3 py-2 text-[13px] text-ink">L’historique des dividendes n’a pas pu être lu (connexion ou Yahoo Finance indisponible). <button onClick={load} className="font-semibold text-brand hover:underline">Réessayer</button></p>}
 
       <section className={card} aria-label="Tes titres">
-        <div className="flex items-baseline justify-between gap-2"><h2 className="text-[15px] font-semibold text-ink">Tes titres</h2><span className="text-xs text-ink-muted">Clique sur une ligne pour sa fiche : dividende, cours et risque</span></div>
-        {status === 'loading' && !results ? <p className="mt-3 text-[13px] text-ink-muted">Lecture de l’historique des dividendes…</p> : results && !lines.length && Object.values(results).length > 0 && Object.values(results).every((r) => 'error' in r) ? (
+        <div className="flex items-baseline justify-between gap-2"><h2 className="text-[15px] font-semibold text-ink">Tes titres</h2><span className="text-xs text-ink-muted">Clique sur une ligne pour sa fiche : cours, risque et dividende</span></div>
+        {status === 'loading' && !results ? <p className="mt-3 text-[13px] text-ink-muted">Lecture de l’historique des dividendes…</p> : allFailed ? (
           // Read, but nothing usable for any line (each one failed): say it instead of an empty table.
           <p className="mt-3 text-[13px] text-ink-muted">Aucune de tes lignes n’a pu être lue sur Yahoo Finance (connexion, ou tickers inconnus). <button onClick={load} className="font-semibold text-brand hover:underline">Réessayer</button></p>
         ) : (
@@ -79,7 +82,7 @@ export default function Analysis({ state, set }: { state: AppState; set: (fn: (p
                   const d = dayOf(l.key);
                   const first = l.tags[0];
                   return (
-                    <tr key={l.key} onClick={() => openLine(l.key)} className="cursor-pointer border-b border-line last:border-0 hover:bg-bg-hover/60" title="Ouvrir la fiche : dividende, cours et risque">
+                    <tr key={l.key} onClick={() => openLine(l.key)} className="cursor-pointer border-b border-line last:border-0 hover:bg-bg-hover/60" title="Ouvrir la fiche : cours, risque et dividende">
                       <td className="py-2.5 pr-3"><div className="font-medium text-ink">{l.name}</div><div className="text-xs text-ink-muted">{envName(l.envelopeId)} · {l.ticker}</div></td>
                       <td className={`py-2.5 text-right ${d === null ? 'text-ink-faint' : tone(d)}`}>{d === null ? '—' : `${d >= 0 ? '+' : '−'}${fr(Math.abs(d), 2)}\u00a0%`}</td>
                       <td className="py-2.5 text-right text-ink">{eur(l.value)}</td>
@@ -98,12 +101,12 @@ export default function Analysis({ state, set }: { state: AppState; set: (fn: (p
 
       <section className={card} aria-label="Calendrier des dividendes">
         <h2 className="mb-3 text-[15px] font-semibold text-ink">Calendrier des dividendes</h2>
-        {results ? <DividendCalendar state={state} upcoming={upcoming} lines={lines} onOpen={openLine} /> : <p className="text-[13px] text-ink-muted">{status === 'loading' ? 'Lecture…' : '—'}</p>}
+        {allFailed ? <p className="text-[13px] text-ink-muted">{UNREAD}</p> : results ? <DividendCalendar state={state} upcoming={upcoming} lines={lines} onOpen={openLine} /> : <p className="text-[13px] text-ink-muted">{status === 'loading' ? 'Lecture…' : '—'}</p>}
       </section>
 
       <section className={card} aria-label="Projection des dividendes">
         <h2 className="mb-2 text-[15px] font-semibold text-ink">Projection des dividendes</h2>
-        {results ? <DividendProjectionCard lines={lines} savingDefault={savingDefault || 3000} /> : <p className="text-[13px] text-ink-muted">{status === 'loading' ? 'Lecture…' : '—'}</p>}
+        {allFailed ? <p className="text-[13px] text-ink-muted">{UNREAD}</p> : results ? <DividendProjectionCard lines={lines} savingDefault={savingDefault || 3000} /> : <p className="text-[13px] text-ink-muted">{status === 'loading' ? 'Lecture…' : '—'}</p>}
       </section>
 
       {sheet && tab === 'dividende' && <DividendSheet line={sheet} accountName={envName(sheet.envelopeId)} onClose={() => setOpen(null)} set={set} tabs={<SheetTabs tab={tab} onTab={setTab} />} />}

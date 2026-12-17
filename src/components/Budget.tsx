@@ -10,9 +10,8 @@ import BudgetFlow, { type FlowGroup } from '@/components/BudgetFlow';
 import StatementImport from '@/components/StatementImport';
 import RealVsPlanned from '@/components/RealVsPlanned';
 import { useLocalStorage } from '@/useLocalStorage';
-import { getMonthData, incomeForMonth, incomeKindOf, INCOME_KINDS, RENT_PREFIX, rentIncomes, linkSaving, savedInMonth, type BudgetData } from '@/budgetPlan';
+import { getMonthData, incomeForMonth, incomeKindOf, INCOME_KINDS, RENT_PREFIX, rentIncomes, LOAN_PREFIX, loanExpenses, linkSaving, sameNameTarget, savedInMonth, type BudgetData } from '@/budgetPlan';
 
-const LOAN_PREFIX = 'loan-';
 const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -39,10 +38,7 @@ export default function Budget({ state, set, year }: { state: AppState; set: (fn
   const monthsOnType = Array.from({ length: 12 }, (_, m) => m).filter((m) => !state.budgetMonths?.[m]).length;
 
   // Property loans (monthly payment + insurance) come from Immobilier: shown here, edited there.
-  const loans = useMemo<BudgetExpense[]>(() => (state.realEstateAssets ?? [])
-    .filter((a) => (a.loanMonthlyPayment || 0) + (a.loanMonthlyInsurance || 0) > 0 && (a.remainingCredit || 0) > 0)
-    .map((a) => ({ id: `${LOAN_PREFIX}${a.id}`, name: `Crédit ${a.name}`, category: 'Crédits', kind: 'fixe' as const, amount: (a.loanMonthlyPayment || 0) + (a.loanMonthlyInsurance || 0) })),
-  [state.realEstateAssets]);
+  const loans = useMemo<BudgetExpense[]>(() => loanExpenses(state), [state]);
 
   const rents = useMemo(() => rentIncomes(state), [state]);
   const ownIncomes = data.incomeSources ?? [];
@@ -89,7 +85,7 @@ export default function Budget({ state, set, year }: { state: AppState; set: (fn
   };
   useEffect(() => () => window.clearTimeout(undoTimer.current), []);
   useEffect(() => {
-    const on = (e: Event) => { if ((e as CustomEvent).detail === 'expense') addExpense('courante'); };
+    const on = (e: Event) => { if ((e as CustomEvent).detail === 'expense') { e.preventDefault(); addExpense('courante'); } };
     window.addEventListener(QUICK_ACTION_EVENT, on);
     return () => window.removeEventListener(QUICK_ACTION_EVENT, on);
   });
@@ -118,6 +114,13 @@ export default function Budget({ state, set, year }: { state: AppState; set: (fn
     ...state.savingsAccounts.map((a) => ({ id: `savings:${a.id}`, label: a.name, group: 'Épargne' })),
   ];
   const targetLabel = (t?: string) => targets.find((x) => x.id === t)?.label;
+  // A savings line named like an account (« PEA », « Livret A ») is linked to it by itself.
+  const autoLinks = savings.flatMap((s) => { const t = s.target !== undefined ? null : sameNameTarget(s.name, targets); return t ? [{ id: s.id, t }] : []; });
+  const autoKey = autoLinks.map((x) => `${x.id}:${x.t.id}`).join(',');
+  useEffect(() => {
+    if (autoLinks.length) set((p) => autoLinks.reduce((acc, x) => linkSaving(acc, x.id, x.t.id, x.t.label), p));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoKey]);
 
   const monthName = cap(MONTHS[monthIdx]);
   const card = 'rounded-xl border border-line bg-bg-card';
@@ -191,7 +194,7 @@ export default function Budget({ state, set, year }: { state: AppState; set: (fn
       {/* Chiffres clés */}
       <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
         <Kpi label="Revenus" value={eur(totalIncome)} sub={`${incomes.length} source${incomes.length > 1 ? 's' : ''}${incomes.some((i) => i.frequency === 'yearly') ? ' · dont annuelles' : ''}`} />
-        <Kpi label="Dépenses" value={eur(totalFixed + totalCourantes)} sub={`${eur0(totalFixed)} fixes · ${eur0(totalCourantes)} courantes`} />
+        <Kpi label="Dépenses" value={eur(totalFixed + totalCourantes)} sub={`${eur(totalFixed)} fixes · ${eur(totalCourantes)} courantes`} />
         <Kpi label="Épargne prévue" value={eur(totalSavings)} sub={editType ? `${fr(savingRate, 1)} % des revenus` : `${eur0(paidTotal)} versés${scheduledTotal > 0 ? ` · ${eur0(scheduledTotal)} programmés` : ''}`} />
         <Kpi label={reste >= 0 ? 'Reste libre' : 'Il manque'} value={eur(Math.abs(reste))} sub={reste >= 0 ? 'ni dépensé ni épargné' : 'dépenses et épargne dépassent les revenus'} tone={reste < 0 ? 'neg' : undefined} />
       </div>
@@ -291,7 +294,8 @@ export default function Budget({ state, set, year }: { state: AppState; set: (fn
               <Row key={s.id} name={s.name} placeholder="Ex. PEA" amount={s.amount} autoFocus={focusId === s.id} note={note.text} warn={note.warn}
                 tag={(
                   <select aria-label={`Compte de ${s.name || 'cette épargne'}`} value={s.target ?? ''} onChange={(ev) => {
-                    const t = ev.target.value || undefined;
+                    // « Compte… » chosen by hand: '' (no account, and no automatic link any more).
+                    const t = ev.target.value;
                     const lbl = targets.find((x) => x.id === t)?.label;
                     // The link counts for every month (budget type and months with their own figures).
                     set((p) => linkSaving(p, s.id, t, lbl));
@@ -386,7 +390,7 @@ function Row({ name, placeholder, amount, note, warn, tag, locked, autoFocus, on
     setDraft((d) => (Number(d.replace(',', '.')) === amount ? d : amount ? String(amount).replace('.', ',') : ''));
   }, [amount]);
   return (
-    <div className="num grid grid-cols-[minmax(0,1fr)_116px_28px] items-center gap-x-2.5 gap-y-1 border-t border-line py-2 sm:grid-cols-[minmax(0,1fr)_auto_116px_28px]">
+    <div className="num grid grid-cols-[minmax(0,1fr)_116px_28px] items-center gap-x-2.5 gap-y-1 border-t border-line py-2 sm:grid-cols-[minmax(0,1fr)_auto_116px_28px] lg:grid-cols-[minmax(0,1fr)_116px_28px] xl:grid-cols-[minmax(0,1fr)_auto_116px_28px]">
       <div className="min-w-0">
         {locked ? <div className="truncate px-1 font-medium text-ink">{name}</div> : (
           <input value={name} onChange={(e) => onName?.(e.target.value)} placeholder={placeholder} autoFocus={autoFocus} aria-label="Nom"
@@ -394,8 +398,8 @@ function Row({ name, placeholder, amount, note, warn, tag, locked, autoFocus, on
         )}
         {note && <div className={`px-1 text-xs leading-snug ${warn ? 'text-accent-amber' : 'text-ink-muted'}`}>{note}</div>}
       </div>
-      {/* Phone: the tag goes under the name; wider screens: its own column. */}
-      <div className={`col-start-1 row-start-2 px-1 sm:col-start-auto sm:row-start-auto sm:px-0 ${tag ? '' : 'hidden sm:block'}`}>{tag}</div>
+      {/* Phone, and two narrow columns (1024–1280 px): the tag goes under the name; otherwise its own column. */}
+      <div className={`col-start-1 row-start-2 px-1 sm:col-start-auto sm:row-start-auto sm:px-0 lg:col-start-1 lg:row-start-2 lg:px-1 xl:col-start-auto xl:row-start-auto xl:px-0 ${tag ? '' : 'hidden sm:block lg:hidden xl:block'}`}>{tag}</div>
       {locked ? (
         <span className="rounded-md bg-line-soft px-2.5 py-1.5 text-right text-ink">{eur(amount)}</span>
       ) : (

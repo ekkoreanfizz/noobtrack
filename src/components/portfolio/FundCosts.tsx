@@ -41,7 +41,7 @@ export default function FundCosts({ positions, holdings }: { positions: Computed
               <td className="whitespace-nowrap py-2 pl-2 text-right align-top text-ink">{r.pct !== null ? `≈\u00a0${eur((r.value * r.pct) / 100, 0)}` : '—'}</td>
             </tr>
           ))}
-          <tr className="font-semibold text-ink"><td className="py-2">Total</td><td className="py-2 text-right font-normal text-ink-muted">{c.avg !== null ? `${fr(c.avg, 2)}\u00a0% en moyenne` : ''}</td><td className="py-2 text-right">≈&nbsp;{eur(c.yearly, 0)} / an</td></tr>
+          <tr className="font-semibold text-ink"><td className="py-2">Total</td><td className="py-2 text-right font-normal text-ink-muted">{c.avg !== null ? `${fr(c.avg, 2)}\u00a0% en moyenne` : ''}</td><td className="py-2 text-right">{c.avg !== null ? <>≈&nbsp;{eur(c.yearly, 0)} / an</> : <span className="font-normal text-ink-muted" title="Aucun frais connu pour l’instant : justETF n’a pas encore été lu (connexion) ou ne les affiche pas">pas encore connu</span>}</td></tr>
         </tbody>
       </table>
       <p className="mt-2 text-[11.5px] text-ink-faint">Source : justETF, relu tous les 3 mois. Ces frais sont déjà inclus dans le cours : ce n’est pas une dépense en plus.{c.missing ? ` ${c.missing} fonds sans frais connus ne sont pas comptés.` : ''}</p>

@@ -151,3 +151,11 @@ function lineOf(state: AppState, p: ComputedPosition, kind: string, r: { currenc
   };
   return { ...base, tags: tagsFor(base) };
 }
+
+/** A line without its dividend history (assurance vie, PER, or history not read): enough for « Cours et risque ». */
+export function plainLine(state: AppState, p: ComputedPosition, today = new Date()): LineDividend {
+  const env = state.brokerEnvelopes.find((e) => e.id === p.envelopeId);
+  const h = state.holdings.find((x) => x.ticker === p.ticker && x.envelopeId === p.envelopeId);
+  const iso = today.toISOString().slice(0, 10);
+  return lineOf(state, p, env?.kind ?? '', { currency: h?.currency === 'USD' ? 'USD' : 'EUR', dividends: [] }, iso, iso, today);
+}
