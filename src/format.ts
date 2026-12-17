@@ -43,3 +43,19 @@ export const plural = (n: number, one: string, many = `${one}s`): string => `${n
 /** Date 'AAAA-MM-JJ' at the computer's local time (toISOString gives London's: the day before between midnight and 1–2 am). */
 export const isoLocal = (d: Date = new Date()): string =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+/**
+ * Round axis graduations (steps of 1, 2, 2.5 or 5 × 10ⁿ) covering [min, max], about `count` of them;
+ * 0 is always a graduation when the range crosses it.
+ */
+export function niceTicks(min: number, max: number, count = 5): number[] {
+  if (!Number.isFinite(min) || !Number.isFinite(max)) return [];
+  if (min === max) { const d = Math.abs(min) * 0.05 || 1; min -= d; max += d; }
+  const raw = (max - min) / Math.max(1, count - 1);
+  const p = Math.pow(10, Math.floor(Math.log10(raw)));
+  const step = [1, 2, 2.5, 5, 10].map((m) => m * p).find((s) => s >= raw) ?? 10 * p;
+  const lo = Math.floor(min / step) * step, hi = Math.ceil(max / step) * step;
+  const out: number[] = [];
+  for (let v = lo; v <= hi + step / 2; v += step) out.push(+v.toFixed(10));
+  return out;
+}

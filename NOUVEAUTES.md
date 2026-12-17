@@ -1,13 +1,6 @@
-- Nouvel onglet « Actualité du marché » : la séance (indices, toutes tes lignes et pourquoi elles bougent), « Où va l'argent » avec l'Europe et les États-Unis côte à côte, la vidéo du vendredi et tes lectures, au même endroit
-- « Où va l'argent » : nouvelle période « Aujourd'hui » (dernier cours contre la clôture de la veille, relue toutes les 15 minutes ; « séance de vendredi » quand la bourse est fermée)
-- Vue d'ensemble plus légère : une carte « Le marché aujourd'hui » résume la journée, « Évolution du patrimoine » remonte juste sous les chiffres, « Nouvel ordre » quitte l'accueil, l'actualisation des cours devient un petit lien
-- En haut de l'accueil : ce que tes placements ont vraiment gagné ce mois-ci, sans compter l'argent que tu as versé
-- Gain du jour : « Aujourd'hui : +X € (+Y %) » en haut d'Investissements, pour chaque compte et sur la carte Investissements de l'accueil
-- Un clic sur une ligne dans Investissements ouvre sa fiche « Cours et risque », avec Acheter et Vendre ; Analyse des titres ouvre aussi la fiche sur le cours
-- Concurrents ajoutés tout seuls dans la fiche d'une action (même secteur, d'après Yahoo Finance), marqués « suggéré » et retirables d'un clic
-- Bilan : le crédit immobilier compte dans les dépenses, comparaison avec le mois d'avant, et plus de chiffres absurdes le premier jour
-- Immobilier : le tableau du crédit repart bien du restant dû que tu as corrigé
-- Budget : une épargne prévue au nom d'un compte (PEA, Livret A…) se relie toute seule à ce compte ; textes moins serrés sur écran moyen
-- Fiscalité : bouton « Utiliser les … du budget » pour le revenu, et plus de « tranche 0 % » quand le revenu est vide
-- Les étiquettes « nouveau » disparaissent une fois l'article ou la vidéo ouverts
-- Messages plus clairs quand Yahoo Finance ne répond pas (Analyse des titres, frais des fonds, récap)
+- Investissements : 4 tuiles « en bref » en haut (plus-value latente, aujourd'hui avec le CAC 40 et ta meilleure ligne, ce mois-ci hors argent ajouté comparé au MSCI World, dividendes de l'année et le prochain attendu) ; en-tête plus simple avec tes liquidités à placer
+- Actualité du marché : nouveau résumé « La semaine » (indices sur 7 jours, ce que tes placements ont gagné, tes lignes qui ont le plus monté et baissé)
+- Fiche d'une ligne : « Dividende » s'ouvre dans la même fenêtre, sans en rouvrir une autre
+- Graphique de la fiche : périodes 6 mois, 1 an et 5 ans, et la moyenne mobile 200 semaines (MM200 semaines) à afficher d'un clic
+- « Évolution de tes titres » en euros : seulement les lignes que tu avais vraiment chaque jour d'après tes ordres, avec la courbe de l'argent investi ; échelle en chiffres ronds et plus de ligne en pointillé inexpliquée
+- « Où va l'argent » : l'Europe passe de 7 à 19 secteurs (tous les fonds sectoriels iShares STOXX Europe 600)

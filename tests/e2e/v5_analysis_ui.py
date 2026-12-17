@@ -47,8 +47,10 @@ with sync_playwright() as p:
     # Fiche
     pg.get_by_role('region',name='Tes titres').get_by_text('Saint-Gobain').first.click(); pg.wait_for_timeout(400)
     res['fiche : s’ouvre sur Cours et risque (1.6.0)']=pg.get_by_role('tab',name='Cours et risque').get_attribute('aria-selected')=='true'
+    w0=pg.get_by_role('dialog').bounding_box()['width']
     pg.get_by_role('tab',name='Dividende').click(); pg.wait_for_timeout(300)
     d=pg.get_by_role('dialog'); dt=norm(d.inner_text())
+    res['fiche : Dividende dans la même fenêtre (1.6.1)']=d.count()==1 and abs(d.bounding_box()['width']-w0)<1 and pg.get_by_role('tab',name='Cours et risque').is_visible()
     res['fiche : rendements']='Rendement au cours' in dt and 'Sur ton prix d’achat' in dt and 'Rendement total' in dt
     res['fiche : PEA sans impôt']='PEA' in dt
     d.get_by_label('Taux de distribution en %').fill('120'); pg.wait_for_timeout(200)

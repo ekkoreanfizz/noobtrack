@@ -86,8 +86,8 @@ with sync_playwright() as p:
     res['patrimoine : dates précises']=ev.locator('input[type=date]').count()==2
     # Investissements : réalisé, renfort, recoupement, frais
     pg.get_by_role('button',name='Investissements').first.click(); pg.wait_for_timeout(2500)
-    head=norm(pg.locator('h1').filter(has_text='€').first.locator('..').inner_text())
-    res['plus-value réalisée en tête']='réalisés' in head
+    head=norm(pg.get_by_label('En bref').inner_text()) if pg.get_by_label('En bref').count() else ''
+    res['plus-value réalisée en tête (tuile 1.6.1)']='réalisés sur tes ventes' in head
     
     rc=pg.locator('div:has(> h2:text-is("Plus-values réalisées"))').first; rt=norm(rc.inner_text()) if rc.count() else ''
     res['réalisé : Veolia vendue en partie']='Veolia' in rt and 'vendue en partie' in rt

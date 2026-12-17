@@ -17,6 +17,19 @@ export const ZONES = {
       { ticker: 'EXV5.DE', label: 'Automobile', app: 'Conso. cyclique', defensive: false },
       { ticker: 'EXH4.DE', label: 'Industrie', app: 'Industrie', defensive: false },
       { ticker: 'EXH9.DE', label: 'Services publics (électricité, eau)', app: 'Services publics', defensive: true },
+      // 1.6.1: the other STOXX Europe 600 sectors (iShares funds listed on Xetra, the 19 sector ISINs DE000A0…).
+      { ticker: 'EXH2.DE', label: 'Services financiers (gestion, Bourse)', app: 'Finance', defensive: false },
+      { ticker: 'EXH5.DE', label: 'Assurance', app: 'Finance', defensive: false },
+      { ticker: 'EXH8.DE', label: 'Distribution (magasins)', app: 'Conso. cyclique', defensive: false },
+      { ticker: 'EXV9.DE', label: 'Voyages et loisirs', app: 'Conso. cyclique', defensive: false },
+      { ticker: 'EXH3.DE', label: 'Alimentation et boissons', app: 'Conso. de base', defensive: true },
+      { ticker: 'EXH7.DE', label: 'Biens de consommation (luxe, beauté, hygiène)', app: 'Conso. de base', defensive: false },
+      { ticker: 'EXV8.DE', label: 'Construction et matériaux', app: 'Industrie', defensive: false },
+      { ticker: 'EXV6.DE', label: 'Matières premières (mines)', app: 'Matériaux', defensive: false },
+      { ticker: 'EXV7.DE', label: 'Chimie', app: 'Matériaux', defensive: false },
+      { ticker: 'EXV2.DE', label: 'Télécoms', app: 'Communication', defensive: true },
+      { ticker: 'EXH6.DE', label: 'Médias', app: 'Communication', defensive: false },
+      { ticker: 'EXI5.DE', label: 'Immobilier', app: 'Immobilier', defensive: true },
     ] as SectorFund[],
   },
   us: {
@@ -82,6 +95,9 @@ const NAMED: Record<string, string> = {
   Tech: 'la Tech', Banques: 'les banques', Énergie: 'l’énergie', Santé: 'la santé', Automobile: 'l’automobile', Industrie: 'l’industrie',
   'Services publics': 'les services publics', Finance: 'la finance', Conso: 'la conso', 'Conso de base': 'la conso de base',
   Matériaux: 'les matériaux', Immobilier: 'l’immobilier', Communication: 'la communication',
+  'Services financiers': 'les services financiers', Assurance: 'l’assurance', Distribution: 'la distribution', 'Voyages et loisirs': 'les voyages et loisirs',
+  'Alimentation et boissons': 'l’alimentation', 'Biens de consommation': 'les biens de consommation', 'Construction et matériaux': 'la construction',
+  'Matières premières': 'les matières premières', Chimie: 'la chimie', Télécoms: 'les télécoms', Médias: 'les médias',
 };
 export const lower = (label: string) => { const k = label.replace(/ \(.*\)$/, ''); return NAMED[k] ?? k.toLowerCase(); };
 const list = (names: string[]) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} et ${names[names.length - 1]}` : names[0]);

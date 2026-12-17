@@ -5,6 +5,7 @@ import { dayGain } from '@/dayGain';
 import { sameNameTarget, loanExpenses } from '@/budgetPlan';
 import { periodWords, PERIODS } from '@/sectorRotation';
 import { pickPeers, type PeerInfo } from '../../server/peers';
+import { sma200w } from '@/priceStats';
 import { migrate160, arrange } from '@/components/DashboardLayout';
 import { defaultYearState } from '@/defaults';
 import type { AppState, RealEstateAsset, BrokerOrder } from '@/types';
@@ -81,6 +82,18 @@ eq('concurrents : industrie puis secteur', pickPeers(tte, cands).map((p) => `${p
 const old = migrate160({ order: ['todo', 'recap', 'rotation', 'lectures', 'allocation', 'evolution'], hidden: ['lectures', 'projection'] });
 eq('disposition : cartes du marché retirées', old, { order: ['todo', 'allocation'], hidden: ['projection'] });
 eq('disposition : Évolution remonte sous le marché', arrange(['marche', 'evolution', 'todo', 'allocation', 'projection'], old.order), ['marche', 'evolution', 'todo', 'allocation', 'projection']);
+
+// Moyenne mobile 200 semaines : 5 séances par semaine, cours = numéro de la semaine.
+const days: { date: string; close: number; high: number; low: number; volume: null }[] = [];
+for (let w = 0; w < 210; w++) for (let d = 0; d < 5; d++) {
+  const t = new Date(Date.UTC(2022, 0, 3) + (w * 7 + d) * 864e5).toISOString().slice(0, 10);
+  days.push({ date: t, close: w + 1 + (d === 4 ? 0 : 0.5), high: 0, low: 0, volume: null });
+}
+const mm = sma200w(days);
+eq('MM200 s : rien avant 200 semaines', mm[199 * 5 - 1], null);
+eq('MM200 s : 200e semaine (vendredi) = moyenne de 1 à 200', mm[200 * 5 - 1], 100.5);
+eq('MM200 s : dernière semaine = moyenne de 11 à 210', mm[mm.length - 1], 110.5);
+eq('MM200 s : semaine en cours avec son dernier cours (lundi)', mm[200 * 5], (100.5 * 200 - 1 + 201.5) / 200);
 
 console.log(`v10 : ${ok} OK, ${ko} KO`);
 if (ko) process.exitCode = 1;

@@ -3,7 +3,7 @@ import { ArrowRight } from 'lucide-react';
 import type { AppState } from '@/types';
 import type { TabId } from '@/components/Sidebar';
 import { computePositions } from '@/positions';
-import type { MarketIndex } from '@/recap';
+import { useIndices } from '@/useIndices';
 import { useDaily } from '@/useDaily';
 import { dayGain } from '@/dayGain';
 import { fetchCandles, type Candle } from '@/priceStats';
@@ -14,28 +14,19 @@ import { eur0, fr } from '@/format';
 
 const pct = (v: number) => `${v >= 0 ? '+' : '−'}${fr(Math.abs(v), 1)}\u00a0%`;
 const tone = (v: number) => (v > 0 ? 'text-gain' : v < 0 ? 'text-accent-red' : 'text-ink');
-let indicesCache: { at: number; list: MarketIndex[] } | null = null;
 
 /** « Le marché aujourd’hui » on the overview: one line (indices, the user's day, where the money goes, new video) and the way to the tab. */
 export default function MarketSummary({ state, go }: { state: AppState; go: (t: TabId) => void }) {
   const positions = useMemo(() => computePositions(state).filter((p) => p.qty > 0), [state]);
   const daily = useDaily(state);
   const mine = dayGain(positions, daily);
-  const [indices, setIndices] = useState<MarketIndex[] | null>(indicesCache?.list ?? null);
+  const indices = useIndices();
   const [leader, setLeader] = useState<string | null>(null);
   const [video, setVideo] = useState<{ link: string; date: string } | null>(null);
   const seen = useSeen();
 
   useEffect(() => {
     let live = true;
-    if (!indicesCache || Date.now() - indicesCache.at > 10 * 60 * 1000) {
-      fetch('/api/marche', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
-        .then((r) => (r.ok ? r.json() : null)).then((j) => {
-          const list: MarketIndex[] = Array.isArray(j?.indices) ? j.indices : [];
-          indicesCache = { at: Date.now(), list };
-          if (live) setIndices(list);
-        }).catch(() => live && setIndices([]));
-    }
     const eu = ZONES.europe;
     fetchCandles([eu.market, ...eu.funds.map((f) => f.ticker)], 15 * 60 * 1000).then((res) => {
       const out: Record<string, Candle[]> = {};

@@ -87,7 +87,7 @@ const c: Record<string, Candle[]> = {
 const r = rotation('europe', 30, c)!;
 eq('rotation : santé en tête', r.rows[0].label, 'Santé');
 eq('rotation : banques en dernier', r.rows[r.rows.length - 1].label, 'Banques');
-eq('rotation : fonds sans cours signalés', r.missing, ['Énergie (pétrole, gaz)', 'Automobile']);
+eq('rotation : fonds sans cours signalés', [r.missing.slice(0, 2), r.missing.length], [['Énergie (pétrole, gaz)', 'Automobile'], 14]);
 eq('rotation : phrase', rotationSentence(r, 'Sur un mois'), 'Sur un mois, la santé et les services publics font mieux que le marché ; les banques et la Tech font moins bien (marché −3,4\u00a0%) : le marché joue la prudence.');
 const flat = rotation('europe', 30, { 'EXSA.DE': c['EXSA.DE'], 'EXV4.DE': c['EXSA.DE'], 'EXV1.DE': c['EXSA.DE'], 'EXV3.DE': c['EXSA.DE'] })!;
 eq('rotation : rien de net', rotationSentence(flat, 'Sur un mois'), 'Sur un mois, tous les secteurs suivent à peu près le marché (−3,4\u00a0%) : pas de rotation nette.');

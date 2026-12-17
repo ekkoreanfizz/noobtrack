@@ -6,7 +6,7 @@ import { RefreshCw, CalendarClock } from 'lucide-react';
 import type { AppState, BrokerEnvelope, BrokerOrder, OrderSide } from '@/types';
 
 /** "0,5" → 0.5; empty or invalid → 0. */
-import { eur, eur0, uid, fr, plural } from '@/format';
+import { eur0, uid, plural } from '@/format';
 import { Modal } from '@/components/ui';
 import DcaSection from '@/components/portfolio/DcaSection';
 import AccountsTable from '@/components/portfolio/AccountsTable';
@@ -17,7 +17,7 @@ import { runDueSchedules } from '@/dcaRun';
 import { useOrderForm } from '@/components/portfolio/useOrderForm';
 import OrderPanel from '@/components/portfolio/OrderPanel';
 import AccountView from '@/components/portfolio/AccountView';
-import DayGain from '@/components/portfolio/DayGain';
+import InvestKpis from '@/components/portfolio/InvestKpis';
 import { dayGain } from '@/dayGain';
 import { useDaily } from '@/useDaily';
 import { useLineEdits } from '@/components/portfolio/useLineEdits';
@@ -233,9 +233,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
   };
 
   const card = 'rounded-xl border border-line bg-bg-card';
-  const pnlCls = (v: number) => (v >= 0 ? 'text-gain' : 'text-accent-red');
   const realized = realizedGains(state).total;
-  const signedEur = (v: number, d = 2) => `${v >= 0 ? '+' : '−'}${eur(Math.abs(v), d)}`;
 
   /** Signed amount of an operation, in its account's currency. */
   const envOf = (id: string) => state.brokerEnvelopes.find((e) => e.id === id);
@@ -246,17 +244,13 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
       {/* En-tête */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <div className="text-[13px] text-ink-muted">Investissements · {plural(state.brokerEnvelopes.length, 'compte')}</div>
+          <div className="text-[13px] text-ink-muted">
+            Investissements · {plural(state.brokerEnvelopes.length, 'compte')}
+            {quotesAt ? <span title={`Cours du ${new Date(quotesAt).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}`}> · {refreshing ? 'cours en cours de mise à jour…' : `cours mis à jour ${sinceText(quotesAt)}`}</span> : null}
+            {positions.length > 0 && <> · <button onClick={refreshPrices} disabled={refreshing} className="font-medium text-brand hover:underline disabled:opacity-50" title="Relire les derniers cours de tes lignes"><RefreshCw className={`inline h-3 w-3 ${refreshing ? 'animate-spin' : ''}`} /> actualiser</button></>}
+          </div>
           <h1 className="font-display num mt-1 text-[36px] sm:text-[40px] font-semibold leading-tight text-ink">{eur0(totals.totalValue)}</h1>
-          {totals.stocksValue > 0 && (
-            <div className="num mt-0.5 text-sm">
-              <span className={`font-semibold ${pnlCls(totals.pnl)}`}>{totals.pnl >= 0 ? '▲' : '▼'} {signedEur(totals.pnl)} · {totals.pnl >= 0 ? '+' : ''}{fr(totals.pnlPct, 2)}&nbsp;%</span>{' '}
-              <span className="text-ink-muted" title="Sur tes titres seulement : les liquidités ne comptent pas dans ce pourcentage">de plus-value latente sur tes titres</span>
-              {Math.abs(realized) >= 0.5 && <span className="text-ink-muted" title="Gains (ou pertes) des lignes vendues, en plus de la plus-value des lignes encore détenues"> · <span className={`font-semibold ${pnlCls(realized)}`}>{signedEur(realized)}</span> réalisés</span>}
-              {quotesAt ? <span className="text-ink-muted" title={`Cours du ${new Date(quotesAt).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}`}> · {refreshing ? 'cours en cours de mise à jour…' : `cours mis à jour ${sinceText(quotesAt)}`}</span> : null}
-            </div>
-          )}
-          <DayGain g={dayOfEnv()} className="mt-0.5 block text-sm" />
+          {totals.totalCash >= 1 && <div className="num mt-0.5 text-sm text-ink-muted" title="Argent posé sur tes comptes titres, pas encore investi">dont {eur0(totals.totalCash)} de liquidités à placer</div>}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {refreshStatus && (
@@ -264,15 +258,14 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
               {refreshStatus.ok > 0 ? `${refreshStatus.ok} cours à jour` : ''}{refreshStatus.ok > 0 && refreshStatus.fail > 0 ? ' · ' : ''}{refreshStatus.missing.length ? <MissingQuotes names={refreshStatus.missing} /> : refreshStatus.fail > 0 ? `${refreshStatus.fail} introuvable${refreshStatus.fail > 1 ? 's' : ''}` : ''}
             </span>
           )}
-          <button onClick={refreshPrices} disabled={refreshing || positions.length === 0} className="btn border border-line bg-bg-card font-medium text-ink hover:bg-bg-hover">
-            <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} /> <span className="hidden sm:inline">Actualiser les cours</span><span className="sm:hidden">Cours</span>
-          </button>
           <button onClick={() => setShowAddDca(true)} disabled={!state.brokerEnvelopes.length} className="btn border border-line bg-bg-card font-medium text-ink hover:bg-bg-hover">
             <CalendarClock className="h-4 w-4" /> <span className="hidden sm:inline">Versements programmés</span><span className="sm:hidden">Versements</span>
           </button>
           <button onClick={() => openOrder(viewEnv?.id ?? state.brokerEnvelopes[0]?.id ?? '')} disabled={!state.brokerEnvelopes.length} className="btn-primary">+ <span className="hidden sm:inline">Nouvel ordre</span><span className="sm:hidden">Ordre</span></button>
         </div>
       </div>
+
+      {positions.some((p) => p.qty > 0) && <InvestKpis state={state} positions={positions.filter((p) => p.qty > 0)} daily={daily} pnl={totals.pnl} pnlPct={totals.pnlPct} invested={totals.stocksCost} realized={realized} />}
 
       {/* Onglets */}
       <div role="tablist" aria-label="Comptes" className="-mx-1 flex gap-1 overflow-x-auto border-b border-line px-1">

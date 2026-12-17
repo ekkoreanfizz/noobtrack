@@ -1,17 +1,15 @@
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import type { AppState } from '@/types';
 import type { LineDividend, Tone } from '@/dividendStats';
 import { tagsFor } from '@/dividendStats';
-import { Modal, DecimalInput, toDot } from '@/components/ui';
+import { DecimalInput, toDot } from '@/components/ui';
 import { eur, fr } from '@/format';
 
 export const toneCls: Record<Tone, string> = { ok: 'bg-gain/15 text-gain', mid: 'bg-bg-hover text-ink-muted', warn: 'bg-warn-bg text-accent-amber' };
 const pct = (v: number | null, d = 1) => (v === null ? '—' : `${fr(v, d)}\u00a0%`);
 
 /** "Ce dividende est-il intéressant ?": yields, regularity, growth, total return, net, payout typed by hand. */
-export default function DividendSheet({ line, accountName, onClose, set, tabs, actions }: {
-  line: LineDividend; accountName: string; onClose: () => void; set: (fn: (p: AppState) => AppState) => void; tabs?: ReactNode; actions?: ReactNode;
-}) {
+export default function DividendSheet({ line, set }: { line: LineDividend; set: (fn: (p: AppState) => AppState) => void }) {
   const [payout, setPayout] = useState(line.payoutRatio !== null ? String(line.payoutRatio).replace('.', ',') : '');
   const typed = payout.trim() ? Number(toDot(payout)) : null;
   const payoutRatio = typed !== null && Number.isFinite(typed) && typed >= 0 && typed < 1000 ? typed : null;
@@ -26,9 +24,8 @@ export default function DividendSheet({ line, accountName, onClose, set, tabs, a
   const none = line.perShare12 <= 0 && !line.years.some((y) => y.amount > 0);
   const cur = new Date().getFullYear();
   return (
-    <Modal open onClose={onClose} title={line.name} maxWidth="max-w-lg">
-      <p className="-mt-2 text-[13px] text-ink-muted">{accountName} · {line.qty.toLocaleString('fr-FR')} part{line.qty > 1 ? 's' : ''} · Ce dividende est-il intéressant ?</p>
-      {(tabs || actions) && <div className="mt-3 flex flex-wrap items-start justify-between gap-2">{tabs}{actions}</div>}
+    <div className="mx-auto max-w-2xl">
+      <p className="text-[13px] text-ink-muted">Ce dividende est-il intéressant ?</p>
       {none ? (
         <p className="mt-4 rounded-lg bg-bg-hover px-3 py-3 text-[13px] text-ink-muted">Aucun dividende versé ces 10 dernières années d’après Yahoo Finance. Si c’est un ETF capitalisant, c’est normal : il réinvestit ses dividendes dans son cours.</p>
       ) : (
@@ -72,7 +69,6 @@ export default function DividendSheet({ line, accountName, onClose, set, tabs, a
         </label>
       </div>
       <p className="mt-3 text-[11.5px] text-ink-faint">Calculé avec l’historique des dividendes de Yahoo Finance, ton PRU et ton compte. Règles affichées au survol des étiquettes : ni avis ni conseil.</p>
-      <div className="mt-3 flex justify-end"><button onClick={() => { savePayout(); onClose(); }} className="btn-primary">Terminé</button></div>
-    </Modal>
+    </div>
   );
 }

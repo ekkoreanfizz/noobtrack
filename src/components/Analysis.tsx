@@ -6,11 +6,10 @@ import { getMonthData } from '@/budgetPlan';
 import { useDaily } from '@/useDaily';
 import { eur, fr } from '@/format';
 import { SortTh, useSort } from '@/components/SortHeader';
-import DividendSheet, { toneCls } from '@/components/analysis/DividendSheet';
+import { toneCls } from '@/components/analysis/DividendSheet';
 import DividendCalendar from '@/components/analysis/DividendCalendar';
 import DividendProjectionCard from '@/components/analysis/DividendProjectionCard';
-import RiskSheet from '@/components/analysis/RiskSheet';
-import SheetTabs, { type SheetTab } from '@/components/analysis/SheetTabs';
+import LineSheetModal from '@/components/analysis/LineSheetModal';
 
 const card = 'rounded-xl border border-line bg-bg-card px-5 py-4 sm:px-6';
 const COLS = { name: 'text', day: 'number', value: 'number', yield: 'number', yoc: 'number', total: 'number' } as const;
@@ -23,8 +22,7 @@ export default function Analysis({ state, set }: { state: AppState; set: (fn: (p
   const [results, setResults] = useState<DivResults | null>(null);
   const [status, setStatus] = useState<'loading' | 'error' | 'ok'>('loading');
   const [open, setOpen] = useState<string | null>(null);
-  const [tab, setTab] = useState<SheetTab>('risque');
-  const openLine = (k: string) => { setTab('risque'); setOpen(k); };
+  const openLine = (k: string) => setOpen(k);
   const daily = useDaily(state);
   const load = () => {
     setStatus('loading');
@@ -109,8 +107,7 @@ export default function Analysis({ state, set }: { state: AppState; set: (fn: (p
         {allFailed ? <p className="text-[13px] text-ink-muted">{UNREAD}</p> : results ? <DividendProjectionCard lines={lines} savingDefault={savingDefault || 3000} /> : <p className="text-[13px] text-ink-muted">{status === 'loading' ? 'Lecture…' : '—'}</p>}
       </section>
 
-      {sheet && tab === 'dividende' && <DividendSheet line={sheet} accountName={envName(sheet.envelopeId)} onClose={() => setOpen(null)} set={set} tabs={<SheetTabs tab={tab} onTab={setTab} />} />}
-      {sheet && tab === 'risque' && <RiskSheet line={sheet} state={state} set={set} accountName={envName(sheet.envelopeId)} onTab={setTab} onClose={() => setOpen(null)} />}
+      {sheet && <LineSheetModal key={sheet.key} line={sheet} dividend={sheet} state={state} set={set} accountName={envName(sheet.envelopeId)} onClose={() => setOpen(null)} />}
     </div>
   );
 }

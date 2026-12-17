@@ -9,14 +9,18 @@ export type CandleResults = Record<string, { currency: string | null; points: Ca
 const YEAR = 252;
 const cache = new Map<string, { at: number; p: Promise<CandleResults> }>();
 /** Candles of these tickers over 5 years (one request per set, kept 30 minutes). */
-/** Daily candles (5 years); the last one is the live price during the session. Kept `maxAge` (30 min by default). */
-export function fetchCandles(tickers: string[], maxAge = 30 * 60 * 1000): Promise<CandleResults> {
+/** Daily candles (5 years, or 10 for the long averages); the last one is the live price during the session. Kept `maxAge` (30 min by default). */
+export function fetchCandles(tickers: string[], maxAge = 30 * 60 * 1000, range: '5y' | '10y' = '5y'): Promise<CandleResults> {
   const list = [...new Set(tickers)].sort();
-  const key = list.join(',');
+  const key = `${range}:${list.join(',')}`;
   const hit = cache.get(key);
   if (hit && Date.now() - hit.at < maxAge) return hit.p;
-  const p = fetch('/api/historique', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tickers: list, range: '5y' }) })
-    .then(async (r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return ((await r.json()).results ?? {}) as CandleResults; });
+  // The server reads 12 tickers per request: more are asked in several requests.
+  const chunks: string[][] = [];
+  for (let i = 0; i < list.length; i += 12) chunks.push(list.slice(i, i + 12));
+  const p = Promise.all(chunks.map((c) => fetch('/api/historique', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tickers: c, range }) })
+    .then(async (r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return ((await r.json()).results ?? {}) as CandleResults; })))
+    .then((parts) => Object.assign({}, ...parts) as CandleResults);
   p.catch(() => cache.delete(key));
   cache.set(key, { at: Date.now(), p });
   return p;
@@ -167,4 +171,20 @@ export function versusFund(orders: { date: string; side: 'buy' | 'sell'; amount:
   if (invested <= 0) return null;
   const fundValue = units * fund[fund.length - 1].close;
   return { line: (lineValue / invested - 1) * 100, fund: (fundValue / invested - 1) * 100, diff: fundValue - lineValue };
+}
+
+/**
+ * 200-week moving average, day by day: the mean of the last 200 weekly closes (the current week counts with
+ * its latest close). Null until 200 weeks of prices exist (about 4 years).
+ */
+export function sma200w(pts: Candle[], weeks = 200): (number | null)[] {
+  const weekOf = (iso: string) => { const d = new Date(`${iso}T12:00:00Z`); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); return d.toISOString().slice(0, 10); };
+  const closes: number[] = [];
+  let cur = '', sum = 0;
+  return pts.map((p) => {
+    const w = weekOf(p.date);
+    if (w !== cur) { cur = w; closes.push(p.close); sum += p.close; if (closes.length > weeks) sum -= closes[closes.length - weeks - 1]; }
+    else { sum += p.close - closes[closes.length - 1]; closes[closes.length - 1] = p.close; }
+    return closes.length >= weeks ? sum / weeks : null;
+  });
 }

@@ -1,13 +1,13 @@
 import { toYahooSymbol } from './stockQuotes';
 
 /**
- * POST /api/historique { tickers: string[], range?: '1y' | '2y' | '5y' }
+ * POST /api/historique { tickers: string[], range?: '1y' | '2y' | '5y' | '10y' }
  * Daily candles of each line, for « Cours et risque » (52 weeks, risk, averages, RSI, volume):
  *   → { results: { [ticker]: { currency, points: [{ date, close, high, low, volume }] } | { error } } }
  */
 const SYMBOL_RE = /^[A-Za-z0-9^.=:_-]{1,20}$/;
 const HOSTS = ['query1.finance.yahoo.com', 'query2.finance.yahoo.com'];
-const RANGES = new Set(['1y', '2y', '5y']);
+const RANGES = new Set(['1y', '2y', '5y', '10y']);
 const MAX = 12;
 
 export interface Candle { date: string; close: number; high: number; low: number; volume: number | null }

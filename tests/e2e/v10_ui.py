@@ -20,7 +20,7 @@ def historique(route):
     b=json.loads(route.request.post_data or '{}'); out={}
     for t in b.get('tickers',[]):
         pts=[]
-        for k in range(120,-1,-1):
+        for k in range(1700 if t=='SGO.PA' else 120,-1,-1):
             d=today-datetime.timedelta(days=k)
             if d.weekday()>=5: continue
             pts.append({'date':d.isoformat(),'close':100.0,'high':100,'low':100,'volume':None})
@@ -92,6 +92,13 @@ with sync_playwright() as p:
         res['ligne : fiche Cours et risque']='Saint-Gobain' in dt and pg.get_by_role('tab',name='Cours et risque').get_attribute('aria-selected')=='true'
         res['ligne : concurrent suggéré']='Compagnie Exemple' in dt and 'suggéré' in dt and set(peers_reqs)=={'SGO.PA'}
         if not res['ligne : concurrent suggéré']: print('DEBUG', peers_reqs, dt[-600:])
+        dlg.get_by_role('button',name='5 ans').click(); pg.wait_for_timeout(300)
+        dlg.get_by_role('button',name='MM200 semaines').click(); pg.wait_for_timeout(500)
+        dt=norm(dlg.inner_text())
+        res['fiche : 5 ans + MM200 semaines']='Cours sur 5 ans' in dt and 'moyenne 200 semaines' in dt and ('au-dessus de sa MM200 semaines' in dt or 'en dessous de sa MM200 semaines' in dt)
+        res['fiche : courbe MM200 tracée']=dlg.locator('path.recharts-curve[stroke="rgb(var(--accent-violet))"]').count()==1
+        dlg.screenshot(path=f'{OUT}/v10_fiche_mm200.png')
+        dlg.get_by_role('button',name='6 mois').click(); dlg.get_by_role('button',name='MM200 semaines').click(); pg.wait_for_timeout(300)
         dlg.screenshot(path=f'{OUT}/v10_fiche_ligne.png')
         dlg.get_by_role('button',name='Acheter',exact=True).click(); pg.wait_for_timeout(800)
         res['ligne : Acheter ouvre l’ordre']=pg.locator('[aria-label="Nouvel ordre"]').count()>=1 and pg.get_by_role('dialog').count()<=1

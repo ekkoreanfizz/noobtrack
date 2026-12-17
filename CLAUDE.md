@@ -67,6 +67,10 @@ Utilisateur : Aubin, PC Windows `pcfixeaubin`, appli dans `C:\Users\aubin\Downlo
   (`server/peers.ts` : recommendationsbysymbol du titre et du ticker sans place, filtrés par industrie puis secteur via la recherche Yahoo),
   `Holding.peersAuto`. « nouveau » lu : `useSeen.ts`. Actions rapides : renvoyées toutes les 100 ms jusqu'à ce que la page les prenne
   (`e.preventDefault()` dans chaque écouteur).
+- 1.6.1 : tuiles « en bref » d'Investissements `portfolio/InvestKpis.tsx` (indices partagés `useIndices.ts`) ; « La semaine »
+  `market/WeekSummary.tsx` + `weekSummary.ts` (gain via `investGain` si un jour noté ~7 j avant, sinon estimation sur les lignes) ;
+  fiche unique `analysis/LineSheetModal.tsx` (RiskSheet/DividendSheet = corps seuls), MM200 semaines `sma200w`, `fetchCandles(…, '10y')` par paquets de 12 ;
+  courbe en € = quantités réellement détenues (`dailyPerformance` `invested`), graduations `niceTicks`. Europe : 19 fonds iShares STOXX 600.
 - Cartes du marché 1.5.0 : `SectorRotation.tsx` + `sectorRotation.ts` (fonds sectoriels iShares STOXX 600 / SPDR via `/api/historique`),
   `FridayVideo.tsx` (flux YouTube de Le Podcast de la Bourse, sommaire de la description) et `Readings.tsx` (Substack) via
   `src/feeds.ts` et `server/feeds.ts` (`/api/flux`, seulement `*.substack.com/feed` et les flux de chaîne YouTube).

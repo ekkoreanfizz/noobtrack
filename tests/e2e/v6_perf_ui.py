@@ -53,11 +53,14 @@ with sync_playwright() as p:
     res['tableau par année absent (1 année)']='Année par année' not in et
     ev.screenshot(path=f'{OUT}/perf_courbe.png')
     ev.get_by_role('radio',name='Valeur en €').click(); pg.wait_for_timeout(600)
-    for k in ('3A','1M','YTD','6M','1A'):
+    res['valeur € : plus de 3A (1.6.1)']=ev.get_by_role('radio',name='3A',exact=True).count()==0
+    for k in ('1M','YTD','6M','1A','Depuis le début'):
+        if not ev.get_by_role('radio',name=k,exact=True).count(): continue  # période plus longue que l’historique
         ev.get_by_role('radio',name=k,exact=True).click(); pg.wait_for_timeout(300)
         et=norm(ev.inner_text()); res[f'valeur € : {k}']='sur la période' in et and ev.locator('.recharts-area').count()==1
-    res['valeur € : explication quantités actuelles']='quantités d’aujourd’hui' in et
-    ev.get_by_role('radio',name='3A',exact=True).click(); pg.wait_for_timeout(500)
+    res['valeur € : lignes vraiment détenues (1.6.1)']='les lignes que tu avais vraiment ce jour-là' in et and 'quantités d’aujourd’hui' not in et
+    res['valeur € : argent investi tracé (1.6.1)']='Argent investi (achats moins ventes)' in et and ev.locator('.recharts-line').count()==1
+    res['valeur € : plus de pointillé du zéro (1.6.1)']=ev.locator('.recharts-reference-line').count()==0
     ev.screenshot(path=f'{OUT}/valeur_euros.png')
     for k,v in res.items(): print('OK ' if v else 'KO ', k)
     print('erreurs:',errs)

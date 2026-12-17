@@ -59,7 +59,7 @@ with sync_playwright() as p:
     res['dépôt +100 $']=abs(e2['cash']-e['cash']-100)<0.01
     # nouveau taux + cours 205 $
     FX['usd']=1.09
-    pg.get_by_role('button',name='Actualiser les cours').click(); pg.wait_for_timeout(1300)
+    pg.get_by_role('button',name='actualiser',exact=True).first.click(); pg.wait_for_timeout(1300)
     t=norm(pg.inner_text('main'))
     res['titres 615,00 $ ≈ 564,22 €']='615,00 $' in t and '564,22 €' in t
     res['dont change −1,82 €']='dont change −1,82 €' in t

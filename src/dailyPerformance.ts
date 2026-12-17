@@ -19,7 +19,8 @@ export interface DailyInput {
   usdTickers: Set<string>;
   eurusd?: DailyCloses;
 }
-export interface PerfPoint { date: string; index: number; value: number }
+/** `invested`: money put into the lines so far (buys with fees, minus sales; a line already held at its value that day). */
+export interface PerfPoint { date: string; index: number; value: number; invested: number }
 export interface ValuePoint { date: string; value: number }
 export interface DailyResult { perf: PerfPoint[]; atCurrentQty: ValuePoint[]; missing: string[]; valueFrom: string | null; latestLine: string | null }
 
@@ -66,7 +67,7 @@ export function dailyPerformance(input: DailyInput): DailyResult {
   const perf: PerfPoint[] = [];
   const qty = new Map<string, number>();
   const lastPrice = new Map<string, number>();
-  let vPrev = 0, idx = 1, i = 0;
+  let vPrev = 0, idx = 1, i = 0, invested = 0;
   for (const d of allDays.filter((x) => x >= first.slice(0, 10))) {
     let f = 0;
     while (i < orders.length && orders[i].date.slice(0, 10) <= d) {
@@ -80,10 +81,11 @@ export function dailyPerformance(input: DailyInput): DailyResult {
     }
     let v = 0;
     for (const [t, q] of qty) if (q > 1e-9) v += q * (priceEur(t, d) ?? lastPrice.get(t) ?? 0);
+    invested += f;
     const base = f >= 0 ? vPrev + f : vPrev + f / 2;
     const r = base > 1e-6 ? (v - vPrev - f) / base : 0;
     idx *= 1 + r;
-    perf.push({ date: d, index: idx, value: v });
+    perf.push({ date: d, index: idx, value: v, invested });
     vPrev = v;
   }
 
