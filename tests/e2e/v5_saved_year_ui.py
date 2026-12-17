@@ -45,7 +45,7 @@ with sync_playwright() as p:
     d.get_by_label('Montant à atteindre (€)').fill('100000'); d.get_by_label(f'Déjà mis de côté en {y}',exact=False).fill('1000')
     d.get_by_role('button',name='Enregistrer').click(); pg.wait_for_timeout(300)
     want=round(dep+inv+1000)
-    t=norm(pg.inner_text('main'))
+    t=norm(pg.inner_text('main'))+norm(pg.get_by_role('progressbar').locator('xpath=ancestor::button').get_attribute('title') or '')
     shown=f"{want:,}".replace(',',' ')+' €'
     res[f'objectif : {shown} (versements de l’année + 1000, sans solde ni intérêts)']=shown in t and f'en {y}' in t
     res['objectif : mensualité jusqu’à fin d’année']=f'd’ici fin {y}' in t

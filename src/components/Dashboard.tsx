@@ -2,7 +2,7 @@ import MissingQuotes from '@/components/MissingQuotes';
 import AllocationCard from '@/components/AllocationCard';
 import NetWorthCard from '@/components/NetWorthCard';
 import { useMemo, useState } from 'react';
-import { ChevronRight, AlertTriangle, Info } from 'lucide-react';
+import { ChevronRight, PiggyBank, TrendingUp, Home, RefreshCw } from 'lucide-react';
 import type { AppState } from '@/types';
 import { eur0, fr } from '@/format';
 import { useNetWorthSnapshots, usePortfolioSnapshots } from '@/localSnapshots';
@@ -18,11 +18,13 @@ import Donut from '@/components/Donut';
 import { countryItems, exposurePositions, outside, sectorItems } from '@/exposureLines';
 import Projection from '@/components/Projection';
 import ObjectiveCard from '@/components/ObjectiveCard';
-import DayGain from '@/components/portfolio/DayGain';
 import { dayGain } from '@/dayGain';
 import { useDaily } from '@/useDaily';
 import MoveAlert from '@/components/MoveAlert';
-import MarketSummary from '@/components/market/MarketSummary';
+import DashHero from '@/components/dashboard/DashHero';
+import TodayCard, { lineOfDay } from '@/components/dashboard/TodayCard';
+import TodoCard from '@/components/dashboard/TodoCard';
+import { DASH_FRAME, DashCard } from '@/components/dashboard/DashCard';
 import DashboardBlocks, { useDashboardLayout } from '@/components/DashboardLayout';
 import { realizedGains } from '@/realized';
 import { getMonthData } from '@/budgetPlan';
@@ -41,7 +43,7 @@ const quoteTime = (at: number) => {
 const signed = (v: number) => `${v >= 0 ? '+' : '−'}${eur0(Math.abs(v))}`;
 
 function Card({ children, className = '' }: { children: React.ReactNode; className?: string }) {
-  return <section className={`rounded-xl border border-line bg-bg-card px-5 py-4 sm:px-[22px] sm:py-[18px] ${className}`}>{children}</section>;
+  return <DashCard className={className}>{children}</DashCard>;
 }
 function CardTitle({ title, sub, right }: { title: string; sub?: string; right?: React.ReactNode }) {
   return (
@@ -114,85 +116,72 @@ export default function Dashboard({ state, year, set, go, onAction }: {
 
   const realized = realizedGains(state).total;
   const kpis = [
-    { label: 'Épargne disponible', value: eur0(totals.savingsTotal), sub: totals.savingsTotal > 0 ? `≈\u00a0${eur0(totals.savingsInterest)} d’intérêts / an` : 'Aucun livret', tone: 'muted', go: 'savings' as TabId },
-    { label: 'Investissements', value: eur0(totals.investmentsTotal), sub: totals.stocksValue > 0 ? `${totals.investPv >= 0 ? '▲' : '▼'} ${signed(totals.investPv)} · ${totals.investPv >= 0 ? '+' : ''}${fr(totals.investPvPct, 2)}\u00a0% sur les titres${Math.abs(realized) >= 0.5 ? ` · ${signed(realized)} réalisés` : ''}` : 'Aucune ligne', tone: totals.stocksValue > 0 ? (totals.investPv >= 0 ? 'gain' : 'loss') : 'muted', go: 'investments' as TabId },
+    { label: 'Épargne disponible', value: eur0(totals.savingsTotal), sub: totals.savingsTotal > 0 ? `≈\u00a0${eur0(totals.savingsInterest)} d’intérêts / an` : 'Aucun livret', tone: 'muted', go: 'savings' as TabId, icon: <PiggyBank size={15} />, ic: 'bg-[#eef0e3] text-accent-teal' },
+    { label: 'Investissements', value: eur0(totals.investmentsTotal), sub: totals.stocksValue > 0 ? `${signed(totals.investPv)} sur les titres${Math.abs(realized) >= 0.5 ? ` · ${signed(realized)} réalisés` : ''}` : 'Aucune ligne', chip: totals.stocksValue > 0 ? `${totals.investPv >= 0 ? '▲ +' : '▼ −'}${fr(Math.abs(totals.investPvPct), 2)}\u00a0%` : undefined, tone: totals.stocksValue > 0 ? (totals.investPv >= 0 ? 'gain' : 'loss') : 'muted', go: 'investments' as TabId, icon: <TrendingUp size={15} />, ic: 'bg-accent-blue/10 text-accent-blue' },
     totals.hasRental
-      ? { label: 'Immobilier net', value: eur0(totals.realEstateNet), sub: `Cash-flow locatif ${signed(totals.rentalCashFlow)} / mois`, tone: totals.rentalCashFlow >= 0 ? 'gain' : 'loss', go: 'realestate' as TabId }
-      : { label: 'Immobilier net', value: eur0(totals.realEstateNet), sub: totals.ownCost > 0 ? `${eur0(totals.ownCost)} / mois de crédit et charges` : state.realEstateAssets.length ? 'Aucun coût mensuel' : 'Aucun bien', tone: 'muted', go: 'realestate' as TabId },
+      ? { label: 'Immobilier net', value: eur0(totals.realEstateNet), sub: `Cash-flow locatif ${signed(totals.rentalCashFlow)} / mois`, tone: totals.rentalCashFlow >= 0 ? 'gain' : 'loss', go: 'realestate' as TabId, icon: <Home size={15} />, ic: 'bg-bg-hover text-brand' }
+      : { label: 'Immobilier net', value: eur0(totals.realEstateNet), sub: totals.ownCost > 0 ? `${eur0(totals.ownCost)} / mois de crédit et charges` : state.realEstateAssets.length ? 'Aucun coût mensuel' : 'Aucun bien', tone: 'muted', go: 'realestate' as TabId, icon: <Home size={15} />, ic: 'bg-bg-hover text-brand' },
   ];
 
+  const earnedLabel = earned ? (earned.since.endsWith('-01') ? 'ce mois-ci' : `depuis le ${longDate(new Date(earned.since + 'T12:00:00')).replace(` ${today.getFullYear()}`, '')}`) : '';
+  const tile = `${DASH_FRAME} px-4 py-3.5 sm:px-5 sm:py-4`;
+
   return (
-    <div className="mx-auto flex max-w-[1160px] flex-col gap-5">
+    <div className="mx-auto flex max-w-[1160px] flex-col gap-4">
       {/* En-tête */}
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <div className="text-[13px] text-ink-muted">Patrimoine net · {longDate(today)}</div>
-          <h1 className="font-display num mt-1 text-[40px] sm:text-[44px] font-semibold leading-tight tracking-tight text-ink">{eur0(totals.netWorth)}</h1>
-          <div className="num mt-0.5 flex flex-wrap items-baseline gap-x-1.5 text-sm">
-            {earned && (
-              <span title="Ce que tes placements ont rapporté (hausse ou baisse des cours, ventes, dividendes). L’argent que tu as versé n’est pas compté : ce n’est pas un gain.">
-                <span className={`font-semibold ${earned.gain >= 0 ? 'text-gain' : 'text-accent-red'}`}>{earned.gain >= 0 ? '▲' : '▼'} {signed(earned.gain)}</span>{' '}
-                <span className="text-ink-muted">{earned.gain >= 0 ? 'gagnés' : 'perdus'} sur tes placements {earned.since.endsWith('-01') ? 'ce mois-ci' : `depuis le ${longDate(new Date(earned.since + 'T12:00:00')).replace(` ${today.getFullYear()}`, '')}`}, hors argent ajouté</span>
-              </span>
-            )}
-            {positions.length > 0 && (
-              <span className="text-[13px] text-ink-muted">
-                {earned && <span aria-hidden="true">· </span>}
-                {refreshing ? 'mise à jour des cours…' : refreshMsg ?? (quotesAt ? `cours de ${quoteTime(quotesAt)}` : 'cours pas encore lus')}
-                {missing.length > 0 && <MissingQuotes names={missing} />}
-                {!refreshing && <> · <button onClick={() => void refresh()} className="font-semibold text-brand hover:underline" title={quotesAt ? `Dernière mise à jour : ${new Date(quotesAt).toLocaleString('fr-FR')}. Clique pour relire tous les cours.` : 'Lire tous les cours'}>actualiser</button></>}
-              </span>
-            )}
-          </div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="font-display text-[22px] font-semibold text-ink">Vue d’ensemble</h1>
+        <div className="flex flex-wrap items-center gap-2">
+          {positions.length > 0 && (
+            <span className="num inline-flex items-center gap-1.5 rounded-full border border-line bg-bg-card px-3 py-1.5 text-[13px] text-ink-muted">
+              {refreshing ? 'mise à jour des cours…' : refreshMsg ?? (quotesAt ? `cours de ${quoteTime(quotesAt)}` : 'cours pas encore lus')}
+              {missing.length > 0 && <MissingQuotes names={missing} />}
+              {!refreshing && <> · <button onClick={() => void refresh()} className="inline-flex items-center gap-1 font-semibold text-brand hover:underline" title={quotesAt ? `Dernière mise à jour : ${new Date(quotesAt).toLocaleString('fr-FR')}. Clique pour relire tous les cours.` : 'Lire tous les cours'}><RefreshCw size={12} /> actualiser</button></>}
+            </span>
+          )}
+          <button onClick={() => setEditing((v) => !v)} aria-pressed={editing} className={editing ? 'btn-primary' : 'rounded-full border border-line bg-bg-card px-3 py-1.5 text-[13px] text-ink-muted hover:text-ink'} title="Choisir l’ordre des cartes, en masquer ou en ajouter (évolution détaillée, projection, secteurs…)">{editing ? 'Terminer' : 'Personnaliser'}</button>
         </div>
-        <button onClick={() => setEditing((v) => !v)} aria-pressed={editing} className={editing ? 'btn-primary' : 'text-[13px] text-ink-muted hover:text-ink hover:underline'} title="Choisir l’ordre des cartes et masquer celles qui ne te servent pas">{editing ? 'Terminer' : 'Personnaliser'}</button>
       </div>
 
       <MoveAlert state={state} go={go} />
       <FirstSteps state={state} onAction={onAction} />
 
-      {/* Cartes */}
+      <DashHero netWorth={totals.netWorth} earned={earned ? { gain: earned.gain, label: earnedLabel } : null} posts={patri} snaps={snaps} />
+
+      {/* Tuiles */}
       <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
         {kpis.map((k) => (
-          <button key={k.label} onClick={() => go(k.go)} className="flex flex-col rounded-xl border border-line bg-bg-card px-3.5 py-3 sm:px-[18px] sm:py-4 text-left transition hover:border-line-strong">
-            <div className="flex justify-between text-[13px] text-ink-muted"><span>{k.label}</span><ChevronRight size={15} /></div>
-            <div className="font-display num mt-1 text-[19px] sm:text-[26px] font-semibold text-ink">{k.value}</div>
-            <div className={`num mt-1 text-xs sm:text-[13px] ${k.tone === 'gain' ? 'text-gain' : k.tone === 'loss' ? 'text-accent-red' : 'text-ink-muted'}`}>{k.sub}</div>
-            {k.go === 'investments' && <DayGain g={dayNow} className="mt-0.5 text-xs sm:text-[13px]" />}
+          <button key={k.label} onClick={() => go(k.go)} className={`${tile} flex flex-col text-left transition hover:border-line-strong`}>
+            <div className="flex items-center justify-between gap-2 text-[13px] text-ink-muted">
+              <span className="flex min-w-0 items-center gap-2.5"><span aria-hidden="true" className={`grid h-[30px] w-[30px] shrink-0 place-items-center rounded-lg ${k.ic}`}>{k.icon}</span><span className="truncate">{k.label}</span></span>
+              <ChevronRight size={15} className="shrink-0 text-ink-faint" />
+            </div>
+            <div className="font-display num mt-2 text-[22px] font-semibold text-ink sm:text-[25px]">{k.value}</div>
+            <div className={`num mt-1 flex flex-wrap items-center gap-1.5 text-xs sm:text-[13px] ${k.tone === 'gain' && !k.chip ? 'text-gain' : k.tone === 'loss' && !k.chip ? 'text-accent-red' : 'text-ink-muted'}`}>
+              {k.chip && <span className={`rounded-full px-2 py-px text-xs font-semibold ${k.tone === 'loss' ? 'bg-accent-red/10 text-accent-red' : 'bg-gain/10 text-gain'}`}>{k.chip}</span>}
+              <span>{k.sub}</span>
+            </div>
           </button>
         ))}
-        <ObjectiveCard objective={state.objective} set={set}
+        <ObjectiveCard className={tile} objective={state.objective} set={set}
           monthly={(getMonthData(state, new Date().getMonth()).budgetSavings ?? []).reduce((s0, x) => s0 + (x.amount || 0), 0)}
           year={year} saved={savedInYear(state, year)}
           values={{ annee: savedInYear(state, year).total + (state.objective?.before?.year === year ? state.objective.before.amount : 0), epargne: totals.savingsTotal, 'epargne-placements': totals.savingsTotal + totals.investmentsTotal, patrimoine: totals.netWorth }} />
       </div>
 
+      <div className="grid gap-4 lg:grid-cols-2">
+        <TodayCard ready={daily !== null} mine={dayNow} line={positions.length ? lineOfDay(positions, daily) : null} go={go} />
+        <TodoCard todos={todos} go={go} />
+      </div>
+
       {/* Cards in the order chosen by the user (Personnaliser), some maybe hidden */}
       <DashboardBlocks layout={layout} setLayout={setLayout} editing={editing} onEdit={() => setEditing(true)} onDone={() => setEditing(false)} blocks={[
-        { id: 'marche', label: 'Le marché aujourd’hui', node: <MarketSummary state={state} go={go} /> },
-        { id: 'evolution', label: 'Évolution du patrimoine', node: <NetWorthCard state={state} snaps={snaps} netWorth={totals.netWorth} /> },
-        { id: 'todo', label: 'À faire · Répartition', node: (
-      <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(380px,100%),1fr))]">
-        <Card>
-          <CardTitle title="À faire" right={<span className="text-[13px] text-ink-muted">{todos.length ? `${todos.length} point${todos.length > 1 ? 's' : ''}` : 'rien d’urgent'}</span>} />
-          {todos.length === 0 && <p className="mt-3 text-sm text-ink-muted">Tout est à jour.</p>}
-          <div className="mt-2.5">
-            {todos.map((t) => (
-              <div key={t.id} className="grid grid-cols-[22px_minmax(0,1fr)_auto] items-start gap-2.5 border-t border-line py-[11px]">
-                <span aria-hidden="true" className={`grid h-[22px] w-[22px] place-items-center rounded-md ${t.kind === 'warn' ? 'bg-warn-bg text-accent-amber' : 'bg-bg-hover text-brand'}`}>
-                  {t.kind === 'warn' ? <AlertTriangle size={12} /> : <Info size={12} />}
-                </span>
-                <div><div className="text-sm font-medium text-ink">{t.title}</div><div className="text-[13px] text-ink-muted">{t.detail}</div></div>
-                <button onClick={() => go(t.go)} className="whitespace-nowrap pt-px text-[13px] font-semibold text-brand hover:underline">{t.cta}</button>
-              </div>
-            ))}
-          </div>
-        </Card>
+        { id: 'evolution', label: 'Évolution détaillée', node: <NetWorthCard state={state} snaps={snaps} netWorth={totals.netWorth} /> },
+        { id: 'repartition', label: 'Répartition du patrimoine', node: (
         <Card>
           <CardTitle title="Répartition du patrimoine" sub={`Sur ${eur0(Math.max(0, totals.netWorth))} · immobilier compté net du crédit`} />
           <div className="mt-3"><Donut items={patri} /></div>
         </Card>
-      </div>
         ) },
         { id: 'allocation', label: 'Répartition voulue', node: (
         <Card>

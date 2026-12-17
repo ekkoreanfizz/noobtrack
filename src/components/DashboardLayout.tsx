@@ -18,15 +18,25 @@ export function migrate160(l: Layout): Layout {
   return { order: l.order.filter((id) => !MOVED_160.includes(id)), hidden: l.hidden.filter((id) => !['recap', 'rotation', 'lectures'].includes(id)) };
 }
 
+/**
+ * 1.9.0: the overview keeps only the essentials (band, tiles, today, to do). The other cards stay one click away
+ * in « Personnaliser », hidden at first: for everyone once, then as the user chooses.
+ */
+export const EXTRA_190 = ['evolution', 'repartition', 'allocation', 'projection', 'expo', 'top'];
+export const DEFAULT_LAYOUT: Layout = { order: [], hidden: EXTRA_190 };
+export function migrate190(l: Layout): Layout {
+  return { order: l.order.filter((id) => id !== 'marche' && id !== 'todo'), hidden: [...new Set([...l.hidden.filter((id) => id !== 'marche' && id !== 'todo'), ...EXTRA_190])] };
+}
+
 function readLayout(): Layout {
   try {
     const v = JSON.parse(localStorage.getItem(LAYOUT_KEY) ?? 'null');
     if (v && Array.isArray(v.order) && Array.isArray(v.hidden)) {
       const l = { order: v.order.map(String), hidden: v.hidden.map(String) };
-      return v.v === 160 ? l : migrate160(l);
+      return v.v === 190 ? l : migrate190(v.v === 160 ? l : migrate160(l));
     }
   } catch { /* default */ }
-  return { order: [], hidden: [] };
+  return DEFAULT_LAYOUT;
 }
 
 /** Blocks in the saved order; blocks the saved order doesn't know yet (new card) keep their default place. */
@@ -53,7 +63,7 @@ export function move(ids: string[], id: string, dir: -1 | 1): string[] {
 
 export function useDashboardLayout() {
   const [layout, setLayout] = useState<Layout>(readLayout);
-  useEffect(() => { try { localStorage.setItem(LAYOUT_KEY, JSON.stringify({ ...layout, v: 160 })); } catch { /* storage full: layout only */ } }, [layout]);
+  useEffect(() => { try { localStorage.setItem(LAYOUT_KEY, JSON.stringify({ ...layout, v: 190 })); } catch { /* storage full: layout only */ } }, [layout]);
   return [layout, setLayout] as const;
 }
 
@@ -95,12 +105,12 @@ export default function DashboardBlocks({ blocks, layout, setLayout, editing, on
             </button>
           ))}
           <span className="ml-auto flex items-center gap-3">
-            {(layout.order.length > 0 || layout.hidden.length > 0) && <button onClick={() => setLayout({ order: [], hidden: [] })} className="font-semibold text-brand hover:underline" title="Toutes les cartes, dans l’ordre d’origine">Ordre d’origine</button>}
+            {(layout.order.length > 0 || layout.hidden.join() !== DEFAULT_LAYOUT.hidden.join()) && <button onClick={() => setLayout(DEFAULT_LAYOUT)} className="font-semibold text-brand hover:underline" title="Les cartes d’origine, dans leur ordre">Ordre d’origine</button>}
             <button onClick={onDone} className="btn-primary text-xs">Terminer</button>
           </span>
         </div>
       )}
-      {!editing && hidden.length > 0 && (
+      {!editing && hidden.some((id) => !EXTRA_190.includes(id)) && (
         <p className="text-center text-[12.5px] text-ink-muted">
           {hidden.length} carte{hidden.length > 1 ? 's' : ''} masquée{hidden.length > 1 ? 's' : ''} ({hidden.map((id) => byId.get(id)!.label).join(', ')}) ·{' '}
           <button onClick={onEdit} className="font-semibold text-brand hover:underline">Personnaliser</button>

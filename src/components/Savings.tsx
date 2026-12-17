@@ -6,9 +6,13 @@ import { SAVINGS_PRESETS } from '@/defaults';
 import { appliedRates, livretRate } from '@/rates';
 import { getMonthData, savedInMonth } from '@/budgetPlan';
 import { QUICK_ACTION_EVENT } from '@/components/Sidebar';
-import SavingsYears from '@/components/SavingsYears';
+import SavingsHero from '@/components/savings/SavingsHero';
+import AccountDetail from '@/components/savings/AccountDetail';
+import EditAccountModal, { type EditForm } from '@/components/savings/EditAccountModal';
+import { DASH_FRAME } from '@/components/dashboard/DashCard';
+import { PiggyBank } from 'lucide-react';
 import MoveModal, { type MoveForm } from '@/components/savings/MoveModal';
-import { isStateSet, LIVRET_JEUNE_CEILING, PEL_CEILING, pelEnd, pelRate } from '@/savingsRules';
+import { isStateSet, LIVRET_JEUNE_CEILING, PEL_CEILING, pelRate } from '@/savingsRules';
 
 const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 const dateFr = (iso: string) => iso.split('-').reverse().join('/');
@@ -23,7 +27,6 @@ const toNum = (v: string) => Number(String(v).replace(/\s/g, '').replace(',', '.
 const interestOf = (a: SavingsAccount) => ((a.ceiling > 0 ? Math.min(a.balance, a.ceiling) : a.balance) * a.rate) / 100;
 const REGULATED = ['livretA', 'ldds', 'lep', 'livretJeune'];
 
-type EditForm = { id: string | null; presetKey: string; name: string; rate: string; ceiling: string; balance: string; openedOn: string };
 
 export default function Savings({ state, set, year }: { state: AppState; set: (fn: (p: AppState) => AppState) => void; year: number }) {
   const today = new Date();
@@ -33,7 +36,7 @@ export default function Savings({ state, set, year }: { state: AppState; set: (f
   const [edit, setEdit] = useState<EditForm | null>(null);
   const [editError, setEditError] = useState<string | null>(null);
   const [toDelete, setToDelete] = useState<SavingsAccount | null>(null);
-  const [showAllMoves, setShowAllMoves] = useState(false);
+  const [detail, setDetail] = useState<string | null>(null);
   const [undo, setUndo] = useState<{ label: string; restore: () => void } | null>(null);
   const undoTimer = useRef<number>();
   useEffect(() => () => window.clearTimeout(undoTimer.current), []);
@@ -50,7 +53,6 @@ export default function Savings({ state, set, year }: { state: AppState; set: (f
     return () => window.removeEventListener(QUICK_ACTION_EVENT, on);
   });
 
-  const total = accounts.reduce((s, a) => s + a.balance, 0);
   const interest = accounts.reduce((s, a) => s + interestOf(a), 0);
   const rates = useMemo(() => appliedRates(), []);
 
@@ -86,11 +88,6 @@ export default function Savings({ state, set, year }: { state: AppState; set: (f
     const note = left <= 0.005 ? `${MONTHS[month]} : versé` : paid > 0 ? `${MONTHS[month]} : ${eur(paid)} versés, ${eur(left)} à verser` : `${MONTHS[month]} : pas encore versé`;
     return { planned, note, warn: left > 0.005 && year === today.getFullYear() };
   };
-
-  // Newest first; on the same day, the last one recorded first.
-  const moves = (state.savingsDeposits ?? []).map((d, i) => ({ d, i })).filter(({ d }) => d.date.startsWith(String(year)))
-    .sort((a, b) => b.d.date.localeCompare(a.d.date) || b.i - a.i).map(({ d }) => d);
-  const shownMoves = showAllMoves ? moves : moves.slice(0, 4);
 
   const withUndo = (label: string, fn: () => void) => {
     const { savingsAccounts, savingsDeposits } = state;
@@ -168,35 +165,29 @@ export default function Savings({ state, set, year }: { state: AppState; set: (f
   };
   const editingOfficial = edit?.presetKey && isStateSet(edit.presetKey) ? livretRate(rates, edit.presetKey) : undefined;
 
-  const card = 'rounded-xl border border-line bg-bg-card';
-  const btn = 'rounded-lg border border-line bg-bg-card px-3.5 py-1.5 text-[13px] font-medium text-ink hover:bg-bg-hover disabled:opacity-40';
+  const card = DASH_FRAME;
+  const btn = 'rounded-full border-[1.5px] border-line-strong/60 bg-bg-card px-4 py-1.5 text-[13px] font-semibold text-ink hover:bg-bg-hover disabled:opacity-40';
 
   return (
-    <div className="mx-auto flex max-w-[1160px] flex-col gap-5">
+    <div className="mx-auto flex max-w-[1160px] flex-col gap-4">
       {/* En-tête */}
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <div className="text-[13px] text-ink-muted">Épargne disponible · {accounts.length} livret{accounts.length > 1 ? 's' : ''}</div>
-          <h1 className="font-display num mt-1 text-[34px] sm:text-[40px] font-semibold leading-tight text-ink">{eur0(total)}</h1>
-          {accounts.length > 0 && (
-            <div className="num mt-0.5 text-sm text-ink-muted">≈ {eur0(interest)} d’intérêts par an au taux actuel{official.length ? ' · intérêts des livrets réglementés versés au 31 décembre' : ''}</div>
-          )}
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="font-display text-[22px] font-semibold text-ink">Épargne</h1>
         <div className="flex flex-wrap gap-2">
-          <button onClick={openAdd} className="rounded-lg border border-line bg-bg-card px-4 py-2.5 text-sm font-medium text-ink hover:bg-bg-hover">+ Ajouter un livret</button>
-          <button onClick={() => accounts[0] && openMove(accounts[0].id, 'in')} disabled={!accounts.length} className="btn-primary">+ Versement</button>
+          <button onClick={openAdd} className="rounded-full border-[1.5px] border-line-strong/60 bg-bg-card px-4 py-1.5 text-[13px] font-semibold text-ink hover:bg-bg-hover">+ Ajouter un livret</button>
+          <button onClick={() => accounts[0] && openMove(accounts[0].id, 'in')} disabled={!accounts.length} className="btn-primary rounded-full py-1.5 text-[13px]">+ Versement</button>
         </div>
       </div>
 
-      {official.length > 0 && (outdated.length ? (
+      {accounts.length > 0 && <SavingsHero accounts={accounts} deposits={state.savingsDeposits ?? []} interest={interest} year={year}
+        ratesOk={official.length ? !outdated.length : null} ratesTip={`Taux réglementés : ${ratesLine}`} />}
+
+      {official.length > 0 && outdated.length > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-warn-bg px-4 py-3 text-[13px] text-ink">
           <span>{outdated.map((a) => `${a.name} est à ${pct(a.rate)} % dans l’appli, le taux officiel est ${pct(livretRate(rates, a.presetKey!)!.rate)} %`).join(' · ')}.</span>
           <button onClick={applyOfficial} className="font-semibold text-brand hover:underline">Mettre les taux officiels</button>
         </div>
-      ) : (
-        <div className="rounded-lg bg-bg-hover px-4 py-3 text-[13px] text-ink">Taux réglementés à jour : {ratesLine}</div>
-      ))}
-
+      )}
       {/* Livrets */}
       {accounts.length === 0 ? (
         <section className={`${card} px-6 py-10 text-center`}>
@@ -214,9 +205,12 @@ export default function Savings({ state, set, year }: { state: AppState; set: (f
             return (
               <section key={a.id} className={`${card} px-5 py-4`}>
                 <div className="flex items-start justify-between gap-2">
-                  <div>
+                  <div className="flex items-center gap-2.5">
+                    <span aria-hidden="true" className="grid h-[30px] w-[30px] shrink-0 place-items-center rounded-lg bg-[#eef0e3] text-accent-teal"><PiggyBank size={15} /></span>
+                    <div>
                     <h2 className="text-base font-semibold text-ink">{a.name}</h2>
                     <div className="num text-[13px] text-ink-muted">{pct(a.rate)} %{regulated ? ' net · réglementé' : a.presetKey === 'pel' ? ` brut${a.openedOn ? ` · ouvert le ${dateFr(a.openedOn)}` : ''}` : ''}</div>
+                    </div>
                   </div>
                   <RowMenu label={`Plus d’actions pour ${a.name}`} items={[
                     { label: 'Modifier (nom, taux, plafond, solde)', onClick: () => openEdit(a) },
@@ -226,23 +220,24 @@ export default function Savings({ state, set, year }: { state: AppState; set: (f
                 <div className="font-display num mt-2.5 text-[28px] font-semibold text-ink">{eur(a.balance)}</div>
                 {a.ceiling > 0 ? (
                   <>
-                    <div className="mt-2.5 h-2 overflow-hidden rounded bg-line-soft"><div className="h-2 rounded bg-bar" style={{ width: `${fill}%` }} /></div>
+                    <div className="mt-2.5 h-2.5 overflow-hidden rounded-full bg-line-soft"><div className="h-full rounded-full bg-accent-teal" style={{ width: `${fill}%` }} /></div>
                     <div className="num mt-1.5 flex justify-between text-[12.5px] text-ink-muted">
                       <span>{room! > 0 ? `encore ${eur0(room!)} de place` : 'plafond atteint'}</span><span>plafond {eur0(a.ceiling)}</span>
                     </div>
                   </>
                 ) : <div className="mt-2 text-[12.5px] text-ink-muted">Sans plafond</div>}
-                <div className="num mt-3.5 grid grid-cols-2 gap-2 border-t border-line pt-3 text-[13px]">
-                  <div><div className="text-ink-muted">Intérêts estimés / an</div><div className="font-semibold text-ink">≈ {eur0(interestOf(a))}</div></div>
-                  <div>
+                <div className="num mt-3.5 grid grid-cols-2 gap-2.5 text-[13px]">
+                  <div className="rounded-xl border-[1.5px] border-line bg-bg-hover/60 px-3 py-2.5"><div className="text-ink-muted">Intérêts par an</div><div className="font-display text-[17px] font-semibold text-gain">≈ +{eur0(interestOf(a))}</div></div>
+                  <div className="rounded-xl border-[1.5px] border-line bg-bg-hover/60 px-3 py-2.5">
                     <div className="text-ink-muted">Prévu au budget</div>
-                    <div className="font-semibold text-ink">{plan ? `${eur0(plan.planned)} / mois` : '—'}</div>
+                    <div className={plan ? 'font-display text-[17px] font-semibold text-ink' : 'pt-0.5 text-ink-muted'}>{plan ? `${eur0(plan.planned)} / mois` : 'rien de prévu'}</div>
                     {plan && <div className={`text-xs ${plan.warn ? 'text-accent-amber' : 'text-ink-muted'}`}>{plan.note}</div>}
                   </div>
                 </div>
-                <div className="mt-3.5 flex gap-2">
-                  <button onClick={() => openMove(a.id, 'in')} className={btn}>Verser</button>
+                <div className="mt-3.5 flex flex-wrap items-center gap-2">
+                  <button onClick={() => openMove(a.id, 'in')} className="btn-primary rounded-full py-1.5 text-[13px]">Verser</button>
                   <button onClick={() => openMove(a.id, 'out')} disabled={a.balance <= 0} className={btn}>Retirer</button>
+                  <button onClick={() => setDetail(a.id)} className="ml-auto text-[13px] font-semibold text-brand hover:underline">Mouvements et années ›</button>
                 </div>
               </section>
             );
@@ -250,109 +245,14 @@ export default function Savings({ state, set, year }: { state: AppState; set: (f
         </div>
       )}
 
-      {accounts.length > 0 && (
-        <section className={`${card} px-5 py-4`}>
-          <SavingsYears accounts={accounts} deposits={state.savingsDeposits ?? []} />
-        </section>
-      )}
-
-      {/* Mouvements */}
-      {accounts.length > 0 && (
-        <section className={`${card} px-5 py-4`}>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-[15px] font-semibold text-ink">Mouvements <span className="font-normal text-ink-muted">· {year}</span></h2>
-            {moves.length > 4 && <button onClick={() => setShowAllMoves((v) => !v)} className="text-[13px] font-semibold text-brand hover:underline">{showAllMoves ? 'Réduire' : `Tout afficher (${moves.length}) ›`}</button>}
-          </div>
-          {moves.length === 0 ? <p className="mt-2 border-t border-line pt-3 text-sm text-ink-faint">Aucun versement ni retrait en {year}.</p> : (
-            <div className="mt-2.5">
-              {shownMoves.map((d) => {
-                const acc = accounts.find((a) => a.id === d.accountId);
-                const pos = d.amount >= 0;
-                return (
-                  <div key={d.id} className="num grid grid-cols-[84px_minmax(0,1fr)_auto_28px] items-center gap-3 border-t border-line py-2 text-sm sm:grid-cols-[96px_90px_minmax(0,1fr)_110px_28px]">
-                    <span className="text-ink-muted">{dateFr(d.date)}</span>
-                    <span className={`hidden text-xs font-semibold sm:inline ${pos ? 'text-gain' : 'text-accent-red'}`}>{d.interest ? 'INTÉRÊTS' : pos ? 'VERSEMENT' : 'RETRAIT'}</span>
-                    <span className="truncate text-ink">{acc?.name ?? 'Livret supprimé'}{d.inBalance && <span className="ml-2 text-xs text-ink-muted" title="Noté après coup : déjà compris dans le solde, il ne l’a pas changé">déjà dans le solde</span>}</span>
-                    <span className={`text-right font-medium ${pos ? 'text-gain' : 'text-accent-red'}`}>{pos ? '+' : '−'}{eur(Math.abs(d.amount))}</span>
-                    <RowMenu label="Plus d’actions sur ce mouvement" items={[
-                      d.inBalance ? { label: `Ajouter au solde (${pos ? '+' : '−'}${eur(Math.abs(d.amount))})`, onClick: () => setInBalance(d, false) }
-                        : { label: 'Déjà compris dans le solde (le retirer du solde)', onClick: () => setInBalance(d, true) },
-                      ...(pos ? [d.interest ? { label: 'C’est un versement, pas des intérêts', onClick: () => setInterest(d, false) } : { label: 'Ce sont des intérêts', onClick: () => setInterest(d, true) }] : []),
-                      { label: 'Supprimer le mouvement', danger: true, onClick: () => delMove(d) },
-                    ]} />
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </section>
-      )}
+      <AccountDetail account={accounts.find((a) => a.id === detail) ?? null} deposits={state.savingsDeposits ?? []} onClose={() => setDetail(null)}
+        actions={{ setInBalance, setInterest, delMove }} />
 
       {/* Versement / retrait */}
       {move && <MoveModal start={move} accounts={accounts} todayIso={todayIso} onClose={() => setMove(null)} onSave={saveMove} />}
 
       {/* Ajouter / modifier un livret */}
-      <Modal open={!!edit} onClose={() => setEdit(null)} title={edit?.id ? 'Modifier le livret' : 'Ajouter un livret'} maxWidth="max-w-md">
-        {edit && (
-          <div className="flex flex-col gap-3.5">
-            {!edit.id && (
-              <label className="block"><span className="mb-1.5 block text-[12.5px] text-ink-muted">Type</span>
-                <select value={edit.presetKey} onChange={(e) => pickPreset(e.target.value)} className="input-base w-full">
-                  {freePresets.map((pr) => <option key={pr.key} value={pr.key}>{pr.name}</option>)}
-                  <option value="">Autre (compte à terme, livret bancaire…)</option>
-                </select></label>
-            )}
-            <label className="block"><span className="mb-1.5 block text-[12.5px] text-ink-muted">Nom</span>
-              <input value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} placeholder="Ex. Livret Boursobank" className="input-base w-full" /></label>
-            <label className="block"><span className="mb-1.5 block text-[12.5px] text-ink-muted">{edit.id ? 'Solde (€)' : 'Solde actuel (€)'}</span>
-              <input inputMode="decimal" value={edit.balance} onChange={(e) => setEdit({ ...edit, balance: e.target.value })} placeholder="0" className="input-base num w-full text-right" />
-              {edit.id && <span className="mt-1 block text-xs text-ink-muted">Pour un versement ou un retrait, utilise plutôt « Verser » / « Retirer » : il sera dans les mouvements.</span>}</label>
-            {editingOfficial ? (
-              <div>
-                <span className="mb-1.5 block text-[12.5px] text-ink-muted">Fixés par l’État</span>
-                <div className="num flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-bg-base px-3 py-2.5 text-sm text-ink">
-                  <span>Taux {pct(editingOfficial.rate)} % · plafond {eur0(editingOfficial.ceiling)}</span>
-                  <span className="text-xs text-ink-muted">depuis le {longDate((editingOfficial as unknown as { since?: string }).since ?? todayIso)}</span>
-                </div>
-                <span className="mt-1 block text-xs text-ink-muted">Mis à jour avec le fichier des taux officiels (Réglages).</span>
-              </div>
-            ) : edit.presetKey === 'pel' ? (
-              <div>
-                <label className="block"><span className="mb-1.5 block text-[12.5px] text-ink-muted">Date d’ouverture du PEL</span>
-                  <input type="date" value={edit.openedOn} max={todayIso} onChange={(e) => { setEditError(null); setEdit({ ...edit, openedOn: e.target.value }); }} className="input-base w-full" /></label>
-                <div className="num mt-2 rounded-lg border border-line bg-bg-base px-3 py-2.5 text-sm text-ink">
-                  {pelRate(edit.openedOn) !== undefined
-                    ? <>Taux {pct(pelRate(edit.openedOn)!)} % brut, garanti jusqu’à la fin du plan · plafond {eur0(PEL_CEILING)}{pelEnd(edit.openedOn) ? ` · fermé automatiquement le ${longDate(pelEnd(edit.openedOn)!)}` : ''}</>
-                    : <>Le taux dépend de la date d’ouverture · plafond {eur0(PEL_CEILING)}</>}
-                </div>
-              </div>
-            ) : edit.presetKey === 'livretJeune' ? (
-              <div className="grid grid-cols-2 gap-3">
-                <label className="block"><span className="mb-1.5 block text-[12.5px] text-ink-muted">Taux de ta banque (%)</span>
-                  <input inputMode="decimal" value={edit.rate} onChange={(e) => setEdit({ ...edit, rate: e.target.value })} placeholder="0" className="input-base num w-full text-right" /></label>
-                <div><span className="mb-1.5 block text-[12.5px] text-ink-muted">Plafond (fixé par la loi)</span>
-                  <div className="num rounded-lg border border-line bg-bg-base px-3 py-2.5 text-right text-sm text-ink">{eur0(LIVRET_JEUNE_CEILING)}</div></div>
-                <p className="col-span-2 text-xs text-ink-muted">Chaque banque fixe son taux, jamais sous celui du Livret A ({pct(livretRate(rates, 'livretA')?.rate ?? 0)} %).</p>
-              </div>
-            ) : (
-              <>
-                <div className="grid grid-cols-2 gap-3">
-                  <label className="block"><span className="mb-1.5 block text-[12.5px] text-ink-muted">Taux net (%)</span>
-                    <input inputMode="decimal" value={edit.rate} onChange={(e) => setEdit({ ...edit, rate: e.target.value })} placeholder="0" className="input-base num w-full text-right" /></label>
-                  <label className="block"><span className="mb-1.5 block text-[12.5px] text-ink-muted">Plafond (€)</span>
-                    <input inputMode="decimal" value={edit.ceiling} onChange={(e) => setEdit({ ...edit, ceiling: e.target.value })} placeholder="Aucun" className="input-base num w-full text-right" /></label>
-                </div>
-                <p className="text-xs text-ink-muted">Mets le taux net annoncé par ta banque.</p>
-              </>
-            )}
-            {editError && <p className="text-sm text-accent-red">{editError}</p>}
-            <div className="flex justify-end gap-2 pt-1">
-              <button onClick={() => setEdit(null)} className="btn-ghost">Annuler</button>
-              <button onClick={submitEdit} className="btn-primary">{edit.id ? 'Enregistrer' : 'Ajouter le livret'}</button>
-            </div>
-          </div>
-        )}
-      </Modal>
+      <EditAccountModal edit={edit} setEdit={setEdit} error={editError} setError={setEditError} freePresets={freePresets} pickPreset={pickPreset} official={editingOfficial} rates={rates} todayIso={todayIso} onSubmit={submitEdit} />
 
       {/* Supprimer un livret */}
       <Modal open={!!toDelete} onClose={() => setToDelete(null)} title="Supprimer le livret" maxWidth="max-w-sm">

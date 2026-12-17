@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Target } from 'lucide-react';
+import { ChevronRight, Target } from 'lucide-react';
 import type { AppState, Objective, ObjectiveMeasure } from '@/types';
 import { eur0, fr } from '@/format';
 import { Modal } from '@/components/ui';
@@ -16,7 +16,9 @@ const addMonths = (d: Date, n: number) => { const x = new Date(d.getFullYear(), 
 const monthsUntil = (ym: string, from: Date) => (Number(ym.slice(0, 4)) - from.getFullYear()) * 12 + Number(ym.slice(5, 7)) - 1 - from.getMonth();
 
 /** Home page card: progress bar toward the user's goal, with the monthly effort it takes. */
-export default function ObjectiveCard({ objective, values, monthly, set, year, saved }: {
+export default function ObjectiveCard({ objective, values, monthly, set, year, saved, className = '' }: {
+  /** Frame of the card (the overview's tiles). */
+  className?: string;
   objective?: Objective;
   year: number;
   /** Put aside this year and recorded in the app (livrets and investment accounts). */
@@ -45,13 +47,23 @@ export default function ObjectiveCard({ objective, values, monthly, set, year, s
   };
 
   const today = new Date();
+  const head = (label: string) => (
+    <div className="flex items-center justify-between gap-2">
+      <span className="flex min-w-0 items-center gap-2.5 text-[13px] text-ink-muted">
+        <span aria-hidden="true" className="grid h-[30px] w-[30px] shrink-0 place-items-center rounded-lg bg-warn-bg text-accent-amber"><Target size={15} /></span>
+        <span className="truncate">{label}</span>
+      </span>
+      <ChevronRight size={15} className="shrink-0 text-ink-faint" />
+    </div>
+  );
   let body: React.ReactNode;
+  let tip = 'Fixer ou modifier ton objectif';
   if (!objective) {
     body = (
       <>
-        <div className="flex justify-between text-[13px] text-ink-muted"><span>Objectif</span><Target size={15} /></div>
-        <div className="mt-2 text-[13px] text-ink-muted">Fixe un montant à atteindre (apport, matelas de sécurité…) et suis ta progression ici.</div>
-        <span className="mt-2 text-[13px] font-semibold text-brand">Définir mon objectif</span>
+        {head('Objectif')}
+        <div className="mt-2 text-[13px] text-ink-muted">Un montant à atteindre (apport, matelas de sécurité…), suivi ici.</div>
+        <span className="mt-1 text-[13px] font-semibold text-brand">Définir mon objectif</span>
       </>
     );
   } else {
@@ -65,23 +77,22 @@ export default function ObjectiveCard({ objective, values, monthly, set, year, s
     const nLeft = deadline ? monthsUntil(deadline, today) + (yearly ? 1 : 0) : 0;
     const needed = deadline && nLeft > 0 ? left / nLeft : null;
     const eta = !deadline && monthly > 0 && !done ? addMonths(today, Math.ceil(left / monthly)) : null;
-    const detail = yearly ? `Mis de côté en ${year} : livrets ${eur0(saved.savings)} · placements ${eur0(saved.invest)}${beforeNow ? ` · avant l’appli ${eur0(beforeNow)}` : ''}\nSans l’argent déjà là, les intérêts ni les gains de bourse` : undefined;
+    const pace = done ? 'Atteint. Bravo ! Fixe-toi le prochain.'
+      : needed !== null ? `${eur0(needed)}/mois ${yearly ? `d’ici fin ${year}` : `pour ${monthLabel(deadline!)}`}${monthly > 0 ? ` (budget : ${eur0(monthly)})` : ''}`
+        : deadline ? `Échéance ${monthLabel(deadline)} dépassée`
+          : eta ? `À ${eur0(monthly)}/mois : ${monthLabel(eta)}` : 'Prévois ton épargne dans le Budget pour une date estimée.';
+    tip = [`${objective.label} : ${fr(pct, 0)} % de ${eur0(objective.target)}${done ? '' : `, reste ${eur0(left)}`}`, pace,
+      yearly ? `Mis de côté en ${year} : livrets ${eur0(saved.savings)} · placements ${eur0(saved.invest)}${beforeNow ? ` · avant l’appli ${eur0(beforeNow)}` : ''}. Sans l’argent déjà là, les intérêts ni les gains de bourse.` : '',
+      'Clique pour le modifier.'].filter(Boolean).join('\n');
     body = (
       <>
-        <div className="flex justify-between gap-2 text-[13px] text-ink-muted"><span className="truncate">{objective.label}</span><Target size={15} className="shrink-0" /></div>
-        <div className="font-display num mt-1 text-[19px] font-semibold text-ink sm:text-[26px]" title={detail}>{eur0(now)}{yearly && <span className="ml-1.5 align-middle font-sans text-xs font-normal text-ink-muted">en {year}</span>}</div>
-        <div className="relative mt-2.5 h-2.5 overflow-hidden rounded-full bg-line-soft" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)} aria-label={`Progression vers ${objective.label}`}>
+        {head(`Objectif · ${objective.label}`)}
+        <div className="num mt-2 flex items-baseline gap-1.5">
+          <span className="font-display text-[22px] font-semibold text-ink sm:text-[25px]">{eur0(now)}</span>
+          <span className="text-[13px] text-ink-muted">/ {eur0(objective.target)}{yearly ? ` en ${year}` : ''}</span>
+        </div>
+        <div className="relative mt-2 h-2 overflow-hidden rounded-full bg-line-soft" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)} aria-label={`Progression vers ${objective.label}`}>
           <div className={`absolute inset-y-0 left-0 rounded-full ${done ? 'bg-gain' : 'bg-brand'}`} style={{ width: `${pct}%` }} />
-        </div>
-        <div className="num mt-1.5 flex justify-between gap-2 text-xs">
-          <span className={done ? 'font-semibold text-gain' : 'text-ink'}>{done ? `Atteint · ${eur0(objective.target)}` : <><strong className="font-semibold">{fr(pct, 0)} %</strong> de {eur0(objective.target)}</>}</span>
-          <span className="text-ink-muted">{done ? '' : `reste ${eur0(left)}`}</span>
-        </div>
-        <div className="num mt-1 text-xs text-ink-muted">
-          {done ? 'Bravo ! Fixe-toi le prochain.'
-            : needed !== null ? `${eur0(needed)}/mois ${yearly ? `d’ici fin ${year}` : `pour ${monthLabel(deadline!)}`}${monthly > 0 ? ` (budget : ${eur0(monthly)})` : ''}`
-              : deadline ? `Échéance ${monthLabel(deadline)} dépassée`
-                : eta ? `À ${eur0(monthly)}/mois : ${monthLabel(eta)}` : 'Prévois ton épargne dans le Budget pour une date estimée.'}
         </div>
       </>
     );
@@ -89,7 +100,7 @@ export default function ObjectiveCard({ objective, values, monthly, set, year, s
 
   return (
     <>
-      <button onClick={open} className="flex flex-col rounded-xl border border-line bg-bg-card px-3.5 py-3 text-left transition hover:border-line-strong sm:px-[18px] sm:py-4">{body}</button>
+      <button onClick={open} title={tip} className={`${className} flex flex-col text-left transition hover:border-line-strong`}>{body}</button>
       <Modal open={!!edit} onClose={() => { setEdit(null); setError(null); }} title="Mon objectif" maxWidth="max-w-sm">
         {edit && (
           <div className="flex flex-col gap-3.5">

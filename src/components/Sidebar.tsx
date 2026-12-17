@@ -38,13 +38,13 @@ const LINKS: { id: TabId; label: string; icon: typeof LayoutDashboard; group?: s
 
 export type Hints = Partial<Record<TabId, string>>;
 
-function Logo() {
+function Logo({ light = false }: { light?: boolean }) {
   return (
     <div className="flex items-center gap-2.5">
-      <div className="grid h-8 w-8 place-items-center rounded-lg bg-brand">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" className="stroke-on-brand" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8" /></svg>
+      <div className={`grid h-8 w-8 place-items-center rounded-lg ${light ? 'bg-white/15' : 'bg-brand'}`}>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" className={light ? 'stroke-white' : 'stroke-on-brand'} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8" /></svg>
       </div>
-      <span className="font-display text-lg font-semibold text-ink">Noobtrack</span>
+      <span className={`font-display text-lg font-semibold ${light ? 'text-white' : 'text-ink'}`}>Noobtrack</span>
     </div>
   );
 }
@@ -82,35 +82,38 @@ function BackupReminder({ compact = false }: { compact?: boolean }) {
   );
 }
 
-/** Desktop: menu on the left. */
+/** The pages in their groups (Patrimoine, Investir, Suivi): a group starts at the link that names it. */
+function groups() {
+  const out: { title: string; links: typeof LINKS }[] = [];
+  for (const l of LINKS) {
+    if (l.id === 'settings') continue;
+    if (l.group || !out.length) out.push({ title: l.group ?? '', links: [] });
+    out[out.length - 1].links.push(l);
+  }
+  return out;
+}
+
+/** Desktop: menu on the left, dark like the pages' bands, one frame per group with its title as a band. */
 export default function Sidebar({ tab, setTab, hints }: { tab: TabId; setTab: (t: TabId) => void; hints: Hints }) {
+  const link = (l: (typeof LINKS)[number]) => (
+    <button key={l.id} onClick={() => setTab(l.id)} aria-current={tab === l.id ? 'page' : undefined}
+      className={`flex w-full items-center justify-between gap-2 rounded-[10px] px-3 py-[7px] text-[13.5px] transition ${tab === l.id ? 'bg-[#fdfbf7] font-semibold text-[#3d2a1d] shadow-[0_2px_0_#2a1c12]' : 'text-white hover:bg-white/10'}`}>
+      <span>{l.label}</span>
+      {hints[l.id] && <span className={`num whitespace-nowrap text-[11.5px] ${tab === l.id ? 'text-[#6b5e52]' : 'text-[#e9dccd]'}`}>{hints[l.id]}</span>}
+    </button>
+  );
+  const settings = LINKS.find((l) => l.id === 'settings')!;
   return (
-    <aside className="hidden md:flex h-screen w-60 shrink-0 flex-col bg-bg-panel border-r border-line px-4 py-7">
-      <div className="px-2.5 pb-6"><Logo /></div>
-      <nav aria-label="Navigation principale" className="flex flex-1 flex-col gap-0.5 overflow-y-auto">
-        {LINKS.map((l) => {
-          const link = (
-            <button
-              key={l.id}
-              onClick={() => setTab(l.id)}
-              aria-current={tab === l.id ? 'page' : undefined}
-              className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-sm transition ${tab === l.id ? 'bg-bg-hover font-semibold text-ink' : 'text-ink hover:bg-bg-hover/60'}`}
-            >
-              <span>{l.label}</span>
-              {hints[l.id] && <span className="num text-xs text-ink-muted">{hints[l.id]}</span>}
-            </button>
-          );
-          // Réglages sits at the bottom of the menu, apart from the pages.
-          if (l.id === 'settings') return <div key={l.id} className="mt-auto pt-4">{link}</div>;
-          if (!l.group) return link;
-          return (
-            // Each group opens with a thin line and a small, light title: it reads as a heading, not a link.
-            <div key={l.id} className={l.id === 'dashboard' ? 'border-t border-line pt-3' : 'mt-4 border-t border-line pt-3'}>
-              <div className="px-3 pb-1.5 text-[10px] font-medium uppercase tracking-[0.12em] text-ink-muted/70">{l.group}</div>
-              {link}
-            </div>
-          );
-        })}
+    <aside className="hidden md:flex h-screen w-60 shrink-0 flex-col bg-[linear-gradient(180deg,#3d2a1d_0%,#4a3222_100%)] px-3 py-6">
+      <div className="px-2.5 pb-5"><Logo light /></div>
+      <nav aria-label="Navigation principale" className="flex flex-1 flex-col gap-3 overflow-y-auto">
+        {groups().map((g) => (
+          <section key={g.title} aria-label={g.title} className="overflow-hidden rounded-2xl border-[1.5px] border-white/[0.13] bg-white/[0.05] shadow-[0_2px_0_#2a1c12]">
+            <h2 className="border-b-[1.5px] border-white/[0.13] bg-white/[0.11] px-[18px] py-2 text-[13.5px] font-bold text-white">{g.title}</h2>
+            <div className="flex flex-col gap-0.5 p-1.5">{g.links.map(link)}</div>
+          </section>
+        ))}
+        <div className="mt-auto pt-2">{link(settings)}</div>
       </nav>
       <BackupReminder />
     </aside>

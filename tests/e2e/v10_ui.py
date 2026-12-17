@@ -52,17 +52,12 @@ with sync_playwright() as p:
         res['accueil : plus de « Nouvel ordre »']=pg.get_by_role('button',name='+ Nouvel ordre').count()==0
         res['accueil : petit lien actualiser']=pg.get_by_role('button',name='actualiser',exact=True).count()==1 and pg.get_by_role('button',name='Actualiser les cours').count()==0
         res['accueil : plus de « depuis le … » avec l’argent versé']=not re.search(r'depuis le \d+ \w+\s*$',t.split('\n')[3] if len(t.split('\n'))>3 else '')
-        ms=pg.get_by_role('region',name='Le marché aujourd’hui'); mt=norm(ms.inner_text()) if ms.count() else ''
-        res['accueil : carte Le marché aujourd’hui']='CAC 40 −0,4 %' in mt and 'S&P 500 −0,9 %' in mt and 'tes placements' in mt
-        res['accueil : l’argent va vers la santé']='l’argent va vers la santé' in mt
-        res['accueil : nouvelle vidéo']='nouvelle vidéo' in mt
+        ms=pg.get_by_role('region',name='Aujourd’hui'); mt=norm(ms.inner_text()) if ms.count() else ''
+        res['accueil 1.9.0 : carte Aujourd’hui (tes titres, ligne du jour, ambiance)']='Tes titres' in mt and 'La ligne du jour' in mt and 'Ambiance' in mt and '€' in mt.split('Tes titres')[1].split('La ligne')[0]
         res['accueil : récap, secteurs et lectures partis']=pg.get_by_role('region',name='Récap du jour').count()==0 and pg.get_by_role('region',name='Mes lectures').count()==0
-        res['accueil : Évolution juste sous le marché']=0<t.find('Le marché aujourd’hui')<t.find('Évolution du patrimoine')<t.find('À faire')
-        kpi=norm(pg.locator('main button').filter(has_text='sur les titres').first.inner_text())
-        res['accueil : gain du jour sur Investissements']='Aujourd’hui' in kpi
         ms.screenshot(path=f'{OUT}/v10_marche_accueil.png'); pg.screenshot(path=f'{OUT}/v10_accueil.png')
         # Onglet Actualité du marché
-        ms.get_by_role('button',name='Voir l’actualité du marché').click(); pg.wait_for_timeout(2000)
+        ms.get_by_role('button',name='Le marché ›').click(); pg.wait_for_timeout(2000)
         t=main()
         res['marché : onglet ouvert']='Actualité du marché' in t and pg.get_by_role('region',name='La séance').count()==1
         se=norm(pg.get_by_role('region',name='La séance').inner_text())

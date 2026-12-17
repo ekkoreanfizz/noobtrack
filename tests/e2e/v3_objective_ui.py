@@ -15,14 +15,14 @@ with sync_playwright() as p:
     res['montant obligatoire']='Indique le montant' in norm(d.inner_text())
     d.get_by_label('Nom',exact=True).fill('Apport'); d.get_by_label('Montant à atteindre (€)').fill('48104')
     d.get_by_role('button',name='Enregistrer').click(); pg.wait_for_timeout(400)
-    t=norm(pg.inner_text('main'))
+    t=norm(pg.inner_text('main'))+norm(pg.get_by_role('progressbar').locator('xpath=ancestor::button').get_attribute('title') or '')
     # épargne 11 610 + placements (9 944 + 2 498,08 cash) = 24 052 → 50 %
-    res['50 % de 48 104 €']='50 % de 48 104 €' in t and 'reste 24 052 €' in t
+    res['50 % de 48 104 €']='50 % de 48 104 €' in t and 'reste 24 052 €' in t and '/ 48 104 €' in t
     res['date estimée au rythme du budget']='À 500 €/mois :' in t
     pg.get_by_role('progressbar').locator('xpath=ancestor::button').click(); pg.wait_for_timeout(300)
     d=pg.get_by_role('dialog',name='Mon objectif'); d.get_by_label('Montant à atteindre (€)').fill('20000'); d.get_by_role('button',name='Enregistrer').click(); pg.wait_for_timeout(300)
-    t=norm(pg.inner_text('main'))
-    res['objectif atteint']='Atteint · 20 000 €' in t
+    t=norm(pg.get_by_role('progressbar').locator('xpath=ancestor::button').get_attribute('title') or '')
+    res['objectif atteint']='Atteint' in t
     st=json.loads(pg.evaluate("localStorage.getItem('fin-tracker-v2')"))
     res['enregistré']=st['years'][y]['objective']['target']==20000
     for k,v in res.items(): print('OK ' if v else 'KO ', k)
