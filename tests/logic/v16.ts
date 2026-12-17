@@ -1,0 +1,30 @@
+import { todayOf } from '@/today';
+import { chartVerdict, companyVerdict, dividendVerdict } from '@/glance';
+import { trends } from '@/chartTrends';
+import type { Candle } from '@/priceStats';
+import type { LineDividend } from '@/dividendStats';
+
+// 1.8.1 : « À regarder aujourd'hui », « En un coup d'œil » (cours fictifs).
+let ok = 0, ko = 0;
+const eq = (n: string, got: unknown, want: unknown) => { if (JSON.stringify(got) === JSON.stringify(want)) ok++; else { ko++; console.log('KO', n, '→', JSON.stringify(got), 'attendu', JSON.stringify(want)); } };
+const serie = (n: number, f: (i: number) => number): Candle[] => { const out: Candle[] = []; const d = new Date('2024-01-01T12:00:00Z');
+  while (out.length < n) { if (d.getUTCDay() % 6) { const c = f(out.length); out.push({ date: d.toISOString().slice(0, 10), close: c, high: c, low: c, volume: null }); } d.setUTCDate(d.getUTCDate() + 1); } return out; };
+const zz = (i: number) => (i < 200 ? 80 + i / 10 : 99 + 4 * Math.abs(((i % 10) / 5) - 1));
+const out = todayOf(serie(302, (i) => (i >= 300 ? 110 : zz(i))));
+eq('sortie de consolidation = hausse', out?.tone, 'up');
+eq('raison donnée', out?.reasons[0]?.startsWith('sortie par le haut de la consolidation'), true);
+eq('rien de notable sur une tendance douce', todayOf(serie(300, (i) => 50 + i * 0.05 + Math.sin(i / 3) * 0.4)), null);
+const upT = serie(300, (i) => 50 * 1.002 ** i);
+eq('graphique bien orienté', chartVerdict(trends(upT), []).word, 'Bien orienté');
+eq('graphique fragile', chartVerdict(trends(serie(300, (i) => 100 * 0.998 ** i)), []).tone, 'bad');
+eq('entreprise sans ISIN', companyVerdict(undefined, 'noisin').tone, 'none');
+const y = (end: string, k: number) => ({ end, revenue: 1000 * k, opIncome: 150 * k, netIncome: 100 * k, cfo: 140 * k, eps: 2 * k, assets: 2000, equity: 900, currentAssets: 600 * k, currentLiabilities: 500, debtLong: 300 / k, debtShort: 100, cash: 120, da: 50, grossProfit: 400 * k * k });
+eq('entreprise solide', companyVerdict([y('2023-12-31', 1), y('2024-12-31', 1.1)], 'ok').word, 'Solide');
+const d = (o: Partial<LineDividend>) => ({ perShare12: 1, yieldPct: 3, noCutYears: 8, cutYear: null, ...o }) as LineDividend;
+eq('dividende régulier', dividendVerdict(d({})).word, 'Régulier');
+eq('dividende baissé récemment', dividendVerdict(d({ cutYear: new Date().getFullYear() - 1, noCutYears: 1 })).tone, 'bad');
+eq('pas de dividende', dividendVerdict(d({ perShare12: 0, yieldPct: null })).word, 'Pas de dividende');
+const vs = serie(60, (i) => 100 + i * 0.01).map((p, i) => ({ ...p, volume: i === 59 ? 3000 : 1000 }));
+eq('volume 3× la normale signalé', todayOf(vs)?.reasons.some((r) => r.startsWith('volume 3,0×')), true);
+console.log(`v16 : ${ok} OK, ${ko} KO`);
+if (ko) process.exit(1);

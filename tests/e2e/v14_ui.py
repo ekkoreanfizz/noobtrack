@@ -47,6 +47,7 @@ with sync_playwright() as p:
     pg.route('**/api/justetf**',lambda r: r.fulfill(status=404,body=''))
     try:
         seed(pg)
+        pg.evaluate("""() => { localStorage.setItem('noobtrack-fiche-afficher', JSON.stringify(['m20','m50','zones','tendance','canal','figures','consolidation','signaux','croisement'])); localStorage.setItem('noobtrack-fiche-afficher-181','1'); }"""); pg.reload(); pg.wait_for_timeout(1200)
         side=norm(pg.locator('aside').first.inner_text())
         sl=side.lower(); res['menu : partie Investir']=sl.find('objets de valeur')<sl.find('investir')<sl.find('analyse des titres')<sl.find('actualité du marché')<sl.find('suivi')<sl.find('budget')
         # Pastille sur Saint-Gobain (près de la résistance ou du support) dans « Tes titres »
@@ -81,7 +82,7 @@ with sync_playwright() as p:
         menu.locator('label').filter(has_text='Volume').click(); pg.wait_for_timeout(300); d=norm(dlg.inner_text())
         res['Afficher : figures coupées']='Ce que montrent ces figures' not in d and 'Figures repérées' not in d
         res['Afficher : volume']='barres grises = volume' in d
-        menu.get_by_role('button',name='Revenir au choix par défaut').click(); pg.wait_for_timeout(200)
+        menu.get_by_role('button',name='Complet').click(); pg.wait_for_timeout(200)
         dlg.get_by_role('button',name='Afficher').click()
         dlg.get_by_role('button',name='6 mois',exact=True).click(); pg.wait_for_timeout(300)
         pg.keyboard.press('Escape'); pg.wait_for_timeout(300)

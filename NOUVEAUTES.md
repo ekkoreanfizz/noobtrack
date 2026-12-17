@@ -1,4 +1,4 @@
-- Nouvel onglet « Entreprise » dans la fiche d'un titre : ce que disent les comptes officiels de l'entreprise (rapports annuels européens)
-- Prix de l'action (PER) comparé à sa moyenne des années passées, dette en années de bénéfice, note de solidité sur 9 (Piotroski) avec le détail de chaque test, risque de faillite (Altman) quand les chiffres sont publiés
-- Points forts et points faibles écrits à partir des chiffres, et ventes et bénéfice année par année
-- Pour les sociétés cotées dans l'Union européenne qui ont un code ISIN (environ 5 ans de comptes). Les sociétés américaines et la comparaison avec les concurrents viendront plus tard
+- Analyse des titres : nouvelle liste « À regarder aujourd'hui », seulement les titres (tes lignes et ta watchlist) où il se passe quelque chose, avec la raison en une phrase. Un clic ouvre la fiche
+- Fiche d'un titre : « En un coup d'œil » en haut, avec trois pastilles (Graphique, Entreprise, Dividende), chacune avec un mot et sa raison. Un clic ouvre l'onglet
+- Bouton « Afficher » du graphique : réglages tout faits « Simple » (par défaut : cours, moyenne 50 jours, zones, lignes de tendance, volume) et « Complet » (tout)
+- Volumes : signal « volume inhabituel » quand une séance échange au moins 2 fois plus de titres que d'habitude

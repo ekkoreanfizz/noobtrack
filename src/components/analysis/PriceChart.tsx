@@ -8,7 +8,7 @@ import { channelAt, toWeekly } from '@/chartPatterns';
 import { trends } from '@/chartTrends';
 import { buildFigures } from '@/components/analysis/chartFigures';
 import ChartFigures from '@/components/analysis/ChartFigures';
-import ShowMenu, { DEFAULT_SHOWN, NEW_172, type ShowKey } from '@/components/analysis/ShowMenu';
+import ShowMenu, { DEFAULT_SHOWN, type ShowKey } from '@/components/analysis/ShowMenu';
 import { useLocalStorage } from '@/useLocalStorage';
 import { dayLabel } from '@/components/analysis/fmt';
 import { shapeLayers } from '@/components/analysis/ShapeLayers';
@@ -29,9 +29,10 @@ export default function PriceChart({ pts, symbol, ccyNote, unit, moves, children
   const [shownKeys, setShownKeys] = useLocalStorage<ShowKey[]>('noobtrack-fiche-afficher', DEFAULT_SHOWN);
   const on = (k: ShowKey) => shownKeys.includes(k);
   useEffect(() => {
-    if (localStorage.getItem('noobtrack-fiche-afficher-172')) return;
-    localStorage.setItem('noobtrack-fiche-afficher-172', '1');
-    setShownKeys((k) => [...k, ...NEW_172.filter((x) => !k.includes(x))]);
+    // 1.8.1: « Simple » becomes the choice once, for everyone (« Complet » is one click away).
+    if (localStorage.getItem('noobtrack-fiche-afficher-181')) return;
+    localStorage.setItem('noobtrack-fiche-afficher-181', '1');
+    setShownKeys(DEFAULT_SHOWN);
   }, [setShownKeys]);
   const [hidden, setHidden] = useState<string[]>([]);
   const [all, setAll] = useState<Candle[] | null | 'err'>(null);

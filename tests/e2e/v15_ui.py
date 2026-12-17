@@ -48,7 +48,7 @@ with sync_playwright() as p:
     try:
         seed(pg)
         # Choix « Afficher » enregistré avant 1.7.2 : les nouveautés doivent s’allumer une fois
-        pg.evaluate("""() => { localStorage.setItem('noobtrack-fiche-afficher', JSON.stringify(['m20','m50','zones','tendance','canal','figures','croisement'])); localStorage.removeItem('noobtrack-fiche-afficher-172'); localStorage.setItem('noobtrack-fiche-periode','252'); }""")
+        pg.evaluate("""() => { localStorage.setItem('noobtrack-fiche-afficher', JSON.stringify(['m20','m50','zones','tendance','canal','figures','consolidation','signaux','croisement'])); localStorage.setItem('noobtrack-fiche-afficher-181','1'); localStorage.setItem('noobtrack-fiche-periode','252'); }""")
         pg.reload(); pg.wait_for_timeout(1500)
         pg.get_by_role('button',name='Analyse des titres').first.click(); pg.wait_for_timeout(3000)
         pg.get_by_role('region',name='Tes titres').locator('tr').filter(has_text='Saint-Gobain').first.click(); pg.wait_for_timeout(2500)
@@ -62,13 +62,10 @@ with sync_playwright() as p:
         res['menu : consolidation et compression']='Consolidation et compression' in mt
         res['menu : divergence, pull-back, gaps']='Divergence RSI, pull-back, gaps' in mt
         ck=lambda lab: menu.locator('label').filter(has_text=lab).locator('input').is_checked()
-        res['ancien choix : nouveautés allumées']=ck('Consolidation et compression') and ck('Divergence RSI, pull-back, gaps')
         menu.locator('label').filter(has_text='Figures classiques').click(); pg.wait_for_timeout(300)
         res['figures classiques masquées']='Épaule-tête-épaule' not in norm(dlg.inner_text())
         menu.locator('label').filter(has_text='Figures classiques').click(); pg.wait_for_timeout(300)
         pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
-        pg.reload(); pg.wait_for_timeout(1500)
-        res['nouveautés allumées une seule fois']=pg.evaluate("() => localStorage.getItem('noobtrack-fiche-afficher-172')")=='1'
     except Exception as e:
         errs.append('exception '+str(e)[:400])
     res['aucune erreur de page']=not errs

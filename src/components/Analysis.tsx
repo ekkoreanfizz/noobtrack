@@ -12,6 +12,8 @@ import { toneCls } from '@/components/analysis/DividendSheet';
 import DividendCalendar from '@/components/analysis/DividendCalendar';
 import DividendProjectionCard from '@/components/analysis/DividendProjectionCard';
 import LineSheetModal from '@/components/analysis/LineSheetModal';
+import TodayList from '@/components/analysis/TodayList';
+import { WATCH_KEY, type WatchItem } from '@/watchlist';
 
 const card = 'rounded-xl border border-line bg-bg-card px-5 py-4 sm:px-6';
 const COLS = { name: 'text', day: 'number', value: 'number', yield: 'number', yoc: 'number', total: 'number' } as const;
@@ -45,6 +47,11 @@ export default function Analysis({ state, set }: { state: AppState; set: (fn: (p
   const symOf = (l: { key: string; ticker: string }) => daily?.get(l.key)?.symbol ?? l.ticker;
   const signals = useSignals(lines.map(symOf));
   const th = 'py-2 font-normal';
+  const watched = (() => { try { return JSON.parse(localStorage.getItem(WATCH_KEY) ?? '[]') as WatchItem[]; } catch { return []; } })();
+  const titles = [
+    ...lines.map((l) => ({ symbol: symOf(l), name: l.name, from: 'ligne' as const, open: () => openLine(l.key) })),
+    ...watched.map((w) => ({ symbol: w.symbol, name: w.name, from: 'watchlist' as const, open: () => window.dispatchEvent(new CustomEvent('noobtrack-watch-open', { detail: w.symbol })) })),
+  ];
 
   if (!state.brokerOrders.some((o) => o.ticker !== 'DEPOT' && o.ticker !== 'DCA')) {
     return (
@@ -62,6 +69,8 @@ export default function Analysis({ state, set }: { state: AppState; set: (fn: (p
         <h1 className="font-display text-[28px] font-semibold text-ink">Analyse des titres</h1>
         <p className="text-[13px] text-ink-muted">Le dividende de chaque ligne, le calendrier des versements et ce qu’ils pourraient rapporter plus tard. PEA et comptes-titres (l’assurance vie et le PER réinvestissent leurs dividendes).</p>
       </div>
+
+      <TodayList titles={titles} />
 
       <Watchlist state={state} set={set} />
 

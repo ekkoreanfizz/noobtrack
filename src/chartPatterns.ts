@@ -165,7 +165,7 @@ export const rsi10 = (daily: Candle[]) => rsi(daily, 10);
 /**
  * Why a title deserves a look today, in a few words (empty = nothing special): within 3 % of a long-term
  * support or resistance (weekly closes over the series), a 50/200 crossing in the last 20 sessions,
- * or an RSI 10 days under 30 or over 70.
+ * an RSI 10 days under 30 or over 70, or a session with at least twice the usual volume.
  */
 export function watchSignals(daily: Candle[]): string[] {
   if (daily.length < 60) return [];
@@ -176,5 +176,17 @@ export function watchSignals(daily: Candle[]): string[] {
   const r = rsi10(daily).at(-1);
   if (typeof r === 'number' && r < 30) out.push(`RSI 10 j à ${Math.round(r)} : survendu`);
   if (typeof r === 'number' && r > 70) out.push(`RSI 10 j à ${Math.round(r)} : suracheté`);
+  const v = volumeSpike(daily);
+  if (v) out.push(`volume ${v.ratio.toFixed(1).replace('.', ',')}× la normale (${v.up ? 'en hausse' : 'en baisse'})`);
   return out;
+}
+
+/** Last session’s volume against the mean of the 20 before it; kept from 2 times (and the day’s direction). */
+export function volumeSpike(daily: Candle[]): { ratio: number; up: boolean } | null {
+  const n = daily.length;
+  if (n < 22) return null;
+  const v = daily[n - 1].volume, prev = daily.slice(n - 21, n - 1).map((p) => p.volume ?? 0).filter((x) => x > 0);
+  if (!v || prev.length < 15) return null;
+  const ratio = v / (prev.reduce((a, b) => a + b, 0) / prev.length);
+  return ratio >= 2 ? { ratio, up: daily[n - 1].close >= daily[n - 2].close } : null;
 }

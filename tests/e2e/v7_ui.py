@@ -44,6 +44,7 @@ with sync_playwright() as p:
     pg.route('**/api/marche',lambda r: r.fulfill(status=200,content_type='application/json',body='{"indices":[]}'))
     pg.route('**/api/actus',lambda r: r.fulfill(status=200,content_type='application/json',body='{"news":{}}'))
     y=seed(pg)
+    pg.evaluate("""() => { localStorage.setItem('noobtrack-fiche-afficher', JSON.stringify(['m20','m50','zones','tendance','canal','figures','consolidation','signaux','croisement'])); localStorage.setItem('noobtrack-fiche-afficher-181','1'); }"""); pg.reload(); pg.wait_for_timeout(1200)
     st=json.loads(pg.evaluate("localStorage.getItem('fin-tracker-v2')")); s=st['years'][y]
     pea=s['brokerEnvelopes'][0]['id']  # l'appli redonne de nouveaux identifiants aux comptes
     # Une 2e ligne surtout américaine, une vente partielle de Veolia (ordres du plus récent au plus ancien), un objet de valeur.

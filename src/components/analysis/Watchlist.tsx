@@ -31,6 +31,8 @@ export default function Watchlist({ state, set }: { state: AppState; set: (fn: (
   const [candles, setCandles] = useState<Record<string, Candle[]>>({});
   const [divs, setDivs] = useState<Record<string, { date: string; amount: number }[]>>({});
   const [open, setOpen] = useState<string | null>(null);
+  // « À regarder aujourd’hui » opens a watchlist sheet by this event.
+  useEffect(() => { const h = (e: Event) => setOpen((e as CustomEvent<string>).detail); window.addEventListener('noobtrack-watch-open', h); return () => window.removeEventListener('noobtrack-watch-open', h); }, []);
   const sig = items.map((i) => i.symbol).sort().join(',');
 
   useEffect(() => {

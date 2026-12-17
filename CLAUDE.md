@@ -93,6 +93,9 @@ Utilisateur : Aubin, PC Windows `pcfixeaubin`, appli dans `C:\Users\aubin\Downlo
   Serveur `server/company.ts` (`/api/entreprise` { isin } : GLEIF `lei-records?filter[isin]=` → filings.xbrl.org `/api/entities/{lei}/filings` → xBRL-JSON),
   lecture `server/companyFacts.ts` (`parseReport`, `mergeReports` ; fin de période exclusive → veille). Calculs `src/company.ts` (PER, perHistory, debtYears,
   piotroski, altman) + `companyPoints.ts`. Cache `noobtrack-entreprise` 30 j (`useCompany.ts`). Format vérifié sur Air Liquide ; ESEF ≈ 5 ans. US (SEC) et concurrents : plus tard.
+- 1.8.1 : « À regarder aujourd'hui » `analysis/TodayList.tsx` + `today.ts` (`todayOf` : sorties de consolidation/triangle/drapeau, ETE et doubles confirmés, `watchSignals`) ;
+  ouverture d'une fiche watchlist par l'événement `noobtrack-watch-open`. « En un coup d'œil » `analysis/Glance.tsx` + `glance.ts` (chart/company/dividendVerdict).
+  `ShowMenu` : `SIMPLE` / `FULL` / `presetOf`, Simple imposé une fois (`noobtrack-fiche-afficher-181`). `volumeSpike` (≥ 2× la moyenne des 20 séances) dans `watchSignals`.
 - Cartes du marché 1.5.0 : `SectorRotation.tsx` + `sectorRotation.ts` (fonds sectoriels iShares STOXX 600 / SPDR via `/api/historique`),
   `FridayVideo.tsx` (flux YouTube de Le Podcast de la Bourse, sommaire de la description) et `Readings.tsx` (Substack) via
   `src/feeds.ts` et `server/feeds.ts` (`/api/flux`, seulement `*.substack.com/feed` et les flux de chaîne YouTube).

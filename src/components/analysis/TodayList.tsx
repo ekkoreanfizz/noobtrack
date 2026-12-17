@@ -1,0 +1,56 @@
+import { useEffect, useState } from 'react';
+import { fetchCandles } from '@/priceStats';
+import { todayOf, type TodayItem } from '@/today';
+
+const TONE = { up: ['hausse', 'bg-gain/15 text-gain'], down: ['baisse', 'bg-accent-red/10 text-accent-red'], watch: ['à surveiller', 'bg-warn-bg text-accent-amber'] } as const;
+export interface TodayTitle { symbol: string; name: string; from: 'ligne' | 'watchlist'; open: () => void }
+
+/** « À regarder aujourd’hui »: only the titles (lines and watchlist) where something happens, with the reason. */
+export default function TodayList({ titles }: { titles: TodayTitle[] }) {
+  const [found, setFound] = useState<Record<string, TodayItem | null> | null>(null);
+  const [all, setAll] = useState(false);
+  const sig = [...new Set(titles.map((t) => t.symbol))].sort().join(',');
+  useEffect(() => {
+    if (!sig) return;
+    let live = true;
+    fetchCandles(sig.split(','), undefined, '10y').then((r) => {
+      if (!live) return;
+      const m: Record<string, TodayItem | null> = {};
+      for (const [s, x] of Object.entries(r)) m[s] = 'points' in x ? todayOf(x.points) : null;
+      setFound(m);
+    }).catch(() => live && setFound({}));
+    return () => { live = false; };
+  }, [sig]);
+  if (!titles.length) return null;
+  const seen = new Set<string>();
+  const uniq = titles.filter((t) => !seen.has(t.symbol) && seen.add(t.symbol));
+  const hot = uniq.filter((t) => found?.[t.symbol]);
+  const order = { down: 0, up: 1, watch: 2 };
+  hot.sort((a, b) => order[found![a.symbol]!.tone] - order[found![b.symbol]!.tone]);
+  const calm = uniq.filter((t) => found && !found[t.symbol]);
+  return (
+    <section className="rounded-xl border border-line bg-bg-card px-5 py-4 sm:px-6" aria-label="À regarder aujourd’hui">
+      <h2 className="text-[15px] font-semibold text-ink">À regarder aujourd’hui{found && ` · ${hot.length} titre${hot.length > 1 ? 's' : ''} sur ${uniq.length}`}</h2>
+      <p className="text-[12.5px] text-ink-muted">Tes lignes et ta watchlist, seulement celles où il se passe quelque chose. Clique pour ouvrir la fiche.</p>
+      {!found ? <p className="mt-2 text-[13px] text-ink-muted">Lecture des cours…</p> : !hot.length ? (
+        <p className="mt-2 text-[13px] text-ink">Rien de notable aujourd’hui : aucun titre près d’un grand niveau, aucune cassure ni RSI extrême.</p>
+      ) : (
+        <ul className="mt-2 divide-y divide-line border-t border-line">
+          {hot.map((t) => { const it = found[t.symbol]!; return (
+            <li key={t.symbol}><button type="button" onClick={t.open} className="flex w-full items-center gap-3 py-2 text-left text-[13.5px] hover:bg-bg-hover" title={`Ouvrir la fiche de ${t.name}`}>
+              <b className="w-[150px] shrink-0 truncate text-ink">{t.name}</b>
+              <span className={`shrink-0 rounded-full px-2 py-0.5 text-[12px] font-semibold ${TONE[it.tone][1]}`}>{TONE[it.tone][0]}</span>
+              <span className="flex-1 text-ink">{it.reasons.join(' · ')}</span>
+              <span className="shrink-0 text-[11.5px] text-ink-faint">{t.from === 'ligne' ? 'ta ligne' : 'watchlist'}</span>
+            </button></li>
+          ); })}
+        </ul>
+      )}
+      {found && calm.length > 0 && hot.length > 0 && (
+        <p className="mt-2 text-[12.5px] text-ink-muted">{all ? `Rien de notable pour : ${calm.map((t) => t.name).join(', ')}.` : `Les ${calm.length} autres : rien de notable aujourd’hui · `}
+          {!all && <button type="button" onClick={() => setAll(true)} className="underline hover:text-ink">voir lesquels</button>}</p>
+      )}
+      <p className="mt-1 text-[11px] text-ink-faint">Repéré par des règles fixes sur les cours de clôture. Ni avis, ni conseil.</p>
+    </section>
+  );
+}
