@@ -19,8 +19,17 @@ function read(key: string): Layout {
   return { order: [], hidden: [] };
 }
 
-export function useCustomLayout(key: string) {
-  const [layout, setLayout] = useState<Layout>(() => read(key));
+/**
+ * `extras`: cards hidden by default (still offered in « Personnaliser »). They are hidden once for an
+ * existing layout too (flag `<key>-190`), then the person's choice is kept.
+ */
+export function useCustomLayout(key: string, extras: string[] = []) {
+  const [layout, setLayout] = useState<Layout>(() => {
+    const l = read(key);
+    if (!extras.length) return l;
+    try { if (localStorage.getItem(`${key}-190`)) return l; localStorage.setItem(`${key}-190`, '1'); } catch { /* storage unavailable */ }
+    return { ...l, hidden: [...new Set([...l.hidden, ...extras])] };
+  });
   const [editing, setEditing] = useState(false);
   useEffect(() => { try { localStorage.setItem(key, JSON.stringify(layout)); } catch { /* storage full: layout only */ } }, [key, layout]);
   return { layout, setLayout, editing, setEditing };
@@ -75,15 +84,16 @@ export function CustomButton({ className = '' }: { className?: string }) {
 }
 
 /** Under the page: the hidden cards (one click to show again), « Ordre d’origine » and « Terminer ». */
-export function CustomBar({ labels }: { labels: Record<string, string> }) {
+export function CustomBar({ labels, defaults = [] }: { labels: Record<string, string>; /** Hidden by default: no reminder for them. */ defaults?: string[] }) {
   const ctx = useContext(CustomCtx);
   const { editing, layout, setLayout } = ctx;
   const hidden = layout.hidden.filter((id) => labels[id]);
   if (!editing) {
-    if (!hidden.length) return null;
+    const mine = hidden.filter((id) => !defaults.includes(id));
+    if (!mine.length) return null;
     return (
       <p className="text-center text-[12.5px] text-ink-muted">
-        {hidden.length} carte{hidden.length > 1 ? 's' : ''} masquée{hidden.length > 1 ? 's' : ''} ({hidden.map((id) => labels[id]).join(', ')}) ·{' '}
+        {mine.length} carte{mine.length > 1 ? 's' : ''} masquée{mine.length > 1 ? 's' : ''} ({mine.map((id) => labels[id]).join(', ')}) ·{' '}
         <button onClick={ctx.toggle} className="font-semibold text-brand hover:underline">Personnaliser</button>
       </p>
     );
@@ -97,7 +107,7 @@ export function CustomBar({ labels }: { labels: Record<string, string> }) {
         </button>
       ))}
       <span className="ml-auto flex items-center gap-3">
-        {(layout.order.length > 0 || layout.hidden.length > 0) && <button onClick={() => setLayout({ order: [], hidden: [] })} className="font-semibold text-brand hover:underline" title="Toutes les cartes, dans l’ordre d’origine">Ordre d’origine</button>}
+        {(layout.order.length > 0 || layout.hidden.join() !== defaults.join()) && <button onClick={() => setLayout({ order: [], hidden: defaults })} className="font-semibold text-brand hover:underline" title="Toutes les cartes, dans l’ordre d’origine">Ordre d’origine</button>}
         <button onClick={ctx.toggle} className="btn-primary text-xs">Terminer</button>
       </span>
     </div>
@@ -105,7 +115,7 @@ export function CustomBar({ labels }: { labels: Record<string, string> }) {
 }
 
 /** Everything a page needs: the stored layout, the edit mode, and the provider value. */
-export function useCustomPage(key: string): Ctx {
-  const c = useCustomLayout(key);
+export function useCustomPage(key: string, extras: string[] = []): Ctx {
+  const c = useCustomLayout(key, extras);
   return { editing: c.editing, layout: c.layout, setLayout: c.setLayout, toggle: () => c.setEditing((v) => !v) };
 }

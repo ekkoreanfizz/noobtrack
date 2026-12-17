@@ -25,7 +25,7 @@ export const openHint = (open: boolean, n: number) => (open ? 'Cliquer pour refe
  * The one way to show a breakdown in the app: label, bar, amount, share.
  * The bar length is the share of the total, so 30 % looks the same everywhere.
  */
-export default function Repartition({ items, total, hover, onHover, hint }: { items: RepItem[]; total?: number; hover?: string | null; onHover?: (label: string | null) => void; hint?: string }) {
+export default function Repartition({ items, total, hover, onHover, hint, color }: { items: RepItem[]; total?: number; hover?: string | null; onHover?: (label: string | null) => void; hint?: string; /** Colour of the bars (the countries' list takes the map's blue). */ color?: string }) {
   // The grouped lines ("Autres (n)") that are open.
   const [open, setOpen] = useState<string[]>([]);
   // The row whose lines are shown.
@@ -52,7 +52,7 @@ export default function Repartition({ items, total, hover, onHover, hint }: { it
         {/* Detail rows: no bar (a few pixels wide, it would only add noise). */}
         {sub ? <span /> : (
           <div className="h-2 rounded bg-line-soft overflow-hidden">
-            <div className={`h-2 rounded ${it.muted ? 'bg-cash' : 'bg-bar'}`} style={{ width: `${Math.max(0, Math.min(100, pct))}%` }} />
+            <div className={`h-2 rounded ${it.muted ? 'bg-cash' : color ? '' : 'bg-bar'}`} style={{ width: `${Math.max(0, Math.min(100, pct))}%`, ...(color && !it.muted ? { background: color } : {}) }} />
           </div>
         )}
         <span className={`text-right whitespace-nowrap ${sub ? 'text-[13px] text-ink-muted' : 'text-ink'}`}>{eur0(it.value)}</span>

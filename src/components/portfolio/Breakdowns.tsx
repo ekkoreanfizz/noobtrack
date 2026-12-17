@@ -11,8 +11,10 @@ import { fromStatements } from '@/contractApply';
 import Donut, { ringFor } from '@/components/Donut';
 import { countryItems, exposurePositions, LINE_KIND_LABEL, lineKind, outside, sectorItems } from '@/exposureLines';
 import LineKindPicker, { useLineKind } from '@/components/portfolio/LineKindPicker';
-import ExposureMap from '@/components/ExposureMap';
+import ExposureMap, { MAP_BLUE } from '@/components/ExposureMap';
 import Repartition from '@/components/Repartition';
+import SectorRing from '@/components/portfolio/SectorRing';
+import { DASH_FRAME, DashCard, DashTitle } from '@/components/dashboard/DashCard';
 import FundSources from '@/components/portfolio/FundSources';
 import FundOverlap, { overlapOf } from '@/components/portfolio/FundOverlap';
 import FundCosts, { fundCosts } from '@/components/portfolio/FundCosts';
@@ -23,8 +25,10 @@ import RealFees from '@/components/RealFees';
 import ContractEvolution from '@/components/ContractEvolution';
 import PerformanceCurve from '@/components/PerformanceCurve';
 
-const card = 'rounded-xl border border-line bg-bg-card';
-export const BREAKDOWN_LABELS: Record<string, string> = { secteurs: 'Secteurs', composition: 'Composition', pays: 'Pays', realise: 'Plus-values réalisées', recoupement: 'ETF qui se recoupent', couts: 'Coût de tes ETF', dividendes: 'Dividendes reçus', frais: 'Frais réels', evolution: 'Évolution' };
+const card = DASH_FRAME;
+export const BREAKDOWN_LABELS: Record<string, string> = { secteurs: 'Secteurs', composition: 'Composition', pays: 'Pays', realise: 'Plus-values réalisées', recoupement: 'ETF qui se recoupent', couts: 'Coût de tes ETF', dividendes: 'Dividendes reçus', frais: 'Frais réels', evolution: 'Évolution du contrat', courbe: 'Évolution détaillée' };
+/** Cards hidden by default since 1.9.0 (the band and « À savoir » say the essentials); « Personnaliser » brings them back. */
+export const BREAKDOWN_EXTRAS = ['composition', 'realise', 'recoupement', 'couts', 'dividendes', 'frais', 'courbe'];
 
 /** Below the lines: sectors, composition, countries, dividends, fees, and the performance (or the statements' evolution). */
 export default function Breakdowns({ state, set, view, viewEnv, positions, scopePositions, scopeCash, holdingOf, envOf, onAddDividend, onImportStatement }: {
@@ -57,16 +61,28 @@ export default function Breakdowns({ state, set, view, viewEnv, positions, scope
     { label: 'Liquidités', value: scopeCash, muted: true },
   ].filter((i) => i.value > 0.005);
   if (!scopePositions.length) return null;
+  const scope = view === 'all' ? '(tous comptes)' : `du ${viewEnv?.name ?? 'compte'}`;
   return (
         <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(440px,100%),1fr))]">
           {both && <LineKindPicker kind={kind} onChange={setKind} amounts={amounts} />}
           <CustomBlocks blocks={[
-            { id: 'secteurs', label: 'Secteurs', node: (
-          <section className={`${card} px-5 py-4`}>
-            <h2 className="text-[15px] font-semibold text-ink">Secteurs</h2>
-            <p className="num mt-0.5 text-[13px] text-ink-muted">Sur {eur0(expo.total)} de titres{of} ({outside(expo.apart)}){kind === 'stock' ? '' : ' · ETF répartis selon leur indice'}</p>
-            <div className="mt-3"><Donut items={repSectors} total={expo.total} /></div>
-          </section>
+            { id: 'pays', label: 'Pays', wide: true, node: (
+          <DashCard label="Pays" className="col-span-full">
+            <DashTitle title={`Pays · où sont tes entreprises ${scope}`} right={<span className="num hidden text-[12.5px] text-ink-muted sm:inline">sur {eur0(expo.total)} de titres{of} ({outside(expo.apart)})</span>} />
+            <div className="mt-4 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-center lg:gap-8">
+              <ExposureMap positions={expo.kept} holdings={state.holdings} hover={countryHover} onHover={setCountryHover} />
+              <div>
+                <Repartition items={repCountries} total={expo.total} hover={countryHover} onHover={setCountryHover} color={MAP_BLUE} hint="Clique sur un pays pour voir tes lignes dedans." />
+                <FundSources holdings={state.holdings.filter((h) => view === 'all' || h.envelopeId === view)} set={set} />
+              </div>
+            </div>
+          </DashCard>
+            ) },
+            { id: 'secteurs', label: 'Secteurs', wide: true, node: (
+          <DashCard label="Secteurs" className="col-span-full">
+            <DashTitle title={`Secteurs ${scope}`} right={<span className="num hidden text-[12.5px] text-ink-muted sm:inline">sur {eur0(expo.total)} de titres{of}{kind === 'stock' ? '' : ' · ETF selon leur indice'}</span>} />
+            <div className="mt-4"><SectorRing items={repSectors} total={expo.total} /></div>
+          </DashCard>
             ) },
             { id: 'composition', label: 'Composition', node: (
           <section className={`${card} flex flex-col px-5 py-4`}>
@@ -74,19 +90,6 @@ export default function Breakdowns({ state, set, view, viewEnv, positions, scope
             <p className="num mt-0.5 text-[13px] text-ink-muted">Sur {eur0(scopeStocks + scopeCash)} · ce que contiennent les lignes (un ETF d’actions compte en actions)</p>
             {/* Centred in its card and as big as the sectors' ring next to it, so it doesn't look tiny beside it. */}
             <div className="mt-3 flex flex-1 items-center"><div className="w-full"><Donut items={repComposition} ring={ringFor(repSectors.filter((i) => i.value > 0.005).length)} /></div></div>
-          </section>
-            ) },
-            { id: 'pays', label: 'Pays', wide: true, node: (
-          <section className={`${card} px-5 py-4 col-span-full`}>
-            <h2 className="text-[15px] font-semibold text-ink">Pays</h2>
-            <p className="num mt-0.5 text-[13px] text-ink-muted">Sur {eur0(expo.total)} de titres{of} ({outside(expo.apart)}) · pays des sociétés{kind === 'stock' ? '' : ', ETF répartis selon leur indice'}</p>
-            <div className="mt-3 grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:items-start">
-              <ExposureMap positions={expo.kept} holdings={state.holdings} hover={countryHover} onHover={setCountryHover} />
-              <div>
-                <Repartition items={repCountries} total={expo.total} hover={countryHover} onHover={setCountryHover} hint="Clique sur un pays pour voir tes lignes dedans." />
-                <FundSources holdings={state.holdings.filter((h) => view === 'all' || h.envelopeId === view)} set={set} />
-              </div>
-            </div>
           </section>
             ) },
             ...(realizedGains(state).lines.some((l) => view === 'all' || l.envelopeId === view) ? [{ id: 'realise', label: 'Plus-values réalisées', node: <section className={`${card} px-5 py-4`}><RealizedCard state={state} envelopeId={view === 'all' ? undefined : view} /></section> }] : []),
@@ -103,7 +106,7 @@ export default function Breakdowns({ state, set, view, viewEnv, positions, scope
             <RealFees envs={view === 'all' ? state.brokerEnvelopes : state.brokerEnvelopes.filter((e) => e.id === view)} state={state} positions={positions} cashEur={cashEur} year={new Date().getFullYear()} />
           </section>
             ) },
-            { id: 'evolution', label: 'Évolution', wide: true, node: (viewEnv?.statements?.length ? (
+            { id: 'evolution', label: 'Évolution du contrat', wide: true, node: (viewEnv?.statements?.length ? (
             <section className={`${card} px-5 py-4 col-span-full`}>
               {(() => {
                 const last = viewEnv.statements.map((st) => st.date).sort().pop()!;
@@ -117,7 +120,8 @@ export default function Breakdowns({ state, set, view, viewEnv, positions, scope
               })()}
               <ContractEvolution statements={viewEnv.statements} onImport={() => setContractImport(viewEnv.id)} />
             </section>
-          ) : (
+          ) : null) },
+            { id: 'courbe', label: 'Évolution détaillée', wide: true, node: (
             <section className={`${card} px-5 py-4 col-span-full`}>
               {/* Accounts read from statements have their own evolution: left out here. */}
               <PerformanceCurve title={view === 'all' ? 'Évolution de tes titres' : `Évolution · ${viewEnv?.name ?? ''}`}
@@ -125,7 +129,7 @@ export default function Breakdowns({ state, set, view, viewEnv, positions, scope
                 holdings={state.holdings.filter((h) => (view === 'all' || h.envelopeId === view) && !fromStatements(state, h.envelopeId ?? ''))} />
               {view === 'all' && state.brokerEnvelopes.some((e) => e.statements?.length) && <p className="mt-1 text-xs text-ink-muted">Sans {state.brokerEnvelopes.filter((e) => e.statements?.length).map((e) => e.name).join(', ')} : leur évolution vient des relevés de l’assureur (voir le compte).</p>}
             </section>
-          )) },
+          ) },
           ]} />
         </div>
   );

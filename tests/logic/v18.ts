@@ -1,0 +1,20 @@
+import { sectorRows } from '@/components/portfolio/SectorRing';
+
+// 1.9.0 : la liste des secteurs a toujours un nombre pair de lignes (10 au plus), « Autres » compris.
+let ok = 0, ko = 0;
+const eq = (n: string, got: unknown, want: unknown) => { if (JSON.stringify(got) === JSON.stringify(want)) ok++; else { ko++; console.log('KO', n, '→', JSON.stringify(got), 'attendu', JSON.stringify(want)); } };
+const items = (n: number, muted = false) => [
+  ...Array.from({ length: n }, (_, i) => ({ label: `S${i}`, value: 100 - i })),
+  ...(muted ? [{ label: 'Non renseigné', value: 5, muted: true }] : []),
+];
+const rows = (n: number, muted = false) => sectorRows(items(n, muted), false);
+eq('11 secteurs + non renseigné : 9 + Autres', rows(11, true).map((r) => r.label), ['S0', 'S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8', 'Autres']);
+eq('Autres regroupe le reste', rows(11, true).at(-1)!.value, 91 + 90 + 5);
+eq('4 secteurs : tous', rows(4).length, 4);
+eq('5 secteurs : 3 + Autres', rows(5).map((r) => r.label), ['S0', 'S1', 'S2', 'Autres']);
+eq('3 secteurs + non renseigné : 3 + Autres', rows(3, true).length, 4);
+eq('1 secteur seul', rows(1).length, 1);
+for (let n = 2; n <= 14; n++) for (const m of [false, true]) eq(`pair (${n}${m ? '+NR' : ''})`, rows(n, m).length % 2, 0);
+eq('Tout voir : toutes les lignes', sectorRows(items(11, true), true).length, 12);
+console.log(`v18 : ${ok} OK, ${ko} KO`);
+if (ko) process.exit(1);

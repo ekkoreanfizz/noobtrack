@@ -6,22 +6,21 @@ import { useSort } from '@/components/SortHeader';
 import LinesTable, { LINE_COLS, lineSortValue } from '@/components/portfolio/LinesTable';
 import { useLineKind } from '@/components/portfolio/LineKindPicker';
 import { useDaily } from '@/useDaily';
-import { useLocalStorage } from '@/useLocalStorage';
-import DayGain from '@/components/portfolio/DayGain';
 import LineSheet from '@/components/portfolio/LineSheet';
 import { dayGain } from '@/dayGain';
-import { keyOf } from '@/recap';
-import { realizedGains } from '@/realized';
+import { cleanName, keyOf } from '@/recap';
 import { eur, fr, plural } from '@/format';
 import { allowsUsd, cashEur, envFxRate, usdFmt, type FxRate } from '@/fx';
 import { exposureOf, isFund, presetById, presetFor, UNKNOWN } from '@/exposure';
 import { contractPreset, contractSummary, feesOf, isContractKind, OTHER_CONTRACT, presetsFor, type ContractFees } from '@/contracts';
-import { peaStatus, taxedAtSale } from '@/envelopeTax';
+import { peaStatus, taxedAtSale, yearsSince } from '@/envelopeTax';
+import { fromStatements } from '@/contractApply';
+import { lineKind } from '@/exposureLines';
+import { DashCard, DashTitle } from '@/components/dashboard/DashCard';
+import InvestHero, { HeroBox } from '@/components/portfolio/InvestHero';
+import AccountFacts from '@/components/portfolio/AccountFacts';
 import type { DividendTarget } from '@/components/Dividends';
 
-const card = 'rounded-xl border border-line bg-bg-card';
-const pnlCls = (v: number) => (v >= 0 ? 'text-gain' : 'text-accent-red');
-const signedEur = (v: number, d = 2) => `${v >= 0 ? '+' : '−'}${eur(Math.abs(v), d)}`;
 
 export interface AccountProps {
   state: AppState; set: (fn: (p: AppState) => AppState) => void;
@@ -36,16 +35,15 @@ export interface AccountProps {
   setShowCashPrompt: (v: { envelopeId: string; mode: 'deposit' | 'withdraw' } | null) => void;
   setDividendFor: (t: DividendTarget | null) => void;
   setContractImport: (id: string | null) => void;
+  onBack: () => void; onShowDca: () => void; onShowHistory: () => void;
 }
 /** One account: its header (value, cash, fiscal status), its lines table and their actions. */
 
 export default function AccountView(props: AccountProps) {
-  const { state, set, viewEnv, fx, refreshing, envOf, envPositionsOf, holdingOf, openOrder, openEditPosition, setPositionToDelete, setEnvToDelete, setShowCashPrompt, setDividendFor, setContractImport } = props;
+  const { state, set, viewEnv, fx, refreshing, envOf, envPositionsOf, holdingOf, openOrder, openEditPosition, setPositionToDelete, setEnvToDelete, setShowCashPrompt, setDividendFor, setContractImport, onBack, onShowDca, onShowHistory } = props;
   const [envNameDraft, setEnvNameDraft] = useState('');
   const [isRenamingEnv, setIsRenamingEnv] = useState(false);
   const [lineFilter, setLineFilter] = useLineKind();
-  // The lines table can be folded (« Masquer les lignes »); the choice is kept for all accounts.
-  const [linesOpen, setLinesOpen] = useLocalStorage<boolean>('noobtrack-lignes-ouvertes', true);
   const [showFees, setShowFees] = useState(false);
   const [feesDraft, setFeesDraft] = useState<Record<keyof ContractFees, string> | null>(null);
   const reorderPosition = (envelopeId: string, fromTicker: string, toTicker: string) => {
@@ -92,10 +90,6 @@ export default function AccountView(props: AccountProps) {
   const drag = !sort;
   const cost = envPositions.reduce((s, p) => s + p.cost, 0);
   const pnl = envPositions.reduce((s, p) => s + p.pnl, 0);
-  const realizedHere = realizedGains(state).lines.filter((l) => l.envelopeId === viewEnv.id).reduce((s, l) => s + l.gain, 0);
-  const usdEnv = viewEnv.currency === 'USD';
-  const stocksCcy = envPositions.reduce((s, p) => s + p.qty * (p.priceCcy ?? p.price * envFxRate(viewEnv)), 0);
-  const fxEff = envPositions.reduce((s, p) => s + (p.fxEffect ?? 0), 0);
   const taxCfg = state.brokerTaxConfig[viewEnv.kind];
   const pea = peaStatus(viewEnv, taxCfg?.socialContrib ?? state.taxParams.socialContrib);
   const saveEnvName = () => {
@@ -103,18 +97,40 @@ export default function AccountView(props: AccountProps) {
     if (trimmed && trimmed !== viewEnv.name) set((p) => ({ ...p, brokerEnvelopes: p.brokerEnvelopes.map((en) => (en.id === viewEnv.id ? { ...en, name: trimmed } : en)) }));
     setIsRenamingEnv(false);
   };
+  const flagged = envPositions.filter((p) => flagOf(p));
+  const mix = { etf: 0, stock: 0, cash: cashEur(viewEnv) };
+  for (const p of envPositions) mix[lineKind(holdingOf(p))] += p.value;
+  const today = dayGain(envPositions, daily);
+  const heroOrders = fromStatements(state, viewEnv.id) ? [] : state.brokerOrders.filter((o) => o.envelopeId === viewEnv.id);
+  const broker = viewEnv.brokerId ? state.brokerFeeProfiles[viewEnv.brokerId]?.name : null;
+  const fiscal = fiscalPill(viewEnv, taxCfg ? taxCfg.flatTax + taxCfg.socialContrib : null);
+  const link = 'font-semibold text-brand hover:underline';
   return (
     <>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
-        {isRenamingEnv ? (
-          <span className="flex items-center gap-2">
-            <input autoFocus value={envNameDraft} onChange={(e) => setEnvNameDraft(e.target.value)} onBlur={saveEnvName}
-              onKeyDown={(e) => { if (e.key === 'Enter') saveEnvName(); if (e.key === 'Escape') setIsRenamingEnv(false); }} className="input-base py-1" />
-          </span>
-        ) : (
-          <span className="text-ink-muted">{viewEnv.kind}</span>
-        )}
-        {showFees && (isContractKind(viewEnv.kind) ? (() => {
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0">
+          <button onClick={onBack} className="text-[13px] font-semibold text-brand hover:underline">‹ Tous les comptes</button>
+          <div className="mt-0.5 flex flex-wrap items-center gap-2.5">
+            {isRenamingEnv ? (
+              <input autoFocus value={envNameDraft} onChange={(e) => setEnvNameDraft(e.target.value)} onBlur={saveEnvName}
+                onKeyDown={(e) => { if (e.key === 'Enter') saveEnvName(); if (e.key === 'Escape') setIsRenamingEnv(false); }} className="input-base py-1 text-lg" />
+            ) : <h1 className="font-display text-[22px] font-semibold text-ink">{viewEnv.name}</h1>}
+            {fiscal && <button onClick={() => setShowFees(true)} title={pea ?? fiscal.text} className={`rounded-full border px-2.5 py-0.5 text-[12px] font-semibold ${fiscal.good ? 'border-gain/30 bg-gain/10 text-gain' : 'border-line bg-bg-hover text-ink-muted'}`}>{fiscal.text}</button>}
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button onClick={() => setShowFees((v) => !v)} aria-expanded={showFees} className="rounded-full border-[1.5px] border-line-strong/60 bg-bg-card px-3.5 py-1.5 text-[13px] font-semibold text-ink hover:bg-bg-hover"
+            title="Versements programmés, frais, courtier, devise, date d’ouverture, renommer, supprimer">⋯ Réglages du compte</button>
+          <button onClick={() => openOrder(viewEnv.id)} className="btn-primary rounded-full">+ Nouvel ordre</button>
+        </div>
+      </div>
+
+      {showFees && (
+        <DashCard label="Réglages du compte">
+          <DashTitle title="Réglages du compte" right={<button onClick={() => setShowFees(false)} className="text-[12.5px] text-ink-muted hover:text-ink">Fermer</button>} />
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2.5 text-sm">
+            <span className="text-ink-muted">{viewEnv.kind}</span>
+        {(isContractKind(viewEnv.kind) ? (() => {
           const c = viewEnv.contract;
           const p = contractPreset(c?.presetId);
           const setContract = (presetId: string, mode: string) => set((s0) => ({ ...s0, brokerEnvelopes: s0.brokerEnvelopes.map((en) => (en.id === viewEnv.id
@@ -173,78 +189,54 @@ export default function AccountView(props: AccountProps) {
             </label>
           );
         })()}
-        <span className="flex gap-3 sm:ml-auto">
-          {isContractKind(viewEnv.kind) && <button onClick={() => setContractImport(viewEnv.id)} className="font-medium text-brand hover:underline">Importer un relevé</button>}
-          <button onClick={() => setShowFees((v) => !v)} aria-expanded={showFees} className="font-medium text-brand hover:underline">{showFees ? 'Masquer les frais' : 'Frais du compte'}</button>
-          <button onClick={() => { setEnvNameDraft(viewEnv.name); setIsRenamingEnv(true); }} className="font-medium text-brand hover:underline">Renommer</button>
-          <button onClick={() => setEnvToDelete(viewEnv)} className="font-medium text-accent-red hover:underline">Supprimer le compte</button>
-        </span>
-      </div>
-
-      <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
-        <div className={`${card} px-4 py-4`}>
-          <div className="text-[13px] text-ink-muted">Liquidités</div>
-          <div className="font-display num mt-1 text-[20px] sm:text-[24px] font-semibold text-ink">{money(viewEnv.cash, viewEnv.id)}</div>
-          {usdEnv && <div className="num text-[12.5px] text-ink-muted">≈ {eur(cashEur(viewEnv))}</div>}
-          <div className="mt-1.5 flex gap-3 text-[13px] font-semibold text-brand">
-            <button onClick={() => setShowCashPrompt({ envelopeId: viewEnv.id, mode: 'deposit' })} className="hover:underline">Déposer</button>
-            <button onClick={() => setShowCashPrompt({ envelopeId: viewEnv.id, mode: 'withdraw' })} disabled={viewEnv.cash <= 0} className="hover:underline disabled:opacity-40">Retirer</button>
-          </div>
-        </div>
-        <div className={`${card} px-4 py-4`}>
-          <div className="text-[13px] text-ink-muted">Titres</div>
-          <div className="font-display num mt-1 text-[20px] sm:text-[24px] font-semibold text-ink">{usdEnv ? usdFmt(stocksCcy) : eur(stocks)}</div>
-          <div className="num mt-1.5 text-[13px] text-ink-muted">{usdEnv && <>≈ {eur(stocks)} · </>}{plural(envPositions.length, 'ligne')} · {eur(cost)} investis</div>
-          <DayGain g={dayGain(envPositions, daily)} className="mt-1 block text-[13px]" />
-        </div>
-        <div className={`${card} px-4 py-4`}>
-          <div className="text-[13px] text-ink-muted">Plus-value latente</div>
-          <div className={`font-display num mt-1 text-[20px] sm:text-[24px] font-semibold ${envPositions.length ? pnlCls(pnl) : 'text-ink'}`}>{envPositions.length ? signedEur(pnl) : '—'}</div>
-          {envPositions.length > 0 && <div className={`num mt-1.5 text-[13px] ${pnlCls(pnl)}`}>{pnl >= 0 ? '▲ +' : '▼ '}{fr(cost ? (pnl / cost) * 100 : 0, 2)}&nbsp;%{usdEnv && Math.abs(fxEff) >= 0.005 && <span className="text-ink-muted"> · dont change {signedEur(fxEff)}</span>}</div>}
-          {Math.abs(realizedHere) >= 0.5 && <div className="num mt-1 text-xs text-ink-muted" title="Gains (ou pertes) des ventes de ce compte, en plus de la plus-value des lignes détenues">+ réalisée : <span className={`font-semibold ${pnlCls(realizedHere)}`}>{signedEur(realizedHere)}</span></div>}
-        </div>
-        <div className={`${card} px-4 py-4`}>
-          <div className="text-[13px] text-ink-muted">Fiscalité du {viewEnv.kind}</div>
-          {(viewEnv.kind === 'PEA' || viewEnv.kind === 'PEA-PME') ? (
-            <>
-              <label className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-ink">Ouvert le
+            {(viewEnv.kind === 'PEA' || viewEnv.kind === 'PEA-PME') && (
+              <label className="flex items-center gap-2 text-ink-muted">Ouvert le
                 <input type="date" value={viewEnv.openedOn ?? ''} max={new Date().toISOString().slice(0, 10)}
                   onChange={(e) => { const v = e.target.value || undefined; set((p) => ({ ...p, brokerEnvelopes: p.brokerEnvelopes.map((x) => (x.id === viewEnv.id ? { ...x, openedOn: v } : x)) })); }}
-                  className="input-base min-w-0 max-w-full px-2 py-1 text-[13px]" />
+                  className="input-base px-2 py-1 text-[13px]" />
               </label>
-              <div className="mt-1.5 text-[12.5px] text-ink-muted">{pea}</div>
-            </>
-          ) : taxedAtSale(viewEnv) && taxCfg ? (
-            <div className="mt-1.5 text-[13px] text-ink">Gains taxés à la vente : <span className="font-semibold">{fr(taxCfg.flatTax + taxCfg.socialContrib, 1)}&nbsp;%</span><div className="text-[12.5px] text-ink-muted">{fr(taxCfg.flatTax, 1)}&nbsp;% d’impôt + {fr(taxCfg.socialContrib, 1)}&nbsp;% de prélèvements sociaux</div></div>
-          ) : (
-            <div className="mt-1.5 text-[13px] text-ink-muted">Pas d’impôt tant que l’argent reste dans le {viewEnv.kind}.</div>
-          )}
-        </div>
-      </div>
-
-      <section className={`${card} px-5 py-4`}>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-[15px] font-semibold text-ink">Lignes du {viewEnv.name}</h2>
-          <div className="flex flex-wrap items-center gap-2">
-          {linesOpen && envPositions.length > 0 && <div className="flex gap-1 text-[13px]" role="radiogroup" aria-label="Filtrer">
-            {([['all', 'Tout'], ['etf', 'ETF et fonds'], ['stock', 'Actions']] as const).map(([v, l]) => (
-              <button key={v} role="radio" aria-checked={lineFilter === v} onClick={() => setLineFilter(v)} className={`rounded-md px-2.5 py-1 ${lineFilter === v ? 'bg-bg-hover font-medium text-ink' : 'text-ink-muted hover:text-ink'}`}>{l}</button>
-            ))}
-          </div>}
-          {envPositions.length > 0 && <button type="button" aria-expanded={linesOpen} onClick={() => setLinesOpen(!linesOpen)} className="btn-ghost text-[13px]"
-            title={linesOpen ? 'Replier le tableau des lignes (ton choix est gardé)' : 'Afficher le tableau des lignes'}>{linesOpen ? 'Masquer les lignes' : `Voir les lignes (${envPositions.length})`}</button>}
+            )}
           </div>
-        </div>
-        {envPositions.length > 0 && !linesOpen ? (
-          <p className="mt-1 text-[13px] text-ink-muted">{plural(envPositions.length, 'ligne')} · {eur(envPositions.reduce((t, p) => t + p.value, 0))} · <button onClick={() => setLinesOpen(true)} className="font-semibold text-brand hover:underline">voir le détail</button></p>
-        ) : envPositions.length === 0 ? (
+          {pea && <p className="mt-2 text-[12.5px] text-ink-muted">{pea}</p>}
+          <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 border-t-[1.5px] border-line-soft pt-3 text-[13px]">
+            <button onClick={onShowDca} className={link}>Versements programmés</button>
+            <button onClick={onShowHistory} className={link}>Historique des opérations</button>
+            {isContractKind(viewEnv.kind) && <button onClick={() => setContractImport(viewEnv.id)} className={link}>Importer un relevé</button>}
+            <button onClick={() => { setEnvNameDraft(viewEnv.name); setIsRenamingEnv(true); }} className={link}>Renommer</button>
+            <button onClick={() => setEnvToDelete(viewEnv)} className="font-semibold text-accent-red hover:underline">Supprimer le compte</button>
+          </div>
+        </DashCard>
+      )}
+
+      <InvestHero label={[viewEnv.kind === viewEnv.name ? viewEnv.kind : `${viewEnv.name} (${viewEnv.kind})`, broker, plural(envPositions.length, 'ligne')].filter(Boolean).join(' · ')}
+        total={stocks + cashEur(viewEnv)} pnl={pnl} pnlPct={cost ? (pnl / cost) * 100 : 0} invested={cost} mix={mix}
+        orders={heroOrders} holdings={state.holdings.filter((h) => h.envelopeId === viewEnv.id)} curveLabel={`Performance du ${viewEnv.name}`}
+        boxes={<>
+          <HeroBox label="Liquidités à placer" value={money(viewEnv.cash, viewEnv.id, 0)} title="Argent posé sur le compte, pas encore investi">
+            <button onClick={() => setShowCashPrompt({ envelopeId: viewEnv.id, mode: 'deposit' })} className="font-semibold text-white underline">Déposer</button>
+            {' · '}<button onClick={() => setShowCashPrompt({ envelopeId: viewEnv.id, mode: 'withdraw' })} disabled={viewEnv.cash <= 0} className="font-semibold text-white underline disabled:opacity-40">Retirer</button>
+          </HeroBox>
+          <HeroBox label="Aujourd’hui" value={today ? `${today.eur >= 0 ? '+' : '−'}${eur(Math.abs(today.eur), 0)}` : '—'} tone={today ? (today.eur >= 0 ? 'up' : 'down') : undefined}
+            title="Variation depuis la clôture de la veille, sur les lignes dont le cours est suivi">{today ? `${today.pct >= 0 ? '+' : '−'}${fr(Math.abs(today.pct), 2)}\u00a0% sur tes lignes` : 'cours pas encore lus'}</HeroBox>
+        </>} />
+
+      <DashCard label={`Lignes du ${viewEnv.name}`}>
+        <DashTitle title={<>Lignes du {viewEnv.name} <span className="rounded-full bg-bg-hover px-2 py-px text-[12px] font-semibold text-ink-muted">{envPositions.length}</span>
+          {flagged.length > 0 && <button onClick={() => openEditPosition(flagged[0])} title={`À compléter : ${flagged.map((p) => cleanName(p.name)).join(', ')}. Clique pour compléter la première.`}
+            className="rounded-full bg-warn-bg px-2.5 py-px text-[12px] font-semibold text-accent-amber hover:underline">{plural(flagged.length, 'ligne')} à compléter ›</button>}</>}
+          right={envPositions.length > 0 && <div className="flex gap-0.5 rounded-full bg-bg-hover p-[3px] text-[12.5px]" role="radiogroup" aria-label="Filtrer">
+            {([['all', 'Tout'], ['etf', 'ETF et fonds'], ['stock', 'Actions']] as const).map(([v, l]) => (
+              <button key={v} role="radio" aria-checked={lineFilter === v} onClick={() => setLineFilter(v)} className={`rounded-full px-3 py-1 ${lineFilter === v ? 'bg-bg-card font-semibold text-ink shadow-sm' : 'text-ink-muted hover:text-ink'}`}>{l}</button>
+            ))}
+          </div>} />
+        {envPositions.length === 0 ? (
           <div className="py-8 text-center text-sm text-ink-muted">
-            Aucune ligne dans ce compte. <button onClick={() => openOrder(viewEnv.id)} className="font-semibold text-brand hover:underline">Enregistrer un premier achat</button>
+            Aucune ligne dans ce compte. <button onClick={() => openOrder(viewEnv.id)} className={link}>Enregistrer un premier achat</button>
           </div>
         ) : (
           <div className="mt-2 overflow-x-auto">
             <LinesTable state={state} set={set} env={viewEnv} shown={shown} stocks={stocks} sort={sort} toggle={toggle} drag={drag} refreshing={refreshing}
-              holdingOf={holdingOf} flagOf={flagOf} dayOf={dayOf} openOrder={openOrder} openSheet={setSheetOf} openEditPosition={openEditPosition}
+              holdingOf={holdingOf} dayOf={dayOf} openOrder={openOrder} openSheet={setSheetOf} openEditPosition={openEditPosition}
               setPositionToDelete={setPositionToDelete} setDividendFor={setDividendFor} reorder={(f, t) => reorderPosition(viewEnv.id, f, t)} />
             {sheetOf && <LineSheet state={state} set={set} position={sheetOf} accountName={viewEnv.name} onClose={() => setSheetOf(null)}
               onOrder={(side) => { const p = sheetOf; setSheetOf(null); openOrder(viewEnv.id, side, p); }} />}
@@ -253,7 +245,21 @@ export default function AccountView(props: AccountProps) {
             ) : null}
           </div>
         )}
-      </section>
+        {envPositions.length > 0 && <p className="mt-2 text-[12px] text-ink-muted">Clique sur une ligne pour ouvrir sa fiche : graphique, dividendes, Acheter / Vendre.</p>}
+      </DashCard>
+
+      <AccountFacts state={state} env={viewEnv} positions={envPositions} onHistory={onShowHistory} onDividend={() => setDividendFor({ envelopeId: viewEnv.id, ticker: '', name: '' })} />
     </>
   );
+}
+
+/** Short fiscal status next to the account's name (the full sentence in its bubble). */
+function fiscalPill(env: BrokerEnvelope, rate: number | null): { text: string; good: boolean } | null {
+  if (env.kind === 'PEA' || env.kind === 'PEA-PME') {
+    const age = yearsSince(env.openedOn);
+    if (age === null) return { text: 'date d’ouverture à renseigner', good: false };
+    return age >= 5 ? { text: 'fiscalité allégée (plus de 5 ans)', good: true } : { text: `fiscalité allégée dans ${5 - age} an${5 - age > 1 ? 's' : ''}`, good: false };
+  }
+  if (taxedAtSale(env)) return rate ? { text: `gains taxés à la vente : ${fr(rate, 1)}\u00a0%`, good: false } : null;
+  return { text: 'pas d’impôt tant que l’argent reste dedans', good: true };
 }

@@ -12,7 +12,13 @@ import { continentOf, ISO } from '@/continents';
 const BY_ISO = Object.fromEntries(Object.entries(ISO).map(([k, v]) => [v, k]));
 
 const W = 760, H = 380;
-const MIN_ALPHA = 0.38;
+/** Light blue → deep blue: the more money in a country, the darker (chosen with Aubin in 1.9.0). */
+const SCALE: [number, number, number][] = [[219, 233, 239], [91, 147, 173], [29, 74, 97]];
+export const MAP_BLUE = '#5b93ad';
+function blueAt(t: number): string {
+  const x = Math.max(0, Math.min(1, t)), k = x < 0.5 ? 0 : 1, u = x < 0.5 ? x * 2 : (x - 0.5) * 2;
+  return `rgb(${SCALE[k].map((a, i) => Math.round(a + (SCALE[k + 1][i] - a) * u)).join(',')})`;
+}
 const topo = world as unknown as Topology<{ countries: GeometryCollection<{ name: string }> }>;
 const shapes = (feature(topo, topo.objects.countries) as unknown as GeoJSON.FeatureCollection<GeoJSON.Geometry, { name: string }>).features
   .filter((f) => f.id !== '010'); // Antarctica
@@ -46,8 +52,10 @@ const VIEWS: Record<Zoom, { key: string; id: string; d: string; small: boolean; 
  * Where the money is invested, country by country: the darker, the bigger the share.
  * Hover a country (or its line in the list, through `hover`) for its figures, click it for its lines.
  */
-export default function ExposureMap({ positions, holdings, hover, onHover }: {
+export default function ExposureMap({ positions, holdings, hover, onHover, continents: showContinents = false }: {
   positions: ComputedPosition[]; holdings: Holding[]; hover?: string | null; onHover?: (c: string | null) => void;
+  /** The continents' bar under the map (left out of the 1.9.0 layout: the list of countries says it). */
+  continents?: boolean;
 }) {
   // Double-click pins the country's bubble, with the lines that invest there.
   const [pin, setPin] = useState<{ c: string; x: number; y: number } | null>(null);
@@ -74,7 +82,7 @@ export default function ExposureMap({ positions, holdings, hover, onHover }: {
   const max = Math.max(...[...byCountry].filter(([c]) => ISO[c]).map(([, v]) => v.value), 1);
   const share = (c: string) => (byCountry.get(c)?.value ?? 0) / total;
   // Countries with nothing stay pale; the smallest share starts well darker, so it never blends with them.
-  const fill = (v: number) => (v > 0 ? `rgb(var(--brand) / ${(MIN_ALPHA + (1 - MIN_ALPHA) * Math.sqrt(v / max)).toFixed(2)})` : 'rgb(var(--line-soft))');
+  const fill = (v: number) => (v > 0 ? blueAt(Math.sqrt(v / max)) : 'rgb(var(--line-soft))');
   const off = [...byCountry].filter(([c, v]) => !ISO[c] && v.value > 0.005).sort((a, b) => b[1].value - a[1].value);
   const lit = pin?.c ?? tip?.c ?? hover ?? null;
   const shown = VIEWS[zoom];
@@ -157,12 +165,12 @@ export default function ExposureMap({ positions, holdings, hover, onHover }: {
       <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-ink-muted">
         <span className="flex items-center gap-1.5">
           0&nbsp;%
-          <span className="h-2 w-28 rounded" style={{ background: `linear-gradient(90deg, rgb(var(--brand) / ${MIN_ALPHA}), rgb(var(--brand)))` }} />
+          <span className="h-2 w-28 rounded" style={{ background: `linear-gradient(90deg, ${blueAt(0)}, ${blueAt(0.5)}, ${blueAt(1)})` }} />
           {fr((max / total) * 100, 0)}&nbsp;%
         </span>
         {zoom === 'monde' && <span>Les petits pays sont agrandis en bulle.</span>}
       </div>
-      {contList.length > 0 && (
+      {showContinents && contList.length > 0 && (
         <div className="mt-3">
           <div className="flex h-2.5 overflow-hidden rounded-full">
             {contList.map(([c, v]) => <div key={c} title={`${c} : ${fr((v / total) * 100, 1)} %`} style={{ width: `${(v / total) * 100}%`, background: CONTINENT_COLORS[c] }} />)}
