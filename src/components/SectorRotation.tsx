@@ -4,7 +4,7 @@ import { computePositions } from '@/positions';
 import { breakdown } from '@/exposure';
 import { exposurePositions } from '@/exposureLines';
 import { fetchCandles, type Candle } from '@/priceStats';
-import { PERIODS, periodWords, rotation, rotationSentence, ZONES, type Rotation, type Zone } from '@/sectorRotation';
+import { groupRotation, PERIODS, periodWords, rotation, rotationSentence, ZONES, type Rotation, type Zone } from '@/sectorRotation';
 import { useLocalStorage } from '@/useLocalStorage';
 import { fr } from '@/format';
 import RotationZone from '@/components/market/RotationZone';
@@ -12,6 +12,7 @@ import RotationZone from '@/components/market/RotationZone';
 const day = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
 const btn = (on: boolean) => `rounded-lg border px-2.5 py-1 text-[12.5px] ${on ? 'border-brand bg-brand font-semibold text-on-brand' : 'border-line text-ink-muted hover:bg-bg-hover hover:text-ink'}`;
 const QUARTER = 15 * 60 * 1000;
+const grouped = (r: Rotation | null) => (r ? groupRotation(r) : null);
 const IN_ZONE: Record<Zone, string> = { europe: 'en Europe', us: 'aux États-Unis' };
 
 /**
@@ -60,7 +61,7 @@ export default function SectorRotation({ state, both = false }: { state: AppStat
     return new Map(breakdown(expo.kept, state.holdings, 'sectors').map((s) => [s.name, s.pct]));
   }, [state]);
 
-  const rots = zones.map((k) => ({ k, rot: candles?.[k] ? rotation(k, period.days, candles[k]!) : null })).filter((x): x is { k: Zone; rot: Rotation } => !!x.rot);
+  const rots = zones.map((k) => ({ k, rot: candles?.[k] ? grouped(rotation(k, period.days, candles[k]!)) : null })).filter((x): x is { k: Zone; rot: Rotation } => !!x.rot);
   const first = rots[0]?.rot;
   const behindMine = first ? first.rows.filter((r) => r.gap <= -1).slice(-2) : [];
   const mine = [...new Set(behindMine.map((r) => r.app))].reduce((s, a) => s + (shares.get(a) ?? 0), 0);
@@ -100,7 +101,7 @@ export default function SectorRotation({ state, both = false }: { state: AppStat
             {rots.map(({ k, rot }) => <RotationZone key={k} rot={rot} shares={shares} compact={both} title={both ? `${ZONES[k].label} · ${ZONES[k].marketLabel}` : undefined} />)}
           </div>
           <p className="mt-2 text-[11.5px] text-ink-faint">
-            {period.days === 1 ? `Séance du ${day(first.to)} contre la clôture du ${day(first.from)}` : `Du ${day(first.from)} au ${day(first.to)}`} · cours Yahoo Finance des fonds {both ? 'iShares STOXX Europe 600 et SPDR' : z === 'europe' ? 'iShares STOXX Europe 600' : 'SPDR'} de chaque secteur{rots.flatMap((x) => x.rot.missing).length ? ` (${rots.flatMap((x) => x.rot.missing).join(', ')} : cours indisponible)` : ''}{both ? ' · ta part de chaque secteur au survol' : ''}. Une rotation se confirme sur plusieurs semaines : ni avis, ni conseil.
+            {period.days === 1 ? `Séance du ${day(first.to)} contre la clôture du ${day(first.from)}` : `Du ${day(first.from)} au ${day(first.to)}`} · cours Yahoo Finance des fonds {both ? 'iShares STOXX Europe 600 et SPDR' : z === 'europe' ? 'iShares STOXX Europe 600' : 'SPDR'} de chaque secteur{rots.flatMap((x) => x.rot.missing).length ? ` (${rots.flatMap((x) => x.rot.missing).join(', ')} : cours indisponible)` : ''}{both ? ' · ta part de chaque secteur au survol' : ''}{rots.some((x) => x.rot.rows.some((r) => r.members)) ? ' · en Europe, un grand secteur = moyenne simple de ses fonds (clique pour le détail)' : ''}. Une rotation se confirme sur plusieurs semaines : ni avis, ni conseil.
           </p>
         </>
       )}

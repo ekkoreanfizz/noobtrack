@@ -1,5 +1,6 @@
 import { buildWeek } from '@/weekSummary';
 import { niceTicks } from '@/format';
+import { groupRotation, type Rotation } from '@/sectorRotation';
 import type { ComputedPosition } from '@/positions';
 import type { Candle } from '@/priceStats';
 import type { DayQuote } from '@/recap';
@@ -38,5 +39,13 @@ eq('semaine : jour noté trop récent → estimation', [w3.gain, Math.round(w3.e
 eq('semaine : ligne sans cours ignorée', buildWeek(st, [pos('C', 10)], daily, candles, [], new Date(2026, 11, 12)).lines.length, 0);
 
 eq('graduations rondes 0–1234', niceTicks(0, 1234), [0, 500, 1000, 1500]);
+// 1.6.3 : mêmes 11 grands secteurs des deux côtés ; Finance Europe = moyenne de ses 3 fonds.
+const row = (ticker: string, label: string, app: string, gap: number) => ({ ticker, label, app, defensive: false, pct: gap, gap });
+const rr: Rotation = { rows: [row('EXV1.DE', 'Banques', 'Finance', -2.2), row('EXH5.DE', 'Assurance', 'Finance', 0.6), row('EXH2.DE', 'Services financiers', 'Finance', -1), row('EXV4.DE', 'Santé', 'Santé', 2)], market: 0, from: 'a', to: 'b', missing: [] };
+const g = groupRotation(rr);
+eq('groupes : 2 grands secteurs', g.rows.map((x) => x.label), ['Santé', 'Finance']);
+eq('groupes : Finance = moyenne', Math.round(g.rows[1].gap * 100) / 100, -0.87);
+eq('groupes : détail trié', g.rows[1].members!.map((m) => m.label), ['Assurance', 'Services financiers', 'Banques']);
+eq('groupes : secteur seul sans détail', g.rows[0].members, undefined);
 console.log(`v11 : ${ok} OK, ${ko} KO`);
 if (ko) process.exitCode = 1;

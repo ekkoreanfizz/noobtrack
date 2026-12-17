@@ -72,7 +72,7 @@ export function changeOverDays(pts: Candle[], days: number): { pct: number; from
   return { pct: (last.close / pts[i].close - 1) * 100, from: pts[i].date, to: last.date };
 }
 
-export interface SectorRow extends SectorFund { pct: number; gap: number }
+export interface SectorRow extends SectorFund { pct: number; gap: number; /** A big sector made of several funds (Europe): its funds, best first. */ members?: SectorRow[] }
 export interface Rotation { rows: SectorRow[]; market: number; from: string; to: string; missing: string[] }
 
 /** Each sector's change minus the market's, best first. */
@@ -88,6 +88,26 @@ export function rotation(zone: Zone, days: number, candles: Record<string, Candl
   }
   if (rows.length < 3) return null;
   return { rows: rows.sort((a, b) => b.gap - a.gap), market: m.pct, from: m.from, to: m.to, missing };
+}
+
+/**
+ * 1.6.3: the same 11 big sectors on both sides (those of the SPDR funds). In Europe a big sector made of several
+ * iShares funds gets the simple average of their changes (each fund counts the same: their sizes are not known
+ * here), and its funds are kept as `members` to unfold.
+ */
+export function groupRotation(r: Rotation): Rotation {
+  const canon = new Map(ZONES.us.funds.map((f) => [f.app, f]));
+  const byApp = new Map<string, SectorRow[]>();
+  for (const x of r.rows) byApp.set(x.app, [...(byApp.get(x.app) ?? []), x]);
+  const rows: SectorRow[] = [...byApp].map(([app, list]) => {
+    if (list.length === 1 && !canon.has(app)) return list[0];
+    const c = canon.get(app);
+    const pct = list.reduce((s, x) => s + x.pct, 0) / list.length;
+    const gap = list.reduce((s, x) => s + x.gap, 0) / list.length;
+    return { ticker: list.length === 1 ? list[0].ticker : `groupe:${app}`, label: c?.label ?? list[0].label, app, defensive: c?.defensive ?? list[0].defensive,
+      pct, gap, members: list.length > 1 ? [...list].sort((a, b) => b.gap - a.gap) : undefined };
+  });
+  return { ...r, rows: rows.sort((a, b) => b.gap - a.gap) };
 }
 
 /** The sector's name inside a sentence, with its article. */
