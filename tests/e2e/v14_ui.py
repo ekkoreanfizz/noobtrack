@@ -27,9 +27,9 @@ def hist(route):
     b=json.loads(route.request.post_data or '{}'); out={}
     for t in b.get('tickers',[]):
         if b.get('range')=='max':
-            pts=[{'date':f'{y}-{m:02d}-01','close':20+ (y-2000)*3+m*0.2,'high':0,'low':0,'volume':None} for y in range(2000,today.year+1) for m in range(1,13) if datetime.date(y,m,1)<=today]
+            pts=[{'date':f'{y}-{m:02d}-01','close':20+ (y-2000)*3+m*0.2,'high':0,'low':0,'volume':5000} for y in range(2000,today.year+1) for m in range(1,13) if datetime.date(y,m,1)<=today]
         else:
-            pts=[{'date':d.isoformat(),'close':round(close(t,i),4),'high':0,'low':0,'volume':None} for i,d in enumerate(workdays(N))]
+            pts=[{'date':d.isoformat(),'close':round(close(t,i),4),'high':0,'low':0,'volume':1000+i%50} for i,d in enumerate(workdays(N))]
         out[t]={'currency':'EUR','points':pts}
     route.fulfill(status=200,content_type='application/json',body=json.dumps({'results':out}))
 def quotes(route):
@@ -58,27 +58,37 @@ with sync_playwright() as p:
         dlg=pg.get_by_role('dialog'); d=norm(dlg.inner_text())
         res['fiche : RSI 10 jours']='RSI 10 jours' in d and 'Humeur des acheteurs' in d
         res['fiche : écart au record']='Par rapport à son record' in d
-        res['fiche : bouton Figures']=dlg.get_by_role('button',name='Figures',exact=True).count()==1
+        res['fiche : bouton Afficher']=dlg.get_by_role('button',name='Afficher').count()==1
+        res['fiche : tendances CT MT LT']=all(x in d for x in ['Court terme · 20 jours','Moyen terme · 50 jours','Long terme · 200 jours'])
         dlg.get_by_role('button',name='1 an',exact=True).click(); pg.wait_for_timeout(600); d=norm(dlg.inner_text())
         res['1 an : double sommet en formation']='Double sommet en formation' in d
         res['1 an : explication et règle']='Ce que montrent ces figures' in d and 'Deux sommets à moins de 3' in d
+        res['1 an : zone (bande)']='Zone de résistance' in d or 'Zone de support' in d
         dlg.screenshot(path=f'{OUT}/v14_fiche_1an.png')
         dlg.get_by_role('button',name='10 ans',exact=True).click(); pg.wait_for_timeout(600); d=norm(dlg.inner_text())
         res['10 ans : période affichée']='Cours sur 10 ans' in d
         res['10 ans : canal haussier']='Canal haussier' in d
+        res['10 ans : support montant']='Support montant' in d
         chip=dlg.get_by_role('group',name='Figures repérées').get_by_role('button').first
         chip.click(); pg.wait_for_timeout(200)
         res['pastille de figure : masquer']=chip.get_attribute('aria-pressed')=='false'
         dlg.screenshot(path=f'{OUT}/v14_fiche_10ans.png')
         dlg.get_by_role('button',name='Tout',exact=True).click(); pg.wait_for_timeout(1500); d=norm(dlg.inner_text())
         res['Tout : depuis 2000']='Cours depuis 2000' in d
-        dlg.get_by_role('button',name='Figures',exact=True).click(); pg.wait_for_timeout(300); d=norm(dlg.inner_text())
-        res['Figures coupées']='Ce que montrent ces figures' not in d and 'Figures repérées' not in d
-        dlg.get_by_role('button',name='Figures',exact=True).click()
+        dlg.get_by_role('button',name='Afficher').click(); pg.wait_for_timeout(200)
+        menu=pg.get_by_role('menu',name='Afficher sur le graphique')
+        for lab in ['Zones de support et de résistance','Lignes de tendance','Canal de tendance','Double sommet / double creux','Croisement des moyennes 50 / 200 jours']: menu.locator('label').filter(has_text=lab).click()
+        menu.locator('label').filter(has_text='Volume').click(); pg.wait_for_timeout(300); d=norm(dlg.inner_text())
+        res['Afficher : figures coupées']='Ce que montrent ces figures' not in d and 'Figures repérées' not in d
+        res['Afficher : volume']='barres grises = volume' in d
+        menu.get_by_role('button',name='Revenir au choix par défaut').click(); pg.wait_for_timeout(200)
+        dlg.get_by_role('button',name='Afficher').click()
         dlg.get_by_role('button',name='6 mois',exact=True).click(); pg.wait_for_timeout(300)
         pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
         # Point de marché du mardi (Nicolas Chéron) dans Actualité du marché
-        pg.get_by_role('button',name='Actualité du marché').first.click(); pg.wait_for_timeout(2500)
+        pg.get_by_role('button',name='Actualité du marché').first.click(); pg.wait_for_timeout(1500)
+        res['marché : pas de vidéo le jour']=pg.get_by_role('region',name='Le point de marché du mardi').count()==0
+        pg.get_by_role('tab',name='Cette semaine').click(); pg.wait_for_timeout(2500)
         m=pg.get_by_role('region',name='Le point de marché du mardi'); mt=norm(m.inner_text()) if m.count() else ''
         res['mardi : carte et vidéo']='Point de marché avec Nicolas Chéron' in mt and 'un mardi sur deux' in mt
         res['mardi : sommaire']='Actions françaises et étrangères' in mt and '30:50' in mt

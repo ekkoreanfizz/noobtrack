@@ -84,7 +84,7 @@ export default function WeekSummary({ state }: { state: AppState }) {
                 )}
             </div>
           </div>
-          <p className="mt-2 text-[11.5px] text-ink-faint">Dernière clôture contre la clôture d’il y a 7 jours · cours Yahoo Finance · pour les secteurs, choisis « 1 sem. » juste en dessous.</p>
+          <p className="mt-2 text-[11.5px] text-ink-faint">Dernière clôture contre la clôture d’il y a 7 jours · cours Yahoo Finance · les secteurs de la semaine sont juste en dessous.</p>
         </>
       )}
     </section>

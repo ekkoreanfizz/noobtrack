@@ -83,6 +83,9 @@ Utilisateur : Aubin, PC Windows `pcfixeaubin`, appli dans `C:\Users\aubin\Downlo
   (levels, channel r² ≥ 0,6, doubles, maCross, recordGap, watchSignals) + textes `analysis/chartFigures.ts` + `ChartFigures.tsx`,
   `RsiCard.tsx` (RSI 10 j). Pastille `analysis/WatchBadge.tsx` (`useSignals`). Lignes repliables (`noobtrack-lignes-ouvertes`).
   Carte Nicolas Chéron : `FridayVideo kind="mardi"` (`CHERON_CHANNEL`, `marketPointVideo`). Idées à venir : fichier du projet `idees-a-venir.md`.
+- 1.7.1 : Actualité du marché en onglets Jour / Semaine (`noobtrack-marche-vue` ; période des secteurs pilotée par `days`/`onDays` de `SectorRotation`).
+  Fiche `max-w-[min(1480px,96vw)]` ; `chartTrends.ts` (`trendLines` en log, `trends` CT/MT/LT), zones en bandes (`Level.lo/hi`, `otherZones`),
+  menu `analysis/ShowMenu.tsx` (`noobtrack-fiche-afficher`). Concurrents de la watchlist : `PeerStore` (Peers ← RiskSheet ← LineSheetModal), `WatchItem.peers`.
 - Cartes du marché 1.5.0 : `SectorRotation.tsx` + `sectorRotation.ts` (fonds sectoriels iShares STOXX 600 / SPDR via `/api/historique`),
   `FridayVideo.tsx` (flux YouTube de Le Podcast de la Bourse, sommaire de la description) et `Readings.tsx` (Substack) via
   `src/feeds.ts` et `server/feeds.ts` (`/api/flux`, seulement `*.substack.com/feed` et les flux de chaîne YouTube).

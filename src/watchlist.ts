@@ -2,7 +2,7 @@ import type { Candle } from '@/priceStats';
 import { sma } from '@/priceStats';
 
 /** « Ma watchlist »: titles followed without owning them, kept in this browser (`noobtrack-…`, so in the backup). */
-export interface WatchItem { symbol: string; name: string; isin?: string; type?: string; added: string }
+export interface WatchItem { symbol: string; name: string; isin?: string; type?: string; added: string; peers?: { ticker: string; name: string; suggested?: boolean }[]; peersAuto?: boolean }
 export const WATCH_KEY = 'noobtrack-watchlist';
 
 export interface WatchStats { yearPct: number | null; vsMm200: number | null; yieldPct: number | null }

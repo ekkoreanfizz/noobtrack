@@ -20,9 +20,11 @@ const IN_ZONE: Record<Zone, string> = { europe: 'en Europe', us: 'aux États-Uni
  * `both`: Europe and United States side by side (Actualité du marché); otherwise one zone at a time.
  * « Aujourd’hui » is read again every 15 minutes while the page is open.
  */
-export default function SectorRotation({ state, both = false }: { state: AppState; both?: boolean }) {
+export default function SectorRotation({ state, both = false, days: forced, onDays }: { state: AppState; both?: boolean; days?: number; onDays?: (d: number) => void }) {
   const [zone, setZone] = useLocalStorage<string>('noobtrack-rotation-zone', 'europe');
-  const [days, setDays] = useLocalStorage<number>('noobtrack-rotation-periode', 30);
+  const [saved, setSaved] = useLocalStorage<number>('noobtrack-rotation-periode', 30);
+  // On « Actualité du marché » the period follows the Jour / Semaine tab (`days`); elsewhere it is kept.
+  const days = forced ?? saved, setDays = onDays ?? setSaved;
   const z: Zone = zone === 'us' ? 'us' : 'europe';
   const zones: Zone[] = both ? ['europe', 'us'] : [z];
   const [candles, setCandles] = useState<Partial<Record<Zone, Record<string, Candle[]>>> | null>(null);

@@ -7,7 +7,11 @@ import { changeOver, fetchCandles, maxDrawdown, riskOf, RISK_HINT, type Candle }
 import { fr } from '@/format';
 import { pctS, RISK_CLS, toneOf } from '@/components/analysis/fmt';
 
-interface Row { ticker: string; name: string; own: boolean; suggested?: boolean; y1: number | null; y5: number | null; yieldPct: number | null; dd: number | null; risk: string | null; error?: boolean }
+/** Where the peers of a title are kept when it is not a line (the watchlist keeps them with the followed title). */
+export interface PeerStore { peers: Peer[]; auto: boolean; save: (next: Peer[]) => void }
+export interface Peer { ticker: string; name: string; suggested?: boolean }
+
+interface Row { ticker: string; name: string; own: boolean; suggested?: boolean; price: number | null; day: number | null; y1: number | null; y5: number | null; yieldPct: number | null; dd: number | null; risk: string | null; error?: boolean }
 
 /** Dividends of the last 12 months ÷ last close, both in the listing currency. */
 async function yields(tickers: string[], closes: Map<string, number>): Promise<Map<string, number | null>> {
@@ -27,15 +31,19 @@ async function yields(tickers: string[], closes: Map<string, number>): Promise<M
 }
 
 const rowOf = (ticker: string, name: string, own: boolean, pts: Candle[] | null): Row => pts && pts.length > 1
-  ? { ticker, name, own, y1: changeOver(pts, 252), y5: changeOver(pts, Math.min(pts.length - 1, 1255)) ?? null, yieldPct: null, dd: maxDrawdown(pts).pct, risk: riskOf(pts)?.label ?? null }
-  : { ticker, name, own, y1: null, y5: null, yieldPct: null, dd: null, risk: null, error: true };
+  ? { ticker, name, own, price: pts[pts.length - 1].close, day: (pts[pts.length - 1].close / pts[pts.length - 2].close - 1) * 100, y1: changeOver(pts, 252), y5: changeOver(pts, Math.min(pts.length - 1, 1255)) ?? null, yieldPct: null, dd: maxDrawdown(pts).pct, risk: riskOf(pts)?.label ?? null }
+  : { ticker, name, own, price: null, day: null, y1: null, y5: null, yieldPct: null, dd: null, risk: null, error: true };
 
 /** « Face à ses concurrents »: peers chosen by the user, compared on price, dividend and risk. */
-export default function Peers({ line, own, symbol, state, set }: {
-  line: LineDividend; own: Candle[]; symbol: string; state: AppState; set: (fn: (p: AppState) => AppState) => void;
+export default function Peers({ line, own, symbol, state, set, store }: {
+  line: LineDividend; own: Candle[]; symbol: string; state: AppState; set: (fn: (p: AppState) => AppState) => void; store?: PeerStore;
 }) {
   const holding = state.holdings.find((h) => h.ticker === line.ticker && h.envelopeId === line.envelopeId);
-  const peers = holding?.peers ?? [];
+  const peers = store ? store.peers : holding?.peers ?? [];
+  const auto = store ? store.auto : !!holding?.peersAuto;
+  const save = (next: Peer[]) => (store ? store.save(next) : set((p) => ({
+    ...p, holdings: p.holdings.map((h) => (h.ticker === line.ticker && h.envelopeId === line.envelopeId ? { ...h, peers: next, peersAuto: true } : h)),
+  })));
   const [rows, setRows] = useState<Row[] | null>(null);
   const [adding, setAdding] = useState(false);
   const key = peers.map((p) => p.ticker).join(',');
@@ -43,7 +51,7 @@ export default function Peers({ line, own, symbol, state, set }: {
 
   // Once per line: a few shares of the same industry (or sector), from Yahoo Finance; the user removes what doesn't fit.
   useEffect(() => {
-    if (!holding || holding.peersAuto || peers.length) return;
+    if ((!holding && !store) || auto || peers.length) return;
     let live = true;
     setSuggesting(true);
     fetch('/api/concurrents', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ symbol }) })
@@ -51,13 +59,13 @@ export default function Peers({ line, own, symbol, state, set }: {
       .then((j: { peers?: { ticker: string; name: string }[] }) => {
         if (!live) return;
         const found = (j.peers ?? []).map((p) => ({ ticker: p.ticker, name: p.name, suggested: true }));
-        set((p) => ({ ...p, holdings: p.holdings.map((h) => (h.ticker === line.ticker && h.envelopeId === line.envelopeId ? { ...h, peersAuto: true, peers: h.peers?.length ? h.peers : found } : h)) }));
+        save(found);
       })
       .catch(() => { /* tried again next time the sheet opens */ })
       .finally(() => live && setSuggesting(false));
     return () => { live = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [symbol, holding?.peersAuto]);
+  }, [symbol, auto]);
 
   useEffect(() => {
     let live = true;
@@ -75,9 +83,6 @@ export default function Peers({ line, own, symbol, state, set }: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, symbol]);
 
-  const save = (next: { ticker: string; name: string; suggested?: boolean }[]) => set((p) => ({
-    ...p, holdings: p.holdings.map((h) => (h.ticker === line.ticker && h.envelopeId === line.envelopeId ? { ...h, peers: next, peersAuto: true } : h)),
-  }));
   const th = 'py-1.5 font-normal';
   return (
     <div className="rounded-xl border border-line bg-bg-card px-4 py-3">
@@ -89,15 +94,17 @@ export default function Peers({ line, own, symbol, state, set }: {
       {peers.length === 0 && !adding && <p className="mt-2 text-[13px] text-ink-muted">{suggesting ? 'Recherche d’entreprises du même secteur…' : 'Ajoute 2 ou 3 entreprises du même secteur pour comparer leur cours, leur dividende et leur risque à ta ligne.'}</p>}
       {peers.length > 0 && (
         <div className="mt-1 overflow-x-auto">
-          <table className="num w-full min-w-[620px] text-[13px]">
+          <table className="num w-full min-w-[760px] text-[13px]">
             <thead><tr className="border-b border-line text-left text-xs text-ink-muted">
-              <th className={th}>Entreprise</th><th className={`${th} text-right`} title="Évolution du cours sur 1 an">1 an</th><th className={`${th} text-right`} title="Évolution du cours sur 5 ans (ou depuis sa cotation)">5 ans</th>
+              <th className={th}>Entreprise</th><th className={`${th} text-right`} title="Dernier cours lu (dans la devise de cotation)">Cours</th><th className={`${th} text-right`} title="Variation de la dernière séance (en direct pendant la séance)">Jour</th><th className={`${th} text-right`} title="Évolution du cours sur 1 an">1 an</th><th className={`${th} text-right`} title="Évolution du cours sur 5 ans (ou depuis sa cotation)">5 ans</th>
               <th className={`${th} text-right`} title="Dividendes des 12 derniers mois ÷ cours">Rendement dividende</th><th className={`${th} text-right`} title="Pire baisse d’un plus haut à un plus bas, sur 1 an">Pire baisse 1 an</th><th className={`${th} text-right`} title={RISK_HINT}>Risque</th><th className="w-6" />
             </tr></thead>
             <tbody>
               {(rows ?? []).map((r) => (
                 <tr key={r.ticker} className="border-b border-line last:border-0">
                   <td className="py-2">{r.own ? <><b className="text-ink">{r.name}</b> <span className="text-xs text-ink-muted">· ta ligne</span></> : <span className="text-ink">{r.name}</span>}{r.suggested && <span className="ml-1.5 rounded-full bg-bg-hover px-1.5 py-px text-[10.5px] text-ink-muted" title="Ajouté automatiquement : une entreprise du même secteur que Yahoo Finance rapproche de ta ligne. Retire-la avec la croix si elle ne te parle pas.">suggéré</span>}{r.error && <span className="ml-1 text-xs text-ink-faint">(cours introuvable)</span>}</td>
+                  <td className="py-2 text-right text-ink">{r.price === null ? '—' : fr(r.price, 2)}</td>
+                  <td className={`py-2 text-right ${toneOf(r.day)}`}>{pctS(r.day)}</td>
                   <td className={`py-2 text-right ${toneOf(r.y1)}`}>{pctS(r.y1)}</td>
                   <td className={`py-2 text-right ${toneOf(r.y5)}`}>{pctS(r.y5, 0)}</td>
                   <td className="py-2 text-right text-ink">{r.yieldPct === null ? '—' : `${fr(r.yieldPct, 1)}\u00a0%`}</td>
@@ -111,7 +118,7 @@ export default function Peers({ line, own, symbol, state, set }: {
           {!rows && <p className="py-2 text-[13px] text-ink-muted">Lecture des cours…</p>}
         </div>
       )}
-      <p className="mt-2 text-[11.5px] text-ink-faint">Cours et dividendes de Yahoo Finance{peers.some((p) => p.suggested) ? ' ; concurrents « suggérés » : entreprises du même secteur que Yahoo Finance rapproche de ta ligne' : ''}. Le PER, les marges et la dette ne sont pas disponibles gratuitement.</p>
+      <p className="mt-2 text-[11.5px] text-ink-faint">Cours et dividendes de Yahoo Finance{peers.some((p) => p.suggested) ? ' ; concurrents « suggérés » : entreprises du même secteur que Yahoo Finance rapproche de ta ligne' : ''}. Le PER, les marges et la dette viendront plus tard (chiffres officiels des entreprises).</p>
     </div>
   );
 }

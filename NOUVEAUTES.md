@@ -1,7 +1,7 @@
-- Menu : nouvelle partie « Investir » avec Analyse des titres et Actualité du marché
-- Fiche d'un titre : nouvelles périodes « 10 ans » et « Tout » (depuis le premier cours connu)
-- Bouton « Figures » : support, résistance, canal de tendance, double sommet ou creux, croisement des moyennes 50 et 200 jours, repérés sur la période choisie. Chaque figure est expliquée, avec le niveau à surveiller et sa règle ; clic sur une pastille pour la masquer
-- Humeur des acheteurs : RSI 10 jours toujours visible (zones survendu / suracheté) et écart au record
-- Pastille « à surveiller » dans ta watchlist et dans « Tes titres » : près d'un grand support ou d'une résistance, croisement récent des moyennes, ou RSI sous 30 / au-dessus de 70
-- Investissements : bouton « Masquer les lignes » / « Voir les lignes » (ton choix est gardé)
-- Actualité du marché : nouvelle carte « Le point de marché du mardi » de Nicolas Chéron (sommaire et liens aux bons moments)
+- Actualité du marché : deux onglets. « Aujourd'hui » : la séance et les secteurs du jour. « Cette semaine » : le résumé de la semaine, les secteurs de la semaine et les vidéos (Podcast de la Bourse, Nicolas Chéron). Tes lectures sont dans les deux
+- Fiche d'un titre plus grande (presque tout l'écran) avec un graphique plus haut
+- Tendance court, moyen et long terme (20, 50 et 200 jours) : haussière, baissière ou neutre
+- Zones de support et de résistance en bandes (là où le cours a vraiment hésité), plus les autres grandes zones de la période
+- Lignes de tendance long terme : support montant qui relie les grands creux, résistance descendante qui relie les grands sommets
+- Bouton « Afficher » : choisis les moyennes (20, 50, 200 jours, 200 semaines), les zones, les lignes, le canal, les figures et le volume
+- Concurrents : colonnes « Cours » et « Jour », et concurrents suggérés aussi pour les titres de ta watchlist

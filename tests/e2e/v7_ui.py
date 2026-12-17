@@ -115,7 +115,7 @@ with sync_playwright() as p:
     res['cours : 52 semaines']='Sur 52 semaines' in dt and 'plus haut' in dt
     res['cours : risque']=any(k in dt for k in ('Calme','Agitée','Très agitée')) and 'Pire baisse sur 1 an' in dt
     res['cours : face à un ETF Monde']='ETF MSCI World' in dt and 'Même argent, mêmes dates' in dt
-    res['cours : courbe et moyennes']=dlg.locator('.recharts-line').count()>=4 and 'moyenne 20 jours' in dt and 'RSI 10 jours' in dt  # 1.7.0 : + courbe du RSI (et canal s’il y en a un)
+    res['cours : courbe et moyennes']=dlg.locator('.recharts-line').count()>=4 and 'moy. 20 j' in dt and 'RSI 10 jours' in dt  # 1.7.0 : + courbe du RSI (et canal s’il y en a un)
     res['cours : lecture technique du gros mouvement']='Lecture technique du' in dt and 'À confirmer à la clôture' in dt
     res['cours : historique demandé avec le symbole']=any('SGO.PA' in r.get('tickers',[]) for r in hist_reqs)
     dlg.get_by_role('button',name='+ Ajouter un concurrent').click(); pg.wait_for_timeout(200)

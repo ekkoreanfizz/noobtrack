@@ -74,6 +74,8 @@ with sync_playwright() as p:
         ro.get_by_role('button',name='Aujourd’hui').click(); pg.wait_for_timeout(1200); rt=norm(ro.inner_text())
         res['marché : Europe et États-Unis côte à côte']='Europe · STOXX Europe 600' in rt and 'États-Unis · S&P 500' in rt and ro.get_by_role('button',name='États-Unis').count()==0
         res['marché : phrase du jour']=('Aujourd’hui en Europe' in rt or 'Lors de la séance de' in rt) and 'la santé' in rt
+        res['marché : lectures le jour, pas de vidéo']=pg.get_by_role('region',name='La vidéo du vendredi').count()==0  # 1.7.1 : vidéos dans l’onglet Semaine
+        pg.get_by_role('tab',name='Cette semaine').click(); pg.wait_for_timeout(1500)
         res['marché : vidéo et lectures']=pg.get_by_role('region',name='La vidéo du vendredi').count()==1 and pg.get_by_role('region',name='Mes lectures').count()==1
         le=pg.get_by_role('region',name='Mes lectures')
         res['lectures : nouveau avant']='nouveau' in norm(le.inner_text())
@@ -93,12 +95,12 @@ with sync_playwright() as p:
         res['ligne : concurrent suggéré']='Compagnie Exemple' in dt and 'suggéré' in dt and set(peers_reqs)=={'SGO.PA'}
         if not res['ligne : concurrent suggéré']: print('DEBUG', peers_reqs, dt[-600:])
         dlg.get_by_role('button',name='5 ans').click(); pg.wait_for_timeout(300)
-        dlg.get_by_role('button',name='MM200 semaines').click(); pg.wait_for_timeout(500)
+        dlg.get_by_role('button',name='Afficher').click(); pg.get_by_role('menu',name='Afficher sur le graphique').locator('label').filter(has_text='Moyenne 200 semaines').click(); pg.wait_for_timeout(500)  # 1.7.1 : menu Afficher
         dt=norm(dlg.inner_text())
-        res['fiche : 5 ans + MM200 semaines']='Cours sur 5 ans' in dt and 'moyenne 200 semaines' in dt and ('au-dessus de sa MM200 semaines' in dt or 'en dessous de sa MM200 semaines' in dt)
+        res['fiche : 5 ans + MM200 semaines']='Cours sur 5 ans' in dt and 'moy. 200 semaines' in dt and ('au-dessus de sa MM200 semaines' in dt or 'en dessous de sa MM200 semaines' in dt)
         res['fiche : courbe MM200 tracée']=dlg.locator('path.recharts-curve[stroke="rgb(var(--accent-violet))"]').count()==1
         dlg.screenshot(path=f'{OUT}/v10_fiche_mm200.png')
-        dlg.get_by_role('button',name='6 mois').click(); dlg.get_by_role('button',name='MM200 semaines').click(); pg.wait_for_timeout(300)
+        pg.get_by_role('menu',name='Afficher sur le graphique').locator('label').filter(has_text='Moyenne 200 semaines').click(); dlg.get_by_role('button',name='Afficher').click(); dlg.get_by_role('button',name='6 mois').click(); pg.wait_for_timeout(300)
         dlg.screenshot(path=f'{OUT}/v10_fiche_ligne.png')
         dlg.get_by_role('button',name='Acheter',exact=True).click(); pg.wait_for_timeout(800)
         res['ligne : Acheter ouvre l’ordre']=pg.locator('[aria-label="Nouvel ordre"]').count()>=1 and pg.get_by_role('dialog').count()<=1

@@ -4,7 +4,7 @@ import type { LineDividend } from '@/dividendStats';
 import { eur, fr } from '@/format';
 import { bigMoves, fetchCandles, maxDrawdown, range52, readingAt, riskOf, RISK_HINT, versusFund, type Candle } from '@/priceStats';
 import TechReading from '@/components/analysis/TechReading';
-import Peers from '@/components/analysis/Peers';
+import Peers, { type PeerStore } from '@/components/analysis/Peers';
 import { useDaily } from '@/useDaily';
 import PriceChart from '@/components/analysis/PriceChart';
 import RsiCard from '@/components/analysis/RsiCard';
@@ -13,7 +13,7 @@ import { dayLabel, pctS, RISK_CLS, toneOf } from '@/components/analysis/fmt';
 const tile = 'rounded-xl border border-line bg-bg-card px-4 py-3';
 
 /** « Cours et risque » of a line: 52 weeks, risk, the same money in an ETF World, mood (RSI 10 days), chart with its figures, technical reading, peers. */
-export default function RiskSheet({ line, state, set }: { line: LineDividend; state: AppState; set: (fn: (p: AppState) => AppState) => void }) {
+export default function RiskSheet({ line, state, set, peerStore }: { line: LineDividend; state: AppState; set: (fn: (p: AppState) => AppState) => void; peerStore?: PeerStore }) {
   const [pts, setPts] = useState<Candle[] | null>(null);
   const [err, setErr] = useState(false);
   const [world, setWorld] = useState<{ date: string; close: number }[] | null>(null);
@@ -81,7 +81,7 @@ export default function RiskSheet({ line, state, set }: { line: LineDividend; st
           <PriceChart pts={pts} symbol={symbol} ccyNote={ccyNote} unit={line.toEur === 1 ? '\u00a0€' : ''} moves={allMoves}>
             {reading ? <TechReading r={reading} /> : <p className="mt-3 border-t border-line pt-3 text-[13px] text-ink-muted">Pas de gros mouvement ces 6 derniers mois (au moins 3 % en une séance et deux fois le mouvement habituel) : pas de lecture technique à faire.</p>}
           </PriceChart>
-          <Peers line={line} own={pts} symbol={symbol} state={state} set={set} />
+          <Peers line={line} own={pts} symbol={symbol} state={state} set={set} store={peerStore} />
         </div>
       )}
     </>

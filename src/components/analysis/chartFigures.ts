@@ -1,10 +1,12 @@
 import type { Candle } from '@/priceStats';
-import { channel, doubles, levels, maCross, recordGap, type Channel, type Cross, type Double, type Level } from '@/chartPatterns';
+import { channel, doubles, levels, maCross, otherZones, recordGap, type Channel, type Cross, type Double, type Level } from '@/chartPatterns';
+import { trendLines, type TrendLine } from '@/chartTrends';
 import { fr } from '@/format';
 import { dayLabel } from '@/components/analysis/fmt';
 
 /** One figure of the chart: its chip, its card (what it means, what to watch, the rule) and its colour. */
-export interface Figure { id: string; chip: string; title: string; state: string; body: string; rule: string; color: string; level?: Level; channel?: Channel; double?: Double; cross?: Cross }
+/** `group`: what the « Afficher » menu shows or hides (zones, tendance, canal, figures, moyennes). */
+export interface Figure { id: string; group: 'zones' | 'tendance' | 'canal' | 'figures' | 'croisement'; chip: string; title: string; state: string; body: string; rule: string; color: string; level?: Level; channel?: Channel; double?: Double; cross?: Cross; line?: TrendLine; minor?: boolean }
 
 export const FIG_COLORS = { resistance: 'rgb(var(--accent-red))', support: 'rgb(var(--accent-blue))', channel: 'rgb(var(--gain))', double: 'rgb(var(--accent-amber))', cross: 'rgb(var(--accent-violet))' };
 const p2 = (x: number) => fr(x, 2);
@@ -21,19 +23,41 @@ export function buildFigures(pts: Candle[], daily: Candle[] | null, unit: string
   for (const l of levels(pts)) {
     const res = l.kind === 'resistance';
     out.push({
-      id: l.kind, level: l, color: res ? FIG_COLORS.resistance : FIG_COLORS.support,
-      chip: `${res ? 'Résistance' : 'Support'} ${p2(l.price)}`,
-      title: `${res ? 'Résistance' : 'Support'} à ${p2(l.price)}${unit}`,
+      id: l.kind, group: 'zones', level: l, color: res ? FIG_COLORS.resistance : FIG_COLORS.support,
+      chip: `Zone de ${res ? 'résistance' : 'support'} ${p2(l.lo)}–${p2(l.hi)}`,
+      title: `Zone de ${res ? 'résistance' : 'support'} de ${p2(l.lo)} à ${p2(l.hi)}${unit}`,
       state: `touché${res ? 'e' : ''} ${l.touches} fois`,
       body: `${res ? 'Un niveau où le cours a calé et où les vendeurs ont pris la main' : 'Un niveau où le cours a rebondi et où les acheteurs sont revenus'} (${month(l.first)}${l.first !== l.last ? ` → ${month(l.last)}` : ''}). Le cours est à ${p2(last)}${unit}, ${fr(Math.abs(l.gapPct), 1)}\u00a0% ${res ? 'en dessous' : 'au-dessus'}.${Math.abs(l.gapPct) <= 3 ? ` Il en est proche : ${res ? 'le franchir serait un signe de force' : 'le casser serait un signe de faiblesse'}.` : ''}`,
-      rule: `Sommets et creux de clôture regroupés à ±${pts.length > 300 ? 3 : 2}\u00a0%, au moins 2 contacts ; le niveau le plus proche ${res ? 'au-dessus' : 'en dessous'} du cours.`,
+      rule: `Sommets et creux de clôture regroupés à ±${pts.length > 300 ? 3 : 2}\u00a0%, au moins 2 contacts ; la zone va du plus bas au plus haut de ces contacts ; la plus proche ${res ? 'au-dessus' : 'en dessous'} du cours.`,
+    });
+  }
+  const others = otherZones(pts);
+  if (others.length) {
+    out.push({
+      id: 'zones', group: 'zones', minor: true, color: 'rgb(var(--ink-muted))',
+      chip: `${others.length} autre${others.length > 1 ? 's' : ''} grande${others.length > 1 ? 's' : ''} zone${others.length > 1 ? 's' : ''}`,
+      title: 'Autres grandes zones de la période', state: `${others.reduce((s, z) => s + z.touches, 0)} contacts`,
+      body: `Des niveaux où le cours s’est souvent arrêté, plus loin du cours actuel : ${others.map((z) => `${p2(z.lo)}–${p2(z.hi)}${unit} (${z.touches} contacts)`).join(', ')}. Ce sont les « zones d’accumulation » où acheteurs et vendeurs se sont longtemps disputé le prix.`,
+      rule: 'Au moins 3 contacts dans une même zone (±2 à 3 %), les plus touchées d’abord, 3 au plus.',
+    });
+    others.forEach((z, i) => out.push({ id: `zone${i}`, group: 'zones', minor: true, color: 'rgb(var(--ink-muted))', chip: '', title: '', state: '', body: '', rule: '', level: z }));
+  }
+  for (const l of trendLines(pts)) {
+    const sup = l.kind === 'support';
+    out.push({
+      id: `ligne-${l.kind}`, group: 'tendance', line: l, color: sup ? FIG_COLORS.support : FIG_COLORS.resistance,
+      chip: `${sup ? 'Support montant' : 'Résistance descendante'}${l.broken ? ' (cassé' + (sup ? ')' : 'e)') : ''}`,
+      title: `${sup ? 'Ligne de support montante' : 'Ligne de résistance descendante'} depuis ${month(l.from.date)}`,
+      state: l.broken ? (sup ? 'cassé' : 'cassée') : `${l.touches} contact${l.touches > 1 ? 's' : ''}`,
+      body: `${sup ? `Elle relie les grands creux (${month(l.from.date)} et ${month(l.to.date)}) : tant que le cours reste au-dessus, la tendance de fond tient` : `Elle relie les grands sommets (${month(l.from.date)} et ${month(l.to.date)}) : tant que le cours reste en dessous, les vendeurs gardent la main`}. Elle passe aujourd’hui vers ${p2(l.nowLevel)}${unit}${l.broken ? `, et le cours l’a ${sup ? 'cassée par le bas : signe de faiblesse' : 'franchie par le haut : signe de force'}` : ''}.`,
+      rule: `Droite tracée depuis le ${sup ? 'plus bas' : 'plus haut'} de la période vers un ${sup ? 'creux' : 'sommet'} plus récent, sans qu’aucun autre ${sup ? 'creux ne passe dessous' : 'sommet ne passe dessus'} (pente de ${l.slopePct >= 0 ? '+' : '−'}${fr(Math.abs(l.slopePct), 0)}\u00a0% par an).`,
     });
   }
   for (const d of doubles(pts)) {
     const top = d.kind === 'top';
     const name = top ? 'Double sommet' : 'Double creux';
     out.push({
-      id: d.kind, double: d, color: FIG_COLORS.double,
+      id: d.kind, group: 'figures', double: d, color: FIG_COLORS.double,
       chip: `${name} ${d.confirmed ? 'confirmé' : 'en formation'}`, title: `${name} ${d.confirmed ? 'confirmé' : 'en formation'}`, state: d.confirmed ? 'confirmé' : 'à surveiller',
       body: d.confirmed
         ? `Le cours a ${top ? 'calé' : 'rebondi'} deux fois vers ${p2((d.p1.close + d.p2.close) / 2)}${unit} (${dayLabel(d.p1.date, true)} et ${dayLabel(d.p2.date, true)}) puis est passé ${top ? 'sous' : 'au-dessus de'} ${p2(d.neck)}${unit} : c’est souvent le signe ${top ? 'd’un essoufflement' : 'd’un retournement à la hausse'}.`
@@ -44,7 +68,7 @@ export function buildFigures(pts: Candle[], daily: Candle[] | null, unit: string
   const c = channel(pts);
   if (c) {
     out.push({
-      id: 'channel', channel: c, color: FIG_COLORS.channel,
+      id: 'channel', group: 'canal', channel: c, color: FIG_COLORS.channel,
       chip: `Canal ${c.up ? 'haussier' : 'baissier'} ${c.slopePct >= 0 ? '+' : '−'}${fr(Math.abs(c.slopePct), 0)}\u00a0%/an`, title: `Canal ${c.up ? 'haussier' : 'baissier'} sur la période`,
       state: c.posPct >= 85 ? 'en haut du canal' : c.posPct <= 15 ? 'en bas du canal' : 'au milieu du canal',
       body: `Depuis ${month(c.from)}, le cours ${c.up ? 'monte' : 'baisse'} d’environ ${fr(Math.abs(c.slopePct), 0)}\u00a0% par an en restant entre deux lignes parallèles. Il est aujourd’hui ${c.posPct >= 85 ? 'près du bord haut (souvent un moment où il marque une pause)' : c.posPct <= 15 ? 'près du bord bas (là où il a rebondi jusqu’ici)' : 'au milieu'}.`,
@@ -54,7 +78,7 @@ export function buildFigures(pts: Candle[], daily: Candle[] | null, unit: string
   const x = daily ? maCross(daily) : null;
   if (x && x.sessionsAgo <= 60) {
     out.push({
-      id: 'cross', cross: x, color: FIG_COLORS.cross,
+      id: 'cross', group: 'croisement', cross: x, color: FIG_COLORS.cross,
       chip: `Moyenne 50 j ${x.kind === 'hausse' ? 'au-dessus' : 'sous'} la 200 j`, title: `Croisement des moyennes 50 et 200 jours (${dayLabel(x.date, true)})`,
       state: x.sessionsAgo <= 20 ? 'récent' : `il y a ${x.sessionsAgo} séances`,
       body: x.kind === 'hausse'

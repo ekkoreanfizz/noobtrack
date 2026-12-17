@@ -4,9 +4,11 @@ import type { Figure } from '@/components/analysis/chartFigures';
  * The chart figures: `chips` = one chip each (click = show / hide it on the chart), `cards` = what each one means,
  * the level to watch and its rule. Nothing found: one line that says so (no empty space).
  */
-export default function ChartFigures({ figures, hidden, toggle, part }: { figures: Figure[]; hidden: string[]; toggle: (id: string) => void; part: 'chips' | 'cards' }) {
+export default function ChartFigures({ figures: all, hidden, toggle, part }: { figures: Figure[]; hidden: string[]; toggle: (id: string) => void; part: 'chips' | 'cards' }) {
+  // The extra zones are drawn one by one but told about in a single chip and card.
+  const figures = all.filter((f) => f.chip);
   if (part === 'chips') {
-    if (!figures.length) return <p className="mt-2 text-xs text-ink-muted">Aucune figure nette sur cette période : pas de support ou de résistance touché deux fois, pas de canal régulier, pas de double sommet ou creux.</p>;
+    if (!figures.length) return <p className="mt-2 text-xs text-ink-muted">Aucune figure nette sur cette période (ou masquée dans « Afficher ») : pas de zone touchée deux fois, pas de ligne de tendance ni de canal régulier, pas de double sommet ou creux.</p>;
     return (
       <div className="mt-2 flex flex-wrap items-center gap-1.5" role="group" aria-label="Figures repérées">
         <span className="text-xs text-ink-muted">Figures repérées :</span>

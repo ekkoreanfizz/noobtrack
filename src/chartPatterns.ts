@@ -6,7 +6,7 @@ import { rsi, sma } from '@/priceStats';
  * the trend channel of the period, double tops and bottoms, the 50/200-day crossing, the gap to the record high.
  * Over long periods the series is first turned into weekly closes, so only the levels that count remain.
  */
-export interface Level { kind: 'support' | 'resistance'; price: number; touches: number; first: string; last: string; gapPct: number }
+export interface Level { kind: 'support' | 'resistance'; price: number; lo: number; hi: number; touches: number; first: string; last: string; gapPct: number }
 export interface Channel { up: boolean; slopePct: number; r2: number; from: string; to: string; a: number; b: number; hi: number; lo: number; posPct: number }
 export interface Double { kind: 'top' | 'bottom'; p1: { date: string; close: number }; p2: { date: string; close: number }; neck: number; confirmed: boolean }
 export interface Cross { kind: 'hausse' | 'baisse'; date: string; sessionsAgo: number }
@@ -22,7 +22,7 @@ export function toWeekly(pts: Candle[]): Candle[] {
     const w = d.toISOString().slice(0, 10);
     if (w !== cur) { cur = w; out.push({ ...p }); } else {
       const last = out[out.length - 1];
-      out[out.length - 1] = { ...p, high: Math.max(last.high, p.high), low: Math.min(last.low, p.low) };
+      out[out.length - 1] = { ...p, high: Math.max(last.high, p.high), low: Math.min(last.low, p.low), volume: (last.volume ?? 0) + (p.volume ?? 0) || null };
     }
   }
   return out;
@@ -46,28 +46,44 @@ export function pivots(pts: Candle[], w: number): { i: number; kind: 'high' | 'l
 /** Window and tolerance by the length of the series: wider on long periods. */
 const settings = (n: number) => ({ w: n > 300 ? 6 : n > 150 ? 5 : 4, tol: n > 300 ? 0.03 : 0.02 });
 
-/**
- * The nearest level above (resistance) and below (support) the last close, met at least twice:
- * pivots (highs and lows together) grouped when they lie within the tolerance of each other.
- */
-export function levels(pts: Candle[]): Level[] {
-  if (pts.length < 30) return [];
+/** Pivots (highs and lows together) grouped when they lie within the tolerance of each other; kept when met at least twice. */
+function groups(pts: Candle[]): { c: number; idx: number[] }[] {
   const { w, tol } = settings(pts.length);
   const piv = pivots(pts, w).map((p) => ({ ...p, c: pts[p.i].close })).sort((a, b) => a.c - b.c);
-  const groups: { c: number; idx: number[] }[] = [];
+  const out: { c: number; idx: number[] }[] = [];
   for (const p of piv) {
-    const g = groups[groups.length - 1];
-    if (g && p.c <= g.c * (1 + tol)) { g.idx.push(p.i); g.c = g.idx.reduce((s, i) => s + pts[i].close, 0) / g.idx.length; } else groups.push({ c: p.c, idx: [p.i] });
+    const g = out[out.length - 1];
+    if (g && p.c <= g.c * (1 + tol)) { g.idx.push(p.i); g.c = g.idx.reduce((s, i) => s + pts[i].close, 0) / g.idx.length; } else out.push({ c: p.c, idx: [p.i] });
   }
+  return out.filter((g) => g.idx.length >= 2);
+}
+
+/** A zone: from the lowest to the highest close of its pivots, at least 1 % of the price thick. */
+function toLevel(pts: Candle[], g: { c: number; idx: number[] }, kind: Level['kind']): Level {
+  const s = [...g.idx].sort((a, b) => a - b), cs = s.map((i) => pts[i].close);
+  let lo = Math.min(...cs), hi = Math.max(...cs);
+  if (hi - lo < g.c * 0.01) { lo = g.c * 0.995; hi = g.c * 1.005; }
   const last = pts[pts.length - 1].close;
-  const strong = groups.filter((g) => g.idx.length >= 2);
-  const mk = (g: { c: number; idx: number[] }, kind: Level['kind']): Level => {
-    const s = [...g.idx].sort((a, b) => a - b);
-    return { kind, price: g.c, touches: g.idx.length, first: pts[s[0]].date, last: pts[s[s.length - 1]].date, gapPct: (g.c / last - 1) * 100 };
-  };
+  return { kind, price: g.c, lo, hi, touches: g.idx.length, first: pts[s[0]].date, last: pts[s[s.length - 1]].date, gapPct: (g.c / last - 1) * 100 };
+}
+
+/** The nearest zone above (resistance) and below (support) the last close. */
+export function levels(pts: Candle[]): Level[] {
+  if (pts.length < 30) return [];
+  const last = pts[pts.length - 1].close;
+  const strong = groups(pts);
   const above = strong.filter((g) => g.c > last * 1.002).sort((a, b) => a.c - b.c)[0];
   const below = strong.filter((g) => g.c < last * 0.998).sort((a, b) => b.c - a.c)[0];
-  return [...(above ? [mk(above, 'resistance')] : []), ...(below ? [mk(below, 'support')] : [])];
+  return [...(above ? [toLevel(pts, above, 'resistance')] : []), ...(below ? [toLevel(pts, below, 'support')] : [])];
+}
+
+/** The other big zones of the period (the most met first, at most `max`), the nearest ones left out. */
+export function otherZones(pts: Candle[], max = 3): Level[] {
+  if (pts.length < 30) return [];
+  const near = levels(pts).map((l) => l.price);
+  const last = pts[pts.length - 1].close;
+  return groups(pts).filter((g) => !near.includes(g.c) && g.idx.length >= 3).sort((a, b) => b.idx.length - a.idx.length).slice(0, max)
+    .map((g) => toLevel(pts, g, g.c > last ? 'resistance' : 'support'));
 }
 
 /**

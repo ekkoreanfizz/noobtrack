@@ -45,7 +45,7 @@ with sync_playwright() as p:
         res['en-tête : petit lien actualiser']=pg.get_by_role('button',name='actualiser').count()>=1 and pg.get_by_role('button',name='Actualiser les cours').count()==0
         res['boutons gardés']=pg.get_by_role('button',name='+ Nouvel ordre').count()==1 and pg.get_by_role('button',name='Versements programmés').count()==1
         pg.screenshot(path=f'{OUT}/v11_investissements_kpi.png',clip={'x':0,'y':0,'width':1440,'height':520})
-        pg.get_by_role('button',name='Actualité du marché').first.click(); pg.wait_for_timeout(2500)
+        pg.get_by_role('button',name='Actualité du marché').first.click(); pg.wait_for_timeout(1500); pg.get_by_role('tab',name='Cette semaine').click(); pg.wait_for_timeout(2500)  # 1.7.1 : onglet Semaine
         s=pg.get_by_role('region',name='La semaine'); st=norm(s.inner_text()) if s.count() else ''
         res['semaine : section présente']=bool(st)
         res['semaine : CAC 40 +1 %']='CAC 40\n+1,0 %' in st or 'CAC 40 +1,0 %' in st

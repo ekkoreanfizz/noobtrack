@@ -110,7 +110,7 @@ export default function Watchlist({ state, set }: { state: AppState; set: (fn: (
           <p className="mt-2 text-xs text-ink-muted">Cours Yahoo Finance, relus à l’ouverture de la page. Rendement et cours dans la devise du titre. Ni avis, ni conseil.</p>
         </div>
       )}
-      {sheet && sheet.price && <LineSheetModal line={asLine(sheet.w, sheet.price)} dividend={null} state={state} set={set} accountName="Watchlist" subtitle={`Suivi depuis le ${sheet.w.added.split('-').reverse().join('/')} · cours ${eur(sheet.price)}`} onClose={() => setOpen(null)} />}
+      {sheet && sheet.price && <LineSheetModal line={asLine(sheet.w, sheet.price)} dividend={null} state={state} set={set} accountName="Watchlist" peerStore={{ peers: sheet.w.peers ?? [], auto: !!sheet.w.peersAuto, save: (next) => setItems((all) => all.map((i) => (i.symbol === sheet.w.symbol ? { ...i, peers: next, peersAuto: true } : i))) }} subtitle={`Suivi depuis le ${sheet.w.added.split('-').reverse().join('/')} · cours ${eur(sheet.price)}`} onClose={() => setOpen(null)} />}
     </section>
   );
 }
