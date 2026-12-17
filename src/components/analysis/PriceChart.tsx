@@ -39,11 +39,12 @@ export default function PriceChart({ pts, symbol, ccyNote, unit, moves, children
   const [all, setAll] = useState<Candle[] | null | 'err'>(null);
   const days = SPANS.some((x) => x.days === span) ? span : 252;
   useEffect(() => {
-    if (days !== 0 || all) return;
+    // All the history (monthly candles) is read for « Tout » and for the supports on the MM50 monthly.
+    if (all) return;
     let live = true;
     fetchCandles([symbol], undefined, 'max').then((r) => { const x = r[symbol]; if (live) setAll(x && 'points' in x && x.points.length ? x.points : 'err'); }).catch(() => live && setAll('err'));
     return () => { live = false; };
-  }, [days, symbol, all]);
+  }, [symbol, all]);
 
   const full = days === 0 && Array.isArray(all);
   // Up to 1 year: daily closes; 5 and 10 years: weekly; « Tout »: Yahoo’s monthly candles.
@@ -52,7 +53,7 @@ export default function PriceChart({ pts, symbol, ccyNote, unit, moves, children
   const avg = useMemo(() => ({ m20: sma(pts, 20), m50: sma(pts, 50), m200: sma(pts, 200), m200w: sma200w(pts) }), [pts]);
   const byDate = useMemo(() => new Map(pts.map((p, i) => [p.date, i])), [pts]);
   const has200w = avg.m200w.some((v) => v !== null);
-  const figures = useMemo(() => buildFigures(series, pts, unit), [series, pts, unit]);
+  const figures = useMemo(() => buildFigures(series, pts, unit, Array.isArray(all) ? all : undefined), [series, pts, unit, all]);
   // A figure is drawn when its kind is shown (« Afficher ») and its chip is not switched off.
   const drawn = figures.filter((f) => on(f.group) && !hidden.includes(f.id) && !(f.minor && f.id.startsWith('zone') && hidden.includes('zones')));
   const ch = drawn.find((f) => f.channel)?.channel;

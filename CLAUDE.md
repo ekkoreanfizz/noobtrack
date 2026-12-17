@@ -98,6 +98,8 @@ Utilisateur : Aubin, PC Windows `pcfixeaubin`, appli dans `C:\Users\aubin\Downlo
   `ShowMenu` : `SIMPLE` / `FULL` / `presetOf`, Simple imposé une fois (`noobtrack-fiche-afficher-181`). `volumeSpike` (≥ 2× la moyenne des 20 séances) dans `watchSignals`.
 - 1.8.2 : supports historiques sur moyenne `src/maSupports.ts` (`bounces` : arrivée d'au-dessus à ±3 %, rebond +8 % (+6 % pour la 200 j) sans clôture −3 % ;
   ≥ 3 rebonds (5 pour la 200 j) et ≥ 3× les cassures ; ~10 % de faux positifs sur marches aléatoires), `Figure.ma` trace la moyenne (`mm50mByDate`), puce groupe `tendance`.
+- 1.8.3 : MM50 mensuelle sur tout l'historique (`maSupports(daily, monthly)`, `PriceChart` lit `max` toujours, `TodayList` aussi) ; touche sur le plus bas du mois
+  (±5 %, clôture ≥ −10 %), rebond +20 % en 12 mois, 6 mois au-dessus avant ; vérifié sur NVDA (2014, 2019, 2022). `touchNow`.
 - Cartes du marché 1.5.0 : `SectorRotation.tsx` + `sectorRotation.ts` (fonds sectoriels iShares STOXX 600 / SPDR via `/api/historique`),
   `FridayVideo.tsx` (flux YouTube de Le Podcast de la Bourse, sommaire de la description) et `Readings.tsx` (Substack) via
   `src/feeds.ts` et `server/feeds.ts` (`/api/flux`, seulement `*.substack.com/feed` et les flux de chaîne YouTube).

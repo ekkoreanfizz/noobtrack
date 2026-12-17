@@ -13,10 +13,11 @@ export default function TodayList({ titles }: { titles: TodayTitle[] }) {
   useEffect(() => {
     if (!sig) return;
     let live = true;
-    fetchCandles(sig.split(','), undefined, '10y').then((r) => {
+    const list = sig.split(',');
+    Promise.all([fetchCandles(list, undefined, '10y'), fetchCandles(list, undefined, 'max').catch(() => ({} as Awaited<ReturnType<typeof fetchCandles>>))]).then(([r, all]) => {
       if (!live) return;
       const m: Record<string, TodayItem | null> = {};
-      for (const [s, x] of Object.entries(r)) m[s] = 'points' in x ? todayOf(x.points) : null;
+      for (const [s, x] of Object.entries(r)) { const mo = all[s]; m[s] = 'points' in x ? todayOf(x.points, mo && 'points' in mo ? mo.points : undefined) : null; }
       setFound(m);
     }).catch(() => live && setFound({}));
     return () => { live = false; };

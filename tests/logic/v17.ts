@@ -17,5 +17,12 @@ eq('rebonds comptés ≥ 3', all.every((a) => a.bounces >= 3), true);
 eq('baisse régulière : aucun support', maSupports(serie(2520, (i) => 200 * Math.exp(-0.0005 * i) * (1 + 0.05 * Math.sin(i / 40)))), []);
 const m = serie(120, (i) => 100 + i);
 eq('pas de rebond sans retour sur la moyenne', bounces(m, 20, 0.08, 6), null);
+// Tout l'historique en bougies mensuelles : le plus bas du mois vient toucher la MM50 mensuelle 3 fois, chaque fois suivi d'une forte hausse.
+const mo: Candle[] = [];
+for (let i = 0; i < 300; i++) { const t = 10 * Math.exp(0.02 * i), ph = i % 70; const k = ph < 55 ? 1.6 : 1.6 - 0.6 * Math.sin((ph - 55) / 15 * Math.PI); const c = t * k;
+  mo.push({ date: `${2000 + Math.floor(i / 12)}-${String(i % 12 + 1).padStart(2, '0')}-01`, close: c, high: c * 1.05, low: c * 0.9, volume: null }); }
+const mm = maSupports(daily, mo).find((a) => a.id === 'mm50m');
+console.log('MM50 mensuelle :', mm?.bounces, mm?.dates.join(' '));
+eq('MM50 mensuelle sur tout l’historique', (mm?.bounces ?? 0) >= 3, true);
 console.log(`v17 : ${ok} OK, ${ko} KO`);
 if (ko) process.exit(1);

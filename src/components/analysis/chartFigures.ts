@@ -21,7 +21,7 @@ const month = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('f
  * Figures of the shown series (`pts`: daily up to 1 year, weekly or monthly beyond), and the 50/200 crossing
  * on the daily closes. Each card says what the figure usually means, the level to watch and the fixed rule.
  */
-export function buildFigures(pts: Candle[], daily: Candle[] | null, unit: string): Figure[] {
+export function buildFigures(pts: Candle[], daily: Candle[] | null, unit: string, monthly?: Candle[]): Figure[] {
   const out: Figure[] = [];
   if (pts.length < 30) return out;
   const last = pts[pts.length - 1].close;
@@ -58,14 +58,14 @@ export function buildFigures(pts: Candle[], daily: Candle[] | null, unit: string
       rule: `Droite tracée depuis le ${sup ? 'plus bas' : 'plus haut'} de la période vers un ${sup ? 'creux' : 'sommet'} plus récent, sans qu’aucun autre ${sup ? 'creux ne passe dessous' : 'sommet ne passe dessus'} (pente de ${l.slopePct >= 0 ? '+' : '−'}${fr(Math.abs(l.slopePct), 0)}\u00a0% par an).`,
     });
   }
-  for (const a of daily ? maSupports(daily) : []) {
-    const near = Math.abs(a.gapPct) <= 4;
+  for (const a of daily ? maSupports(daily, monthly) : []) {
+    const near = Math.abs(a.gapPct) <= 4 || a.touchNow;
     out.push({
       id: a.id, group: 'tendance', color: FIG_COLORS.support, ma: a.id === 'mm50m' ? 'm50m' : a.id === 'mm200w' ? 'm200w' : 'm200',
       chip: `Rebondit sur sa ${a.short} (${a.bounces} fois)`, title: `Support historique : sa ${a.label}`,
-      state: near ? 'le cours en est proche' : `cours ${a.gapPct >= 0 ? '+' : '−'}${fr(Math.abs(a.gapPct), 1)}\u00a0%`,
-      body: `Depuis ${month(a.first)}, le cours est revenu ${a.bounces} fois sur sa ${a.label} et en est reparti à la hausse (dernière fois : ${month(a.last)})${a.breaks ? `, et l’a cassée ${a.breaks} fois` : ''}. Elle passe aujourd’hui vers ${p2(a.avgNow)}${unit}, le cours est ${fr(Math.abs(a.gapPct), 1)}\u00a0% ${a.gapPct >= 0 ? 'au-dessus' : 'en dessous'}.${near ? ' Il en est proche : c’est souvent là que les acheteurs reviennent, et la casser nettement serait un signe de faiblesse.' : ''}`,
-      rule: 'Rebond = le cours arrive d’au-dessus à moins de 3 % de la moyenne puis repart d’au moins 8 % (6 % pour la 200 jours) sans clôturer plus de 3 % dessous ; gardé dès 3 rebonds (5 pour la 200 jours), au moins 3 fois plus que les cassures. Calculé sur 10 ans de cours.',
+      state: a.touchNow ? (a.id === 'mm50m' ? 'touchée ce mois-ci' : 'touchée en ce moment') : near ? 'le cours en est proche' : `cours ${a.gapPct >= 0 ? '+' : '−'}${fr(Math.abs(a.gapPct), 1)}\u00a0%`,
+      body: `Depuis ${month(a.first)}, le cours est revenu ${a.bounces} fois sur sa ${a.label} et en est reparti à la hausse (dernière fois : ${month(a.last)})${a.breaks ? `, et l’a cassée ${a.breaks} fois` : ''}. Elle passe aujourd’hui vers ${p2(a.avgNow)}${unit}, le cours est ${fr(Math.abs(a.gapPct), 1)}\u00a0% ${a.gapPct >= 0 ? 'au-dessus' : 'en dessous'}.${a.touchNow && a.id === 'mm50m' ? ' Le plus bas de ce mois est venu la toucher.' : ''}${near ? ' Il en est proche : c’est souvent là que les acheteurs reviennent, et la casser nettement serait un signe de faiblesse.' : ''}`,
+      rule: a.id === 'mm50m' ? `Rebond = après au moins 6 mois au-dessus, le plus bas du mois vient à moins de 5 % de la moyenne (clôture au plus 10 % dessous), puis le cours repart d’au moins 20 % en 12 mois ; gardé dès 3 rebonds, au moins 3 fois plus que les cassures. Calculé sur ${monthly ? 'tout l’historique' : '10 ans de cours'}.` : 'Rebond = le cours arrive d’au-dessus à moins de 3 % de la moyenne puis repart d’au moins 8 % (6 % pour la 200 jours) sans clôturer plus de 3 % dessous ; gardé dès 3 rebonds (5 pour la 200 jours), au moins 3 fois plus que les cassures. Calculé sur 10 ans de cours.',
     });
   }
   for (const d of doubles(pts)) {

@@ -1,2 +1,2 @@
-- Supports historiques sur une moyenne : la fiche repère quand un cours rebondit encore et encore sur sa moyenne 50 mois (MM50 mensuelle), sa moyenne 200 semaines ou sa moyenne 200 jours, dit combien de fois, et trace la moyenne sur le graphique
-- « À regarder aujourd'hui » signale aussi un titre qui revient près d'une de ces moyennes
+- Supports historiques sur la MM50 mensuelle : calculés sur tout l'historique du titre (depuis son entrée en bourse) et non plus sur 10 ans, en regardant le plus bas de chaque mois. Exemple vérifié : Nvidia a rebondi 3 fois sur sa MM50 mensuelle (2014, 2019, 2022)
+- La fiche dit aussi quand le cours touche une de ces moyennes en ce moment
