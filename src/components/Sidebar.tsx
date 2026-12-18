@@ -110,7 +110,7 @@ export default function Sidebar({ tab, setTab, hints }: { tab: TabId; setTab: (t
       <div className="px-2.5 pb-5"><Logo light /></div>
       <nav aria-label="Navigation principale" className="flex flex-1 flex-col gap-3 overflow-y-auto">
         {groups().map((g) => (
-          <section key={g.title} aria-label={g.title} className="overflow-hidden rounded-2xl border-[1.5px] border-white/[0.13] bg-white/[0.05] shadow-[0_2px_0_#2a1c12]">
+          <section key={g.title} aria-label={g.title} className="shrink-0 overflow-hidden rounded-2xl border-[1.5px] border-white/[0.13] bg-white/[0.05] shadow-[0_2px_0_#2a1c12]">
             <h2 className="border-b-[1.5px] border-white/[0.13] bg-white/[0.11] px-[18px] py-2 text-[13.5px] font-bold text-white">{g.title}</h2>
             <div className="flex flex-col gap-0.5 p-1.5">{g.links.map(link)}</div>
           </section>
