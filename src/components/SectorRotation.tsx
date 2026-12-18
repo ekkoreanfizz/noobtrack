@@ -20,7 +20,11 @@ const IN_ZONE: Record<Zone, string> = { europe: 'en Europe', us: 'aux États-Uni
  * `both`: Europe and United States side by side (Actualité du marché); otherwise one zone at a time.
  * « Aujourd’hui » is read again every 15 minutes while the page is open.
  */
-export default function SectorRotation({ state, both = false, days: forced, onDays }: { state: AppState; both?: boolean; days?: number; onDays?: (d: number) => void }) {
+export default function SectorRotation({ state, both = false, days: forced, onDays, locked = false }: {
+  state: AppState; both?: boolean; days?: number; onDays?: (d: number) => void;
+  /** The period is the page's (« Marché du jour »: today only): no buttons to change it. */
+  locked?: boolean;
+}) {
   const [zone, setZone] = useLocalStorage<string>('noobtrack-rotation-zone', 'europe');
   const [saved, setSaved] = useLocalStorage<number>('noobtrack-rotation-periode', 30);
   // On « Actualité du marché » the period follows the Jour / Semaine tab (`days`); elsewhere it is kept.
@@ -73,7 +77,7 @@ export default function SectorRotation({ state, both = false, days: forced, onDa
     <section aria-label="Où va l’argent en ce moment" className="rounded-2xl border-[1.5px] border-line-strong/60 bg-bg-card shadow-[0_2px_0_rgb(var(--line)),0_6px_16px_rgb(43_33_24/0.07)] px-5 py-4 sm:px-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-[15px] font-semibold text-ink">Où va l’argent en ce moment</h2>
+          <h2 className="text-[15px] font-semibold text-ink">{locked && period.days === 1 ? 'Où va l’argent aujourd’hui' : 'Où va l’argent en ce moment'}</h2>
           <p className="mt-0.5 text-[13px] text-ink-muted">Chaque secteur comparé à tout le marché{both ? '' : ` (${ZONES[z].marketLabel})`}, d’après un fonds qui suit ce secteur</p>
         </div>
         <div className="flex flex-wrap gap-3">
@@ -82,10 +86,10 @@ export default function SectorRotation({ state, both = false, days: forced, onDa
               {(['europe', 'us'] as Zone[]).map((k) => <button key={k} type="button" aria-pressed={z === k} onClick={() => setZone(k)} className={btn(z === k)}>{ZONES[k].label}</button>)}
             </div>
           )}
-          <div className="flex gap-1" role="group" aria-label="Période">
+          {!locked && <div className="flex gap-1" role="group" aria-label="Période">
             {PERIODS.map((p) => <button key={p.days} type="button" aria-pressed={period.days === p.days} onClick={() => setDays(p.days)} className={btn(period.days === p.days)}
               title={p.days === 1 ? 'Dernier cours contre la clôture de la séance d’avant (relu toutes les 15 min)' : undefined}>{p.label}</button>)}
-          </div>
+          </div>}
         </div>
       </div>
 

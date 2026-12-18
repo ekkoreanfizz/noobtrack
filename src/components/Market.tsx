@@ -43,7 +43,7 @@ export default function Market({ state, week = false }: { state: AppState; week?
           </section>
         ) }]),
         ...(week ? [{ id: 'semaine', label: LABELS.semaine, node: <WeekSummary state={state} /> }] : []),
-        { id: 'secteurs', label: LABELS.secteurs, node: <SectorRotation state={state} both days={secDays} onDays={setSecDays} /> },
+        { id: 'secteurs', label: LABELS.secteurs, node: <SectorRotation state={state} both days={secDays} onDays={setSecDays} locked={!week} /> },
       ]} />
       <div className="grid items-start gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(440px,100%),1fr))]">
         <CustomBlocks blocks={[

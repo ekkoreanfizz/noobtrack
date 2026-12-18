@@ -12,7 +12,10 @@ const INDICES: { id: string; label: string; symbol: string }[] = [
   { id: 'world', label: 'Monde (MSCI World)', symbol: 'URTH' },
   { id: 'sp', label: 'S&P 500', symbol: '^GSPC' },
   { id: 'nasdaq', label: 'Nasdaq', symbol: '^IXIC' },
+  { id: 'china', label: 'Chine (Shanghai)', symbol: '000001.SS' },
+  { id: 'kospi', label: 'Corée (KOSPI)', symbol: '^KS11' },
   { id: 'gold', label: 'Or', symbol: 'GC=F' },
+  { id: 'btc', label: 'Bitcoin', symbol: 'BTC-EUR' },
   { id: 'eurusd', label: 'Euro / dollar', symbol: 'EURUSD=X' },
   { id: 'vix', label: 'Indice de peur (VIX)', symbol: '^VIX' },
 ];

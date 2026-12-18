@@ -70,4 +70,7 @@ export const INDEX_QUERY: Record<string, { symbol: string; q: string } | undefin
   stoxx: { symbol: '^STOXX', q: 'Bourses européennes' },
   sp: { symbol: '^GSPC', q: 'Wall Street' },
   nasdaq: { symbol: '^IXIC', q: 'Nasdaq' },
+  china: { symbol: '000001.SS', q: 'Bourse de Shanghai' },
+  kospi: { symbol: '^KS11', q: 'Bourse de Séoul' },
+  btc: { symbol: 'BTC-EUR', q: 'Bitcoin' },
 };
