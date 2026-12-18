@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Bar, BarChart, Cell, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { AppState } from '@/types';
 import { fetchDividendHistory, lineDividends, type DivResults } from '@/dividendStats';
 import { upcomingDividends } from '@/dividendsAuto';
@@ -38,10 +38,10 @@ export default function UpcomingDividends({ state, envelopeId, compact = false }
   const months = Array.from({ length: 12 }, (_, i) => {
     const d = new Date(now.getFullYear(), now.getMonth() + 1 + i, 1);
     const mm = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-    return { label: MONTHS[d.getMonth()], value: rows.filter((r) => r.date.startsWith(mm)).reduce((s, r) => s + r.eur, 0) || null };
+    return { key: mm, label: MONTHS[d.getMonth()], value: rows.filter((r) => r.date.startsWith(mm)).reduce((s, r) => s + r.eur, 0) || null };
   });
-  const best = months.reduce((a, b) => ((b.value ?? 0) > (a.value ?? 0) ? b : a), months[0]);
   const next = rows[0];
+  const nextMonth = next?.date.slice(0, 7);
   const payers = new Set(rows.map((r) => `${r.envelopeId}|${r.ticker}`)).size;
 
   return (
@@ -54,7 +54,7 @@ export default function UpcomingDividends({ state, envelopeId, compact = false }
           <div className="num mt-3">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <span className="text-[22px] font-semibold text-gain">{eur0(total)}<span className="ml-1.5 text-[12.5px] font-normal text-ink-muted">sur 12 mois · {eur0(total / 12)} par mois</span></span>
-              {next && <span className="text-[12.5px] text-ink-muted">prochain : <b className="font-semibold text-ink">vers le {dayLabel(next.date)}</b> · {next.name}</span>}
+              {next && <span className="text-[12.5px] text-ink-muted"><span className="mr-1 inline-block h-2 w-2 rounded-full bg-[#2f8a57]" />prochain : <b className="font-semibold text-ink">vers le {dayLabel(next.date)}</b> · {next.name}</span>}
             </div>
             <div className="mt-2 h-[90px]">
               <ResponsiveContainer width="100%" height="100%">
@@ -62,7 +62,9 @@ export default function UpcomingDividends({ state, envelopeId, compact = false }
                   <XAxis dataKey="label" tick={{ fill: 'rgb(var(--ink-muted))', fontSize: 10 }} axisLine={false} tickLine={false} interval={0} />
                   <YAxis hide />
                   <Tooltip cursor={{ fill: 'rgb(var(--line) / 0.4)' }} content={chartTip({ value: (v) => eur0(v), name: () => 'Estimé' })} />
-                  <Bar dataKey="value" fill="#6b4a32" radius={[4, 4, 0, 0]} maxBarSize={22} isAnimationActive={false} />
+                  <Bar dataKey="value" radius={[4, 4, 0, 0]} maxBarSize={22} isAnimationActive={false}>
+                    {months.map((m) => <Cell key={m.key} fill={m.key === nextMonth ? '#2f8a57' : '#8a6446'} />)}
+                  </Bar>
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -74,21 +76,21 @@ export default function UpcomingDividends({ state, envelopeId, compact = false }
             <div className="num grid content-start gap-2.5">
               <div className={tile} title="Somme des versements estimés sur les 12 prochains mois"><div className="text-xs text-ink-muted">Attendu sur 12 mois</div>
                 <div className="mt-0.5 text-[19px] font-semibold text-gain">{eur0(total)}</div>
-                <div className="text-xs text-ink-muted">soit {eur0(total / 12)} par mois en moyenne{valued > 0 ? ` · ${fr((total / valued) * 100, 2)}\u00a0% de tes titres` : ''}</div></div>
+                <div className="text-xs text-ink-muted">soit {eur0(total / 12)} par mois en moyenne{valued > 0 ? ` · ${fr((total / valued) * 100, 2)}\u00a0% de tes titres` : ''} · {payers} ligne{payers > 1 ? 's' : ''} qui verse{payers > 1 ? 'nt' : ''}</div></div>
               {next && <div className={tile}><div className="text-xs text-ink-muted">Prochain détachement</div>
-                <div className="mt-0.5 text-[15px] font-semibold text-ink">vers le {dayLabel(next.date)} · {eur0(next.eur)}</div>
+                <div className="mt-0.5 text-[15px] font-semibold text-ink"><span className="mr-1.5 inline-block h-2.5 w-2.5 rounded-full bg-[#2f8a57]" />vers le {dayLabel(next.date)} · {eur0(next.eur)}</div>
                 <div className="truncate text-xs text-ink-muted">{next.name}</div></div>}
-              <div className={tile}><div className="text-xs text-ink-muted">Le plus gros mois</div>
-                <div className="mt-0.5 text-[15px] font-semibold text-ink">{best.label} · {eur0(best.value ?? 0)}</div>
-                <div className="text-xs text-ink-muted">{payers} ligne{payers > 1 ? 's' : ''} qui verse{payers > 1 ? 'nt' : ''} un dividende</div></div>
             </div>
-            <div className="h-[230px] min-w-0">
+            <div className="h-[210px] min-w-0">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={months} margin={{ top: 10, right: 4, left: 4, bottom: 0 }}>
+                <BarChart data={months} margin={{ top: 20, right: 4, left: 4, bottom: 0 }}>
                   <XAxis dataKey="label" tick={{ fill: 'rgb(var(--ink-muted))', fontSize: 11 }} axisLine={false} tickLine={false} interval={0} />
                   <YAxis hide />
                   <Tooltip cursor={{ fill: 'rgb(var(--line) / 0.4)' }} content={chartTip({ value: (v) => eur0(v), name: () => 'Estimé' })} />
-                  <Bar dataKey="value" fill="#6b4a32" radius={[5, 5, 0, 0]} maxBarSize={34} isAnimationActive={false} />
+                  <Bar dataKey="value" radius={[6, 6, 0, 0]} maxBarSize={38} isAnimationActive={false}>
+                    {months.map((m) => <Cell key={m.key} fill={m.key === nextMonth ? '#2f8a57' : '#8a6446'} />)}
+                    <LabelList dataKey="value" position="top" formatter={(v) => (typeof v === 'number' && v ? eur0(v) : '')} style={{ fill: 'rgb(var(--ink))', fontSize: 11, fontWeight: 600 }} />
+                  </Bar>
                 </BarChart>
               </ResponsiveContainer>
             </div>
