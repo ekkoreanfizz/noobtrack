@@ -41,6 +41,7 @@ function sessionWords(iso: string | null): string {
  * A click on an index asks why it moves (shown under the band, by `DailyRecap`).
  */
 export default function SessionBand({ state, picked, onPick }: { state: AppState; picked: string | null; onPick: (id: string) => void }) {
+  const variant = (() => { try { return localStorage.getItem('noobtrack-bandeau-essai') ?? 'A'; } catch { return 'A'; } })();
   const indices = useIndices();
   const daily = useDaily(state);
   const positions = useMemo(() => computePositions(state).filter((p) => p.qty > 0), [state]);
@@ -56,6 +57,90 @@ export default function SessionBand({ state, picked, onPick }: { state: AppState
   const cac = idx('cac');
   const gap = recap && recap.covered > 0 && cac?.changePercent != null ? recap.dayPct - cac.changePercent : null;
   const session = recap?.session ?? idx('cac')?.marketTime ?? null;
+
+  const BAND = 'rounded-2xl border-[1.5px] border-[#4a3222] bg-[linear-gradient(135deg,#4a3222_0%,#6b4a32_60%,#7d5a3f_100%)] px-6 py-6 text-white shadow-[0_3px_0_#3a2618,0_8px_20px_rgb(43_33_24/0.13)] sm:px-7';
+  const head = indices === null ? 'Lecture des cours…' : sessionWords(session);
+  const compare = gap !== null ? (Math.abs(gap) < 0.05 ? 'comme le CAC 40' : `${gap > 0 ? 'mieux' : 'moins bien'} que le CAC 40 (${gap > 0 ? '+' : '−'}${fr(Math.abs(gap), 1)}\u00a0pt)`) : null;
+  const tip = (i: MarketIndex) => (INDEX_QUERY[i.id] ? `Pourquoi ${i.label} bouge aujourd’hui` : i.id === 'gold' ? 'Cours de l’or en dollars' : undefined);
+  const empty = indices !== null && !tiles.length;
+  const gain = recap && recap.covered > 0 ? (
+    <div className="flex flex-wrap items-baseline gap-x-3">
+      <span className="font-display num text-[40px] font-semibold leading-tight tracking-tight sm:text-[46px]">{signed(recap.dayEur)}</span>
+      <span className={`num text-[17px] font-semibold ${up(recap.dayPct)}`}>{pct(recap.dayPct, 2)}</span>
+    </div>
+  ) : <p className="mt-2 text-[13px] text-[#e9dccd]">{positions.length ? 'Les cours de tes lignes n’ont pas encore été lus.' : 'Ajoute tes actions et tes ETF dans Investissements pour voir ta journée ici.'}</p>;
+
+  if (variant === 'A') return (
+    <section aria-label="La séance" className={BAND}>
+      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+        <div className="min-w-0">
+          <div className="text-[13px] text-[#e9dccd]">{head}</div>
+          {gain}
+          <div className="num mt-0.5 text-[13px] text-[#e9dccd]">tes placements sur la séance{compare && <> · <b className={`font-semibold ${up(gap!)}`}>{compare}</b></>}{mood && <> · marché <b className="font-semibold text-white" title={mood.hint}>{mood.label}</b></>}</div>
+        </div>
+        {best && (
+          <div className="num grid grid-cols-2 gap-x-8 text-[13px]">
+            <div className="min-w-0" title={best.name}><div className="text-xs text-[#e9dccd]">Ta meilleure ligne</div><div className="max-w-[180px] truncate font-semibold">{best.name}</div><div className={`text-[17px] font-semibold ${up(best.pct)}`}>{pct(best.pct)}</div></div>
+            {worst && <div className="min-w-0" title={worst.name}><div className="text-xs text-[#e9dccd]">Ta moins bonne</div><div className="max-w-[180px] truncate font-semibold">{worst.name}</div><div className={`text-[17px] font-semibold ${up(worst.pct)}`}>{pct(worst.pct)}</div></div>}
+          </div>
+        )}
+      </div>
+      <div className="mt-5 border-t border-white/15 pt-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-2 text-[13px] text-[#e9dccd]"><span>Les indices du jour</span>{tiles.some((i) => INDEX_QUERY[i.id]) && <span className="text-xs text-[#e0cfbd]">Clique sur un indice pour savoir pourquoi il bouge</span>}</div>
+        {empty ? <p className="mt-3 text-[13px] text-[#e9dccd]">Les indices (CAC 40, S&P 500…) n’ont pas pu être lus pour l’instant.</p> : (
+          <div className="num mt-3 grid grid-cols-2 gap-y-4 md:grid-cols-4">
+            {groups.map((g, gi) => (
+              <div key={g.label} className={`min-w-0 border-white/15 ${['pr-3', 'border-l px-3', 'pr-3 md:border-l md:px-3', 'border-l px-3'][gi] ?? ''}`}>
+                <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#e0cfbd]">{g.label}</div>
+                <div className="grid grid-cols-2 gap-1">
+                  {g.tiles.map((i) => (
+                    <button key={i.id} type="button" disabled={!INDEX_QUERY[i.id]} onClick={() => onPick(i.id)} aria-pressed={picked === i.id} title={tip(i)}
+                      className={`min-w-0 rounded-lg px-2 py-1.5 text-left ${picked === i.id ? 'bg-white/20' : INDEX_QUERY[i.id] ? 'hover:bg-white/10' : 'cursor-default'}`}>
+                      <div className="truncate text-xs text-[#e9dccd]">{SHORT[i.id] ?? i.label}</div>
+                      <div className={`text-[20px] font-semibold leading-tight ${up(i.changePercent!)}`}>{pct(i.changePercent!)}</div>
+                      {level(i) && <div className="truncate text-[11px] text-[#e0cfbd]">{level(i)}</div>}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+
+  if (variant === 'B') return (
+    <section aria-label="La séance" className={`${BAND} grid items-stretch gap-6 lg:grid-cols-[minmax(0,300px)_minmax(0,1fr)]`}>
+      <div className="flex min-w-0 flex-col">
+        <div className="text-[13px] text-[#e9dccd]">{head}</div>
+        {gain}
+        <div className="num mt-0.5 text-[13px] text-[#e9dccd]">tes placements sur la séance</div>
+        <div className="num mt-auto flex flex-col gap-1.5 border-t border-white/15 pt-3 text-[13px]">
+          {compare && <div className="flex justify-between gap-3"><span className="text-[#e9dccd]">Face au CAC 40</span><b className={`font-semibold ${up(gap!)}`}>{compare.replace(' que le CAC 40', '')}</b></div>}
+          {mood && <div className="flex justify-between gap-3" title={mood.hint}><span className="text-[#e9dccd]">Ambiance du marché</span><b className="font-semibold">{mood.label}</b></div>}
+          {best && <div className="flex justify-between gap-3"><span className="truncate text-[#e9dccd]">Meilleure : {best.name}</span><b className={`font-semibold ${up(best.pct)}`}>{pct(best.pct)}</b></div>}
+          {worst && <div className="flex justify-between gap-3"><span className="truncate text-[#e9dccd]">Moins bonne : {worst.name}</span><b className={`font-semibold ${up(worst.pct)}`}>{pct(worst.pct)}</b></div>}
+        </div>
+      </div>
+      <div className="flex min-w-0 flex-col">
+        <div className="flex flex-wrap items-baseline justify-between gap-2 text-[13px] text-[#e9dccd]"><span>Les indices du jour</span>{tiles.some((i) => INDEX_QUERY[i.id]) && <span className="text-xs text-[#e0cfbd]">Clique sur un indice pour savoir pourquoi il bouge</span>}</div>
+        {empty ? <p className="mt-3 text-[13px] text-[#e9dccd]">Les indices (CAC 40, S&P 500…) n’ont pas pu être lus pour l’instant.</p> : (
+          <div className="num mt-3 grid flex-1 grid-cols-2 gap-2.5 sm:grid-cols-4">
+            {groups.flatMap((g) => g.tiles.map((i) => (
+              <button key={i.id} type="button" disabled={!INDEX_QUERY[i.id]} onClick={() => onPick(i.id)} aria-pressed={picked === i.id} title={tip(i)}
+                className={`flex min-w-0 flex-col justify-between rounded-xl border px-3.5 py-3 text-left ${picked === i.id ? 'border-white bg-white/20' : 'border-white/15 bg-white/[0.08]'} ${INDEX_QUERY[i.id] ? 'hover:bg-white/15' : 'cursor-default'}`}>
+                <div className="text-[11px] uppercase tracking-[0.06em] text-[#e0cfbd]">{g.label}</div>
+                <div className="truncate text-[13px] font-semibold">{SHORT[i.id] ?? i.label}</div>
+                <div className={`mt-1 text-[21px] font-semibold leading-tight ${up(i.changePercent!)}`}>{pct(i.changePercent!)}</div>
+                {level(i) && <div className="truncate text-[11.5px] text-[#e0cfbd]">{level(i)}</div>}
+              </button>
+            )))}
+          </div>
+        )}
+      </div>
+    </section>
+  );
 
   return (
     <section aria-label="La séance" className="grid gap-6 rounded-2xl border-[1.5px] border-[#4a3222] bg-[linear-gradient(135deg,#4a3222_0%,#6b4a32_60%,#7d5a3f_100%)] px-6 py-6 text-white shadow-[0_3px_0_#3a2618,0_8px_20px_rgb(43_33_24/0.13)] sm:px-7 lg:grid-cols-[minmax(0,320px)_minmax(0,1fr)]">
