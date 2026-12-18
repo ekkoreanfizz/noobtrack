@@ -230,7 +230,8 @@ function AppInner() {
           <Suspense fallback={<div className="py-20 text-center text-sm text-ink-faint">Chargement…</div>}>
             {tab === 'savings' && <Savings state={state} set={set} year={year} />}
             {tab === 'investments' && <Portfolio state={state} set={set} />}
-            {tab === 'analysis' && <Analysis state={state} set={set} />}
+            {tab === 'analysis' && <Analysis key="mes" state={state} set={set} />}
+            {tab === 'discover' && <Analysis key="outil" state={state} set={set} page="outil" />}
             {tab === 'market' && <Market state={state} />}
             {tab === 'marketWeek' && <Market key="semaine" state={state} week />}
             {tab === 'employeeSavings' && <EmployeeSavings state={state} set={set} year={year} />}

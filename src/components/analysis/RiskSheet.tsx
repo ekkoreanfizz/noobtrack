@@ -67,6 +67,7 @@ export default function RiskSheet({ line, state, set, peerStore }: { line: LineD
               {dd && <div className="mt-2 text-xs text-ink-muted">Pire baisse sur 1 an : <b className="text-accent-red">{pctS(dd.pct)}</b> ({dayLabel(dd.from)} → {dayLabel(dd.to)})</div>}
               {risk && <div className="text-xs text-ink-muted">Bouge en moyenne de ±{fr(risk.avgMove, 1)}&nbsp;% par jour</div>}
             </div>
+            {line.qty > 0 ? (
             <div className={tile} title="Chaque achat (et vente) de cette ligne rejoué sur un ETF MSCI World (Amundi, CW8) au cours de clôture du même jour. Pour une ligne entrée comme « déjà détenue », la date est celle de la saisie, pas celle de ton vrai achat.">
               <div className="text-xs text-ink-muted">Depuis ton achat{first ? ` (${dayLabel(first, true)})` : ''}</div>
               {vs ? <>
@@ -75,6 +76,15 @@ export default function RiskSheet({ line, state, set, peerStore }: { line: LineD
                 <div className="mt-1 text-xs text-ink-muted">Même argent, mêmes dates : ≈ <b className="text-ink">{eur(Math.abs(vs.diff), 0)}</b> de {vs.diff >= 0 ? 'plus' : 'moins'} avec l’ETF</div>
               </> : <div className="mt-1 text-[13px] text-ink-faint">{world === null && first ? 'Lecture…' : 'Pas d’achat enregistré à comparer.'}</div>}
             </div>
+            ) : (
+              <div className={tile} title="Cours d’aujourd’hui contre celui d’il y a 1 et 5 ans (hors dividendes)">
+                <div className="text-xs text-ink-muted">Le cours a fait</div>
+                <div className="mt-0.5 flex gap-6">
+                  {([['sur 1 an', 252], ['sur 5 ans', 1260]] as const).map(([label, n]) => { const a = pts.length > n ? pts[pts.length - 1 - n].close : null; const v = a ? (pts[pts.length - 1].close / a - 1) * 100 : null;
+                    return <div key={label}><div className="text-xs text-ink-muted">{label}</div><div className={`text-[20px] font-semibold ${v === null ? 'text-ink-faint' : toneOf(v)}`}>{v === null ? '—' : pctS(v)}</div></div>; })}
+                </div>
+              </div>
+            )}
           </div>
 
           <RsiCard pts={pts} />

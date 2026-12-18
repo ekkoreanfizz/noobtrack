@@ -16,21 +16,16 @@ import { useLocalStorage } from '@/useLocalStorage';
 import { DASH_FRAME } from '@/components/dashboard/DashCard';
 
 const card = `${DASH_FRAME} px-5 py-4 sm:px-6`;
-const TABS = [
-  { id: 'mes', label: 'Mes titres', hint: 'Tes lignes : ce qui bouge aujourd’hui et le verdict de chacune' },
-  { id: 'outil', label: 'Analyser un titre', hint: 'La fiche complète de n’importe quelle action ou ETF' },
-  { id: 'watch', label: 'Watchlist', hint: 'Les titres que tu surveilles sans les avoir' },
-] as const;
-type SubTab = (typeof TABS)[number]['id'];
 const pct = (v: number, d = 1) => `${v >= 0 ? '+' : '−'}${fr(Math.abs(v), d)}\u00a0%`;
 
-/** « Analyse des titres »: my titles (what moves today, a verdict per line), a tool to analyse any title, the watchlist. */
-export default function Analysis({ state, set }: { state: AppState; set: (fn: (p: AppState) => AppState) => void }) {
+/**
+ * « Mes titres » (what moves today on the lines, a verdict per line) or, with page « outil », « Analyser un titre »
+ * (any title's sheet, and the watchlist of the titles studied before buying).
+ */
+export default function Analysis({ state, set, page = 'mes' }: { state: AppState; set: (fn: (p: AppState) => AppState) => void; page?: 'mes' | 'outil' }) {
   const [results, setResults] = useState<DivResults | null>(null);
   const [status, setStatus] = useState<'loading' | 'error' | 'ok'>('loading');
   const [open, setOpen] = useState<string | null>(null);
-  const [saved, setSub] = useLocalStorage<string>('noobtrack-analyse-onglet', 'mes');
-  const sub: SubTab = TABS.some((t) => t.id === saved) ? (saved as SubTab) : 'mes';
   const [watch, setWatch] = useLocalStorage<WatchItem[]>(WATCH_KEY, []);
   const daily = useDaily(state);
   const load = () => {
@@ -39,12 +34,6 @@ export default function Analysis({ state, set }: { state: AppState; set: (fn: (p
   };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(load, [state.brokerOrders.length]);
-  // A watchlist fiche opened from « À regarder aujourd’hui » lives in the watchlist: show its tab.
-  useEffect(() => {
-    const on = () => setSub('watch');
-    window.addEventListener('noobtrack-watch-open', on);
-    return () => window.removeEventListener('noobtrack-watch-open', on);
-  }, [setSub]);
   const lines = useMemo(() => (results ? lineDividends(state, results) : []).sort((a, b) => b.value - a.value), [state, results]);
   const allFailed = status === 'error' || (!!results && !lines.length && Object.values(results).length > 0 && Object.values(results).every((r) => 'error' in r));
   const envName = (id: string) => state.brokerEnvelopes.find((e) => e.id === id)?.name ?? '';
@@ -73,17 +62,10 @@ export default function Analysis({ state, set }: { state: AppState; set: (fn: (p
   return (
     <div className="mx-auto flex max-w-[1160px] flex-col gap-4">
       <div>
-        <h1 className="font-display text-[22px] font-semibold text-ink">Analyse des titres</h1>
-        <p className="text-[13px] text-ink-muted">Tes titres et leur verdict, l’outil pour analyser n’importe quelle action ou ETF, et ta watchlist.</p>
+        <h1 className="font-display text-[22px] font-semibold text-ink">{page === 'mes' ? 'Mes titres' : 'Analyser un titre'}</h1>
+        <p className="text-[13px] text-ink-muted">{page === 'mes' ? 'Ce qui bouge aujourd’hui sur tes lignes et le verdict de chacune : graphique, entreprise, dividende.' : 'La fiche de n’importe quelle action ou ETF, et ta watchlist : les titres que tu étudies avant d’acheter.'}</p>
       </div>
-      <div role="tablist" aria-label="Partie affichée" className="flex flex-wrap gap-1 self-start rounded-full border-[1.5px] border-line-strong/60 bg-bg-card p-1 shadow-[0_2px_0_rgb(var(--line))]">
-        {TABS.map((t) => (
-          <button key={t.id} role="tab" aria-selected={sub === t.id} onClick={() => setSub(t.id)} title={t.hint}
-            className={`rounded-full px-4 py-1.5 text-[13.5px] ${sub === t.id ? 'bg-brand font-semibold text-on-brand' : 'text-ink-muted hover:bg-bg-hover hover:text-ink'}`}>{t.label}</button>
-        ))}
-      </div>
-
-      <div hidden={sub !== 'mes'} className="flex-col gap-4 [&:not([hidden])]:flex">
+      {page === 'mes' && <div className="flex flex-col gap-4">
         {!hasLines ? (
           <section className={`${card} text-center`}><p className="text-[15px] font-semibold text-ink">Ajoute une première ligne</p>
             <p className="mt-1 text-[13px] text-ink-muted">Dès que tu as une action ou un ETF dans Investissements, tu verras ici ce qui bouge et le verdict de chaque titre. En attendant, essaie « Analyser un titre ».</p></section>
@@ -111,14 +93,15 @@ export default function Analysis({ state, set }: { state: AppState; set: (fn: (p
             </section>
           </>
         )}
-      </div>
+      </div>}
 
-      <div hidden={sub !== 'outil'}><TitleTool state={state} set={set} watch={watch} setWatch={setWatch} /></div>
-
-      <div hidden={sub !== 'watch'} className="flex-col gap-4 [&:not([hidden])]:flex">
-        {watchTitles.length > 0 && <TodayList titles={watchTitles} />}
-        <Watchlist state={state} set={set} items={watch} setItems={setWatch} />
-      </div>
+      {page === 'outil' && (
+        <>
+          <TitleTool state={state} set={set} watch={watch} setWatch={setWatch} />
+          {watchTitles.length > 0 && <TodayList titles={watchTitles} />}
+          <Watchlist state={state} set={set} items={watch} setItems={setWatch} />
+        </>
+      )}
 
       {sheet && <LineSheetModal key={sheet.key} line={sheet} dividend={sheet} state={state} set={set} accountName={envName(sheet.envelopeId)} onClose={() => setOpen(null)} />}
     </div>
