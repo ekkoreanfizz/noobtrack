@@ -41,7 +41,7 @@ function sessionWords(iso: string | null): string {
  * A click on an index asks why it moves (shown under the band, by `DailyRecap`).
  */
 export default function SessionBand({ state, picked, onPick }: { state: AppState; picked: string | null; onPick: (id: string) => void }) {
-  const variant = (() => { try { return localStorage.getItem('noobtrack-bandeau-essai') ?? 'A'; } catch { return 'A'; } })();
+  const variant = (() => { try { return localStorage.getItem('noobtrack-bandeau-essai') ?? 'A1'; } catch { return 'A1'; } })();
   const indices = useIndices();
   const daily = useDaily(state);
   const positions = useMemo(() => computePositions(state).filter((p) => p.qty > 0), [state]);
@@ -76,7 +76,7 @@ export default function SessionBand({ state, picked, onPick }: { state: AppState
         <div className="min-w-0">
           <div className="text-[13px] text-[#e9dccd]">{head}</div>
           {gain}
-          <div className="num mt-0.5 text-[13px] text-[#e9dccd]">tes placements sur la séance{compare && <> · <b className={`font-semibold ${up(gap!)}`}>{compare}</b></>}{mood && <> · marché <b className="font-semibold text-white" title={mood.hint}>{mood.label}</b></>}</div>
+          <div className="num mt-0.5 text-[13px] text-[#e9dccd]">tes placements sur la séance{mood && <> · ambiance du marché américain <b className="font-semibold text-white" title={mood.hint}>{mood.label}</b></>}</div>
         </div>
         {best && (
           <div className="num grid grid-cols-2 gap-x-8 text-[13px]">
