@@ -1,4 +1,5 @@
 import { CustomBlocks } from '@/components/CustomBlocks';
+import { isContractKind } from '@/contracts';
 import UpcomingDividends from '@/components/portfolio/UpcomingDividends';
 import { useState } from 'react';
 import { FileUp } from 'lucide-react';
@@ -67,7 +68,7 @@ export default function Breakdowns({ state, set, view, viewEnv, positions, scope
         <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(440px,100%),1fr))]">
           {both && <LineKindPicker kind={kind} onChange={setKind} amounts={amounts} />}
           <CustomBlocks blocks={[
-            ...(view === 'all' ? [{ id: 'avenir', label: 'Dividendes à venir', wide: true, node: <UpcomingDividends state={state} /> }] : []),
+            ...(view !== 'all' && viewEnv && !isContractKind(viewEnv.kind) ? [{ id: 'avenir', label: 'Dividendes à venir', wide: true, node: <UpcomingDividends state={state} envelopeId={view} /> }] : []),
             { id: 'pays', label: 'Pays', wide: true, node: (
           <DashCard label="Pays" className="col-span-full">
             <DashTitle title={`Pays · où sont tes entreprises ${scope}`} right={<span className="num hidden text-[12.5px] text-ink-muted sm:inline">sur {eur0(expo.total)} de titres{of} ({outside(expo.apart)})</span>} />
@@ -86,6 +87,7 @@ export default function Breakdowns({ state, set, view, viewEnv, positions, scope
             <div className="mt-4"><SectorRing items={repSectors} total={expo.total} /></div>
           </DashCard>
             ) },
+            ...(view === 'all' ? [{ id: 'avenir', label: 'Dividendes à venir', node: <UpcomingDividends state={state} compact /> }] : []),
             { id: 'composition', label: 'Composition', node: (
           <section className={`${card} flex flex-col px-5 py-4`}>
             <h2 className="text-[15px] font-semibold text-ink">Composition {view === 'all' ? 'des comptes' : 'du compte'}</h2>
