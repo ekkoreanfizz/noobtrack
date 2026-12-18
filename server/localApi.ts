@@ -7,6 +7,7 @@ import { handleFx } from './fx';
 import { handleDividends } from './dividends';
 import { handleJustEtf } from './justetf';
 import { handleMarket, handleNews } from './market';
+import { handleCommodities } from './commodities';
 import { handlePriceHistory } from './priceHistory';
 import { handleFeed } from './feeds';
 import { handlePeers } from './peers';
@@ -24,6 +25,7 @@ import { handleCompany } from './company';
  *   POST /api/dividends          { tickers, from }  (dividendes versés, Yahoo)
  *   POST /api/justetf            { isin }  (pays et secteurs d’un ETF, page justETF)
  *   POST /api/marche             indices du jour (récap)
+ *   POST /api/matieres           matières premières et taux du jour (Yahoo)
  *   POST /api/actus              { items: [{ key, symbol }] }  (titres d’actualité, Yahoo)
  *   POST /api/historique         { tickers, range? }  (cours quotidiens avec volume, Cours et risque)
  *   POST /api/concurrents        { symbol }  (concurrents suggérés, Yahoo)
@@ -38,6 +40,7 @@ export const ROUTES: Record<string, (body: unknown) => Promise<{ status: number;
   '/api/dividends': handleDividends,
   '/api/justetf': handleJustEtf,
   '/api/marche': handleMarket,
+  '/api/matieres': handleCommodities,
   '/api/actus': handleNews,
   '/api/historique': handlePriceHistory,
   '/api/flux': handleFeed,

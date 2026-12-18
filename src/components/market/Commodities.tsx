@@ -1,0 +1,95 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Check, SlidersHorizontal } from 'lucide-react';
+import { DASH_FRAME } from '@/components/dashboard/DashCard';
+import { useLocalStorage } from '@/useLocalStorage';
+import { fr } from '@/format';
+
+interface Item { id: string; group: Group; label: string; price: number | null; changePercent: number | null }
+type Group = 'energie' | 'metaux' | 'agricole' | 'taux';
+const GROUPS: { id: Group; label: string }[] = [
+  { id: 'energie', label: 'Énergie' }, { id: 'metaux', label: 'Métaux' }, { id: 'agricole', label: 'Produits agricoles' }, { id: 'taux', label: 'Taux' },
+];
+const DEFAULT = ['brent', 'gaz', 'cuivre', 'argent', 'ble', 'cacao', 'us10'];
+
+/** Commodities and rates of the day (/api/matieres); the person picks which ones show (`noobtrack-matieres`). */
+export default function Commodities() {
+  const [items, setItems] = useState<Item[] | null>(null);
+  const [shown, setShown] = useLocalStorage<string[]>('noobtrack-matieres', DEFAULT);
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    let live = true;
+    fetch('/api/matieres', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
+      .then((r) => (r.ok ? r.json() : null)).then((j) => live && setItems(Array.isArray(j?.items) ? j.items : []))
+      .catch(() => live && setItems([]));
+    return () => { live = false; };
+  }, []);
+  const list = useMemo(() => (items ?? []).filter((i) => shown.includes(i.id)), [items, shown]);
+  const toggle = (id: string) => setShown((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
+  return (
+    <section className={`${DASH_FRAME} px-5 py-4 sm:px-6`}>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <h2 className="text-[15px] font-semibold text-ink">Matières premières et taux</h2>
+          <p className="text-[12.5px] text-ink-muted">Le pétrole et les taux pèsent sur l’inflation et sur la Bourse ; le cuivre suit la santé de l’économie.</p>
+        </div>
+        <div>
+          <button type="button" onClick={() => setOpen((o) => !o)} title="Choisir les matières affichées"
+            className="inline-flex items-center gap-1.5 rounded-full border-[1.5px] border-line-strong/60 bg-bg-card px-3.5 py-1 text-[12.5px] font-semibold text-ink hover:bg-bg-hover">
+            <SlidersHorizontal size={13} /> {open ? 'Terminé' : `Choisir (${shown.length})`}
+          </button>
+        </div>
+      </div>
+      {open && (
+            <div className="mt-3 rounded-xl border-[1.5px] border-line-strong/60 bg-bg-card p-3">
+              <div className="grid [grid-template-columns:repeat(auto-fit,minmax(180px,1fr))] gap-x-4 gap-y-3">
+                {GROUPS.map((g) => (
+                  <div key={g.id}>
+                    <p className="mb-1 text-[11px] font-bold uppercase tracking-wide text-ink-muted">{g.label}</p>
+                    {(items ?? []).filter((i) => i.group === g.id).map((i) => (
+                      <button key={i.id} type="button" onClick={() => toggle(i.id)} className="flex w-full items-center gap-2 rounded-md px-1.5 py-1 text-left text-[13px] text-ink hover:bg-bg-hover">
+                        <span className={`grid h-4 w-4 place-items-center rounded border-[1.5px] ${shown.includes(i.id) ? 'border-[#6b4a32] bg-[#6b4a32] text-white' : 'border-line-strong'}`}>
+                          {shown.includes(i.id) && <Check size={11} strokeWidth={3} />}
+                        </span>
+                        {i.label}
+                      </button>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+      {items === null ? <p className="mt-3 text-[13px] text-ink-muted">Lecture des cours…</p>
+        : !items.length ? <p className="mt-3 text-[13px] text-ink-muted">Cours indisponibles pour le moment.</p>
+        : !list.length ? <p className="mt-3 text-[13px] text-ink-muted">Aucune matière choisie : clique sur « Choisir » pour en ajouter.</p>
+        : (
+          <div className="mt-3 grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(200px,1fr))]">
+            {GROUPS.map((g) => {
+              const rows = list.filter((i) => i.group === g.id);
+              if (!rows.length) return null;
+              return (
+                <div key={g.id} className="rounded-xl border-[1.5px] border-line bg-bg-hover/60 px-3 py-2.5">
+                  <p className="mb-1 text-[11px] font-bold uppercase tracking-wide text-ink-muted">{g.label}</p>
+                  {rows.map((i) => <Row key={i.id} item={i} />)}
+                </div>
+              );
+            })}
+          </div>
+        )}
+    </section>
+  );
+}
+
+function Row({ item }: { item: Item }) {
+  const c = item.changePercent;
+  const up = (c ?? 0) >= 0;
+  const rate = item.group === 'taux';
+  return (
+    <div className="flex items-center gap-2 py-1 text-[13px]">
+      <span className="min-w-0 flex-1 truncate text-ink">{item.label}</span>
+      <span className="tabular-nums text-ink-muted">{item.price == null ? '—' : rate ? `${fr(item.price, 2)}\u00a0%` : fr(item.price, item.price < 10 ? 3 : 2)}</span>
+      <span className={`w-[62px] rounded-full px-1.5 py-0.5 text-right text-[12px] font-semibold tabular-nums ${c == null ? 'text-ink-muted' : up ? 'bg-[#dcf2e3] text-[#1f7a45]' : 'bg-[#fbe1dc] text-[#b23a2a]'}`}>
+        {c == null ? '—' : `${up ? '+' : ''}${fr(c, 2)}\u00a0%`}
+      </span>
+    </div>
+  );
+}
