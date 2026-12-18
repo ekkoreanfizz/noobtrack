@@ -1,6 +1,7 @@
 import { CustomBlocks } from '@/components/CustomBlocks';
 import { isContractKind } from '@/contracts';
 import UpcomingDividends from '@/components/portfolio/UpcomingDividends';
+import DividendProjection from '@/components/portfolio/DividendProjection';
 import { useState } from 'react';
 import { FileUp } from 'lucide-react';
 import type { AppState, BrokerEnvelope, Holding } from '@/types';
@@ -28,7 +29,7 @@ import ContractEvolution from '@/components/ContractEvolution';
 import PerformanceCurve from '@/components/PerformanceCurve';
 
 const card = DASH_FRAME;
-export const BREAKDOWN_LABELS: Record<string, string> = { avenir: 'Dividendes à venir', secteurs: 'Secteurs', composition: 'Composition', pays: 'Pays', realise: 'Plus-values réalisées', recoupement: 'ETF qui se recoupent', couts: 'Coût de tes ETF', dividendes: 'Dividendes reçus', frais: 'Frais réels', evolution: 'Évolution du contrat', courbe: 'Évolution détaillée' };
+export const BREAKDOWN_LABELS: Record<string, string> = { avenir: 'Dividendes à venir', projection: 'Projection des dividendes', secteurs: 'Secteurs', composition: 'Composition', pays: 'Pays', realise: 'Plus-values réalisées', recoupement: 'ETF qui se recoupent', couts: 'Coût de tes ETF', dividendes: 'Dividendes reçus', frais: 'Frais réels', evolution: 'Évolution du contrat', courbe: 'Évolution détaillée' };
 /** Cards hidden by default since 1.9.0 (the band and « À savoir » say the essentials); « Personnaliser » brings them back. */
 export const BREAKDOWN_EXTRAS = ['composition', 'realise', 'recoupement', 'couts', 'dividendes', 'frais', 'courbe'];
 
@@ -105,6 +106,7 @@ export default function Breakdowns({ state, set, view, viewEnv, positions, scope
               onAdd={() => setDividendFor()} />
           </section>
             ) },
+            ...(view === 'all' ? [{ id: 'projection', label: 'Projection des dividendes', wide: true, node: <DividendProjection state={state} /> }] : []),
             { id: 'frais', label: 'Frais réels', node: (
           <section className={`${card} px-5 py-4`}>
             <RealFees envs={view === 'all' ? state.brokerEnvelopes : state.brokerEnvelopes.filter((e) => e.id === view)} state={state} positions={positions} cashEur={cashEur} year={new Date().getFullYear()} />

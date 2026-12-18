@@ -6,9 +6,7 @@ const TONE = { up: ['hausse', 'bg-gain/15 text-gain', 'border-l-gain'], down: ['
 export interface TodayTitle { symbol: string; name: string; from: 'ligne' | 'watchlist'; open: () => void }
 
 /** « À regarder aujourd’hui »: only the titles (lines and watchlist) where something happens, with the reason. */
-export interface TodaySummary { total: number; up: number; down: number; watch: number; top: { title: TodayTitle; item: TodayItem }[] }
-
-export default function TodayList({ titles, onSummary }: { titles: TodayTitle[]; /** What happens today, for the band of the page. */ onSummary?: (s: TodaySummary) => void }) {
+export default function TodayList({ titles }: { titles: TodayTitle[] }) {
   const [found, setFound] = useState<Record<string, TodayItem | null> | null>(null);
   const [all, setAll] = useState(false);
   const sig = [...new Set(titles.map((t) => t.symbol))].sort().join(',');
@@ -30,18 +28,11 @@ export default function TodayList({ titles, onSummary }: { titles: TodayTitle[];
   const order = { down: 0, up: 1, watch: 2 };
   hot.sort((a, b) => order[found![a.symbol]!.tone] - order[found![b.symbol]!.tone]);
   const calm = uniq.filter((t) => found && !found[t.symbol]);
-  const key = found ? `${uniq.length}:${hot.map((t) => `${t.symbol}=${found[t.symbol]!.tone}`).join(',')}` : null;
-  useEffect(() => {
-    if (!found || !onSummary) return;
-    const n = (tone: string) => hot.filter((t) => found[t.symbol]!.tone === tone).length;
-    onSummary({ total: uniq.length, up: n('up'), down: n('down'), watch: n('watch'), top: hot.slice(0, 3).map((t) => ({ title: t, item: found[t.symbol]! })) });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
   if (!titles.length) return null;
   return (
     <section className="rounded-2xl border-[1.5px] border-line-strong/60 bg-bg-card shadow-[0_2px_0_rgb(var(--line)),0_6px_16px_rgb(43_33_24/0.07)] px-5 py-4 sm:px-6" aria-label="À regarder aujourd’hui">
       <h2 className="text-[15px] font-semibold text-ink">À regarder aujourd’hui{found && ` · ${hot.length} titre${hot.length > 1 ? 's' : ''} sur ${uniq.length}`}</h2>
-      <p className="text-[12.5px] text-ink-muted">Tes lignes et ta watchlist, seulement celles où il se passe quelque chose. Clique pour ouvrir la fiche.</p>
+      <p className="text-[12.5px] text-ink-muted">Seulement les titres où il se passe quelque chose aujourd’hui. Clique pour ouvrir la fiche.</p>
       {!found ? <p className="mt-2 text-[13px] text-ink-muted">Lecture des cours…</p> : !hot.length ? (
         <p className="mt-2 text-[13px] text-ink">Rien de notable aujourd’hui : aucun titre près d’un grand niveau, aucune cassure ni RSI extrême.</p>
       ) : (
@@ -57,7 +48,7 @@ export default function TodayList({ titles, onSummary }: { titles: TodayTitle[];
         </ul>
       )}
       {found && calm.length > 0 && hot.length > 0 && (
-        <p className="mt-2 text-[12.5px] text-ink-muted">{all ? `Rien de notable pour : ${calm.map((t) => t.name).join(', ')}.` : `Les ${calm.length} autres : rien de notable aujourd’hui · `}
+        <p className="mt-2 text-[12.5px] text-ink-muted">{all ? `Rien de notable pour : ${calm.map((t) => t.name).join(', ')}.` : `${calm.length > 1 ? `Les ${calm.length} autres` : 'L’autre'} : rien de notable aujourd’hui · `}
           {!all && <button type="button" onClick={() => setAll(true)} className="underline hover:text-ink">voir lesquels</button>}</p>
       )}
       <p className="mt-1 text-[11px] text-ink-faint">Repéré par des règles fixes sur les cours de clôture. Ni avis, ni conseil.</p>
