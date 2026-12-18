@@ -5,13 +5,13 @@ import { useLocalStorage } from '@/useLocalStorage';
 import { fr } from '@/format';
 
 interface Item { id: string; group: Group; label: string; price: number | null; changePercent: number | null }
-type Group = 'energie' | 'metaux' | 'agricole' | 'taux';
+type Group = 'energie' | 'metaux' | 'agricole';
 const GROUPS: { id: Group; label: string }[] = [
-  { id: 'energie', label: 'Énergie' }, { id: 'metaux', label: 'Métaux' }, { id: 'agricole', label: 'Produits agricoles' }, { id: 'taux', label: 'Taux' },
+  { id: 'energie', label: 'Énergie' }, { id: 'metaux', label: 'Métaux' }, { id: 'agricole', label: 'Produits agricoles' },
 ];
-const DEFAULT = ['brent', 'gaz', 'cuivre', 'argent', 'ble', 'cacao', 'us10'];
+const DEFAULT = ['brent', 'gaz', 'cuivre', 'argent', 'ble', 'cacao'];
 
-/** Commodities and rates of the day (/api/matieres); the person picks which ones show (`noobtrack-matieres`). */
+/** Commodities of the day (/api/matieres); the person picks which ones show (`noobtrack-matieres`). */
 export default function Commodities() {
   const [items, setItems] = useState<Item[] | null>(null);
   const [shown, setShown] = useLocalStorage<string[]>('noobtrack-matieres', DEFAULT);
@@ -29,8 +29,8 @@ export default function Commodities() {
     <section className={`${DASH_FRAME} px-5 py-4 sm:px-6`}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h2 className="text-[15px] font-semibold text-ink">Matières premières et taux</h2>
-          <p className="text-[12.5px] text-ink-muted">Le pétrole et les taux pèsent sur l’inflation et sur la Bourse ; le cuivre suit la santé de l’économie.</p>
+          <h2 className="text-[15px] font-semibold text-ink">Matières premières</h2>
+          <p className="text-[12.5px] text-ink-muted">Le pétrole pèse sur l’inflation et sur la Bourse ; le cuivre suit la santé de l’économie.</p>
         </div>
         <div>
           <button type="button" onClick={() => setOpen((o) => !o)} title="Choisir les matières affichées"
@@ -82,11 +82,10 @@ export default function Commodities() {
 function Row({ item }: { item: Item }) {
   const c = item.changePercent;
   const up = (c ?? 0) >= 0;
-  const rate = item.group === 'taux';
   return (
     <div className="flex items-center gap-2 py-1 text-[13px]">
       <span className="min-w-0 flex-1 truncate text-ink">{item.label}</span>
-      <span className="tabular-nums text-ink-muted">{item.price == null ? '—' : rate ? `${fr(item.price, 2)}\u00a0%` : fr(item.price, item.price < 10 ? 3 : 2)}</span>
+      <span className="tabular-nums text-ink-muted">{item.price == null ? '—' : fr(item.price, item.price < 10 ? 3 : 2)}</span>
       <span className={`w-[62px] rounded-full px-1.5 py-0.5 text-right text-[12px] font-semibold tabular-nums ${c == null ? 'text-ink-muted' : up ? 'bg-[#dcf2e3] text-[#1f7a45]' : 'bg-[#fbe1dc] text-[#b23a2a]'}`}>
         {c == null ? '—' : `${up ? '+' : ''}${fr(c, 2)}\u00a0%`}
       </span>

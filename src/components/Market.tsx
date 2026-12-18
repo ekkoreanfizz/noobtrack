@@ -11,7 +11,7 @@ import Commodities from '@/components/market/Commodities';
 import { DASH_FRAME } from '@/components/dashboard/DashCard';
 import { CustomBar, CustomBlocks, CustomButton, CustomProvider, useCustomPage } from '@/components/CustomBlocks';
 
-const LABELS: Record<string, string> = { seance: 'La séance', semaine: 'La semaine', secteurs: 'Où va l’argent', matieres: 'Matières premières et taux', video: 'La vidéo du vendredi', mardi: 'Le point de marché du mardi', lectures: 'Mes lectures' };
+const LABELS: Record<string, string> = { seance: 'La séance', semaine: 'La semaine', secteurs: 'Où va l’argent', matieres: 'Matières premières', video: 'La vidéo du vendredi', mardi: 'Le point de marché du mardi', lectures: 'Mes lectures' };
 
 /**
  * « Marché du jour » (the session, the indices, the user's lines, where the money goes today) or, with `week`,

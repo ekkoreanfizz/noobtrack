@@ -1,11 +1,11 @@
 import { fetchChartQuote } from './stockQuotes';
 
 /**
- * Commodities and rates of the day (Yahoo Finance futures, list checked on finance.yahoo.com/markets/commodities).
+ * Commodities of the day (Yahoo Finance futures, list checked on finance.yahoo.com/markets/commodities).
  *   POST /api/matieres → { items: [{ id, group, label, symbol, price, changePercent, marketTime }] }
  * Prices are given as Yahoo quotes them (dollars or US cents, per barrel, ounce, pound, bushel…).
  */
-export const COMMODITIES: { id: string; group: 'energie' | 'metaux' | 'agricole' | 'taux'; label: string; symbol: string }[] = [
+export const COMMODITIES: { id: string; group: 'energie' | 'metaux' | 'agricole'; label: string; symbol: string }[] = [
   { id: 'brent', group: 'energie', label: 'Pétrole Brent', symbol: 'BZ=F' },
   { id: 'wti', group: 'energie', label: 'Pétrole WTI', symbol: 'CL=F' },
   { id: 'gaz', group: 'energie', label: 'Gaz naturel (US)', symbol: 'NG=F' },
@@ -27,7 +27,6 @@ export const COMMODITIES: { id: string; group: 'energie' | 'metaux' | 'agricole'
   { id: 'riz', group: 'agricole', label: 'Riz', symbol: 'ZR=F' },
   { id: 'avoine', group: 'agricole', label: 'Avoine', symbol: 'ZO=F' },
   { id: 'orange', group: 'agricole', label: 'Jus d’orange', symbol: 'OJ=F' },
-  { id: 'us10', group: 'taux', label: 'États-Unis 10 ans', symbol: '^TNX' },
 ];
 
 export async function handleCommodities(): Promise<{ status: number; json: unknown }> {
