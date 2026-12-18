@@ -1,0 +1,14 @@
+/** Precise definitions shown in the « ? » bubbles of the sheets (no advice: what the figure is and how it is read). */
+export const HELP = {
+  range52: 'Plus haut et plus bas cours de clôture des 52 dernières semaines. Le trait noir montre où se situe le cours d’aujourd’hui entre les deux.',
+  record: 'Écart entre le dernier cours et le plus haut cours de clôture de tout l’historique lu (jusqu’à 10 ans). Après une baisse de 50 %, il faut +100 % pour revenir au record.',
+  risk: 'Volatilité sur 1 an : l’ampleur moyenne des mouvements quotidiens, ramenée à l’année. Moins de 20 % = calme, de 20 à 35 % = agitée, plus de 35 % = très agitée. La pire baisse est la plus forte chute d’un plus haut à un plus bas sur 1 an.',
+  sinceBuy: 'Ta ligne comparée au même argent placé aux mêmes dates dans un ETF MSCI World (Amundi, CW8), au cours de clôture de chaque jour d’achat ou de vente.',
+  perf: 'Variation du cours de clôture sur 1 an (252 séances) et sur 5 ans (1 260 séances), hors dividendes.',
+  rsi: 'RSI 10 jours (Relative Strength Index) : de 0 à 100, il compare l’ampleur des hausses et des baisses des 10 dernières séances. Sous 30 = survendu (le titre a beaucoup baissé en peu de temps), au-dessus de 70 = suracheté. Ce n’est pas un signal d’achat ou de vente à lui seul.',
+  trends: 'Pour chaque horizon, la moyenne mobile des 20, 50 ou 200 dernières séances. Haussière : le cours est au-dessus de sa moyenne et la moyenne monte. Baissière : le cours est en dessous et la moyenne baisse. Sinon : neutre.',
+  chart: 'Moyenne mobile : la moyenne des derniers cours de clôture, qui lisse les variations. Support : niveau où le cours a plusieurs fois arrêté de baisser. Résistance : niveau où il a plusieurs fois arrêté de monter. Une zone est cassée quand le cours clôture nettement au-delà.',
+  glanceChart: 'Synthèse des tendances court, moyen et long terme (20, 50 et 200 séances) et du signal le plus marquant du jour.',
+  glanceCompany: 'Score de Piotroski (9 critères de rentabilité, de dette et d’efficacité, d’après les comptes officiels) et dette nette exprimée en années d’EBITDA (résultat d’exploitation + amortissements) : le temps qu’il faudrait pour la rembourser.',
+  glanceDividend: 'Rendement : dividendes versés sur 12 mois ÷ cours. Régularité : nombre d’années sans baisse du dividende sur 10 ans.',
+} as const;

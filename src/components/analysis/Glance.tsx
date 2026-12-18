@@ -4,39 +4,50 @@ import { trends } from '@/chartTrends';
 import { watchSignals } from '@/chartPatterns';
 import { useCompany } from '@/useCompany';
 import type { LineDividend } from '@/dividendStats';
-import { chartVerdict, companyVerdict, dividendVerdict, type Tone, type Verdict } from '@/glance';
+import { chartVerdict, companyVerdict, dividendVerdict, sheetSummary, type Tone, type Verdict } from '@/glance';
 import type { SheetTab } from '@/components/analysis/SheetTabs';
+import Help, { VerdictLegend } from '@/components/analysis/Help';
+import { HELP } from '@/helpTexts';
 
 const DOT: Record<Tone, string> = { good: 'bg-gain', mid: 'bg-accent-amber', bad: 'bg-accent-red', none: 'bg-line-strong' };
 
-/** « En un coup d’œil »: the chart, the company and the dividend in one word each; a click opens the tab. */
-export default function Glance({ symbol, isin, dividend, onTab }: { symbol: string; isin?: string; dividend: LineDividend | null; onTab: (t: SheetTab) => void }) {
+/** « En un coup d’œil »: the sheet in three sentences, then the chart, the company and the dividend in one word each; a click opens the tab. */
+export default function Glance({ symbol, isin, fund = false, dividend, onTab }: { symbol: string; isin?: string; fund?: boolean; dividend: LineDividend | null; onTab: (t: SheetTab) => void }) {
   const [pts, setPts] = useState<Candle[] | null>(null);
   useEffect(() => {
     let live = true;
     fetchCandles([symbol], undefined, '10y').then((r) => { const x = r[symbol]; if (live && x && 'points' in x) setPts(x.points); }).catch(() => undefined);
     return () => { live = false; };
   }, [symbol]);
-  const co = useCompany(isin);
-  const chart = useMemo(() => (pts ? chartVerdict(trends(pts), watchSignals(pts)) : { tone: 'none' as const, word: 'Lecture…', why: 'lecture des cours' }), [pts]);
-  const company = companyVerdict(co.data?.years, !isin ? 'noisin' : co.loading && !co.data ? 'loading' : co.error && !co.data ? 'error' : 'ok');
+  const co = useCompany(fund ? undefined : isin);
+  const tr = useMemo(() => (pts ? trends(pts) : []), [pts]);
+  const sig = useMemo(() => (pts ? watchSignals(pts) : []), [pts]);
+  const chart: Verdict = pts ? chartVerdict(tr, sig) : { tone: 'none', word: 'Lecture…', why: 'lecture des cours' };
+  const company: Verdict = fund ? { tone: 'none', word: 'Fonds (ETF)', why: 'pas de comptes d’entreprise à lire' }
+    : companyVerdict(co.data?.years, !isin ? 'noisin' : co.loading && !co.data ? 'loading' : co.error && !co.data ? 'error' : 'ok');
   const div = dividendVerdict(dividend);
+  const summary = pts ? sheetSummary(tr, sig, company, div, fund) : null;
   const box = (title: string, v: Verdict, tab: SheetTab, hint: string, disabled = false) => (
-    <button type="button" disabled={disabled} onClick={() => onTab(tab)} title={`${hint}${disabled ? '' : ' Clique pour ouvrir l’onglet.'}`}
+    <button type="button" disabled={disabled} onClick={() => onTab(tab)} title={disabled ? hint : `${hint} Clique pour ouvrir l’onglet.`}
       className="min-w-[180px] flex-1 rounded-xl border border-line bg-bg-card px-3 py-2 text-left enabled:hover:bg-bg-hover disabled:cursor-default">
-      <div className="text-xs text-ink-muted">{title}</div>
+      <div className="text-xs text-ink-muted">{title}<Help text={hint} /></div>
       <div className="mt-0.5 flex items-center gap-1.5 text-[13.5px] font-semibold text-ink"><i className={`h-2 w-2 rounded-full ${DOT[v.tone]}`} />{v.word}</div>
       <div className="text-[12px] leading-snug text-ink-muted">{v.why}</div>
     </button>
   );
   return (
     <div className="mb-3" role="group" aria-label="En un coup d’œil">
-      <div className="flex flex-wrap gap-2">
-        {box('Graphique', chart, 'risque', 'Tendances court, moyen et long terme (20, 50 et 200 jours) et le signal du jour.')}
-        {box('Entreprise', company, 'entreprise', 'Note de solidité (Piotroski) et dette, d’après les comptes officiels.')}
-        {box('Dividende', div, 'dividende', 'Rendement sur 12 mois et régularité du dividende sur 10 ans.', !dividend)}
+      <div className="mb-2 rounded-xl border-[1.5px] border-line bg-bg-hover/60 px-4 py-3">
+        <div className="text-[12px] font-semibold uppercase tracking-wide text-ink-muted">En résumé</div>
+        {summary ? <ul className="mt-1 flex flex-col gap-0.5 text-[13.5px] leading-snug text-ink">{summary.map((s) => <li key={s}>{s}</li>)}</ul>
+          : <p className="mt-1 text-[13px] text-ink-muted">Lecture des cours…</p>}
       </div>
-      <p className="mt-1 text-[11px] text-ink-faint">Règles fixes, ni avis ni conseil.</p>
+      <div className="flex flex-wrap gap-2">
+        {box('Graphique', chart, 'risque', HELP.glanceChart)}
+        {box('Entreprise', company, 'entreprise', HELP.glanceCompany, fund)}
+        {box('Dividende', div, 'dividende', HELP.glanceDividend, !dividend)}
+      </div>
+      <VerdictLegend className="mt-1.5" />
     </div>
   );
 }

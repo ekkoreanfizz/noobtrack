@@ -2,13 +2,16 @@ import { useEffect, useMemo, useState } from 'react';
 import type { AppState } from '@/types';
 import type { LineDividend } from '@/dividendStats';
 import { eur, fr } from '@/format';
-import { bigMoves, fetchCandles, maxDrawdown, range52, readingAt, riskOf, RISK_HINT, versusFund, type Candle } from '@/priceStats';
+import { bigMoves, fetchCandles, maxDrawdown, range52, readingAt, riskOf, versusFund, type Candle } from '@/priceStats';
 import TechReading from '@/components/analysis/TechReading';
 import Peers, { type PeerStore } from '@/components/analysis/Peers';
 import { useDaily } from '@/useDaily';
 import PriceChart from '@/components/analysis/PriceChart';
 import RsiCard from '@/components/analysis/RsiCard';
 import { dayLabel, pctS, RISK_CLS, toneOf } from '@/components/analysis/fmt';
+import { recordGap } from '@/chartPatterns';
+import Help from '@/components/analysis/Help';
+import { HELP } from '@/helpTexts';
 
 const tile = 'rounded-xl border border-line bg-bg-card px-4 py-3';
 
@@ -36,6 +39,8 @@ export default function RiskSheet({ line, state, set, peerStore }: { line: LineD
   }, [symbol, first]);
 
   const r52 = pts ? range52(pts) : null;
+  const rec = pts ? recordGap(pts) : null;
+  const since = pts?.[0]?.date.slice(0, 4);
   const dd = pts ? maxDrawdown(pts) : null;
   const risk = pts ? riskOf(pts) : null;
   const vs = world && world.length > 1 ? versusFund(orders.map((o) => ({ date: o.date, side: o.side, qty: o.qty, amount: o.qty * o.price + (o.side === 'buy' ? o.fees + o.ttf : 0) })), line.value, world) : null;
@@ -52,24 +57,28 @@ export default function RiskSheet({ line, state, set, peerStore }: { line: LineD
       {!pts && !err && <p className="text-[13px] text-ink-muted">Lecture de l’historique des cours…</p>}
       {pts && (
         <div className="flex flex-col gap-3">
+          <PriceChart pts={pts} symbol={symbol} ccyNote={ccyNote} unit={line.toEur === 1 ? '\u00a0€' : ''} moves={allMoves}>
+            {reading ? <TechReading r={reading} /> : <p className="mt-3 border-t border-line pt-3 text-[13px] text-ink-muted">Pas de gros mouvement ces 6 derniers mois (au moins 3 % en une séance et deux fois le mouvement habituel) : pas de lecture technique à faire.</p>}
+          </PriceChart>
           <div className="num grid gap-3 sm:grid-cols-3">
-            <div className={tile} title="Plus haut et plus bas cours de clôture des 52 dernières semaines">
-              <div className="text-xs text-ink-muted">Sur 52 semaines{ccyNote}</div>
+            <div className={tile}>
+              <div className="text-xs text-ink-muted">Sur 52 semaines{ccyNote}<Help text={HELP.range52} /></div>
               {r52 && <>
                 <div className="mt-0.5 text-[20px] font-semibold text-ink">{r52.fromHigh > -0.05 ? 'Au plus haut' : pctS(r52.fromHigh)} {r52.fromHigh <= -0.05 && <span className="text-xs font-normal text-ink-muted">sous son plus haut</span>}</div>
                 <div className="relative mt-3 h-2 rounded bg-gradient-to-r from-accent-red/20 via-bg-hover to-gain/20"><i className="absolute -top-1 h-4 w-1 rounded bg-ink" style={{ left: `calc(${r52.position * 100}% - 2px)` }} /></div>
                 <div className="mt-1 flex justify-between text-xs text-ink-muted"><span>plus bas {fr(r52.low, 2)}</span><span>plus haut {fr(r52.high, 2)}</span></div>
+                {rec && <div className="mt-2 border-t border-line pt-1.5 text-xs text-ink-muted">Record{since ? ` depuis ${since}` : ''} : <b className="text-ink">{fr(rec.high, 2)}</b> le {dayLabel(rec.date, true)}{rec.pct <= -1 ? <> · {pctS(rec.pct)}, il faudrait {pctS((1 / (1 + rec.pct / 100) - 1) * 100)} pour y revenir</> : ' · au plus haut'}<Help text={HELP.record} /></div>}
               </>}
             </div>
-            <div className={tile} title={RISK_HINT}>
-              <div className="text-xs text-ink-muted">Risque sur 1 an</div>
+            <div className={tile}>
+              <div className="text-xs text-ink-muted">Risque sur 1 an<Help text={HELP.risk} /></div>
               {risk ? <div className="mt-1"><span className={`rounded-full px-2.5 py-1 text-[13px] font-semibold ${RISK_CLS[risk.label]}`}>{risk.label}</span></div> : <div className="mt-1 text-ink-faint">—</div>}
               {dd && <div className="mt-2 text-xs text-ink-muted">Pire baisse sur 1 an : <b className="text-accent-red">{pctS(dd.pct)}</b> ({dayLabel(dd.from)} → {dayLabel(dd.to)})</div>}
               {risk && <div className="text-xs text-ink-muted">Bouge en moyenne de ±{fr(risk.avgMove, 1)}&nbsp;% par jour</div>}
             </div>
             {line.qty > 0 ? (
             <div className={tile} title="Chaque achat (et vente) de cette ligne rejoué sur un ETF MSCI World (Amundi, CW8) au cours de clôture du même jour. Pour une ligne entrée comme « déjà détenue », la date est celle de la saisie, pas celle de ton vrai achat.">
-              <div className="text-xs text-ink-muted">Depuis ton achat{first ? ` (${dayLabel(first, true)})` : ''}</div>
+              <div className="text-xs text-ink-muted">Depuis ton achat{first ? ` (${dayLabel(first, true)})` : ''}<Help text={HELP.sinceBuy} /></div>
               {vs ? <>
                 <div className="mt-0.5 flex gap-5"><div><div className="text-xs text-ink-muted">{line.name.length > 18 ? 'Ta ligne' : line.name}</div><div className={`text-[20px] font-semibold ${toneOf(vs.line)}`}>{pctS(vs.line)}</div></div>
                   <div><div className="text-xs text-ink-muted">ETF MSCI World</div><div className={`text-[20px] font-semibold ${toneOf(vs.fund)}`}>{pctS(vs.fund)}</div></div></div>
@@ -77,8 +86,8 @@ export default function RiskSheet({ line, state, set, peerStore }: { line: LineD
               </> : <div className="mt-1 text-[13px] text-ink-faint">{world === null && first ? 'Lecture…' : 'Pas d’achat enregistré à comparer.'}</div>}
             </div>
             ) : (
-              <div className={tile} title="Cours d’aujourd’hui contre celui d’il y a 1 et 5 ans (hors dividendes)">
-                <div className="text-xs text-ink-muted">Le cours a fait</div>
+              <div className={tile}>
+                <div className="text-xs text-ink-muted">Le cours a fait<Help text={HELP.perf} /></div>
                 <div className="mt-0.5 flex gap-6">
                   {([['sur 1 an', 252], ['sur 5 ans', 1260]] as const).map(([label, n]) => { const a = pts.length > n ? pts[pts.length - 1 - n].close : null; const v = a ? (pts[pts.length - 1].close / a - 1) * 100 : null;
                     return <div key={label}><div className="text-xs text-ink-muted">{label}</div><div className={`text-[20px] font-semibold ${v === null ? 'text-ink-faint' : toneOf(v)}`}>{v === null ? '—' : pctS(v)}</div></div>; })}
@@ -88,9 +97,6 @@ export default function RiskSheet({ line, state, set, peerStore }: { line: LineD
           </div>
 
           <RsiCard pts={pts} />
-          <PriceChart pts={pts} symbol={symbol} ccyNote={ccyNote} unit={line.toEur === 1 ? '\u00a0€' : ''} moves={allMoves}>
-            {reading ? <TechReading r={reading} /> : <p className="mt-3 border-t border-line pt-3 text-[13px] text-ink-muted">Pas de gros mouvement ces 6 derniers mois (au moins 3 % en une séance et deux fois le mouvement habituel) : pas de lecture technique à faire.</p>}
-          </PriceChart>
           <Peers line={line} own={pts} symbol={symbol} state={state} set={set} store={peerStore} />
         </div>
       )}

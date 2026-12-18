@@ -10,6 +10,7 @@ import DividendSheet from '@/components/analysis/DividendSheet';
 import CompanySheet from '@/components/analysis/CompanySheet';
 import { useDaily } from '@/useDaily';
 import Glance from '@/components/analysis/Glance';
+import { lineKind } from '@/exposureLines';
 
 /**
  * The sheet of a line: one window whose tabs change only its content (« Cours et risque », « Dividende »).
@@ -24,10 +25,13 @@ export default function LineSheetModal({ line, dividend, state, set, accountName
   const symbol = useDaily(state)?.get(line.key)?.symbol ?? line.ticker;
   // The ISIN: given (watchlist), else from the line's orders or its holding.
   const code = isin ?? state.brokerOrders.find((o) => o.ticker === line.ticker && o.isin)?.isin ?? state.holdings.find((h) => h.ticker === line.ticker && h.isin)?.isin;
+  // An ETF or a fund (no company accounts): from the watchlist type, else from the holding.
+  const holding = state.holdings.find((h) => h.envelopeId === line.envelopeId && h.ticker === line.ticker);
+  const fund = line.kind === 'ETF' || line.kind === 'Fonds' || (!!holding && lineKind(holding) === 'etf');
   return (
     <Modal open onClose={onClose} title={line.name} maxWidth="max-w-[min(1480px,96vw)]">
       <p className="-mt-2 mb-2 text-[13px] text-ink-muted">{subtitle ?? `${accountName} · ${line.qty.toLocaleString('fr-FR')} part${line.qty > 1 ? 's' : ''} · PRU ${eur(line.avgCost)} · cours ${eur(line.price)}`}</p>
-      <Glance symbol={symbol} isin={code} dividend={dividend} onTab={setTab} />
+      <Glance symbol={symbol} isin={code} fund={fund} dividend={dividend} onTab={setTab} />
       <div className="flex flex-wrap items-start justify-between gap-2"><SheetTabs tab={shown} onTab={setTab} noDividend={!dividend} />{actions}</div>
       {shown === 'entreprise' ? <CompanySheet key="e" isin={code} symbol={symbol} price={line.price} /> : shown === 'dividende' && dividend ? <DividendSheet key="d" line={dividend} set={set} /> : <RiskSheet key="r" line={line} state={state} set={set} peerStore={peerStore} />}
       <div className="mt-3 flex justify-end"><button onClick={onClose} className="btn-primary">Terminé</button></div>

@@ -10,6 +10,7 @@ import LineSheetModal from '@/components/analysis/LineSheetModal';
 import TodayList from '@/components/analysis/TodayList';
 import TitleCard from '@/components/analysis/TitleCard';
 import TitleTool from '@/components/analysis/TitleTool';
+import { VerdictLegend } from '@/components/analysis/Help';
 import { WATCH_KEY, type WatchItem } from '@/watchlist';
 import { lineKind } from '@/exposureLines';
 import { useLocalStorage } from '@/useLocalStorage';
@@ -75,6 +76,7 @@ export default function Analysis({ state, set, page = 'mes' }: { state: AppState
             <section className={card} aria-label="Tes titres">
               <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 className="text-[15px] font-semibold text-ink">Tes titres · {lines.length}</h2>
                 <span className="text-xs text-ink-muted">PEA et comptes-titres · clique sur un titre pour sa fiche complète</span></div>
+              <VerdictLegend className="mt-1" />
               {status === 'loading' && !results ? <p className="mt-3 text-[13px] text-ink-muted">Lecture de tes titres…</p> : allFailed || !lines.length ? (
                 <p className="mt-3 text-[13px] text-ink-muted">Tes titres n’ont pas pu être lus sur Yahoo Finance (connexion, ou tickers inconnus). <button onClick={load} className="font-semibold text-brand hover:underline">Réessayer</button></p>
               ) : (

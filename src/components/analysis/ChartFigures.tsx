@@ -1,4 +1,6 @@
 import type { Figure } from '@/components/analysis/chartFigures';
+import Help from '@/components/analysis/Help';
+import { HELP } from '@/helpTexts';
 
 /**
  * The chart figures: `chips` = one chip each (click = show / hide it on the chart), `cards` = what each one means,
@@ -11,7 +13,7 @@ export default function ChartFigures({ figures: all, hidden, toggle, part }: { f
     if (!figures.length) return <p className="mt-2 text-xs text-ink-muted">Aucune figure nette sur cette période (ou masquée dans « Afficher ») : pas de zone touchée deux fois, pas de ligne de tendance ni de canal régulier, pas de figure classique (triangle, épaule-tête-épaule, drapeau…).</p>;
     return (
       <div className="mt-2 flex flex-wrap items-center gap-1.5" role="group" aria-label="Figures repérées">
-        <span className="text-xs text-ink-muted">Figures repérées :</span>
+        <span className="text-xs text-ink-muted">Figures repérées<Help text={HELP.chart} /> :</span>
         {figures.map((f) => {
           const on = !hidden.includes(f.id);
           return (

@@ -9,6 +9,7 @@ import { watchStats, type WatchItem } from '@/watchlist';
 import TickerSearch from '@/components/TickerSearch';
 import LineSheetModal from '@/components/analysis/LineSheetModal';
 import TitleCard from '@/components/analysis/TitleCard';
+import { VerdictLegend } from '@/components/analysis/Help';
 import { DASH_FRAME } from '@/components/dashboard/DashCard';
 import { eur, fr } from '@/format';
 
@@ -100,7 +101,8 @@ export default function Watchlist({ state, set, items, setItems }: {
                 onOpen={() => r.price && setOpen(r.w.symbol)} onRemove={() => setItems(items.filter((i) => i.symbol !== r.w.symbol))} />
             ))}
           </div>
-          <p className="mt-2 text-xs text-ink-muted">Cours Yahoo Finance, relus à l’ouverture de la page. Ni avis, ni conseil.</p>
+          <VerdictLegend className="mt-2" />
+          <p className="mt-1 text-[11.5px] text-ink-faint">Cours Yahoo Finance, relus à l’ouverture de la page.</p>
         </>
       )}
       {sheet && sheet.price && <LineSheetModal line={asLine(sheet.w, sheet.price)} dividend={null} state={state} set={set} accountName="Watchlist" isin={sheet.w.isin} peerStore={{ peers: sheet.w.peers ?? [], auto: !!sheet.w.peersAuto, save: (next) => setItems((all) => all.map((i) => (i.symbol === sheet.w.symbol ? { ...i, peers: next, peersAuto: true } : i))) }} subtitle={`Suivi depuis le ${sheet.w.added.split('-').reverse().join('/')} · cours ${eur(sheet.price)}`} onClose={() => setOpen(null)} />}

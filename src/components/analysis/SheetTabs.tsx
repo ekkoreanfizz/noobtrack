@@ -9,8 +9,8 @@ export default function SheetTabs({ tab, onTab, noDividend = false }: { tab: She
   return (
     <div className="-mt-1 mb-3 flex gap-1" role="tablist">
       {b('risque', 'Cours et risque', 'Où en est le cours, combien il bouge, sa lecture technique et ses concurrents')}
-      {!noDividend && b('dividende', 'Dividende', 'Ce dividende est-il intéressant ?')}
       {b('entreprise', 'Entreprise', 'Ce que disent les comptes officiels : prix (PER), dette, solidité, points forts et faibles')}
+      {!noDividend && b('dividende', 'Dividende', 'Ce dividende est-il intéressant ?')}
     </div>
   );
 }

@@ -13,6 +13,8 @@ import { useLocalStorage } from '@/useLocalStorage';
 import { dayLabel } from '@/components/analysis/fmt';
 import { shapeLayers } from '@/components/analysis/ShapeLayers';
 import { mm50mByDate } from '@/maSupports';
+import Help from '@/components/analysis/Help';
+import { HELP } from '@/helpTexts';
 
 const tile = 'rounded-xl border border-line bg-bg-card px-4 py-3';
 /** Periods: in sessions; 0 = all the history Yahoo has (monthly candles). */
@@ -81,7 +83,7 @@ export default function PriceChart({ pts, symbol, ccyNote, unit, moves, children
       <div className="grid gap-2 sm:grid-cols-3" aria-label="Tendances">
         {tr.map((t) => (
           <div key={t.days} className="rounded-lg bg-bg-hover/60 px-3 py-2" title={`Cours face à sa moyenne des ${t.days} dernières séances et pente de cette moyenne : au-dessus d’une moyenne qui monte = haussière, sous une moyenne qui baisse = baissière, sinon neutre.`}>
-            <div className="text-xs text-ink-muted">{t.label} · {t.days} jours</div>
+            <div className="text-xs text-ink-muted">{t.label} · {t.days} jours<Help text={HELP.trends} /></div>
             <div className="mt-0.5 flex items-center gap-2"><span className={`rounded-full px-2 py-0.5 text-[12.5px] font-semibold ${TREND_CLS[t.state]}`}>{t.state}</span>
               {t.gapPct !== null && <span className="num text-xs text-ink-muted">cours {t.gapPct >= 0 ? '+' : '−'}{fr(Math.abs(t.gapPct), 1)}{'\u00a0'}% face à sa moyenne</span>}</div>
           </div>
