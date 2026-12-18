@@ -70,7 +70,7 @@ export default function SectorRotation({ state, both = false, days: forced, onDa
   const words = (rot: Rotation, k: Zone) => `${periodWords(period.days, rot.to)}${both ? ` ${IN_ZONE[k]}` : ''}`;
 
   return (
-    <section aria-label="Où va l’argent en ce moment" className="rounded-xl border border-line bg-bg-card px-5 py-4 sm:px-6">
+    <section aria-label="Où va l’argent en ce moment" className="rounded-2xl border-[1.5px] border-line-strong/60 bg-bg-card shadow-[0_2px_0_rgb(var(--line)),0_6px_16px_rgb(43_33_24/0.07)] px-5 py-4 sm:px-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-[15px] font-semibold text-ink">Où va l’argent en ce moment</h2>

@@ -38,7 +38,7 @@ export default function FridayVideo({ state, kind = 'vendredi' }: { state: AppSt
   const shown = all ? marked : marked.filter((m, i) => m.lines.length || i < SHOWN).slice(0, SHOWN + mine.length);
 
   return (
-    <section aria-label={K.title} onClick={(e) => { if (video && (e.target as HTMLElement).closest('a')) markSeen(video.link); }} className="rounded-xl border border-line bg-bg-card px-5 py-4 sm:px-6">
+    <section aria-label={K.title} onClick={(e) => { if (video && (e.target as HTMLElement).closest('a')) markSeen(video.link); }} className="rounded-2xl border-[1.5px] border-line-strong/60 bg-bg-card shadow-[0_2px_0_rgb(var(--line)),0_6px_16px_rgb(43_33_24/0.07)] px-5 py-4 sm:px-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-[15px] font-semibold text-ink">{K.title}</h2>

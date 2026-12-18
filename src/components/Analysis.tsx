@@ -14,8 +14,17 @@ import DividendProjectionCard from '@/components/analysis/DividendProjectionCard
 import LineSheetModal from '@/components/analysis/LineSheetModal';
 import TodayList from '@/components/analysis/TodayList';
 import { WATCH_KEY, type WatchItem } from '@/watchlist';
+import { useLocalStorage } from '@/useLocalStorage';
+import { DASH_FRAME } from '@/components/dashboard/DashCard';
 
-const card = 'rounded-xl border border-line bg-bg-card px-5 py-4 sm:px-6';
+const card = `${DASH_FRAME} px-5 py-4 sm:px-6`;
+const TABS = [
+  { id: 'jour', label: 'À regarder aujourd’hui', hint: 'Les figures et les signaux du jour sur tes titres et ta watchlist' },
+  { id: 'watch', label: 'Watchlist', hint: 'Les titres que tu surveilles sans les avoir' },
+  { id: 'lignes', label: 'Tes titres', hint: 'Tes lignes : variation du jour, rendement, dividende' },
+  { id: 'dividendes', label: 'Dividendes', hint: 'Le calendrier des versements et leur projection' },
+] as const;
+type SubTab = (typeof TABS)[number]['id'];
 const COLS = { name: 'text', day: 'number', value: 'number', yield: 'number', yoc: 'number', total: 'number' } as const;
 const tone = (v: number) => (v > 0 ? 'text-gain' : v < 0 ? 'text-accent-red' : 'text-ink-muted');
 
@@ -26,6 +35,7 @@ export default function Analysis({ state, set }: { state: AppState; set: (fn: (p
   const [results, setResults] = useState<DivResults | null>(null);
   const [status, setStatus] = useState<'loading' | 'error' | 'ok'>('loading');
   const [open, setOpen] = useState<string | null>(null);
+  const [sub, setSub] = useLocalStorage<SubTab>('noobtrack-analyse-onglet', 'jour');
   const openLine = (k: string) => setOpen(k);
   const daily = useDaily(state);
   const load = () => {
@@ -34,6 +44,12 @@ export default function Analysis({ state, set }: { state: AppState; set: (fn: (p
   };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(load, [state.brokerOrders.length]);
+  // A watchlist fiche opened from « À regarder aujourd’hui » lives in the watchlist: show its tab.
+  useEffect(() => {
+    const on = () => setSub('watch');
+    window.addEventListener('noobtrack-watch-open', on);
+    return () => window.removeEventListener('noobtrack-watch-open', on);
+  }, [setSub]);
   const lines = useMemo(() => (results ? lineDividends(state, results) : []), [state, results]);
   // Nothing could be read (no connection): say so instead of « no dividend ».
   const allFailed = status === 'error' || (!!results && !lines.length && Object.values(results).length > 0 && Object.values(results).every((r) => 'error' in r));
@@ -64,17 +80,28 @@ export default function Analysis({ state, set }: { state: AppState; set: (fn: (p
     );
   }
   return (
-    <div className="mx-auto flex max-w-[1160px] flex-col gap-5">
+    <div className="mx-auto flex max-w-[1160px] flex-col gap-4">
       <div>
-        <h1 className="font-display text-[28px] font-semibold text-ink">Analyse des titres</h1>
-        <p className="text-[13px] text-ink-muted">Le dividende de chaque ligne, le calendrier des versements et ce qu’ils pourraient rapporter plus tard. PEA et comptes-titres (l’assurance vie et le PER réinvestissent leurs dividendes).</p>
+        <h1 className="font-display text-[22px] font-semibold text-ink">Analyse des titres</h1>
+        <p className="text-[13px] text-ink-muted">Ce qu’il faut regarder aujourd’hui, ta watchlist, tes titres et leurs dividendes. PEA et comptes-titres (l’assurance vie et le PER réinvestissent leurs dividendes).</p>
+      </div>
+      <div role="tablist" aria-label="Partie affichée" className="flex flex-wrap gap-1 self-start rounded-full border-[1.5px] border-line-strong/60 bg-bg-card p-1 shadow-[0_2px_0_rgb(var(--line))]">
+        {TABS.map((t) => (
+          <button key={t.id} role="tab" aria-selected={sub === t.id} onClick={() => setSub(t.id)} title={t.hint}
+            className={`rounded-full px-4 py-1.5 text-[13.5px] ${sub === t.id ? 'bg-brand font-semibold text-on-brand' : 'text-ink-muted hover:bg-bg-hover hover:text-ink'}`}>{t.label}</button>
+        ))}
       </div>
 
-      <TodayList titles={titles} />
+      <div hidden={sub !== 'jour'}>{titles.length ? <TodayList titles={titles} /> : (
+        <section className={card} aria-label="À regarder aujourd’hui">
+          <h2 className="text-[15px] font-semibold text-ink">À regarder aujourd’hui</h2>
+          <p className="mt-1 text-[13px] text-ink-muted">{status === 'loading' ? 'Lecture de tes titres…' : 'Tes titres n’ont pas pu être lus sur Yahoo Finance pour l’instant (connexion). Ajoute aussi des titres à ta watchlist pour les suivre ici.'}</p>
+        </section>
+      )}</div>
 
-      <Watchlist state={state} set={set} />
+      <div hidden={sub !== 'watch'}><Watchlist state={state} set={set} /></div>
 
-      <section className={card} aria-label="Tes titres">
+      <section hidden={sub !== 'lignes'} className={card} aria-label="Tes titres">
         <div className="flex items-baseline justify-between gap-2"><h2 className="text-[15px] font-semibold text-ink">Tes titres</h2><span className="text-xs text-ink-muted">Clique sur une ligne pour sa fiche : cours, risque et dividende</span></div>
         {status === 'loading' && !results ? <p className="mt-3 text-[13px] text-ink-muted">Lecture de l’historique des dividendes…</p> : allFailed ? (
           // Read, but nothing usable for any line (each one failed): say it instead of an empty table.
@@ -114,6 +141,7 @@ export default function Analysis({ state, set }: { state: AppState; set: (fn: (p
         )}
       </section>
 
+      <div className={`${sub === 'dividendes' ? 'flex' : 'hidden'} flex-col gap-4`}>
       <section className={card} aria-label="Calendrier des dividendes">
         <h2 className="mb-3 text-[15px] font-semibold text-ink">Calendrier des dividendes</h2>
         {allFailed ? <p className="text-[13px] text-ink-muted">{UNREAD}</p> : results ? <DividendCalendar state={state} upcoming={upcoming} lines={lines} onOpen={openLine} /> : <p className="text-[13px] text-ink-muted">{status === 'loading' ? 'Lecture…' : '—'}</p>}
@@ -123,6 +151,7 @@ export default function Analysis({ state, set }: { state: AppState; set: (fn: (p
         <h2 className="mb-2 text-[15px] font-semibold text-ink">Projection des dividendes</h2>
         {allFailed ? <p className="text-[13px] text-ink-muted">{UNREAD}</p> : results ? <DividendProjectionCard lines={lines} savingDefault={savingDefault || 3000} /> : <p className="text-[13px] text-ink-muted">{status === 'loading' ? 'Lecture…' : '—'}</p>}
       </section>
+      </div>
 
       {sheet && <LineSheetModal key={sheet.key} line={sheet} dividend={sheet} state={state} set={set} accountName={envName(sheet.envelopeId)} onClose={() => setOpen(null)} />}
     </div>

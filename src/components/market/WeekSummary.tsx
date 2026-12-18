@@ -42,7 +42,7 @@ export default function WeekSummary({ state }: { state: AppState }) {
   const cac = w?.indices.find((i) => i.id === 'cac');
 
   return (
-    <section aria-label="La semaine" className="rounded-xl border border-line bg-bg-card px-5 py-4 sm:px-6">
+    <section aria-label="La semaine" className="rounded-2xl border-[1.5px] border-line-strong/60 bg-bg-card shadow-[0_2px_0_rgb(var(--line)),0_6px_16px_rgb(43_33_24/0.07)] px-5 py-4 sm:px-6">
       <h2 className="text-[15px] font-semibold text-ink">La semaine</h2>
       <p className="mt-0.5 text-[13px] text-ink-muted">Les marchés et tes placements sur les 7 derniers jours{w?.from && w.to ? `, du ${day(w.from)} au ${day(w.to)} (clôtures)` : ''}</p>
       {failed && <p className="mt-3 rounded-lg bg-warn-bg px-3 py-2 text-[13px] text-ink">Les cours de la semaine n’ont pas pu être lus (connexion ou Yahoo Finance indisponible). Réessaie plus tard.</p>}

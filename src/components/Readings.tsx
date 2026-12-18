@@ -42,7 +42,7 @@ export default function Readings({ state }: { state: AppState }) {
   const list = posts?.slice(0, more ? 10 : SHOWN) ?? [];
 
   return (
-    <section aria-label="Mes lectures" className="rounded-xl border border-line bg-bg-card px-5 py-4 sm:px-6">
+    <section aria-label="Mes lectures" className="rounded-2xl border-[1.5px] border-line-strong/60 bg-bg-card shadow-[0_2px_0_rgb(var(--line)),0_6px_16px_rgb(43_33_24/0.07)] px-5 py-4 sm:px-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-[15px] font-semibold text-ink">Mes lectures</h2>

@@ -7,6 +7,7 @@ import { buildRecap, moodOf, TAG_LABEL, type DayQuote, type MarketIndex } from '
 import { indexTwo, INDEX_QUERY, lineTwo } from '@/recapText';
 import RecapRow from '@/components/RecapRow';
 import { getDaily } from '@/useDaily';
+import { DASH_FRAME } from '@/components/dashboard/DashCard';
 
 type News = { title: string; publisher: string; link: string; time: string };
 interface Loaded { at: number; sig: string; daily: Map<string, DayQuote>; indices: MarketIndex[]; news: Record<string, News[]> }
@@ -38,7 +39,11 @@ export const recapCache = () => cache;
  * "La séance" of Actualité du marché: the day of the lines, the market's mood and why the biggest lines moved.
  * `page`: all the lines (the others under « + N autres lignes »), read again every 15 minutes.
  */
-export default function DailyRecap({ state, page = false }: { state: AppState; page?: boolean }) {
+export default function DailyRecap({ state, page = false, bare = false, pickedIndex = null }: {
+  state: AppState; page?: boolean;
+  /** Under the band of « Marché du jour »: the band already shows the day's gain, the mood and the indices; only the lines here, and why the index picked in the band moves. */
+  bare?: boolean; pickedIndex?: string | null;
+}) {
   const positions = useMemo(() => computePositions(state).filter((p) => p.qty > 0), [state]);
   const sig = positions.map((p) => `${p.envelopeId}|${p.ticker}`).sort().join(',');
   const [data, setData] = useState<Loaded | null>(cache && cache.sig === sig ? cache : null);
@@ -78,7 +83,7 @@ export default function DailyRecap({ state, page = false }: { state: AppState; p
   }, [page, sig]);
 
   const pick = (id: string) => {
-    const next = picked === id ? null : id;
+    const next = !id || picked === id ? null : id;
     setPicked(next);
     const q = next ? INDEX_QUERY[next] : undefined;
     if (!next || !q || idxNews[next]) return;
@@ -87,6 +92,9 @@ export default function DailyRecap({ state, page = false }: { state: AppState; p
       .then((r) => setIdxNews((m) => ({ ...m, [next]: Array.isArray(r?.news?.[next]) ? r.news[next] : [] })))
       .catch(() => setIdxNews((m) => ({ ...m, [next]: [] })));
   };
+
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { if (bare && (pickedIndex ?? null) !== picked) pick(pickedIndex ?? picked ?? ''); }, [bare, pickedIndex]);
 
   if (!positions.length) return null;
   const toggleHidden = () => { const v = !hiddenSaved; setHidden(v); try { localStorage.setItem(HIDE_KEY, v ? '1' : '0'); } catch { /* not kept */ } };
@@ -102,8 +110,8 @@ export default function DailyRecap({ state, page = false }: { state: AppState; p
   const cutoff = new Date(new Date(recap?.session ?? Date.now()).getTime() - 24 * 3600 * 1000).toISOString();
 
   return (
-    <section aria-label={page ? "La séance" : "Récap du jour"} className="rounded-xl border border-line bg-bg-card px-5 py-4 sm:px-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <section aria-label={page ? 'Tes lignes aujourd’hui' : 'Récap du jour'} className={bare ? `${DASH_FRAME} px-5 py-4 sm:px-6` : 'rounded-xl border border-line bg-bg-card px-5 py-4 sm:px-6'}>
+      {!bare && <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           {page ? <h2 className="text-[15px] font-semibold text-ink">La séance</h2> : (
           <button onClick={toggleHidden} aria-expanded={!hidden} className="flex items-center gap-1.5 text-[15px] font-semibold text-ink" title={hidden ? 'Afficher le récap' : 'Replier le récap'}>
@@ -118,13 +126,13 @@ export default function DailyRecap({ state, page = false }: { state: AppState; p
             <div className="num text-xs text-ink-muted">tes placements sur la séance{cac?.changePercent != null ? ` · CAC 40 ${pct(cac.changePercent)}` : ''}</div>
           </div>
         )}
-      </div>
+      </div>}
       {!hidden && (
         <>
           {error && !busy && <p className="mt-3 text-[13px] text-ink-muted">Les cours n’ont pas pu être lus (connexion ou site de cotation indisponible). <button onClick={() => void load(true)} className="font-semibold text-brand hover:underline">Réessayer</button></p>}
           {data && (
             <>
-              {!mood && !chips.length ? (
+              {bare ? null : !mood && !chips.length ? (
                 <p className="mt-3 text-[13px] text-ink-muted">Les indices (CAC 40, S&P 500…) n’ont pas pu être lus pour l’instant. <button onClick={() => void load(true)} disabled={busy} className="font-semibold text-brand hover:underline">Réessayer</button></p>
               ) : (
               <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] text-ink-muted">
@@ -134,7 +142,7 @@ export default function DailyRecap({ state, page = false }: { state: AppState; p
                 </button>
               </div>
               )}
-              <div className="mt-2 flex flex-wrap gap-2">
+              {!bare && <div className="mt-2 flex flex-wrap gap-2">
                 {chips.map((i) => {
                   const can = !!INDEX_QUERY[i.id];
                   const on = picked === i.id;
@@ -149,21 +157,21 @@ export default function DailyRecap({ state, page = false }: { state: AppState; p
                     </button>
                   );
                 })}
-              </div>
+              </div>}
               {picked && (() => {
                 const i = idx(picked);
                 const n = idxNews[picked];
                 if (!i) return null;
                 return (
-                  <div className="mt-2 rounded-lg bg-bg-hover px-4 py-3">
+                  <div className={`${bare ? 'mb-3' : 'mt-2'} rounded-lg bg-bg-hover px-4 py-3`}>
                     {n === 'loading' || !n ? <p className="text-[13px] text-ink-muted">Lecture des articles du jour…</p> : <RecapRow t={indexTwo(i, data.indices, n, cutoff)} />}
                   </div>
                 );
               })()}
-              {!picked && chips.some((i) => INDEX_QUERY[i.id]) && <p className="mt-1 text-xs text-ink-faint">Clique sur un indice pour savoir pourquoi il bouge.</p>}
+              {!bare && !picked && chips.some((i) => INDEX_QUERY[i.id]) && <p className="mt-1 text-xs text-ink-faint">Clique sur un indice pour savoir pourquoi il bouge.</p>}
               {top.length > 0 ? (
-                <div className="mt-4">
-                  <div className="text-[13px] font-semibold text-ink">{page ? 'Tes lignes aujourd’hui' : 'Ce qui a fait bouger ta journée'}</div>
+                <div className={bare ? '' : 'mt-4'}>
+                  <div className={bare ? 'border-b-[1.5px] border-line pb-2 text-[15px] font-semibold text-ink' : 'text-[13px] font-semibold text-ink'}>{page ? 'Tes lignes aujourd’hui' : 'Ce qui a fait bouger ta journée'}</div>
                   {top.map((l) => (
                     <div key={l.key} className="border-t border-line-soft py-2.5 first:mt-1.5">
                       <RecapRow t={lineTwo(l, data.news[l.key] ?? [], cutoff)} right={<span className={`num whitespace-nowrap text-[13.5px] font-semibold ${tone(l.pct)}`}>{pct(l.pct)} · {signed(l.dayEur)}</span>} />
@@ -181,7 +189,7 @@ export default function DailyRecap({ state, page = false }: { state: AppState; p
                     </>
                   )}
                 </div>
-              ) : !busy && <p className="mt-3 text-[13px] text-ink-muted">Pas encore de mouvement lu pour tes lignes aujourd’hui.</p>}
+              ) : !busy && <>{bare && <div className="border-b-[1.5px] border-line pb-2 text-[15px] font-semibold text-ink">Tes lignes aujourd’hui</div>}<p className="mt-3 text-[13px] text-ink-muted">Pas encore de mouvement lu pour tes lignes aujourd’hui.</p></>}
               <p className="mt-2.5 text-[11.5px] text-ink-faint">Raison repérée dans les titres des articles du jour (journaux financiers, via Google Actualités et Yahoo Finance), sans IA : à vérifier dans l’article. Ni avis ni conseil.</p>
             </>
           )}

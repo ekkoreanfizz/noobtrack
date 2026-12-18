@@ -14,7 +14,7 @@ import { eur, fr } from '@/format';
 
 const pct = (v: number | null | undefined, d = 1) => (v === null || v === undefined ? '—' : `${v >= 0 ? '+' : '−'}${fr(Math.abs(v), d)}\u00a0%`);
 const tone = (v: number | null | undefined) => (v === null || v === undefined ? 'text-ink-muted' : v >= 0 ? 'text-gain' : 'text-accent-red');
-const card = 'rounded-xl border border-line bg-bg-card px-5 py-4';
+const card = 'rounded-2xl border-[1.5px] border-line-strong/60 bg-bg-card shadow-[0_2px_0_rgb(var(--line)),0_6px_16px_rgb(43_33_24/0.07)] px-5 py-4';
 
 /** A followed title as a « line » with no shares, for the sheet (« Cours et risque »). */
 const asLine = (w: WatchItem, price: number): LineDividend => ({
