@@ -37,6 +37,7 @@ export default function Market({ state, week = false }: { state: AppState; week?
       </div>
       {!week && <SessionBand state={state} picked={picked} onPick={(id) => setPicked((p) => (p === id ? null : id))} />}
       <CustomBlocks blocks={[
+        ...(week ? [] : [{ id: 'matieres', label: LABELS.matieres, node: <Commodities /> }]),
         ...(week ? [] : [{ id: 'seance', label: 'Tes lignes aujourd’hui', node: hasLines ? <DailyRecap state={state} page bare pickedIndex={picked} /> : (
           <section className={`${DASH_FRAME} px-5 py-4 text-[13px] text-ink-muted sm:px-6`}>
             <h2 className="text-[15px] font-semibold text-ink">La séance</h2>
@@ -45,7 +46,6 @@ export default function Market({ state, week = false }: { state: AppState; week?
         ) }]),
         ...(week ? [{ id: 'semaine', label: LABELS.semaine, node: <WeekSummary state={state} /> }] : []),
         { id: 'secteurs', label: LABELS.secteurs, node: <SectorRotation state={state} both days={secDays} onDays={setSecDays} locked={!week} /> },
-        ...(week ? [] : [{ id: 'matieres', label: LABELS.matieres, node: <Commodities /> }]),
       ]} />
       <div className="grid items-start gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(440px,100%),1fr))]">
         <CustomBlocks blocks={[
