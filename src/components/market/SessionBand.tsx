@@ -13,7 +13,7 @@ const GROUPS = [
   { label: 'Europe', ids: ['cac', 'stoxx'] },
   { label: 'États-Unis', ids: ['sp', 'nasdaq'] },
   { label: 'Asie', ids: ['china', 'kospi'] },
-  { label: 'Monde et autres', ids: ['world', 'gold', 'btc'] },
+  { label: 'Or et Bitcoin', ids: ['gold', 'btc'] },
 ];
 const pct = (v: number, d = 1) => `${v >= 0 ? '+' : '−'}${fr(Math.abs(v), d)}\u00a0%`;
 const signed = (v: number) => `${v >= 0 ? '+' : '−'}${eur0(Math.abs(v))}`;
