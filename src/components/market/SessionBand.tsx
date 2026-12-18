@@ -70,7 +70,7 @@ export default function SessionBand({ state, picked, onPick }: { state: AppState
     </div>
   ) : <p className="mt-2 text-[13px] text-[#e9dccd]">{positions.length ? 'Les cours de tes lignes n’ont pas encore été lus.' : 'Ajoute tes actions et tes ETF dans Investissements pour voir ta journée ici.'}</p>;
 
-  if (variant === 'A') return (
+  if (variant.startsWith('A')) return (
     <section aria-label="La séance" className={BAND}>
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
         <div className="min-w-0">
@@ -87,16 +87,28 @@ export default function SessionBand({ state, picked, onPick }: { state: AppState
       </div>
       <div className="mt-5 border-t border-white/15 pt-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2 text-[13px] text-[#e9dccd]"><span>Les indices du jour</span>{tiles.some((i) => INDEX_QUERY[i.id]) && <span className="text-xs text-[#e0cfbd]">Clique sur un indice pour savoir pourquoi il bouge</span>}</div>
-        {empty ? <p className="mt-3 text-[13px] text-[#e9dccd]">Les indices (CAC 40, S&P 500…) n’ont pas pu être lus pour l’instant.</p> : (
-          <div className="num mt-3 grid grid-cols-2 gap-y-4 md:grid-cols-4">
+        {empty ? <p className="mt-3 text-[13px] text-[#e9dccd]">Les indices (CAC 40, S&P 500…) n’ont pas pu être lus pour l’instant.</p> : variant === 'A2' ? (
+          <div className="num mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4 xl:grid-cols-8">
+            {groups.flatMap((g) => g.tiles.map((i) => (
+              <button key={i.id} type="button" disabled={!INDEX_QUERY[i.id]} onClick={() => onPick(i.id)} aria-pressed={picked === i.id} title={tip(i)}
+                className={`min-w-0 rounded-xl border px-3 py-2.5 text-left ${picked === i.id ? 'border-white bg-white/20' : 'border-white/15 bg-white/[0.08]'} ${INDEX_QUERY[i.id] ? 'hover:bg-white/15' : 'cursor-default'}`}>
+                <div className="truncate text-[10.5px] uppercase tracking-[0.06em] text-[#e0cfbd]">{g.label}</div>
+                <div className="truncate text-[13px] font-semibold">{SHORT[i.id] ?? i.label}</div>
+                <div className={`mt-1 text-[20px] font-semibold leading-tight ${up(i.changePercent!)}`}>{pct(i.changePercent!)}</div>
+                {level(i) && <div className="truncate text-[11px] text-[#e0cfbd]">{level(i)}</div>}
+              </button>
+            )))}
+          </div>
+        ) : (
+          <div className={`num mt-3 grid grid-cols-2 md:grid-cols-4 ${variant === 'A1' ? 'gap-2.5' : 'gap-y-4'}`}>
             {groups.map((g, gi) => (
-              <div key={g.label} className={`min-w-0 border-white/15 ${['pr-3', 'border-l px-3', 'pr-3 md:border-l md:px-3', 'border-l px-3'][gi] ?? ''}`}>
-                <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#e0cfbd]">{g.label}</div>
-                <div className="grid grid-cols-2 gap-1">
+              <div key={g.label} className={`min-w-0 ${variant === 'A1' ? 'rounded-xl border border-white/15 bg-white/[0.07] px-2 pb-2 pt-2.5' : variant === 'A3' ? 'px-2' : `border-white/15 ${['pr-3', 'border-l px-3', 'pr-3 md:border-l md:px-3', 'border-l px-3'][gi] ?? ''}`}`}>
+                <div className={`mb-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#e0cfbd] ${variant === 'A1' ? 'px-2' : variant === 'A3' ? 'border-b border-white/20 pb-1.5' : ''}`}>{g.label}</div>
+                <div className="grid grid-cols-2 gap-1.5">
                   {g.tiles.map((i) => (
                     <button key={i.id} type="button" disabled={!INDEX_QUERY[i.id]} onClick={() => onPick(i.id)} aria-pressed={picked === i.id} title={tip(i)}
-                      className={`min-w-0 rounded-lg px-2 py-1.5 text-left ${picked === i.id ? 'bg-white/20' : INDEX_QUERY[i.id] ? 'hover:bg-white/10' : 'cursor-default'}`}>
-                      <div className="truncate text-xs text-[#e9dccd]">{SHORT[i.id] ?? i.label}</div>
+                      className={`min-w-0 rounded-lg px-2 py-1.5 text-left ${variant === 'A3' ? `border-l-[3px] ${i.changePercent! >= 0 ? 'border-[#9fdcb4]' : 'border-[#f2a99f]'} rounded-l-none bg-white/[0.07]` : ''} ${picked === i.id ? 'bg-white/20' : INDEX_QUERY[i.id] ? 'hover:bg-white/10' : 'cursor-default'}`}>
+                      <div className="truncate text-[13px] font-semibold">{SHORT[i.id] ?? i.label}</div>
                       <div className={`text-[20px] font-semibold leading-tight ${up(i.changePercent!)}`}>{pct(i.changePercent!)}</div>
                       {level(i) && <div className="truncate text-[11px] text-[#e0cfbd]">{level(i)}</div>}
                     </button>
