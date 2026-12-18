@@ -8,16 +8,18 @@ import { useIndices } from '@/useIndices';
 import { eur0, fr } from '@/format';
 
 /** Short names: the zone is already the column's title. */
-const SHORT: Record<string, string> = { china: 'Shanghai', kospi: 'KOSPI', world: 'MSCI World' };
-const GROUPS = [
+export const SHORT: Record<string, string> = { china: 'Shanghai', kospi: 'KOSPI', world: 'MSCI World' };
+export const GROUPS = [
   { label: 'Europe', ids: ['cac', 'stoxx'] },
   { label: 'États-Unis', ids: ['sp', 'nasdaq'] },
   { label: 'Asie', ids: ['china', 'kospi'] },
   { label: 'Or et Bitcoin', ids: ['gold', 'btc'] },
 ];
-const pct = (v: number, d = 1) => `${v >= 0 ? '+' : '−'}${fr(Math.abs(v), d)}\u00a0%`;
-const signed = (v: number) => `${v >= 0 ? '+' : '−'}${eur0(Math.abs(v))}`;
-const up = (v: number) => (v > 0.005 ? 'text-[#c9f0d6]' : v < -0.005 ? 'text-[#ffc9c2]' : 'text-[#f1e6da]');
+/** The brown band, shared with « Marché de la semaine ». */
+export const BAND_CLASS = 'rounded-2xl border-[1.5px] border-[#4a3222] bg-[linear-gradient(135deg,#4a3222_0%,#6b4a32_60%,#7d5a3f_100%)] px-6 py-6 text-white shadow-[0_3px_0_#3a2618,0_8px_20px_rgb(43_33_24/0.13)] sm:px-7';
+export const pct = (v: number, d = 1) => `${v >= 0 ? '+' : '−'}${fr(Math.abs(v), d)}\u00a0%`;
+export const signed = (v: number) => `${v >= 0 ? '+' : '−'}${eur0(Math.abs(v))}`;
+export const up = (v: number) => (v > 0.005 ? 'text-[#c9f0d6]' : v < -0.005 ? 'text-[#ffc9c2]' : 'text-[#f1e6da]');
 /** Level of an index and its move, in points (or in dollars / euros for gold and bitcoin). Not for the world: it is read on an ETF (URTH), not on the index. */
 function level(i: MarketIndex): string | null {
   if (!(i.price && i.price > 0) || i.changePercent === null || i.id === 'world') return null;
@@ -54,7 +56,6 @@ export default function SessionBand({ state, picked, onPick }: { state: AppState
   const worst = lines.length > 1 ? lines.reduce((a, b) => (b.pct < a.pct ? b : a)) : null;
   const session = recap?.session ?? idx('cac')?.marketTime ?? null;
 
-  const BAND = 'rounded-2xl border-[1.5px] border-[#4a3222] bg-[linear-gradient(135deg,#4a3222_0%,#6b4a32_60%,#7d5a3f_100%)] px-6 py-6 text-white shadow-[0_3px_0_#3a2618,0_8px_20px_rgb(43_33_24/0.13)] sm:px-7';
   const head = indices === null ? 'Lecture des cours…' : sessionWords(session);
   const tip = (i: MarketIndex) => (INDEX_QUERY[i.id] ? `Pourquoi ${i.label} bouge aujourd’hui` : i.id === 'gold' ? 'Cours de l’or en dollars' : undefined);
   const empty = indices !== null && !tiles.length;
@@ -66,7 +67,7 @@ export default function SessionBand({ state, picked, onPick }: { state: AppState
   ) : <p className="mt-2 text-[13px] text-[#e9dccd]">{positions.length ? 'Les cours de tes lignes n’ont pas encore été lus.' : 'Ajoute tes actions et tes ETF dans Investissements pour voir ta journée ici.'}</p>;
 
   return (
-    <section aria-label="La séance" className={BAND}>
+    <section aria-label="La séance" className={BAND_CLASS}>
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
         <div className="min-w-0">
           <div className="text-[13px] text-[#e9dccd]">{head}</div>

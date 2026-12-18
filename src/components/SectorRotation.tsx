@@ -20,10 +20,12 @@ const IN_ZONE: Record<Zone, string> = { europe: 'en Europe', us: 'aux États-Uni
  * `both`: Europe and United States side by side (Actualité du marché); otherwise one zone at a time.
  * « Aujourd’hui » is read again every 15 minutes while the page is open.
  */
-export default function SectorRotation({ state, both = false, days: forced, onDays, locked = false }: {
+export default function SectorRotation({ state, both = false, days: forced, onDays, locked = false, noToday = false }: {
   state: AppState; both?: boolean; days?: number; onDays?: (d: number) => void;
   /** The period is the page's (« Marché du jour »: today only): no buttons to change it. */
   locked?: boolean;
+  /** « Marché de la semaine »: no « Aujourd’hui » (that is « Marché du jour »). */
+  noToday?: boolean;
 }) {
   const [zone, setZone] = useLocalStorage<string>('noobtrack-rotation-zone', 'europe');
   const [saved, setSaved] = useLocalStorage<number>('noobtrack-rotation-periode', 30);
@@ -87,7 +89,7 @@ export default function SectorRotation({ state, both = false, days: forced, onDa
             </div>
           )}
           {!locked && <div className="flex gap-1" role="group" aria-label="Période">
-            {PERIODS.map((p) => <button key={p.days} type="button" aria-pressed={period.days === p.days} onClick={() => setDays(p.days)} className={btn(period.days === p.days)}
+            {PERIODS.filter((p) => !(noToday && p.days === 1)).map((p) => <button key={p.days} type="button" aria-pressed={period.days === p.days} onClick={() => setDays(p.days)} className={btn(period.days === p.days)}
               title={p.days === 1 ? 'Dernier cours contre la clôture de la séance d’avant (relu toutes les 15 min)' : undefined}>{p.label}</button>)}
           </div>}
         </div>

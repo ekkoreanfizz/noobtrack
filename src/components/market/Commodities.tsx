@@ -3,26 +3,43 @@ import { Check, SlidersHorizontal } from 'lucide-react';
 import { DASH_FRAME } from '@/components/dashboard/DashCard';
 import { useLocalStorage } from '@/useLocalStorage';
 import { fr } from '@/format';
+import { fetchCandles } from '@/priceStats';
+import { changeSinceMonday } from '@/sectorRotation';
 
-interface Item { id: string; group: Group; label: string; price: number | null; changePercent: number | null }
+interface Item { id: string; group: Group; label: string; symbol?: string; price: number | null; changePercent: number | null }
 type Group = 'energie' | 'metaux' | 'agricole';
 const GROUPS: { id: Group; label: string }[] = [
   { id: 'energie', label: 'Énergie' }, { id: 'metaux', label: 'Métaux' }, { id: 'agricole', label: 'Produits agricoles' },
 ];
 const DEFAULT = ['brent', 'gaz', 'cuivre', 'argent', 'ble', 'cacao'];
 
-/** Commodities of the day (/api/matieres); the person picks which ones show (`noobtrack-matieres`). */
-export default function Commodities() {
+/**
+ * Commodities of the day (/api/matieres); the person picks which ones show (`noobtrack-matieres`).
+ * With `week`: the change since Monday (against the Friday before), from the daily closes (/api/historique).
+ */
+export default function Commodities({ week = false }: { week?: boolean }) {
   const [items, setItems] = useState<Item[] | null>(null);
   const [shown, setShown] = useLocalStorage<string[]>('noobtrack-matieres', DEFAULT);
   const [open, setOpen] = useState(false);
   useEffect(() => {
     let live = true;
     fetch('/api/matieres', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
-      .then((r) => (r.ok ? r.json() : null)).then((j) => live && setItems(Array.isArray(j?.items) ? j.items : []))
+      .then((r) => (r.ok ? r.json() : null))
+      .then(async (j) => {
+        const list: Item[] = Array.isArray(j?.items) ? j.items : [];
+        if (!week || !list.length) return list;
+        const res = await fetchCandles(list.map((i) => i.symbol ?? '').filter(Boolean));
+        return list.map((i) => {
+          const r = i.symbol ? res[i.symbol] : undefined;
+          const pts = r && 'points' in r ? r.points : [];
+          const c = changeSinceMonday(pts);
+          return { ...i, price: pts.length ? pts[pts.length - 1].close : i.price, changePercent: c ? c.pct : null };
+        });
+      })
+      .then((l) => live && setItems(l))
       .catch(() => live && setItems([]));
     return () => { live = false; };
-  }, []);
+  }, [week]);
   const list = useMemo(() => (items ?? []).filter((i) => shown.includes(i.id)), [items, shown]);
   const toggle = (id: string) => setShown((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
   return (
@@ -30,7 +47,7 @@ export default function Commodities() {
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h2 className="text-[15px] font-semibold text-ink">Matières premières</h2>
-          <p className="text-[12.5px] text-ink-muted">Le pétrole pèse sur l’inflation et sur la Bourse ; le cuivre suit la santé de l’économie.</p>
+          <p className="text-[12.5px] text-ink-muted">{week ? 'Depuis lundi. ' : ''}Le pétrole pèse sur l’inflation et sur la Bourse ; le cuivre suit la santé de l’économie.</p>
         </div>
         <div>
           <button type="button" onClick={() => setOpen((o) => !o)} title="Choisir les matières affichées"
