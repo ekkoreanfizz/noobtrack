@@ -6,7 +6,9 @@ const TONE = { up: ['hausse', 'bg-gain/15 text-gain', 'border-l-gain'], down: ['
 export interface TodayTitle { symbol: string; name: string; from: 'ligne' | 'watchlist'; open: () => void }
 
 /** « À regarder aujourd’hui »: only the titles (lines and watchlist) where something happens, with the reason. */
-export default function TodayList({ titles, onHot }: { titles: TodayTitle[]; /** How many titles have something today (for the band). */ onHot?: (n: number) => void }) {
+export interface TodaySummary { total: number; up: number; down: number; watch: number; top: { title: TodayTitle; item: TodayItem }[] }
+
+export default function TodayList({ titles, onSummary }: { titles: TodayTitle[]; /** What happens today, for the band of the page. */ onSummary?: (s: TodaySummary) => void }) {
   const [found, setFound] = useState<Record<string, TodayItem | null> | null>(null);
   const [all, setAll] = useState(false);
   const sig = [...new Set(titles.map((t) => t.symbol))].sort().join(',');
@@ -28,8 +30,13 @@ export default function TodayList({ titles, onHot }: { titles: TodayTitle[]; /**
   const order = { down: 0, up: 1, watch: 2 };
   hot.sort((a, b) => order[found![a.symbol]!.tone] - order[found![b.symbol]!.tone]);
   const calm = uniq.filter((t) => found && !found[t.symbol]);
-  const hotCount = found ? hot.length : null;
-  useEffect(() => { if (hotCount !== null) onHot?.(hotCount); }, [hotCount, onHot]);
+  const key = found ? `${uniq.length}:${hot.map((t) => `${t.symbol}=${found[t.symbol]!.tone}`).join(',')}` : null;
+  useEffect(() => {
+    if (!found || !onSummary) return;
+    const n = (tone: string) => hot.filter((t) => found[t.symbol]!.tone === tone).length;
+    onSummary({ total: uniq.length, up: n('up'), down: n('down'), watch: n('watch'), top: hot.slice(0, 3).map((t) => ({ title: t, item: found[t.symbol]! })) });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
   if (!titles.length) return null;
   return (
     <section className="rounded-2xl border-[1.5px] border-line-strong/60 bg-bg-card shadow-[0_2px_0_rgb(var(--line)),0_6px_16px_rgb(43_33_24/0.07)] px-5 py-4 sm:px-6" aria-label="À regarder aujourd’hui">

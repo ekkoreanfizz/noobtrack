@@ -1,4 +1,5 @@
 import { CustomBlocks } from '@/components/CustomBlocks';
+import UpcomingDividends from '@/components/portfolio/UpcomingDividends';
 import { useState } from 'react';
 import { FileUp } from 'lucide-react';
 import type { AppState, BrokerEnvelope, Holding } from '@/types';
@@ -26,7 +27,7 @@ import ContractEvolution from '@/components/ContractEvolution';
 import PerformanceCurve from '@/components/PerformanceCurve';
 
 const card = DASH_FRAME;
-export const BREAKDOWN_LABELS: Record<string, string> = { secteurs: 'Secteurs', composition: 'Composition', pays: 'Pays', realise: 'Plus-values réalisées', recoupement: 'ETF qui se recoupent', couts: 'Coût de tes ETF', dividendes: 'Dividendes reçus', frais: 'Frais réels', evolution: 'Évolution du contrat', courbe: 'Évolution détaillée' };
+export const BREAKDOWN_LABELS: Record<string, string> = { avenir: 'Dividendes à venir', secteurs: 'Secteurs', composition: 'Composition', pays: 'Pays', realise: 'Plus-values réalisées', recoupement: 'ETF qui se recoupent', couts: 'Coût de tes ETF', dividendes: 'Dividendes reçus', frais: 'Frais réels', evolution: 'Évolution du contrat', courbe: 'Évolution détaillée' };
 /** Cards hidden by default since 1.9.0 (the band and « À savoir » say the essentials); « Personnaliser » brings them back. */
 export const BREAKDOWN_EXTRAS = ['composition', 'realise', 'recoupement', 'couts', 'dividendes', 'frais', 'courbe'];
 
@@ -66,6 +67,7 @@ export default function Breakdowns({ state, set, view, viewEnv, positions, scope
         <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(440px,100%),1fr))]">
           {both && <LineKindPicker kind={kind} onChange={setKind} amounts={amounts} />}
           <CustomBlocks blocks={[
+            ...(view === 'all' ? [{ id: 'avenir', label: 'Dividendes à venir', wide: true, node: <UpcomingDividends state={state} /> }] : []),
             { id: 'pays', label: 'Pays', wide: true, node: (
           <DashCard label="Pays" className="col-span-full">
             <DashTitle title={`Pays · où sont tes entreprises ${scope}`} right={<span className="num hidden text-[12.5px] text-ink-muted sm:inline">sur {eur0(expo.total)} de titres{of} ({outside(expo.apart)})</span>} />

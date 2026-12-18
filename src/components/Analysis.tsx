@@ -12,7 +12,7 @@ import { toneCls } from '@/components/analysis/DividendSheet';
 import DividendCalendar from '@/components/analysis/DividendCalendar';
 import DividendProjectionCard from '@/components/analysis/DividendProjectionCard';
 import LineSheetModal from '@/components/analysis/LineSheetModal';
-import TodayList from '@/components/analysis/TodayList';
+import TodayList, { type TodaySummary } from '@/components/analysis/TodayList';
 import AnalysisHero from '@/components/analysis/AnalysisHero';
 import { WATCH_KEY, type WatchItem } from '@/watchlist';
 import { useLocalStorage } from '@/useLocalStorage';
@@ -36,7 +36,7 @@ export default function Analysis({ state, set }: { state: AppState; set: (fn: (p
   const [results, setResults] = useState<DivResults | null>(null);
   const [status, setStatus] = useState<'loading' | 'error' | 'ok'>('loading');
   const [open, setOpen] = useState<string | null>(null);
-  const [hot, setHot] = useState<number | null>(null);
+  const [summary, setSummary] = useState<TodaySummary | null>(null);
   const [sub, setSub] = useLocalStorage<SubTab>('noobtrack-analyse-onglet', 'jour');
   const openLine = (k: string) => setOpen(k);
   const daily = useDaily(state);
@@ -87,7 +87,7 @@ export default function Analysis({ state, set }: { state: AppState; set: (fn: (p
         <h1 className="font-display text-[22px] font-semibold text-ink">Analyse des titres</h1>
         <p className="text-[13px] text-ink-muted">Ce qu’il faut regarder aujourd’hui, ta watchlist, tes titres et leurs dividendes. PEA et comptes-titres (l’assurance vie et le PER réinvestissent leurs dividendes).</p>
       </div>
-      {!allFailed && <AnalysisHero lines={lines} dayOf={dayOf} upcoming={upcoming} hot={hot} watchCount={watched.length} />}
+      {titles.length > 0 && <AnalysisHero summary={summary} lines={lines.length} watched={watched.length} />}
       <div role="tablist" aria-label="Partie affichée" className="flex flex-wrap gap-1 self-start rounded-full border-[1.5px] border-line-strong/60 bg-bg-card p-1 shadow-[0_2px_0_rgb(var(--line))]">
         {TABS.map((t) => (
           <button key={t.id} role="tab" aria-selected={sub === t.id} onClick={() => setSub(t.id)} title={t.hint}
@@ -95,7 +95,7 @@ export default function Analysis({ state, set }: { state: AppState; set: (fn: (p
         ))}
       </div>
 
-      <div hidden={sub !== 'jour'}>{titles.length ? <TodayList titles={titles} onHot={setHot} /> : (
+      <div hidden={sub !== 'jour'}>{titles.length ? <TodayList titles={titles} onSummary={setSummary} /> : (
         <section className={card} aria-label="À regarder aujourd’hui">
           <h2 className="text-[15px] font-semibold text-ink">À regarder aujourd’hui</h2>
           <p className="mt-1 text-[13px] text-ink-muted">{status === 'loading' ? 'Lecture de tes titres…' : 'Tes titres n’ont pas pu être lus sur Yahoo Finance pour l’instant (connexion). Ajoute aussi des titres à ta watchlist pour les suivre ici.'}</p>
