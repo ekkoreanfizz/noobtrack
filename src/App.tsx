@@ -20,6 +20,7 @@ const LOADERS = {
   investments: () => import('@/components/Portfolio'),
   analysis: () => import('@/components/Analysis'),
   market: () => import('@/components/Market'),
+  sectors: () => import('@/components/Sectors'),
   resources: () => import('@/components/Resources'),
   realestate: () => import('@/components/RealEstate'),
   valuables: () => import('@/components/Valuables'),
@@ -33,6 +34,7 @@ const Budget = lazy(LOADERS.budget);
 const Portfolio = lazy(LOADERS.investments);
 const Analysis = lazy(LOADERS.analysis);
 const Market = lazy(LOADERS.market);
+const Sectors = lazy(LOADERS.sectors);
 const Resources = lazy(LOADERS.resources);
 const RealEstate = lazy(LOADERS.realestate);
 const Valuables = lazy(LOADERS.valuables);
@@ -238,6 +240,7 @@ function AppInner() {
             {tab === 'discover' && <Analysis key="outil" state={state} set={set} page="outil" />}
             {tab === 'market' && <Market state={state} />}
             {tab === 'marketWeek' && <Market key="semaine" state={state} week set={set} go={go} />}
+            {tab === 'sectors' && <Sectors state={state} />}
             {tab === 'resources' && <Resources state={state} set={set} />}
             {tab === 'employeeSavings' && <EmployeeSavings state={state} set={set} year={year} />}
             {tab === 'realestate' && <RealEstate state={state} set={set} />}

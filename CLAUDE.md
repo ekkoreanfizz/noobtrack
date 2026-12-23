@@ -124,6 +124,12 @@ Utilisateur : Aubin, PC Windows `pcfixeaubin`, appli dans `C:\Users\aubin\Downlo
   vérifiée sur Yahoo, sinon `searchTitles` = nom exact seulement, clé `noobtrack-titres-video`), `useVideoTitles.ts` (`seenKey` : titres vus). `VideoWeek` dans Marché de la semaine.
   Flux : listes automatiques de YouTube `playlist_id=UULF…` (vidéos longues) et `UULV…` (directs), car le flux d'une chaîne n'a que 15 vidéos, courtes comprises.
   Aucune image de la vidéo dans le dépôt (public).
+- Page « Secteurs » (`sectors`, `components/Sectors.tsx` + `components/sectors/*`) : une période pour toute la page (1S 1M 3M 6M 1A, `SECTOR_PERIODS`), comparée à
+  la même durée juste avant (`sectorMoves.ts` : `sectorGap` → repart / toujours devant / décroche / toujours derrière / pas net si l'écart est trop petit ou change
+  de signe en décalant le début). 11 fonds SPDR par zone (`sectorFunds.ts` : `SECTOR_FUNDS`, textes, `USUAL` = médianes 2014-2026 de Damodaran, `FALLS`).
+  « Cher ou pas » `verdictOf` : PER et prix/valeur comptable face au marché, contre `USUAL`. Valorisations du jour `server/sectorValues.ts` (`/api/secteurs-valeur`,
+  pages ssga.com, 1 fois par jour, `useSectors.ts`) : leurs conditions interdisent de recopier les chiffres → ne jamais en mettre dans le dépôt.
+  « Où va l'argent » (Marché du jour / de la semaine) reste sur les fonds iShares de `sectorRotation.ts`.
 - Cartes du marché 1.5.0 : `SectorRotation.tsx` + `sectorRotation.ts` (fonds sectoriels iShares STOXX 600 / SPDR via `/api/historique`),
   `Readings.tsx` (Substack) via
   `src/feeds.ts` et `server/feeds.ts` (`/api/flux`, seulement `*.substack.com/feed` et les flux de chaîne YouTube).
