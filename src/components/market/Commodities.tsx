@@ -6,7 +6,7 @@ import { fr } from '@/format';
 import { fetchCandles } from '@/priceStats';
 import { changeSinceMonday } from '@/sectorRotation';
 
-interface Item { id: string; group: Group; label: string; symbol?: string; price: number | null; changePercent: number | null }
+interface Item { id: string; group: Group; label: string; symbol?: string; unit?: string; price: number | null; changePercent: number | null }
 type Group = 'energie' | 'metaux' | 'agricole';
 const GROUPS: { id: Group; label: string }[] = [
   { id: 'energie', label: 'Énergie' }, { id: 'metaux', label: 'Métaux' }, { id: 'agricole', label: 'Produits agricoles' },
@@ -102,7 +102,7 @@ function Row({ item }: { item: Item }) {
   return (
     <div className="flex items-center gap-2 py-1 text-[13px]">
       <span className="min-w-0 flex-1 truncate text-ink">{item.label}</span>
-      <span className="tabular-nums text-ink-muted">{item.price == null ? '—' : fr(item.price, item.price < 10 ? 3 : 2)}</span>
+      <span className="tabular-nums text-ink-muted" title={item.unit ? `Prix du contrat à terme, en ${item.unit} (tel que Yahoo Finance le cote)` : undefined}>{item.price == null ? '—' : fr(item.price, item.price < 10 ? 3 : 2)}</span>
       <span className={`w-[62px] rounded-full px-1.5 py-0.5 text-right text-[12px] font-semibold tabular-nums ${c == null ? 'text-ink-muted' : up ? 'bg-[#dcf2e3] text-[#1f7a45]' : 'bg-[#fbe1dc] text-[#b23a2a]'}`}>
         {c == null ? '—' : `${up ? '+' : ''}${fr(c, 2)}\u00a0%`}
       </span>
