@@ -1,5 +1,5 @@
-- Ressources refaite, plus simple : une source par onglet, la vidéo dans la page, la liste des titres à côté et le graphique dessous. Un clic sur un titre et la vidéo saute au bon moment
-- Nouveau « Ce qu'il dit du marché » : le résumé du point éco et des indices, minute par minute, pour la vidéo du vendredi et le point du mardi
-- Le point du mardi donne maintenant la liste des titres de Nicolas Chéron, sans rien à copier quand le résumé est écrit
-- Mes lectures : les phrases sur un titre et son graphique s'ouvrent dans la page
-- Clique sur un titre d'une vidéo : ce qu'il en dit s'affiche en une phrase sous la vidéo
+- Fiscalité : nouvelle page « Préparer ma déclaration ». Elle liste les cases à remplir avec le montant à copier, celles que les impôts remplissent déjà et ce que tu n'as pas à déclarer
+- Tu coches au fur et à mesure et tu retrouves tes coches plus tard. Si un montant change, la ligne redevient à faire
+- Au printemps, la page s'ouvre toute seule sur les revenus de l'année d'avant
+- Changement d'année : tes versements PER, tes dons et l'impôt prélevé repartent de zéro au 1er janvier, au lieu de rester comptés l'année suivante
+- Ancien PERCO : ses versements ne sont plus comptés comme déductibles (ceux d'un PER collectif le sont toujours)

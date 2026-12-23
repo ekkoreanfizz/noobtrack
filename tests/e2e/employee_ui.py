@@ -55,7 +55,7 @@ with sync_playwright() as p:
     pg.set_viewport_size({'width':1440,'height':900})
     # fiscalité
     pg.get_by_role('button',name='Fiscalité').first.click(); pg.wait_for_timeout(300)
-    res['fiscalité : 600 € PER collectif repris']='+ 600 € versés sur ton PER collectif' in norm(pg.inner_text('main'))
+    res['fiscalité : ancien PERCO non déductible']='versés sur ton PER collectif' not in norm(pg.inner_text('main')) and 'Simuler une baisse d’impôt' in norm(pg.inner_text('main'))
     pg.get_by_role('button',name='Vue d’ensemble').first.click(); pg.wait_for_timeout(300)
     res['vue d’ensemble : menu 17 850 €']='17 850 €' in norm(pg.inner_text('body'))
     for k,v in res.items(): print('OK ' if v else 'KO ', k)

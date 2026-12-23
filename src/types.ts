@@ -359,6 +359,8 @@ export interface TaxProfile {
   dons66?: number;
   /** PER cap read on the tax notice (unused caps of past years included). */
   perCapNotice?: number;
+  /** « Préparer ma déclaration »: lines ticked, with the amount they had then (-1: amount read elsewhere). */
+  declared?: Record<string, number>;
 }
 
 export type FixedExpenseCategory = string;

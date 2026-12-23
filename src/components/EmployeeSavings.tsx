@@ -194,7 +194,7 @@ export default function EmployeeSavings({ state, set, year }: { state: AppState;
                   </div>
                 </div>
                 <PlanFunds plan={p} onEdit={() => setFundsOf(p.id)} />
-                {retire && <p className="mt-2.5 text-[12.5px] text-ink-muted">Tes versements volontaires peuvent se déduire de ton revenu (plafond PER) : ils sont repris dans Fiscalité.</p>}
+                {retire && <p className="mt-2.5 text-[12.5px] text-ink-muted">{p.kind === 'PERCO' ? 'Ancien PERCO : tes versements volontaires ne se déduisent pas de ton revenu. Ceux d’un PER collectif, si.' : 'Tes versements volontaires peuvent se déduire de ton revenu (plafond PER) : ils sont repris dans Fiscalité.'}</p>}
                 <div className="mt-auto flex flex-wrap items-center gap-2 pt-3.5">
                   <button onClick={() => openMove(p.id)} className="btn-primary rounded-full py-1.5 text-[13px]">Verser</button>
                   <button onClick={() => openMove(p.id, 'releve')} className={btn}>{p.funds?.length ? 'Mettre à jour les fonds' : 'Mettre à jour le solde'}</button>

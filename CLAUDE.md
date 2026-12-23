@@ -149,6 +149,10 @@ Utilisateur : Aubin, PC Windows `pcfixeaubin`, appli dans `C:\Users\aubin\Downlo
   et `VideoTitleCard` supprimés. Résumés des vidéos `resumes.json` (racine) : écrits par Claude à partir de la vraie transcription (bouton « Afficher la transcription » de YouTube, dans le navigateur de l'appli
   Claude sur le PC d'Aubin), avec nos mots, la minute de chaque point, `symbol` = graphique, `titles` = ce qu'il dit de chaque titre (`text`, relié par la minute), et la liste elle-même si le sommaire n'en nomme pas (symboles vérifiés sur Yahoo).
   Lus sur GitHub `main` par `/api/resumes` (`server/summaries.ts`) : pousser ce seul fichier sur `main` met l'appli à jour sans nouvelle version. Ne jamais y mettre la transcription elle-même.
+- 1.9.7 : « Préparer ma déclaration », ouverte depuis Fiscalité (`tax/TaxReturnPage` + `tax/ReturnLines`, calcul `taxReturn.ts`) : cases à remplir / préremplies à vérifier / rien à déclarer.
+  Coches `taxProfile.declared` (montant au moment de la coche : s'il change, la ligne est à refaire). Jusqu'à fin juin la page s'ouvre sur les revenus de l'année d'avant (`declaredYear`, écrits dans cette année-là par
+  `setYear`). Changement d'année : `profileForNewYear` garde le foyer et le revenu, remet versements, dons et prélèvements à zéro. PERCO (ancien) jamais déductible, PER collectif oui. 3VG et 6NS ne sont pas préremplies.
+  Numéros de cases = formulaire 2026 (`BOXES_CHECKED_FOR`) : à revérifier en avril 2027 (attention à 7UD, dédoublée en 7UQ en 2026 seulement à cause du plafond changé en cours d'année).
 - Cartes du marché 1.5.0 : `SectorRotation.tsx` + `sectorRotation.ts` (fonds sectoriels iShares STOXX 600 / SPDR via `/api/historique`),
   `Readings.tsx` (Substack) via
   `src/feeds.ts` et `server/feeds.ts` (`/api/flux`, seulement `*.substack.com/feed` et les flux de chaîne YouTube).

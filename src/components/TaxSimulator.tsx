@@ -6,18 +6,41 @@ import { yearlyPayFromBudget } from '@/budgetPlan';
 import { appliedRates, paramsForIncomeOf, stateDifferences } from '@/rates';
 import { perCapFor, taxReview } from '@/taxReview';
 import { placementTax } from '@/placementTax';
-import { isRetirementPlan } from '@/employee';
+import { declaredYear, perCollectifPaid } from '@/taxReturn';
 import { DASH_FRAME } from '@/components/dashboard/DashCard';
 import TaxHero from '@/components/tax/TaxHero';
 import Household, { readHousehold } from '@/components/tax/Household';
 import Lever from '@/components/tax/Lever';
 import PlacementsCard from '@/components/tax/PlacementsCard';
 import ReviewList from '@/components/tax/ReviewList';
+import TaxReturnPage from '@/components/tax/TaxReturnPage';
 
 const pct = (v: number, d = 1) => `${fr(v, d)}\u00a0%`;
 const toNum = (v: string) => (v.trim() === '' ? undefined : Math.max(0, Number(v.replace(/\s/g, '').replace(',', '.')) || 0));
 
-export default function TaxSimulator({ state, set, go }: { state: AppState; set?: (fn: (p: AppState) => AppState) => void; go?: (tab: 'settings') => void }) {
+type Props = {
+  state: AppState; set?: (fn: (p: AppState) => AppState) => void; go?: (tab: 'settings') => void;
+  stateFor?: (y: number) => AppState | undefined; setYear?: (y: number, fn: (p: AppState) => AppState) => void;
+};
+
+/** The page « Fiscalité », or « Préparer ma déclaration » opened from it (for this year's income or last year's). */
+export default function TaxSimulator(props: Props) {
+  const { state, set, stateFor, setYear } = props;
+  const now = new Date().getFullYear();
+  const years = [now - 1, now].filter((y) => y === now || !!stateFor?.(y));
+  const [year, setDeclared] = useState(() => declaredYear(years));
+  const [open, setOpen] = useState(false);
+  const toggle = (v: boolean) => { setOpen(v); document.querySelector('main')?.scrollTo?.(0, 0); window.scrollTo(0, 0); };
+  if (!open) return <Simulator {...props} onReturn={() => toggle(true)} />;
+  const prof = (year === now ? state : stateFor?.(year))?.taxProfile ?? {};
+  const save = (patch: Partial<TaxProfile>) => {
+    const fn = (p: AppState): AppState => ({ ...p, taxProfile: { ...(p.taxProfile ?? {}), ...patch } });
+    if (year === now) set?.(fn); else setYear?.(year, fn);
+  };
+  return <TaxReturnPage state={state} year={year} years={years} onYear={setDeclared} prof={prof} save={save} onBack={() => toggle(false)} />;
+}
+
+function Simulator({ state, set, go, onReturn }: Props & { onReturn: () => void }) {
   const today = new Date();
   const year = today.getFullYear();
   const rates = useMemo(() => appliedRates(), []);
@@ -42,9 +65,8 @@ export default function TaxSimulator({ state, set, go }: { state: AppState; set?
   const { parts, household } = useMemo(() => readHousehold(prof), [prof]);
   const ratesOk = stateDifferences(state, rates).length === 0;
 
-  // Voluntary payments of the year on a PER collectif / PERCO (Épargne salariale): same cap as an individual PER.
-  const perCollectif = (state.employeeMoves ?? []).filter((m) => m.kind === 'versement' && m.date.startsWith(String(year))
-    && (state.employeePlans ?? []).some((p) => p.id === m.planId && isRetirementPlan(p.kind))).reduce((s, m) => s + m.amount, 0);
+  // Voluntary payments of the year on a PER collectif (Épargne salariale): same cap as an individual PER.
+  const perCollectif = perCollectifPaid(state, year);
 
   const r = useMemo(() => {
     const inc = toNum(income) ?? 0;
@@ -78,12 +100,15 @@ export default function TaxSimulator({ state, set, go }: { state: AppState; set?
           <div className="text-[13px] text-ink-muted">Ton impôt sur les revenus de {year}, à payer en {year + 1}</div>
           <h1 className="font-display mt-1 text-[30px] sm:text-[34px] font-semibold leading-tight text-ink">Fiscalité</h1>
         </div>
+        <div className="flex flex-wrap items-center gap-2.5">
         <button onClick={() => go?.('settings')} className="inline-flex items-center gap-2 rounded-full border border-line bg-bg-card px-3 py-2 text-[13px] text-ink hover:bg-bg-hover"
           title={voted ? `Barème ${params.paramsYear} du budget voté le 18 décembre 2026. Le Conseil constitutionnel doit encore rendre sa décision.` : undefined}>
           <span className={`h-2 w-2 rounded-full ${ratesOk ? 'bg-gain' : 'bg-accent-amber'}`} />
           {!ratesOk ? 'Des taux sont à mettre à jour' : voted ? `Barème ${params.paramsYear} voté, publication attendue` : `Barème ${params.paramsYear ?? year} · vérifié le ${verifiedAt}`}
           <span className="font-semibold text-brand">Détails</span>
         </button>
+        <button onClick={onReturn} className="btn-primary">Préparer ma déclaration</button>
+        </div>
       </div>
 
       <TaxHero year={year} income={r.inc} final={r.final} without={r.sans.impotFinal} saved={r.saved} tmi={r.avecPer.tmi} withheld={toNum(withheld)}

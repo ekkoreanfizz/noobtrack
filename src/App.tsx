@@ -7,6 +7,7 @@ import { useAutoQuotes } from '@/useAutoQuotes';
 import { lazy, Suspense, useState, useEffect, useRef, useCallback } from 'react';
 import type { AppState, MultiYearState } from '@/types';
 import { defaultMultiYearState, defaultYearState, demoMultiYearState } from '@/defaults';
+import { profileForNewYear } from '@/taxReturn';
 import { useLocalStorage } from '@/useLocalStorage';
 import { ThemeProvider, useTheme } from '@/theme';
 import { recordDailySnapshots } from '@/localSnapshots';
@@ -119,7 +120,7 @@ function AppInner() {
     setMulti((prev) => {
       if (prev.currentYear >= now) return prev;
       const last = prev.years[prev.currentYear] ?? defaultYearState(now);
-      return { ...prev, currentYear: now, years: { ...prev.years, [now]: { ...last, savingsMatrix: defaultYearState(now).savingsMatrix, budgetMonths: {} } } };
+      return { ...prev, currentYear: now, years: { ...prev.years, [now]: { ...last, savingsMatrix: defaultYearState(now).savingsMatrix, budgetMonths: {}, taxProfile: profileForNewYear(last.taxProfile) } } };
     });
   }, [multi.currentYear, setMulti]);
 
@@ -132,6 +133,9 @@ function AppInner() {
       ...prev,
       years: { ...prev.years, [year]: fn(prev.years[year] ?? defaultYearState(year)) },
     }));
+
+  /** Changes a past year (tax return of last year's income). */
+  const setYear = (y: number, fn: (p: AppState) => AppState) => setMulti((prev) => (prev.years[y] ? { ...prev, years: { ...prev.years, [y]: fn(prev.years[y]) } } : prev));
 
   useDailySnapshots(welcome ? defaultYearState(year) : state);
   useAutoQuotes(state, set, !welcome && !multi.demo);
@@ -246,7 +250,7 @@ function AppInner() {
             {tab === 'realestate' && <RealEstate state={state} set={set} />}
             {tab === 'valuables' && <Valuables state={state} set={set} />}
             {tab === 'budget' && <Budget state={state} set={set} year={year} />}
-            {tab === 'tax' && <TaxSimulator state={state} set={set} go={go} />}
+            {tab === 'tax' && <TaxSimulator state={state} set={set} go={go} stateFor={stateFor} setYear={setYear} />}
             {tab === 'settings' && <Settings state={state} set={set} year={year} />}
             {tab === 'bilan' && <BilanPage state={state} year={year} years={Object.keys(multi.years).map(Number)} stateFor={stateFor} />}
           </Suspense>
