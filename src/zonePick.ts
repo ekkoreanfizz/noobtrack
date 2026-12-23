@@ -67,12 +67,20 @@ export function pickZones(monthly: Candle[], max = 3): Picked[] {
     const x = [e < last ? 1 : 0, gap / tall, Math.abs(gap) / tall, (gap / tall) ** 2, gap / last, Math.abs(gap) / last, best[1], best[0], sum[1], sum[0], dom[1] / 36, dom[0] / 36, age[1], age[0],
       Math.min(count, 8) / 8, inside / n, Math.min(below, 120) / 120, Math.min(touched, 120) / 120, (e - low) / tall, (top - e) / tall, (n - 1 - highs.indexOf(top)) / n, Math.abs(e - mean) / tall, n / 300, last / top,
       best[0] > 0 && best[1] > 0 ? 1 : 0, near / tall, h / tall];
-    return { e, lo, hi, p: rate(x) };
+    return { e, p: rate(x) };
+  });
+  /* A hand draws one wide zone over several close levels: each level is rated with its neighbours, then moved to their middle */
+  const near = (a: number, b: number, reach: number) => Math.exp(-(((a - b) / (reach * tall)) ** 2) / 2);
+  const grouped = rated.map(({ e }) => {
+    let all = 0, sum = 0, weight = 0, middle = 0;
+    for (const o of rated) { const w = near(o.e, e, 0.02), m = near(o.e, e, 0.03) * o.p; all += w; sum += w * o.p; weight += m; middle += m * o.e; }
+    return { e: middle / weight, p: sum / all };
   }).sort((a, b) => b.p - a.p);
-  const kept: typeof rated = [];
-  for (const z of rated) {
-    if (kept.length === max || (kept.length && z.p < 0.15)) break;
-    if (kept.every((y) => Math.abs(y.e - z.e) > 0.07 * tall)) kept.push(z);
+  const kept: { e: number; lo: number; hi: number; p: number }[] = [];
+  for (const { e, p } of grouped) {
+    if (kept.length === max || (kept.length && p < 0.15)) break;
+    const h = half(e, tall);
+    if (kept.every((y) => Math.abs(y.e - e) > 0.07 * tall)) kept.push({ e, lo: e - h, hi: e + h, p });
   }
   /* Two close zones share the room between them instead of overlapping */
   const byPrice = [...kept].sort((a, b) => a.e - b.e);
