@@ -29,12 +29,13 @@ with sync_playwright() as p:
     seed(pg); pg.wait_for_timeout(1500)
     # 1.6.0 : ces cartes sont dans l’onglet Actualité du marché
     pg.get_by_role('button',name='Marché du jour').first.click(); pg.wait_for_timeout(2500)
-    sec=pg.get_by_role('region',name='La séance')
-    t=sec.inner_text().replace(' ',' ').replace('\xa0',' ')
+    band=pg.get_by_role('region',name='La séance'); sec=pg.get_by_role('region',name='Tes lignes aujourd’hui')  # refonte : bandeau + carte des lignes
+    t=(band.inner_text()+'\n'+sec.inner_text()).replace('\u202f',' ').replace('\xa0',' ')
+    if os.environ.get('DUMP'): print(t); print('=== buttons', [x.inner_text()[:30] for x in pg.locator('main button[aria-pressed]').all()])
     res['carte affichée']='La séance' in t
-    res['séance du jour']='Aujourd’hui · cours de' in t
+    res['séance du jour']='La séance d’aujourd’hui · cours de' in t
     res['ambiance nerveuse (VIX 22)']='nerveuse' in t
-    res['indices affichés']='CAC 40' in t and 'Nasdaq' in t and '1,052' in t
+    res['indices affichés (sans euro/dollar, retiré à la demande)']='CAC 40' in t and 'Nasdaq' in t and 'Euro / dollar' not in t
     res['autres lignes : suit le marché']='suit la baisse de son marché' in t
     res['articles repliés']='Saint-Gobain négocie le rachat' not in t and 'Voir les 2 articles' in t
     res['1re ligne : la raison']='Saint-Gobain : la presse parle d’un rachat ou d’une cession.' in t
@@ -42,22 +43,22 @@ with sync_playwright() as p:
     sec.get_by_role('button',name='Voir les 2 articles').click(); pg.wait_for_timeout(200)
     res['articles dépliés']=norm(sec.inner_text()).count('Saint-Gobain négocie le rachat')==1
     sec.get_by_role('button',name='Masquer les 2 articles').click()
-    sec.locator('button[aria-pressed]',has_text='CAC 40').first.click(); pg.wait_for_timeout(800)
-    ti=norm(sec.inner_text())
+    band.locator('button[aria-pressed]',has_text='CAC 40').first.click(); pg.wait_for_timeout(800)
+    ti=norm(band.inner_text()+'\n'+sec.inner_text())
     res['clic sur le CAC 40 : raison']='CAC 40 −0,4 % : la presse parle surtout des taux d’intérêt et les banques centrales.' in ti
     res['clic sur le CAC 40 : mouvement mondial']='Toutes les grandes bourses baissent aujourd’hui : le mouvement est mondial, pas propre à la France.' in ti
     sec.screenshot(path=os.path.join(OUT,'recap_indice.png'))
-    sec.locator('button[aria-pressed]',has_text='CAC 40').first.click(); pg.wait_for_timeout(200)
+    band.locator('button[aria-pressed]',has_text='CAC 40').first.click(); pg.wait_for_timeout(200)
     res['nom envoyé pour chercher les articles']='Saint-Gobain' in ' '.join(names)
     res['variation des placements']='tes placements sur la séance' in t
     sec.screenshot(path=os.path.join(OUT,'recap.png'))
     res['ligne sans article : phrase courte']='pas d’article aujourd’hui' in t or 'suit la baisse de son marché' in t
-    res['onglet : la séance reste ouverte (pas repliable)']=sec.get_by_role('button',name='La séance').count()==0 and 'Ambiance du marché' in sec.inner_text()
+    res['onglet : la séance reste ouverte (pas repliable)']=band.get_by_role('button',name='La séance').count()==0 and 'ambiance du marché' in band.inner_text()
     # Site indisponible
     pg.unroute('**/api/stock-quotes'); pg.unroute('**/api/marche')
     pg.route('**/api/stock-quotes',lambda r: r.fulfill(status=502,body='{}')); pg.route('**/api/marche',lambda r: r.fulfill(status=502,body='{}'))
-    pg.get_by_role('region',name='La séance').get_by_role('button',name='Mettre à jour').click(); pg.wait_for_timeout(1500)
-    res['erreur claire si cotations indisponibles']='n’ont pas pu être lus' in pg.get_by_role('region',name='La séance').inner_text()
+    pg.reload(); pg.wait_for_timeout(1200); pg.get_by_role('button',name='Marché du jour').first.click(); pg.wait_for_timeout(2500)  # refonte : relu à l’ouverture
+    res['erreur claire si cotations indisponibles']='n’ont pas pu être lus' in pg.inner_text('main')
     res['aucune erreur']=not errs
     for k,v in res.items(): print('OK ' if v else 'KO ', k)
     if errs: print(errs)
