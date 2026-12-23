@@ -49,18 +49,19 @@ with sync_playwright() as p:
     pg.get_by_role('button',name='Créer le compte').click(); pg.wait_for_timeout(500)
     st=json.loads(pg.evaluate("localStorage.getItem('fin-tracker-v2')")); env=[e for e in st['years'][y]['brokerEnvelopes'] if e['name']=='AV Linxea'][0]
     res['compte AV enregistré avec ses frais']=env.get('contract',{}).get('fees',{}).get('pilotPct')==0.7 and 'brokerId' not in env
-    pg.get_by_role('tab',name='AV Linxea').click(); pg.wait_for_timeout(400)
+    pg.locator('button[title="Ouvrir AV Linxea et ses lignes"]').click(); pg.wait_for_timeout(400)
     t=norm(pg.inner_text('main'))
-    pg.get_by_role('button',name='Frais du compte').click(); pg.wait_for_timeout(200); t=norm(pg.inner_text('main'))
+    pg.get_by_role('button',name='⋯ Réglages du compte').click(); pg.wait_for_timeout(200); t=norm(pg.inner_text('main'))
     res['en-tête : contrat et gestion']=pg.get_by_label('Contrat').count()==1 and 'pilotée +0,7 %/an' in t
     # PER Bourso
+    pg.get_by_role('button',name='‹ Tous les comptes').click(); pg.wait_for_timeout(300)
     pg.get_by_role('button',name='+ Ajouter un compte').click(); pg.wait_for_timeout(300)
     pg.get_by_label('Nom').fill('PER'); pg.get_by_label('Type').select_option('PER'); pg.wait_for_timeout(200)
     t=norm(pg.inner_text('main'))
     res['PER : MATLA pilotée Prudent par défaut']='0,89 %' in t and 'pilotée +0,35 %/an' in t
     pg.get_by_role('button',name='Annuler').first.click()
     # ── Ligne déjà détenue + secteur auto
-    pg.get_by_role('tab',name='AV Linxea').click(); pg.wait_for_timeout(300)
+    pg.locator('button[title="Ouvrir AV Linxea et ses lignes"]').click(); pg.wait_for_timeout(300)
     pg.get_by_role('button',name='Nouvel ordre',exact=False).first.click(); pg.wait_for_timeout(500)
     pg.get_by_role('radio',name='Ligne déjà détenue').click(); pg.wait_for_timeout(200)
     pg.get_by_placeholder('Nom, ticker ou ISIN',exact=False).fill('LVMH'); pg.wait_for_timeout(900)
