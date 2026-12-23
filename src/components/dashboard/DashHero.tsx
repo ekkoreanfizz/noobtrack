@@ -37,7 +37,7 @@ export default function DashHero({ netWorth, earned, posts, snaps }: {
   const curve = snaps.filter((s) => a && s.date >= a.date).map((s) => ({ date: s.date, value: s.total }));
   const change = curve.length >= 2 ? curve[curve.length - 1].value - curve[0].value : null;
   const start = curve[0]?.date ?? '';
-  const words = periodWords(PERIODS.find((p) => p.key === period)!.words, period === 'all' ? null : periodFrom(period, last, '0000-00-00'), start);
+  const words = periodWords(PERIODS.find((p) => p.key === period)!.words, period === 'all' || !last ? null : periodFrom(period, last, '0000-00-00'), start);
   const tick = axisDate(start, curve.at(-1)?.date ?? '');
 
   return (
