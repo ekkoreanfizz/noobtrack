@@ -208,7 +208,8 @@ export default function Budget({ state, set, year }: { state: AppState; set: (fn
       <BudgetHero year={thisYear} month={monthIdx} editType={editType} onMonth={(m) => setMonthIdx(Math.max(0, Math.min(11, m)))}
         totals={{ month: monthIdx, income: totalIncome, fixed: totalFixed, courantes: totalCourantes, savings: totalSavings, reste, custom: isCustom }}
         year12={editType ? Array.from({ length: 12 }, (_, m) => ({ month: m, income: totalIncome, fixed: totalFixed, courantes: totalCourantes, savings: totalSavings, reste, custom: false })) : year12}
-        paid={paidTotal} scheduled={scheduledTotal} right={heroRight} />
+        paid={paidTotal} scheduled={scheduledTotal} right={heroRight}
+        pace={mq === 'budget4' && thisYear === now.getFullYear() && monthIdx === now.getMonth() ? { day: dayNow, days: daysIn } : undefined} />
       {!editType && <p className="-mt-2 text-[12.5px] text-ink-muted">{isCustom ? `${monthName} a ses propres montants.` : `Une modification ici ne change que ${MONTHS[monthIdx]} ; le budget type reste le même.`}</p>}
 
       {!editType && (
