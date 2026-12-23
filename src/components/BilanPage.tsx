@@ -11,6 +11,8 @@ import { chartTip } from '@/components/ChartTip';
 import { useChartColors } from '@/theme';
 import { DASH_FRAME } from '@/components/dashboard/DashCard';
 import BilanHero from '@/components/bilan/BilanHero';
+import { NetCurve, VsPrevious, Waterfall } from '@/components/bilan/HeroVariants';
+import { maquette } from '@/maquette';
 
 const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 const SHORT = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
@@ -52,6 +54,21 @@ export default function BilanPage({ state, year: currentYear, years = [currentYe
   const lastMonth = year === today.getFullYear() ? today.getMonth() : 11;
   const card = DASH_FRAME;
   const period = mode === 'month' ? 'sur le mois' : 'sur l’année';
+  const mq = maquette();
+  const curve = snaps.filter((x) => x.date >= (b.partialFrom ?? b.from) && x.date <= b.to).map((x) => ({ date: x.date, value: x.total }));
+  const sentences = b.change === null ? [] : [
+    `Ton patrimoine a ${b.change >= 0 ? 'gagné' : 'perdu'} ${eur0(Math.abs(b.change))} ${period}.`,
+    `Tu as mis de côté ${eur0(b.saved)}${b.savingRate !== null ? `, soit ${fr(b.savingRate * 100, 0)}\u00a0% de tes revenus` : ''}.`,
+    b.markets !== null ? `Les marchés ont ${b.markets >= 0 ? 'ajouté' : 'retiré'} ${eur0(Math.abs(b.markets))} à tes placements.` : 'Pas assez de cours pour mesurer les marchés.',
+  ];
+  const heroRight = mq === 'bilan1' ? <NetCurve points={curve} parts={b.parts} />
+    : mq === 'bilan2' && b.startNet !== null && b.endNet !== null ? <Waterfall start={b.startNet} parts={b.parts} end={b.endNet} />
+    : mq === 'bilan3' ? <VsPrevious prevLabel={MONTHS[prevYm.m]} sentences={sentences} rows={[
+      { label: 'Écart du patrimoine', now: b.change ?? 0, before: prev?.change ?? null },
+      { label: 'Mis de côté', now: b.saved, before: prev?.saved ?? null },
+      { label: 'Marchés', now: b.markets ?? 0, before: prev?.markets ?? null },
+      { label: 'Dividendes', now: b.dividends, before: prev?.dividends ?? null },
+    ]} /> : undefined;
 
   return (
     <div className="bilan-print mx-auto flex max-w-[1160px] flex-col gap-5">
@@ -70,7 +87,7 @@ export default function BilanPage({ state, year: currentYear, years = [currentYe
         </div>
       </div>
 
-      <BilanHero endNet={b.endNet} change={b.change} period={period} parts={b.parts}
+      <BilanHero right={heroRight} endNet={b.endNet} change={b.change} period={period} parts={b.parts}
         empty={b.change === null ? (b.partialFrom
           ? `Pas encore assez d’historique : l’appli a noté ton patrimoine pour la première fois le ${b.partialFrom.split('-').reverse().join('/')}. Le bilan s’affichera dès le lendemain, en comparant les deux jours.`
           : 'Pas encore d’historique pour cette période : l’appli enregistre ton patrimoine chaque jour où elle est ouverte, à partir de ton premier lancement.') : undefined}

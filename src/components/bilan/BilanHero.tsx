@@ -8,11 +8,11 @@ const box = 'rounded-xl border border-white/15 bg-white/[0.08] px-3.5 py-2.5';
 type Tile = { label: string; value: string; sub: string; tip: string; before?: string | null };
 
 /** Band of the Bilan page: net worth at the end of the period, its change, the three figures behind it, and where the change comes from. */
-export default function BilanHero({ nav, endNet, change, period, tiles, parts, empty }: {
+export default function BilanHero({ nav, endNet, change, period, tiles, parts, empty, right }: {
   /** Period title with its arrows and the year choice. */
   nav: ReactNode; endNet: number | null; change: number | null; period: string; tiles: Tile[]; parts: BilanPart[];
   /** Shown instead of the figures when there is no history yet. */
-  empty?: string;
+  empty?: string; right?: ReactNode;
 }) {
   const max = Math.max(1, ...parts.map((p) => Math.abs(p.value)));
   return (
@@ -37,7 +37,7 @@ export default function BilanHero({ nav, endNet, change, period, tiles, parts, e
           ))}
         </div>
       </div>
-      <div className="min-w-0">
+      {!empty && right ? right : <div className="min-w-0">
         <div className="text-[13px] text-[#e9dccd]">D’où vient l’écart {period.replace('sur ', 'de ').replace('de le', 'du')}</div>
         {empty ? (
           <p className="mt-4 max-w-md text-[13.5px] text-[#f1e6da]">{empty}</p>
@@ -63,7 +63,7 @@ export default function BilanHero({ nav, endNet, change, period, tiles, parts, e
           </div>
         )}
         {!empty && <p className="mt-3 text-[12px] text-[#e0cfbd]">Vert : ce qui a fait monter ton patrimoine. Rouge : ce qui l’a fait baisser.</p>}
-      </div>
+      </div>}
     </section>
   );
 }
