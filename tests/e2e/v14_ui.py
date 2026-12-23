@@ -88,10 +88,10 @@ with sync_playwright() as p:
         pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
         # Point de marché du mardi (Nicolas Chéron) dans Actualité du marché
         pg.get_by_role('button',name='Marché du jour').first.click(); pg.wait_for_timeout(1500)
-        res['marché : pas de vidéo le jour']=pg.get_by_role('region',name='Le point de marché du mardi').count()==0
+        res['marché : pas de vidéo le jour']=pg.get_by_role('region',name='Le point du mardi').count()==0
         pg.get_by_role('button',name='Marché de la semaine').first.click(); pg.wait_for_timeout(2500)
         pg.get_by_role('button',name='Ressources').first.click(); pg.wait_for_timeout(1500)  # 1.9.2 : page Ressources
-        m=pg.get_by_role('region',name='Le point de marché du mardi'); mt=norm(m.inner_text()) if m.count() else ''
+        pg.get_by_role('tab',name='Le point du mardi').click(); pg.wait_for_timeout(300); m=pg.get_by_role('region',name='Le point du mardi'); mt=norm(m.inner_text()) if m.count() else ''
         res['mardi : carte et vidéo']='Point de marché avec Nicolas Chéron' in mt
         res['mardi : sommaire']='Actions françaises et étrangères' in mt and '30:50' in mt
         if m.count(): m.screenshot(path=f'{OUT}/v14_mardi.png')

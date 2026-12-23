@@ -52,10 +52,11 @@ with sync_playwright() as p:
     pg.get_by_role('button',name='Ressources').first.click(); pg.wait_for_timeout(1500)  # 1.9.2 : page Ressources (les titres de la vidéo : ressources_ui.py)
     ft=norm(pg.get_by_role('region',name='La vidéo du vendredi').inner_text())
     res['vidéo : la longue, pas l’extrait']='BOURSE : la semaine en exemple' in ft and 'Un court extrait' not in ft
+    pg.get_by_role('tab',name='Mes lectures').click(); pg.wait_for_timeout(300)
     le=pg.get_by_role('region',name='Mes lectures'); lt=norm(le.inner_text()) if le.count() else ''
     res['lectures : Marc Bond par défaut']='Point Hebdo #41' in lt and 'Marc Bond' in lt
     res['lectures : nouveau']='nouveau' in lt
-    res['lectures : lignes citées']='Tes lignes citées' in lt and 'Saint-Gobain' in lt
+    res['lectures : lignes citées']='Tes titres dans cet article' in (at:=norm(pg.get_by_role('region',name='Article').inner_text())) and 'Saint-Gobain' in at
     if le.count(): le.screenshot(path=f'{OUT}/lectures.png')
     le.get_by_role('button',name='+ Ajouter un auteur').click()
     le.get_by_label('Adresse de son Substack').fill('medium.com/x')
@@ -64,7 +65,7 @@ with sync_playwright() as p:
     le.get_by_role('button',name='Ajouter',exact=True).click(); pg.wait_for_timeout(800)
     res['lectures : flux demandé à la bonne adresse']='https://autre.substack.com/feed' in flux_reqs
     res['lectures : erreur polie']='Articles de Autre pas lus' in norm(le.inner_text())
-    pg.reload(); pg.wait_for_timeout(1500); pg.get_by_role('button',name='Ressources').first.click(); pg.wait_for_timeout(2000)
+    pg.reload(); pg.wait_for_timeout(1500); pg.get_by_role('button',name='Ressources').first.click(); pg.wait_for_timeout(2000); pg.get_by_role('tab',name='Mes lectures').click()
     res['lectures : auteur gardé']='Autre' in norm(pg.get_by_role('region',name='Mes lectures').inner_text())
     pg.screenshot(path=f'{OUT}/accueil_v9.png',full_page=True)
     res['aucune erreur']=not errs

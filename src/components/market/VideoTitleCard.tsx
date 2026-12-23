@@ -1,4 +1,6 @@
 import type { Candle } from '@/priceStats';
+import { TIE_FRAME, TieStrip } from '@/components/resources/Tie';
+import type { Tie } from '@/useMine';
 import type { StudiedTitle } from '@/useVideoTitles';
 
 const W = 220, H = 54;
@@ -20,20 +22,19 @@ function Spark({ pts }: { pts: Candle[] }) {
   );
 }
 
-/** A title studied in the Friday video: its name, the shape of its year, the minute. */
-export default function VideoTitleCard({ t, reading, seen, followed, onOpen }: { t: StudiedTitle; reading: boolean; seen: boolean; followed: boolean; onOpen: () => void }) {
+/** A title studied in a video: its name, the shape of its year, the minute. A held or followed title has its own colour and says so at the top. */
+export default function VideoTitleCard({ t, reading, seen, tie, onOpen }: { t: StudiedTitle; reading: boolean; seen: boolean; tie: Tie; onOpen: () => void }) {
   return (
     <button type="button" onClick={onOpen} title={`${t.name} : ouvrir la vidéo à ${t.time}, à côté de son graphique`}
-      className="block min-w-0 rounded-2xl border-[1.5px] border-line bg-bg-card px-3.5 pb-2.5 pt-3 text-left shadow-[0_2px_0_rgb(var(--line))] transition hover:border-line-strong/70 hover:shadow-[0_2px_0_rgb(var(--line)),0_6px_16px_rgb(43_33_24/0.08)]">
-      <span className="flex items-center justify-between gap-2">
-        <span className="truncate text-[14px] font-semibold text-ink">{t.name}</span>
-        {seen && <span className="shrink-0 text-[12px] font-semibold text-gain">✓ vu</span>}
-      </span>
-      <span className="mt-1.5 block h-[54px]">{t.pts ? <Spark pts={t.pts} /> : <span className="grid h-full place-items-center rounded-lg bg-bg-hover/60 text-[12px] text-ink-muted">{t.symbol && reading ? 'Lecture du cours…' : 'Cours non trouvé'}</span>}</span>
-      <span className="mt-2 flex items-center justify-between gap-2 text-[12px]">
-        <span className="num font-semibold text-brand">▶ {t.time}</span>
-        {t.mine && <span className="rounded-full bg-warn-bg px-2 py-px font-medium text-accent-amber">dans tes lignes</span>}
-        {!t.mine && followed && <span className="rounded-full bg-bg-hover px-2 py-px font-medium text-ink">watchlist</span>}
+      className={`flex min-w-0 flex-col overflow-hidden rounded-2xl border-[1.5px] bg-bg-card text-left shadow-[0_2px_0_rgb(var(--line))] transition hover:-translate-y-px hover:shadow-[0_2px_0_rgb(var(--line)),0_6px_16px_rgb(43_33_24/0.1)] ${tie ? TIE_FRAME[tie] : 'border-line hover:border-line-strong/70'}`}>
+      {tie && <TieStrip tie={tie} />}
+      <span className="block w-full px-3.5 pb-2.5 pt-2.5">
+        <span className="flex items-center justify-between gap-2">
+          <span className="truncate text-[14px] font-semibold text-ink">{t.name}</span>
+          <span className="num shrink-0 text-[12px] font-semibold text-brand">▶ {t.time}</span>
+        </span>
+        <span className="mt-1.5 block h-[54px]">{t.pts ? <Spark pts={t.pts} /> : <span className="grid h-full place-items-center rounded-lg bg-bg-hover/60 text-[12px] text-ink-muted">{t.symbol && reading ? 'Lecture du cours…' : 'Cours non trouvé'}</span>}</span>
+        <span className={`mt-1.5 block text-[12px] ${seen ? 'font-semibold text-gain' : 'text-ink-faint'}`}>{seen ? '✓ vu' : 'pas encore vu'}</span>
       </span>
     </button>
   );

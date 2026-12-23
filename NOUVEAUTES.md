@@ -1,6 +1,5 @@
-- Nouvelle page « Ressources » dans Investir : la vidéo du vendredi (Le Podcast de la Bourse), le point de marché du mardi (Nicolas Chéron) et tes lectures
-- Les titres analysés dans la vidéo du vendredi sont listés un par un : un clic ouvre la vidéo au bon moment, à côté du graphique de Noobtrack. « Suivant » passe au titre d'après
-- L'appli retient les titres déjà vus et reprend où tu t'es arrêté. Filtres : pas encore vus, dans tes lignes, dans ta watchlist. « + Suivre ce titre » l'ajoute à ta watchlist
-- Le point de marché du mardi se lit dans la page, partie par partie
-- Marché de la semaine : la liste des titres de la vidéo du vendredi, à ouvrir en un clic. Les vidéos et les lectures sont maintenant dans Ressources
-- Corrigé : la vidéo du vendredi pouvait disparaître au bout de quelques jours, dès que la chaîne publiait beaucoup de vidéos courtes
+- Ressources : tes titres et ceux de ta watchlist se voient tout de suite, en couleur et en premier. En haut de la page, la liste de ceux dont on parle, avec le bon moment de la vidéo ou l'article
+- Le point du mardi de Nicolas Chéron a la même présentation que la vidéo du vendredi : chaque partie s'ouvre à côté du graphique de ton choix. Colle la transcription YouTube et ses titres apparaissent avec leur minute
+- Mes lectures : pour chaque article, tes titres cités, ses thèmes et ses convictions avec ses propres mots, à côté du graphique. Pour un article réservé aux abonnés, colle son texte
+- Page refaite : une source à la fois (vidéo du vendredi, point du mardi, lectures)
+- Marché de la semaine : tes titres et ta watchlist sont marqués aussi dans la liste de la vidéo
