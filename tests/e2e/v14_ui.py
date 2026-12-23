@@ -49,16 +49,16 @@ with sync_playwright() as p:
         seed(pg)
         pg.evaluate("""() => { localStorage.setItem('noobtrack-fiche-afficher', JSON.stringify(['m20','m50','zones','tendance','canal','figures','consolidation','signaux','croisement'])); localStorage.setItem('noobtrack-fiche-afficher-181','1'); }"""); pg.reload(); pg.wait_for_timeout(1200)
         side=norm(pg.locator('aside').first.inner_text())
-        sl=side.lower(); res['menu : partie Investir']=sl.find('objets de valeur')<sl.find('investir')<sl.find('analyse des titres')<sl.find('actualité du marché')<sl.find('suivi')<sl.find('budget')
+        sl=side.lower(); res['menu : partie Investir']=sl.find('objets de valeur')<sl.find('investir')<sl.find('marché du jour')<sl.find('marché de la semaine')<sl.find('mes titres')<sl.find('analyser un titre')<sl.find('suivi')<sl.find('budget')
         # Pastille sur Saint-Gobain (près de la résistance ou du support) dans « Tes titres »
         pg.get_by_role('button',name='Mes titres').first.click(); pg.wait_for_timeout(3000)
         tt=pg.get_by_role('region',name='Tes titres')
-        row=tt.locator('tr').filter(has_text='Saint-Gobain').first
+        row=tt.locator('div.group',has=pg.locator('button[title^="Ouvrir la fiche de Saint-Gobain"]')).first
         res['pastille « à surveiller »']='à surveiller' in norm(row.inner_text())
-        row.click(); pg.wait_for_timeout(2500)
+        row.locator('button[title^="Ouvrir la fiche de Saint-Gobain"]').click(); pg.wait_for_timeout(2500)
         dlg=pg.get_by_role('dialog'); d=norm(dlg.inner_text())
         res['fiche : RSI 10 jours']='RSI 10 jours' in d and 'Humeur des acheteurs' in d
-        res['fiche : écart au record']='Par rapport à son record' in d
+        res['fiche : écart au record (case 52 semaines)']='Record' in d and ('pour y revenir' in d or 'au plus haut' in d)
         res['fiche : bouton Afficher']=dlg.get_by_role('button',name='Afficher').count()==1
         res['fiche : tendances CT MT LT']=all(x in d for x in ['Court terme · 20 jours','Moyen terme · 50 jours','Long terme · 200 jours'])
         dlg.get_by_role('button',name='1 an',exact=True).click(); pg.wait_for_timeout(600); d=norm(dlg.inner_text())
@@ -94,16 +94,7 @@ with sync_playwright() as p:
         res['mardi : carte et vidéo']='Point de marché avec Nicolas Chéron' in mt and 'un mardi sur deux' in mt
         res['mardi : sommaire']='Actions françaises et étrangères' in mt and '30:50' in mt
         if m.count(): m.screenshot(path=f'{OUT}/v14_mardi.png')
-        # Lignes repliables dans Investissements
-        pg.get_by_role('button',name='Investissements').first.click(); pg.wait_for_timeout(1500)
-        pg.get_by_role('tab').nth(1).click(); pg.wait_for_timeout(500)
-        b=pg.get_by_role('button',name='Masquer les lignes'); b.click(); pg.wait_for_timeout(300)
-        t=norm(pg.inner_text('main'))
-        res['lignes repliées : résumé']='voir le détail' in t and 'Masquer les lignes' not in t
-        pg.reload(); pg.wait_for_timeout(1500); pg.get_by_role('button',name='Investissements').first.click(); pg.wait_for_timeout(1200); pg.get_by_role('tab').nth(1).click(); pg.wait_for_timeout(400)
-        res['lignes repliées : gardé']='Voir les lignes' in norm(pg.inner_text('main'))
-        pg.get_by_role('button',name='voir le détail').click(); pg.wait_for_timeout(300)
-        res['lignes : réouvertes']=pg.locator('main table').count()>=1
+        # (Lignes repliables : retirées par la refonte d’Investissements, les lignes sont compactes dans la vue de chaque compte.)
     except Exception as e:
         errs.append('exception '+str(e)[:400])
     res['aucune erreur de page']=not errs
