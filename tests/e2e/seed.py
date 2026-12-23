@@ -26,3 +26,9 @@ def seed(pg, empty_click=True):
     s['dcaSchedules']=[{'id':'dca1','envelopeId':'pea1','amount':200,'frequency':'monthly','dayOfMonth':28,'active':True,'lastRun':None}]
     pg.evaluate("(v)=>localStorage.setItem('fin-tracker-v2',v)", json.dumps(st)); pg.reload(); pg.wait_for_timeout(1500)
     return y
+
+
+def show_all_dash(pg):
+    """1.9.0: the overview hides its extra cards at first (« Personnaliser »): show them all for the tests that use them."""
+    pg.evaluate("localStorage.setItem('noobtrack-dashboard-layout', JSON.stringify({order: [], hidden: [], v: 190}))")
+    pg.reload(); pg.wait_for_timeout(1200)

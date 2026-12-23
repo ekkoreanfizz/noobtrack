@@ -1,5 +1,5 @@
 import json,sys,os,datetime; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
-from seed import seed
+from seed import seed, show_all_dash
 from playwright.sync_api import sync_playwright
 OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'out'); res={}; errs=[]
 today=datetime.date.today(); Y=today.year
@@ -20,32 +20,33 @@ with sync_playwright() as p:
     pg=b.new_page(viewport={'width':1440,'height':1000}); pg.on('pageerror',lambda e: errs.append(str(e)[:300]))
     pg.route('**/api/dividends',dividends); pg.route('**/api/stock-quotes',quotes); pg.route('**/api/marche',lambda r: r.fulfill(status=200,content_type='application/json',body='{"indices":[]}')); pg.route('**/api/actus',lambda r: r.fulfill(status=200,content_type='application/json',body='{"news":{}}')); pg.route('**/api/justetf**',lambda r: r.fulfill(status=404,body=''))
     seed(pg)
-    # Variation du jour dans les lignes
+    # Refonte : projection dans la vue de tous les comptes, dividendes à venir et variation du jour dans la vue du PEA
     pg.get_by_role('button',name='Investissements').first.click(); pg.wait_for_timeout(1500)
-    t=norm(pg.inner_text('main'))
-    res['lignes : variation du jour sous le cours']='−2,50 %' in t and '+0,40 %' in t
-    res['lignes : total du jour']='auj.' in t
-    # Analyse
-    pg.get_by_role('button',name='Mes titres').first.click(); pg.wait_for_timeout(1500)
-    t=norm(pg.inner_text('main'))
-    res['page analyse']='Tes titres' in t and 'Calendrier des dividendes' in t and 'Projection des dividendes' in t
-    res['tableau : Saint-Gobain régulier']='Saint-Gobain' in t and 'Régulier' in t
-    res['tableau : Veolia a baissé']='A baissé en' in t
-    res['tableau : ETF sans dividende']='pas de dividende' in t
-    pg.get_by_role('region',name='Tes titres').screenshot(path=os.path.join(OUT,'analyse_titres.png'))
-    cal=pg.get_by_role('region',name='Calendrier des dividendes'); ct=norm(cal.inner_text())
-    res['calendrier : par mois']='Juin '+str(Y+1) in ct or 'Mai '+str(Y+1) in ct
-    res['calendrier : 3 tuiles']='Prochain détachement' in ct and 'Estimé sur 12 mois' in ct and 'Reçus sur 12 mois' in ct
-    cal.screenshot(path=os.path.join(OUT,'analyse_calendrier.png'))
-    pr=pg.get_by_role('region',name='Projection des dividendes'); pt=norm(pr.inner_text())
+    pr=pg.get_by_role('region',name='Projection des dividendes'); pr.scroll_into_view_if_needed(); pt=norm(pr.inner_text())
     res['projection : chiffres']='Aujourd’hui' in pt and 'Cumulé sur 20 ans' in pt and 'Détail par ligne' in pt
     pr.get_by_role('slider',name='Horizon').fill('10'); pg.wait_for_timeout(200)
     res['projection : curseur horizon']='Cumulé sur 10 ans' in norm(pr.inner_text())
     pr.get_by_role('switch').click(); pg.wait_for_timeout(200)
     res['projection : réinvestir non']='Réinvestir les dividendes : non' in pr.inner_text()
     pr.screenshot(path=os.path.join(OUT,'analyse_projection.png'))
+    pg.locator('button[title="Ouvrir PEA et ses lignes"]').click(); pg.wait_for_timeout(1500)
+    t=norm(pg.inner_text('main'))
+    res['lignes : variation du jour sous le cours']='−2,50 %' in t and '+0,40 %' in t
+    res['lignes : total du jour']='Aujourd’hui' in t
+    cal=pg.get_by_role('region',name='Tes dividendes des 12 prochains mois'); ct=norm(cal.inner_text())
+    res['dividendes à venir : tuiles']='Attendu sur 12 mois' in ct and 'Prochain détachement' in ct
+    cal.screenshot(path=os.path.join(OUT,'analyse_calendrier.png'))
+    # Mes titres : une carte par ligne avec 3 verdicts
+    pg.get_by_role('button',name='Mes titres').first.click(); pg.wait_for_timeout(2500)
+    t=norm(pg.inner_text('main'))
+    res['page Mes titres']='Tes titres' in t and 'À regarder aujourd’hui' in t
+    card=lambda n: pg.locator('div.group',has=pg.locator(f'button[title^="Ouvrir la fiche de {n}"]')).first
+    res['carte : Saint-Gobain régulier']='Régulier' in norm(card('Saint-Gobain').inner_text())
+    res['carte : Veolia a baissé']=card('Veolia').locator('[title*="baissé en"]').count()>0
+    res['carte : ETF sans dividende, fonds']='Fonds (ETF)' in norm(card('Amundi MSCI World').inner_text())
+    pg.get_by_role('region',name='Tes titres').screenshot(path=os.path.join(OUT,'analyse_titres.png'))
     # Fiche
-    pg.get_by_role('region',name='Tes titres').get_by_text('Saint-Gobain').first.click(); pg.wait_for_timeout(400)
+    pg.locator('button[title^="Ouvrir la fiche de Saint-Gobain"]').first.click(); pg.wait_for_timeout(400)
     res['fiche : s’ouvre sur Cours et risque (1.6.0)']=pg.get_by_role('tab',name='Cours et risque').get_attribute('aria-selected')=='true'
     w0=pg.get_by_role('dialog').bounding_box()['width']
     pg.get_by_role('tab',name='Dividende').click(); pg.wait_for_timeout(300)
@@ -59,7 +60,8 @@ with sync_playwright() as p:
     d.get_by_role('button',name='Terminé').click(); pg.wait_for_timeout(300)
     st=json.loads(pg.evaluate("localStorage.getItem('fin-tracker-v2')")); s=st['years'][str(st['currentYear'])]
     res['fiche : taux enregistré']=any(h.get('payoutRatio')==120 for h in s['holdings'])
-    # Projection 3 scénarios
+    # Projection 3 scénarios (carte affichée depuis « Personnaliser » depuis 1.9.0)
+    show_all_dash(pg)
     pg.get_by_role('button',name='Vue d’ensemble').first.click(); pg.wait_for_timeout(800)
     pg.get_by_role('radio',name='3 scénarios').click(); pg.wait_for_timeout(300)
     t=norm(pg.inner_text('main'))

@@ -70,7 +70,7 @@ with sync_playwright() as p:
         dlg.get_by_role('button',name='Afficher').click(); pg.wait_for_timeout(200)
         dlg.screenshot(path=f'{OUT}/v17_fiche.png')
         pg.keyboard.press('Escape'); pg.wait_for_timeout(400)
-        pg.get_by_role('region',name='Tes titres').locator('tr').filter(has_text='Veolia').first.click(); pg.wait_for_timeout(2500)
+        pg.locator('button[title^="Ouvrir la fiche de Veolia"]').first.click(); pg.wait_for_timeout(2500)
         dlg=pg.get_by_role('dialog'); dlg.get_by_role('button',name='10 ans',exact=True).click(); pg.wait_for_timeout(800); d=norm(dlg.inner_text())
         res['support historique sur une moyenne']='Rebondit sur sa MM200 jours' in d and 'Support historique' in d
         dlg.screenshot(path=f'{OUT}/v18_mm.png')

@@ -51,7 +51,7 @@ with sync_playwright() as p:
         pg.evaluate("""() => { localStorage.setItem('noobtrack-fiche-afficher', JSON.stringify(['m20','m50','zones','tendance','canal','figures','consolidation','signaux','croisement'])); localStorage.setItem('noobtrack-fiche-afficher-181','1'); localStorage.setItem('noobtrack-fiche-periode','252'); }""")
         pg.reload(); pg.wait_for_timeout(1500)
         pg.get_by_role('button',name='Mes titres').first.click(); pg.wait_for_timeout(3000)
-        pg.get_by_role('region',name='Tes titres').locator('tr').filter(has_text='Saint-Gobain').first.click(); pg.wait_for_timeout(2500)
+        pg.locator('button[title^="Ouvrir la fiche de Saint-Gobain"]').first.click(); pg.wait_for_timeout(2500)
         dlg=pg.get_by_role('dialog'); d=norm(dlg.inner_text())
         res['ETE en formation repérée']='Épaule-tête-épaule en formation' in d
         res['ETE : ligne de cou expliquée']='ligne de cou' in d and 'Trois derniers sommets' in d
