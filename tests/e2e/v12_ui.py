@@ -1,4 +1,4 @@
-# 1.6.2 : « Personnaliser » sur Investissements et Actualité du marché (masquer, déplacer, ordre d'origine). Données fictives.
+# 1.6.2 : « Personnaliser » sur Investissements et le Marché de la semaine (masquer, déplacer, ordre d'origine). Données fictives.
 import json, os
 from playwright.sync_api import sync_playwright
 from seed import seed
@@ -19,33 +19,33 @@ with sync_playwright() as p:
         h0=heads(pg)
         res['investissements : disposition inchangée hors mode']='Frais réels 2026' in ' '.join(h0) and pg.get_by_role('button',name='Masquer Frais réels').count()==0
         pg.get_by_role('button',name='Personnaliser').first.click(); pg.wait_for_timeout(400)
-        res['mode : boutons sur chaque carte']=all(pg.get_by_role('button',name=f'Masquer {x}').count()==1 for x in ['En bref','Secteurs','Pays','Frais réels','Évolution','Historique','Versements programmés'])
+        res['mode : boutons sur chaque carte']=all(pg.get_by_role('button',name=f'Masquer {x}').count()==1 for x in ['Secteurs','Pays','Frais réels','Dividendes reçus','Projection des dividendes'])  # refonte : l’historique et les versements sont dans des fenêtres
         pg.screenshot(path=f'{OUT}/v12_personnaliser.png')
-        pg.get_by_role('button',name='Masquer Frais réels').click(); pg.wait_for_timeout(300)
-        res['masquer : carte partie']='Frais réels 2026' not in ' '.join(heads(pg))
-        res['masquer : remise en un clic proposée']=pg.get_by_role('button',name='Frais réels').count()==1
-        pg.get_by_role('button',name='Monter Historique').click(); pg.wait_for_timeout(300)
-        h=heads(pg); hi=[i for i,x in enumerate(h) if x.startswith('Historique')]; vi=[i for i,x in enumerate(h) if x.startswith('Versements programmés')]
-        res['déplacer : Historique au-dessus des versements']=bool(hi and vi and hi[0]<vi[0])
+        def order_ok(h, up):  # True si Secteurs est au-dessus de Pays (déplacé) ; False dans l’ordre d’origine
+            si=[i for i,x in enumerate(h) if x.startswith('Secteurs')]; pi=[i for i,x in enumerate(h) if x.startswith('Pays')]
+            return bool(si and pi and ((si[0]<pi[0])==up))
+        pg.get_by_role('button',name='Masquer Projection des dividendes').click(); pg.wait_for_timeout(300)
+        res['masquer : carte partie']='Projection des dividendes' not in heads(pg)
+        res['masquer : remise en un clic proposée']=pg.get_by_role('button',name='Projection des dividendes').count()==1
+        pg.get_by_role('button',name='Monter Secteurs').click(); pg.wait_for_timeout(300)
+        res['déplacer : Secteurs au-dessus de Pays']=order_ok(heads(pg),True)
         pg.get_by_role('button',name='Terminer').last.click(); pg.wait_for_timeout(300)
-        t=norm(pg.inner_text('main'))
-        res['hors mode : rappel des cartes masquées']='1 carte masquée (Frais réels)' in t
+        res['hors mode : rappel des cartes masquées']='1 carte masquée (Projection des dividendes)' in norm(pg.inner_text('main'))
         pg.reload(); pg.wait_for_timeout(1500)
         pg.get_by_role('button',name='Investissements').first.click(); pg.wait_for_timeout(2500)
-        res['gardé après rechargement']='Frais réels 2026' not in ' '.join(heads(pg)) and 'Lignes du PEA' in ' '.join(heads(pg))
+        h=heads(pg); res['gardé après rechargement']='Projection des dividendes' not in h and order_ok(h,True)
         pg.get_by_role('button',name='Personnaliser').first.click(); pg.wait_for_timeout(300)
         pg.get_by_role('button',name='Ordre d’origine').click(); pg.wait_for_timeout(300)
-        h=heads(pg); hi=[i for i,x in enumerate(h) if x.startswith('Historique')]; vi=[i for i,x in enumerate(h) if x.startswith('Versements programmés')]
-        res['ordre d’origine : tout revient']='Frais réels 2026' in ' '.join(h) and bool(hi and vi and vi[0]<hi[0])
+        h=heads(pg); res['ordre d’origine : tout revient']='Projection des dividendes' in h and order_ok(h,False)
         pg.get_by_role('button',name='Terminer').last.click()
         pg.get_by_role('button',name='Marché du jour').first.click(); pg.wait_for_timeout(1500); pg.get_by_role('button',name='Marché de la semaine').first.click(); pg.wait_for_timeout(2500)  # 1.7.1 : onglet Semaine
         pg.get_by_role('button',name='Personnaliser').first.click(); pg.wait_for_timeout(300)
-        pg.get_by_role('button',name='Masquer La semaine').click(); pg.wait_for_timeout(300)
-        res['marché : La semaine masquée']=pg.get_by_role('region',name='La semaine').count()==0 and pg.get_by_role('region',name='Où va l’argent en ce moment').count()==1
+        pg.get_by_role('button',name='Masquer Tes lignes depuis lundi').click(); pg.wait_for_timeout(300)
+        res['marché : Tes lignes depuis lundi masquée']=pg.get_by_role('region',name='Tes lignes depuis lundi').count()==0 and pg.get_by_role('region',name='La semaine').count()==1
         for _ in range(2): pg.get_by_role('button',name='Monter Mes lectures').click(); pg.wait_for_timeout(300)  # 1.7.0 : la carte du mardi est entre les deux
         h=heads(pg); res['marché : lectures avant la vidéo']=h.index('Mes lectures')<h.index('La vidéo du vendredi')
         pg.get_by_role('button',name='Terminer').last.click(); pg.wait_for_timeout(300)
-        res['marché : rappel']='1 carte masquée (La semaine)' in norm(pg.inner_text('main'))
+        res['marché : rappel']='1 carte masquée (Tes lignes depuis lundi)' in norm(pg.inner_text('main'))
     except Exception as e:
         errs.append('exception '+str(e)[:400])
     res['aucune erreur de page']=not errs
