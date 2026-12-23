@@ -2,7 +2,6 @@ import { CustomBlocks } from '@/components/CustomBlocks';
 import { isContractKind } from '@/contracts';
 import UpcomingDividends from '@/components/portfolio/UpcomingDividends';
 import DividendProjection from '@/components/portfolio/DividendProjection';
-import DividendSimple from '@/components/portfolio/DividendSimple';
 import { useState } from 'react';
 import { FileUp } from 'lucide-react';
 import type { AppState, BrokerEnvelope, Holding } from '@/types';
@@ -107,7 +106,7 @@ export default function Breakdowns({ state, set, view, viewEnv, positions, scope
               onAdd={() => setDividendFor()} />
           </section>
             ) },
-            ...(view === 'all' ? [{ id: 'projection', label: 'Projection des dividendes', wide: true, node: localStorage.getItem('noobtrack-maquette') === 'divsimple' ? <DividendSimple state={state} /> : <DividendProjection state={state} /> }] : []),
+            ...(view === 'all' ? [{ id: 'projection', label: 'Projection des dividendes', wide: true, node: <DividendProjection state={state} /> }] : []),
             { id: 'frais', label: 'Frais réels', node: (
           <section className={`${card} px-5 py-4`}>
             <RealFees envs={view === 'all' ? state.brokerEnvelopes : state.brokerEnvelopes.filter((e) => e.id === view)} state={state} positions={positions} cashEur={cashEur} year={new Date().getFullYear()} />

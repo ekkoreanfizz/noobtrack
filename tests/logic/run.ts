@@ -447,6 +447,10 @@ eq('camembert : total conservé', ps.reduce((a, s) => a + s.value, 0), totV, 0.0
   eq('projection div : dividende sur 20 actions', grow.final, 80);
   const re = projectDividends([line], { saving: 0, sharePct: 0, divGrowth: 0, priceGrowth: 0, years: 2, reinvest: true }, 2026);
   eq('projection div : réinvesti → 2e année plus haute', re.rows[1]['p|A'] > re.rows[0]['p|A'], true);
+  const ten = projectDividends([line], { saving: 1200, sharePct: 100, divGrowth: 0, priceGrowth: 0, years: 10, reinvest: false }, 2026);
+  eq('projection div : 100 €/mois → 12 000 € versés en 10 ans', Math.round(ten.byYear[9].invested), 12000);
+  eq('projection div : valeur des lignes = 1 000 € + 12 000 € (cours stable)', Math.round(ten.byYear[9].value), 13000);
+  eq('projection div : dividendes reçus cumulés', Math.round(ten.byYear[9].cumulative), Math.round(ten.cumulative));
 }
 // Import d'un tableau d'objets (.xlsx fictif)
 void (async () => {

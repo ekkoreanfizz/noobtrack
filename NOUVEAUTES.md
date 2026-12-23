@@ -1,14 +1,5 @@
-- Nouveau style partout : un bandeau en haut de chaque page avec le chiffre clé, des cartes plus nettes, des boutons arrondis et des fenêtres avec un en-tête coloré
-- Le bandeau, le menu et les fenêtres prennent la couleur choisie dans Réglages (marron par défaut)
-- Vue d'ensemble plus simple : bandeau, 4 tuiles, « Aujourd'hui » et « À faire ». Les autres cartes sont dans « Personnaliser »
-- Épargne, Épargne salariale, Immobilier et Objets de valeur : chacun son bandeau. Les mouvements s'ouvrent dans chaque livret ou plan
-- Épargne salariale : tu peux recopier tes fonds (parts et valeur d'une part) depuis ton relevé
-- Investissements : tes enveloppes en cartes cliquables, la vue d'un compte avec ses lignes, les dividendes des 12 prochains mois et la projection des dividendes
-- Marché du jour : la séance en un bandeau (8 indices dont la Chine, la Corée et le Bitcoin, avec les points), les matières premières à choisir, tes lignes et les secteurs
-- Marché de la semaine : le résumé depuis lundi, pour faire le point en fin de semaine
-- Mes titres : une carte par ligne avec 3 avis (graphique, entreprise, dividende). Analyser un titre : cherche n'importe quel titre et ouvre sa fiche, avec ta watchlist juste en dessous
-- Fiche d'un titre : un résumé en 3 phrases et des « ? » qui expliquent chaque terme
-- Budget, Fiscalité et Bilan : un bandeau avec le reste libre du mois, l'impôt estimé tranche par tranche, ou d'où vient l'écart de ton patrimoine
-- Budget : la carte Abonnements montre ce que tes abonnements coûtent par mois et te prévient d'une hausse de prix, d'un nouvel abonnement, d'un paiement annuel qui approche ou d'un abonnement à résilier encore prélevé. Tout est calculé sur ton ordinateur, à partir de tes relevés importés
-- Réglages réorganisés : sauvegarde et courtiers d'abord, puis l'apparence, puis les taux
-- Variation du jour plus juste : quand Yahoo oublie la clôture de la veille (vu sur le CAC 40, la Chine et la Corée), l'appli la lit sur les cours heure par heure au lieu de comparer à l'avant-veille
+- L'appli s'adapte toute seule à la taille de ton écran : plus grande sur un grand écran, tout tient sur un portable (menu entier, textes non coupés). Elle suit aussi la taille de la fenêtre
+- Courbes plus claires : les vraies dates (« 9 déc. ») quand l'historique est court, chaque mois une seule fois sur une longue période
+- Vue d'ensemble : « Évolution depuis le 9 déc. » au lieu de « sur 1 an » quand l'historique est plus court, avec une bulle qui rappelle que ce chiffre compte aussi l'argent versé
+- Investissements : la performance « Tout » indique d'où elle part (ton premier ordre noté), et une bulle explique la différence avec la plus-value (calculée depuis ton prix d'achat)
+- Projection des dividendes refaite : combien tes dividendes peuvent te rapporter par mois dans 10, 20 et 30 ans, selon ce que tu ajoutes chaque mois. Avec le montant par an, ce que tu auras versé, la valeur des lignes, le détail par titre et des hypothèses modifiables

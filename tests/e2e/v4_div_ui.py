@@ -21,7 +21,7 @@ with sync_playwright() as p:
     t=norm(pg.inner_text('main'))
     res['bandeau 3 dividendes trouvés']='3 dividendes trouvés' in t
     res['à venir : 3 versements estimés']='À venir sur 12 mois' in t and 'vers juin 2027' in t and 'vers oct. 2027' in t
-    pg.get_by_text('Dividendes reçus').locator('xpath=ancestor::section[1]').screenshot(path='out/div_card.png')
+    pg.get_by_role('heading',name='Dividendes reçus',exact=True).locator('xpath=ancestor::section[1]').screenshot(path='out/div_card.png')
     pg.get_by_role('button',name='Voir').filter(has_text='Voir').last.click(); pg.wait_for_timeout(400)
     d=pg.get_by_role('dialog'); dt=norm(d.inner_text())
     res['Saint-Gobain 16 actions 35,20']='Saint-Gobain' in dt and d.get_by_label('Montant reçu pour Saint-Gobain du 10/06/2026').input_value()=='35,20'

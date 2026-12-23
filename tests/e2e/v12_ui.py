@@ -25,7 +25,7 @@ with sync_playwright() as p:
             si=[i for i,x in enumerate(h) if x.startswith('Secteurs')]; pi=[i for i,x in enumerate(h) if x.startswith('Pays')]
             return bool(si and pi and ((si[0]<pi[0])==up))
         pg.get_by_role('button',name='Masquer Projection des dividendes').click(); pg.wait_for_timeout(300)
-        res['masquer : carte partie']='Projection des dividendes' not in heads(pg)
+        res['masquer : carte partie']='Combien tes dividendes peuvent te rapporter par mois ?' not in heads(pg)
         res['masquer : remise en un clic proposée']=pg.get_by_role('button',name='Projection des dividendes').count()==1
         pg.get_by_role('button',name='Monter Secteurs').click(); pg.wait_for_timeout(300)
         res['déplacer : Secteurs au-dessus de Pays']=order_ok(heads(pg),True)
@@ -33,10 +33,10 @@ with sync_playwright() as p:
         res['hors mode : rappel des cartes masquées']='1 carte masquée (Projection des dividendes)' in norm(pg.inner_text('main'))
         pg.reload(); pg.wait_for_timeout(1500)
         pg.get_by_role('button',name='Investissements').first.click(); pg.wait_for_timeout(2500)
-        h=heads(pg); res['gardé après rechargement']='Projection des dividendes' not in h and order_ok(h,True)
+        h=heads(pg); res['gardé après rechargement']='Combien tes dividendes peuvent te rapporter par mois ?' not in h and order_ok(h,True)
         pg.get_by_role('button',name='Personnaliser').first.click(); pg.wait_for_timeout(300)
         pg.get_by_role('button',name='Ordre d’origine').click(); pg.wait_for_timeout(300)
-        h=heads(pg); res['ordre d’origine : tout revient']='Projection des dividendes' in h and order_ok(h,False)
+        h=heads(pg); res['ordre d’origine : tout revient']='Combien tes dividendes peuvent te rapporter par mois ?' in h and order_ok(h,False)
         pg.get_by_role('button',name='Terminer').last.click()
         pg.get_by_role('button',name='Marché du jour').first.click(); pg.wait_for_timeout(1500); pg.get_by_role('button',name='Marché de la semaine').first.click(); pg.wait_for_timeout(2500)  # 1.7.1 : onglet Semaine
         pg.get_by_role('button',name='Personnaliser').first.click(); pg.wait_for_timeout(300)

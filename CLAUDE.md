@@ -115,6 +115,10 @@ Utilisateur : Aubin, PC Windows `pcfixeaubin`, appli dans `C:\Users\aubin\Downlo
   Abonnements (Budget) : `subscriptions.ts` (`reviewSubscriptions` : hausse, nouveau, annuel qui revient, à résilier encore prélevé ; `subscriptionMarks`, `subscriptionSeen`),
   carte `Subscriptions.tsx` (coût par mois + alerte principale, « Voir le détail »), alerte dans « À faire » (`todos.ts`). Variation du jour : si Yahoo n'a pas
   la clôture de la veille (barre sans clôture), `previousDayMissing` → barres horaires (`stockQuotes.ts`). Dev avec Yahoo : `NODE_USE_ENV_PROXY=1 npx vite …`.
+- 1.9.1 : zoom automatique de toute l'appli `src/uiZoom.ts` (`uiZoomFor(w,h)` = largeur/1440 bornée par hauteur/820, 0,8–1,4 ; `zoom` + `--ui-zoom` sur <html>) :
+  hauteurs en vh → `calc(Nvh/var(--ui-zoom,1))`, positions écran (getBoundingClientRect, clientX) → diviser par `currentUiZoom()` (RowMenu, ExposureMap).
+  Dates des courbes `src/chartDates.ts` (`axisDate` jour/mois si ≤ 92 j, `monthTicks`, `periodWords` « depuis le … »). Projection des dividendes refaite
+  `portfolio/DividendProjection.tsx` (clé `projection-dividendes-v2`, 10/20/30 ans, `byYear` de `projectDividends`).
 - Cartes du marché 1.5.0 : `SectorRotation.tsx` + `sectorRotation.ts` (fonds sectoriels iShares STOXX 600 / SPDR via `/api/historique`),
   `FridayVideo.tsx` (flux YouTube de Le Podcast de la Bourse, sommaire de la description) et `Readings.tsx` (Substack) via
   `src/feeds.ts` et `server/feeds.ts` (`/api/flux`, seulement `*.substack.com/feed` et les flux de chaîne YouTube).
