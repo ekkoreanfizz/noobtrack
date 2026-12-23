@@ -73,11 +73,12 @@ with sync_playwright() as p:
         pg.get_by_role('button',name='Marché de la semaine').first.click(); pg.wait_for_timeout(1500)
         pg.get_by_role('button',name='Ressources').first.click(); pg.wait_for_timeout(1500)  # 1.9.2 : page Ressources
         res['marché : vidéo et lectures']=pg.get_by_role('region',name='La vidéo du vendredi').count()==1 and pg.get_by_role('region',name='Mes lectures').count()==1
-        le=pg.get_by_role('region',name='Mes lectures')
+        pg.get_by_role('region',name='Mes lectures').get_by_role('button',name=re.compile('Voir l’essentiel|Mes articles')).click(); pg.wait_for_timeout(300)  # 1.9.3 : dans une fenêtre
+        le=pg.get_by_role('dialog').get_by_role('region',name='Mes lectures')
         res['lectures : nouveau avant']='nouveau' in norm(le.inner_text())
-        with pg.context.expect_page() as newp: le.get_by_role('link',name='Point Hebdo #41').click()
+        with pg.context.expect_page() as newp: pg.get_by_role('region',name='Article').get_by_role('link',name='Lire l’article').click()
         newp.value.close(); pg.wait_for_timeout(300)
-        res['lectures : « nouveau » parti une fois lu']='nouveau' not in norm(le.inner_text())
+        res['lectures : « nouveau » parti une fois lu']='nouveau' not in norm(le.inner_text()); pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
         pg.set_viewport_size({'width':1440,'height':2600}); pg.wait_for_timeout(400); pg.screenshot(path=f'{OUT}/v10_onglet_marche.png'); pg.set_viewport_size({'width':1440,'height':1000})
         # Investissements : gain du jour, clic sur une ligne
         pg.get_by_role('button',name='Investissements').first.click(); pg.wait_for_timeout(1500); t=main()

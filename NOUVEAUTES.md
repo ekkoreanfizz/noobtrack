@@ -1,6 +1,8 @@
-- Nouvelle page « Ressources » dans Investir : la vidéo du vendredi (Le Podcast de la Bourse), le point de marché du mardi (Nicolas Chéron) et tes lectures
-- Les titres analysés dans la vidéo du vendredi sont listés un par un : un clic ouvre la vidéo au bon moment, à côté du graphique de Noobtrack. « Suivant » passe au titre d'après
-- L'appli retient les titres déjà vus et reprend où tu t'es arrêté. Filtres : pas encore vus, dans tes lignes, dans ta watchlist. « + Suivre ce titre » l'ajoute à ta watchlist
-- Le point de marché du mardi se lit dans la page, partie par partie
-- Marché de la semaine : la liste des titres de la vidéo du vendredi, à ouvrir en un clic. Les vidéos et les lectures sont maintenant dans Ressources
-- Corrigé : la vidéo du vendredi pouvait disparaître au bout de quelques jours, dès que la chaîne publiait beaucoup de vidéos courtes
+- Nouvelle page « Secteurs » dans Investir : les 11 grands secteurs en Europe et aux États-Unis, lesquels repartent, lesquels décrochent, et s'ils sont chers ou pas
+- Une période pour toute la page : 1 semaine, 1 mois, 3 mois, 6 mois ou 1 an. Le tableau montre toutes les périodes côte à côte, avec ta part dans chaque secteur
+- Un clic sur un secteur ouvre sa fiche : sa courbe face au marché, ce qu'il y a dedans et ce qui le fait bouger
+- Ressources plus simple : tes trois sources en haut, puis une seule liste de tous les titres dont on parle. Les tiens et ceux de ta watchlist passent en premier, en couleur
+- Un clic sur un titre réunit tout dans une seule fenêtre : la vidéo du vendredi et le point du mardi au bon moment, ce qu'en dit l'article, et le graphique
+- Point du mardi : copie la transcription YouTube, clique sur « Trouver ses titres », et ses titres rejoignent la liste avec leur minute
+- Mes lectures : les thèmes de chaque article et les convictions de l'auteur, avec ses mots. Pour un article réservé aux abonnés, copie-le puis clique sur « Coller l'article »
+- Marché de la semaine : tes titres et ta watchlist sont marqués aussi dans la liste de la vidéo

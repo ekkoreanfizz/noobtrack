@@ -15,14 +15,19 @@ export const seenKey = (v: FridayVideoItem, t: VideoTitle) => `${v.link}#${t.sym
 export function useVideoTitles(state: AppState) {
   const [video, setVideo] = useState<FridayVideoItem | null | undefined>(undefined);
   const [failed, setFailed] = useState(false);
-  const [prices, setPrices] = useState<Awaited<ReturnType<typeof fetchCandles>> | null>(null);
   useEffect(() => {
     let live = true;
     fetchFeed(FRIDAY_CHANNEL.url).then((i) => { if (live) setVideo(weeklyVideo(i)); }, () => { if (live) setFailed(true); });
     return () => { live = false; };
   }, []);
-  const [found, setFound] = useState<Record<string, string>>({});
   const read = useMemo(() => (video ? titlesOf(video.chapters) : []), [video]);
+  return { video, failed, ...useStudied(state, read) };
+}
+
+/** Titles read in a video, with their symbol searched when the table has none, their prices and whether the user holds them. */
+export function useStudied(state: AppState, read: VideoTitle[]) {
+  const [prices, setPrices] = useState<Awaited<ReturnType<typeof fetchCandles>> | null>(null);
+  const [found, setFound] = useState<Record<string, string>>({});
   useEffect(() => {
     if (!read.some((t) => !t.symbol)) return;
     let live = true;
@@ -47,5 +52,5 @@ export function useVideoTitles(state: AppState) {
     const own = t.symbol ? held.get(t.symbol) : undefined;
     return { ...t, name: own ?? titleLabel(t.label), mine: !!own, pts, currency: r && 'points' in r ? r.currency : null };
   }), [raw, prices, held]);
-  return { video, failed, titles, reading: !!sig && !prices };
+  return { titles, reading: !!sig && !prices };
 }

@@ -130,6 +130,13 @@ Utilisateur : Aubin, PC Windows `pcfixeaubin`, appli dans `C:\Users\aubin\Downlo
   « Cher ou pas » `verdictOf` : PER et prix/valeur comptable face au marché, contre `USUAL`. Valorisations du jour `server/sectorValues.ts` (`/api/secteurs-valeur`,
   pages ssga.com, 1 fois par jour, `useSectors.ts`) : leurs conditions interdisent de recopier les chiffres → ne jamais en mettre dans le dépôt.
   « Où va l'argent » (Marché du jour / de la semaine) reste sur les fonds iShares de `sectorRotation.ts`.
+- 1.9.3 : « Ressources » simplifiée : 3 `resources/SourceCard` (une action chacune) puis une seule liste de titres toutes sources réunies (`Resources.tsx`, `places` = où on en parle ;
+  titres de l'utilisateur en premier, étiquettes `resources/Tie`, `useMine`). Fenêtre unique `VideoTitleModal` (vidéos à la minute, phrases `Quotes`, graphique) ; articles dans une fenêtre
+  (`Readings` + `ArticleView`) ; parties du mardi `PartModal`. Collage en un clic `PasteButton` (presse-papiers, sinon zone de texte).
+  Lecture de textes sans IA `textTitles.ts` : `readArticle` (parties par titre, thèmes par mots-clés, phrases à la première personne citées telles quelles ; une phrase
+  sur un autre nom n'est pas attribuée) et `readTranscript` (minute de chaque titre). Noms en plus : `titleNames.ts` (symboles vérifiés sur Yahoo).
+  Les sommaires de Nicolas Chéron ne nomment aucun titre → transcription collée par l'utilisateur (`useMarketPoint`, clé `noobtrack-transcriptions`).
+  Articles de Marc Bond payants depuis mi-novembre 2026 (flux coupé, « Read more ») → article collé (`useArticles`, clé `noobtrack-articles-lus`) ; seul le résultat est gardé, jamais le texte.
 - Cartes du marché 1.5.0 : `SectorRotation.tsx` + `sectorRotation.ts` (fonds sectoriels iShares STOXX 600 / SPDR via `/api/historique`),
   `Readings.tsx` (Substack) via
   `src/feeds.ts` et `server/feeds.ts` (`/api/flux`, seulement `*.substack.com/feed` et les flux de chaîne YouTube).

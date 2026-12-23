@@ -1,4 +1,5 @@
 import type { Chapter } from '@/feeds';
+import { MORE_NAMES } from '@/titleNames';
 
 /**
  * Titles studied in the Friday video, read from its table of contents: « 04:52 BIOMÉRIEUX » (one title per
@@ -34,10 +35,14 @@ const NAMES = [
   'VALNEVA|VLA.PA;VERALLIA|VRLA.PA;WENDEL|MF.PA;EURAZEO|RF.PA;EURONEXT|ENX.PA;DERICHEBOURG|DBG.PA;PLUXEE|PLX.PA;ELIS|ELIS.PA;ID LOGISTICS|IDL.PA',
   'LECTRA|LSS.PA',
 ].join(';');
-const TABLE = new Map(NAMES.split(';').map((x) => x.split('|') as [string, string]));
+const pairs = (s: string) => s.split(';').map((x) => x.split('|') as [string, string]);
+const VIDEO = new Map(pairs(NAMES));
+const TABLE = new Map([...pairs(MORE_NAMES), ...VIDEO]);
+/** Every checked name (in capitals, no accent) and its symbol. */
+export const KNOWN_NAMES: [string, string][] = [...TABLE];
 const KEYS = [...TABLE.keys()].sort((a, b) => b.length - a.length);
 /** Codes as the author writes them in a group (« SAF », « MC »). « OR » is left out: it also means gold. Paris wins (« EL » = EssilorLuxottica). */
-const CODES = new Map([...TABLE.values()].sort((a, b) => Number(a.endsWith('.PA')) - Number(b.endsWith('.PA'))).map((s) => [s.split('.')[0], s] as const).filter(([c]) => c.length >= 2 && c !== 'OR'));
+const CODES = new Map([...VIDEO.values()].sort((a, b) => Number(a.endsWith('.PA')) - Number(b.endsWith('.PA'))).map((s) => [s.split('.')[0], s] as const).filter(([c]) => c.length >= 2 && c !== 'OR'));
 for (const c of 'NVDA SMCI AAPL AVGO INTC TSLA CRWV MRVL LULU ASTS COST SNDK BSX MSFT AMZN META GOOGL NFLX ORCL AMD PLTR NBIS'.split(' ')) CODES.set(c, c);
 /** Words of a group that are indices or themes, not titles. */
 const NOT_TITLES = new Set(['CAC', 'CAC 40', 'SMALL', 'MID', 'CAC SMALL', 'CAC MID', 'CAC MID 60', 'DAX', 'SP500', 'S P 500', 'NASDAQ', 'DOW', 'RUSSELL', 'OR', 'ARGENT', 'PETROLE', 'BITCOIN', 'BTC', 'ETH', 'MACRO', 'TAUX', 'VIX']);
@@ -102,6 +107,6 @@ export async function searchTitles(titles: VideoTitle[]): Promise<Record<string,
   return found;
 }
 
-const WRITTEN: Record<string, string> = { TOTALENERGIES: 'TotalEnergies', BIOMÉRIEUX: 'bioMérieux', 'BNP PARIBAS': 'BNP Paribas', 'GE AEROSPACE': 'GE Aerospace', 'KLA CORPORATION': 'KLA', JPMORGAN: 'JPMorgan', SPACEX: 'SpaceX', 'ABN AMRO': 'ABN AMRO', TRANSDIGM: 'TransDigm', ABBVIE: 'AbbVie' };
+const WRITTEN: Record<string, string> = { TOTALENERGIES: 'TotalEnergies', BIOMÉRIEUX: 'bioMérieux', 'BNP PARIBAS': 'BNP Paribas', 'GE AEROSPACE': 'GE Aerospace', 'KLA CORPORATION': 'KLA', JPMORGAN: 'JPMorgan', SPACEX: 'SpaceX', 'ABN AMRO': 'ABN AMRO', TRANSDIGM: 'TransDigm', ABBVIE: 'AbbVie', STMICROELECTRONICS: 'STMicroelectronics', 'TOTAL ENERGIES': 'TotalEnergies' };
 /** « SCHNEIDER ELECTRIC » → « Schneider Electric »; short codes (« LVMH », « SAF ») stay as they are. */
-export const titleLabel = (s: string) => WRITTEN[s.toUpperCase()] ?? (s.length <= 4 ? s : s.toLowerCase().replace(/(^|[\s\-/&.])(\p{L})/gu, (_, a: string, b: string) => a + b.toUpperCase()));
+export const titleLabel = (s: string) => WRITTEN[s.toUpperCase()] ?? (s.length <= 4 || s !== s.toUpperCase() ? s : s.toLowerCase().replace(/(^|[\s\-/&.])(\p{L})/gu, (_, a: string, b: string) => a + b.toUpperCase()));

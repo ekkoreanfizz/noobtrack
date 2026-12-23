@@ -2,13 +2,16 @@ import { useState } from 'react';
 import type { AppState } from '@/types';
 import type { TabId } from '@/components/Sidebar';
 import { DASH_FRAME } from '@/components/dashboard/DashCard';
-import VideoTitleModal from '@/components/market/VideoTitleModal';
+import VideoTitleModal, { fridayPlace } from '@/components/market/VideoTitleModal';
 import { feedDate } from '@/feeds';
+import { TIE_FRAME, TieBadge, TIE_WORDS } from '@/components/resources/Tie';
+import { useMine } from '@/useMine';
 import { useVideoTitles } from '@/useVideoTitles';
 
 /** In « Marché de la semaine »: the titles studied in the Friday video; a click opens the video at its minute, next to its chart. */
 export default function VideoWeek({ state, set, go }: { state: AppState; set: (fn: (p: AppState) => AppState) => void; go?: (t: TabId) => void }) {
   const { video, failed, titles } = useVideoTitles(state);
+  const { tie } = useMine(state);
   const [open, setOpen] = useState<number | null>(null);
   return (
     <section aria-label="Les titres de la vidéo du vendredi" className={`${DASH_FRAME} px-5 py-4 sm:px-6`}>
@@ -23,13 +26,16 @@ export default function VideoWeek({ state, set, go }: { state: AppState; set: (f
         : video === undefined ? <p className="mt-3 text-[13px] text-ink-muted">Lecture de la dernière vidéo…</p>
         : !titles.length ? <p className="mt-3 text-[13px] text-ink-muted">Aucun titre dans le sommaire de la dernière vidéo.</p> : (
           <div className="mt-3 flex flex-wrap gap-1.5">
-            {titles.map((t, i) => (
-              <button key={t.symbol ?? t.label} type="button" onClick={() => setOpen(i)} title={`${t.name} : ouvrir la vidéo à ${t.time}, à côté de son graphique${t.mine ? ' (dans tes lignes)' : ''}`}
-                className={`rounded-full border-[1.5px] px-3 py-1 text-[13px] font-medium text-ink hover:bg-bg-hover ${t.mine ? 'border-accent-amber/50 bg-warn-bg' : 'border-line bg-bg-card'}`}>{t.name}</button>
-            ))}
+            {titles.map((t, i) => {
+              const k = tie(t.symbol);
+              return (
+                <button key={t.symbol ?? t.label} type="button" onClick={() => setOpen(i)} title={`${t.name} : ouvrir la vidéo à ${t.time}, à côté de son graphique${k ? ` (${TIE_WORDS[k].toLowerCase()})` : ''}`}
+                  className={`inline-flex items-center gap-1.5 rounded-full border-[1.5px] bg-bg-card px-3 py-1 text-[13px] text-ink hover:bg-bg-hover ${k ? `font-semibold ${TIE_FRAME[k]}` : 'border-line font-medium'}`}>{t.name}{k && <TieBadge tie={k} short />}</button>
+              );
+            })}
           </div>
         )}
-      {video && open !== null && titles[open] && <VideoTitleModal video={video} titles={titles} index={open} onIndex={setOpen} state={state} set={set} onClose={() => setOpen(null)} />}
+      {video && open !== null && titles[open] && <VideoTitleModal titles={titles} places={(t) => [fridayPlace(video, t)]} index={open} onIndex={setOpen} state={state} set={set} onClose={() => setOpen(null)} />}
     </section>
   );
 }
