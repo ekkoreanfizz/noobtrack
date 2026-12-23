@@ -1,5 +1,8 @@
-- Vue d'ensemble : la courbe et le gain partent du jour où tes comptes étaient tous saisis. Entrer un compte ou une ligne n'est plus compté comme une hausse
-- Les durées 1 mois, 6 mois et 1 an sont grisées tant que l'historique est trop court : passe la souris dessus pour voir la date où elles s'ouvrent
-- Investissements : la vraie date de départ de la courbe est affichée, avec la raison de l'écart avec ta plus-value et les comptes que la courbe ne suit pas
-- PER et assurance vie : les ETF lus sur un relevé reçoivent enfin leur cours de bourse et leur variation du jour
-- « Aujourd'hui » dit combien de lignes n'ont pas de cours du jour, et lesquelles au survol
+- Fiscalité : l'impôt sur tes revenus 2026 est calculé avec le barème 2027 voté le 18 décembre (décision du Conseil constitutionnel attendue)
+- Fiscalité : indique « Seul » ou « En couple » et tes enfants, à la place des parts. L'avantage lié aux enfants est maintenant plafonné comme le prévoit la loi
+- Fiscalité : saisis l'impôt déjà prélevé sur ton salaire pour voir ce qu'il te restera à payer, ou ce qu'on devrait te rembourser
+- Fiscalité : « Avant le 31 décembre » montre ce qui peut encore baisser ton impôt cette année
+- Fiscalité : « Tes placements » montre, compte par compte, ce qui te resterait après impôt si tu retirais tout
+- Dons : au-delà de 2 000 € d'aide aux personnes, le reste compte bien à 66 %
+- Bilan : chaque poste de ton patrimoine au début et à la fin de la période, et la ligne « Autres » détaillée
+- Bilan de l'année : le taux d'épargne ne compte que les mois suivis, et un relevé importé ne remplace plus les dépenses de toute l'année

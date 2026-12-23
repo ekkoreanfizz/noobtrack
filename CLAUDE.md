@@ -140,6 +140,11 @@ Utilisateur : Aubin, PC Windows `pcfixeaubin`, appli dans `C:\Users\aubin\Downlo
 - 1.9.4 : courbes des bandeaux. `trackingStart` (`netWorthPeriod.ts`) : la courbe et le gain partent après les jours de saisie (dernier saut > 10 % du 1er mois) ;
   `investGain` additionne jour par jour et écarte un saut invraisemblable (ligne saisie avec sa plus-value déjà acquise). Durées trop longues grisées : `PeriodButtons` + `openPeriod`.
   `fetchPricesBatch` : une ligne connue par son ISIN (PER/AV) était introuvable, car le vrai serveur répond avec le symbole. `noQuoteToday` : lignes sans cours du jour.
+- 1.9.5 : Fiscalité et Bilan. `tax.ts` : `Household` (seul/couple, parent isolé), `householdParts`, plafonnement du quotient familial (`qfCapped`, `bracketParts`), `computeDons`
+  (au-delà du plafond à 75 % → 66 %) ; exemples de service-public.gouv.fr dans `tests/logic/v25.ts`. `paramsForIncomeOf` (`rates.ts`) : barème voté `impotVote` de `taux.json` tant que le
+  barème officiel de l'appli est celui de l'année d'avant (à retirer quand `impot.year` passe à 2027). `placementTax.ts` + `tax/PlacementsCard` (impôt par compte si tout était retiré,
+  ventes du CTO). `taxReview` : `yearEnd` = carte « Avant le 31 décembre ». `tax/Household`, `tax/Lever`, `tax/ReviewList`. `bilan.ts` : écart poste par poste, `posts`
+  (`bilan/PostsTable`), `savedFrom` (taux d'épargne sur les mois suivis), `statementMonths` (relevé ou budget prévu, mois par mois).
 - Cartes du marché 1.5.0 : `SectorRotation.tsx` + `sectorRotation.ts` (fonds sectoriels iShares STOXX 600 / SPDR via `/api/historique`),
   `Readings.tsx` (Substack) via
   `src/feeds.ts` et `server/feeds.ts` (`/api/flux`, seulement `*.substack.com/feed` et les flux de chaîne YouTube).

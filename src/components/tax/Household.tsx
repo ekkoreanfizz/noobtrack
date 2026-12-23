@@ -56,8 +56,8 @@ export default function Household({ prof, save, income, setIncome, withheld, set
           <span className={cap}>Revenu net imposable de l’année<Help text="Le cumul « net imposable » de ta fiche de paie de décembre. En couple, additionne les deux." /></span>
           {money('Revenu net imposable de l’année', income, setIncome, 'Sur ta fiche de paie de décembre')}
           {!income && payFromBudget > 0 && (
-            <button type="button" onClick={() => setIncome(String(Math.round(payFromBudget)))} className="mt-1 text-xs font-semibold text-brand hover:underline"
-              title="Une première estimation : le net imposable est en général un peu plus élevé que le net versé">Utiliser les {eur0(payFromBudget)} du budget</button>
+            <span className="num mt-1 block text-xs text-ink-muted">D’après ton budget : {eur0(payFromBudget)} nets versés par an, en général un peu moins que le net imposable.{' '}
+              <button type="button" onClick={() => setIncome(String(Math.round(payFromBudget)))} className="font-semibold text-brand hover:underline" title="Une première estimation, en attendant ta fiche de paie">Utiliser ce montant</button></span>
           )}
         </div>
         <div>
