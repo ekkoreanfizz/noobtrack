@@ -1,10 +1,13 @@
 import Subscriptions from '@/components/Subscriptions';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Lock } from 'lucide-react';
+import { Lock } from 'lucide-react';
 import type { AppState, BudgetExpense, BudgetSaving, ExpenseKind, IncomeSource } from '@/types';
 import { eur, eur0, fr, uid } from '@/format';
 import { getFixedCategories, getVariableCategories } from '@/defaults';
 import { RowMenu } from '@/components/ui';
+import { DASH_FRAME } from '@/components/dashboard/DashCard';
+import BudgetHero from '@/components/budget/BudgetHero';
+import { yearTotals } from '@/budgetYear';
 import { QUICK_ACTION_EVENT } from '@/components/Sidebar';
 import BudgetFlow, { type FlowGroup } from '@/components/BudgetFlow';
 import StatementImport from '@/components/StatementImport';
@@ -123,7 +126,8 @@ export default function Budget({ state, set, year }: { state: AppState; set: (fn
   }, [autoKey]);
 
   const monthName = cap(MONTHS[monthIdx]);
-  const card = 'rounded-xl border border-line bg-bg-card';
+  const card = DASH_FRAME;
+  const year12 = useMemo(() => yearTotals(state), [state]);
   // Flow diagram: incomes of the month, then each block, then (detailed view) each category.
   const [flowView, setFlowView] = useLocalStorage<'global' | 'detailed'>('budget-flow-view', 'detailed');
   const byCategory = (list: BudgetExpense[]) => {
@@ -161,43 +165,32 @@ export default function Budget({ state, set, year }: { state: AppState; set: (fn
 
   return (
     <div className="mx-auto flex max-w-[1160px] flex-col gap-5">
-      {/* En-tête */}
-      <div>
-        <div className="text-[13px] text-ink-muted">{editType ? 'Budget type' : 'Budget mensuel'}</div>
-        {editType ? (
-          <>
-            <h1 className="font-display mt-1 text-[30px] sm:text-[34px] font-semibold leading-tight text-ink">Ton budget type</h1>
-            <p className="mt-1.5 text-[13px] text-ink-muted">
-              Utilisé par les mois qui n’ont pas leurs propres montants ({monthsOnType} mois sur 12 en {thisYear}).{' '}
-              <button onClick={() => setEditType(false)} className="font-semibold text-brand hover:underline">Retour à {MONTHS[monthIdx]}</button>
-            </p>
-          </>
-        ) : (
-          <>
-            <div className="mt-1 flex items-center gap-3">
-              <button onClick={() => setMonthIdx((m) => m - 1)} disabled={monthIdx === 0} aria-label="Mois précédent" className="grid h-8 w-8 place-items-center rounded-lg border border-line bg-bg-card text-ink hover:bg-bg-hover disabled:opacity-40"><ChevronLeft className="h-4 w-4" /></button>
-              <h1 className="font-display min-w-0 text-[30px] sm:text-[34px] font-semibold leading-tight text-ink">{monthName} {thisYear}</h1>
-              <button onClick={() => setMonthIdx((m) => m + 1)} disabled={monthIdx === 11} aria-label="Mois suivant" className="grid h-8 w-8 place-items-center rounded-lg border border-line bg-bg-card text-ink hover:bg-bg-hover disabled:opacity-40"><ChevronRight className="h-4 w-4" /></button>
-            </div>
-            <p className="mt-1.5 text-[13px] text-ink-muted">
-              {isCustom
-                ? <>{monthName} a ses propres montants. <button onClick={resetMonth} className="font-semibold text-brand hover:underline">Revenir au budget type</button> · <button onClick={() => setEditType(true)} className="font-semibold text-brand hover:underline">Modifier le budget type</button></>
-                : <>Ce mois suit ton <strong className="font-semibold text-ink">budget type</strong>. Une modification ici ne change que {MONTHS[monthIdx]}. <button onClick={() => setEditType(true)} className="font-semibold text-brand hover:underline">Modifier le budget type</button></>}
-            </p>
-          </>
-        )}
-      </div>
-      {editType && (
-        <div className="rounded-lg bg-warn-bg px-4 py-2.5 text-[13px] text-ink">Tu modifies le budget type : chaque changement s’applique à tous les mois qui le suivent.</div>
+      {editType ? (
+        <div>
+          <h1 className="font-display text-[30px] sm:text-[34px] font-semibold leading-tight text-ink">Ton budget type</h1>
+          <p className="mt-1.5 text-[13px] text-ink-muted">
+            Utilisé par les mois qui n’ont pas leurs propres montants ({monthsOnType} mois sur 12 en {thisYear}). Chaque changement s’applique à tous ces mois.{' '}
+            <button onClick={() => setEditType(false)} className="font-semibold text-brand hover:underline">Retour à {MONTHS[monthIdx]}</button>
+          </p>
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <div className="text-[13px] text-ink-muted">Budget mensuel</div>
+            <h1 className="font-display mt-1 text-[30px] sm:text-[34px] font-semibold leading-tight text-ink">Budget</h1>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {isCustom && <button onClick={resetMonth} className="rounded-full border-[1.5px] border-line-strong/60 bg-bg-card px-3.5 py-1.5 text-[13px] font-semibold text-ink hover:bg-bg-hover" title={`${monthName} reprend les montants du budget type`}>Revenir au budget type</button>}
+            <button onClick={() => setEditType(true)} className="rounded-full bg-brand px-3.5 py-1.5 text-[13px] font-semibold text-white hover:opacity-90" title="Le budget type sert à tous les mois qui n’ont pas leurs propres montants">Modifier le budget type</button>
+          </div>
+        </div>
       )}
 
-      {/* Chiffres clés */}
-      <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
-        <Kpi label="Revenus" value={eur(totalIncome)} sub={`${incomes.length} source${incomes.length > 1 ? 's' : ''}${incomes.some((i) => i.frequency === 'yearly') ? ' · dont annuelles' : ''}`} />
-        <Kpi label="Dépenses" value={eur(totalFixed + totalCourantes)} sub={`${eur(totalFixed)} fixes · ${eur(totalCourantes)} courantes`} />
-        <Kpi label="Épargne prévue" value={eur(totalSavings)} sub={editType ? `${fr(savingRate, 1)} % des revenus` : `${eur0(paidTotal)} versés${scheduledTotal > 0 ? ` · ${eur0(scheduledTotal)} programmés` : ''}`} />
-        <Kpi label={reste >= 0 ? 'Reste libre' : 'Il manque'} value={eur(Math.abs(reste))} sub={reste >= 0 ? 'ni dépensé ni épargné' : 'dépenses et épargne dépassent les revenus'} tone={reste < 0 ? 'neg' : undefined} />
-      </div>
+      <BudgetHero year={thisYear} month={monthIdx} editType={editType} onMonth={(m) => setMonthIdx(Math.max(0, Math.min(11, m)))}
+        totals={{ month: monthIdx, income: totalIncome, fixed: totalFixed, courantes: totalCourantes, savings: totalSavings, reste, custom: isCustom }}
+        year12={editType ? Array.from({ length: 12 }, (_, m) => ({ month: m, income: totalIncome, fixed: totalFixed, courantes: totalCourantes, savings: totalSavings, reste, custom: false })) : year12}
+        paid={paidTotal} scheduled={scheduledTotal} />
+      {!editType && <p className="-mt-2 text-[12.5px] text-ink-muted">{isCustom ? `${monthName} a ses propres montants.` : `Une modification ici ne change que ${MONTHS[monthIdx]} ; le budget type reste le même.`}</p>}
 
       {!editType && (
         <section className={`${card} px-5 py-4`}>
@@ -323,21 +316,11 @@ export default function Budget({ state, set, year }: { state: AppState; set: (fn
   );
 }
 
-function Kpi({ label, value, sub, tone }: { label: string; value: string; sub: string; tone?: 'neg' }) {
-  return (
-    <div className="rounded-xl border border-line bg-bg-card px-4 py-4">
-      <div className="text-[13px] text-ink-muted">{label}</div>
-      <div className={`font-display num mt-1 text-[20px] sm:text-[24px] font-semibold ${tone === 'neg' ? 'text-accent-red' : 'text-ink'}`}>{value}</div>
-      <div className="num mt-1 text-[12.5px] text-ink-muted">{sub}</div>
-    </div>
-  );
-}
-
 function Section({ title, total, sub, onAdd, addLabel, empty, children }: { title: string; total: number; sub: string; onAdd: () => void; addLabel: string; empty: string; children: React.ReactNode }) {
   const hasRows = Array.isArray(children) ? children.flat().some(Boolean) : !!children;
   return (
-    <section className="rounded-xl border border-line bg-bg-card px-5 py-4">
-      <div className="flex items-baseline justify-between gap-2">
+    <section className={`${DASH_FRAME} px-5 py-4`}>
+      <div className="flex items-baseline justify-between gap-2 border-b border-line pb-2">
         <h2 className="text-[15px] font-semibold text-ink">{title}</h2>
         <span className="num font-semibold text-ink">{eur(total)}</span>
       </div>

@@ -1,0 +1,20 @@
+import type { AppState } from '@/types';
+import { getMonthData, incomeForMonth, loanExpenses, rentIncomes } from '@/budgetPlan';
+
+export type MonthTotals = { month: number; income: number; fixed: number; courantes: number; savings: number; reste: number; custom: boolean };
+
+const sum = (l: { amount: number }[]) => l.reduce((s, x) => s + (x.amount || 0), 0);
+
+/** Planned figures of one month: its own amounts, or the budget type; rents and loans come from Immobilier. */
+export function monthTotals(state: AppState, month: number): MonthTotals {
+  const d = getMonthData(state, month);
+  const incomes = [...rentIncomes(state), ...(d.incomeSources ?? [])];
+  const income = incomes.reduce((a, i) => a + incomeForMonth(i, month), 0);
+  const fixed = sum(loanExpenses(state)) + sum((d.budgetExpenses ?? []).filter((e) => e.kind === 'fixe'));
+  const courantes = sum((d.budgetExpenses ?? []).filter((e) => e.kind === 'courante'));
+  const savings = sum(d.budgetSavings ?? []);
+  return { month, income, fixed, courantes, savings, reste: income - fixed - courantes - savings, custom: !!state.budgetMonths?.[month] };
+}
+
+/** The 12 months of the year, planned. */
+export const yearTotals = (state: AppState): MonthTotals[] => Array.from({ length: 12 }, (_, m) => monthTotals(state, m));
