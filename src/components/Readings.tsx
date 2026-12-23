@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { X } from 'lucide-react';
+import { DASH_FRAME } from '@/components/dashboard/DashCard';
 import ArticleView from '@/components/resources/ArticleView';
 import { TieBadge } from '@/components/resources/Tie';
 import { feedDate, isRecent, substackFeed } from '@/feeds';
@@ -11,7 +12,7 @@ import { markSeen, useSeen } from '@/useSeen';
 const SHOWN = 6;
 
 /** « Mes lectures »: the latest posts of the Substack authors the user follows, and what the picked one says. */
-export default function Readings({ articles, mine, picked, onPick, onTitle }: { articles: ReturnType<typeof useArticles>; mine: ReturnType<typeof useMine>; picked: string | null; onPick: (link: string) => void; onTitle: (post: Post, t: Mention & { symbol: string }) => void }) {
+export default function Readings({ articles, mine, picked, onPick, onTitle, children }: { articles: ReturnType<typeof useArticles>; mine: ReturnType<typeof useMine>; picked: string | null; onPick: (link: string) => void; onTitle: (post: Post, t: Mention & { symbol: string }) => void; /** Shown in place of the article (a title of it). */ children?: ReactNode }) {
   const { authors, setAuthors, posts, errors, paste, forget } = articles;
   const [adding, setAdding] = useState(false);
   const seen = useSeen();
@@ -27,8 +28,8 @@ export default function Readings({ articles, mine, picked, onPick, onTitle }: { 
   const list = posts?.slice(0, more ? undefined : SHOWN) ?? [];
 
   return (
-    <div className="grid items-start gap-5 lg:grid-cols-[250px_minmax(0,1fr)]">
-    <section aria-label="Mes lectures" className="lg:border-r lg:border-line lg:pr-3">
+    <div className="grid items-start gap-4 lg:grid-cols-[260px_minmax(0,1fr)]">
+    <section aria-label="Mes lectures" className={`${DASH_FRAME} px-3 py-4`}>
       <div className="px-1">
         <h2 className="text-[15px] font-semibold text-ink">Mes lectures</h2>
         <p className="mt-0.5 text-[13px] text-ink-muted">{authors.length ? authors.map((a) => a.name).join(', ') : 'Aucun auteur suivi'}</p>
@@ -78,7 +79,7 @@ export default function Readings({ articles, mine, picked, onPick, onTitle }: { 
       </ul>
       {posts && posts.length > SHOWN && <button type="button" onClick={() => setMore(!more)} className="mt-2 px-1 text-[12.5px] font-semibold text-brand hover:underline">{more ? 'Moins d’articles' : `Voir ${posts.length - SHOWN} articles de plus`}</button>}
     </section>
-    {post && <ArticleView key={`${post.link}${post.pasted}`} post={post} mine={mine} onPaste={(t) => paste(post.link, t)} onForget={() => forget(post.link)} onTitle={(t) => onTitle(post, t)} />}
+    {children ?? (post && <ArticleView key={`${post.link}${post.pasted}`} post={post} mine={mine} onPaste={(t) => paste(post.link, t)} onForget={() => forget(post.link)} onTitle={(t) => onTitle(post, t)} />)}
     </div>
   );
 }
