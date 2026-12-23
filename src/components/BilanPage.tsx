@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { ChevronLeft, ChevronRight, Download } from 'lucide-react';
 import type { AppState } from '@/types';
@@ -12,32 +12,47 @@ import { useChartColors } from '@/theme';
 import { DASH_FRAME } from '@/components/dashboard/DashCard';
 import BilanHero from '@/components/bilan/BilanHero';
 import PostsTable from '@/components/bilan/PostsTable';
+import YearStoryPage from '@/components/bilan/YearStoryPage';
+import { usePrinting } from '@/usePrinting';
+import { storyYear } from '@/yearStory';
 
 const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 const SHORT = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 const shortDate = (iso: string) => `Au ${Number(iso.slice(8, 10)) === 1 ? '1er' : Number(iso.slice(8, 10))} ${MONTHS[Number(iso.slice(5, 7)) - 1]}`;
 const signed = (v: number) => `${v > 0.5 ? '+' : v < -0.5 ? '−' : ''}${eur0(Math.abs(v))}`;
 
-/** Bilan of a month or of the year: net worth, money put aside, markets, budget. Printable as a PDF. */
-export default function BilanPage({ state, year: currentYear, years = [currentYear], stateFor }: { state: AppState; year: number; years?: number[]; stateFor?: (y: number) => AppState | undefined }) {
-  // A past year: dated entries (orders, deposits, dividends) come from today's data, the budget from that year's.
-  const [year, setYear] = useState(currentYear);
-  const view = useMemo(() => {
+type Props = { state: AppState; year: number; years?: number[]; stateFor?: (y: number) => AppState | undefined };
+
+/** A past year: dated entries (orders, deposits, dividends) come from today's data, the budget from that year's. */
+function useYearView({ state, year: currentYear, stateFor }: Props, year: number): AppState {
+  return useMemo(() => {
     const past = year !== currentYear ? stateFor?.(year) : undefined;
     return past ? { ...state, budgetMonths: past.budgetMonths, incomeSources: past.incomeSources, budgetExpenses: past.budgetExpenses, budgetSavings: past.budgetSavings } : state;
   }, [state, year, currentYear, stateFor]);
+}
+
+/** The page « Bilan », or « Mon année » opened from it. */
+export default function BilanPage(props: Props) {
+  const { year: currentYear, years = [currentYear] } = props;
+  const [open, setOpen] = useState(false);
+  const [storyOf, setStoryOf] = useState(() => storyYear(years));
+  const view = useYearView(props, storyOf);
+  const toggle = (v: boolean) => { setOpen(v); document.querySelector('main')?.scrollTo?.(0, 0); window.scrollTo(0, 0); };
+  if (open) return <YearStoryPage state={view} year={storyOf} years={years} onYear={setStoryOf} onBack={() => toggle(false)} />;
+  return <Period {...props} story={storyOf} onStory={() => toggle(true)} />;
+}
+
+/** Bilan of a month or of the year: net worth, money put aside, markets, budget. Printable as a PDF. */
+function Period({ story, onStory, ...props }: Props & { story: number; onStory: () => void }) {
+  const { state, year: currentYear, years = [currentYear], stateFor } = props;
+  const [year, setYear] = useState(currentYear);
+  const view = useYearView(props, year);
   const snaps = useNetWorthSnapshots();
   const pf = usePortfolioSnapshots();
   const cc = useChartColors();
   const today = new Date();
   const [mode, setMode] = useState<'month' | 'year'>('month');
-  // While printing, the chart takes the page's width (a responsive chart keeps the screen's).
-  const [printing, setPrinting] = useState(false);
-  useEffect(() => {
-    const on = () => setPrinting(true), off = () => setPrinting(false);
-    window.addEventListener('beforeprint', on); window.addEventListener('afterprint', off);
-    return () => { window.removeEventListener('beforeprint', on); window.removeEventListener('afterprint', off); };
-  }, []);
+  const printing = usePrinting();
   const [month, setMonth] = useState(year === today.getFullYear() ? today.getMonth() : 11);
   const b = useMemo(() => computeBilan(view, snaps, year, mode === 'month' ? month : null, today, pf), [view, snaps, pf, year, mode, month]); // eslint-disable-line react-hooks/exhaustive-deps
   // The month before, to compare (December of the year before for January).
@@ -70,6 +85,7 @@ export default function BilanPage({ state, year: currentYear, years = [currentYe
             ))}
           </div>
           <button onClick={() => window.print()} className="flex items-center gap-1.5 rounded-full border-[1.5px] border-line-strong/60 bg-bg-card px-3.5 py-1.5 text-[13px] font-semibold text-ink hover:bg-bg-hover" title="Ouvre l’impression : choisis « Enregistrer au format PDF »"><Download size={15} /> Télécharger en PDF</button>
+          <button onClick={onStory} className="btn-primary py-1.5 text-[13px]" title="Ton année sur une seule page">Mon année {story}</button>
         </div>
       </div>
 

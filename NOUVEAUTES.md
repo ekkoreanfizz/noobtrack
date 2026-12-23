@@ -1,10 +1,5 @@
-- L'appli s'appelle maintenant Noobitracker et a une nouvelle icône, y compris pour le fichier .exe. Tes données ne bougent pas.
-- Fiche d'un titre : nouveau graphique en bougies, d'une heure, un jour, une semaine ou un mois. La molette change la durée affichée
-- Supports en bleu et résistances en rouge, dessinés depuis l'endroit où ils se forment, avec le canal long terme en bandes larges. « Facile » montre l'essentiel, « Complet » montre tout
-- Tracés du Podcast de la Bourse sur les titres vus dans ses vidéos, avec la date de la vidéo, et signalés quand le cours est passé dessous depuis
-- Outils à gauche du graphique : zone, ligne, canal, règle, alerte. Tes tracés sont gardés titre par titre, et tu peux déplacer les zones
-- « Mes ordres » affiche tes achats, tes ventes et ton prix de revient sur le graphique
-- « Figures » explique ce qui est repéré et ce que cela a donné dans le passé sur ce titre
-- Moyennes M10, M30 et M200 en un clic au-dessus du graphique
-- Une alerte de prix atteinte s'affiche dans « À regarder aujourd'hui »
-- Le code ISIN de tes titres se remplit tout seul
+- Bilan : nouvelle page « Mon année ». Ton patrimoine, ce que tu as mis de côté, tes gains en bourse, ta meilleure et ta moins bonne ligne, et ce qui t'attend l'année suivante, le tout sur une seule page
+- Elle se télécharge en PDF, sur une page A4
+- Si l'appli ne te suit que depuis quelques semaines, la page le dit et ne compte pas les jours où tu as saisi tes comptes
+- En janvier, elle s'ouvre toute seule sur l'année qui vient de finir
+- Si tu n'avais pas encore la 1.9.8 : nouveau graphique en bougies dans la fiche d'un titre, et l'appli s'appelle maintenant Noobitracker, avec une nouvelle icône

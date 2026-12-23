@@ -160,6 +160,9 @@ Utilisateur : Aubin, PC Windows `pcfixeaubin`, appli dans `C:\Users\aubin\Downlo
   Bougies 1H 1J 1S 1M (`/api/historique` ranges `heures` et `jours`), cours non ajustés des dividendes, échelle linéaire ; moyennes M10 M30 M200
   (en nombre de bougies, comptées sur l'unité affichée), pas de menu Affichage. `excess.ts` : une mèche d'excès (> 10 % sous le corps, 2× la mèche habituelle, seule dans son trimestre) ne porte pas un support. Remplace `ChartFigures`, `ShowMenu`, `ShapeLayers` et les périodes
   cités plus haut. Test : `tests/e2e/graphique_ui.py [largeur hauteur]`, logique : `tests/logic/graphique.ts`.
+- 1.9.9 : « Mon année », ouverte depuis Bilan (`bilan/YearStoryPage` + `bilan/YearBand`, calcul `yearStory.ts`), imprimable sur une page. Part de `trackingStart` (jours de saisie écartés).
+  `yearLines` : performance de chaque ligne sur l'année (cours du 1er janvier, ou prix payé, ou cours du jour d'ajout si `initial`), achats et ventes compris, sans dividendes ; ligne écartée si le cours est à plus de 40 %
+  du prix payé (division, autre devise). « Même rythme » seulement à partir de 3 mois suivis. Jusqu'à fin mars la page s'ouvre sur l'année passée (`storyYear`). Impression : `usePrinting`.
 - Cartes du marché 1.5.0 : `SectorRotation.tsx` + `sectorRotation.ts` (fonds sectoriels iShares STOXX 600 / SPDR via `/api/historique`),
   `Readings.tsx` (Substack) via
   `src/feeds.ts` et `server/feeds.ts` (`/api/flux`, seulement `*.substack.com/feed` et les flux de chaîne YouTube).

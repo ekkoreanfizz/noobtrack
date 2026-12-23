@@ -16,6 +16,8 @@ export interface Bilan {
   deposits: number; markets: number | null; dividends: number; fees: number; loanPrincipal: number;
   /** Money put aside, over the days the app has been followed; `income` of the same months gives the rate. */
   saved: number; income: number; spent: number; spentPlanned: number; spentFromStatements: boolean; savingRate: number | null;
+  /** Part of `saved` that is loan capital repaid. */
+  savedLoans: number;
   /** First day counted in `saved` and the rate, when later than the start of the period. */
   savedFrom: string | null;
   /** Months of the period whose expenses come from imported statements, out of how many. */
@@ -136,7 +138,7 @@ export function computeBilan(state: AppState, snaps: NetWorthSnapshot[], year: n
   const savingRate = savedIncome > 0 ? saved / savedIncome : null;
   const posts = has ? POSTS.map(({ key, label }) => ({ key, label, start: postOf(a!, key), end: postOf(b!, key) })).filter((x) => Math.abs(x.start) > 0.5 || Math.abs(x.end) > 0.5) : [];
 
-  const out: Bilan = { from, to, startNet: a?.total ?? null, endNet: b?.total ?? null, change, partialFrom, parts, deposits: deposits + savingsIn, markets, dividends, fees, loanPrincipal, saved, income, spent, spentPlanned, spentFromStatements, savingRate, topSpend, savedFrom: savedStart === from ? null : savedStart, statementMonths, budgetMonths: months.length, posts };
+  const out: Bilan = { from, to, startNet: a?.total ?? null, endNet: b?.total ?? null, change, partialFrom, parts, deposits: deposits + savingsIn, markets, dividends, fees, loanPrincipal, saved, savedLoans: p.loans, income, spent, spentPlanned, spentFromStatements, savingRate, topSpend, savedFrom: savedStart === from ? null : savedStart, statementMonths, budgetMonths: months.length, posts };
   if (month === null) {
     out.months = Array.from({ length: 12 }, (_, m) => {
       const ym = `${year}-${String(m + 1).padStart(2, '0')}`;
