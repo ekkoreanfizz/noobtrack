@@ -1,8 +1,9 @@
-- Fiscalité : l'impôt sur tes revenus 2026 est calculé avec le barème 2027 voté le 18 décembre (décision du Conseil constitutionnel attendue)
-- Fiscalité : indique « Seul » ou « En couple » et tes enfants, à la place des parts. L'avantage lié aux enfants est maintenant plafonné comme le prévoit la loi
-- Fiscalité : saisis l'impôt déjà prélevé sur ton salaire pour voir ce qu'il te restera à payer, ou ce qu'on devrait te rembourser
-- Fiscalité : « Avant le 31 décembre » montre ce qui peut encore baisser ton impôt cette année
-- Fiscalité : « Tes placements » montre, compte par compte, ce qui te resterait après impôt si tu retirais tout
-- Dons : au-delà de 2 000 € d'aide aux personnes, le reste compte bien à 66 %
-- Bilan : chaque poste de ton patrimoine au début et à la fin de la période, et la ligne « Autres » détaillée
-- Bilan de l'année : le taux d'épargne ne compte que les mois suivis, et un relevé importé ne remplace plus les dépenses de toute l'année
+- L'appli s'appelle maintenant Noobitracker et a une nouvelle icône, y compris pour le fichier .exe. Tes données ne bougent pas.
+- Fiche d'un titre : nouveau graphique en bougies, d'une heure, un jour, une semaine ou un mois. La molette change la durée affichée
+- Supports en bleu et résistances en rouge, dessinés depuis l'endroit où ils se forment, avec le canal long terme en bandes larges. « Facile » montre l'essentiel, « Complet » montre tout
+- Tracés du Podcast de la Bourse sur les titres vus dans ses vidéos, avec la date de la vidéo, et signalés quand le cours est passé dessous depuis
+- Outils à gauche du graphique : zone, ligne, canal, règle, alerte. Tes tracés sont gardés titre par titre, et tu peux déplacer les zones
+- « Mes ordres » affiche tes achats, tes ventes et ton prix de revient sur le graphique
+- « Figures » explique ce qui est repéré et ce que cela a donné dans le passé sur ce titre
+- Une alerte de prix atteinte s'affiche dans « À regarder aujourd'hui »
+- Le code ISIN de tes titres se remplit tout seul
