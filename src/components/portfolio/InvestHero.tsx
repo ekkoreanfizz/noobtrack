@@ -1,17 +1,13 @@
-import { axisDate, dayMonth, monthTicks } from '@/chartDates';
+import PeriodButtons from '@/components/PeriodButtons';
+import { axisDate, dayMonth, monthTicks, type CurvePeriod } from '@/chartDates';
 import { useState, type ReactNode } from 'react';
 import { Area, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { BrokerOrder, Holding } from '@/types';
 import { chartTip } from '@/components/ChartTip';
 import { eur0, fr } from '@/format';
-import { useHeroPerf, type HeroPeriod } from '@/components/portfolio/useHeroPerf';
+import { useHeroPerf } from '@/components/portfolio/useHeroPerf';
 
-const PERIODS: { key: HeroPeriod; label: string; title: string; words: string }[] = [
-  { key: '1m', label: '1 mois', title: 'Le dernier mois', words: 'sur 1 mois' },
-  { key: '6m', label: '6 mois', title: 'Les 6 derniers mois', words: 'sur 6 mois' },
-  { key: '1y', label: '1 an', title: 'La dernière année', words: 'sur 1 an' },
-  { key: 'all', label: 'Tout', title: 'Depuis ton premier ordre enregistré', words: 'depuis le début' },
-];
+const WORDS: Record<CurvePeriod, string> = { '1m': 'sur 1 mois', '6m': 'sur 6 mois', '1y': 'sur 1 an', all: '' };
 /** ETF, shares, cash: light enough to read on the dark band (same as the overview's band). */
 export const MIX_COLORS = { etf: '#8fc1d6', stock: '#c4cf8f', cash: '#e8d5c0' };
 const fmtDate = (iso: string) => iso.split('-').reverse().join('/');
@@ -35,16 +31,19 @@ export function HeroBox({ label, value, tone, children, title }: { label: string
  * Investissements' band (all accounts or one): the value, the unrealized gain, ETF / shares / cash in one bar,
  * two boxes, and the performance curve against the MSCI World.
  */
-export default function InvestHero({ label, total, pnl, pnlPct, invested, mix, boxes, orders, holdings, curveLabel }: {
+export default function InvestHero({ label, total, pnl, pnlPct, invested, mix, boxes, orders, holdings, curveLabel, leftOut = [] }: {
   label: string; total: number; pnl: number; pnlPct: number; invested: number; mix: Mix; boxes: ReactNode;
   orders: BrokerOrder[]; holdings: Holding[]; curveLabel: string;
+  /** Names of the accounts that the curve does not follow. */
+  leftOut?: string[];
 }) {
-  const [period, setPeriod] = useState<HeroPeriod>('1y');
-  const perf = useHeroPerf(orders, holdings, period);
+  const [asked, setPeriod] = useState<CurvePeriod>('1y');
+  const perf = useHeroPerf(orders, holdings, asked);
   const sum = mix.etf + mix.stock + mix.cash;
   const parts = ([['etf', 'ETF'], ['stock', 'Actions'], ['cash', 'À placer']] as const).filter(([k]) => mix[k] > 0.5);
   const start = perf?.rows[0]?.date ?? '';
-  const words = period === 'all' && start ? `depuis le ${dayMonth(start)}` : PERIODS.find((p) => p.key === period)!.words;
+  const words = perf ? (perf.period === 'all' ? `depuis le ${dayMonth(start)}` : WORDS[perf.period]) : '';
+  const sinceFirst = !!perf && start === perf.first;
   const tick = axisDate(start, perf?.rows.at(-1)?.date ?? '');
   return (
     <section aria-label={label} className="grid gap-6 rounded-2xl border-[1.5px] border-[rgb(var(--band-1))] bg-[linear-gradient(135deg,rgb(var(--band-1))_0%,rgb(var(--band-2))_60%,rgb(var(--band-3))_100%)] px-6 py-6 text-white shadow-[0_3px_0_rgb(var(--band-0)),0_8px_20px_rgb(43_33_24/0.13)] sm:px-7 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
@@ -73,15 +72,10 @@ export default function InvestHero({ label, total, pnl, pnlPct, invested, mix, b
       </div>
       <div className="flex min-w-0 flex-col">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="num text-[13px] text-[#e9dccd]" title={`Ta performance, versements retirés (un achat n’est pas un gain), comparée au MSCI World (ETF Amundi CW8, en euros).${period === 'all' && start ? ` La courbe part de ton premier ordre noté (${dayMonth(start)}) : la plus-value, elle, compare au prix d’achat (PRU), d’où un chiffre différent si tu as noté tes lignes après les avoir achetées.` : ''}`}>
+          <span className="num text-[13px] text-[#e9dccd]" title={`Ta performance, versements retirés (un achat n’est pas un gain), comparée au MSCI World (ETF Amundi CW8, en euros).`}>
             {curveLabel} {words}{perf && <> · <b className="font-semibold text-white">{pct(perf.toi)}</b>{perf.world !== null && <> · MSCI World {pct(perf.world)}</>}</>}
           </span>
-          <div className="flex gap-0.5 rounded-full bg-white/10 p-[3px]" role="group" aria-label="Période">
-            {PERIODS.map((p) => (
-              <button key={p.key} type="button" title={p.title} aria-pressed={period === p.key} onClick={() => setPeriod(p.key)}
-                className={`rounded-full px-3 py-1 text-xs font-medium ${period === p.key ? 'bg-white text-[rgb(var(--band-1))]' : 'text-[#f1e6da] hover:bg-white/10'}`}>{p.label}</button>
-            ))}
-          </div>
+          <PeriodButtons value={perf?.period ?? asked} onChange={setPeriod} first={perf?.first ?? ''} last={perf?.last ?? ''} />
         </div>
         {perf ? (
           <>
@@ -97,7 +91,7 @@ export default function InvestHero({ label, total, pnl, pnlPct, invested, mix, b
                 </ComposedChart>
               </ResponsiveContainer>
             </div>
-            <div className="mt-1 text-[11.5px] text-[#e9dccd]"><span className="text-white">━</span> toi · <span className="text-[#e9c9a8]">┅</span> MSCI World</div>
+            <div className="mt-1 text-[11.5px] text-[#e9dccd]"><span className="text-white">━</span> toi{leftOut.length > 0 && <span title="Un compte lu sur relevé n’a pas d’ordres datés : sa performance jour par jour ne peut pas être calculée."> (hors {leftOut.join(' et ')})</span>} · <span className="text-[#e9c9a8]">┅</span> MSCI World{sinceFirst && invested > 0 && Math.abs(pnlPct - perf.toi) >= 2 && <span title="Si tu as noté une ligne après l’avoir achetée, ce qu’elle avait déjà gagné avant est dans la plus-value, pas dans la courbe."> · la courbe part du {dayMonth(start)} (premier ordre noté), la plus-value de {pct(pnlPct)} part de tes prix d’achat</span>}</div>
           </>
         ) : (
           <p className="mt-6 max-w-md text-[13px] text-[#e9dccd]">{orders.some((o) => o.ticker !== 'DEPOT' && o.ticker !== 'DCA') ? 'Courbe en cours de lecture… (il faut les cours de Yahoo et au moins 2 jours).' : 'La courbe apparaîtra avec ton premier achat : « Nouvel ordre ».'}</p>

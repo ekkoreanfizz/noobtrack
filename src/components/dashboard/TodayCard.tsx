@@ -2,6 +2,7 @@ import type { TabId } from '@/components/Sidebar';
 import type { ComputedPosition } from '@/positions';
 import { cleanName, keyOf, moodOf, type DayQuote } from '@/recap';
 import { useIndices } from '@/useIndices';
+import { noQuoteText } from '@/dayGain';
 import { eur0, fr } from '@/format';
 import { DashCard, DashTitle } from '@/components/dashboard/DashCard';
 
@@ -29,9 +30,11 @@ function Box({ label, tip, children, green }: { label: string; tip: string; chil
 }
 
 /** « Aujourd’hui »: the user's session, the line of the day and the market mood (VIX). */
-export default function TodayCard({ mine, line, ready, go }: {
+export default function TodayCard({ mine, missing, line, ready, go }: {
   /** The session's moves have been read (or failed): false while they load. */
   ready: boolean;
+  /** Lines without a price of the day. */
+  missing: string[];
   mine: { eur: number; pct: number } | null;
   line: { name: string; pct: number } | null;
   go: (t: TabId) => void;
@@ -46,7 +49,7 @@ export default function TodayCard({ mine, line, ready, go }: {
     <DashCard label="Aujourd’hui">
       <DashTitle title="Aujourd’hui" right={<button type="button" onClick={() => go('market')} className="text-[13px] font-semibold text-brand hover:underline">Le marché ›</button>} />
       <div className="mt-3 grid flex-1 grid-cols-3 gap-2.5">
-        <Box green label="Tes titres" tip="Variation de la séance du jour (depuis la clôture de la veille) sur tes lignes dont le cours est suivi. Les lignes au prix saisi à la main ne comptent pas.">
+        <Box green label="Tes titres" tip={`Variation de la séance du jour (depuis la clôture de la veille) sur tes lignes qui ont un cours du jour.${noQuoteText(missing)}`}>
           {mine ? <><b className={`${big} ${tone(mine.eur)}`}>{mine.eur >= 0 ? '+' : '−'}{eur0(Math.abs(mine.eur))}</b><span className="num truncate text-xs text-ink-muted">{pct(mine.pct)} sur la séance</span></>
             : <><b className={`${big} text-ink-muted`}>{wait}</b><span className="text-xs text-ink-muted">{none}</span></>}
         </Box>

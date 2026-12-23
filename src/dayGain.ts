@@ -1,5 +1,6 @@
 import type { ComputedPosition } from '@/positions';
-import { keyOf, type DayQuote } from '@/recap';
+import { cleanName, keyOf, type DayQuote } from '@/recap';
+import { plural } from '@/format';
 
 /**
  * Change of today's session on the lines whose daily move is known (lines priced by hand have none):
@@ -17,3 +18,11 @@ export function dayGain(positions: Pick<ComputedPosition, 'ticker' | 'envelopeId
   }
   return count ? { eur, pct: start > 0 ? (eur / start) * 100 : 0, count } : null;
 }
+
+/** Names of the lines left out of today's change (no price of the day: unlisted fund, price typed by hand, quote not found). */
+export function noQuoteToday(positions: Pick<ComputedPosition, 'ticker' | 'envelopeId' | 'value' | 'name'>[], daily: Map<string, DayQuote> | null): string[] {
+  return daily ? positions.filter((p) => p.value > 0 && !daily.has(keyOf(p))).map((p) => cleanName(p.name)) : [];
+}
+
+/** « 2 lignes sans cours du jour : A, B. », added to the explanations of today's change; empty when every line has one. */
+export const noQuoteText = (names: string[]): string => (names.length ? ` ${plural(names.length, 'ligne')} sans cours du jour, pas comptée${names.length > 1 ? 's' : ''} : ${names.join(', ')}.` : '');

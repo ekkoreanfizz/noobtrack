@@ -32,3 +32,19 @@ export function monthTicks(dates: string[], max = 8): string[] | undefined {
   const step = Math.ceil(firsts.length / max) || 1;
   return firsts.filter((_, i) => i % step === 0);
 }
+
+/** Periods of the bands' curves. */
+export type CurvePeriod = '1m' | '6m' | '1y' | 'all';
+
+/** First day a period is fully covered by a history starting on `first` (« 1 mois » from the 9th of December: the 9th of January). */
+export function opensOn(period: CurvePeriod, first: string): string {
+  if (period === 'all') return first;
+  const d = new Date(`${first}T12:00:00Z`), day = d.getUTCDate();
+  d.setUTCMonth(d.getUTCMonth() + { '1m': 1, '6m': 6, '1y': 12 }[period]);
+  // 31 January + 1 month: the last day of February, not the 3rd of March.
+  if (d.getUTCDate() !== day) d.setUTCDate(0);
+  return d.toISOString().slice(0, 10);
+}
+
+/** The period asked, or « Tout » while the history is shorter than it. */
+export const openPeriod = (period: CurvePeriod, first: string, last: string): CurvePeriod => (first && opensOn(period, first) > last ? 'all' : period);

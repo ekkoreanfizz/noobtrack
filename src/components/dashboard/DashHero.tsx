@@ -1,17 +1,13 @@
 import { useState } from 'react';
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { NetWorthSnapshot } from '@/localSnapshots';
-import { at, periodFrom, type PeriodKey } from '@/netWorthPeriod';
+import { at, periodFrom, trackingStart } from '@/netWorthPeriod';
 import { chartTip } from '@/components/ChartTip';
 import { eur0, fr } from '@/format';
-import { axisDate, periodWords, monthTicks } from '@/chartDates';
+import PeriodButtons from '@/components/PeriodButtons';
+import { axisDate, dayMonth, monthTicks, openPeriod, type CurvePeriod } from '@/chartDates';
 
-const PERIODS: { key: PeriodKey; label: string; title: string; words: string }[] = [
-  { key: '1m', label: '1 mois', title: 'Le dernier mois', words: 'sur 1 mois' },
-  { key: '6m', label: '6 mois', title: 'Les 6 derniers mois', words: 'sur 6 mois' },
-  { key: '1y', label: '1 an', title: 'La dernière année', words: 'sur 1 an' },
-  { key: 'all', label: 'Tout', title: 'Depuis le premier jour enregistré', words: 'depuis le début' },
-];
+const WORDS: Record<CurvePeriod, string> = { '1m': 'sur 1 mois', '6m': 'sur 6 mois', '1y': 'sur 1 an', all: '' };
 /** Colours of the posts on the dark band (light enough to read on it). */
 const POST_COLORS = ['#e8d5c0', '#8fc1d6', '#c4cf8f', '#e3b5d3', '#f0c674'];
 const fmtDate = (iso: string) => iso.split('-').reverse().join('/');
@@ -29,15 +25,17 @@ export default function DashHero({ netWorth, earned, posts, snaps }: {
   posts: Post[];
   snaps: NetWorthSnapshot[];
 }) {
-  const first = snaps[0]?.date ?? '', last = snaps[snaps.length - 1]?.date ?? '';
-  const [period, setPeriod] = useState<PeriodKey>('1y');
+  // The first days, when the accounts were typed in one by one, are not a rise: the curve starts after them.
+  const first = trackingStart(snaps), last = snaps[snaps.length - 1]?.date ?? '';
+  const [asked, setPeriod] = useState<CurvePeriod>('1y');
+  const period = openPeriod(asked, first, last);
   const total = posts.reduce((s, p) => s + p.value, 0);
   const from = snaps.length ? periodFrom(period, last, first) : '';
   const a = snaps.length ? at(snaps, from) : undefined;
   const curve = snaps.filter((s) => a && s.date >= a.date).map((s) => ({ date: s.date, value: s.total }));
   const change = curve.length >= 2 ? curve[curve.length - 1].value - curve[0].value : null;
   const start = curve[0]?.date ?? '';
-  const words = periodWords(PERIODS.find((p) => p.key === period)!.words, period === 'all' || !last ? null : periodFrom(period, last, '0000-00-00'), start);
+  const words = period === 'all' ? (start ? `depuis le ${dayMonth(start)}` : '') : WORDS[period];
   const tick = axisDate(start, curve.at(-1)?.date ?? '');
 
   return (
@@ -69,14 +67,9 @@ export default function DashHero({ netWorth, earned, posts, snaps }: {
       </div>
       <div className="min-w-0">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="num text-[13px] text-[#e9dccd]" title="Différence de patrimoine entre le premier et le dernier jour de la courbe. Elle compte aussi l’argent versé et tout ce que tu as saisi entre-temps : ce n’est pas un gain (le gain est dans la pastille « hors versements »).">Évolution {words}{change !== null && <> · <b className="font-semibold text-white">{signed(change)}</b></>}</span>
+          <span className="num text-[13px] text-[#e9dccd]" title="Différence de patrimoine entre le premier et le dernier jour de la courbe. Elle compte aussi l’argent versé : ce n’est pas un gain (le gain est dans la pastille « hors versements »). Les premiers jours, où tu as saisi tes comptes, ne sont pas comptés.">Évolution {words}{change !== null && <> · <b className="font-semibold text-white">{signed(change)}</b>, versements compris</>}</span>
           {snaps.length >= 2 && (
-            <div className="flex gap-0.5 rounded-full bg-white/10 p-[3px]" role="group" aria-label="Période">
-              {PERIODS.map((p) => (
-                <button key={p.key} type="button" title={p.title} aria-pressed={period === p.key} onClick={() => setPeriod(p.key)}
-                  className={`rounded-full px-3 py-1 text-xs font-medium ${period === p.key ? 'bg-white text-[rgb(var(--band-1))]' : 'text-[#f1e6da] hover:bg-white/10'}`}>{p.label}</button>
-              ))}
-            </div>
+            <PeriodButtons value={period} onChange={setPeriod} first={first} last={last} />
           )}
         </div>
         {curve.length >= 2 ? (

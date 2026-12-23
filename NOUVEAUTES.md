@@ -1,8 +1,5 @@
-- Nouvelle page « Secteurs » dans Investir : les 11 grands secteurs en Europe et aux États-Unis, lesquels repartent, lesquels décrochent, et s'ils sont chers ou pas
-- Une période pour toute la page : 1 semaine, 1 mois, 3 mois, 6 mois ou 1 an. Le tableau montre toutes les périodes côte à côte, avec ta part dans chaque secteur
-- Un clic sur un secteur ouvre sa fiche : sa courbe face au marché, ce qu'il y a dedans et ce qui le fait bouger
-- Ressources plus simple : tes trois sources en haut, puis une seule liste de tous les titres dont on parle. Les tiens et ceux de ta watchlist passent en premier, en couleur
-- Un clic sur un titre réunit tout dans une seule fenêtre : la vidéo du vendredi et le point du mardi au bon moment, ce qu'en dit l'article, et le graphique
-- Point du mardi : copie la transcription YouTube, clique sur « Trouver ses titres », et ses titres rejoignent la liste avec leur minute
-- Mes lectures : les thèmes de chaque article et les convictions de l'auteur, avec ses mots. Pour un article réservé aux abonnés, copie-le puis clique sur « Coller l'article »
-- Marché de la semaine : tes titres et ta watchlist sont marqués aussi dans la liste de la vidéo
+- Vue d'ensemble : la courbe et le gain partent du jour où tes comptes étaient tous saisis. Entrer un compte ou une ligne n'est plus compté comme une hausse
+- Les durées 1 mois, 6 mois et 1 an sont grisées tant que l'historique est trop court : passe la souris dessus pour voir la date où elles s'ouvrent
+- Investissements : la vraie date de départ de la courbe est affichée, avec la raison de l'écart avec ta plus-value et les comptes que la courbe ne suit pas
+- PER et assurance vie : les ETF lus sur un relevé reçoivent enfin leur cours de bourse et leur variation du jour
+- « Aujourd'hui » dit combien de lignes n'ont pas de cours du jour, et lesquelles au survol

@@ -27,6 +27,7 @@ export function postOf(s: NetWorthSnapshot, k: PostKey): number {
 /** The day asked, or the last day recorded before it (the app records a day only when it is opened). */
 export const at = <T extends { date: string }>(rows: T[], d: string): T | undefined => [...rows].reverse().find((s) => s.date <= d) ?? rows[0];
 
+const DAY = 864e5;
 export type PeriodKey = '1w' | '1m' | '6m' | '1y' | 'all';
 export function periodFrom(key: PeriodKey, last: string, first: string): string {
   if (key === 'all') return first;
@@ -39,34 +40,71 @@ export function periodFrom(key: PeriodKey, last: string, first: string): string 
 
 /**
  * What the investments earned from day a to day b: change of (value − money put in) of the broker accounts,
- * plus the gains of the sales and the dividends noted in between. Typed lines and deposits count for nothing.
+ * plus the gains of the sales and the dividends noted in between. Added up day by day, so that a day when lines were
+ * typed in (with the gain they already had) can be left out. Deposits count for nothing.
  */
 export function investGain(state: Pick<AppState, 'brokerOrders' | 'dividends'>, pf: Snapshot[], from: string, to: string): number | null {
   const a = at(pf, from), b = at(pf, to);
   if (!a || !b || a.date >= b.date) return null;
-  const inside = (d: string) => d > a.date && d <= b.date;
-  // Sales between the two days only.
   const upTo = (d: string) => realizedGains({ brokerOrders: state.brokerOrders.filter((o) => o.date <= d) }).total;
-  const realized = upTo(b.date) - upTo(a.date);
-  const divs = (state.dividends ?? []).filter((d) => inside(d.date)).reduce((s, d) => s + d.amount, 0);
-  return (b.value - b.cost) - (a.value - a.cost) + realized + divs;
+  const days = pf.filter((s) => s.date >= a.date && s.date <= b.date);
+  let total = 0, soldBefore = upTo(a.date);
+  for (let i = 1; i < days.length; i++) {
+    const p = days[i - 1], n = days[i];
+    const inside = (d: string) => d > p.date && d <= n.date;
+    const sold = upTo(n.date);
+    const realized = sold - soldBefore;
+    soldBefore = sold;
+    const divs = (state.dividends ?? []).filter((d) => inside(d.date)).reduce((s, d) => s + d.amount, 0);
+    const gain = (n.value - n.cost) - (p.value - p.cost) + realized + divs;
+    // Cost that no sale or dividend explains: money put in, or lines typed into the app.
+    const added = Math.abs(n.cost - p.cost - realized - divs) > 0.005 * n.value;
+    if (Math.abs(gain) <= maxMove(p, n, added)) total += gain;
+  }
+  return total;
 }
 
-const DAY = 864e5;
+/**
+ * Largest gain believable between two recorded days. Above it, the jump comes from lines typed into the app with
+ * the gain they already had (bought long before the first recorded day): not earned over the period.
+ */
+function maxMove(p: Snapshot, n: Snapshot, added: boolean): number {
+  const days = Math.max(1, (Date.parse(n.date) - Date.parse(p.date)) / DAY);
+  return Math.abs(p.value) * (added ? 0.04 : 0.08) * Math.sqrt(days);
+}
+
+/**
+ * First day the history can be read from: the accounts are typed in over the first days, and each one makes the
+ * total jump. The last jump of more than 10 % during the first month ends that setup.
+ */
+export function trackingStart(rows: { date: string; total: number }[]): string {
+  if (!rows.length) return '';
+  const limit = Date.parse(rows[0].date) + 30 * DAY;
+  let start = rows[0].date;
+  for (let i = 1; i < rows.length && Date.parse(rows[i].date) <= limit; i++) {
+    const a = rows[i - 1].total, b = rows[i].total;
+    if (Math.abs(b - a) > 0.1 * Math.max(Math.abs(a), Math.abs(b))) start = rows[i].date;
+  }
+  return start;
+}
+
 /** No % while the history is under a month old from its first day: it would count what was typed as a gain. */
 export const showPct = (first: string, from: string) => (new Date(from).getTime() - new Date(first).getTime()) / DAY >= 30;
 
 /**
  * What the investments earned since the start of the month (sales, dividends and the rise or fall of the lines),
- * money put in left out. From the last day recorded before the month, or the first day of the history.
+ * money put in left out. From the last day recorded before the month, or the first day of the history
+ * (`notBefore`: the day the accounts were all typed in, see `trackingStart`).
  */
-export function gainThisMonth(state: Pick<AppState, 'brokerOrders' | 'dividends'>, pf: Snapshot[], today = new Date()): { gain: number; since: string } | null {
+export function gainThisMonth(state: Pick<AppState, 'brokerOrders' | 'dividends'>, pf: Snapshot[], today = new Date(), notBefore = ''): { gain: number; since: string } | null {
   if (!pf.length) return null;
   const monthStart = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-01`;
   const before = pf.filter((s) => s.date < monthStart).at(-1);
-  const from = before?.date ?? pf.find((s) => s.date >= monthStart)?.date;
+  const start = before?.date ?? pf.find((s) => s.date >= monthStart)?.date;
+  const late = !!start && start < notBefore;
+  const from = late ? pf.find((s) => s.date >= notBefore)?.date : start;
   const last = pf.at(-1)!.date;
   if (!from || from >= last) return null;
   const gain = investGain(state, pf, from, last);
-  return gain === null ? null : { gain, since: before ? monthStart : from };
+  return gain === null ? null : { gain, since: before && !late ? monthStart : from };
 }

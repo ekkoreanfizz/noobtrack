@@ -7,7 +7,7 @@ import LinesTable, { LINE_COLS, lineSortValue } from '@/components/portfolio/Lin
 import { useLineKind } from '@/components/portfolio/LineKindPicker';
 import { useDaily } from '@/useDaily';
 import LineSheet from '@/components/portfolio/LineSheet';
-import { dayGain } from '@/dayGain';
+import { dayGain, noQuoteText, noQuoteToday } from '@/dayGain';
 import { cleanName, keyOf } from '@/recap';
 import { eur, fr, plural } from '@/format';
 import { allowsUsd, cashEur, envFxRate, usdFmt, type FxRate } from '@/fx';
@@ -101,6 +101,7 @@ export default function AccountView(props: AccountProps) {
   const mix = { etf: 0, stock: 0, cash: cashEur(viewEnv) };
   for (const p of envPositions) mix[lineKind(holdingOf(p))] += p.value;
   const today = dayGain(envPositions, daily);
+  const noQuote = noQuoteToday(envPositions, daily);
   const heroOrders = fromStatements(state, viewEnv.id) ? [] : state.brokerOrders.filter((o) => o.envelopeId === viewEnv.id);
   const broker = viewEnv.brokerId ? state.brokerFeeProfiles[viewEnv.brokerId]?.name : null;
   const fiscal = fiscalPill(viewEnv, taxCfg ? taxCfg.flatTax + taxCfg.socialContrib : null);
@@ -217,7 +218,7 @@ export default function AccountView(props: AccountProps) {
             {' · '}<button onClick={() => setShowCashPrompt({ envelopeId: viewEnv.id, mode: 'withdraw' })} disabled={viewEnv.cash <= 0} className="font-semibold text-white underline disabled:opacity-40">Retirer</button>
           </HeroBox>
           <HeroBox label="Aujourd’hui" value={today ? `${today.eur >= 0 ? '+' : '−'}${eur(Math.abs(today.eur), 0)}` : '—'} tone={today ? (today.eur >= 0 ? 'up' : 'down') : undefined}
-            title="Variation depuis la clôture de la veille, sur les lignes dont le cours est suivi">{today ? `${today.pct >= 0 ? '+' : '−'}${fr(Math.abs(today.pct), 2)}\u00a0% sur tes lignes` : 'cours pas encore lus'}</HeroBox>
+            title={`Variation depuis la clôture de la veille, sur les lignes qui ont un cours du jour.${noQuoteText(noQuote)}`}>{today ? `${today.pct >= 0 ? '+' : '−'}${fr(Math.abs(today.pct), 2)}\u00a0% ${noQuote.length ? `· ${plural(noQuote.length, 'ligne')} sans cours du jour` : 'sur tes lignes'}` : 'cours pas encore lus'}</HeroBox>
         </>} />
 
       <DashCard label={`Lignes du ${viewEnv.name}`}>
