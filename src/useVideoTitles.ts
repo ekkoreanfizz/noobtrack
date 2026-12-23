@@ -7,8 +7,7 @@ import type { AppState } from '@/types';
 import { computePositions } from '@/positions';
 import { cleanName } from '@/recap';
 
-export interface StudiedTitle extends VideoTitle { name: string; mine: boolean; pts: Candle[] | null; currency: string | null; week: number | null;
-  /** The author's own chart in the video (a capture he allows), when there is one: none is published yet. */ image: string | null }
+export interface StudiedTitle extends VideoTitle { name: string; mine: boolean; pts: Candle[] | null; currency: string | null; week: number | null }
 export type FridayVideoItem = FeedItem & { chapters: Chapter[] };
 
 /** The latest Friday video, the titles studied in it and their prices (5 years of candles, kept 30 minutes). */
@@ -34,7 +33,7 @@ export function useVideoTitles(state: AppState) {
     const r = t.symbol ? prices?.[t.symbol] : undefined;
     const pts = r && 'points' in r && r.points.length > 1 ? r.points : null;
     const own = t.symbol ? held.get(t.symbol) : undefined;
-    return { ...t, name: own ?? titleLabel(t.label), mine: !!own, pts, currency: r && 'points' in r ? r.currency : null, week: pts ? changeSinceMonday(pts)?.pct ?? null : null, image: null };
+    return { ...t, name: own ?? titleLabel(t.label), mine: !!own, pts, currency: r && 'points' in r ? r.currency : null, week: pts ? changeSinceMonday(pts)?.pct ?? null : null };
   }), [raw, prices, held]);
   return { video, failed, titles, reading: !!sig && !prices };
 }

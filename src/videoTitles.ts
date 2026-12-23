@@ -68,5 +68,6 @@ export function titlesOf(chapters: Chapter[]): VideoTitle[] {
 }
 export const titlesOfText = (description: string) => titlesOf(chaptersOf(description));
 
+const WRITTEN: Record<string, string> = { TOTALENERGIES: 'TotalEnergies', BIOMÉRIEUX: 'bioMérieux', 'BNP PARIBAS': 'BNP Paribas', 'GE AEROSPACE': 'GE Aerospace', 'KLA CORPORATION': 'KLA', JPMORGAN: 'JPMorgan', SPACEX: 'SpaceX', 'ABN AMRO': 'ABN AMRO', TRANSDIGM: 'TransDigm', ABBVIE: 'AbbVie' };
 /** « SCHNEIDER ELECTRIC » → « Schneider Electric »; short codes (« LVMH », « SAF ») stay as they are. */
-export const titleLabel = (s: string) => (s.length <= 4 ? s : s.toLowerCase().replace(/(^|[\s\-/&.])(\p{L})/gu, (_, a: string, b: string) => a + b.toUpperCase()));
+export const titleLabel = (s: string) => WRITTEN[s.toUpperCase()] ?? (s.length <= 4 ? s : s.toLowerCase().replace(/(^|[\s\-/&.])(\p{L})/gu, (_, a: string, b: string) => a + b.toUpperCase()));
