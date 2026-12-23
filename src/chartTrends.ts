@@ -63,32 +63,49 @@ export function trends(daily: Candle[]): Trend[] {
   });
 }
 
-/** Long-term channel: two parallel straight lines. `lo`/`hi`: the lines at the two ends; `log`: straight on a logarithmic scale. */
-export interface LongChannel { up: boolean; flat: boolean; log: boolean; from: string; to: string; lo: [number, number]; hi: [number, number]; slopePct: number; insidePct: number; posPct: number }
+/** Long-term channel: two parallel straight lines. `lo`/`hi`: the lines at the two ends; `log`: straight on a logarithmic scale; `tops`/`bottoms`: contacts. */
+export interface LongChannel { up: boolean; flat: boolean; log: boolean; from: string; to: string; lo: [number, number]; hi: [number, number]; slopePct: number; tops: number; bottoms: number; posPct: number }
 
 /**
- * The usual regression channel: the straight line that follows the closes best, and one parallel on each side at
- * twice the typical gap (standard deviation), which holds nearly all the closes. `log`: worked out in %, for a
- * logarithmic scale (on a normal one, 20 years of steady growth is a curve no straight channel can follow).
+ * Long-term channel, drawn as by hand: one line on the big highs, its parallel on the big lows. Every slope given by
+ * two highs (or two lows) a quarter of the period apart is tried; the pair kept has the most contacts, spread in
+ * time, for the least height. Each line has at least 2 contacts and at most 3 % of the closes beyond it. None clean
+ * enough = null. `log`: worked out in %, for a logarithmic scale.
  */
 export function longChannel(pts: Candle[], log = false): LongChannel | null {
   const n = pts.length;
   if (n < 60) return null;
   const y = pts.map((p) => (log ? Math.log(p.close) : p.close));
-  const mx = (n - 1) / 2, my = y.reduce((a, b) => a + b, 0) / n;
-  let sxy = 0, sxx = 0;
-  y.forEach((v, i) => { sxy += (i - mx) * (v - my); sxx += (i - mx) ** 2; });
-  const k = sxy / sxx, at = (i: number) => my + k * (i - mx);
-  const half = 2 * Math.sqrt(y.reduce((a, v, i) => a + (v - at(i)) ** 2, 0) / n);
-  if (!half) return null;
-  const back = (v: number) => (log ? Math.exp(v) : v);
-  const line = (d: number): [number, number] => [back(at(0) + d), back(at(n - 1) + d)];
-  const years = (t(pts[n - 1].date) - t(pts[0].date)) / 365.25;
-  const mid = line(0);
-  // Yearly slope: compound when the line stays above zero, else a share of the average price.
-  const slopePct = mid[0] > 0 && mid[1] > 0 ? ((mid[1] / mid[0]) ** (1 / years) - 1) * 100 : ((mid[1] - mid[0]) / years / back(my)) * 100;
-  return {
-    up: k > 0, flat: Math.abs(slopePct) < 2, log, from: pts[0].date, to: pts[n - 1].date, lo: line(-half), hi: line(half), slopePct,
-    insidePct: (y.filter((v, i) => Math.abs(v - at(i)) <= half).length / n) * 100, posPct: ((y[n - 1] - at(n - 1) + half) / (2 * half)) * 100,
+  const w = Math.max(6, Math.floor(n / 40)), apart = n * 0.08, spread = Math.max(...y) - Math.min(...y);
+  const ends = (sign: 1 | -1) => y.flatMap((v, i) => (y.slice(Math.max(0, i - w), i + w + 1).every((x) => sign * x <= sign * v) ? [i] : []));
+  const highs = ends(1), lows = ends(-1);
+  const contacts = (at: number[], d: number[], level: number, near: number) => {
+    let c = 0, prev = -Infinity;
+    for (const i of at) if (Math.abs(d[i] - level) <= near && i - prev >= apart) { c++; prev = i; }
+    return c;
   };
+  let best: { score: number; k: number; lo: number; hi: number; tops: number; bottoms: number } | null = null;
+  for (const at of [highs, lows]) for (const a of at) for (const b of at) {
+    if (b - a < n * 0.25) continue;
+    const k = (y[b] - y[a]) / (b - a), d = y.map((v, i) => v - k * i);
+    const few = (beyond: (v: number) => boolean) => d.filter(beyond).length <= n * 0.03;
+    const his = highs.map((i) => d[i]).filter((h) => few((v) => v > h + 1e-9)), los = lows.map((i) => d[i]).filter((l) => few((v) => v < l - 1e-9));
+    for (const hi of his) for (const lo of los) {
+      const h = hi - lo;
+      if (h <= 0) continue;
+      const tops = contacts(highs, d, hi, h * 0.07), bottoms = contacts(lows, d, lo, h * 0.07);
+      if (tops < 2 || bottoms < 2) continue;
+      const score = Math.min(tops, 3) + Math.min(bottoms, 3) + 0.25 * (tops + bottoms) - (3 * h) / spread;
+      if (!best || score > best.score) best = { score, k, lo, hi, tops, bottoms };
+    }
+  }
+  if (!best || best.score < 4) return null;
+  const { k, lo, hi, tops, bottoms } = best;
+  const back = (v: number) => (log ? Math.exp(v) : v);
+  const line = (b: number): [number, number] => [back(b), back(b + k * (n - 1))];
+  // On a normal scale a steep channel can start below zero: it only makes sense on a logarithmic one.
+  if (line(lo)[0] <= 0 || line(lo)[1] <= 0) return null;
+  const mid = line((lo + hi) / 2), years = (t(pts[n - 1].date) - t(pts[0].date)) / 365.25;
+  const slopePct = ((mid[1] / mid[0]) ** (1 / years) - 1) * 100;
+  return { up: k > 0, flat: Math.abs(slopePct) < 2, log, from: pts[0].date, to: pts[n - 1].date, lo: line(lo), hi: line(hi), slopePct, tops, bottoms, posPct: ((y[n - 1] - k * (n - 1) - lo) / (hi - lo)) * 100 };
 }
