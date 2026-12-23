@@ -21,16 +21,16 @@ const LABELS: Record<string, string> = { seance: 'La séance', semaine: 'Tes lig
  * The videos and the readings themselves are in « Ressources ».
  * Everything here is read from public sources, no AI.
  */
-export default function Market({ state, week = false, go }: { state: AppState; week?: boolean; go?: (t: TabId) => void }) {
-  return week ? <WeekPage state={state} go={go} /> : <MarketPage state={state} w={null} />;
+export default function Market({ state, week = false, set, go }: { state: AppState; week?: boolean; set?: (fn: (p: AppState) => AppState) => void; go?: (t: TabId) => void }) {
+  return week ? <WeekPage state={state} set={set} go={go} /> : <MarketPage state={state} w={null} />;
 }
 
 /** The week is read once for the band and the lines card. */
-function WeekPage({ state, go }: { state: AppState; go?: (t: TabId) => void }) {
-  return <MarketPage state={state} w={useWeek(state)} go={go} />;
+function WeekPage({ state, set, go }: { state: AppState; set?: (fn: (p: AppState) => AppState) => void; go?: (t: TabId) => void }) {
+  return <MarketPage state={state} w={useWeek(state)} set={set} go={go} />;
 }
 
-function MarketPage({ state, w, go }: { state: AppState; w: ReturnType<typeof useWeek> | null; go?: (t: TabId) => void }) {
+function MarketPage({ state, w, set, go }: { state: AppState; set?: (fn: (p: AppState) => AppState) => void; w: ReturnType<typeof useWeek> | null; go?: (t: TabId) => void }) {
   const week = w !== null;
   const hasLines = useMemo(() => computePositions(state).some((p) => p.qty > 0), [state]);
   const custom = useCustomPage(week ? 'noobtrack-marche-semaine-layout' : 'noobtrack-marche-layout');
@@ -60,7 +60,7 @@ function MarketPage({ state, w, go }: { state: AppState; w: ReturnType<typeof us
         ) }]),
         ...(w ? [{ id: 'semaine', label: LABELS.semaine, node: <WeekSummary week={w.week} failed={w.failed} hasLines={w.hasLines} reading={w.reading} /> }] : []),
         { id: 'secteurs', label: LABELS.secteurs, node: <SectorRotation state={state} both days={secDays} onDays={setSecDays} locked={!week} noToday={week} /> },
-        ...(week ? [{ id: 'video', label: LABELS.video, node: <VideoWeek state={state} go={go} /> }] : []),
+        ...(week && set ? [{ id: 'video', label: LABELS.video, node: <VideoWeek state={state} set={set} go={go} /> }] : []),
       ]} />
       <CustomBar labels={LABELS} />
     </div>
