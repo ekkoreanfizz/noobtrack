@@ -345,6 +345,15 @@ export interface TaxProfile {
   income?: number;
   status?: ProfessionalStatus;
   parts?: number;
+  /** Married or PACS, taxed together. Absent: guessed from the shares typed before 1.9.5. */
+  couple?: boolean;
+  children?: number;
+  /** Lives alone with the children (case T): half a share more. */
+  soloParent?: boolean;
+  /** Shares typed by hand (shared custody, disability…): replaces the computed ones. */
+  customParts?: number;
+  /** Income tax already withheld over the year (pay slip). */
+  withheld?: number;
   perPayment?: number;
   dons75?: number;
   dons66?: number;
@@ -436,6 +445,8 @@ export interface TaxParams {
   decoteForfaitSeul: number;   // décote : forfait célibataire (€)
   decoteForfaitCouple: number; // décote : forfait couple (€)
   decoteTaux: number;          // décote : % de l'impôt brut retranché du forfait
+  qfHalfPart?: number;         // quotient familial : avantage maximal par demi-part d'enfant (€)
+  qfSoloParent?: number;       // quotient familial : avantage maximal de la part du 1er enfant d'un parent isolé (€)
   socialContrib: number;    // prélèvements sociaux sur revenus du capital (en %)
   socialContribFoncier?: number; // prélèvements sociaux sur revenus fonciers / plus-values immobilières (en %)
   perCapRate: number;       // plafond de déduction PER : % du revenu net

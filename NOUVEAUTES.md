@@ -2,3 +2,4 @@
 - Nouveau « Ce qu'il dit du marché » : le résumé du point éco et des indices, minute par minute, pour la vidéo du vendredi et le point du mardi
 - Le point du mardi donne maintenant la liste des titres de Nicolas Chéron, sans rien à copier quand le résumé est écrit
 - Mes lectures : les phrases sur un titre et son graphique s'ouvrent dans la page
+- Clique sur un titre d'une vidéo : ce qu'il en dit s'affiche en une phrase sous la vidéo

@@ -15,6 +15,7 @@ export default function BilanHero({ nav, endNet, change, period, tiles, parts, e
   empty?: string;
 }) {
   const max = Math.max(1, ...parts.map((p) => Math.abs(p.value)));
+  const rows = parts.filter((p) => Math.abs(p.value) > 0.5).sort((a, b) => Math.abs(b.value) - Math.abs(a.value));
   return (
     <section aria-label="Bilan" className="bilan-band grid gap-6 rounded-2xl border-[1.5px] border-[rgb(var(--band-1))] bg-[linear-gradient(135deg,rgb(var(--band-1))_0%,rgb(var(--band-2))_60%,rgb(var(--band-3))_100%)] px-6 py-6 text-white shadow-[0_3px_0_rgb(var(--band-0)),0_8px_20px_rgb(43_33_24/0.13)] sm:px-7 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
       <div className="min-w-0">
@@ -43,7 +44,7 @@ export default function BilanHero({ nav, endNet, change, period, tiles, parts, e
           <p className="mt-4 max-w-md text-[13.5px] text-[#f1e6da]">{empty}</p>
         ) : (
           <div className="num mt-3 flex flex-col gap-2.5">
-            {parts.map((p) => (
+            {rows.map((p) => (
               <div key={p.label} className="grid grid-cols-[minmax(0,1fr)_100px] items-center gap-3">
                 <div className="min-w-0">
                   <div className="truncate text-[13px] text-white" title={p.label}>{p.label}</div>

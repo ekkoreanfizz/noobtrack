@@ -118,7 +118,7 @@ with sync_playwright() as p:
         # Fiscalité
         pg.get_by_role('button',name='Fiscalité').first.click(); pg.wait_for_timeout(1000); t=main()
         res['fiscalité : pas de « tranche 0 % » sans revenu']='indique ton revenu en haut pour la connaître' in t
-        pg.get_by_role('button',name=re.compile('^Utiliser les')).click(); pg.wait_for_timeout(500)
+        pg.get_by_role('button',name=re.compile('^Utiliser c')).click(); pg.wait_for_timeout(500)
         res['fiscalité : revenu du budget utilisé']=pg.get_by_label('Revenu net imposable de l’année').input_value()=='36000'
         # Bilan du premier jour
         pg.get_by_role('button',name='Bilan').first.click(); pg.wait_for_timeout(1000); t=main()

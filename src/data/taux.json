@@ -31,6 +31,10 @@
       "couple": 1483,
       "taux": 45.25
     },
+    "quotientFamilial": {
+      "demiPart": 1807,
+      "parentIsole": 4262
+    },
     "abattementSalaires": {
       "rate": 10,
       "min": 509,
@@ -47,6 +51,15 @@
     },
     "source": "Loi de finances pour 2026 ; BOFiP (actualité du 17 février 2026) pour l'abattement de 10 %",
     "nextRevision": "loi de finances 2027"
+  },
+  "impotVote": {
+    "year": 2027,
+    "limits": [0, 11855, 30230, 86438, 185919],
+    "decote": { "seul": 915, "couple": 1513 },
+    "quotientFamilial": { "demiPart": 1847, "parentIsole": 4356 },
+    "adoptedOn": "2026-12-18",
+    "source": "Projet de loi de finances pour 2027, article 2, texte adopté n° 413 (Assemblée nationale, 18 décembre 2026) ; Conseil constitutionnel saisi le 21 décembre 2026",
+    "url": "https://www.assemblee-nationale.fr/dyn/17/textes/l17t0413_texte-adopte-seance"
   },
   "prelevementsSociaux": {
     "general": 18.6,
