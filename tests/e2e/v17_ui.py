@@ -52,7 +52,7 @@ with sync_playwright() as p:
         seed(pg)
         pg.evaluate("""() => { localStorage.setItem('noobtrack-fiche-afficher', JSON.stringify(['m20','m50','zones','tendance','canal','figures','consolidation','signaux','croisement'])); localStorage.removeItem('noobtrack-fiche-afficher-181'); localStorage.setItem('noobtrack-fiche-periode','252'); }""")
         pg.reload(); pg.wait_for_timeout(1500)
-        pg.get_by_role('button',name='Analyse des titres').first.click(); pg.wait_for_timeout(3500)
+        pg.get_by_role('button',name='Mes titres').first.click(); pg.wait_for_timeout(3500)
         td=pg.get_by_role('region',name='À regarder aujourd’hui'); t=norm(td.inner_text())
         res['liste du jour : Saint-Gobain']='Saint-Gobain' in t and 'RSI 10 j' in t
         res['liste du jour : tri, baisse et hausse avant « à surveiller »']=t.find('Saint-Gobain')>t.find('BESI')

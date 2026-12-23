@@ -15,11 +15,11 @@ with sync_playwright() as p:
     pg.get_by_role('button',name='Épargne').first.click(); pg.wait_for_timeout(600)
     t=norm(pg.inner_text('main'))
     res['total 11 610 €']='11 610 €' in t and '2 livrets' in t
-    res['intérêts ≈ 197 €']='≈ 197 € d’intérêts par an' in t
-    print([l for l in t.split('\n') if 'Taux' in l]); res['bandeau taux à jour']='Taux réglementés à jour : Livret A et LDDS à 1,7 % depuis le 1ᵉʳ août 2026. Prochaine révision le 1ᵉʳ février 2027.' in t
+    res['intérêts ≈ 197 €']='≈ +197 € d’intérêts par an' in t
+    print([l for l in t.split('\n') if 'Taux' in l]); res['bandeau taux à jour']='taux à jour' in t and 'Livret A et LDDS à 1,7 %' in (pg.locator('span[title*="Livret A et LDDS"]').first.get_attribute('title') or '')
     res['place restante 14 950 €']='encore 14 950 € de place' in t
     res['budget relié : pas encore versé']='200 € / mois' in t and 'décembre : pas encore versé' in t
-    res['mouvement de mars']='01/03/'+y in t and '+5 800,00 €' in t
+    res['mouvement de mars']=('versement de 5 800 € le 01/03/'+y) in t
     pg.screenshot(path=f'{OUT}/epargne.png',full_page=True)
     # versement 200 sur Livret A
     pg.get_by_role('button',name='Verser').first.click(); pg.wait_for_timeout(200)
@@ -40,18 +40,20 @@ with sync_playwright() as p:
     res['alerte plafond']='dépasse le plafond de Livret A' in norm(pg.inner_text('body'))
     pg.get_by_role('button',name='Annuler').last.click(); pg.wait_for_timeout(200)
     # suppression mouvement + annuler
+    pg.get_by_role('button',name='Mouvements et années ›').nth(1).click(); pg.wait_for_timeout(300)  # refonte : les mouvements s’ouvrent dans chaque livret
     pg.get_by_role('button',name='Plus d’actions sur ce mouvement').first.click(); pg.get_by_role('menuitem',name='Supprimer le mouvement').click(); pg.wait_for_timeout(200)
     s=st(pg,y); ld=next(a for a in s['savingsAccounts'] if a['name']=='LDDS')
     print(ld, [norm(x) for x in pg.locator('div.grid',has_text='RETRAIT').all_inner_texts()][:2]); res['suppr retrait rend 400']=abs(ld['balance']-3610)<0.01
     pg.get_by_role('button',name='Annuler').click(); pg.wait_for_timeout(200)
     s=st(pg,y); ld=next(a for a in s['savingsAccounts'] if a['name']=='LDDS')
     res['annuler la suppression']=abs(ld['balance']-3210)<0.01
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
     # ajouter un LEP
     pg.get_by_role('button',name='+ Ajouter un livret').click(); pg.wait_for_timeout(200)
     res['préréglage LEP 2,5 % (bloqué)']='Taux 2,5 % · plafond 10 000 €' in norm(pg.get_by_role('dialog').inner_text()) and pg.get_by_label('Taux net (%)').count()==0
     pg.get_by_label('Solde actuel (€)').fill('1000'); pg.get_by_role('button',name='Ajouter le livret').click(); pg.wait_for_timeout(300)
     t=norm(pg.inner_text('main'))
-    res['LEP ajouté, bandeau']='LEP à 2,5 %' in t and '3 livrets' in t
+    res['LEP ajouté, bandeau']='2,5 % net' in t and '3 livrets' in t
     # taux périmé
     full=json.loads(pg.evaluate("localStorage.getItem('fin-tracker-v2')"))
     for a in full['years'][y]['savingsAccounts']:
@@ -60,7 +62,7 @@ with sync_playwright() as p:
     pg.get_by_role('button',name='Épargne').first.click(); pg.wait_for_timeout(400)
     print([l for l in norm(pg.inner_text('main')).split('\n') if 'taux' in l.lower()][:3]); res['taux périmé signalé']='LDDS est à 2,4 % dans l’appli, le taux officiel est 1,7 %' in norm(pg.inner_text('main'))
     pg.get_by_role('button',name='Mettre les taux officiels').click(); pg.wait_for_timeout(300)
-    res['taux corrigé']='Taux réglementés à jour' in norm(pg.inner_text('main'))
+    res['taux corrigé']='taux à jour' in norm(pg.inner_text('main'))
     pg.set_viewport_size({'width':390,'height':844}); pg.wait_for_timeout(300); pg.screenshot(path=f'{OUT}/epargne_mobile.png')
     for k,v in res.items(): print('OK ' if v else 'KO ', k)
     print('erreurs:',errs)

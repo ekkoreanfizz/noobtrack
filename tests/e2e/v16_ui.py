@@ -54,7 +54,7 @@ with sync_playwright() as p:
     pg.route('**/api/justetf**',lambda r: r.fulfill(status=404,body=''))
     try:
         seed(pg)
-        pg.get_by_role('button',name='Analyse des titres').first.click(); pg.wait_for_timeout(3000)
+        pg.get_by_role('button',name='Mes titres').first.click(); pg.wait_for_timeout(3000)
         pg.get_by_role('region',name='Tes titres').locator('tr').filter(has_text='Saint-Gobain').first.click(); pg.wait_for_timeout(2500)
         dlg=pg.get_by_role('dialog')
         dlg.get_by_role('tab',name='Entreprise').click(); pg.wait_for_timeout(2500); d=norm(dlg.inner_text())
@@ -71,7 +71,7 @@ with sync_playwright() as p:
         dlg.screenshot(path=f'{OUT}/v16_entreprise.png')
         before=len(calls)
         pg.reload(); pg.wait_for_timeout(1500)
-        pg.get_by_role('button',name='Analyse des titres').first.click(); pg.wait_for_timeout(2500)
+        pg.get_by_role('button',name='Mes titres').first.click(); pg.wait_for_timeout(2500)
         pg.get_by_role('region',name='Tes titres').locator('tr').filter(has_text='Saint-Gobain').first.click(); pg.wait_for_timeout(2000)
         pg.get_by_role('dialog').get_by_role('tab',name='Entreprise').click(); pg.wait_for_timeout(1500)
         res['gardé 30 jours (pas relu)']=len(calls)==before and 'En bref' in norm(pg.get_by_role('dialog').inner_text())

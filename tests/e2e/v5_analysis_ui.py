@@ -26,7 +26,7 @@ with sync_playwright() as p:
     res['lignes : variation du jour sous le cours']='−2,50 %' in t and '+0,40 %' in t
     res['lignes : total du jour']='auj.' in t
     # Analyse
-    pg.get_by_role('button',name='Analyse des titres').first.click(); pg.wait_for_timeout(1500)
+    pg.get_by_role('button',name='Mes titres').first.click(); pg.wait_for_timeout(1500)
     t=norm(pg.inner_text('main'))
     res['page analyse']='Tes titres' in t and 'Calendrier des dividendes' in t and 'Projection des dividendes' in t
     res['tableau : Saint-Gobain régulier']='Saint-Gobain' in t and 'Régulier' in t

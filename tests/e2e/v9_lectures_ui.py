@@ -36,8 +36,8 @@ with sync_playwright() as p:
     pg.route('**/api/actus',lambda r: r.fulfill(status=200,content_type='application/json',body='{"news":{}}'))
     seed(pg); pg.wait_for_timeout(1500)
     # 1.6.0 : ces cartes sont dans l’onglet Actualité du marché
-    pg.get_by_role('button',name='Actualité du marché').first.click(); pg.wait_for_timeout(1500)
-    pg.get_by_role('tab',name='Cette semaine').click(); pg.wait_for_timeout(2500)  # 1.7.1 : vidéos dans l’onglet Semaine
+    pg.get_by_role('button',name='Marché du jour').first.click(); pg.wait_for_timeout(1500)
+    pg.get_by_role('button',name='Marché de la semaine').first.click(); pg.wait_for_timeout(2500)  # 1.7.1 : vidéos dans l’onglet Semaine
     pg.get_by_role('region',name='Où va l’argent en ce moment').get_by_role('button',name='1 mois').click(); pg.wait_for_timeout(1500)
     ro=pg.get_by_role('region',name='Où va l’argent en ce moment'); rt=norm(ro.inner_text()) if ro.count() else ''
     res['rotation : carte affichée']=ro.count()==1
@@ -48,7 +48,7 @@ with sync_playwright() as p:
     res['rotation : États-Unis à côté (1.6.0)']='S&P 500' in rt and 'Conso de base' in rt
     ro.get_by_role('button',name='3 mois').click(); pg.wait_for_timeout(300)
     res['rotation : 3 mois']='Sur 3 mois' in norm(ro.inner_text())
-    pg.reload(); pg.wait_for_timeout(1500); pg.get_by_role('button',name='Actualité du marché').first.click(); pg.wait_for_timeout(2500)
+    pg.reload(); pg.wait_for_timeout(1500); pg.get_by_role('button',name='Marché du jour').first.click(); pg.wait_for_timeout(2500)
     ro=pg.get_by_role('region',name='Où va l’argent en ce moment')
     res['onglet Semaine gardé']=pg.get_by_role('tab',name='Cette semaine').get_attribute('aria-selected')=='true'  # 1.7.1 : la période suit l’onglet
     fv=pg.get_by_role('region',name='La vidéo du vendredi'); ft=norm(fv.inner_text()) if fv.count() else ''
@@ -69,7 +69,7 @@ with sync_playwright() as p:
     le.get_by_role('button',name='Ajouter',exact=True).click(); pg.wait_for_timeout(800)
     res['lectures : flux demandé à la bonne adresse']='https://autre.substack.com/feed' in flux_reqs
     res['lectures : erreur polie']='Articles de Autre pas lus' in norm(le.inner_text())
-    pg.reload(); pg.wait_for_timeout(1500); pg.get_by_role('button',name='Actualité du marché').first.click(); pg.wait_for_timeout(2000)
+    pg.reload(); pg.wait_for_timeout(1500); pg.get_by_role('button',name='Marché du jour').first.click(); pg.wait_for_timeout(2000)
     res['lectures : auteur gardé']='Autre' in norm(pg.get_by_role('region',name='Mes lectures').inner_text())
     pg.screenshot(path=f'{OUT}/accueil_v9.png',full_page=True)
     res['aucune erreur']=not errs

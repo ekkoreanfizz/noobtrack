@@ -109,7 +109,7 @@ with sync_playwright() as p:
     dlg.screenshot(path=f'{OUT}/renfort.png')
     pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
     # Analyse des titres : cours et risque
-    pg.get_by_role('button',name='Analyse des titres').first.click(); pg.wait_for_timeout(2500)
+    pg.get_by_role('button',name='Mes titres').first.click(); pg.wait_for_timeout(2500)
     pg.get_by_role('row').filter(has_text='Saint-Gobain').first.click(); pg.wait_for_timeout(1500)
     pg.get_by_role('dialog').get_by_role('tab',name='Cours et risque').click(); pg.wait_for_timeout(2500)
     dlg=pg.get_by_role('dialog'); dt=norm(dlg.inner_text())
@@ -127,7 +127,7 @@ with sync_playwright() as p:
     for h in s['holdings']:
         if h['ticker']=='SGO.PA': h['peers']=[{'ticker':'DG.PA','name':'Vinci'},{'ticker':'HOLN.SW','name':'Holcim'}]
     pg.evaluate("(v)=>localStorage.setItem('fin-tracker-v2',v)", json.dumps(st)); pg.reload(); pg.wait_for_timeout(2500)
-    pg.get_by_role('button',name='Analyse des titres').first.click(); pg.wait_for_timeout(2500)
+    pg.get_by_role('button',name='Mes titres').first.click(); pg.wait_for_timeout(2500)
     pg.get_by_role('row').filter(has_text='Saint-Gobain').first.click(); pg.wait_for_timeout(500)
     pg.get_by_role('dialog').get_by_role('tab',name='Cours et risque').click(); pg.wait_for_timeout(3000)
     dlg=pg.get_by_role('dialog'); dt=norm(dlg.inner_text())

@@ -28,7 +28,7 @@ with sync_playwright() as p:
     pg.route('**/api/stock-quotes',quotes); pg.route('**/api/marche',marche); pg.route('**/api/actus',actus); pg.route('**/api/justetf**',lambda r: r.fulfill(status=404,body=''))
     seed(pg); pg.wait_for_timeout(1500)
     # 1.6.0 : ces cartes sont dans l’onglet Actualité du marché
-    pg.get_by_role('button',name='Actualité du marché').first.click(); pg.wait_for_timeout(2500)
+    pg.get_by_role('button',name='Marché du jour').first.click(); pg.wait_for_timeout(2500)
     sec=pg.get_by_role('region',name='La séance')
     t=sec.inner_text().replace(' ',' ').replace('\xa0',' ')
     res['carte affichée']='La séance' in t

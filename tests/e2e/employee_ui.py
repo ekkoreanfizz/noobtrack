@@ -20,9 +20,9 @@ with sync_playwright() as p:
     pg.get_by_label('Nom').fill('PEE Groupe'); pg.get_by_label('Gestionnaire').fill('Amundi'); pg.get_by_label('Solde du relevé (€)').fill('9 300'); pg.get_by_label('Dont disponible (€)').fill('4200')
     pg.get_by_role('button',name='Ajouter le plan').click(); pg.wait_for_timeout(300)
     t=norm(pg.inner_text('main'))
-    res['PEE ajouté']='PEE Groupe' in t and 'chez Amundi' in t and '4 200,00 € disponibles' in t
+    res['PEE ajouté']='PEE Groupe' in t and 'chez Amundi' in t and '4 200 € disponibles' in t
     res['total 14 300 €']='14 300 €' in t
-    res['plafond abondement PEE 3 844,80 €']='3 844,80 € (8 % du PASS)' in t and '7 689,60 € (16 % du PASS)' in t
+    res['plafond abondement PEE 3 845 € (8 % du PASS), PERCO 7 690 €']='plafond légal 3 845 €' in t and 'plafond légal 7 690 €' in t
     # versements
     def move(plan,kind,amount):
         pg.get_by_role('button',name='+ Versement').click(); pg.wait_for_timeout(200)
@@ -32,7 +32,7 @@ with sync_playwright() as p:
     move('PEE Groupe','versement','1000'); move('PEE Groupe','abondement','1000'); move('PEE Groupe','interessement','1450'); move('PERCO','versement','600')
     t=norm(pg.inner_text('main'))
     res['solde PEE 12 750']='12 750,00 €' in t
-    res['abondement 1 000 reçus']='Abondement : 1 000,00 € reçus' in t
+    res['abondement 1 000 reçus']='Abondement 2026\n1 000 €' in t
     # retrait trop grand
     pg.get_by_role('button',name='+ Versement').click(); pg.get_by_label('Type').select_option('retrait'); pg.get_by_label('Montant').fill('99999'); pg.get_by_role('button',name='Enregistrer').last.click(); pg.wait_for_timeout(200)
     res['retrait > solde refusé']='impossible de retirer plus' in norm(pg.inner_text('body'))
@@ -43,10 +43,12 @@ with sync_playwright() as p:
     s=st(pg,y); pl={x['name']:x for x in s['employeePlans']}
     res['relevé : solde remplacé']=pl['PERCO']['balance']==5100
     # suppression d'un mouvement + annuler
+    pg.get_by_role('button',name='Mouvements et années ›').nth(1).click(); pg.wait_for_timeout(300)  # refonte : mouvements dans chaque plan
     pg.get_by_role('button',name='Plus d’actions sur ce mouvement').nth(1).click(); pg.get_by_role('menuitem',name='Supprimer le mouvement').click(); pg.wait_for_timeout(200)
     s=st(pg,y); pl2={x['name']:x for x in s['employeePlans']}
     pg.get_by_role('button',name='Annuler').click(); pg.wait_for_timeout(200)
     s=st(pg,y); pl3={x['name']:x for x in s['employeePlans']}
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
     res['suppression avant relevé : solde du relevé gardé']=pl2['PERCO']['balance']==5100 and pl3['PERCO']['balance']==5100 and len(s['employeeMoves'])==5
     pg.screenshot(path=f'{OUT}/epargne_salariale.png',full_page=True)
     h=pg.evaluate("document.getElementById('main-scroll').scrollHeight"); pg.set_viewport_size({'width':1440,'height':h+20}); pg.wait_for_timeout(300); pg.screenshot(path=f'{OUT}/epargne_salariale.png')

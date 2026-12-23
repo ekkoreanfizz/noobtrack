@@ -53,7 +53,7 @@ with sync_playwright() as p:
                              dict(id='op2',envelopeId='per1',ticker='UC-FONDS-PRIVE-EXEMPLE',name='FONDS PRIVE EXEMPLE',side='buy',qty=10,price=75,fees=0,ttf=0,date=f'{y}-12-01',initial=True)]
         pg.evaluate("(v)=>localStorage.setItem('fin-tracker-v2',v)", json.dumps(st)); pg.reload(); pg.wait_for_timeout(1500)
         # Watchlist
-        pg.get_by_role('button',name='Analyse des titres').first.click(); pg.wait_for_timeout(2000)
+        pg.get_by_role('button',name='Mes titres').first.click(); pg.wait_for_timeout(2000)
         w=pg.get_by_role('region',name='Ma watchlist')
         res['watchlist : état vide utile']='Aucun titre suivi' in norm(w.inner_text())
         w.get_by_role('button',name='+ Suivre un titre').click(); pg.wait_for_timeout(200)
@@ -68,12 +68,12 @@ with sync_playwright() as p:
         pg.screenshot(path=f'{OUT}/v13_watchlist_fiche.png')
         pg.get_by_role('button',name='Terminé').click(); pg.wait_for_timeout(300)
         w.screenshot(path=f'{OUT}/v13_watchlist.png')
-        pg.reload(); pg.wait_for_timeout(1200); pg.get_by_role('button',name='Analyse des titres').first.click(); pg.wait_for_timeout(1500)
+        pg.reload(); pg.wait_for_timeout(1200); pg.get_by_role('button',name='Mes titres').first.click(); pg.wait_for_timeout(1500)
         res['watchlist : gardée après rechargement']='Air Exemple' in norm(pg.get_by_role('region',name='Ma watchlist').inner_text())
         pg.get_by_role('button',name='Ne plus suivre Air Exemple').click(); pg.wait_for_timeout(300)
         res['watchlist : ✕ retire']='Aucun titre suivi' in norm(pg.get_by_role('region',name='Ma watchlist').inner_text())
         # Secteurs : 11 des deux côtés, Finance européenne déroulante
-        pg.get_by_role('button',name='Actualité du marché').first.click(); pg.wait_for_timeout(2500)
+        pg.get_by_role('button',name='Marché du jour').first.click(); pg.wait_for_timeout(2500)
         pg.get_by_role('button',name='1 mois',exact=True).first.click(); pg.wait_for_timeout(1500)
         r=pg.get_by_role('region',name='Où va l’argent en ce moment')
         tables=r.locator('table')

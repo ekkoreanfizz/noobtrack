@@ -51,7 +51,7 @@ with sync_playwright() as p:
         side=norm(pg.locator('aside').first.inner_text())
         sl=side.lower(); res['menu : partie Investir']=sl.find('objets de valeur')<sl.find('investir')<sl.find('analyse des titres')<sl.find('actualité du marché')<sl.find('suivi')<sl.find('budget')
         # Pastille sur Saint-Gobain (près de la résistance ou du support) dans « Tes titres »
-        pg.get_by_role('button',name='Analyse des titres').first.click(); pg.wait_for_timeout(3000)
+        pg.get_by_role('button',name='Mes titres').first.click(); pg.wait_for_timeout(3000)
         tt=pg.get_by_role('region',name='Tes titres')
         row=tt.locator('tr').filter(has_text='Saint-Gobain').first
         res['pastille « à surveiller »']='à surveiller' in norm(row.inner_text())
@@ -87,9 +87,9 @@ with sync_playwright() as p:
         dlg.get_by_role('button',name='6 mois',exact=True).click(); pg.wait_for_timeout(300)
         pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
         # Point de marché du mardi (Nicolas Chéron) dans Actualité du marché
-        pg.get_by_role('button',name='Actualité du marché').first.click(); pg.wait_for_timeout(1500)
+        pg.get_by_role('button',name='Marché du jour').first.click(); pg.wait_for_timeout(1500)
         res['marché : pas de vidéo le jour']=pg.get_by_role('region',name='Le point de marché du mardi').count()==0
-        pg.get_by_role('tab',name='Cette semaine').click(); pg.wait_for_timeout(2500)
+        pg.get_by_role('button',name='Marché de la semaine').first.click(); pg.wait_for_timeout(2500)
         m=pg.get_by_role('region',name='Le point de marché du mardi'); mt=norm(m.inner_text()) if m.count() else ''
         res['mardi : carte et vidéo']='Point de marché avec Nicolas Chéron' in mt and 'un mardi sur deux' in mt
         res['mardi : sommaire']='Actions françaises et étrangères' in mt and '30:50' in mt

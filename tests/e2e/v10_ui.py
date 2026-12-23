@@ -70,7 +70,7 @@ with sync_playwright() as p:
         res['marché : Europe et États-Unis côte à côte']='Europe · STOXX Europe 600' in rt and 'États-Unis · S&P 500' in rt and ro.get_by_role('button',name='États-Unis').count()==0
         res['marché : phrase du jour']=('Aujourd’hui en Europe' in rt or 'Lors de la séance de' in rt) and 'la santé' in rt
         res['marché : lectures le jour, pas de vidéo']=pg.get_by_role('region',name='La vidéo du vendredi').count()==0  # 1.7.1 : vidéos dans l’onglet Semaine
-        pg.get_by_role('tab',name='Cette semaine').click(); pg.wait_for_timeout(1500)
+        pg.get_by_role('button',name='Marché de la semaine').first.click(); pg.wait_for_timeout(1500)
         res['marché : vidéo et lectures']=pg.get_by_role('region',name='La vidéo du vendredi').count()==1 and pg.get_by_role('region',name='Mes lectures').count()==1
         le=pg.get_by_role('region',name='Mes lectures')
         res['lectures : nouveau avant']='nouveau' in norm(le.inner_text())

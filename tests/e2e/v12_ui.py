@@ -38,7 +38,7 @@ with sync_playwright() as p:
         h=heads(pg); hi=[i for i,x in enumerate(h) if x.startswith('Historique')]; vi=[i for i,x in enumerate(h) if x.startswith('Versements programmés')]
         res['ordre d’origine : tout revient']='Frais réels 2026' in ' '.join(h) and bool(hi and vi and vi[0]<hi[0])
         pg.get_by_role('button',name='Terminer').last.click()
-        pg.get_by_role('button',name='Actualité du marché').first.click(); pg.wait_for_timeout(1500); pg.get_by_role('tab',name='Cette semaine').click(); pg.wait_for_timeout(2500)  # 1.7.1 : onglet Semaine
+        pg.get_by_role('button',name='Marché du jour').first.click(); pg.wait_for_timeout(1500); pg.get_by_role('button',name='Marché de la semaine').first.click(); pg.wait_for_timeout(2500)  # 1.7.1 : onglet Semaine
         pg.get_by_role('button',name='Personnaliser').first.click(); pg.wait_for_timeout(300)
         pg.get_by_role('button',name='Masquer La semaine').click(); pg.wait_for_timeout(300)
         res['marché : La semaine masquée']=pg.get_by_role('region',name='La semaine').count()==0 and pg.get_by_role('region',name='Où va l’argent en ce moment').count()==1
