@@ -62,3 +62,33 @@ export function trends(daily: Candle[]): Trend[] {
     return { label, days: n, state: up ? 'haussière' : down ? 'baissière' : 'neutre', avg: now, gapPct: (last / now - 1) * 100 };
   });
 }
+
+/** Long-term channel: two parallel straight lines. `lo`/`hi`: the lines at the two ends; `log`: straight on a logarithmic scale. */
+export interface LongChannel { up: boolean; flat: boolean; log: boolean; from: string; to: string; lo: [number, number]; hi: [number, number]; slopePct: number; insidePct: number; posPct: number }
+
+/**
+ * The usual regression channel: the straight line that follows the closes best, and one parallel on each side at
+ * twice the typical gap (standard deviation), which holds nearly all the closes. `log`: worked out in %, for a
+ * logarithmic scale (on a normal one, 20 years of steady growth is a curve no straight channel can follow).
+ */
+export function longChannel(pts: Candle[], log = false): LongChannel | null {
+  const n = pts.length;
+  if (n < 60) return null;
+  const y = pts.map((p) => (log ? Math.log(p.close) : p.close));
+  const mx = (n - 1) / 2, my = y.reduce((a, b) => a + b, 0) / n;
+  let sxy = 0, sxx = 0;
+  y.forEach((v, i) => { sxy += (i - mx) * (v - my); sxx += (i - mx) ** 2; });
+  const k = sxy / sxx, at = (i: number) => my + k * (i - mx);
+  const half = 2 * Math.sqrt(y.reduce((a, v, i) => a + (v - at(i)) ** 2, 0) / n);
+  if (!half) return null;
+  const back = (v: number) => (log ? Math.exp(v) : v);
+  const line = (d: number): [number, number] => [back(at(0) + d), back(at(n - 1) + d)];
+  const years = (t(pts[n - 1].date) - t(pts[0].date)) / 365.25;
+  const mid = line(0);
+  // Yearly slope: compound when the line stays above zero, else a share of the average price.
+  const slopePct = mid[0] > 0 && mid[1] > 0 ? ((mid[1] / mid[0]) ** (1 / years) - 1) * 100 : ((mid[1] - mid[0]) / years / back(my)) * 100;
+  return {
+    up: k > 0, flat: Math.abs(slopePct) < 2, log, from: pts[0].date, to: pts[n - 1].date, lo: line(-half), hi: line(half), slopePct,
+    insidePct: (y.filter((v, i) => Math.abs(v - at(i)) <= half).length / n) * 100, posPct: ((y[n - 1] - at(n - 1) + half) / (2 * half)) * 100,
+  };
+}
