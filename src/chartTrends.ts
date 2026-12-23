@@ -4,7 +4,7 @@ import { pivots } from '@/chartPatterns';
 
 /**
  * Long-term trend lines and the short / medium / long trend, by fixed rules (no AI, no advice).
- * Lines are drawn on the log of the price, so a steady % reads as a straight line on long periods too.
+ * Lines are straight on the chart: a constant step in price from one point of the series to the next.
  */
 export interface TrendLine { kind: 'support' | 'resistance'; from: { date: string; close: number }; to: { date: string; close: number }; slopePct: number; touches: number; broken: boolean; at: (iso: string) => number; nowLevel: number }
 export type TrendState = 'haussière' | 'baissière' | 'neutre';
@@ -32,18 +32,19 @@ export function trendLines(pts: Candle[]): TrendLine[] {
     // Anchored far enough from the start point: a line drawn between two neighbours says nothing about the long term.
     const later = ext.filter((i) => i - a >= Math.max(w * 3, pts.length / 4));
     if (!later.length) continue;
-    const ya = Math.log(pts[a].close), xa = t(pts[a].date);
-    const slopeTo = (i: number) => (Math.log(pts[i].close) - ya) / (t(pts[i].date) - xa);
+    const slopeTo = (i: number) => (pts[i].close - pts[a].close) / (i - a);
     // The least steep line for a support (lowest slope keeps all later lows above), the highest one for a resistance.
     const b = later.reduce((best, i) => ((sup ? slopeTo(i) < slopeTo(best) : slopeTo(i) > slopeTo(best)) ? i : best), later[0]);
     const k = slopeTo(b);
     if (sup ? k <= 0 : k >= 0) continue;
-    const at = (iso: string) => Math.exp(ya + k * (t(iso) - xa));
+    const index = new Map(pts.map((p, i) => [p.date, i]));
+    const at = (iso: string) => pts[a].close + k * ((index.get(iso) ?? pts.length - 1) - a);
     const touches = ext.filter((i) => i >= a && Math.abs(pts[i].close / at(pts[i].date) - 1) <= tol).length;
     const nowLevel = at(last.date);
+    const years = (t(last.date) - t(pts[a].date)) / 365.25;
     out.push({
       kind, from: { date: pts[a].date, close: pts[a].close }, to: { date: pts[b].date, close: pts[b].close },
-      slopePct: (Math.exp(k * 365.25) - 1) * 100, touches, broken: sup ? last.close < nowLevel * (1 - tol) : last.close > nowLevel * (1 + tol), at, nowLevel,
+      slopePct: nowLevel > 0 ? ((nowLevel / pts[a].close) ** (1 / years) - 1) * 100 : -100, touches, broken: sup ? last.close < nowLevel * (1 - tol) : last.close > nowLevel * (1 + tol), at, nowLevel,
     });
   }
   return out;

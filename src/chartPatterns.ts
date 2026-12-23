@@ -13,7 +13,7 @@ export interface Cross { kind: 'hausse' | 'baisse'; date: string; sessionsAgo: n
 
 const t = (iso: string) => new Date(`${iso}T12:00:00Z`).getTime() / 864e5;
 
-/** Last close of each week (the current week counts with its latest close). */
+/** One candle a week: open of its first session, last close, highest and lowest (the current week counts with its latest close). */
 export function toWeekly(pts: Candle[]): Candle[] {
   const out: Candle[] = [];
   let cur = '';
@@ -22,7 +22,7 @@ export function toWeekly(pts: Candle[]): Candle[] {
     const w = d.toISOString().slice(0, 10);
     if (w !== cur) { cur = w; out.push({ ...p }); } else {
       const last = out[out.length - 1];
-      out[out.length - 1] = { ...p, high: Math.max(last.high, p.high), low: Math.min(last.low, p.low), volume: (last.volume ?? 0) + (p.volume ?? 0) || null };
+      out[out.length - 1] = { ...p, open: last.open, high: Math.max(last.high, p.high), low: Math.min(last.low, p.low), volume: (last.volume ?? 0) + (p.volume ?? 0) || null };
     }
   }
   return out;

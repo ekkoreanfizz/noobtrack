@@ -13,7 +13,7 @@ export interface Seg { x1: string; y1: number; x2: string; y2: number }
 export interface Drawing { box?: { x1: string; x2: string; y1: number; y2: number }; boxes?: { x1: string; y1: number; y2: number }[]; segs?: Seg[]; hline?: number; dots?: { date: string; close: number }[] }
 export interface Figure { id: string; group: 'zones' | 'tendance' | 'canal' | 'figures' | 'croisement' | 'consolidation' | 'signaux'; draw?: Drawing; chip: string; title: string; state: string; body: string; rule: string; color: string; level?: Level; channel?: Channel; double?: Double; cross?: Cross; line?: TrendLine; minor?: boolean; ma?: 'm200' | 'm200w' | 'm50m' }
 
-export const FIG_COLORS = { resistance: 'rgb(var(--accent-red))', support: 'rgb(var(--accent-blue))', channel: 'rgb(var(--gain))', double: 'rgb(var(--accent-amber))', cross: 'rgb(var(--accent-violet))' };
+export const FIG_COLORS = { resistance: 'rgb(var(--fig-resistance))', support: 'rgb(var(--fig-support))', channel: 'rgb(var(--gain))', double: 'rgb(var(--accent-amber))', cross: 'rgb(var(--accent-violet))' };
 const p2 = (x: number) => fr(x, 2);
 const month = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('fr-FR', { month: 'short', year: 'numeric' });
 
@@ -45,7 +45,7 @@ export function buildFigures(pts: Candle[], daily: Candle[] | null, unit: string
       body: `Des niveaux où le cours s’est souvent arrêté, plus loin du cours actuel : ${others.map((z) => `${p2(z.lo)}–${p2(z.hi)}${unit} (${z.touches} contacts)`).join(', ')}. Ce sont les « zones d’accumulation » où acheteurs et vendeurs se sont longtemps disputé le prix.`,
       rule: 'Au moins 3 contacts dans une même zone (±2 à 3 %), les plus touchées d’abord, 3 au plus.',
     });
-    others.forEach((z, i) => out.push({ id: `zone${i}`, group: 'zones', minor: true, color: 'rgb(var(--ink-muted))', chip: '', title: '', state: '', body: '', rule: '', level: z }));
+    others.forEach((z, i) => out.push({ id: `zone${i}`, group: 'zones', minor: true, color: z.kind === 'support' ? FIG_COLORS.support : FIG_COLORS.resistance, chip: '', title: '', state: '', body: '', rule: '', level: z }));
   }
   for (const l of trendLines(pts)) {
     const sup = l.kind === 'support';

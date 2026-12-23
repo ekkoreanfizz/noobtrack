@@ -3,7 +3,8 @@
  * on 52 weeks, how much it moves, its worst fall, the 20/50-day averages, the RSI, the volume, and a
  * fixed-rule reading of the last big move. No AI, no advice: every sentence comes from the rules below.
  */
-export interface Candle { date: string; close: number; high: number; low: number; volume: number | null }
+/** `open`: missing in answers kept from an older server. */
+export interface Candle { date: string; open?: number; close: number; high: number; low: number; volume: number | null }
 export type CandleResults = Record<string, { currency: string | null; points: Candle[] } | { error: string }>;
 
 const YEAR = 252;
