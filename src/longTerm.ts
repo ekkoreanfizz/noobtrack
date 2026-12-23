@@ -7,7 +7,7 @@ import type { Candle } from '@/priceStats';
 
 /** A turn of the price: the end of a candle body that no other passes for `dom` months on each side. */
 interface Turn { i: number; at: number; top: boolean; body: number; wick: number; dom: number; size: number }
-export interface BigZone { lo: number; hi: number; first: string; last: string; touches: number; flipped: boolean; contacts: { date: string; price: number }[] }
+export interface BigZone { lo: number; hi: number; first: string; last: string; touches: number; flipped: boolean; score: number; contacts: { date: string; price: number }[] }
 export interface BigLine { kind: 'support' | 'resistance'; from: { date: string; price: number }; perMonth: number; thick: number; touches: { date: string; price: number }[]; brokenAt: string | null; now: number }
 
 const LOOK = 300;
@@ -17,6 +17,15 @@ const month = (iso: string) => +iso.slice(0, 4) * 12 + +iso.slice(5, 7) - 1;
 function height(pts: Candle[]): number {
   const c = pts.map((p) => p.close).sort((a, b) => a - b);
   return c[Math.floor(c.length * 0.97)] - c[Math.floor(c.length * 0.03)];
+}
+
+/** Yahoo's old months sometimes hold an impossible open or low (half the price, or zero): brought back to the candle's own prices. */
+export function cleanMonths(pts: Candle[]): Candle[] {
+  return pts.map((p, i) => {
+    const prev = pts[i - 1]?.close ?? p.close, far = (v: number) => Math.abs(v / prev - 1);
+    const open = p.open && !(far(p.open) > 0.35 && far(p.close) < 0.2) ? p.open : prev, lo = Math.min(open, p.close), hi = Math.max(open, p.close);
+    return { ...p, open, low: p.low > lo * 0.6 ? Math.min(p.low, lo) : lo, high: p.high < hi * 1.6 ? Math.max(p.high, hi) : hi };
+  });
 }
 
 function turns(pts: Candle[]): Turn[] {
@@ -32,10 +41,8 @@ function turns(pts: Candle[]): Turn[] {
     const move = (x: number[]) => (top ? v[i] / Math.min(...x) : Math.max(...x) / v[i]) - 1;
     const size = Math.min(move(o.slice(Math.max(0, i - 18), i + 1)), move(o.slice(i, i + 19)));
     if (size < 0.1) continue;
-    /* The tip of the turn is often on the month just before or after the one with the furthest body; Yahoo sometimes gives a price near zero. */
-    const real = (p: Candle) => (top ? p.high < v[i] * 1.6 : p.low > v[i] * 0.6);
-    const at = [i, i - 1, i + 1].filter((k) => real(pts[k])).sort((p, q) => (top ? pts[q].high - pts[p].high : pts[p].low - pts[q].low))[0];
-    if (at === undefined) continue;
+    /* The tip of the turn is often on the month just before or after the one with the furthest body */
+    const at = [i, i - 1, i + 1].sort((p, q) => (top ? pts[q].high - pts[p].high : pts[p].low - pts[q].low))[0];
     out.push({ i, at, top, body: v[i], wick: top ? pts[at].high : pts[at].low, dom, size });
   }
   return out;
@@ -46,7 +53,7 @@ function turns(pts: Candle[]): Turn[] {
  * more when it was both a ceiling and a floor, less when the price spent years inside it.
  */
 export function bigZones(monthly: Candle[], max = 3, above = false): BigZone[] {
-  const pts = monthly.slice(-LOOK), n = pts.length;
+  const pts = cleanMonths(monthly.slice(-LOOK)), n = pts.length;
   if (n < 36) return [];
   const last = pts[n - 1].close, H = height(pts), all = turns(pts), found: { s: number; lo: number; hi: number; in: Turn[] }[] = [];
   for (const c of new Set(all.flatMap((t) => [t.body, t.wick]))) {
@@ -73,7 +80,7 @@ export function bigZones(monthly: Candle[], max = 3, above = false): BigZone[] {
     if (out.length === max) break;
   }
   return out.sort((a, b) => b.hi - a.hi).map((z) => ({
-    lo: z.lo, hi: z.hi, first: pts[z.in[0].i].date, last: pts[z.in[z.in.length - 1].i].date, touches: z.in.length, flipped: z.in.some((t) => t.top !== above),
+    lo: z.lo, hi: z.hi, score: z.s, first: pts[z.in[0].i].date, last: pts[z.in[z.in.length - 1].i].date, touches: z.in.length, flipped: z.in.some((t) => t.top !== above),
     contacts: z.in.map((t) => (t.wick >= z.lo && t.wick <= z.hi ? { date: pts[t.at].date, price: t.wick } : { date: pts[t.i].date, price: t.body })),
   }));
 }
@@ -83,7 +90,7 @@ export function bigZones(monthly: Candle[], max = 3, above = false): BigZone[] {
  * two major turns a year apart, and no month closes beyond it. A resistance may have been passed since: `brokenAt`.
  */
 export function bigLine(monthly: Candle[], kind: 'support' | 'resistance'): BigLine | null {
-  const pts = monthly.slice(-LOOK), n = pts.length;
+  const pts = cleanMonths(monthly.slice(-LOOK)), n = pts.length;
   if (n < 36) return null;
   const up = kind === 'resistance', s = up ? 1 : -1, last = pts[n - 1].close, thick = 0.045 * height(pts), x = pts.map((p) => month(p.date));
   const all = turns(pts).filter((t) => t.top === up && t.dom >= 8 && t.size >= 0.12);
@@ -114,3 +121,53 @@ export function bigLine(monthly: Candle[], kind: 'support' | 'resistance'): BigL
 
 /** Price of a line at a date. */
 export const lineAt = (l: BigLine, iso: string) => l.from.price + l.perMonth * (month(iso) - month(l.from.date));
+
+/** What a zone has already done: times it pushed the price back down or up, and the last time it was crossed for good. */
+export interface Past { ceilings: number; floors: number; crossed: { date: string; up: boolean } | null; sinceCross: number; fromBelow: boolean }
+export type Drawing = { role: 'arrivee' | 'secours' | 'obstacle'; zone: BigZone; past: Past; line?: undefined } | { role: 'tendance' | 'couvercle'; line: BigLine; zone?: undefined; past?: undefined };
+
+/**
+ * The visits of the price to a zone (2 % around it). It came from below and left below: the zone was a ceiling. From
+ * above and back above: a floor. Out on the other side: crossed. Leaving by less than 5 % within a year does not count.
+ */
+export function zonePast(monthly: Candle[], z: { lo: number; hi: number }): Past {
+  const pts = cleanMonths(monthly.slice(-LOOK)), n = pts.length, lo = z.lo * 0.98, hi = z.hi * 1.02, out: Past = { ceilings: 0, floors: 0, crossed: null, sinceCross: 0, fromBelow: false };
+  for (let k = 0; k < n; k++) {
+    if (pts[k].high < lo || pts[k].low > hi) continue;
+    const a = k;
+    while (k < n && pts[k].high >= lo && pts[k].low <= hi) k++;
+    if (a) out.fromBelow = pts[a - 1].close < z.lo;
+    if (!a || k === n) continue;
+    const below = pts[a - 1].close < z.lo, left = pts[k].close < z.lo, after = pts.slice(k, k + 12).map((p) => p.close);
+    if (below !== left) { out.crossed = { date: pts[k].date, up: below }; out.sinceCross = 0; continue; }
+    if ((left ? 1 - Math.min(...after) / z.lo : Math.max(...after) / z.hi - 1) < 0.05) continue;
+    if (left) out.ceilings++; else out.floors++;
+    out.sinceCross++;
+  }
+  return out;
+}
+
+/**
+ * What deserves to be drawn, at most 4 things, each answering one question: which way is it going (the line under the
+ * lows), what holds it back (the line over the highs, or else a ceiling), where would a fall stop, and where next.
+ * A zone is kept only when it has already turned the price at least twice.
+ */
+export function reading(monthly: Candle[]): Drawing[] {
+  if (monthly.length < 36) return [];
+  const last = monthly[monthly.length - 1].close, out: Drawing[] = [], sup = bigLine(monthly, 'support'), res = bigLine(monthly, 'resistance');
+  const proven = (above: boolean, max = 3) => bigZones(monthly, max, above).map((zone) => ({ zone, past: zonePast(monthly, zone) })).filter((z) => z.past.ceilings + z.past.floors > 1);
+  /* The price came from below and is still inside: the zone is what it has to get through, not what holds it. */
+  const entering = (z: { zone: BigZone; past: Past }) => z.past.fromBelow && last <= z.zone.hi;
+  /* The most important ones first; lesser ones only when fewer than two of these have proved themselves. */
+  const holds = (z: { zone: BigZone; past: Past }) => !entering(z);
+  const all = proven(false), big = all.filter(holds), under = big.length > 1 ? big : proven(false, 6).filter(holds), next = under.slice(1).sort((a, b) => b.zone.score - a.zone.score)[0];
+  if (under[0]) out.push({ role: 'arrivee', ...under[0] });
+  if (next) out.push({ role: 'secours', ...next });
+  if (sup) out.push({ role: 'tendance', line: sup });
+  /* What holds it back: the zone it is trying to get through, else the line over the highs, else the nearest ceiling. A lid far above says nothing about today. */
+  const inside = all.find(entering), ceiling = proven(true).pop();
+  if (inside) out.push({ role: 'obstacle', ...inside });
+  else if (res && (res.brokenAt || res.now < last * 1.6)) out.push({ role: 'couvercle', line: res });
+  else if (ceiling && ceiling.zone.lo < last * 1.6) out.push({ role: 'obstacle', ...ceiling });
+  return out;
+}

@@ -1,4 +1,4 @@
-import { bigLine, bigZones, lineAt } from '@/longTerm';
+import { bigLine, bigZones, cleanMonths, lineAt, reading } from '@/longTerm';
 
 // Repères long terme : gros supports et grandes droites, sur des bougies d’un mois inventées.
 let ok = 0, ko = 0;
@@ -22,5 +22,12 @@ eq('résistances : toutes au-dessus du cours', bigZones(flip.slice(0, 75), 3, tr
 const zero = waves.map((c, i) => (i === 48 ? { ...c, low: 0 } : c));
 eq('plus bas à zéro ignoré', bigLine(zero, 'support')!.touches.every((t) => t.price > 40), true);
 eq('trop peu de mois : rien', [bigZones(waves.slice(0, 20)), bigLine(waves.slice(0, 20), 'support')], [[], null]);
+// La lecture : au plus 4 tracés, un seul par rôle, chacun avec sa raison.
+const read = reading(flip);
+eq('au plus 4 tracés, un par rôle', [read.length <= 4, new Set(read.map((r) => r.role)).size === read.length], [true, true]);
+const past = read.find((r) => r.role === 'arrivee')?.past;
+eq('premier plancher : plafond 3 fois, puis franchi vers le haut, puis plancher', [past?.ceilings, past?.crossed?.up, past?.sinceCross], [3, true, 1]);
+eq('les planchers sont sous le cours', read.every((r) => !r.zone || r.role === 'obstacle' || (r.zone.lo + r.zone.hi) / 2 <= 170), true);
+eq('mois faux de Yahoo réparé', cleanMonths([{ date: '2007-01-01', open: 38, close: 38, high: 39, low: 37, volume: 1 }, { date: '2007-02-01', open: 20, close: 39, high: 40, low: 19, volume: 1 }])[1], { date: '2007-02-01', open: 38, close: 39, high: 40, low: 38, volume: 1 });
 console.log(`v20 : ${ok} OK, ${ko} KO`);
 if (ko) process.exit(1);

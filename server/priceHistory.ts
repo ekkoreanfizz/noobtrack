@@ -45,7 +45,9 @@ export function parseCandles(data: unknown, monthly = false): { currency: string
 async function fetchOne(symbol: string, range: string): Promise<{ currency: string | null; points: Candle[] }> {
   let last: Error | null = null;
   for (const host of HOSTS) {
-    const url = `https://${host}/v8/finance/chart/${encodeURIComponent(symbol)}?interval=${range === 'max' ? '1mo' : '1d'}&range=${range}`;
+    // 'range=max' gives quarters for the oldest indices (S&P 500): with dates instead, Yahoo keeps the months.
+    const span = range === 'max' ? `interval=1mo&period1=0&period2=${Math.ceil(Date.now() / 1000)}` : `interval=1d&range=${range}`;
+    const url = `https://${host}/v8/finance/chart/${encodeURIComponent(symbol)}?${span}`;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 8000);
     try {
