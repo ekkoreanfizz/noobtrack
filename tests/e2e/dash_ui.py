@@ -8,14 +8,18 @@ with sync_playwright() as p:
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
     ctx=b.new_context(viewport={'width':1440,'height':900}); pg=ctx.new_page()
     pg.on('pageerror',lambda e: errs.append(str(e)[:300])); pg.on('console',lambda m: m.type=='error' and errs.append(m.text[:200]))
+    # Cours figés : les montants attendus sont ceux des données d’exemple, pas les cours du jour
+    pg.route('**/api/stock-quotes',lambda r: r.fulfill(status=200,content_type='application/json',body='{"quotes":[]}'))
+    pg.route('**/api/search',lambda r: r.fulfill(status=200,content_type='application/json',body='{"results":[]}'))  # sinon Yahoo complète la ligne CW8 tout seul
+    pg.route('**/api/justetf**',lambda r: r.fulfill(status=200,content_type='application/json',body='{}'))
     y=seed(pg)
     t=norm(pg.inner_text('body'))
     res['patrimoine net 119 339 €']='119 339 €' in t
     res['épargne ≈ 197 €']='197 €' in t
     res['coût immo 950 €']='950 € / mois' in t
     res['menu montants']='95 287 €' in t and '12 442 €' in t
-    res['à faire : CW8 à compléter']='à compléter' in t or 'secteur ou pays' in t
     pg.get_by_role('button',name='Tout voir ›').click(); pg.wait_for_timeout(200); t=norm(pg.inner_text('body'))
+    res['à faire : CW8 à compléter']='à compléter' in t or 'secteur ou pays' in t
     res['à faire : versement 28']='Prochain le 28' in t
     res['à faire : date PEA']='date d’ouverture' in t
     res['1.9.0 : secteurs dans Personnaliser']=(pg.get_by_role('button',name='Personnaliser').click() or pg.get_by_role('button',name='Secteurs · Pays').count()==1)
