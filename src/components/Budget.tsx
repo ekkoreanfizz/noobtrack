@@ -199,7 +199,7 @@ export default function Budget({ state, set, year }: { state: AppState; set: (fn
       )}
       {!editType && (state.realOps ?? []).length > 0 && (
         <section className={`${card} px-5 py-4`}>
-          <Subscriptions ops={state.realOps ?? []} />
+          <Subscriptions state={state} set={set} />
         </section>
       )}
       <StatementImport open={importing} onClose={() => setImporting(false)} state={state} set={set} />

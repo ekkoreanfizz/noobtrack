@@ -3,6 +3,7 @@ import type { TabId } from '@/components/Sidebar';
 import { computePositions } from '@/positions';
 import { exposureOf, presetById, presetFor, isFund, UNKNOWN } from '@/exposure';
 import { eur0 } from '@/format';
+import { alertTitle, reviewSubscriptions } from '@/subscriptions';
 
 export interface Todo {
   id: string;
@@ -62,6 +63,12 @@ export function computeTodos(state: AppState, opts: { ratesToReview: number }, t
     if (lastOp.slice(0, 7) < prevYm) {
       out.push({ id: 'bank-statement', kind: 'info', title: `Relevé de compte de ${MONTHS[prev.getMonth()]} à importer`, detail: 'Pour comparer tes vraies dépenses au budget et repérer tes abonnements.', cta: 'Importer', go: 'budget' });
     }
+  }
+
+  // Subscriptions: a price rise, a new one, a yearly one coming back, one to cancel still charged.
+  const { alerts } = reviewSubscriptions(state, today);
+  if (alerts.length) {
+    out.push({ id: 'subscriptions', kind: 'warn', title: alerts.length === 1 ? alertTitle(alerts[0]) : `Abonnements : ${alerts.length} points à regarder`, detail: alerts.length === 1 ? 'Le détail est dans la page Budget.' : `${alerts.slice(0, 3).map(alertTitle).join(', ')}${alerts.length > 3 ? '…' : '.'}`, cta: 'Voir', go: 'budget' });
   }
 
   // Lines without sector/country/composition, and compositions to double-check.

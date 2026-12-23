@@ -510,6 +510,10 @@ export interface AppState {
   realOps?: RealOp[];
   /** Category chosen by the user for a merchant, reused at the next import. */
   merchantRules?: Record<string, string>;
+  /** Payments that come back: « à résilier » or « pas un abonnement », by payee (see subscriptions.ts). */
+  subscriptionMarks?: Record<string, import('@/subscriptions').SubscriptionMark>;
+  /** Alerts on subscriptions already read. */
+  subscriptionSeen?: string[];
   taxParams: TaxParams;
   taxProfile?: TaxProfile;
   employeePlans?: EmployeePlan[];
