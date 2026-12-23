@@ -4,6 +4,7 @@ import { runDueSchedules } from '@/dcaRun';
 import UndoToast from '@/components/UndoToast';
 import StorageAlert from '@/components/StorageAlert';
 import { useAutoQuotes } from '@/useAutoQuotes';
+import { useFillIsins } from '@/useIsins';
 import { lazy, Suspense, useState, useEffect, useRef, useCallback } from 'react';
 import type { AppState, MultiYearState } from '@/types';
 import { defaultMultiYearState, defaultYearState, demoMultiYearState } from '@/defaults';
@@ -131,6 +132,7 @@ function AppInner() {
 
   useDailySnapshots(welcome ? defaultYearState(year) : state);
   useAutoQuotes(state, set, !welcome && !multi.demo);
+  useFillIsins(state, set, !welcome && !multi.demo);
 
   // Capital still due on property loans: recalculated each month from the loan.
   useEffect(() => {

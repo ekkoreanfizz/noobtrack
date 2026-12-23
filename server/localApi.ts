@@ -12,6 +12,7 @@ import { handlePriceHistory } from './priceHistory';
 import { handleFeed } from './feeds';
 import { handlePeers } from './peers';
 import { handleCompany } from './company';
+import { handleIsin } from './isin';
 
 /**
  * Local API served by Vite itself (dev and preview), replacing the former
@@ -30,6 +31,7 @@ import { handleCompany } from './company';
  *   POST /api/historique         { tickers, range? }  (cours quotidiens avec volume, Cours et risque)
  *   POST /api/concurrents        { symbol }  (concurrents suggérés, Yahoo)
  *   POST /api/entreprise         { isin }    (comptes annuels officiels : GLEIF + filings.xbrl.org)
+ *   POST /api/isin               { symbols } (code ISIN d’un ticker : registre ESMA, confirmé par Yahoo)
  */
 export const ROUTES: Record<string, (body: unknown) => Promise<{ status: number; json: unknown }>> = {
   '/api/stock-quotes': handleStockQuotes,
@@ -46,6 +48,7 @@ export const ROUTES: Record<string, (body: unknown) => Promise<{ status: number;
   '/api/flux': handleFeed,
   '/api/concurrents': handlePeers,
   '/api/entreprise': handleCompany,
+  '/api/isin': handleIsin,
 };
 
 const MAX_BODY = 64 * 1024;

@@ -17,7 +17,8 @@ export function chartVerdict(tr: Trend[], signals: string[]): Verdict {
   return { tone: 'mid', word: 'Mitigé', why: `tendances ${words}${extra}` };
 }
 
-export function companyVerdict(years: YearFigures[] | undefined, state: 'noisin' | 'loading' | 'error' | 'ok'): Verdict {
+export function companyVerdict(years: YearFigures[] | undefined, state: 'searching' | 'noisin' | 'loading' | 'error' | 'ok'): Verdict {
+  if (state === 'searching') return { tone: 'none', word: 'Recherche de l’ISIN…', why: 'une minute au plus la première fois' };
   if (state === 'noisin') return { tone: 'none', word: 'Pas de code ISIN', why: 'il faut l’ISIN pour lire les comptes' };
   if (state === 'loading') return { tone: 'none', word: 'Lecture…', why: 'lecture des comptes officiels' };
   const last = years?.at(-1), prev = years?.at(-2);

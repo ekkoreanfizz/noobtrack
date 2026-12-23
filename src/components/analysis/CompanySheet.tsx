@@ -11,7 +11,7 @@ const TAG = { good: 'bg-gain/15 text-gain', mid: 'bg-bg-hover text-ink-muted', b
 type Tone = keyof typeof TAG;
 
 /** « Entreprise »: what the official annual reports say about the company (European companies with an ISIN). */
-export default function CompanySheet({ isin, symbol, price }: { isin?: string; symbol: string; price: number }) {
+export default function CompanySheet({ isin, searching = false, symbol, price }: { isin?: string; searching?: boolean; symbol: string; price: number }) {
   const { data, error, loading, at, reload } = useCompany(isin);
   const [candles, setCandles] = useState<{ ccy: string | null; pts: Candle[] } | null>(null);
   useEffect(() => {
@@ -33,7 +33,8 @@ export default function CompanySheet({ isin, symbol, price }: { isin?: string; s
   const dy = last ? debtYears(last) : undefined;
   const pts = useMemo(() => companyPoints(years), [years]);
 
-  if (!isin) return <p className={`${tile} text-[13.5px] text-ink`}>Pour lire les comptes de l’entreprise, il faut son code ISIN (12 caractères, par exemple FR0000120073). Il n’est pas connu pour cette ligne : ajoute-le à l’ordre d’achat ou à la ligne de la watchlist.</p>;
+  if (!isin && searching) return <p className={`${tile} text-[13.5px] text-ink-muted`}>Recherche du code ISIN dans le registre officiel européen… (la première fois peut prendre une minute)</p>;
+  if (!isin) return <p className={`${tile} text-[13.5px] text-ink`}>Pour lire les comptes de l’entreprise, il faut son code ISIN (12 caractères, par exemple FR0000120073). L’appli l’a cherché sans trouver de code sûr. Tu peux l’ajouter à l’ordre d’achat, ou chercher le titre par son ISIN.</p>;
   if (loading && !data) return <p className={`${tile} text-[13.5px] text-ink-muted`}>Lecture des rapports annuels officiels… (la première fois peut prendre une trentaine de secondes)</p>;
   if (error && !data) return <div className={`${tile} text-[13.5px] text-ink`}>Les comptes n’ont pas pu être lus ({error}). <button type="button" onClick={reload} className="font-semibold text-brand hover:underline">Réessayer</button></div>;
   if (!last) return <p className={`${tile} text-[13.5px] text-ink`}>{data?.reason ?? 'Pas de chiffres trouvés.'} Les comptes officiels au format européen ne concernent que les sociétés cotées dans l’Union européenne, depuis les rapports 2020 ou 2021 (les sociétés américaines viendront plus tard).</p>;

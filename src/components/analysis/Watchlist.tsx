@@ -11,6 +11,7 @@ import LineSheetModal from '@/components/analysis/LineSheetModal';
 import TitleCard from '@/components/analysis/TitleCard';
 import { VerdictLegend } from '@/components/analysis/Help';
 import { DASH_FRAME } from '@/components/dashboard/DashCard';
+import { useIsins } from '@/useIsins';
 import { eur, fr } from '@/format';
 
 const pct = (v: number | null | undefined, d = 1) => (v === null || v === undefined ? '—' : `${v >= 0 ? '+' : '−'}${fr(Math.abs(v), d)}\u00a0%`);
@@ -67,6 +68,12 @@ export default function Watchlist({ state, set, items, setItems }: {
     const price = q?.price ?? pts?.at(-1)?.close ?? null;
     return { w, price, day: q?.changePercent ?? null, signals: pts ? watchSignals(pts) : undefined, ...watchStats(pts, divs[w.symbol], price) };
   }), [items, quotes, candles, divs]);
+  // The ISIN of a followed title is found by the app and kept with it.
+  const isins = useIsins(items.filter((i) => !i.isin).map((i) => i.symbol));
+  useEffect(() => {
+    if (Object.keys(isins).length) setItems((all) => (all.some((i) => !i.isin && isins[i.symbol]) ? all.map((i) => (!i.isin && isins[i.symbol] ? { ...i, isin: isins[i.symbol] } : i)) : all));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isins]);
   const sheet = open ? rows.find((r) => r.w.symbol === open) : null;
 
   return (

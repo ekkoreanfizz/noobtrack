@@ -12,7 +12,7 @@ import { HELP } from '@/helpTexts';
 const DOT: Record<Tone, string> = { good: 'bg-gain', mid: 'bg-accent-amber', bad: 'bg-accent-red', none: 'bg-line-strong' };
 
 /** « En un coup d’œil »: the sheet in three sentences, then the chart, the company and the dividend in one word each; a click opens the tab. */
-export default function Glance({ symbol, isin, fund = false, dividend, onTab }: { symbol: string; isin?: string; fund?: boolean; dividend: LineDividend | null; onTab: (t: SheetTab) => void }) {
+export default function Glance({ symbol, isin, searching = false, fund = false, dividend, onTab }: { symbol: string; isin?: string; searching?: boolean; fund?: boolean; dividend: LineDividend | null; onTab: (t: SheetTab) => void }) {
   const [pts, setPts] = useState<Candle[] | null>(null);
   useEffect(() => {
     let live = true;
@@ -24,7 +24,7 @@ export default function Glance({ symbol, isin, fund = false, dividend, onTab }: 
   const sig = useMemo(() => (pts ? watchSignals(pts) : []), [pts]);
   const chart: Verdict = pts ? chartVerdict(tr, sig) : { tone: 'none', word: 'Lecture…', why: 'lecture des cours' };
   const company: Verdict = fund ? { tone: 'none', word: 'Fonds (ETF)', why: 'pas de comptes d’entreprise à lire' }
-    : companyVerdict(co.data?.years, !isin ? 'noisin' : co.loading && !co.data ? 'loading' : co.error && !co.data ? 'error' : 'ok');
+    : companyVerdict(co.data?.years, !isin ? (searching ? 'searching' : 'noisin') : co.loading && !co.data ? 'loading' : co.error && !co.data ? 'error' : 'ok');
   const div = dividendVerdict(dividend);
   const summary = pts ? sheetSummary(tr, sig, company, div, fund) : null;
   const box = (title: string, v: Verdict, tab: SheetTab, hint: string, disabled = false) => (

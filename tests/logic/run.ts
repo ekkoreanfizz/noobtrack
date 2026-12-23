@@ -17,6 +17,11 @@ import { pelRate, pelEnd } from '@/savingsRules';
 import { project } from '@/components/Projection';
 import { sectorFromYahoo, countryFromIsin } from '@/exposure';
 import { readFileSync } from 'node:fs';
+import { closest, parseListed } from '../../server/isin';
+import { parseCandles } from '../../server/priceHistory';
+import { trendLines } from '@/chartTrends';
+import { toWeekly } from '@/chartPatterns';
+import { knownIsin } from '@/useIsins';
 import { parseJustEtf, yahooSymbolsFromListings } from '../../server/justetf';
 import { mapWeights, parsePasted, countryName, sectorName, OTHER_COUNTRIES } from '@/fundNames';
 import { needsFetch, fundSource } from '@/fundFetch';
@@ -524,5 +529,30 @@ void (async () => {
   eq('période : historique plus court que « 1 an » → vraie date', periodWords('sur 1 an', '2025-12-23', '2026-12-09'), `depuis le ${dayMonth('2026-12-09')}`);
   eq('période : historique assez long → « sur 1 an »', periodWords('sur 1 an', '2025-12-23', '2025-12-23'), 'sur 1 an');
 }
+  {
+    const list = parseListed({ response: { docs: [
+      { isin: 'FR0000125007', gnr_full_name: 'SAINT GOBAIN', gnr_short_name: 'SAINT GOBAIN/ACT', gnr_cfi_code: 'ESVUFN' },
+      { isin: 'FR0004050250', gnr_full_name: 'NEURONES', gnr_short_name: 'NEURONES/EQ', gnr_cfi_code: 'ESVUFN' },
+      { isin: 'FR0013380607', gnr_full_name: 'Amundi CAC 40 UCITS ETF Acc', gnr_short_name: 'AMUNDI/CAC', gnr_cfi_code: 'CEOGES' },
+      { isin: 'pas un isin', gnr_full_name: 'X' }] } });
+    eq('ISIN : registre lu, codes invalides écartés', list.length, 3);
+    eq('ISIN : le nom le plus proche d’abord', closest('Compagnie de Saint-Gobain S.A.', false, list)[0]?.isin, 'FR0000125007');
+    eq('ISIN : une action ne prend pas un ETF', closest('Amundi CAC 40', false, list).length, 0);
+    eq('ISIN : seules les formes juridiques en commun → rien', closest('Compagnie Groupe SA', false, list).length, 0);
+    const at = Date.now();
+    eq('ISIN : non trouvé, pas recherché avant 30 jours', JSON.stringify([knownIsin({ X: { isin: null, at } }, 'X', at), knownIsin({ X: { isin: null, at } }, 'X', at + 31 * 864e5)]), JSON.stringify([null, undefined]));
+    // Yahoo dates a month from its first day at midnight in Paris: 31 August 22:00 UTC is September.
+    const q = (open: number[], high: number[], low: number[], close: number[]) => ({ quote: [{ open, high, low, close, volume: close.map(() => 10) }] });
+    const mois = parseCandles({ chart: { result: [{ meta: { exchangeTimezoneName: 'Europe/Paris', currency: 'EUR' }, timestamp: ['2026-10-31T23:00Z', '2026-11-30T23:00Z', '2026-12-23T09:00Z'].map((d) => Date.parse(d) / 1000), indicators: q([10, 11, 12], [12, 13, 14], [9, 10, 8], [11, 12, 13]) }] } }, true).points;
+    eq('mois de Yahoo : bonne date, cours du jour réuni à son mois', JSON.stringify(mois.map((p) => [p.date, p.open, p.high, p.low, p.close])), JSON.stringify([['2026-11-01', 10, 12, 9, 11], ['2026-12-01', 11, 14, 8, 13]]));
+    eq('mois de Yahoo : heure d’été', parseCandles({ chart: { result: [{ meta: { exchangeTimezoneName: 'Europe/Paris' }, timestamp: [Date.parse('2002-08-31T22:00Z') / 1000], indicators: q([1], [1], [1], [1]) }] } }, true).points[0].date, '2002-09-01');
+    const jours = Array.from({ length: 200 }, (_, i) => { const c = 50 + i * 0.2 + 6 * Math.abs(Math.sin(i / 12)); return { date: new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10), open: c - 1, close: c, high: c + 1, low: c - 2, volume: 1 }; });
+    const sem = toWeekly(jours);
+    eq('semaine : ouverture du premier jour, clôture du dernier', JSON.stringify([sem[1].open, sem[1].close]), JSON.stringify([jours[4].open, jours[10].close]));
+    const l = trendLines(jours).find((x) => x.kind === 'support')!;
+    const v = jours.filter((p) => p.date >= l.from.date).map((p) => l.at(p.date));
+    eq('support montant : une vraie droite', v.slice(2).every((y, i) => Math.abs(y - 2 * v[i + 1] + v[i]) < 1e-9), true);
+    eq('support montant : passe par ses deux creux', JSON.stringify([l.at(l.from.date), l.at(l.to.date)].map((x) => +x.toFixed(6))), JSON.stringify([l.from.close, l.to.close].map((x) => +x.toFixed(6))));
+  }
   console.log(`\n${ok} OK, ${ko} KO`); if (ko) process.exit(1);
 })();
