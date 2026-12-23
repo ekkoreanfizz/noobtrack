@@ -168,7 +168,7 @@ function messageBox(text: string) {
   const quoted = text.replace(/'/g, "''");
   try {
     spawn('powershell.exe', ['-NoProfile', '-Command',
-      `Add-Type -AssemblyName PresentationFramework; [System.Windows.MessageBox]::Show('${quoted}', 'Noobtrack') | Out-Null`],
+      `Add-Type -AssemblyName PresentationFramework; [System.Windows.MessageBox]::Show('${quoted}', 'Noobitracker') | Out-Null`],
     { windowsHide: true, detached: true, stdio: 'ignore' }).unref();
   } catch { /* the journal has it */ }
 }
@@ -177,12 +177,12 @@ function messageBox(text: string) {
 function fail(msg: string): never {
   log(`ERREUR : ${msg}`);
   if (process.platform === 'win32') {
-    messageBox(`Noobtrack n’a pas pu démarrer :\n\n${msg.split('\n')[0]}\n\nDétails dans : ${LOG_FILE}`);
+    messageBox(`Noobitracker n’a pas pu démarrer :\n\n${msg.split('\n')[0]}\n\nDétails dans : ${LOG_FILE}`);
     setTimeout(() => process.exit(1), 3000);
     return undefined as never;
   }
   console.error('');
-  console.error('  Noobtrack n’a pas pu démarrer :');
+  console.error('  Noobitracker n’a pas pu démarrer :');
   console.error('  ' + msg);
   console.error('');
   console.error('  Ce message est aussi dans : ' + LOG_FILE);
@@ -257,7 +257,7 @@ function stopWhenClosed() {
     if (now - lastTick > 90_000) lastAlive = now;
     lastTick = now;
     const quiet = lastAlive ? now - lastAlive > QUIET_STOP_MS : now - started > FIRST_CALL_MS;
-    if (quiet) { log('plus aucune fenêtre Noobtrack ouverte : arrêt'); process.exit(0); }
+    if (quiet) { log('plus aucune fenêtre Noobitracker ouverte : arrêt'); process.exit(0); }
   }, 30_000);
 }
 
@@ -274,7 +274,7 @@ async function main() {
   for (let port = FIRST_PORT; port < FIRST_PORT + 20; port++) {
     if (await isNoobtrack(port)) {
       PORT = port; URL_APP = `http://localhost:${port}/`;
-      console.log('Noobtrack est déjà ouvert : ouverture de la fenêtre.');
+      console.log('Noobitracker est déjà ouvert : ouverture de la fenêtre.');
       openWindow();
       setTimeout(() => process.exit(0), 3000);
       return;
@@ -288,11 +288,11 @@ async function main() {
     srv6.listen(port, '::1');
     log(`prêt sur ${URL_APP}`);
     console.log('');
-    console.log('  Noobtrack est ouvert : ' + URL_APP);
+    console.log('  Noobitracker est ouvert : ' + URL_APP);
     console.log('  Tes données sont aussi copiées dans : ' + DATA_DIR);
     console.log('');
     console.log('  Garde cette fenêtre ouverte (tu peux la réduire) : elle va chercher les cours.');
-    console.log('  Ferme-la pour quitter Noobtrack.');
+    console.log('  Ferme-la pour quitter Noobitracker.');
     if (!process.argv.includes('--no-open') && !afterUpdate) openWindow();
     stopWhenClosed();
     return;

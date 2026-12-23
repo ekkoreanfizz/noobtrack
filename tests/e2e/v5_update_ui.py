@@ -15,7 +15,7 @@ with sync_playwright() as p:
     pg.route('**/api/donnees', donnees); pg.route('**/api/update', update)
     seed(pg); pg.reload(); pg.wait_for_timeout(4500)
     t=pg.inner_text('body')
-    res['bandeau au lancement']='Noobtrack 9.9.9 est disponible' in t
+    res['bandeau au lancement']='Noobitracker 9.9.9 est disponible' in t
     box=pg.get_by_role('status').filter(has_text='9.9.9').bounding_box()
     res['bandeau visible en haut de la page d’accueil']=box is not None and box['y']<200
     pg.get_by_role('button',name='Voir les nouveautés').click(); pg.wait_for_timeout(200)

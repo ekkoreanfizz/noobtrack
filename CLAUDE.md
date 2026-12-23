@@ -126,6 +126,10 @@ Utilisateur : Aubin, PC Windows `pcfixeaubin`, appli dans `C:\Users\aubin\Downlo
 - Divers : `allocation.ts` (répartition cible), `dividendsAuto.ts`, `bilan.ts`, `subscriptions.ts`, `todos.ts`, `undo.ts`.
 
 ## À savoir
+- Nom affiché : « Noobitracker » (choix d'Aubin, 23 déc. 2026). Gardent l'ancien nom, sinon mise à jour ou données perdues : le dépôt, `Noobtrack.exe`
+  (`ASSET` dans `server/update.ts`, qui ne suit pas la redirection d'un dépôt renommé), `donnees/noobtrack*.json`, les clés `noobtrack-…`.
+- Icône : dessin `public/icons/noobtrack.svg`, logo du menu `components/LogoMark.tsx`, icône de l'exe `scripts/noobtrack.ico` posée par `scripts/exe-icon.mjs`
+  (à la place de celle de Node.js, mêmes octets). Fichiers gardés 1 an en cache : si l'icône change, monter `?v=` dans `index.html` et le manifeste.
 - Yahoo refuse un User-Agent de navigateur complet : garder l'UA court des fichiers `server/*`.
 - Les fichiers de plus de ~300 lignes ont été découpés : garder des fichiers courts.
 - Ne jamais committer de données personnelles (relevés, montants réels d'Aubin) : le dépôt est public.

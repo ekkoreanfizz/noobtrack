@@ -1,5 +1,5 @@
 @echo off
-title Noobtrack
+title Noobitracker
 cd /d "%~dp0"
 
 where node >nul 2>nul
@@ -19,12 +19,12 @@ if not exist node_modules (
   if errorlevel 1 ( echo. & echo Echec de l'installation. & pause & exit /b 1 )
 )
 
-echo Preparation de Noobtrack...
+echo Preparation de Noobitracker...
 call npm run build >nul
 if errorlevel 1 ( echo. & echo Echec de la preparation : lance "npm run build" pour voir l'erreur. & pause & exit /b 1 )
 
 echo.
-echo   Noobtrack est ouvert sur http://localhost:5173
+echo   Noobitracker est ouvert sur http://localhost:5173
 echo   Garde cette fenetre ouverte pendant que tu utilises l'appli
 echo   (elle va chercher les cours). Ferme-la pour arreter.
 echo.

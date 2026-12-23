@@ -5,6 +5,7 @@
 import { execSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { setIcon } from './exe-icon.mjs';
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..');
 const build = path.join(root, 'build');
@@ -31,5 +32,6 @@ if (bin.toString('latin1', pe, pe + 4) !== 'PE\0\0') throw new Error('Noobtrack.
 const subsystem = pe + 24 + 68;
 if (bin.readUInt16LE(subsystem) !== 3) throw new Error(`Noobtrack.exe : sous-système inattendu (${bin.readUInt16LE(subsystem)})`);
 bin.writeUInt16LE(2, subsystem);
+setIcon(bin, fs.readFileSync(path.join(root, 'scripts', 'noobtrack.ico')));
 fs.writeFileSync(exe, bin);
-console.log('\nOK : release/Noobtrack.exe (sans console)');
+console.log('\nOK : release/Noobtrack.exe (sans console, avec son icône)');

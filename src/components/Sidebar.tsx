@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import LogoMark from '@/components/LogoMark';
 import { LayoutDashboard, PiggyBank, TrendingUp, Building2, Home, Wallet, Calculator, Settings as SettingsIcon, Plus, Menu, X, ArrowUpRight, Euro, Minus, RefreshCw, FileText, Gem, ScanSearch, Newspaper, CalendarDays, Search } from 'lucide-react';
 import { BACKUP_EVENT, daysSinceBackup, exportBackup, remindDays } from '@/backup';
 
@@ -46,9 +47,9 @@ function Logo({ light = false }: { light?: boolean }) {
   return (
     <div className="flex items-center gap-2.5">
       <div className={`grid h-8 w-8 place-items-center rounded-lg ${light ? 'bg-white/15' : 'bg-brand'}`}>
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" className={light ? 'stroke-white' : 'stroke-on-brand'} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8" /></svg>
+        <LogoMark size={21} className={light ? 'text-white' : 'text-on-brand'} />
       </div>
-      <span className={`font-display text-lg font-semibold ${light ? 'text-white' : 'text-ink'}`}>Noobtrack</span>
+      <span className={`font-display text-lg font-semibold ${light ? 'text-white' : 'text-ink'}`}>Noobitracker</span>
     </div>
   );
 }

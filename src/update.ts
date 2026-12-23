@@ -28,7 +28,7 @@ export async function installUpdate(): Promise<{ ok: boolean; error?: string }> 
     } catch { /* restarting */ }
     await new Promise((w) => setTimeout(w, 1000));
   }
-  return { ok: false, error: 'la nouvelle version ne répond pas : relance Noobtrack' };
+  return { ok: false, error: 'la nouvelle version ne répond pas : relance Noobitracker' };
 }
 
 /** In Noobtrack.exe only: is there a new version? Asked a few seconds after each launch, then every 3 hours. */
