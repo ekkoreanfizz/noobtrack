@@ -31,9 +31,10 @@ with sync_playwright() as p:
     pg.get_by_role('button',name='Créer le compte').click(); pg.wait_for_timeout(500)
     s=state(pg,y); e=next(x for x in s['brokerEnvelopes'] if x['name']=='CTO US')
     res['compte en dollars créé']=e.get('currency')=='USD' and e['cash']==1700 and e.get('fxRate')==1.0865
-    pg.get_by_role('tab',name='CTO US').click(); pg.wait_for_timeout(400)
+    if pg.get_by_role('button',name='‹ Tous les comptes').count()==0:
+        pg.locator('button[title="Ouvrir CTO US et ses lignes"]').click(); pg.wait_for_timeout(500)  # refonte : vue d’un compte
     t=norm(pg.inner_text('main'))
-    res['carte liquidités 1 700,00 $ ≈ 1 564,66 €']='1 700,00 $' in t and '≈ 1 564,66 €' in t
+    res['bandeau : liquidités 1 700 $, total ≈ 1 565 €']='1 700 $' in t and '1 565 €' in t  # refonte : montants arrondis dans le bandeau
     pg.get_by_role('button',name='+ Nouvel ordre').click(); pg.wait_for_timeout(400)
     res['pas de choix € / $ par ligne']=pg.get_by_role('radio',name='$ Dollar').count()==0
     pg.get_by_role('combobox',name='Rechercher un titre').fill('apple'); pg.wait_for_timeout(800)
@@ -49,7 +50,8 @@ with sync_playwright() as p:
     fee_usd=(o['fees']+o['ttf'])*1.0865
     res['ordre : prix € + $ + taux']=o.get('currency')=='USD' and o['priceCcy']==201.1 and abs(o['price']-201.1/1.0865)<1e-6
     res['liquidités débitées en $']=abs(e['cash']-(1700-603.3-fee_usd))<0.01
-    t=norm(pg.inner_text('main'))
+    pg.get_by_role('button',name='Historique des opérations').first.click(); pg.wait_for_timeout(500)  # refonte : historique en fenêtre
+    t=norm(pg.get_by_role('dialog').inner_text()); pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
     res['historique en $']='201,10 $ (1 € = 1,0865 $)' in t and f"−{fee_usd+603.3:.2f} $".replace('.',',') in t
     # dépôt
     pg.get_by_role('button',name='Déposer').first.click(); pg.wait_for_timeout(300)
@@ -59,21 +61,24 @@ with sync_playwright() as p:
     res['dépôt +100 $']=abs(e2['cash']-e['cash']-100)<0.01
     # nouveau taux + cours 205 $
     FX['usd']=1.09
+    pg.get_by_role('button',name='‹ Tous les comptes').click(); pg.wait_for_timeout(400)  # refonte : « actualiser » est sur la vue de tous les comptes
     pg.get_by_role('button',name='actualiser',exact=True).first.click(); pg.wait_for_timeout(1300)
+    pg.locator('button[title="Ouvrir CTO US et ses lignes"]').click(); pg.wait_for_timeout(500)  # refonte : vue d’un compte
     t=norm(pg.inner_text('main'))
-    res['titres 615,00 $ ≈ 564,22 €']='615,00 $' in t and '564,22 €' in t
+    res['titres 615,00 $ ≈ 564 €']='615,00 $' in t and 'sur 564 € de titres' in t
     res['dont change −1,82 €']='dont change −1,82 €' in t
     h=pg.evaluate("document.getElementById('main-scroll').scrollHeight"); pg.set_viewport_size({'width':1440,'height':min(h+20,2200)}); pg.wait_for_timeout(400)
     pg.screenshot(path=f'{OUT}/cto_usd.png'); pg.set_viewport_size({'width':1440,'height':900})
     # totaux en euros
     s=state(pg,y); e3=next(x for x in s['brokerEnvelopes'] if x['name']=='CTO US')
-    pg.get_by_role('tab',name='Tous les comptes').click(); pg.wait_for_timeout(400)
-    row=norm(pg.locator('tr',has_text='CTO US').first.inner_text())
-    want=f"{e3['cash']/1.09:,.0f}".replace(',',' ')
-    res['tous les comptes : liquidités converties']=want in row and 'en dollars' in row
+    pg.get_by_role('button',name='‹ Tous les comptes').click(); pg.wait_for_timeout(400)
+    row=norm(pg.locator('button[title="Ouvrir CTO US et ses lignes"]').last.text_content())
+    want=f"{e3['cash']/1.09+615/1.09:,.0f}".replace(',',' ')+' €'  # refonte : la carte du compte montre son total en euros
+    res['tous les comptes : total converti en €']=want in row and 'en dollars' in row
     # supprimer le dépôt rend le cash
-    pg.get_by_role('tab',name='CTO US').click(); pg.wait_for_timeout(300)
-    hist=pg.locator('div.grid',has_text='APPORT').first
+    pg.locator('button[title="Ouvrir CTO US et ses lignes"]').click(); pg.wait_for_timeout(500)  # refonte : vue d’un compte
+    pg.get_by_role('button',name='Historique des opérations').first.click(); pg.wait_for_timeout(500)
+    hist=pg.get_by_role('dialog').locator('div.grid',has_text='APPORT').first
     hist.get_by_role('button',name='Plus d’actions sur cette opération').click(); pg.get_by_role('menuitem',name='Supprimer l’opération').click(); pg.wait_for_timeout(300)
     t=norm(pg.inner_text('body'))
     res['suppression immédiate avec Annuler']='Apport supprimé' in t and pg.get_by_role('button',name='Annuler').count()>0

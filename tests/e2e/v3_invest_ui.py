@@ -33,7 +33,7 @@ with sync_playwright() as p:
     fr_path.evaluate('e=>{const r=e.ownerSVGElement.getBoundingClientRect();e.dispatchEvent(new MouseEvent("dblclick",{bubbles:true,clientX:r.left+360,clientY:r.top+100}))}'); pg.wait_for_timeout(300)
     t=norm(pg.inner_text('main'))
     res['double-clic France : lignes dans la bulle']=pg.get_by_role('button',name='Fermer').count()>0 and 'CAC 40' in t
-    pg.locator('section:has(h2:text-is("Pays"))').screenshot(path='out/map_pin.png')
+    pg.locator('section:has(h2:text-matches("^Pays"))').screenshot(path='out/map_pin.png')
     res['camembert secteurs']=pg.locator('.recharts-pie').count()>=2
     pg.get_by_role('radio',name='CAC 40').click(); pg.wait_for_timeout(1200)
     t=norm(pg.inner_text('main'))

@@ -22,17 +22,19 @@ with sync_playwright() as p:
     g.get_by_role('radio',name='Actions').click(); pg.wait_for_timeout(300)
     t=main()
     res['actions : sous-titre']='les actions (hors ETF et fonds)' in t
-    pays=norm(pg.locator('section:has(> h2:text-is("Pays"))').first.inner_text())
+    pays=norm(pg.locator('section:has(h2:text-matches("^Pays"))').first.inner_text())
     res['actions : pays des actions seulement (France, Pays-Bas)']='France' in pays and 'Pays-Bas' in pays and 'États-Unis' not in pays
     res['composition inchangée']=compo()==c0
     pg.screenshot(path=os.path.join(OUT,'expo_actions.png'),full_page=True)
     g.get_by_role('radio',name='ETF et fonds').click(); pg.wait_for_timeout(300)
     res['ETF : sous-titre']='les ETF et fonds' in main()
+    pg.locator('button[title="Ouvrir PEA et ses lignes"]').click(); pg.wait_for_timeout(800)  # refonte : le filtre des lignes est dans la vue d’un compte
     f=pg.get_by_role('radiogroup',name='Filtrer')
     res['filtre des lignes suit (ETF et fonds)']=f.get_by_role('radio',name='ETF et fonds').get_attribute('aria-checked')=='true'
     f.get_by_role('radio',name='Actions').click(); pg.wait_for_timeout(300)
     res['pastilles suivent le filtre des lignes']=g.get_by_role('radio',name='Actions').get_attribute('aria-checked')=='true'
     g.get_by_role('radio',name='ETF et fonds').click(); pg.wait_for_timeout(200)
+    pg.get_by_role('button',name='‹ Tous les comptes').click(); pg.wait_for_timeout(300)
     pg.reload(); pg.wait_for_timeout(500); pg.get_by_role('button',name='Investissements').first.click(); pg.wait_for_timeout(800)
     res['choix gardé']=pg.get_by_role('radiogroup',name='Secteurs et pays de').get_by_role('radio',name='ETF et fonds').get_attribute('aria-checked')=='true'
     pg.get_by_role('radiogroup',name='Secteurs et pays de').get_by_role('radio',name='Tout').click()
