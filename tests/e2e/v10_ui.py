@@ -72,9 +72,9 @@ with sync_playwright() as p:
         res['marché : lectures le jour, pas de vidéo']=pg.get_by_role('region',name='La vidéo du vendredi').count()==0  # 1.7.1 : vidéos dans l’onglet Semaine
         pg.get_by_role('button',name='Marché de la semaine').first.click(); pg.wait_for_timeout(1500)
         pg.get_by_role('button',name='Ressources').first.click(); pg.wait_for_timeout(1500)  # 1.9.2 : page Ressources
-        res['marché : vidéo et lectures']=pg.get_by_role('region',name='La vidéo du vendredi').count()==1 and pg.get_by_role('region',name='Mes lectures').count()==1
-        pg.get_by_role('region',name='Mes lectures').get_by_role('button',name=re.compile('Voir l’essentiel|Mes articles')).click(); pg.wait_for_timeout(300)  # 1.9.3 : dans une fenêtre
-        le=pg.get_by_role('dialog').get_by_role('region',name='Mes lectures')
+        res['marché : vidéo et lectures']=pg.get_by_role('tab',name='La vidéo du vendredi').count()==1 and pg.get_by_role('tab',name='Mes lectures').count()==1
+        pg.get_by_role('tab',name='Mes lectures').click(); pg.wait_for_timeout(300)  # 1.9.5 : onglet
+        le=pg.get_by_role('region',name='Mes lectures')
         res['lectures : nouveau avant']='nouveau' in norm(le.inner_text())
         with pg.context.expect_page() as newp: pg.get_by_role('region',name='Article').get_by_role('link',name='Lire l’article').click()
         newp.value.close(); pg.wait_for_timeout(300)
@@ -90,7 +90,7 @@ with sync_playwright() as p:
         res['ligne : fiche Cours et risque']='Saint-Gobain' in dt and pg.get_by_role('tab',name='Cours et risque').get_attribute('aria-selected')=='true'
         res['ligne : concurrent suggéré']='Compagnie Exemple' in dt and 'suggéré' in dt and set(peers_reqs)=={'SGO.PA'}
         if not res['ligne : concurrent suggéré']: print('DEBUG', peers_reqs, dt[-600:])
-        dlg.get_by_role('button',name='1S',exact=True).click(); pg.wait_for_timeout(500)  # 1.9.6 : nouveau graphique
+        dlg.get_by_role('button',name='1S',exact=True).click(); pg.wait_for_timeout(500)  # 1.9.7 : nouveau graphique
         dlg.get_by_role('button',name='M10',exact=True).click(); pg.wait_for_timeout(300)
         dt=norm(dlg.inner_text()); res['fiche : bougies 1S + M10']='une bougie = 1 semaine' in dt and dlg.get_by_role('button',name='M10',exact=True).get_attribute('aria-pressed')=='true'
         dlg.screenshot(path=f'{OUT}/v10_fiche_ligne.png')
@@ -114,7 +114,7 @@ with sync_playwright() as p:
         # Fiscalité
         pg.get_by_role('button',name='Fiscalité').first.click(); pg.wait_for_timeout(1000); t=main()
         res['fiscalité : pas de « tranche 0 % » sans revenu']='indique ton revenu en haut pour la connaître' in t
-        pg.get_by_role('button',name=re.compile('^Utiliser les')).click(); pg.wait_for_timeout(500)
+        pg.get_by_role('button',name=re.compile('^Utiliser c')).click(); pg.wait_for_timeout(500)
         res['fiscalité : revenu du budget utilisé']=pg.get_by_label('Revenu net imposable de l’année').input_value()=='36000'
         # Bilan du premier jour
         pg.get_by_role('button',name='Bilan').first.click(); pg.wait_for_timeout(1000); t=main()

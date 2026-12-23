@@ -5,5 +5,6 @@
 - Outils à gauche du graphique : zone, ligne, canal, règle, alerte. Tes tracés sont gardés titre par titre, et tu peux déplacer les zones
 - « Mes ordres » affiche tes achats, tes ventes et ton prix de revient sur le graphique
 - « Figures » explique ce qui est repéré et ce que cela a donné dans le passé sur ce titre
+- Moyennes M10, M30 et M200 en un clic au-dessus du graphique
 - Une alerte de prix atteinte s'affiche dans « À regarder aujourd'hui »
 - Le code ISIN de tes titres se remplit tout seul

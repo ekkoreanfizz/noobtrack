@@ -108,8 +108,25 @@ const STAMP = /^\s*\[?((?:\d{1,2}:)?\d{1,2}:\d{2})\]?(?:\s*\d+\s*(?:heures?|minu
 const secs = (t: string) => t.split(':').reduce((s, x) => s * 60 + Number(x), 0);
 /** Captions often have no capitals: « saint gobain » → « Saint Gobain ». */
 const spoken = (s: string) => (s === s.toLowerCase() ? titleLabel(s.toUpperCase().replace(/- /g, '-')) : s);
+/** The whole page may have been copied: its table of contents and the videos beside also hold times. The transcript is the longest run of times going forward. */
+function transcriptOf(page: string): string {
+  const runs: { lines: string[]; times: number }[] = [{ lines: [], times: 0 }];
+  let last = -1;
+  for (const line of page.split('\n')) {
+    const m = line.normalize('NFC').match(STAMP);
+    if (m) {
+      const at = secs(m[1]);
+      if (at < last) runs.push({ lines: [], times: 0 });
+      last = at;
+      runs[runs.length - 1].times++;
+    }
+    runs[runs.length - 1].lines.push(line);
+  }
+  return runs.reduce((a, b) => (b.times > a.times ? b : a)).lines.join('\n');
+}
 /** A transcript copied from YouTube (« 6:05 » then the words): the first minute of each title named in it. */
-export function readTranscript(text: string, own: OwnName[] = [], chapters: Chapter[] = []): Mention[] {
+export function readTranscript(page: string, own: OwnName[] = [], chapters: Chapter[] = []): Mention[] {
+  const text = transcriptOf(page);
   const find = finder(own, true);
   const map = new Map<string, Mention>();
   let at = -1, time = '';

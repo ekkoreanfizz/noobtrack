@@ -145,11 +145,16 @@ Utilisateur : Aubin, PC Windows `pcfixeaubin`, appli dans `C:\Users\aubin\Downlo
   barème officiel de l'appli est celui de l'année d'avant (à retirer quand `impot.year` passe à 2027). `placementTax.ts` + `tax/PlacementsCard` (impôt par compte si tout était retiré,
   ventes du CTO). `taxReview` : `yearEnd` = carte « Avant le 31 décembre ». `tax/Household`, `tax/Lever`, `tax/ReviewList`. `bilan.ts` : écart poste par poste, `posts`
   (`bilan/PostsTable`), `savedFrom` (taux d'épargne sur les mois suivis), `statementMonths` (relevé ou budget prévu, mois par mois).
-- 1.9.6 : graphique des titres refait, `lightweight-charts` (logo et lien TradingView à garder). `PriceChart` = tendances CT/MT/LT puis `analysis/chart/TitleChart`
+- 1.9.6 : « Ressources » en onglets (vendredi / mardi / lectures), tout dans la page : `resources/PlayerView` (lecteur + une colonne à côté : `SummaryList` d'abord, puis les titres), `TitleChart`, `PasteSteps` ; `SourceCard`, `PartModal`
+  et `VideoTitleCard` supprimés. Résumés des vidéos `resumes.json` (racine) : écrits par Claude à partir de la vraie transcription (bouton « Afficher la transcription » de YouTube, dans le navigateur de l'appli
+  Claude sur le PC d'Aubin), avec nos mots, la minute de chaque point, `symbol` = graphique, `titles` = ce qu'il dit de chaque titre (`text`, relié par la minute), et la liste elle-même si le sommaire n'en nomme pas (symboles vérifiés sur Yahoo).
+  Lus sur GitHub `main` par `/api/resumes` (`server/summaries.ts`) : pousser ce seul fichier sur `main` met l'appli à jour sans nouvelle version. Ne jamais y mettre la transcription elle-même.
+- 1.9.7 : graphique des titres refait, `lightweight-charts` (logo et lien TradingView à garder). `PriceChart` = tendances CT/MT/LT puis `analysis/chart/TitleChart`
   (à la demande) ; React dessine tuiles, outils, menus (`components/analysis/chart/*`), le reste est dans `src/titleChart/` : `engine.ts` (classe `TitleEngine`), `paintZones`/`paintDrawn`
   (dessin sur canvas), `pointer.ts` (outils), `zones.ts` + `reading.ts` (zones et canal calculés sur les mois), `videoZones.ts` (prix relevés dans les vidéos, toujours avec leur date ;
   clôture d'un mois sous la zone = « cassée depuis la vidéo »), `backtest.ts`, `store.ts` (tracés et alertes par titre, clé `noobtrack-traces`), `settings.ts` (clé `noobtrack-fiche-graphique`).
-  Bougies 1H 1J 1S 1M (`/api/historique` ranges `heures` et `jours`), cours non ajustés des dividendes, échelle linéaire. Remplace `ChartFigures`, `ShowMenu`, `ShapeLayers` et les périodes
+  Bougies 1H 1J 1S 1M (`/api/historique` ranges `heures` et `jours`), cours non ajustés des dividendes, échelle linéaire ; moyennes M10 M30 M200
+  (en nombre de bougies, comptées sur l'unité affichée), pas de menu Affichage. `excess.ts` : une mèche d'excès (> 10 % sous le corps, 2× la mèche habituelle, seule dans son trimestre) ne porte pas un support. Remplace `ChartFigures`, `ShowMenu`, `ShapeLayers` et les périodes
   cités plus haut. Test : `tests/e2e/graphique_ui.py [largeur hauteur]`, logique : `tests/logic/graphique.ts`.
 - Cartes du marché 1.5.0 : `SectorRotation.tsx` + `sectorRotation.ts` (fonds sectoriels iShares STOXX 600 / SPDR via `/api/historique`),
   `Readings.tsx` (Substack) via

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ExternalLink } from 'lucide-react';
-import PasteButton from '@/components/resources/PasteButton';
+import { DASH_FRAME } from '@/components/dashboard/DashCard';
+import PasteSteps from '@/components/resources/PasteSteps';
 import { TIE_FRAME, TieStrip } from '@/components/resources/Tie';
 import { excerpt, feedDate } from '@/feeds';
 import type { Mention } from '@/textTitles';
@@ -10,8 +11,8 @@ import { markSeen } from '@/useSeen';
 
 type Known = Mention & { symbol: string };
 const SHOWN = 30;
-export const PASTE_ARTICLE = 'Copie d’abord tout l’article (Ctrl + A puis Ctrl + C), puis reviens cliquer ici.';
-export const NO_ARTICLE = 'Aucun titre reconnu dans ce texte. Vérifie que tu as bien copié tout l’article.';
+const PASTE_ARTICLE = 'Copie d’abord tout l’article (Ctrl + A puis Ctrl + C), puis reviens cliquer ici.';
+const NO_ARTICLE = 'Aucun titre reconnu dans ce texte. Vérifie que tu as bien copié tout l’article.';
 
 /** One article read for the user: its themes, the positions its author takes, and its titles (the user's first). */
 export default function ArticleView({ post, mine, onPaste, onForget, onTitle }: { post: Post; mine: ReturnType<typeof useMine>; onPaste: (text: string) => number; onForget: () => void; onTitle: (t: Mention & { symbol: string }) => void }) {
@@ -32,7 +33,7 @@ export default function ArticleView({ post, mine, onPaste, onForget, onTitle }: 
   );
   const grid = 'mt-2.5 grid gap-2.5 [grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr))]';
   return (
-    <section aria-label="Article" className="min-w-0">
+    <section aria-label="Article" className={`${DASH_FRAME} min-w-0 px-5 py-4 sm:px-6`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-[13px] text-ink-muted">{post.author} · {feedDate(post.date)}</p>
@@ -43,8 +44,8 @@ export default function ArticleView({ post, mine, onPaste, onForget, onTitle }: 
       {post.cut && (
         <div className="mt-3">
           <p className="mb-3 text-[13px] leading-relaxed text-ink-muted">{excerpt(post.text.replace(/read more\s*$/i, ''))}</p>
-          <p className="mb-2 text-[13px] text-ink">La suite est réservée aux abonnés. Si tu l’es : ouvre l’article, copie tout (Ctrl + A puis Ctrl + C), et reviens cliquer ici.</p>
-          <PasteButton label="Coller l’article" how={PASTE_ARTICLE} onPaste={onPaste} none={NO_ARTICLE} />
+          <PasteSteps title="La suite est réservée aux abonnés" why="Si tu es abonné, l’appli peut en tirer tes titres, ses thèmes et ses convictions."
+            steps={[<>Ouvre <a href={post.link} target="_blank" rel="noreferrer" onClick={() => markSeen(post.link)} className="font-semibold text-brand hover:underline">l’article</a></>, 'Copie tout : Ctrl + A, puis Ctrl + C']} button="Coller l’article" how={PASTE_ARTICLE} none={NO_ARTICLE} onPaste={onPaste} />
         </div>
       )}
       {yours.length > 0 && <div className="mt-4"><h3 className="text-[14px] font-semibold text-ink">Tes titres dans cet article</h3><div className={grid}>{yours.map(quote)}</div></div>}
