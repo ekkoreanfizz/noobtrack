@@ -66,26 +66,39 @@ function tips(pts: Candle[], min: number): Tip[] {
 
 /**
  * The supports under the price (or ceilings above it), at most `max`, nearest first. By hand a zone is laid on the last
- * big tops and lows the price would meet on its way: a cluster of extremes that held 9 months at least. Older ones weigh less.
+ * big tops and lows the price would meet on its way, as thick as 5 to 6 % of the height of the chart. An extreme counts in full
+ * when its tip is inside, a little less when only its candle crosses the zone. Older ones weigh less.
  */
 export function bigZones(monthly: Candle[], max = 3, above = false): BigZone[] {
   const pts = cleanMonths(monthly.slice(-LOOK)), n = pts.length;
   if (n < 36) return [];
-  const last = pts[n - 1].close, all = tips(pts, 9), found: { w: number; lo: number; hi: number; in: Tip[] }[] = [];
-  for (const c of all) for (const k of [0, 0.5, 1]) {
-    const lo = c.v * (1 - 0.09 * k), hi = lo + 0.09 * c.v, held: Tip[] = [];
-    if (above ? (lo + hi) / 2 <= last : (lo + hi) / 2 > last) continue;
-    for (const t of all) if (t.v >= lo && t.v <= hi && (!held.length || t.i - held[held.length - 1].i >= 5)) held.push(t);
-    found.push({ lo, hi, in: held, w: held.reduce((q, t) => q + Math.min(t.dom, 36) ** 0.3 * Math.exp((t.i - n + 1) / 120), 0) });
+  const last = pts[n - 1].close, tall = Math.max(...pts.map((p) => p.high)) - Math.min(...pts.map((p) => p.low));
+  const all = tips(pts, 6).map((t) => {
+    const ends = pts.slice(Math.max(0, t.i - 1), t.i + 2).map((p) => (t.top ? Math.max(p.open ?? p.close, p.close) : Math.min(p.open ?? p.close, p.close)));
+    return { ...t, body: t.top ? Math.max(...ends) : Math.min(...ends) };
+  });
+  const found: { w: number; lo: number; hi: number; in: (Tip & { body: number })[] }[] = [];
+  for (const c of all) for (const e of [c.v, c.body]) {
+    const half = Math.min(Math.max(0.055 * tall, 0.06 * e), 0.3 * e) / 2, lo = e - half, hi = e + half;
+    /* A floor glued to the price says nothing of where a fall would stop: 8 % under it at least */
+    if (above ? e < last * 1.03 : e > last * 0.92) continue;
+    const held: typeof all = [];
+    let w = 0;
+    for (const t of all) {
+      if (held.length && t.i - held[held.length - 1].i < 5) continue;
+      const tip = t.v >= lo && t.v <= hi, across = Math.max(t.v, t.body) >= lo && Math.min(t.v, t.body) <= hi;
+      if (!tip && !across) continue;
+      w += (tip ? 1 : 0.6) * Math.min(t.dom, 36) ** 0.7 * Math.exp((t.i - n + 1) / 120);
+      held.push(t);
+    }
+    found.push({ lo, hi, in: held, w });
   }
   const best = Math.max(0, ...found.map((z) => z.w)), kept: typeof found = [];
-  for (const z of found.sort((a, b) => b.w - a.w)) if (z.w >= 0.3 * best && kept.every((y) => z.lo > y.hi * 1.12 || z.hi * 1.12 < y.lo)) kept.push(z);
-  return kept.sort((a, b) => (above ? a.lo - b.lo : b.hi - a.hi)).slice(0, max).map((z) => {
-    /* As thick as its extremes ask, never thinner than 7 % */
-    const v = z.in.map((t) => t.v), mid = (Math.min(...v) + Math.max(...v)) / 2, half = Math.max((Math.max(...v) - Math.min(...v)) / 2, mid * 0.035);
-    return { lo: mid - half, hi: mid + half, score: z.w, first: pts[z.in[0].i].date, last: pts[z.in[z.in.length - 1].i].date, touches: z.in.length,
-      flipped: z.in.some((t) => t.top !== above), contacts: z.in.map((t) => ({ date: pts[t.i].date, price: t.v })) };
-  });
+  for (const z of found.sort((a, b) => b.w - a.w)) if (z.w >= 0.2 * best && kept.every((y) => z.lo > y.hi + 0.04 * tall || z.hi + 0.04 * tall < y.lo)) kept.push(z);
+  return kept.sort((a, b) => (above ? a.lo - b.lo : b.hi - a.hi)).slice(0, max).map((z) => ({
+    lo: z.lo, hi: z.hi, score: z.w, first: pts[z.in[0].i].date, last: pts[z.in[z.in.length - 1].i].date, touches: z.in.length, flipped: z.in.some((t) => t.top !== above),
+    contacts: z.in.map((t) => ({ date: pts[t.i].date, price: t.v >= z.lo && t.v <= z.hi ? t.v : Math.min(Math.max(t.body, z.lo), z.hi) })),
+  }));
 }
 
 /**

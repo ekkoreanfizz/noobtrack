@@ -13,10 +13,10 @@ eq('elle monte d’environ 1 € par mois', Math.abs(line.perMonth - 1) < 0.1, t
 eq('prix de la droite à une date', Math.abs(lineAt(line, '2019-01-01') - lineAt(line, '2018-01-01') - 12 * line.perMonth) < 1e-9, true);
 // Plafond à 100 touché trois fois, franchi, puis le cours vit au-dessus : ancienne résistance.
 const leg = (a: number, b: number, n: number) => Array.from({ length: n }, (_, i) => a + ((b - a) * (i + 1)) / n);
-const flip = candles([60, ...leg(60, 100, 10), ...leg(100, 65, 10), ...leg(65, 100, 10), ...leg(100, 65, 10), ...leg(65, 100, 10), ...leg(100, 70, 8), ...leg(70, 160, 14), ...leg(160, 101, 8), ...leg(101, 170, 14)]);
+const flip = candles([60, ...leg(60, 100, 10), ...leg(100, 65, 10), ...leg(65, 100, 10), ...leg(100, 65, 10), ...leg(65, 100, 10), ...leg(100, 70, 8), ...leg(70, 160, 14), ...leg(160, 101, 8), ...leg(101, 190, 14)]);
 const zone = bigZones(flip).find((z) => z.lo <= 100.5 && z.hi >= 99.5)!;
 eq('ancienne résistance à 100 trouvée', [!!zone, zone?.flipped, (zone?.touches ?? 0) >= 4], [true, true, true]);
-eq('aucun support au-dessus du cours', bigZones(flip).every((z) => (z.lo + z.hi) / 2 <= 170), true);
+eq('aucun support au-dessus du cours', bigZones(flip).every((z) => (z.lo + z.hi) / 2 <= 190), true);
 eq('résistances : toutes au-dessus du cours', bigZones(flip.slice(0, 75), 3, true).every((z) => z.lo >= flip[74].close), true);
 // Yahoo donne parfois un plus bas à zéro : il ne compte pas.
 const zero = waves.map((c, i) => (i === 48 ? { ...c, low: 0 } : c));
@@ -27,7 +27,7 @@ const read = reading(flip);
 eq('au plus 4 tracés, un par rôle', [read.length <= 4, new Set(read.map((r) => r.role)).size === read.length], [true, true]);
 const past = read.find((r) => r.zone && r.zone.lo <= 100 && r.zone.hi >= 100)?.past;
 eq('zone de 100 : plafond 3 fois, puis franchi vers le haut, puis plancher', [past?.ceilings, past?.crossed?.up, past?.sinceCross], [3, true, 1]);
-eq('les planchers sont sous le cours', read.every((r) => !r.zone || r.role === 'obstacle' || (r.zone.lo + r.zone.hi) / 2 <= 170), true);
+eq('les planchers sont sous le cours', read.every((r) => !r.zone || r.role === 'obstacle' || (r.zone.lo + r.zone.hi) / 2 <= 190), true);
 // Dernier grand sommet franchi sous le cours : c’est lui le premier plancher, pas une zone plus ancienne et plus basse.
 const first = read.find((r) => r.role === 'arrivee')?.zone;
 eq('premier plancher : le dernier grand sommet franchi, vers 160', !!first && first.lo <= 160.5 && first.hi >= 160.5, true);
