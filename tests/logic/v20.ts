@@ -1,4 +1,4 @@
-import { bigLine, bigZones, cleanMonths, lineAt, reading } from '@/longTerm';
+import { bigLine, bigZones, cleanMonths, lineAt, reading, trendLine } from '@/longTerm';
 
 // Repères long terme : gros supports et grandes droites, sur des bougies d’un mois inventées.
 let ok = 0, ko = 0;
@@ -25,9 +25,17 @@ eq('trop peu de mois : rien', [bigZones(waves.slice(0, 20)), bigLine(waves.slice
 // La lecture : au plus 4 tracés, un seul par rôle, chacun avec sa raison.
 const read = reading(flip);
 eq('au plus 4 tracés, un par rôle', [read.length <= 4, new Set(read.map((r) => r.role)).size === read.length], [true, true]);
-const past = read.find((r) => r.role === 'arrivee')?.past;
-eq('premier plancher : plafond 3 fois, puis franchi vers le haut, puis plancher', [past?.ceilings, past?.crossed?.up, past?.sinceCross], [3, true, 1]);
+const past = read.find((r) => r.zone && r.zone.lo <= 100 && r.zone.hi >= 100)?.past;
+eq('zone de 100 : plafond 3 fois, puis franchi vers le haut, puis plancher', [past?.ceilings, past?.crossed?.up, past?.sinceCross], [3, true, 1]);
 eq('les planchers sont sous le cours', read.every((r) => !r.zone || r.role === 'obstacle' || (r.zone.lo + r.zone.hi) / 2 <= 170), true);
+// Dernier grand sommet franchi sous le cours : c’est lui le premier plancher, pas une zone plus ancienne et plus basse.
+const first = read.find((r) => r.role === 'arrivee')?.zone;
+eq('premier plancher : le dernier grand sommet franchi, vers 160', !!first && first.lo <= 160.5 && first.hi >= 160.5, true);
+// Les vagues montent entre deux droites parallèles : la tendance et son canal, 40 € plus haut.
+const canal = trendLine(waves)!;
+eq('canal : parallèle au-dessus des sommets', [!!canal.channel, Math.abs((canal.channel?.up ?? 0) - 40) < 4, (canal.channel?.touches.length ?? 0) >= 2], [true, true, true]);
+const both = reading(waves);
+eq('canal : le haut remplace la droite des sommets, même pente', both.find((r) => r.role === 'couvercle')?.line?.perMonth, both.find((r) => r.role === 'tendance')?.line?.perMonth);
 eq('mois faux de Yahoo réparé', cleanMonths([{ date: '2007-01-01', open: 38, close: 38, high: 39, low: 37, volume: 1 }, { date: '2007-02-01', open: 20, close: 39, high: 40, low: 19, volume: 1 }])[1], { date: '2007-02-01', open: 38, close: 39, high: 40, low: 38, volume: 1 });
 console.log(`v20 : ${ok} OK, ${ko} KO`);
 if (ko) process.exit(1);

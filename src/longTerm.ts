@@ -8,7 +8,7 @@ import type { Candle } from '@/priceStats';
 /** A turn of the price: the end of a candle body that no other passes for `dom` months on each side. */
 interface Turn { i: number; at: number; top: boolean; body: number; wick: number; dom: number; size: number }
 export interface BigZone { lo: number; hi: number; first: string; last: string; touches: number; flipped: boolean; score: number; contacts: { date: string; price: number }[] }
-export interface BigLine { kind: 'support' | 'resistance'; from: { date: string; price: number }; perMonth: number; thick: number; touches: { date: string; price: number }[]; brokenAt: string | null; now: number }
+export interface BigLine { kind: 'support' | 'resistance'; from: { date: string; price: number }; perMonth: number; thick: number; touches: { date: string; price: number }[]; brokenAt: string | null; now: number; channel?: { up: number; touches: { date: string; price: number }[] } }
 
 const LOOK = 300;
 const month = (iso: string) => +iso.slice(0, 4) * 12 + +iso.slice(5, 7) - 1;
@@ -48,41 +48,44 @@ function turns(pts: Candle[]): Turn[] {
   return out;
 }
 
+/** An extreme: the tip of a monthly candle that no other tip passes for `dom` months on each side. This is what the eye sees first. */
+interface Tip { i: number; top: boolean; v: number; dom: number }
+function tips(pts: Candle[], min: number): Tip[] {
+  const n = pts.length, out: Tip[] = [];
+  for (let i = 1; i < n - 1; i++) for (const top of [true, false]) {
+    const f = (p: Candle) => (top ? p.high : -p.low), v = f(pts[i]);
+    let a = i, b = i;
+    while (a > 0 && f(pts[a - 1]) <= v) a--;
+    while (b < n - 1 && f(pts[b + 1]) <= v) b++;
+    /* The last extreme has few months after it: it counts from the third on */
+    const dom = Math.min(a > 0 ? i - a : 36, b < n - 1 ? b - i : Math.max(b - i, Math.min(12, (n - 1 - i) * 4)));
+    if (dom >= min) out.push({ i, top, v: Math.abs(v), dom });
+  }
+  return out;
+}
+
 /**
- * The big supports under the price (or resistances above it), at most `max`. A zone is worth the size and the length of the turns it holds,
- * more when it was both a ceiling and a floor, less when the price spent years inside it.
+ * The supports under the price (or ceilings above it), at most `max`, nearest first. By hand a zone is laid on the last
+ * big tops and lows the price would meet on its way: a cluster of extremes that held 9 months at least. Older ones weigh less.
  */
 export function bigZones(monthly: Candle[], max = 3, above = false): BigZone[] {
   const pts = cleanMonths(monthly.slice(-LOOK)), n = pts.length;
   if (n < 36) return [];
-  const last = pts[n - 1].close, H = height(pts), all = turns(pts), found: { s: number; lo: number; hi: number; in: Turn[] }[] = [];
-  for (const c of new Set(all.flatMap((t) => [t.body, t.wick]))) {
-    if (above ? c < last || c > last * 2.5 : c > last || c < last * 0.3) continue;
-    const thick = Math.min(Math.max(0.08 * H, 0.05 * c), 0.15 * c);
-    for (const k of [0.95, 0.5, 0.05]) {
-      const lo = c - thick * k, hi = lo + thick, held: Turn[] = [];
-      if (above ? lo < last : (lo + hi) / 2 > last) continue;
-      const inside = (v: number) => v >= lo && v <= hi;
-      let s = 0;
-      for (const t of all) {
-        if (!(inside(t.body) || inside(t.wick)) || (held.length && t.i - held[held.length - 1].i < 4)) continue;
-        s += Math.min(t.dom, 36) ** 0.7 * Math.min(t.size, 0.5);
-        held.push(t);
-      }
-      if (!held.length) continue;
-      if (held.some((t) => t.top) && held.some((t) => !t.top)) s *= 1.5;
-      found.push({ s: s / (1 + 0.25 * pts.filter((p) => inside(p.close)).length / 12), lo, hi, in: held });
-    }
+  const last = pts[n - 1].close, all = tips(pts, 9), found: { w: number; lo: number; hi: number; in: Tip[] }[] = [];
+  for (const c of all) for (const k of [0, 0.5, 1]) {
+    const lo = c.v * (1 - 0.09 * k), hi = lo + 0.09 * c.v, held: Tip[] = [];
+    if (above ? (lo + hi) / 2 <= last : (lo + hi) / 2 > last) continue;
+    for (const t of all) if (t.v >= lo && t.v <= hi && (!held.length || t.i - held[held.length - 1].i >= 5)) held.push(t);
+    found.push({ lo, hi, in: held, w: held.reduce((q, t) => q + Math.min(t.dom, 36) ** 0.3 * Math.exp((t.i - n + 1) / 120), 0) });
   }
-  const out: typeof found = [];
-  for (const z of found.sort((a, b) => b.s - a.s)) {
-    if (out.every((y) => z.lo > y.hi * 1.1 || z.hi * 1.1 < y.lo)) out.push(z);
-    if (out.length === max) break;
-  }
-  return out.sort((a, b) => b.hi - a.hi).map((z) => ({
-    lo: z.lo, hi: z.hi, score: z.s, first: pts[z.in[0].i].date, last: pts[z.in[z.in.length - 1].i].date, touches: z.in.length, flipped: z.in.some((t) => t.top !== above),
-    contacts: z.in.map((t) => (t.wick >= z.lo && t.wick <= z.hi ? { date: pts[t.at].date, price: t.wick } : { date: pts[t.i].date, price: t.body })),
-  }));
+  const best = Math.max(0, ...found.map((z) => z.w)), kept: typeof found = [];
+  for (const z of found.sort((a, b) => b.w - a.w)) if (z.w >= 0.3 * best && kept.every((y) => z.lo > y.hi * 1.12 || z.hi * 1.12 < y.lo)) kept.push(z);
+  return kept.sort((a, b) => (above ? a.lo - b.lo : b.hi - a.hi)).slice(0, max).map((z) => {
+    /* As thick as its extremes ask, never thinner than 7 % */
+    const v = z.in.map((t) => t.v), mid = (Math.min(...v) + Math.max(...v)) / 2, half = Math.max((Math.max(...v) - Math.min(...v)) / 2, mid * 0.035);
+    return { lo: mid - half, hi: mid + half, score: z.w, first: pts[z.in[0].i].date, last: pts[z.in[z.in.length - 1].i].date, touches: z.in.length,
+      flipped: z.in.some((t) => t.top !== above), contacts: z.in.map((t) => ({ date: pts[t.i].date, price: t.v })) };
+  });
 }
 
 /**
@@ -119,6 +122,37 @@ export function bigLine(monthly: Candle[], kind: 'support' | 'resistance'): BigL
   return (proven[0] ?? found.sort((p, q) => q.score - p.score)[0])?.line ?? null;
 }
 
+/**
+ * The trend of today: the line under the lows nearest to the price that at least two big lows hold, one of them being a
+ * low that held 18 months. When the tops follow the same slope, its parallel over them makes a channel.
+ */
+export function trendLine(monthly: Candle[]): BigLine | null {
+  const pts = cleanMonths(monthly.slice(-LOOK)), n = pts.length;
+  if (n < 36) return null;
+  const last = pts[n - 1].close, x = pts.map((p) => month(p.date)), low = tips(pts, 9).filter((t) => !t.top), high = tips(pts, 6).filter((t) => t.top);
+  const found: { score: number; line: BigLine }[] = [];
+  for (const a of low) for (const b of low) {
+    if (b.i - a.i < 15 || b.v <= a.v || Math.max(a.dom, b.dom) < 18 || n - 1 - b.i > 96) continue;
+    const slope = (b.v - a.v) / (x[b.i] - x[a.i]), at = (i: number) => a.v + slope * (x[i] - x[a.i]), now = at(n - 1);
+    const reach = pts.slice(a.i), thick = 0.035 * (Math.max(...reach.map((p) => p.high)) - Math.min(...reach.map((p) => p.low)));
+    if (now > last * 1.03 || now < last * 0.25) continue;
+    if (reach.filter((p, i) => p.close < at(a.i + i) - thick).length > 1) continue;
+    const held: Tip[] = [];
+    for (const t of low) if (t.i >= a.i && Math.abs(t.v - at(t.i)) <= thick && (!held.length || t.i - held[held.length - 1].i >= 5)) held.push(t);
+    const span = x[held[held.length - 1].i] - x[a.i];
+    const line: BigLine = { kind: 'support', from: { date: pts[a.i].date, price: a.v }, perMonth: slope, thick, touches: held.map((t) => ({ date: pts[t.i].date, price: t.v })), brokenAt: null, now };
+    found.push({ score: held.reduce((q, t) => q + Math.min(t.dom, 36) ** 0.5, 0) * Math.min(span, 96) ** 0.5 * (now / last) * (held.length > 2 ? 1 : 0.7), line });
+    const lid = high.filter((t) => t.i >= a.i).map((t) => ({ t, d: t.v - at(t.i) })).sort((p, q) => q.d - p.d);
+    for (const l of lid.slice(0, 2)) {
+      if (now + l.d < last * 0.9 || now + l.d > last * 2.2) continue;
+      const on = lid.filter((q) => Math.abs(q.d - l.d) <= thick * 1.5).map((q) => q.t).sort((p, q) => p.i - q.i).filter((t, i, r) => !i || t.i - r[i - 1].i >= 5);
+      if (on.length > 1 && x[on[on.length - 1].i] - x[on[0].i] >= 18) { line.channel = { up: l.d, touches: on.map((t) => ({ date: pts[t.i].date, price: t.v })) }; break; }
+    }
+  }
+  /* A line under half the price says little of today, unless its channel holds the tops too */
+  return found.filter((f) => f.line.now > last * 0.4 || f.line.channel).sort((p, q) => q.score - p.score)[0]?.line ?? null;
+}
+
 /** Price of a line at a date. */
 export const lineAt = (l: BigLine, iso: string) => l.from.price + l.perMonth * (month(iso) - month(l.from.date));
 
@@ -148,26 +182,26 @@ export function zonePast(monthly: Candle[], z: { lo: number; hi: number }): Past
 }
 
 /**
- * What deserves to be drawn, at most 4 things, each answering one question: which way is it going (the line under the
- * lows), what holds it back (the line over the highs, or else a ceiling), where would a fall stop, and where next.
- * A zone is kept only when it has already turned the price at least twice.
+ * What deserves to be drawn, at most 4 things, each answering one question: which way is it going (the trend, with its
+ * channel when it has one), what holds it back, where would a fall stop, and where next.
+ * A zone is kept only when it has already turned the price.
  */
 export function reading(monthly: Candle[]): Drawing[] {
   if (monthly.length < 36) return [];
-  const last = monthly[monthly.length - 1].close, out: Drawing[] = [], sup = bigLine(monthly, 'support'), res = bigLine(monthly, 'resistance');
-  const proven = (above: boolean, max = 3) => bigZones(monthly, max, above).map((zone) => ({ zone, past: zonePast(monthly, zone) })).filter((z) => z.past.ceilings + z.past.floors > 1);
+  const last = monthly[monthly.length - 1].close, out: Drawing[] = [], sup = trendLine(monthly) ?? bigLine(monthly, 'support'), res = bigLine(monthly, 'resistance');
+  const proven = (above: boolean) => bigZones(monthly, 6, above).map((zone) => ({ zone, past: zonePast(monthly, zone) })).filter((z) => z.past.ceilings + z.past.floors > 0);
   /* The price came from below and is still inside: the zone is what it has to get through, not what holds it. */
-  const entering = (z: { zone: BigZone; past: Past }) => z.past.fromBelow && last <= z.zone.hi;
-  /* The most important ones first; lesser ones only when fewer than two of these have proved themselves. */
-  const holds = (z: { zone: BigZone; past: Past }) => !entering(z);
-  const all = proven(false), big = all.filter(holds), under = big.length > 1 ? big : proven(false, 6).filter(holds), next = under.slice(1).sort((a, b) => b.zone.score - a.zone.score)[0];
-  if (under[0]) out.push({ role: 'arrivee', ...under[0] });
+  const all = proven(false), inside = all.find((z) => z.past.fromBelow && last <= z.zone.hi), [first, next] = all.filter((z) => z !== inside);
+  if (first) out.push({ role: 'arrivee', ...first });
   if (next) out.push({ role: 'secours', ...next });
   if (sup) out.push({ role: 'tendance', line: sup });
-  /* What holds it back: the zone it is trying to get through, else the line over the highs, else the nearest ceiling. A lid far above says nothing about today. */
-  const inside = all.find(entering), ceiling = proven(true).pop();
-  if (inside) out.push({ role: 'obstacle', ...inside });
+  /* The top of the channel already says what holds it back. Otherwise the nearest ceiling, or else the line over the highs. */
+  if (sup?.channel) {
+    out.push({ role: 'couvercle', line: { ...sup, kind: 'resistance', from: { date: sup.from.date, price: sup.from.price + sup.channel.up }, touches: sup.channel.touches, now: sup.now + sup.channel.up } });
+    return out;
+  }
+  const ceiling = inside ?? proven(true).find((z) => z.zone.lo < last * 1.6 && (!first || z.zone.lo > first.zone.hi));
+  if (ceiling) out.push({ role: 'obstacle', ...ceiling });
   else if (res && (res.brokenAt || res.now < last * 1.6)) out.push({ role: 'couvercle', line: res });
-  else if (ceiling && ceiling.zone.lo < last * 1.6) out.push({ role: 'obstacle', ...ceiling });
   return out;
 }
