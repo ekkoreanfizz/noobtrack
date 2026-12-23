@@ -1,4 +1,4 @@
-# Noobtrack — suivi de patrimoine (version locale)
+# Noobitracker — suivi de patrimoine (version locale)
 
 Toutes les données restent sur ton ordinateur, dans le stockage du navigateur.
 Il n'y a plus de compte, de connexion ni de base Supabase.
@@ -6,7 +6,7 @@ Il n'y a plus de compte, de connexion ni de base Supabase.
 ## Sous Windows : Noobtrack.exe (rien à installer)
 
 `npm run exe` fabrique `release/Noobtrack.exe` : un seul fichier qui contient l'appli,
-le petit serveur des cours et Node.js. Double-clic, et Noobtrack s'ouvre dans sa propre
+le petit serveur des cours et Node.js. Double-clic, et Noobitracker s'ouvre dans sa propre
 fenêtre (Edge, Chrome, Brave ou Vivaldi en mode appli). Les données sont aussi copiées à chaque
 changement dans le dossier `donnees` à côté du `.exe`, et remises en place toutes seules
 si le navigateur a été vidé.
@@ -15,9 +15,9 @@ si le navigateur a été vidé.
 
 1. Installe [Node.js](https://nodejs.org) (version LTS), une seule fois.
 2. Double-clique sur **`Noobtrack.bat`** : la première fois, il installe les composants
-   (1 à 2 minutes), puis ouvre Noobtrack dans ton navigateur.
+   (1 à 2 minutes), puis ouvre Noobitracker dans ton navigateur.
 3. Dans Edge ou Chrome, clique sur l'icône **Installer l'appli** dans la barre d'adresse
-   (ou menu ⋯ → Applications → Installer Noobtrack). Noobtrack a alors son icône dans le
+   (ou menu ⋯ → Applications → Installer Noobitracker). Noobitracker a alors son icône dans le
    menu Démarrer et la barre des tâches, et s'ouvre dans sa propre fenêtre.
 
 La fenêtre noire de `Noobtrack.bat` sert à aller chercher les cours, la recherche de

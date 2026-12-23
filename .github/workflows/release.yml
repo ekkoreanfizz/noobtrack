@@ -46,4 +46,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.v.outputs.tag }}
-        run: gh release create "$TAG" release/Noobtrack.exe --target "$GITHUB_SHA" --title "Noobtrack ${TAG#v}" --notes-file notes.md
+        run: gh release create "$TAG" release/Noobtrack.exe --target "$GITHUB_SHA" --title "Noobitracker ${TAG#v}" --notes-file notes.md

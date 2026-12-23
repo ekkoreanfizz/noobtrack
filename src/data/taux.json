@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "verifiedAt": "2026-12-09",
-  "note": "Taux et barèmes officiels utilisés par Noobtrack. Chaque valeur porte sa source. Aucune donnée personnelle.",
+  "note": "Taux et barèmes officiels utilisés par Noobitracker. Chaque valeur porte sa source. Aucune donnée personnelle.",
   "impot": {
     "year": 2026,
     "brackets": [

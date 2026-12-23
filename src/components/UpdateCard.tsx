@@ -26,7 +26,7 @@ export default function UpdateCard() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-[15px] font-semibold text-ink">Version et mise à jour</h2>
-          <p className="mt-0.5 text-[13px] text-ink-muted">Noobtrack {APP_VERSION}{info && !info.available && !info.error ? ' · c’est la dernière version' : ''}</p>
+          <p className="mt-0.5 text-[13px] text-ink-muted">Noobitracker {APP_VERSION}{info && !info.available && !info.error ? ' · c’est la dernière version' : ''}</p>
         </div>
         {fileMirror ? (
           info?.available ? (
@@ -37,7 +37,7 @@ export default function UpdateCard() {
         ) : <span className="text-xs text-ink-muted">Mise à jour depuis Noobtrack.exe seulement</span>}
       </div>
       {info?.available && info.notes && <p className="mt-2 whitespace-pre-line text-[13px] text-ink">{info.notes}</p>}
-      {busy === 'install' && <p className="mt-2 text-[13px] text-ink-muted">Téléchargement et vérification de la nouvelle version, puis Noobtrack redémarre tout seul. Tes données ne bougent pas.</p>}
+      {busy === 'install' && <p className="mt-2 text-[13px] text-ink-muted">Téléchargement et vérification de la nouvelle version, puis Noobitracker redémarre tout seul. Tes données ne bougent pas.</p>}
       {error && <p className="mt-2 text-[13px] text-accent-red">{error}</p>}
     </section>
   );

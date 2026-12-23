@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import LogoMark from '@/components/LogoMark';
 import { importBackup } from '@/backup';
 
 /** First launch: start (guided), restore a backup, or look at example data. */
@@ -20,7 +21,7 @@ export default function Welcome({ onEmpty, onDemo }: { onEmpty: () => void; onDe
 
   const choices = [
     { icon: '→', title: 'Commencer', text: 'Je pars de zéro, l’appli me guide pas à pas.', action: onEmpty, primary: true },
-    { icon: '↥', title: 'Restaurer une sauvegarde', text: 'J’ai déjà un fichier Noobtrack (.json).', action: () => fileRef.current?.click(), primary: false },
+    { icon: '↥', title: 'Restaurer une sauvegarde', text: 'J’ai déjà un fichier Noobitracker (.json).', action: () => fileRef.current?.click(), primary: false },
     { icon: '◎', title: 'Voir un exemple', text: 'Un patrimoine fictif pour découvrir, effaçable en 1 clic.', action: onDemo, primary: false },
   ];
 
@@ -29,9 +30,9 @@ export default function Welcome({ onEmpty, onDemo }: { onEmpty: () => void; onDe
       <div className="w-full max-w-[720px]">
         <div className="flex items-center gap-3">
           <div className="grid h-11 w-11 place-items-center rounded-xl bg-brand">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8" /></svg>
+            <LogoMark size={29} className="text-white" />
           </div>
-          <span className="font-display text-[22px] font-semibold text-ink">Noobtrack</span>
+          <span className="font-display text-[22px] font-semibold text-ink">Noobitracker</span>
         </div>
         <h1 className="font-display mt-7 text-[28px] sm:text-[34px] font-semibold leading-tight tracking-tight text-ink">Tout ton patrimoine, au même endroit.</h1>
         <p className="mt-1.5 text-[15px] text-ink-muted">Épargne, placements, immobilier, budget et impôts. Tes données restent dans ce navigateur : aucun compte à créer, rien n’est envoyé.</p>
