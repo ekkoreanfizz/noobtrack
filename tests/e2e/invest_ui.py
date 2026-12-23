@@ -15,25 +15,28 @@ with sync_playwright() as p:
     pg.route('**/api/stock-quotes', quotes)
     y=seed(pg)
     pg.get_by_role('button',name='Investissements').first.click()
-    # The page loads on demand: wait for its lines and its tax block before reading.
-    pg.wait_for_function("document.querySelector('main') && document.querySelector('main').innerText.includes('Date d’ouverture') && document.querySelectorAll('tbody tr').length>=9", timeout=10000); pg.wait_for_timeout(300)
+    # Refonte : la page montre « Tes enveloppes » ; un clic sur une enveloppe ouvre sa vue avec ses lignes.
+    pg.wait_for_function("document.querySelector('main') && document.querySelector('main').innerText.includes('Tes enveloppes')", timeout=10000)
+    pg.locator('button[title="Ouvrir PEA et ses lignes"]').click()
+    pg.wait_for_function("document.querySelector('main').innerText.includes('Lignes du PEA')", timeout=10000); pg.wait_for_timeout(300)
     t=norm(pg.inner_text('main'))
-    res['onglet PEA ouvert par défaut']=pg.get_by_role('tab',name='PEA').get_attribute('aria-selected')=='true'
-    res['8 lignes visibles sans fenêtre']=pg.locator('tbody tr').count()>=9
-    res['pastilles à compléter (MSCI World reconnu au nom)']='secteur ?' in t and 'composition ?' not in t
-    res['fiscalité PEA : date à saisir']='Date d’ouverture non renseignée' in t
+    lines=lambda: pg.locator('button[aria-label^="Plus d’actions pour"]').count()
+    res['vue du PEA ouverte']='‹ Tous les comptes' in t and 'Lignes du PEA' in t
+    res['8 lignes visibles sans fenêtre']=lines()==8
+    res['lignes à compléter signalées']='2 lignes à compléter' in t
+    res['fiscalité PEA : date à saisir']='date d’ouverture à renseigner' in t
     h=pg.evaluate("document.getElementById('main-scroll').scrollHeight"); pg.set_viewport_size({'width':1440,'height':h+20}); pg.wait_for_timeout(500)
     pg.screenshot(path=f'{OUT}/invest.png'); pg.set_viewport_size({'width':1440,'height':900})
     # filtre
     pg.get_by_role('radiogroup',name='Filtrer').get_by_role('radio',name='Actions').click(); pg.wait_for_timeout(200)
-    res['filtre actions : 3 lignes']=pg.locator('table').first.locator('tbody tr').count()==4
+    res['filtre actions : 3 lignes']=lines()==3
     pg.get_by_role('radiogroup',name='Filtrer').get_by_role('radio',name='Tout').click()
     # menu ⋯
     pg.get_by_role('button',name='Plus d’actions pour Veolia').click(); pg.wait_for_timeout(200)
     res['menu ⋯ visible']=pg.get_by_role('menuitem',name='Supprimer la ligne').is_visible()
     pg.keyboard.press('Escape')
     # vendre trop
-    row=pg.locator('tr',has_text='Veolia').first; row.get_by_role('button',name='Vendre').click(); pg.wait_for_timeout(900)
+    pg.get_by_role('button',name='Plus d’actions pour Veolia').click(); pg.get_by_role('menuitem',name='Vendre').click(); pg.wait_for_timeout(900)
     t=norm(pg.inner_text('body'))
     res['vendre : déjà détenu 15']='Déjà détenu : 15 titres' in t
     pg.get_by_label('Quantité',exact=False).first.fill('20'); pg.get_by_role('button',name='Enregistrer la vente').click(); pg.wait_for_timeout(300)
@@ -58,12 +61,13 @@ with sync_playwright() as p:
     res['achat enregistré']=any(o['ticker']=='AI.PA' and o['qty']==5 for o in s['brokerOrders'])
     res['cash débité']=abs(s['brokerEnvelopes'][0]['cash']-(cash0-862.5-fee if (fee:=next(o['fees'] for o in s['brokerOrders'] if o['ticker']=='AI.PA')) is not None else 0))<0.01
     # tous les comptes
-    pg.get_by_role('tab',name='Tous les comptes').click(); pg.wait_for_timeout(400)
-    res['vue tous les comptes']='Tes comptes' in pg.inner_text('main')
+    pg.get_by_role('button',name='‹ Tous les comptes').click(); pg.wait_for_timeout(400)
+    res['vue tous les comptes']='Tes enveloppes' in pg.inner_text('main')
     # retrait
-    pg.get_by_role('tab',name='PEA').click(); pg.wait_for_timeout(300)
+    pg.locator('button[title="Ouvrir PEA et ses lignes"]').click(); pg.wait_for_timeout(600)
     pg.get_by_role('button',name='Retirer').click(); pg.locator('input[inputmode=decimal]').last.fill('100'); pg.get_by_role('button',name='Retirer').last.click(); pg.wait_for_timeout(300)
-    t=norm(pg.inner_text('main')); res['historique : RETRAIT −100']='RETRAIT' in t and '−100,00 €' in t
+    pg.get_by_role('button',name='Historique des opérations').first.click(); pg.wait_for_timeout(500)  # refonte : historique en fenêtre
+    t=norm(pg.inner_text('body')); res['historique : RETRAIT −100']='RETRAIT' in t and '−100,00 €' in t
     m=b.new_page(viewport={'width':390,'height':844},device_scale_factor=2,is_mobile=True,has_touch=True); m.on('pageerror',lambda e: errs.append(str(e)[:300]))
     seed(m); m.get_by_role('button',name='Placements').click(); m.wait_for_timeout(600); m.screenshot(path=f'{OUT}/invest_mobile.png',full_page=False)
 for k,v in res.items(): print('OK ' if v else 'KO ',k)
