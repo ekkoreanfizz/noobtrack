@@ -41,7 +41,7 @@ export default function RealEstateHero({ assets, today = new Date() }: { assets:
   const netShare = gross > 0 ? Math.max(0, Math.min(1, net / gross)) : 0;
 
   return (
-    <section aria-label="Immobilier" className="grid gap-6 rounded-2xl border-[1.5px] border-[#4a3222] bg-[linear-gradient(135deg,#4a3222_0%,#6b4a32_60%,#7d5a3f_100%)] px-6 py-6 text-white shadow-[0_3px_0_#3a2618,0_8px_20px_rgb(43_33_24/0.13)] sm:px-7 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
+    <section aria-label="Immobilier" className="grid gap-6 rounded-2xl border-[1.5px] border-[rgb(var(--band-1))] bg-[linear-gradient(135deg,rgb(var(--band-1))_0%,rgb(var(--band-2))_60%,rgb(var(--band-3))_100%)] px-6 py-6 text-white shadow-[0_3px_0_rgb(var(--band-0)),0_8px_20px_rgb(43_33_24/0.13)] sm:px-7 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
       <div className="min-w-0">
         <div className="text-[13px] text-[#e9dccd]">Immobilier · {assets.length} bien{assets.length > 1 ? 's' : ''} · {debt > 0 ? 'net du crédit' : 'sans crédit'}</div>
         <div className="font-display num mt-1 text-[40px] font-semibold leading-tight tracking-tight sm:text-[50px]">{eur0(net)}</div>
@@ -83,7 +83,7 @@ export default function RealEstateHero({ assets, today = new Date() }: { assets:
                   <YAxis hide domain={[0, 'auto']} />
                   <Tooltip content={chartTip({ title: (m) => monthLabel(String(m)), value: (v) => eur0(v), name: () => 'Reste à rembourser' })} />
                   <Area type="monotone" dataKey="value" stroke="#fff" strokeWidth={2.2} fill="url(#debtFill)" dot={false} isAnimationActive={false} />
-                  {nowPoint && <ReferenceDot x={nowPoint.month} y={nowPoint.value} r={5.5} fill="#fff" stroke="#6b4a32" strokeWidth={2.5} />}
+                  {nowPoint && <ReferenceDot x={nowPoint.month} y={nowPoint.value} r={5.5} fill="#fff" stroke="rgba(0,0,0,0.35)" strokeWidth={2.5} />}
                 </AreaChart>
               </ResponsiveContainer>
             </div>

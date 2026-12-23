@@ -64,7 +64,7 @@ export default function Commodities({ week = false }: { week?: boolean }) {
                     <p className="mb-1 text-[11px] font-bold uppercase tracking-wide text-ink-muted">{g.label}</p>
                     {(items ?? []).filter((i) => i.group === g.id).map((i) => (
                       <button key={i.id} type="button" onClick={() => toggle(i.id)} className="flex w-full items-center gap-2 rounded-md px-1.5 py-1 text-left text-[13px] text-ink hover:bg-bg-hover">
-                        <span className={`grid h-4 w-4 place-items-center rounded border-[1.5px] ${shown.includes(i.id) ? 'border-[#6b4a32] bg-[#6b4a32] text-white' : 'border-line-strong'}`}>
+                        <span className={`grid h-4 w-4 place-items-center rounded border-[1.5px] ${shown.includes(i.id) ? 'border-[rgb(var(--band-2))] bg-[rgb(var(--band-2))] text-white' : 'border-line-strong'}`}>
                           {shown.includes(i.id) && <Check size={11} strokeWidth={3} />}
                         </span>
                         {i.label}

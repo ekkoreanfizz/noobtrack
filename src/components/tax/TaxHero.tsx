@@ -16,7 +16,7 @@ export default function TaxHero({ year, income, final, without, saved, tmi, brac
   const range = (b: BracketDetail) => (b.to ? `de ${eur0(b.from * parts)} à ${eur0(b.to * parts)}` : `au-delà de ${eur0(b.from * parts)}`);
 
   return (
-    <section aria-label="Impôt estimé" className="grid gap-6 rounded-2xl border-[1.5px] border-[#4a3222] bg-[linear-gradient(135deg,#4a3222_0%,#6b4a32_60%,#7d5a3f_100%)] px-6 py-6 text-white shadow-[0_3px_0_#3a2618,0_8px_20px_rgb(43_33_24/0.13)] sm:px-7 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
+    <section aria-label="Impôt estimé" className="grid gap-6 rounded-2xl border-[1.5px] border-[rgb(var(--band-1))] bg-[linear-gradient(135deg,rgb(var(--band-1))_0%,rgb(var(--band-2))_60%,rgb(var(--band-3))_100%)] px-6 py-6 text-white shadow-[0_3px_0_rgb(var(--band-0)),0_8px_20px_rgb(43_33_24/0.13)] sm:px-7 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
       <div className="min-w-0">
         <div className="text-[13px] text-[#e9dccd]">Impôt sur le revenu estimé · revenus {year}</div>
         {income > 0 ? (
@@ -50,7 +50,7 @@ export default function TaxHero({ year, income, final, without, saved, tmi, brac
             const top = on && b.rate === tmi;
             return (
               <div key={b.rate} className={`grid grid-cols-[52px_minmax(0,1fr)_110px] items-center gap-3 ${on ? '' : 'opacity-45'}`}>
-                <span className={`rounded-full px-2 py-0.5 text-center text-[12.5px] font-semibold ${top ? 'bg-white text-[#4a3222]' : 'bg-white/12 text-white'}`}>{b.rate}{'\u00a0'}%</span>
+                <span className={`rounded-full px-2 py-0.5 text-center text-[12.5px] font-semibold ${top ? 'bg-white text-[rgb(var(--band-1))]' : 'bg-white/12 text-white'}`}>{b.rate}{'\u00a0'}%</span>
                 <div className="min-w-0">
                   <div className="h-2.5 overflow-hidden rounded-full bg-white/10"><div className="h-2.5 rounded-full" style={{ width: `${(b.taxable / maxTaxable) * 100}%`, background: top ? '#ffffff' : 'rgba(255,255,255,0.55)' }} /></div>
                   <div className="mt-0.5 truncate text-[11.5px] text-[#e0cfbd]">{range(b)}{on ? ` · ${eur0(b.taxable)} de ton revenu` : ''}</div>

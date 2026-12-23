@@ -101,14 +101,14 @@ function groups() {
 export default function Sidebar({ tab, setTab, hints }: { tab: TabId; setTab: (t: TabId) => void; hints: Hints }) {
   const link = (l: (typeof LINKS)[number]) => (
     <button key={l.id} onClick={() => setTab(l.id)} aria-current={tab === l.id ? 'page' : undefined}
-      className={`flex w-full items-center justify-between gap-2 rounded-[10px] px-3 py-[7px] text-[13.5px] transition ${tab === l.id ? 'bg-[#fdfbf7] font-semibold text-[#3d2a1d] shadow-[0_2px_0_#2a1c12]' : 'text-white hover:bg-white/10'}`}>
+      className={`flex w-full items-center justify-between gap-2 rounded-[10px] px-3 py-[7px] text-[13.5px] transition ${tab === l.id ? 'bg-[#fdfbf7] font-semibold text-[rgb(var(--band-side))] shadow-[0_2px_0_#2a1c12]' : 'text-white hover:bg-white/10'}`}>
       <span>{l.label}</span>
       {hints[l.id] && <span className={`num whitespace-nowrap text-[11.5px] ${tab === l.id ? 'text-[#6b5e52]' : 'text-[#e9dccd]'}`}>{hints[l.id]}</span>}
     </button>
   );
   const settings = LINKS.find((l) => l.id === 'settings')!;
   return (
-    <aside className="hidden md:flex h-screen w-60 shrink-0 flex-col bg-[linear-gradient(180deg,#3d2a1d_0%,#4a3222_100%)] px-3 py-6">
+    <aside className="hidden md:flex h-screen w-60 shrink-0 flex-col bg-[linear-gradient(180deg,rgb(var(--band-side))_0%,rgb(var(--band-1))_100%)] px-3 py-6">
       <div className="px-2.5 pb-5"><Logo light /></div>
       <nav aria-label="Navigation principale" className="flex flex-1 flex-col gap-3 overflow-y-auto">
         {groups().map((g) => (

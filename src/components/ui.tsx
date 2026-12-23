@@ -31,8 +31,8 @@ export function Modal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-ink/40 backdrop-blur-sm animate-[fadeIn_0.15s_ease-out]" onClick={onClose} />
-      <div role="dialog" aria-modal="true" aria-label={title} className={`relative w-full ${maxWidth} max-h-[90vh] overflow-y-auto rounded-2xl border-[1.5px] border-[#4a3222] bg-bg-panel shadow-[0_3px_0_#3a2618,0_16px_40px_rgb(43_33_24/0.25)] animate-[scaleIn_0.15s_ease-out]`}>
-        <header className="sticky top-0 z-10 flex items-center justify-between bg-[linear-gradient(135deg,#4a3222_0%,#6b4a32_100%)] px-5 py-3.5 text-white">
+      <div role="dialog" aria-modal="true" aria-label={title} className={`relative w-full ${maxWidth} max-h-[90vh] overflow-y-auto rounded-2xl border-[1.5px] border-[rgb(var(--band-1))] bg-bg-panel shadow-[0_3px_0_rgb(var(--band-0)),0_16px_40px_rgb(43_33_24/0.25)] animate-[scaleIn_0.15s_ease-out]`}>
+        <header className="sticky top-0 z-10 flex items-center justify-between bg-[linear-gradient(135deg,rgb(var(--band-1))_0%,rgb(var(--band-2))_100%)] px-5 py-3.5 text-white">
           <h2 className="text-[15px] font-semibold">{title}</h2>
           <button onClick={onClose} aria-label="Fermer" className="grid h-7 w-7 place-items-center rounded-full bg-white/10 text-white transition hover:bg-white/20">
             <X className="h-4 w-4" />

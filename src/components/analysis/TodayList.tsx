@@ -42,7 +42,7 @@ export default function TodayList({ titles }: { titles: TodayTitle[] }) {
               <b className="w-[150px] shrink-0 truncate text-ink">{t.name}</b>
               <span className={`shrink-0 rounded-full px-2 py-0.5 text-[12px] font-semibold ${TONE[it.tone][1]}`}>{TONE[it.tone][0]}</span>
               <span className="flex-1 text-ink">{it.reasons.join(' · ')}</span>
-              <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11.5px] font-medium ${t.from === 'ligne' ? 'bg-[#6b4a32] text-white' : 'border border-line-strong/60 text-ink-muted'}`}>{t.from === 'ligne' ? 'ta ligne' : 'watchlist'}</span>
+              <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11.5px] font-medium ${t.from === 'ligne' ? 'bg-[rgb(var(--band-2))] text-white' : 'border border-line-strong/60 text-ink-muted'}`}>{t.from === 'ligne' ? 'ta ligne' : 'watchlist'}</span>
             </button></li>
           ); })}
         </ul>

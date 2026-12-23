@@ -182,6 +182,12 @@
 
 /* Hors @layer : ces classes sont posées par le code (accent-${id}), Tailwind ne doit pas les retirer. */
 /* Couleur principale au choix (Réglages → Apparence). */
+/* Bands, menu and window headers: dark shades of the main colour (brown by default). */
+:root { --band-0: 58 38 24; --band-1: 74 50 34; --band-2: 107 74 50; --band-3: 125 90 63; --band-side: 61 42 29; }
+.accent-foret { --band-0: 23 46 34; --band-1: 31 61 46; --band-2: 47 93 70; --band-3: 63 113 88; --band-side: 26 51 39; }
+.accent-ardoise { --band-0: 31 40 47; --band-1: 41 53 62; --band-2: 61 79 92; --band-3: 79 100 115; --band-side: 35 46 54; }
+.accent-bordeaux { --band-0: 59 22 28; --band-1: 78 29 37; --band-2: 122 46 58; --band-3: 143 67 80; --band-side: 67 25 32; }
+.accent-encre { --band-0: 17 42 54; --band-1: 23 56 72; --band-2: 36 86 111; --band-3: 52 106 133; --band-side: 20 49 63; }
 .accent-foret { --brand: 47 93 70; --brand-soft: 38 76 57; --brand-glow: rgba(47, 93, 70, 0.1); }
 .accent-ardoise { --brand: 61 79 92; --brand-soft: 50 65 76; --brand-glow: rgba(61, 79, 92, 0.1); }
 .accent-bordeaux { --brand: 122 46 58; --brand-soft: 100 37 47; --brand-glow: rgba(122, 46, 58, 0.1); }

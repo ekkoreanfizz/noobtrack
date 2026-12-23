@@ -37,7 +37,7 @@ export default function TitleTool({ state, set, watch, setWatch }: {
   return (
     <section className={`${DASH_FRAME} px-5 py-5 sm:px-6`} aria-label="Analyser un titre">
       <div className="flex items-start gap-3">
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#6b4a32] text-white"><Search size={18} /></span>
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[rgb(var(--band-2))] text-white"><Search size={18} /></span>
         <div>
           <h2 className="text-[15px] font-semibold text-ink">Analyser un titre</h2>
           <p className="text-[13px] text-ink-muted">N’importe quelle action ou ETF, même si tu ne l’as pas : tape son nom, son code (ticker) ou son ISIN pour ouvrir sa fiche complète.</p>

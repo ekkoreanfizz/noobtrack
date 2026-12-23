@@ -123,6 +123,13 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       el.style.setProperty('--brand-glow', `rgba(${custom.join(', ')}, ${theme === 'dark' ? 0.14 : 0.1})`);
       el.style.setProperty('--on-brand', lum(custom) > 0.45 ? '26 22 18' : '255 255 255');
     } else for (const v of ['--brand', '--brand-soft', '--brand-glow', '--on-brand']) el.style.removeProperty(v);
+    // Bands and menu: dark shades of a free main colour (its light-theme value, darkened when too light for white text).
+    const base = appearance.primary ? shown(appearance.primary, false) : null;
+    if (base) {
+      const b2 = lum(base) > 0.35 ? mix(base, 0, 0.5) : base;
+      const bands: [string, number[]][] = [['--band-2', b2], ['--band-1', mix(b2, 0, 0.3)], ['--band-0', mix(b2, 0, 0.5)], ['--band-3', mix(b2, 255, 0.12)], ['--band-side', mix(b2, 0, 0.42)]];
+      for (const [k, v] of bands) el.style.setProperty(k, v.join(' '));
+    } else for (const v of ['--band-0', '--band-1', '--band-2', '--band-3', '--band-side']) el.style.removeProperty(v);
     const second = appearance.secondary ? shown(appearance.secondary, theme === 'dark') : null;
     if (second) el.style.setProperty('--second', second.join(' ')); else el.style.removeProperty('--second');
     el.classList.toggle('discreet', appearance.discreet);

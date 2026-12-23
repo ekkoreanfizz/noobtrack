@@ -40,7 +40,7 @@ export default function DashHero({ netWorth, earned, posts, snaps }: {
   const words = PERIODS.find((p) => p.key === period)!.words;
 
   return (
-    <section aria-label="Patrimoine net" className="grid gap-6 rounded-2xl border-[1.5px] border-[#4a3222] bg-[linear-gradient(135deg,#4a3222_0%,#6b4a32_60%,#7d5a3f_100%)] px-6 py-6 text-white shadow-[0_3px_0_#3a2618,0_8px_20px_rgb(43_33_24/0.13)] sm:px-7 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
+    <section aria-label="Patrimoine net" className="grid gap-6 rounded-2xl border-[1.5px] border-[rgb(var(--band-1))] bg-[linear-gradient(135deg,rgb(var(--band-1))_0%,rgb(var(--band-2))_60%,rgb(var(--band-3))_100%)] px-6 py-6 text-white shadow-[0_3px_0_rgb(var(--band-0)),0_8px_20px_rgb(43_33_24/0.13)] sm:px-7 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
       <div className="min-w-0">
         <div className="text-[13px] text-[#e9dccd]">Patrimoine net</div>
         <div className="font-display num mt-1 text-[40px] font-semibold leading-tight tracking-tight sm:text-[50px]">{eur0(netWorth)}</div>
@@ -73,7 +73,7 @@ export default function DashHero({ netWorth, earned, posts, snaps }: {
             <div className="flex gap-0.5 rounded-full bg-white/10 p-[3px]" role="group" aria-label="Période">
               {PERIODS.map((p) => (
                 <button key={p.key} type="button" title={p.title} aria-pressed={period === p.key} onClick={() => setPeriod(p.key)}
-                  className={`rounded-full px-3 py-1 text-xs font-medium ${period === p.key ? 'bg-white text-[#4a3222]' : 'text-[#f1e6da] hover:bg-white/10'}`}>{p.label}</button>
+                  className={`rounded-full px-3 py-1 text-xs font-medium ${period === p.key ? 'bg-white text-[rgb(var(--band-1))]' : 'text-[#f1e6da] hover:bg-white/10'}`}>{p.label}</button>
               ))}
             </div>
           )}

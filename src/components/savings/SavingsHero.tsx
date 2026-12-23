@@ -35,7 +35,7 @@ export default function SavingsHero({ accounts, deposits, interest, year, ratesT
   const flat = deposits.length === 0;
 
   return (
-    <section aria-label="Épargne disponible" className="grid gap-6 rounded-2xl border-[1.5px] border-[#4a3222] bg-[linear-gradient(135deg,#4a3222_0%,#6b4a32_60%,#7d5a3f_100%)] px-6 py-6 text-white shadow-[0_3px_0_#3a2618,0_8px_20px_rgb(43_33_24/0.13)] sm:px-7 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
+    <section aria-label="Épargne disponible" className="grid gap-6 rounded-2xl border-[1.5px] border-[rgb(var(--band-1))] bg-[linear-gradient(135deg,rgb(var(--band-1))_0%,rgb(var(--band-2))_60%,rgb(var(--band-3))_100%)] px-6 py-6 text-white shadow-[0_3px_0_rgb(var(--band-0)),0_8px_20px_rgb(43_33_24/0.13)] sm:px-7 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
       <div className="min-w-0">
         <div className="text-[13px] text-[#e9dccd]">Épargne disponible · {accounts.length} livret{accounts.length > 1 ? 's' : ''}</div>
         <div className="font-display num mt-1 text-[40px] font-semibold leading-tight tracking-tight sm:text-[50px]">{eur0(total)}</div>
@@ -64,7 +64,7 @@ export default function SavingsHero({ accounts, deposits, interest, year, ratesT
             {interestNoted > 0.5 && <> dont {eur0(interestNoted)} d’intérêts</>}</span>
           <div className="flex gap-0.5 rounded-full bg-white/10 p-[3px]" role="group" aria-label="Période">
             {PERIODS.map((p) => <button key={p.key} type="button" aria-pressed={period === p.key} onClick={() => setPeriod(p.key)}
-              className={`rounded-full px-3 py-1 text-xs font-medium ${period === p.key ? 'bg-white text-[#4a3222]' : 'text-[#f1e6da] hover:bg-white/10'}`}>{p.label}</button>)}
+              className={`rounded-full px-3 py-1 text-xs font-medium ${period === p.key ? 'bg-white text-[rgb(var(--band-1))]' : 'text-[#f1e6da] hover:bg-white/10'}`}>{p.label}</button>)}
           </div>
         </div>
         {flat ? (
@@ -79,8 +79,8 @@ export default function SavingsHero({ accounts, deposits, interest, year, ratesT
                 <YAxis hide domain={['auto', 'auto']} />
                 <Tooltip content={chartTip({ title: (d) => fmtDate(String(d)), value: (v) => eur0(v), name: () => 'Épargne' })} />
                 <Area type="stepAfter" dataKey="value" stroke="#fff" strokeWidth={2.2} fill="url(#savFill)" dot={false} isAnimationActive={false} />
-                {bigPoint && <ReferenceDot x={bigPoint.date} y={bigPoint.value} r={5} fill="#c9f0d6" stroke="#4a3222" strokeWidth={2} />}
-                <ReferenceDot x={curve[curve.length - 1].date} y={curve[curve.length - 1].value} r={5.5} fill="#fff" stroke="#6b4a32" strokeWidth={2.5} />
+                {bigPoint && <ReferenceDot x={bigPoint.date} y={bigPoint.value} r={5} fill="#c9f0d6" stroke="rgba(0,0,0,0.35)" strokeWidth={2} />}
+                <ReferenceDot x={curve[curve.length - 1].date} y={curve[curve.length - 1].value} r={5.5} fill="#fff" stroke="rgba(0,0,0,0.35)" strokeWidth={2.5} />
               </AreaChart>
             </ResponsiveContainer>
           </div>

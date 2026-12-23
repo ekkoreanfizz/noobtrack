@@ -16,7 +16,7 @@ export default function BilanHero({ nav, endNet, change, period, tiles, parts, e
 }) {
   const max = Math.max(1, ...parts.map((p) => Math.abs(p.value)));
   return (
-    <section aria-label="Bilan" className="bilan-band grid gap-6 rounded-2xl border-[1.5px] border-[#4a3222] bg-[linear-gradient(135deg,#4a3222_0%,#6b4a32_60%,#7d5a3f_100%)] px-6 py-6 text-white shadow-[0_3px_0_#3a2618,0_8px_20px_rgb(43_33_24/0.13)] sm:px-7 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
+    <section aria-label="Bilan" className="bilan-band grid gap-6 rounded-2xl border-[1.5px] border-[rgb(var(--band-1))] bg-[linear-gradient(135deg,rgb(var(--band-1))_0%,rgb(var(--band-2))_60%,rgb(var(--band-3))_100%)] px-6 py-6 text-white shadow-[0_3px_0_rgb(var(--band-0)),0_8px_20px_rgb(43_33_24/0.13)] sm:px-7 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
       <div className="min-w-0">
         {nav}
         <div className="mt-3 text-[13px] text-[#e9dccd]">Patrimoine net en fin de période</div>
