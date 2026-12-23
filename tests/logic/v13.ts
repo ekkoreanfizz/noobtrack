@@ -30,7 +30,8 @@ const db = serie(160, lin([[0, 120], [60, 100], [90, 112], [120, 99.5], [160, 10
 eq('double creux trouvé', doubles(db).map((d) => d.kind), ['bottom']);
 
 // Résistance à 100 et support à 88 dans la même série.
-const lv = levels(dt);
+// Une zone fait l’épaisseur d’une bougie ordinaire : il faut donc des bougies avec des mèches.
+const lv = levels(dt.map((p) => ({ ...p, high: p.close * 1.005, low: p.close * 0.995 })));
 eq('résistance', lv.find((l) => l.kind === 'resistance')?.price, 100.25, 0.01);
 eq('résistance : 2 contacts', lv.find((l) => l.kind === 'resistance')?.touches, 2);
 

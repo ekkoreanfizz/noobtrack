@@ -1,0 +1,26 @@
+import { bigLine, bigZones, lineAt } from '@/longTerm';
+
+// Repères long terme : gros supports et grandes droites, sur des bougies d’un mois inventées.
+let ok = 0, ko = 0;
+const eq = (n: string, got: unknown, want: unknown) => { if (JSON.stringify(got) === JSON.stringify(want)) ok++; else { ko++; console.log('KO', n, '→', JSON.stringify(got), 'attendu', JSON.stringify(want)); } };
+const date = (i: number) => `${2010 + Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, '0')}-01`;
+const candles = (closes: number[]) => closes.map((close, i) => { const open = closes[i - 1] ?? close; return { date: date(i), open, close, high: Math.max(open, close) + 0.5, low: Math.min(open, close) - 0.5, volume: 1 }; });
+// Vagues de 24 mois dont les creux montent d’un euro par mois : 50, 74, 98, 122, 146…
+const waves = candles(Array.from({ length: 121 }, (_, i) => 50 + i + 20 * (1 - Math.cos((i / 12) * Math.PI))));
+const line = bigLine(waves, 'support')!;
+eq('droite sous les creux : au moins 4 contacts', line.touches.length >= 4, true);
+eq('elle monte d’environ 1 € par mois', Math.abs(line.perMonth - 1) < 0.1, true);
+eq('prix de la droite à une date', Math.abs(lineAt(line, '2019-01-01') - lineAt(line, '2018-01-01') - 12 * line.perMonth) < 1e-9, true);
+// Plafond à 100 touché trois fois, franchi, puis le cours vit au-dessus : ancienne résistance.
+const leg = (a: number, b: number, n: number) => Array.from({ length: n }, (_, i) => a + ((b - a) * (i + 1)) / n);
+const flip = candles([60, ...leg(60, 100, 10), ...leg(100, 65, 10), ...leg(65, 100, 10), ...leg(100, 65, 10), ...leg(65, 100, 10), ...leg(100, 70, 8), ...leg(70, 160, 14), ...leg(160, 101, 8), ...leg(101, 170, 14)]);
+const zone = bigZones(flip).find((z) => z.lo <= 100.5 && z.hi >= 99.5)!;
+eq('ancienne résistance à 100 trouvée', [!!zone, zone?.flipped, (zone?.touches ?? 0) >= 4], [true, true, true]);
+eq('aucun support au-dessus du cours', bigZones(flip).every((z) => (z.lo + z.hi) / 2 <= 170), true);
+eq('résistances : toutes au-dessus du cours', bigZones(flip.slice(0, 75), 3, true).every((z) => z.lo >= flip[74].close), true);
+// Yahoo donne parfois un plus bas à zéro : il ne compte pas.
+const zero = waves.map((c, i) => (i === 48 ? { ...c, low: 0 } : c));
+eq('plus bas à zéro ignoré', bigLine(zero, 'support')!.touches.every((t) => t.price > 40), true);
+eq('trop peu de mois : rien', [bigZones(waves.slice(0, 20)), bigLine(waves.slice(0, 20), 'support')], [[], null]);
+console.log(`v20 : ${ok} OK, ${ko} KO`);
+if (ko) process.exit(1);

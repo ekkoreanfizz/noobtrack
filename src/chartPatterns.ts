@@ -104,32 +104,6 @@ export function levels(pts: Candle[]): Level[] {
   return [...(above ? [toLevel(pts, above, 'resistance')] : []), ...(below ? [toLevel(pts, below, 'support')] : [])];
 }
 
-/**
- * The big supports of a long period (weekly closes): zones below the price where it turned on a large scale, at most
- * `max`. A turn counts by its size: how far the close stood from it on both sides within half a year, 8 % at least.
- * Kept: 2 turns or more in one zone, one of them a rebound, at most 50 % below the price.
- */
-export function majorSupports(pts: Candle[], max = 3): Level[] {
-  if (pts.length < 100) return [];
-  const last = pts[pts.length - 1].close, thick = typicalRange(pts), half = 26;
-  const size = (i: number, low: boolean) => {
-    const far = (a: Candle[]) => (a.length ? (low ? Math.max(...a.map((p) => p.close)) / pts[i].close : pts[i].close / Math.min(...a.map((p) => p.close))) - 1 : 0);
-    return Math.min(far(pts.slice(Math.max(0, i - half), i)), far(pts.slice(i + 1, i + half + 1)));
-  };
-  let left = pivots(pts, 6).map((p) => ({ i: p.i, low: p.kind === 'low', c: pts[p.i].close, s: size(p.i, p.kind === 'low') })).filter((p) => p.s >= 0.08);
-  const out: Level[] = [];
-  while (out.length < max) {
-    const best = left.map((p) => left.filter((q) => q.c >= p.c && q.c <= p.c + thick))
-      .filter((g) => { const c = (Math.min(...g.map((q) => q.c)) + Math.max(...g.map((q) => q.c))) / 2; return g.length > 1 && g.some((q) => q.low) && c + thick / 2 < last && c > last / 2; })
-      .sort((a, b) => b.reduce((s, q) => s + q.s, 0) - a.reduce((s, q) => s + q.s, 0))[0];
-    if (!best) break;
-    const c = (Math.min(...best.map((q) => q.c)) + Math.max(...best.map((q) => q.c))) / 2;
-    out.push(toLevel(pts, { c, idx: best.map((q) => q.i) }, 'support'));
-    left = left.filter((q) => Math.abs(q.c - c) > thick * 1.5);
-  }
-  return out.sort((a, b) => b.price - a.price);
-}
-
 /** The other big zones of the period (the most met first, at most `max`), the nearest ones left out. */
 export function otherZones(pts: Candle[], max = 3): Level[] {
   if (pts.length < 30) return [];

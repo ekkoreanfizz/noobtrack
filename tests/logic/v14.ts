@@ -67,7 +67,7 @@ eq('divergence : RSI plus bas', dv ? dv.rsi2 < dv.rsi1 - 3 : false, true);
 const pbS = serie(150, lin([[0, 85], [40, 100], [60, 90], [80, 100.3], [100, 92], [125, 99], [130, 105.5], [140, 101.5], [149, 101]]));
 const pb = pullBack(pbS, levels(pbS));
 eq('pull-back par le haut', pb?.up, true);
-eq('pull-back : niveau (haut de la zone)', pb?.level ?? 0, 100.65, 0.05);
+eq('pull-back : niveau (haut de la zone = le plus haut contact)', pb?.level ?? 0, 100.3, 0.05);
 
 const gp = gaps(serie(260, (i) => (i < 200 ? 100 : 105 + (i % 3)), 0.005));
 eq('un gap haussier non comblé', gp.map((g) => g.up), [true]);
