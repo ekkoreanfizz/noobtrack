@@ -1,5 +1,5 @@
 import type { AppState, Snapshot } from '@/types';
-import { investGain } from '@/netWorthPeriod';
+import { investGain, postOf, POSTS, type PostKey } from '@/netWorthPeriod';
 import type { NetWorthSnapshot } from '@/localSnapshots';
 import { getMonthData, incomeForMonth, loanExpenses } from '@/budgetPlan';
 import { loanSchedule } from '@/realEstate';
@@ -14,7 +14,14 @@ export interface Bilan {
   partialFrom: string | null;
   parts: BilanPart[];
   deposits: number; markets: number | null; dividends: number; fees: number; loanPrincipal: number;
+  /** Money put aside, over the days the app has been followed; `income` of the same months gives the rate. */
   saved: number; income: number; spent: number; spentPlanned: number; spentFromStatements: boolean; savingRate: number | null;
+  /** First day counted in `saved` and the rate, when later than the start of the period. */
+  savedFrom: string | null;
+  /** Months of the period whose expenses come from imported statements, out of how many. */
+  statementMonths: number; budgetMonths: number;
+  /** Each post at the start and at the end (posts at 0 on both days left out). */
+  posts: { key: PostKey; label: string; start: number; end: number }[];
   topSpend: [string, number][];
   /** Year view: net worth change month by month (null when not recorded). */
   months?: { ym: string; change: number | null }[];
@@ -59,7 +66,11 @@ export function computeBilan(state: AppState, snaps: NetWorthSnapshot[], year: n
   const deposits = state.brokerOrders
     .filter((o) => (o.ticker === 'DEPOT' || o.ticker === 'DCA') && inPeriod(o.date, start, to))
     .reduce((s, o) => s + (o.side === 'sell' || /^retrait/i.test(o.name) ? -1 : 1) * o.qty * o.price, 0);
-  const savingsIn = (state.savingsDeposits ?? []).filter((d) => !d.interest && inPeriod(d.date, start, to)).reduce((s, d) => s + d.amount, 0);
+  const savingsMoves = (state.savingsDeposits ?? []).filter((d) => inPeriod(d.date, start, to));
+  const savingsIn = savingsMoves.filter((d) => !d.interest).reduce((s, d) => s + d.amount, 0);
+  // Noted afterwards: the balance already had them, so they don't explain a change of the net worth.
+  const savingsMoved = savingsMoves.filter((d) => !d.interest && !d.inBalance).reduce((s, d) => s + d.amount, 0);
+  const interest = savingsMoves.filter((d) => d.interest && !d.inBalance).reduce((s, d) => s + d.amount, 0);
   const dividends = (state.dividends ?? []).filter((d) => inPeriod(d.date, start, to)).reduce((s, d) => s + d.amount, 0);
   const fees = state.brokerOrders.filter((o) => !o.initial && inPeriod(o.date, from, to)).reduce((s, o) => s + (o.fees || 0), 0);
   const ymFrom = start.slice(0, 7), ymTo = to.slice(0, 7);
@@ -72,35 +83,60 @@ export function computeBilan(state: AppState, snaps: NetWorthSnapshot[], year: n
 
   const parts: BilanPart[] = [];
   if (change !== null) {
-    parts.push({ label: 'Versements sur tes comptes', value: deposits + savingsIn });
+    const post = (k: PostKey) => postOf(b!, k) - postOf(a!, k);
+    parts.push({ label: 'Versements sur tes comptes', value: deposits + savingsMoved });
     parts.push({ label: markets! >= 0 ? 'Hausse des marchés' : 'Baisse des marchés', value: markets! });
     if (dividends) parts.push({ label: 'Dividendes', value: dividends });
-    if (loanPrincipal) parts.push({ label: 'Crédit remboursé (capital)', value: loanPrincipal });
-    const known = parts.reduce((s, p) => s + p.value, 0);
-    parts.push({ label: 'Autres (intérêts des livrets, estimation des biens, épargne salariale…)', value: change - known });
+    if (interest) parts.push({ label: 'Intérêts des livrets', value: interest });
+    // The property post is net of the loan: what the repayments don't explain is a new estimate of the properties.
+    // A history that starts mid-month may already hold that month's repayment.
+    const property = post('realEstate');
+    const repaid = partialFrom ? Math.max(0, Math.min(loanPrincipal, property)) : property ? loanPrincipal : 0;
+    if (repaid) parts.push({ label: 'Crédit remboursé (capital)', value: repaid });
+    if (Math.abs(property - repaid) > 0.5) parts.push({ label: 'Valeur de tes biens immobiliers', value: property - repaid });
+    if (Math.abs(post('employeeSavings')) > 0.5) parts.push({ label: 'Épargne salariale', value: post('employeeSavings') });
+    if (Math.abs(post('valuables')) > 0.5) parts.push({ label: 'Objets de valeur', value: post('valuables') });
+    const rest = change - parts.reduce((s, p) => s + p.value, 0);
+    if (Math.abs(rest) > 0.5) parts.push({ label: 'Saisies et corrections dans l’appli', value: rest });
   }
 
   // Budget of the period (months of this year's budget).
   const months = month === null ? Array.from({ length: 12 }, (_, m) => m).filter((m) => `${year}-${String(m + 1).padStart(2, '0')}` <= todayIso.slice(0, 7)) : [month];
-  let income = 0, spentPlanned = 0;
+  let income = 0, spentPlanned = 0, spent = 0, statementMonths = 0;
+  const incomeOf = (m: number) => (getMonthData(state, m).incomeSources ?? []).reduce((s, i) => s + incomeForMonth(i, m), 0);
+  const ops = (state.realOps ?? []).filter((o) => inPeriod(o.date, from, to) && o.amount < 0 && o.category !== TRANSFER && o.category !== INCOME);
+  const byCat = new Map<string, number>();
+  const add = (cat: string, v: number) => { spent += v; byCat.set(cat, (byCat.get(cat) ?? 0) + v); };
   // The property loans are fixed expenses of the budget too (taken from Immobilier, as on the Budget page).
   const loans = loanExpenses(state);
   for (const m of months) {
     const md = getMonthData(state, m);
-    income += (md.incomeSources ?? []).reduce((s, i) => s + incomeForMonth(i, m), 0);
-    spentPlanned += (md.budgetExpenses ?? []).reduce((s, e) => s + (e.amount || 0), 0) + loans.reduce((s, e) => s + e.amount, 0);
+    income += incomeOf(m);
+    const planned = [...(md.budgetExpenses ?? []), ...loans];
+    spentPlanned += planned.reduce((s, e) => s + (e.amount || 0), 0);
+    // Month by month: the statement if there is one, else what was planned (a year with one statement is not one month of expenses).
+    const real = ops.filter((o) => o.date.startsWith(`${year}-${String(m + 1).padStart(2, '0')}`));
+    if (real.length) { statementMonths++; for (const o of real) add(o.category, -o.amount); }
+    else for (const e of planned) add(e.category, e.amount || 0);
   }
-  const ops = (state.realOps ?? []).filter((o) => inPeriod(o.date, from, to) && o.amount < 0 && o.category !== TRANSFER && o.category !== INCOME);
-  const spentFromStatements = ops.length > 0;
-  const byCat = new Map<string, number>();
-  if (spentFromStatements) for (const o of ops) byCat.set(o.category, (byCat.get(o.category) ?? 0) - o.amount);
-  else for (const m of months) for (const e of [...(getMonthData(state, m).budgetExpenses ?? []), ...loans]) byCat.set(e.category, (byCat.get(e.category) ?? 0) + (e.amount || 0));
-  const spent = spentFromStatements ? [...byCat.values()].reduce((s, v) => s + v, 0) : spentPlanned;
+  const spentFromStatements = statementMonths > 0;
   const topSpend = [...byCat].sort((x, y) => y[1] - x[1]).slice(0, 3);
-  const saved = Math.max(0, deposits) + Math.max(0, savingsIn) + loanPrincipal;
-  const savingRate = income > 0 ? saved / income : null;
 
-  const out: Bilan = { from, to, startNet: a?.total ?? null, endNet: b?.total ?? null, change, partialFrom, parts, deposits: deposits + savingsIn, markets, dividends, fees, loanPrincipal, saved, income, spent, spentPlanned, spentFromStatements, savingRate, topSpend };
+  // Money put aside: from the first month the app knows, and compared with the income of those same months only.
+  const firstDay = snaps.reduce<string | null>((m, s) => (m === null || s.date < m ? s.date : m), null);
+  const savedStart = firstDay && firstDay.slice(0, 7) > from.slice(0, 7) && firstDay <= to ? `${firstDay.slice(0, 7)}-01` : from;
+  const put = (d1: string) => ({
+    broker: state.brokerOrders.filter((o) => (o.ticker === 'DEPOT' || o.ticker === 'DCA') && inPeriod(o.date, d1, to)).reduce((s, o) => s + (o.side === 'sell' || /^retrait/i.test(o.name) ? -1 : 1) * o.qty * o.price, 0),
+    savings: (state.savingsDeposits ?? []).filter((d) => !d.interest && inPeriod(d.date, d1, to)).reduce((s, d) => s + d.amount, 0),
+    loans: state.realEstateAssets.flatMap((x) => loanSchedule(x) ?? []).filter((r) => r.month >= d1.slice(0, 7) && r.month <= ymTo).reduce((s, r) => s + r.principal, 0),
+  });
+  const p = put(savedStart);
+  const saved = Math.max(0, p.broker) + Math.max(0, p.savings) + p.loans;
+  const savedIncome = months.filter((m) => `${year}-${String(m + 1).padStart(2, '0')}` >= savedStart.slice(0, 7)).reduce((s, m) => s + incomeOf(m), 0);
+  const savingRate = savedIncome > 0 ? saved / savedIncome : null;
+  const posts = has ? POSTS.map(({ key, label }) => ({ key, label, start: postOf(a!, key), end: postOf(b!, key) })).filter((x) => Math.abs(x.start) > 0.5 || Math.abs(x.end) > 0.5) : [];
+
+  const out: Bilan = { from, to, startNet: a?.total ?? null, endNet: b?.total ?? null, change, partialFrom, parts, deposits: deposits + savingsIn, markets, dividends, fees, loanPrincipal, saved, income, spent, spentPlanned, spentFromStatements, savingRate, topSpend, savedFrom: savedStart === from ? null : savedStart, statementMonths, budgetMonths: months.length, posts };
   if (month === null) {
     out.months = Array.from({ length: 12 }, (_, m) => {
       const ym = `${year}-${String(m + 1).padStart(2, '0')}`;

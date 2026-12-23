@@ -1,6 +1,6 @@
 import type { AppState, ProfessionalStatus, TaxParams } from '@/types';
-import { computeIncomeTax, computePer } from '@/tax';
-import { yearsSince } from '@/envelopeTax';
+import { computeIncomeTax, computePer, type Household } from '@/tax';
+import type { PlacementTax } from '@/placementTax';
 import type { Rates } from '@/rates';
 import { perCaps } from '@/rates';
 
@@ -14,6 +14,8 @@ export interface ReviewItem {
   caveat?: string;
   gain?: string;
   gainNote?: string;
+  /** Only counts if done before December 31st. */
+  yearEnd?: boolean;
 }
 
 const eur0 = (n: number) => `${Math.round(n).toLocaleString('fr-FR').replace(/\u202f|\u00a0/g, '\u00a0')}\u00a0€`;
@@ -24,6 +26,7 @@ export interface ReviewInput {
   income: number;
   status: ProfessionalStatus;
   parts: number;
+  household?: Household;
   perPayment: number;
   /** Cap read on the tax notice (unused caps of past years included), if typed. */
   perCapNotice?: number;
@@ -41,35 +44,43 @@ export function perCapFor(input: ReviewInput, params: TaxParams, rates: Rates, y
  * Leads drawn from the user's data. Each one says what is known, what to check,
  * and its limits: they are leads, not advice.
  */
-export function taxReview(state: AppState, input: ReviewInput, params: TaxParams, rates: Rates, today = new Date()): ReviewItem[] {
+export function taxReview(state: AppState, input: ReviewInput, params: TaxParams, rates: Rates, today = new Date(), placements?: PlacementTax): ReviewItem[] {
   const out: ReviewItem[] = [];
   const year = today.getFullYear();
-  const lateInYear = today.getMonth() >= 8;
   const ps = rates.prelevementsSociaux;
-  const base = computeIncomeTax(input.income, params, input.status, input.parts);
+  const total = rates.prelevementsSociaux.pfuImpot + ps.general;
+  const base = computeIncomeTax(input.income, params, input.status, input.parts, 0, input.household);
 
   // PER
   if (input.income > 0) {
     const { cap, estimated, min, max } = perCapFor(input, params, rates, year);
     const left = Math.max(0, cap - input.perPayment);
-    const next = perCaps(rates, year + 1);
-    const capsText = `Ton plafond change chaque année : 10 % de tes revenus professionnels de l’année précédente, entre ${eur0(min)} et ${eur0(max)} pour ${year}${!next.estimated ? ` (${eur0(next.min)} à ${eur0(next.max)} pour ${year + 1})` : ''}.`;
-    const source = estimated
-      ? `Estimé à ${eur0(cap)} pour toi d’après ton revenu ; ton avis d’impôt donne le chiffre exact, plafonds non utilisés des années précédentes compris (reportables 5 ans depuis ${2026}).`
-      : `D’après ton avis d’impôt : ${eur0(cap)}.`;
+    const expiring = rates.per.expiring.find((x) => x.expireLe.startsWith(String(year)));
     if (left > 0.5) {
-      const withPer = computeIncomeTax(input.income, params, input.status, input.parts, Math.min(input.perPayment, cap));
-      const withMore = computeIncomeTax(input.income, params, input.status, input.parts, cap);
+      const withPer = computeIncomeTax(input.income, params, input.status, input.parts, Math.min(input.perPayment, cap), input.household);
+      const withMore = computeIncomeTax(input.income, params, input.status, input.parts, cap, input.household);
       const gain = Math.max(0, withPer.impotFinal - withMore.impotFinal);
       out.push({
-        id: 'per', kind: 'todo', title: 'PER : il te reste de la place', tag: lateInYear ? 'avant le 31/12' : `en ${year}`,
-        text: `${capsText} ${source} Avec ${eur0(input.perPayment)} prévus, ${eur0(left)} restent déductibles.`,
-        caveat: `L’argent est bloqué jusqu’à la retraite (sauf cas prévus, comme l’achat de la résidence principale), les sommes déduites sont imposées à la sortie, et les versements ne sont plus déductibles à partir de ${(rates.per as unknown as { noDeductionFromAge?: number }).noDeductionFromAge ?? 70} ans.`,
-        gain: gain > 0 ? `≈ ${eur0(gain)}` : undefined, gainNote: gain > 0 ? 'd’impôt en moins' : undefined,
+        id: 'per', kind: 'todo', yearEnd: true, title: `PER : encore ${eur0(left)} déductibles en ${year}`, tag: 'avant le 31/12',
+        text: `Ton plafond est de ${eur0(cap)}${estimated ? ` (estimé, entre ${eur0(min)} et ${eur0(max)} selon tes revenus de ${year - 1} : ton avis d’impôt donne le chiffre exact)` : ' d’après ton avis d’impôt'}.${expiring ? ` Une fois le plafond de ${year} rempli, ce qui te reste de celui de ${expiring.plafondDe} peut encore servir ; il est perdu après le ${dateFr(expiring.expireLe)}.` : ''}`,
+        caveat: `Argent bloqué jusqu’à la retraite, sauf cas prévus comme l’achat de la résidence principale, et imposé à la sortie. Plus de déduction à partir de ${rates.per.noDeductionFromAge ?? 70} ans.`,
+        gain: gain > 0 ? `≈ ${eur0(gain)}` : undefined, gainNote: gain > 0 ? 'd’impôt en moins si tu verses tout' : undefined,
       });
     } else {
-      out.push({ id: 'per', kind: 'ok', title: 'PER : plafond utilisé', tag: 'déjà optimisé', text: `${capsText} ${source} Tes versements prévus (${eur0(input.perPayment)}) l’atteignent.` });
+      out.push({ id: 'per', kind: 'ok', title: 'PER : plafond utilisé', tag: 'fait', text: `Tes versements prévus (${eur0(input.perPayment)}) atteignent ton plafond de ${eur0(cap)}.` });
     }
+  }
+
+  // Compte-titres : une vente à perte fait baisser les gains taxés de la même année.
+  const net = placements?.sales?.net ?? 0;
+  if (placements && net > 0 && placements.latentLoss < -1) {
+    const usable = Math.min(net, -placements.latentLoss);
+    out.push({
+      id: 'pertes', kind: 'todo', yearEnd: true, title: 'Compte-titres : des pertes peuvent effacer des gains', tag: 'avant le 31/12',
+      text: `Tes ventes de ${year} ont rapporté ${eur0(net)}, taxés l’an prochain. Des lignes en baisse totalisent ${eur0(-placements.latentLoss)} de perte : une perte vendue avant fin décembre se déduit de ces gains.`,
+      caveat: 'À ne faire que si tu ne crois plus à la ligne. Une perte non utilisée se reporte sur les gains des 10 années suivantes.',
+      gain: `≈ ${eur0(usable * (total / 100))}`, gainNote: 'd’impôt en moins au plus',
+    });
   }
 
   // Frais réels (salariés)
@@ -81,22 +92,9 @@ export function taxReview(state: AppState, input: ReviewInput, params: TaxParams
     });
   }
 
-  // PEA
+  // PEA et assurance vie ouverts : dans « Tes placements » (placementTax). Ici, seulement ce qui manque.
   const peas = state.brokerEnvelopes.filter((e) => e.kind === 'PEA' || e.kind === 'PEA-PME');
   const ctos = state.brokerEnvelopes.filter((e) => e.kind === 'CTO');
-  const total = (rates.prelevementsSociaux.pfuImpot ?? 12.8) + ps.general;
-  for (const e of peas) {
-    const age = yearsSince(e.openedOn, today);
-    if (age === null) {
-      out.push({ id: `pea-${e.id}`, kind: 'todo', title: `${e.name} : date d’ouverture manquante`, tag: 'à compléter', text: 'C’est elle qui décide de la fiscalité au retrait : avant 5 ans, un retrait clôture le plan (sauf exceptions) et les gains sont imposés ; après 5 ans, seuls les prélèvements sociaux restent dus. Indique-la dans Investissements.' });
-    } else if (age >= 5) {
-      out.push({ id: `pea-${e.id}`, kind: 'ok', title: `${e.name} de plus de 5 ans`, tag: 'déjà optimisé', text: `Ouvert depuis ${age} ans : à la sortie, tes gains ne paient pas d’impôt sur le revenu, seulement les prélèvements sociaux (${pct(ps.general)}). Plafond de versements : ${eur0((rates as unknown as { pea?: { plafondVersements?: number } }).pea?.plafondVersements ?? 150000)}.`, caveat: `Pour des titres éligibles, le PEA reste plus léger qu’un compte-titres (${pct(total)} sur les gains).` });
-    } else {
-      const d = new Date(e.openedOn!);
-      const five = `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear() + 5}`;
-      out.push({ id: `pea-${e.id}`, kind: 'info', title: `${e.name} de moins de 5 ans`, tag: 'à savoir', text: `Ouvert le ${dateFr(e.openedOn!)} : jusqu’au ${five}, un retrait clôture le plan (sauf exceptions prévues) et les gains sont imposés à ${pct(total)}. Ensuite, seuls les prélèvements sociaux restent dus.` });
-    }
-  }
   if (!peas.length && ctos.length) {
     out.push({ id: 'pea-none', kind: 'info', title: 'Pas de PEA', tag: 'à savoir', text: `Sur un compte-titres, les gains paient ${pct(total)}. Pour des actions européennes ou des ETF éligibles, un PEA de plus de 5 ans ne paie que les prélèvements sociaux (${pct(ps.general)}) : le délai de 5 ans court dès l’ouverture, même avec un petit versement.` });
   }
@@ -110,17 +108,9 @@ export function taxReview(state: AppState, input: ReviewInput, params: TaxParams
 
   // Assurance vie
   const av = state.brokerEnvelopes.filter((e) => e.kind === 'Assurance Vie');
-  const ab = (rates as unknown as { assuranceVie?: { abattement8ans?: { seul: number; couple: number } } }).assuranceVie?.abattement8ans ?? { seul: 4600, couple: 9200 };
+  const ab = rates.assuranceVie.abattement8ans;
   if (!av.length) {
-    out.push({ id: 'av', kind: 'info', title: 'Assurance vie', tag: 'à savoir', text: `Tu n’en as pas. Après 8 ans, les gains retirés profitent d’un abattement annuel de ${eur0(ab.seul)} (${eur0(ab.couple)} pour un couple) sur l’impôt sur le revenu ; les prélèvements sociaux restent dus.`, caveat: 'Le délai de 8 ans court dès l’ouverture du contrat.' });
-  } else {
-    for (const e of av) {
-      const age = yearsSince(e.openedOn, today);
-      out.push({ id: `av-${e.id}`, kind: age !== null && age >= 8 ? 'ok' : 'info', title: e.name, tag: age !== null && age >= 8 ? 'plus de 8 ans' : 'à savoir',
-        text: age === null ? `Indique sa date d’ouverture : après 8 ans, les gains retirés profitent d’un abattement annuel de ${eur0(ab.seul)} (${eur0(ab.couple)} pour un couple).`
-          : age >= 8 ? `Ouvert depuis ${age} ans : chaque année, ${eur0(ab.seul)} de gains retirés (${eur0(ab.couple)} pour un couple) échappent à l’impôt sur le revenu ; les prélèvements sociaux restent dus.`
-            : `Ouvert depuis ${age} an${age > 1 ? 's' : ''} : l’abattement de ${eur0(ab.seul)} par an sur les gains retirés s’appliquera après 8 ans.` });
-    }
+    out.push({ id: 'av', kind: 'info', title: 'Pas d’assurance vie', tag: 'à savoir', text: `Après 8 ans, les gains retirés profitent d’un abattement annuel de ${eur0(ab.seul)} (${eur0(ab.couple)} pour un couple) sur l’impôt sur le revenu ; les prélèvements sociaux restent dus. Le délai court dès l’ouverture du contrat.` });
   }
   return out;
 }

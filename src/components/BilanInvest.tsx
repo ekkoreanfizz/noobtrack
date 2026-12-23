@@ -14,8 +14,8 @@ const tone = (v: number) => (v > 0 ? 'text-gain' : v < 0 ? 'text-accent-red' : '
 const closeAt = (pts: Candle[], d: string) => { let c: number | null = null; for (const p of pts) { if (p.date > d) break; c = p.close; } return c; };
 
 /** Bilan: how the investments did over the period, and the lines that moved most (price change of each line held). */
-export default function BilanInvest({ state, from, to, gain, startValue, dividends }: {
-  state: AppState; from: string; to: string; gain: number | null; startValue: number | null; dividends: number;
+export default function BilanInvest({ state, from, to, gain, startValue, dividends, fees }: {
+  state: AppState; from: string; to: string; gain: number | null; startValue: number | null; dividends: number; fees: number;
 }) {
   const positions = useMemo(() => computePositions(state).filter((p) => p.qty > 0 && p.value > 0), [state]);
   const daily = useDaily(state);
@@ -50,7 +50,7 @@ export default function BilanInvest({ state, from, to, gain, startValue, dividen
         <div className={tile} title="Hausse ou baisse des cours, ventes et dividendes : sans les versements ni les lignes entrées dans l’appli"><div className="text-xs text-ink-muted">Gagné</div><div className={`text-[18px] font-semibold ${gain === null ? 'text-ink' : tone(gain)}`}>{gain === null ? '—' : signed(gain)}</div></div>
         <div className={tile} title="Gagné ÷ valeur des comptes au début de la période"><div className="text-xs text-ink-muted">Performance</div><div className={`text-[18px] font-semibold ${pct === null ? 'text-ink' : tone(pct)}`}>{pct === null ? '—' : pctS(pct)}</div></div>
         <div className={tile} title="Gains des ventes faites sur la période"><div className="text-xs text-ink-muted">Plus-values réalisées</div><div className={`text-[18px] font-semibold ${tone(realized)}`}>{signed(realized)}</div></div>
-        <div className={tile}><div className="text-xs text-ink-muted">Dividendes</div><div className="text-[18px] font-semibold text-ink">{eur0(dividends)}</div></div>
+        <div className={tile}><div className="text-xs text-ink-muted">Dividendes</div><div className="text-[18px] font-semibold text-ink">{eur0(dividends)}</div>{fees > 0.5 && <div className="text-xs text-ink-muted">frais d’ordres : {eur0(fees)}</div>}</div>
       </div>
       {moves === null ? <p className="mt-3 text-[13px] text-ink-muted">Lecture des cours de la période…</p> : moves.length > 0 && (
         <div className="mt-3 grid gap-4 sm:grid-cols-2">

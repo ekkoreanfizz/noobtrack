@@ -13,23 +13,25 @@ with sync_playwright() as p:
     res['vide : rien d’inventé']='Indique ton revenu net imposable' in t
     pg.get_by_label('Revenu net imposable de l’année').fill('45000')
     pg.get_by_label('Montant versé : PER').fill('4000'); pg.get_by_label('Montant versé : Dons aide aux personnes').fill('500'); pg.get_by_label('Montant versé : Autres dons').fill('300'); pg.wait_for_timeout(300)
+    pg.locator('summary').filter(has_text='Bon à savoir').click(); pg.wait_for_timeout(200)
     t=norm(pg.inner_text('main'))
-    for k,v in {'impôt 3 481 €':'3 481 €','−1 773 € grâce au PER et aux dons':'−1 773 € grâce au PER et aux dons','TMI 30 %':'Tranche marginale 30 %','taux moyen 7,7 %':'7,7 %',
-                'tranches':'17 979 € de ton revenu 1 978 € d’impôt','tranche 30':'10 921 € de ton revenu 3 276 € d’impôt','PER plafond estimé 4 710':'plafond 2026 : 4 710 € (estimé) · encore 710 €','économie PER 1 200':'1 200 €',
-                'revue PER ≈ 213 €':'≈ 213 €','revue frais réels 4 500':'4 500 € de déduction','revue PEA date manquante':'PEA : date d’ouverture manquante','revue livrets':'Les intérêts du Livret A et du LDDS ne paient ni impôt',
-                'revue AV':'abattement annuel de 4 600 €','bandeau verse':'Tu verses 4 800 € · l’État en prend 1 773 € à sa charge · coût réel 3 027 €','plafonds 2027':'4 806 € à 38 448 € pour 2027'}.items():
+    for k,v in {'impôt 3 329 €':'3 329 €','−1 773 € grâce au PER et aux dons':'−1 773 € grâce au PER et aux dons','TMI 30 %':'Tranche marginale 30 %','taux moyen 7,4 %':'7,4 %',
+                'tranches':'18 375 € de ton revenu 2 021 € d’impôt','tranche 30':'10 270 € de ton revenu 3 081 € d’impôt','PER plafond estimé 4 710':'plafond 2026 : 4 710 € (estimé) · encore 710 €','économie PER 1 200':'1 200 €',
+                'revue PER ≈ 213 €':'≈ 213 €','revue frais réels 4 500':'4 500 € de déduction','placements : PEA sans date':'Indique sa date d’ouverture dans Investissements','revue livrets':'Les intérêts du Livret A et du LDDS ne paient ni impôt',
+                'revue AV':'abattement annuel de 4 600 €','bandeau verse':'Tu verses 4 800 € · impôt en moins 1 773 € · coût réel 3 027 €','avant le 31/12':'PER : encore 710 € déductibles en 2026','plafond 2023':'il est perdu après le 31/12/2026','barème voté':'Barème 2027 voté'}.items():
         res[k]=v in t
     pg.screenshot(path=f'{OUT}/fiscalite.png',full_page=True)
     # avis d'impôt
     pg.get_by_role('button',name='Mettre le plafond de mon avis d’impôt').click(); pg.get_by_label('Plafond PER de l’avis d’impôt').fill('12500'); pg.wait_for_timeout(300)
     t=norm(pg.inner_text('main'))
-    res['plafond avis : 12 500 €, encore 8 500']='plafond de ton avis d’impôt : 12 500 € · encore 8 500 €' in t and 'D’après ton avis d’impôt : 12 500 €' in t
+    res['plafond avis : 12 500 €, encore 8 500']='plafond de ton avis d’impôt : 12 500 € · encore 8 500 €' in t and 'Ton plafond est de 12 500 € d’après ton avis d’impôt' in t
     # parts
-    pg.get_by_role('radio',name='2',exact=True).click(); pg.wait_for_timeout(200)
+    pg.get_by_role('radio',name='En couple').click(); pg.wait_for_timeout(200)
+    pg.get_by_label('Impôt déjà prélevé cette année').fill('500'); pg.wait_for_timeout(200); res['solde affiché']='500 € déjà prélevés' in norm(pg.inner_text('main'))
     s=st(pg,y); tp=s.get('taxProfile',{})
     res['profil gardé']=tp.get('income')==45000 and tp.get('perPayment')==4000 and tp.get('parts')==2 and tp.get('perCapNotice')==12500
     pg.get_by_role('button',name='Budget').first.click(); pg.wait_for_timeout(200); pg.get_by_role('button',name='Fiscalité').first.click(); pg.wait_for_timeout(300)
-    res['retour : valeurs gardées']=pg.get_by_label('Revenu net imposable de l’année').input_value()=='45000' and pg.get_by_role('radio',name='2',exact=True).get_attribute('aria-checked')=='true'
+    res['retour : valeurs gardées']=pg.get_by_label('Revenu net imposable de l’année').input_value()=='45000' and pg.get_by_role('radio',name='En couple').get_attribute('aria-checked')=='true'
     pg.get_by_role('button',name='Détails').click(); pg.wait_for_timeout(300)
     res['Détails → Réglages']='Taux et barèmes' in norm(pg.inner_text('main'))
     pg.get_by_role('button',name='Fiscalité').first.click(); pg.wait_for_timeout(300)

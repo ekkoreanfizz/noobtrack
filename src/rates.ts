@@ -62,6 +62,9 @@ export function taxParamsFrom(r: Rates, year = new Date().getFullYear(), base?: 
     decoteForfaitSeul: r.impot.decote.seul,
     decoteForfaitCouple: r.impot.decote.couple,
     decoteTaux: r.impot.decote.taux,
+    // A rates file applied before 1.9.5 has no such figures: the ones shipped with the app.
+    qfHalfPart: (r.impot.quotientFamilial ?? EMBEDDED.impot.quotientFamilial).demiPart,
+    qfSoloParent: (r.impot.quotientFamilial ?? EMBEDDED.impot.quotientFamilial).parentIsole,
     socialContrib: r.prelevementsSociaux.general,
     socialContribFoncier: r.prelevementsSociaux.assuranceVieFoncier,
     perCapRate: r.per.capRate,
@@ -71,6 +74,27 @@ export function taxParamsFrom(r: Rates, year = new Date().getFullYear(), base?: 
     dons75Cap: r.dons.aidePersonnes.cap,
     dons66Rate: r.dons.interetGeneral.rate,
     dons66CapRate: r.dons.interetGeneral.capRateOfIncome,
+  };
+}
+
+/**
+ * Brackets for this year's income: the ones voted for next year's tax as soon as they are known, as long as the
+ * user's figures are still the official ones of the year before (brackets corrected by hand are left alone).
+ */
+export function paramsForIncomeOf(p: TaxParams, incomeYear: number): { params: TaxParams; voted: boolean } {
+  const v = EMBEDDED.impotVote;
+  const official = EMBEDDED.impot.brackets;
+  const sorted = [...p.brackets].sort((a, b) => a.limit - b.limit);
+  const untouched = sorted.length === official.length && sorted.every((b, i) => b.limit === official[i].limit && b.rate === official[i].rate);
+  if (incomeYear !== v.year - 1 || (p.paramsYear ?? incomeYear) >= v.year || !untouched) return { params: p, voted: false };
+  return {
+    voted: true,
+    params: {
+      ...p, paramsYear: v.year,
+      brackets: sorted.map((b, i) => ({ ...b, limit: v.limits[i] })),
+      decoteForfaitSeul: v.decote.seul, decoteForfaitCouple: v.decote.couple,
+      qfHalfPart: v.quotientFamilial.demiPart, qfSoloParent: v.quotientFamilial.parentIsole,
+    },
   };
 }
 

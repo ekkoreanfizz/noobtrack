@@ -11,9 +11,11 @@ import { chartTip } from '@/components/ChartTip';
 import { useChartColors } from '@/theme';
 import { DASH_FRAME } from '@/components/dashboard/DashCard';
 import BilanHero from '@/components/bilan/BilanHero';
+import PostsTable from '@/components/bilan/PostsTable';
 
 const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 const SHORT = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+const shortDate = (iso: string) => `Au ${Number(iso.slice(8, 10)) === 1 ? '1er' : Number(iso.slice(8, 10))} ${MONTHS[Number(iso.slice(5, 7)) - 1]}`;
 const signed = (v: number) => `${v > 0.5 ? '+' : v < -0.5 ? '−' : ''}${eur0(Math.abs(v))}`;
 
 /** Bilan of a month or of the year: net worth, money put aside, markets, budget. Printable as a PDF. */
@@ -48,6 +50,7 @@ export default function BilanPage({ state, year: currentYear, years = [currentYe
   }, [state, snaps, pf, mode, prevYm.y, prevYm.m, currentYear, stateFor]); // eslint-disable-line react-hooks/exhaustive-deps
   const vsPrev = (now: number | null, before: number | null | undefined) => (prev && now !== null && before !== null && before !== undefined
     ? `en ${MONTHS[prevYm.m]} : ${signed(before)}` : null);
+  const invested = b.markets === null ? null : b.markets + b.dividends;
   const title = mode === 'month' ? `${MONTHS[month][0].toUpperCase()}${MONTHS[month].slice(1)} ${year}` : `Année ${year}`;
   const lastMonth = year === today.getFullYear() ? today.getMonth() : 11;
   const card = DASH_FRAME;
@@ -75,9 +78,9 @@ export default function BilanPage({ state, year: currentYear, years = [currentYe
           ? `Pas encore assez d’historique : l’appli a noté ton patrimoine pour la première fois le ${b.partialFrom.split('-').reverse().join('/')}. Le bilan s’affichera dès le lendemain, en comparant les deux jours.`
           : 'Pas encore d’historique pour cette période : l’appli enregistre ton patrimoine chaque jour où elle est ouverte, à partir de ton premier lancement.') : undefined}
         tiles={[
-          { label: 'Mis de côté', value: eur0(b.saved), sub: b.savingRate !== null ? `taux d’épargne ${fr(b.savingRate * 100, 1)}\u00a0%` : 'versements et capital remboursé', tip: 'Versements sur tes comptes et capital de crédit remboursé', before: vsPrev(b.saved, prev?.saved)?.replace(/[+−]/, '') },
-          { label: 'Marchés', value: b.markets !== null ? signed(b.markets) : '—', sub: 'hors versements et dividendes', tip: 'Ce que tes placements ont gagné ou perdu, sans compter ce que tu as versé', before: vsPrev(b.markets, prev?.markets) },
-          { label: 'Dividendes', value: eur0(b.dividends), sub: `frais d’ordres : ${eur0(b.fees)}`, tip: 'Dividendes reçus et frais payés sur tes ordres de bourse', before: vsPrev(b.dividends, prev?.dividends)?.replace(/[+−]/, '') },
+          { label: 'Mis de côté', value: eur0(b.saved), sub: b.savedFrom ? `depuis ${MONTHS[Number(b.savedFrom.slice(5, 7)) - 1]}, début du suivi` : 'dont crédit remboursé', tip: 'Versements sur tes comptes et capital de crédit remboursé', before: vsPrev(b.saved, prev?.saved)?.replace(/[+−]/, '') },
+          { label: 'Taux d’épargne', value: b.savingRate !== null ? `${fr(b.savingRate * 100, 1)}\u00a0%` : '—', sub: 'de tes revenus', tip: 'Ce que tu as mis de côté, divisé par tes revenus des mêmes mois', before: prev && prev.savingRate !== null ? `en ${MONTHS[prevYm.m]} : ${fr(prev.savingRate * 100, 1)}\u00a0%` : null },
+          { label: 'Placements', value: invested !== null ? signed(invested) : '—', sub: 'marchés et dividendes', tip: 'Ce que tes placements ont rapporté ou perdu, dividendes compris, sans compter ce que tu as versé', before: vsPrev(invested, prev && prev.markets !== null ? prev.markets + prev.dividends : null) },
         ]}
         nav={(
           <div className="flex items-center gap-2 text-[13px]">
@@ -95,11 +98,13 @@ export default function BilanPage({ state, year: currentYear, years = [currentYe
         )} />
       {b.change !== null && b.partialFrom && <p className="-mt-2 text-xs text-ink-muted">L’historique commence le {b.partialFrom.split('-').reverse().join('/')} : le bilan part de ce jour-là.</p>}
 
+      {b.posts.length > 0 && <PostsTable posts={b.posts} from={b.partialFrom ? shortDate(b.partialFrom) : `Au 1er ${MONTHS[mode === 'month' ? month : 0]}`} to={shortDate(b.to)} />}
+
       {(() => {
         const from = b.partialFrom ?? b.from;
         const p0 = at(pf, new Date(new Date(`${from}T12:00:00Z`).getTime() - 864e5).toISOString().slice(0, 10)) ?? null;
         const gain = pf.length ? investGain(state, pf, p0 && p0.date < from ? p0.date : from, b.to) : null;
-        return <BilanInvest state={state} from={from} to={b.to} gain={gain} startValue={p0?.value ?? null} dividends={b.dividends} />;
+        return <BilanInvest state={state} from={from} to={b.to} gain={gain} startValue={p0?.value ?? null} dividends={b.dividends} fees={b.fees} />;
       })()}
 
       {mode === 'year' && b.months && b.months.some((m) => m.change !== null) && (
@@ -136,11 +141,11 @@ export default function BilanPage({ state, year: currentYear, years = [currentYe
         <div className="mt-3 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
           <div>
             <div className="num grid grid-cols-3 gap-2">
-              {[['Revenus', eur0(b.income)], [b.spentFromStatements ? 'Dépensé' : 'Dépenses prévues', eur0(b.spent)], [b.income - b.spent >= 0 ? 'Reste' : 'Il manque', eur0(Math.abs(b.income - b.spent))]].map(([l, v]) => (
+              {[['Revenus', eur0(b.income)], [b.spentFromStatements ? (b.statementMonths < b.budgetMonths ? 'Dépensé et prévu' : 'Dépensé') : 'Dépenses prévues', eur0(b.spent)], [b.income - b.spent >= 0 ? 'Reste' : 'Il manque', eur0(Math.abs(b.income - b.spent))]].map(([l, v]) => (
                 <div key={l} className="rounded-xl border-[1.5px] border-line bg-bg-hover/60 px-3 py-2.5"><div className="text-xs text-ink-muted">{l}</div><div className="mt-0.5 text-[18px] font-semibold text-ink">{v}</div></div>
               ))}
             </div>
-            <p className="num mt-2 text-xs text-ink-muted">{b.spentFromStatements ? `Dépenses tirées de tes relevés importés (prévu : ${eur0(b.spentPlanned)}).` : 'Dépenses prévues au budget : aucun relevé importé pour cette période.'}</p>
+            <p className="num mt-2 text-xs text-ink-muted">{b.spentFromStatements ? (b.statementMonths < b.budgetMonths ? `Relevés importés pour ${b.statementMonths} mois sur ${b.budgetMonths} : les autres mois comptent le budget prévu (prévu en tout : ${eur0(b.spentPlanned)}).` : `Dépenses tirées de tes relevés importés (prévu : ${eur0(b.spentPlanned)}).`) : 'Dépenses prévues au budget : aucun relevé importé pour cette période.'}</p>
           </div>
           <div>
             <div className="text-xs text-ink-muted">Plus gros postes</div>
