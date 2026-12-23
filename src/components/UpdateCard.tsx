@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { Download, RefreshCw } from 'lucide-react';
 import { fileMirror } from '@/fileStore';
 import { APP_VERSION, checkUpdate, installUpdate, type UpdateInfo } from '@/update';
+import { DASH_FRAME } from '@/components/dashboard/DashCard';
 
-const card = 'rounded-xl border border-line bg-bg-card px-5 py-4';
+const card = `${DASH_FRAME} px-5 py-4`;
 
 /** Réglages: the version, and installing a new one in one click. */
 export default function UpdateCard() {

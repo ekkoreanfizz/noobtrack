@@ -36,20 +36,21 @@ export default function Settings({
     <div className="mx-auto flex max-w-[1160px] flex-col gap-5">
       <h1 className="font-display mt-1 text-[30px] sm:text-[34px] font-semibold leading-tight text-ink">Réglages</h1>
 
-      <RatesPanel state={state} set={set} />
-
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <BackupCard />
-        <UpdateCard />
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+        <div className="flex flex-col gap-4">
+          <BackupCard />
+          <UpdateCard />
+          <DataCard state={state} year={year ?? new Date().getFullYear()} />
+        </div>
         <BrokersCard state={state} set={set} />
       </div>
 
       <ThemePanel />
 
-      <DataCard state={state} year={year ?? new Date().getFullYear()} />
+      <RatesPanel state={state} set={set} />
 
       {/* Réglages avancés : rarement utiles, gardés pour corriger un cas particulier à la main. */}
-      <details className="group rounded-xl border border-line bg-bg-card">
+      <details className="group card">
         <summary className="cursor-pointer list-none px-5 py-4 sm:px-6">
           <span className="text-[15px] font-semibold text-ink">Réglages avancés</span>
           <span className="ml-2 text-[13px] text-ink-muted">fiscalité par enveloppe, barème détaillé, catégories du budget</span>

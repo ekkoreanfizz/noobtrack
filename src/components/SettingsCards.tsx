@@ -6,8 +6,9 @@ import { BACKUP_EVENT, clearAllLocalData, daysSinceBackup, exportBackup, importB
 import { brokerFee, feeSummary } from '@/fees';
 import { downloadOperationsCsv } from '@/csvExport';
 import { FILE_MIRROR_EVENT, fileMirror } from '@/fileStore';
+import { DASH_FRAME } from '@/components/dashboard/DashCard';
 
-const card = 'rounded-xl border border-line bg-bg-card px-5 py-5 sm:px-6';
+const card = `${DASH_FRAME} px-5 py-5 sm:px-6`;
 const btn = 'rounded-lg border border-line bg-bg-card px-3.5 py-2 text-[13px] font-medium text-ink hover:bg-bg-hover';
 const toNum = (v: string) => Math.max(0, Number(String(v).replace(/\s/g, '').replace(',', '.')) || 0);
 const n = (v?: number) => (v ? String(+v.toFixed(2)).replace('.', ',') : '');
@@ -47,8 +48,8 @@ export function BackupCard() {
   };
   return (
     <section className={card}>
-      <h2 className="text-[15px] font-semibold text-ink">Sauvegarde</h2>
-      <p className="mt-0.5 text-[13px] text-ink-muted">Tes données ne vivent que dans ce navigateur. Garde une copie : changer d’ordinateur ou vider le navigateur efface tout le reste.</p>
+      <h2 className="border-b border-line pb-2 text-[15px] font-semibold text-ink">Sauvegarde</h2>
+      <p className="mt-2 text-[13px] text-ink-muted">Tes données ne vivent que dans ce navigateur. Garde une copie : changer d’ordinateur ou vider le navigateur efface tout le reste.</p>
       <div className={`mt-3.5 rounded-lg px-3.5 py-3 text-[13px] ${late || age.never ? 'bg-warn-bg' : 'bg-bg-hover'}`}>
         <strong className={late || age.never ? 'text-accent-amber' : 'text-ink'}>{label}</strong>
       </div>
@@ -127,8 +128,8 @@ export function BrokersCard({ state, set }: { state: AppState; set: (fn: (p: App
   );
   return (
     <section className={card}>
-      <h2 className="text-[15px] font-semibold text-ink">Courtiers et frais</h2>
-      <p className="mt-0.5 text-[13px] text-ink-muted">Utilisés pour calculer les frais de chaque ordre. Sur un PEA, les frais d’un ordre passé en ligne sont plafonnés à 0,5 % : l’appli l’applique toute seule.</p>
+      <h2 className="border-b border-line pb-2 text-[15px] font-semibold text-ink">Courtiers et frais</h2>
+      <p className="mt-2 text-[13px] text-ink-muted">Utilisés pour calculer les frais de chaque ordre. Sur un PEA, les frais d’un ordre passé en ligne sont plafonnés à 0,5 % : l’appli l’applique toute seule.</p>
       <div className="mt-3">
         {profiles.map((p) => {
           const used = usedBy(p.id);
@@ -184,8 +185,8 @@ export function DataCard({ state, year }: { state: AppState; year: number }) {
   const [typed, setTyped] = useState('');
   return (
     <section className={card}>
-      <h2 className="text-[15px] font-semibold text-ink">Données</h2>
-      <p className="mt-1 text-xs text-ink-muted">Exporte tes opérations pour les garder dans un tableur, ou repars de zéro.</p>
+      <h2 className="border-b border-line pb-2 text-[15px] font-semibold text-ink">Données</h2>
+      <p className="mt-2 text-xs text-ink-muted">Exporte tes opérations pour les garder dans un tableur, ou repars de zéro.</p>
       <div className="mt-4 flex flex-wrap gap-2">
         <button onClick={() => downloadOperationsCsv(state, year)} className={btn}>Exporter les opérations en tableur (.csv)</button>
         <button onClick={() => { setTyped(''); setConfirmClear(true); }} className="rounded-lg border border-accent-red/40 px-3.5 py-2 text-[13px] font-medium text-accent-red hover:bg-accent-red/10">Tout effacer…</button>
