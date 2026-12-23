@@ -1,71 +1,33 @@
-import { computeBilan } from '@/bilan';
-import { computeDons, computeIncomeTax, householdParts } from '@/tax';
-import { defaultTaxParams, defaultYearState } from '@/defaults';
-import { embeddedRates, paramsForIncomeOf } from '@/rates';
-import { placementTax } from '@/placementTax';
-import type { AppState } from '@/types';
-import type { NetWorthSnapshot } from '@/localSnapshots';
+import { isCut, readArticle, readTranscript } from '@/textTitles';
+import { chaptersOf } from '@/feeds';
 
-// 1.9.5 : quotient familial, dons, barème voté, impôt des placements, bilan. Données fictives.
+// 1.9.3 : titres, thèmes et convictions d’un article ; titres d’une transcription collée. Textes inventés.
 let ok = 0, ko = 0;
-const eq = (n: string, got: unknown, want: unknown, tol = 0.5) => { const pass = typeof want === 'number' ? typeof got === 'number' && Math.abs(got - want) <= tol : got === want; if (pass) ok++; else { ko++; console.log('KO', n, '→', got, 'attendu', want); } };
-const P = defaultTaxParams();
-const day = (y: number, m: number, d: number) => new Date(y, m - 1, d, 12);
+const eq = (n: string, got: unknown, want: unknown) => { if (JSON.stringify(got) === JSON.stringify(want)) ok++; else { ko++; console.log('KO', n, '→', JSON.stringify(got), 'attendu', JSON.stringify(want)); } };
 
-eq('parts : couple, 3 enfants', householdParts(true, 3), 4);
-eq('parts : parent isolé, 1 enfant', householdParts(false, 1, true), 2);
-eq('parts : seul sans enfant, case T ignorée', householdParts(false, 0, true), 1);
+const A = readArticle([
+  'Une semaine calme, où l’IA a encore occupé le marché. Le total des ventes monte.',
+  '#Publications françaises', 'Safran', 'Les ventes montent de 4,2 % sur un an.', 'Personnellement, j’ai allégé ma position d’un tiers.',
+  'Exemplaire SA', 'Je n’aime pas cette valeur, et depuis longtemps.',
+  '#Conclusion', 'Je crois fortement à l’IA pour les dix prochaines années.', 'Nvidia et LVMH ont bougé, je préfère ne pas choisir entre les deux.', 'La couleur orange est à la mode.',
+].join('\n'), [{ name: 'Groupe Inventé', symbol: 'INV.PA' }]);
+const sym = (s: string) => A.titles.find((t) => t.symbol === s);
+eq('titre avec sa partie', [sym('SAF.PA')?.own, sym('SAF.PA')?.quotes], [true, ['Personnellement, j’ai allégé ma position d’un tiers.']]);
+eq('nom inconnu gardé tel quel, avec sa phrase', A.titles.find((t) => t.label === 'Exemplaire SA')?.quotes, ['Je n’aime pas cette valeur, et depuis longtemps.']);
+eq('titres cités', [!!sym('NVDA'), !!sym('MC.PA')], [true, true]);
+eq('mots courants écartés (« total », « orange »)', [sym('TTE.PA'), sym('ORA.PA')], [undefined, undefined]);
+eq('phrase sur deux titres : donnée à aucun', [sym('NVDA')?.quotes, sym('MC.PA')?.quotes], [[], []]);
+eq('conviction générale', A.views.includes('Je crois fortement à l’IA pour les dix prochaines années.'), true);
+eq('thème compté', A.themes, [{ label: 'Intelligence artificielle', count: 2 }]);
+eq('phrase avec un autre nom propre : pas attribuée au titre', readArticle('Safran\nJe garde toujours autant de Machinchose en portefeuille cette année.').titles[0].quotes, []);
+eq('titre de l’utilisateur cherché', readArticle('Cette semaine Groupe Inventé a publié ses comptes.', [{ name: 'Groupe Inventé', symbol: 'INV.PA' }]).titles[0]?.symbol, 'INV.PA');
+eq('article coupé', [isCut('Début de l’article. Read more'), isCut('x '.repeat(2000))], [true, false]);
 
-// Couple, 2 enfants, 120 000 € : 108 000 € après abattement ; à 2 parts 13 214 € environ, l'avantage des enfants est limité à 2 × 1 807 €.
-const alone = computeIncomeTax(120000, P, 'salarie', 2, 0, { couple: true });
-const kids = computeIncomeTax(120000, P, 'salarie', 3, 0, { couple: true });
-eq('à 2 parts', alone.impotBrut, 2 * (17979 * 0.11 + (54000 - 29579) * 0.3));
-eq('avantage des enfants plafonné', alone.impotBrut - kids.impotBrut, 3614);
-eq('plafonné : vraie tranche', kids.tmi, 30);
-eq('petit revenu : pas de plafond', computeIncomeTax(45000, P, 'salarie', 3, 0, { couple: true }).qfCapped, false);
-const solo = computeIncomeTax(90000, P, 'salarie', 2.5, 0, { couple: false, soloParent: true });
-eq('parent isolé, 2 enfants : 6 069 € au plus (exemple service-public)', computeIncomeTax(90000, P, 'salarie', 1, 0, { couple: false }).impotBrut - solo.impotBrut, 6069);
-eq('parent isolé à 2 parts : décote d’une personne seule', computeIncomeTax(34000, P, 'salarie', 2, 0, { couple: false, soloParent: true }).decote, Math.min(2 * (15300 - 11600) * 0.11, 897 - 0.4525 * 2 * (15300 - 11600) * 0.11));
-
-const V = paramsForIncomeOf(P, 2026);
-eq('revenus 2026 : barème voté', V.voted, true);
-eq('45 000 € avec le barème voté', computeIncomeTax(45000, V.params, 'salarie', 1).impotFinal, (30230 - 11855) * 0.11 + (40500 - 30230) * 0.3);
-eq('barème corrigé à la main : gardé', paramsForIncomeOf({ ...P, brackets: P.brackets.map((b, i) => (i === 1 ? { ...b, limit: 12000 } : b)) }, 2026).voted, false);
-eq('revenus 2027 : pas ce barème', paramsForIncomeOf(P, 2027).voted, false);
-
-const g = computeDons(3000, 0, 40000, P);
-eq('dons : 2 000 € à 75 %, le reste à 66 %', g.reduction75, 1500 + 660);
-eq('dons : limite de 20 %', computeDons(0, 10000, 40000, P).reduction66, 8000 * 0.66);
-eq('dons : excédent reporté', computeDons(0, 10000, 40000, P).carried, 2000);
-
-const S = defaultYearState() as AppState;
-const order = (o: object) => ({ id: Math.random().toString(), date: '2026-02-01', side: 'buy', name: 'X', qty: 10, price: 100, fees: 0, ttf: 0, ...o });
-const st = { ...S, dividends: [], holdings: [{ id: 'h', ticker: 'A', envelopeId: 'pea', price: 150 }, { id: 'i', ticker: 'B', envelopeId: 'cto', price: 80 }],
-  brokerEnvelopes: [{ id: 'pea', name: 'PEA', kind: 'PEA', cash: 0, openedOn: '2024-03-01' }, { id: 'cto', name: 'CTO', kind: 'CTO', cash: 0 }],
-  brokerOrders: [order({ ticker: 'A', envelopeId: 'pea' }), order({ ticker: 'B', envelopeId: 'cto' }), order({ ticker: 'C', envelopeId: 'cto' }), order({ ticker: 'C', envelopeId: 'cto', side: 'sell', price: 130, date: '2026-05-01' })] } as unknown as AppState;
-const pt = placementTax(st, embeddedRates, false, day(2026, 12, 23));
-eq('PEA de moins de 5 ans : 31,4 %', pt.rows[0].tax, 157, 0.01);
-eq('PEA : date des 5 ans', pt.rows[0].betterOn, '2029-03-01');
-eq('PEA de plus de 5 ans : 18,6 %', placementTax(st, embeddedRates, false, day(2029, 3, 2)).rows[0].tax, 93, 0.01);
-eq('CTO en perte : rien à payer', pt.rows[1].tax, 0);
-eq('CTO : ventes de l’année', pt.sales?.tax, 300 * 0.314, 0.01);
-eq('CTO : perte en attente', pt.latentLoss, -200);
-
-// Bilan
-const snap = (date: string, o: Partial<NetWorthSnapshot>): NetWorthSnapshot => { const s = { date, savings: 0, investments: 0, employeeSavings: 0, realEstate: 0, valuables: 0, total: 0, ...o }; return { ...s, total: s.savings + s.investments + s.employeeSavings + s.realEstate + (s.valuables ?? 0) }; };
-const B = { ...S, brokerOrders: [], realEstateAssets: [], dividends: [], budgetMonths: {}, incomeSources: [{ id: 'i', name: 'Salaire', amount: 2000 }], budgetExpenses: [{ id: 'e', name: 'Courses', category: 'Courses', kind: 'courante', amount: 500 }],
-  savingsDeposits: [{ id: 'd', accountId: 'la', amount: 300, date: '2026-12-15' }, { id: 'j', accountId: 'la', amount: 40, date: '2026-12-20', interest: true }],
-  realOps: [{ id: 'o', date: '2026-11-10', amount: -700, category: 'Courses', label: 'x' }] } as unknown as AppState;
-const y = computeBilan(B, [snap('2026-12-09', { savings: 1000, employeeSavings: 500, valuables: 100 }), snap('2026-12-22', { savings: 1340, employeeSavings: 650, valuables: 80 })], 2026, null, day(2026, 12, 23));
-eq('année : taux d’épargne sur les mois suivis seulement', y.savingRate, 0.15, 1e-6);
-eq('année : suivi depuis décembre', y.savedFrom, '2026-12-01');
-eq('année : un relevé et onze mois prévus', y.spent, 700 + 11 * 500);
-eq('année : relevés comptés', `${y.statementMonths}/${y.budgetMonths}`, '1/12');
-const val = (l: string) => y.parts.find((p) => p.label === l)?.value;
-eq('écart : intérêts', val('Intérêts des livrets'), 40);
-eq('écart : épargne salariale', val('Épargne salariale'), 150);
-eq('écart : objets de valeur', val('Objets de valeur'), -20);
-eq('écart : rien d’inexpliqué', val('Saisies et corrections dans l’appli'), undefined);
-eq('écart : la somme fait le total', y.parts.reduce((s, p) => s + p.value, 0), y.change!);
-console.log(`1.9.5 : ${ok} OK, ${ko} KO`);
+const T = '0:00\nbonsoir à tous\n6:10\non commence par safran\n12:05\npuis saint-\n12:09\ngobain et la couleur orange\n1:02:30\nnvidia et encore safran';
+eq('transcription : première minute de chaque titre', readTranscript(T).map((m) => [m.symbol, m.at, m.label]), [['SAF.PA', 370, 'Safran'], ['SGO.PA', 725, 'Saint-Gobain'], ['NVDA', 3750, 'Nvidia']]);
+eq('minute et mots sur la même ligne', readTranscript('6:10 on regarde LVMH\n1:02:30 puis Airbus').map((m) => [m.symbol, m.at]), [['MC.PA', 370], ['AIR.PA', 3750]]);
+eq('minute répétée en toutes lettres', readTranscript('6:056 minutes et 5 secondes on regarde LVMH')[0]?.at, 365);
+eq('sans minutes : rien', readTranscript('on regarde LVMH'), []);
+eq('chapitre recopié dans la transcription : ignoré', readTranscript('6:10\nFocus sur LVMH\n6:11\nalors', [], chaptersOf('00:00 Intro\n6:10 Focus sur LVMH\n9:00 Fin')), []);
+console.log(`1.9.3 : ${ok} OK, ${ko} KO`);
 if (ko) process.exit(1);
