@@ -1,5 +1,5 @@
 import json,sys,os,datetime,math,random; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
-from seed import seed, H
+from seed import seed, H, show_all_dash
 from playwright.sync_api import sync_playwright
 # Version 1.4.0 : cours et risque, concurrents, alerte, renfort, ETF qui se recoupent et leurs frais,
 # plus-values réalisées, carte Évolution du patrimoine, performance dans le bilan. Données fictives.
@@ -75,7 +75,8 @@ with sync_playwright() as p:
     res['alerte : seuil gardé au redémarrage']=al.locator('select').input_value()=='8' and 'Veolia' not in at and 'Saint-Gobain' in at
     al.get_by_role('button',name='Masquer l’alerte pour aujourd’hui').click(); pg.reload(); pg.wait_for_timeout(2500)
     res['alerte : masquée jusqu’à demain']=pg.get_by_role('status').filter(has_text='depuis hier').count()==0
-    # Carte Évolution du patrimoine
+    # Carte Évolution du patrimoine (dans « Personnaliser » depuis 1.9.0)
+    show_all_dash(pg)
     ev=pg.get_by_role('region',name='Évolution du patrimoine'); ev.scroll_into_view_if_needed(); pg.wait_for_timeout(800); et=norm(ev.inner_text())
     res['patrimoine : objets de valeur']='Objets de valeur' in et
     res['patrimoine : boutons de période']=all(ev.get_by_role('button',name=k,exact=True).count()==1 for k in ('1 sem.','1 mois','6 mois','1 an','Tout'))
@@ -87,8 +88,8 @@ with sync_playwright() as p:
     res['patrimoine : dates précises']=ev.locator('input[type=date]').count()==2
     # Investissements : réalisé, renfort, recoupement, frais
     pg.get_by_role('button',name='Investissements').first.click(); pg.wait_for_timeout(2500)
-    head=norm(pg.get_by_label('En bref').inner_text()) if pg.get_by_label('En bref').count() else ''
-    res['plus-value réalisée en tête (tuile 1.6.1)']='réalisés sur tes ventes' in head
+    head=norm(pg.inner_text('main'))  # refonte : les tuiles « En bref » sont remplacées par le bandeau ; le réalisé a sa carte (vérifiée juste après)
+    res['bandeau : plus-value sur l’investi']='de plus-value sur' in head
     
     rc=pg.locator('div:has(> h2:text-is("Plus-values réalisées"))').first; rt=norm(rc.inner_text()) if rc.count() else ''
     res['réalisé : Veolia vendue en partie']='Veolia' in rt and 'vendue en partie' in rt
@@ -99,7 +100,7 @@ with sync_playwright() as p:
     fc=pg.locator('section:has(h2:text("Ce que te coûtent tes ETF"))').first; ft=norm(fc.inner_text()) if fc.count() else ''
     res['frais des ETF : 0,38 %']='0,38 %' in ft and '/ an' in ft
     if fc.count(): fc.screenshot(path=f'{OUT}/frais_etf.png')
-    (pg.get_by_role('tab',name='PEA').first.click() if pg.get_by_role('tab',name='PEA').count() else None); pg.wait_for_timeout(1500)
+    pg.locator('button[title="Ouvrir PEA et ses lignes"]').click(); pg.wait_for_timeout(1500)  # refonte : vue d’un compte
     pg.get_by_role('button',name='Plus d’actions pour Saint-Gobain').first.click(); pg.wait_for_timeout(200)
     pg.get_by_role('menuitem',name='Et si je renforce ?').click(); pg.wait_for_timeout(1200)
     dlg=pg.get_by_role('dialog'); dt=norm(dlg.inner_text())
@@ -110,7 +111,7 @@ with sync_playwright() as p:
     pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
     # Analyse des titres : cours et risque
     pg.get_by_role('button',name='Mes titres').first.click(); pg.wait_for_timeout(2500)
-    pg.get_by_role('row').filter(has_text='Saint-Gobain').first.click(); pg.wait_for_timeout(1500)
+    pg.locator('button[title^="Ouvrir la fiche de Saint-Gobain"]').first.click(); pg.wait_for_timeout(1500)
     pg.get_by_role('dialog').get_by_role('tab',name='Cours et risque').click(); pg.wait_for_timeout(2500)
     dlg=pg.get_by_role('dialog'); dt=norm(dlg.inner_text())
     res['cours : 52 semaines']='Sur 52 semaines' in dt and 'plus haut' in dt
@@ -128,7 +129,7 @@ with sync_playwright() as p:
         if h['ticker']=='SGO.PA': h['peers']=[{'ticker':'DG.PA','name':'Vinci'},{'ticker':'HOLN.SW','name':'Holcim'}]
     pg.evaluate("(v)=>localStorage.setItem('fin-tracker-v2',v)", json.dumps(st)); pg.reload(); pg.wait_for_timeout(2500)
     pg.get_by_role('button',name='Mes titres').first.click(); pg.wait_for_timeout(2500)
-    pg.get_by_role('row').filter(has_text='Saint-Gobain').first.click(); pg.wait_for_timeout(500)
+    pg.locator('button[title^="Ouvrir la fiche de Saint-Gobain"]').first.click(); pg.wait_for_timeout(500)
     pg.get_by_role('dialog').get_by_role('tab',name='Cours et risque').click(); pg.wait_for_timeout(3000)
     dlg=pg.get_by_role('dialog'); dt=norm(dlg.inner_text())
     res['concurrents : tableau']='Vinci' in dt and 'Holcim' in dt and 'ta ligne' in dt
