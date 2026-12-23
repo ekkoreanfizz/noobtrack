@@ -59,14 +59,14 @@ with sync_playwright() as p:
         # Onglet Actualité du marché
         ms.get_by_role('button',name='Le marché ›').click(); pg.wait_for_timeout(2000)
         t=main()
-        res['marché : onglet ouvert']='Actualité du marché' in t and pg.get_by_role('region',name='La séance').count()==1
-        se=norm(pg.get_by_role('region',name='La séance').inner_text())
-        res['marché : indices et tes lignes']='CAC 40' in se and 'Tes lignes aujourd’hui' in se
-        more=pg.get_by_role('region',name='La séance').get_by_role('button',name=re.compile(r'^\+ \d+ autres? lignes?'))
+        res['marché : onglet ouvert']=pg.get_by_role('region',name='La séance').count()==1
+        se=norm(pg.get_by_role('region',name='La séance').inner_text()); li=pg.get_by_role('region',name='Tes lignes aujourd’hui')  # refonte : bandeau + carte des lignes
+        res['marché : indices et tes lignes']='CAC 40' in se and li.count()==1
+        more=li.get_by_role('button',name=re.compile(r'^\+ \d+ autres? lignes?'))
         res['marché : + autres lignes']=more.count()==1
-        if more.count(): more.click(); pg.wait_for_timeout(300); res['marché : autres lignes dépliées']='Masquer les autres lignes' in norm(pg.get_by_role('region',name='La séance').inner_text())
+        if more.count(): more.click(); pg.wait_for_timeout(300); res['marché : autres lignes dépliées']='Masquer les autres lignes' in norm(li.inner_text())
         ro=pg.get_by_role('region',name='Où va l’argent en ce moment')
-        ro.get_by_role('button',name='Aujourd’hui').click(); pg.wait_for_timeout(1200); rt=norm(ro.inner_text())
+        pg.wait_for_timeout(1200); rt=norm(ro.inner_text())  # refonte : le Marché du jour montre toujours la séance du jour
         res['marché : Europe et États-Unis côte à côte']='Europe · STOXX Europe 600' in rt and 'États-Unis · S&P 500' in rt and ro.get_by_role('button',name='États-Unis').count()==0
         res['marché : phrase du jour']=('Aujourd’hui en Europe' in rt or 'Lors de la séance de' in rt) and 'la santé' in rt
         res['marché : lectures le jour, pas de vidéo']=pg.get_by_role('region',name='La vidéo du vendredi').count()==0  # 1.7.1 : vidéos dans l’onglet Semaine
@@ -80,10 +80,9 @@ with sync_playwright() as p:
         pg.set_viewport_size({'width':1440,'height':2600}); pg.wait_for_timeout(400); pg.screenshot(path=f'{OUT}/v10_onglet_marche.png'); pg.set_viewport_size({'width':1440,'height':1000})
         # Investissements : gain du jour, clic sur une ligne
         pg.get_by_role('button',name='Investissements').first.click(); pg.wait_for_timeout(1500); t=main()
-        res['investissements : Aujourd’hui en tête']=bool(re.search(r'Aujourd’hui : [+−][\d ]+ € \([+−][\d,]+ %\)',t))
-        pg.get_by_role('tab',name=re.compile('^Tous les comptes')).click(); pg.wait_for_timeout(500); pg.screenshot(path=f'{OUT}/v10_investissements.png')
-        res['investissements : colonne Aujourd’hui par compte']='Aujourd’hui' in norm(pg.locator('main table').first.inner_text())
-        pg.get_by_role('tab',name=re.compile('^PEA')).click(); pg.wait_for_timeout(800)
+        res['investissements : Aujourd’hui dans le bandeau']=bool(re.search(r'Aujourd’hui\s+[+−][\d ]+ €',t))
+        pg.screenshot(path=f'{OUT}/v10_investissements.png')
+        pg.locator('button[title="Ouvrir PEA et ses lignes"]').click(); pg.wait_for_timeout(800)  # refonte : vue d’un compte
         pg.get_by_text('Saint-Gobain',exact=True).first.click(); pg.wait_for_timeout(1500)
         dlg=pg.get_by_role('dialog'); dt=norm(dlg.inner_text()) if dlg.count() else ''
         res['ligne : fiche Cours et risque']='Saint-Gobain' in dt and pg.get_by_role('tab',name='Cours et risque').get_attribute('aria-selected')=='true'
@@ -110,7 +109,7 @@ with sync_playwright() as p:
         tg={x['name']:x.get('target','') for x in s['budgetSavings']}
         res['budget : PEA relié au PEA']=tg.get('PEA','').startswith('broker:')
         res['budget : Livret A relié au livret']=tg.get('Livret A','').startswith('savings:')
-        res['budget : dépenses au centime']='909,87 € fixes' in main()
+        res['budget : dépenses au centime']='909,87 €' in main()
         pg.set_viewport_size({'width':1100,'height':1000}); pg.wait_for_timeout(300)
         pg.get_by_role('region').filter(has_text='Épargne prévue').first.screenshot(path=f'{OUT}/v10_budget_1100.png') if pg.get_by_role('region').filter(has_text='Épargne prévue').count() else pg.screenshot(path=f'{OUT}/v10_budget_1100.png')
         pg.set_viewport_size({'width':1440,'height':1000})
