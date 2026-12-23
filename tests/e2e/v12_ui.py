@@ -42,8 +42,8 @@ with sync_playwright() as p:
         pg.get_by_role('button',name='Personnaliser').first.click(); pg.wait_for_timeout(300)
         pg.get_by_role('button',name='Masquer Tes lignes depuis lundi').click(); pg.wait_for_timeout(300)
         res['marché : Tes lignes depuis lundi masquée']=pg.get_by_role('region',name='Tes lignes depuis lundi').count()==0 and pg.get_by_role('region',name='La semaine').count()==1
-        for _ in range(2): pg.get_by_role('button',name='Monter Mes lectures').click(); pg.wait_for_timeout(300)  # 1.7.0 : la carte du mardi est entre les deux
-        h=heads(pg); res['marché : lectures avant la vidéo']=h.index('Mes lectures')<h.index('La vidéo du vendredi')
+        pg.get_by_role('button',name='Monter Les titres de la vidéo du vendredi').click(); pg.wait_for_timeout(300)  # 1.9.2 : vidéos et lectures dans Ressources
+        h=heads(pg); res['marché : titres de la vidéo montés']=h.index('Les titres de la vidéo du vendredi')<h.index('Où va l’argent en ce moment')
         pg.get_by_role('button',name='Terminer').last.click(); pg.wait_for_timeout(300)
         res['marché : rappel']='1 carte masquée (Tes lignes depuis lundi)' in norm(pg.inner_text('main'))
     except Exception as e:

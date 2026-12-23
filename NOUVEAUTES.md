@@ -1,5 +1,8 @@
-- L'appli s'adapte toute seule à la taille de ton écran : plus grande sur un grand écran, tout tient sur un portable (menu entier, textes non coupés). Elle suit aussi la taille de la fenêtre
-- Courbes plus claires : les vraies dates (« 9 déc. ») quand l'historique est court, chaque mois une seule fois sur une longue période
-- Vue d'ensemble : « Évolution depuis le 9 déc. » au lieu de « sur 1 an » quand l'historique est plus court, avec une bulle qui rappelle que ce chiffre compte aussi l'argent versé
-- Investissements : la performance « Tout » indique d'où elle part (ton premier ordre noté), et une bulle explique la différence avec la plus-value (calculée depuis ton prix d'achat)
-- Projection des dividendes refaite : combien tes dividendes peuvent te rapporter par mois dans 10, 20 et 30 ans, selon ce que tu ajoutes chaque mois. Avec le montant par an, ce que tu auras versé, la valeur des lignes, le détail par titre et des hypothèses modifiables
+- Nouvelle page « Secteurs » dans Investir : les 11 grands secteurs en Europe et aux États-Unis, lesquels repartent, lesquels décrochent, et s'ils sont chers ou pas
+- Une période pour toute la page : 1 semaine, 1 mois, 3 mois, 6 mois ou 1 an. Le tableau montre toutes les périodes côte à côte, avec ta part dans chaque secteur
+- Un clic sur un secteur ouvre sa fiche : sa courbe face au marché, ce qu'il y a dedans et ce qui le fait bouger
+- Ressources plus simple : tes trois sources en haut, puis une seule liste de tous les titres dont on parle. Les tiens et ceux de ta watchlist passent en premier, en couleur
+- Un clic sur un titre réunit tout dans une seule fenêtre : la vidéo du vendredi et le point du mardi au bon moment, ce qu'en dit l'article, et le graphique
+- Point du mardi : copie la transcription YouTube, clique sur « Trouver ses titres », et ses titres rejoignent la liste avec leur minute
+- Mes lectures : les thèmes de chaque article et les convictions de l'auteur, avec ses mots. Pour un article réservé aux abonnés, copie-le puis clique sur « Coller l'article »
+- Marché de la semaine : tes titres et ta watchlist sont marqués aussi dans la liste de la vidéo

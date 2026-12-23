@@ -1,14 +1,16 @@
 /**
  * POST /api/flux { url }
  * Reads a public feed for « Mes lectures » (a Substack: https://<nom>.substack.com/feed) and « La vidéo
- * du vendredi » (a YouTube channel: https://www.youtube.com/feeds/videos.xml?channel_id=UC…).
+ * du vendredi » (a YouTube channel: https://www.youtube.com/feeds/videos.xml?channel_id=UC…, or its long videos / lives: playlist_id=UULF… / UULV…).
  *   → { items: [{ title, link, date, text, image, videoId? }] } | { error }
  * Only these two kinds of address are read: the app never fetches an address typed freely.
  */
 const SUBSTACK_RE = /^https:\/\/([a-z0-9-]{1,63})\.substack\.com\/feed$/;
-const YOUTUBE_RE = /^https:\/\/www\.youtube\.com\/feeds\/videos\.xml\?channel_id=UC[A-Za-z0-9_-]{22}$/;
+const YOUTUBE_RE = /^https:\/\/www\.youtube\.com\/feeds\/videos\.xml\?(?:channel_id=UC|playlist_id=UUL[FV])[A-Za-z0-9_-]{22}$/;
 const MAX_ITEMS = 20;
 const MAX_TEXT = 12000;
+/** An article is kept whole: the page reads its titles and themes in it. */
+const MAX_ARTICLE = 120000;
 
 export interface FeedItem { title: string; link: string; date: string; text: string; image: string | null; videoId?: string }
 
@@ -69,7 +71,7 @@ export function parseFeed(xml: string): FeedItem[] {
       title,
       link: decode(tag(b, 'link')).trim(),
       date: decode(tag(b, 'pubDate')).trim(),
-      text: htmlText(content).slice(0, MAX_TEXT),
+      text: htmlText(content).slice(0, MAX_ARTICLE),
       image: attr(b, 'enclosure', 'url') ?? (img ? decode(img[1]) : null),
     };
   }).filter((i) => i.title && /^https:\/\//.test(i.link));
@@ -84,7 +86,7 @@ export async function handleFeed(input: unknown): Promise<{ status: number; json
     const resp = await fetch(url, { signal: controller.signal, headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Noobtrack', Accept: 'application/rss+xml, application/atom+xml, application/xml, text/xml' } });
     if (!resp.ok) return { status: 200, json: { error: `Le site a répondu ${resp.status}.` } };
     const xml = await resp.text();
-    return { status: 200, json: { items: parseFeed(xml.slice(0, 3_000_000)) } };
+    return { status: 200, json: { items: parseFeed(xml.slice(0, 8_000_000)) } };
   } catch {
     return { status: 200, json: { error: 'Le flux n’a pas pu être lu (connexion ou site indisponible).' } };
   } finally {

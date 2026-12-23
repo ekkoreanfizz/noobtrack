@@ -13,6 +13,7 @@ import { handleFeed } from './feeds';
 import { handlePeers } from './peers';
 import { handleCompany } from './company';
 import { handleIsin } from './isin';
+import { handleSectorValues } from './sectorValues';
 
 /**
  * Local API served by Vite itself (dev and preview), replacing the former
@@ -32,6 +33,7 @@ import { handleIsin } from './isin';
  *   POST /api/concurrents        { symbol }  (concurrents suggérés, Yahoo)
  *   POST /api/entreprise         { isin }    (comptes annuels officiels : GLEIF + filings.xbrl.org)
  *   POST /api/isin               { symbols } (code ISIN d’un ticker : registre ESMA, confirmé par Yahoo)
+ *   POST /api/secteurs-valeur    { zone }    (PER et prix / valeur comptable des fonds sectoriels, State Street)
  */
 export const ROUTES: Record<string, (body: unknown) => Promise<{ status: number; json: unknown }>> = {
   '/api/stock-quotes': handleStockQuotes,
@@ -49,6 +51,7 @@ export const ROUTES: Record<string, (body: unknown) => Promise<{ status: number;
   '/api/concurrents': handlePeers,
   '/api/entreprise': handleCompany,
   '/api/isin': handleIsin,
+  '/api/secteurs-valeur': handleSectorValues,
 };
 
 const MAX_BODY = 64 * 1024;

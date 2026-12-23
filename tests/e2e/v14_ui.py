@@ -42,14 +42,14 @@ with sync_playwright() as p:
     pg.route('**/api/dividends',lambda r: r.fulfill(status=200,content_type='application/json',body=json.dumps({'results':{t:{'currency':'EUR','dividends':[]} for t in json.loads(r.request.post_data or '{}').get('tickers',[])}})))
     CH=[{'title':'Une vidéo courte','link':'https://www.youtube.com/watch?v=aaa','date':today.isoformat()+'T10:00:00Z','text':'rien','image':None,'videoId':'aaa'},
         {'title':'Point de marché avec Nicolas Chéron | exemple','link':'https://www.youtube.com/watch?v=bbb','date':today.isoformat()+'T18:00:00Z','text':'SOMMAIRE\n00:00 Introduction\n6:05 Le Top / Flop\n20:00 Indices boursiers, métaux, Bitcoin\n30:50 Actions françaises et étrangères','image':None,'videoId':'bbb'}]
-    pg.route('**/api/flux',lambda r: r.fulfill(status=200,content_type='application/json',body=json.dumps({'items':CH if 'UCq0ziDwwrbypsReqS44bfJw' in (r.request.post_data or '') else []})))
+    pg.route('**/api/flux',lambda r: r.fulfill(status=200,content_type='application/json',body=json.dumps({'items':CH if 'UULVq0ziDwwrbypsReqS44bfJw' in (r.request.post_data or '') else []})))
     for u in ['marche','actus','benchmark-history','concurrents']: pg.route(f'**/api/{u}**',lambda r: r.fulfill(status=200,content_type='application/json',body='{}'))
     pg.route('**/api/justetf**',lambda r: r.fulfill(status=404,body=''))
     try:
         seed(pg)
         pg.evaluate("""() => { localStorage.setItem('noobtrack-fiche-afficher', JSON.stringify(['m20','m50','zones','tendance','canal','figures','consolidation','signaux','croisement'])); localStorage.setItem('noobtrack-fiche-afficher-181','1'); }"""); pg.reload(); pg.wait_for_timeout(1200)
         side=norm(pg.locator('aside').first.inner_text())
-        sl=side.lower(); res['menu : partie Investir']=sl.find('objets de valeur')<sl.find('investir')<sl.find('marché du jour')<sl.find('marché de la semaine')<sl.find('mes titres')<sl.find('analyser un titre')<sl.find('suivi')<sl.find('budget')
+        sl=side.lower(); res['menu : partie Investir']=sl.find('objets de valeur')<sl.find('investir')<sl.find('marché du jour')<sl.find('marché de la semaine')<sl.find('mes titres')<sl.find('analyser un titre')<sl.find('ressources')<sl.find('suivi')<sl.find('budget')
         # Pastille sur Saint-Gobain (près de la résistance ou du support) dans « Tes titres »
         pg.get_by_role('button',name='Mes titres').first.click(); pg.wait_for_timeout(3000)
         tt=pg.get_by_role('region',name='Tes titres')
@@ -88,11 +88,12 @@ with sync_playwright() as p:
         pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
         # Point de marché du mardi (Nicolas Chéron) dans Actualité du marché
         pg.get_by_role('button',name='Marché du jour').first.click(); pg.wait_for_timeout(1500)
-        res['marché : pas de vidéo le jour']=pg.get_by_role('region',name='Le point de marché du mardi').count()==0
+        res['marché : pas de vidéo le jour']=pg.get_by_role('region',name='Le point du mardi').count()==0
         pg.get_by_role('button',name='Marché de la semaine').first.click(); pg.wait_for_timeout(2500)
-        m=pg.get_by_role('region',name='Le point de marché du mardi'); mt=norm(m.inner_text()) if m.count() else ''
-        res['mardi : carte et vidéo']='Point de marché avec Nicolas Chéron' in mt and 'un mardi sur deux' in mt
-        res['mardi : sommaire']='Actions françaises et étrangères' in mt and '30:50' in mt
+        pg.get_by_role('button',name='Ressources').first.click(); pg.wait_for_timeout(1500)  # 1.9.2 : page Ressources
+        m=pg.get_by_role('region',name='Le point du mardi'); mt=norm(m.inner_text()); m.get_by_role('button',name='Regarder').click(); pg.wait_for_timeout(500); md=norm(pg.get_by_role('dialog').inner_text()); pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
+        res['mardi : carte et vidéo']='Point de marché avec Nicolas Chéron' in mt
+        res['mardi : sommaire']='Actions françaises et étrangères' in md and '30:50' in md
         if m.count(): m.screenshot(path=f'{OUT}/v14_mardi.png')
         # (Lignes repliables : retirées par la refonte d’Investissements, les lignes sont compactes dans la vue de chaque compte.)
     except Exception as e:

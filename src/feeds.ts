@@ -5,10 +5,14 @@ import { cleanName } from '@/recap';
 export interface FeedItem { title: string; link: string; date: string; text: string; image: string | null; videoId?: string }
 export interface Author { name: string; url: string }
 export const DEFAULT_AUTHORS: Author[] = [{ name: 'Marc Bond', url: 'https://marcbondinvest.substack.com/feed' }];
-/** Le Podcast de la Bourse (channel id read on the channel's page, December 2026). */
-export const FRIDAY_CHANNEL = { name: 'Le Podcast de la Bourse', url: 'https://www.youtube.com/feeds/videos.xml?channel_id=UCThl4vA0pKxcCu8TCv5T1hQ' };
-/** Nicolas Chéron (@NCheron_bourse, channel id read on the channel's page, December 2026): « Point de marché », live one Tuesday in two. */
-export const CHERON_CHANNEL = { name: 'Nicolas Chéron', url: 'https://www.youtube.com/feeds/videos.xml?channel_id=UCq0ziDwwrbypsReqS44bfJw' };
+/**
+ * A channel's own feed holds its last 15 uploads, shorts included: the weekly video leaves it in a few days.
+ * YouTube's automatic playlists hold the long videos only (UULF + the channel id without « UC ») or the lives only (UULV).
+ */
+/** Le Podcast de la Bourse, long videos (channel UCThl4vA0pKxcCu8TCv5T1hQ, December 2026). */
+export const FRIDAY_CHANNEL = { name: 'Le Podcast de la Bourse', url: 'https://www.youtube.com/feeds/videos.xml?playlist_id=UULFThl4vA0pKxcCu8TCv5T1hQ' };
+/** Nicolas Chéron (@NCheron_bourse, lives of channel UCq0ziDwwrbypsReqS44bfJw, December 2026): « Point de marché », live one Tuesday in two. */
+export const CHERON_CHANNEL = { name: 'Nicolas Chéron', url: 'https://www.youtube.com/feeds/videos.xml?playlist_id=UULVq0ziDwwrbypsReqS44bfJw' };
 
 const cache = new Map<string, { at: number; p: Promise<FeedItem[]> }>();
 /** Items of a feed (kept 30 minutes); throws with the server's sentence when it can't be read. */
@@ -61,7 +65,7 @@ export interface Chapter { at: number; time: string; title: string }
 export function chaptersOf(description: string): Chapter[] {
   const out: Chapter[] = [];
   for (const line of description.split('\n')) {
-    const m = line.trim().match(/^\(?((?:\d{1,2}:)?\d{1,2}:\d{2})\)?\s*[-–—:]?\s*(.+)$/);
+    const m = line.replace(/[\u200b-\u200f\ufeff]/g, '').trim().match(/^\(?((?:\d{1,2}:)?\d{1,2}:\d{2})\)?\s*[-–—:]?\s*(.+)$/);
     if (!m) continue;
     const [h, mi, s] = m[1].split(':').map(Number).reverse().concat([0, 0]).slice(0, 3).reverse();
     out.push({ at: s + mi * 60 + h * 3600, time: m[1], title: m[2].trim() });
