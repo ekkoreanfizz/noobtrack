@@ -3,7 +3,7 @@ import type { Level } from '@/chartPatterns';
 import { currentUiZoom } from '@/uiZoom';
 import { DAY, future, isoOf, msOf, scaleOf, timeOf } from '@/titleChart/axis';
 import { candleSigns, outcome, PATTERNS, type Sign } from '@/titleChart/candles';
-import { AVERAGES, isLong, type TitleData } from '@/titleChart/data';
+import { isLong, type Average, type TitleData } from '@/titleChart/data';
 import { DrawnPainter } from '@/titleChart/paintDrawn';
 import { ZonePainter, type ChannelShape } from '@/titleChart/paintZones';
 import { MEANS, penColor, type Palette } from '@/titleChart/palette';
@@ -96,8 +96,8 @@ export class TitleEngine {
   }
   /** Value of a drawing at a place on the axis: straight on the screen, whatever the scale. */
   valueAt(d: Drawn, x: number, off = 0): number {
-    const a = d.a!, b = d.b!, i = this.posOf(a.t), k = (x - i) / (this.posOf(b.t) - i), v = this.set.log ? a.v * (b.v / a.v) ** k : a.v + (b.v - a.v) * k;
-    return this.set.log ? v * (1 + off / a.v) : v + off;
+    const a = d.a!, b = d.b!, i = this.posOf(a.t), k = (x - i) / (this.posOf(b.t) - i), v = a.v + (b.v - a.v) * k;
+    return v + off;
   }
 
   /* ---- Building ---- */
@@ -119,27 +119,26 @@ export class TitleEngine {
     for (const s of [this.price, this.volume, this.ghost, ...this.means, ...this.lines]) if (s) chart.removeSeries(s);
     this.lines = []; this.tags = []; this.means = [];
     this.ahead = future(this.unit, rows[rows.length - 1][0]); this.axis = [...rows.map((r) => msOf(r[0])), ...this.ahead.map(msOf)];
-    this.volume = chart.addSeries(HistogramSeries, { priceScaleId: 'v', priceLineVisible: false, lastValueVisible: false, visible: set.show.vol });
+    this.volume = chart.addSeries(HistogramSeries, { priceScaleId: 'v', priceLineVisible: false, lastValueVisible: false });
     chart.priceScale('v').applyOptions({ scaleMargins: { top: 0.86, bottom: 0 } });
     this.volume.setData(rows.map((r) => ({ time: timeOf(r[0]), value: r[5], color: c.vol })));
     this.ghost = chart.addSeries(LineSeries, { ...quiet, color: 'transparent' });
     this.ghost.setData(this.ahead.map((x) => ({ time: timeOf(x), value: this.now })));
     const mark = { priceLineVisible: false, lastValueVisible: false, autoscaleInfoProvider: this.fit };
-    this.price = set.line ? chart.addSeries(LineSeries, { color: c.ink, lineWidth: 2, ...mark }) : chart.addSeries(CandlestickSeries, { upColor: c.up, downColor: c.down, wickUpColor: c.up, wickDownColor: c.down, borderVisible: false, ...mark });
-    this.price.setData(rows.map((r) => (set.line ? { time: timeOf(r[0]), value: r[4] } : { time: timeOf(r[0]), open: r[1], high: r[2], low: r[3], close: r[4] })));
+    this.price = chart.addSeries(CandlestickSeries, { upColor: c.up, downColor: c.down, wickUpColor: c.up, wickDownColor: c.down, borderVisible: false, ...mark });
+    this.price.setData(rows.map((r) => ({ time: timeOf(r[0]), open: r[1], high: r[2], low: r[3], close: r[4] })));
     this.price.createPriceLine({ price: this.now, color: c.ink, lineWidth: 1, lineStyle: LineStyle.Dotted, axisLabelVisible: true, title: '' });
     this.price.attachPrimitive(this.zonePainter); this.price.attachPrimitive(this.drawnPainter); this.markers = createSeriesMarkers(this.price, [], { autoScale: false });
     for (const a of set.means) {
-      const v = this.d.average(this.unit, a), s = chart.addSeries(LineSeries, { color: a === 'main' ? c.ma : MEANS[a], lineWidth: a === 'main' ? 2 : 1, ...quiet });
+      const v = this.d.average(this.unit, a), s = chart.addSeries(LineSeries, { color: MEANS[a], lineWidth: 2, ...quiet });
       s.setData(rows.flatMap((r, i) => (v[i] === null ? [] : [{ time: timeOf(r[0]), value: v[i]! }]))); this.means.push(s);
     }
-    chart.priceScale('right').applyOptions({ autoScale: true, mode: set.log ? PriceScaleMode.Logarithmic : PriceScaleMode.Normal });
+    chart.priceScale('right').applyOptions({ autoScale: true, mode: PriceScaleMode.Normal });
     this.signs = candleSigns(rows); this.draw();
   }
-  meanName(a: keyof typeof AVERAGES) { return a !== 'main' ? AVERAGES[a] : this.unit === 'm' ? `Moyenne ${this.d.longMean} mois` : this.unit === 's' ? AVERAGES.m200 : AVERAGES.m50; }
 
   /** The clean channel of the period stands in when no big line is found (nor removed by hand). */
-  private shape() { return !this.long || this.reading.lines.length || this.store.zones?.sup.some((x) => x === 'tendance' || x === 'couvercle') ? null : this.d.channel(this.unit, this.set.log); }
+  private shape() { return !this.long || this.reading.lines.length || this.store.zones?.sup.some((x) => x === 'tendance' || x === 'couvercle') ? null : this.d.channel(this.unit); }
 
   /** The price scale follows the candles and the channel, shown or not: hiding or showing a figure never moves the chart. */
   private fit = (original: () => AutoscaleInfo | null): AutoscaleInfo | null => {
@@ -161,18 +160,18 @@ export class TitleEngine {
     this.reading = readTitle(d, set.detail, store.zones);
     const tag = (price: number, color: string, o: Partial<Parameters<Series['createPriceLine']>[0]> = {}) => this.tags.push(this.price.createPriceLine({ price, color, lineWidth: 1, axisLabelVisible: true, title: '', ...o }));
     if (long) {
-      this.zones = this.reading.zones.filter((z) => show[z.above ? 'r' : 's'] && on(z.zone.id)).map(({ above, zone: z }) => ({ id: z.id, lo: z.lo, hi: z.hi, first: z.first, color: above ? 'r' : 's' }));
-      this.bands = this.reading.lines.filter((l) => (l.role === 'tendance' ? show.bas && on('bas') : show.haut && on('haut'))).map(({ role, line }) => ({ ...line, id: role, color: role === 'tendance' ? 's' : 'r' }));
+      this.zones = this.reading.zones.filter((z) => on(z.zone.id)).map(({ above, zone: z }) => ({ id: z.id, lo: z.lo, hi: z.hi, first: z.first, color: above ? 'r' : 's' }));
+      this.bands = this.reading.lines.filter((l) => on(l.role === 'tendance' ? 'bas' : 'haut')).map(({ role, line }) => ({ ...line, id: role, color: role === 'tendance' ? 's' : 'r' }));
       for (const l of this.bands) if (!l.brokenAt) this.ahead.forEach((x) => { const v = onLine(l, msOf(x)); if (v > 0) this.note(msOf(x), l.color === 's' ? 'Bande du bas' : 'Bande du haut', v); });
       this.tiles = longTiles(d, this.reading, edited(store.zones));
-      const c0 = this.shape(), t = c0 && channelTile(d, this.unit, set.log); if (t) this.tiles = [...this.tiles, t];
-      this.channel = c0 && show.tend && on('tend') ? this.channelShape(c0) : null;
+      const c0 = this.shape(), t = c0 && channelTile(d, this.unit); if (t) this.tiles = [...this.tiles, t];
+      this.channel = c0 && on('tend') ? this.channelShape(c0) : null;
     } else {
-      const near = (id: string, k: 's' | 'r'): { k: 's' | 'r'; l: Level }[] => { const l = view.figs.find((f) => f.id === id)?.level; return l && show[k] && on(k) ? [{ k, l }] : []; }, two = [...near('resistance', 'r'), ...near('support', 's')];
+      const near = (id: string, k: 's' | 'r'): { k: 's' | 'r'; l: Level }[] => { const l = view.figs.find((f) => f.id === id)?.level; return l && on(k) ? [{ k, l }] : []; }, two = [...near('resistance', 'r'), ...near('support', 's')];
       this.bands = []; this.channel = null; this.zones = two.map(({ k, l }) => ({ id: null, lo: l.lo, hi: l.hi, first: l.first, color: k }));
       two.forEach(({ k, l }) => tag(k === 'r' ? l.lo : l.hi, c[k], { lineVisible: false }));
       this.tiles = shortTiles(d, this.unit);
-      if (show.tend && on('tend')) for (const { line: l, chip } of view.figs) if (l) this.straight(chip, l.kind === 'support' ? c.s : c.r, [this.at(l.from.date), l.from.close], [this.axis[this.rows.length - 1], l.nowLevel], !l.broken);
+      if (on('tend')) for (const { line: l, chip } of view.figs) if (l) this.straight(chip, l.kind === 'support' ? c.s : c.r, [this.at(l.from.date), l.from.close], [this.axis[this.rows.length - 1], l.nowLevel], !l.broken);
     }
     if (show.traces) {
       for (const a of store.alertes) tag(a.v, c.moi, { lineWidth: a === this.sel ? 2 : 1, lineStyle: LineStyle.Dashed, title: 'Alerte' });
@@ -220,9 +219,11 @@ export class TitleEngine {
   /* ---- Settings ---- */
   private change(p: Partial<Settings>) { this.set = { ...this.set, ...p }; writeSettings(this.set); }
   setUnit(unit: Unit) { this.change({ unit }); this.zsel = null; if (this.tool === 'zone') this.tool = null; this.home(); }
-  setLook(p: Partial<Pick<Settings, 'log' | 'line' | 'means'>>) { this.keep(() => this.change(p)); }
+  /** An average needs that many candles. */
+  lacks(n: Average) { return this.rows.length < n; }
+  toggleMean(n: Average) { const { means } = this.set; this.keep(() => this.change({ means: means.includes(n) ? means.filter((x) => x !== n) : [...means, n] })); }
   setDetail(detail: Settings['detail']) { this.change({ detail }); this.zsel = null; this.draw(); this.emit(); }
-  toggle(k: ShowKey) { this.change({ show: { ...this.set.show, [k]: !this.set.show[k] } }); if (k === 'vol') this.volume.applyOptions({ visible: this.set.show.vol }); if (k === 'traces') this.sel = null; this.draw(); this.emit(); }
+  toggle(k: ShowKey) { this.change({ show: { ...this.set.show, [k]: !this.set.show[k] } }); if (k === 'traces') this.sel = null; this.draw(); this.emit(); }
   /** A click on a tile: hides or shows what it names, on this title only. */
   toggleTile(key: string) { if (this.off.has(key)) this.off.delete(key); else this.off.add(key); this.draw(); this.emit(); }
   /** The hours arrive after the rest. */

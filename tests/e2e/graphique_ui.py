@@ -67,10 +67,9 @@ with sync_playwright() as p:
     dlg.get_by_role('button',name='Figures').click(); pg.wait_for_timeout(300); res['figures : cartes']=dlg.get_by_role('region',name='Figures du graphique').count()==1
     dlg.get_by_text('Voir le backtest de toutes les figures').wait_for(timeout=30000); res['figures : backtest du titre']=True
     dlg.get_by_role('button',name='Mes ordres').click(); pg.wait_for_timeout(200); res['mes ordres : PRU']='PRU 77,46' in norm(dlg.inner_text())
-    dlg.get_by_role('button',name='Affichage').click(); m=pg.get_by_role('menu',name='Affichage du graphique'); m.get_by_role('button',name='Log').click(); m.get_by_role('button',name='Courbe').click(); m.locator('label',has_text='Moyenne 200 semaines').click(); pg.wait_for_timeout(300)
-    x=norm(dlg.inner_text()); res['affichage : courbe, log, moyenne en plus']='un point' in x and 'échelle logarithmique' in x and 'Moyenne 200 semaines' in x
-    pg.keyboard.press('Escape'); pg.wait_for_timeout(200); res['Échap ferme le menu, pas la fiche']=pg.get_by_role('dialog').count()==1
-    pg.reload(); pg.wait_for_timeout(1200); ouvre(); res['tout est gardé après relance']=len(garde()['droites'])==1 and len(garde()['alertes'])==1 and b('1S').get_attribute('aria-pressed')=='true' and 'échelle logarithmique' in norm(dlg.inner_text())
+    b('M30').click(); b('M200').click(); pg.wait_for_timeout(300); pg.screenshot(path=f'{OUT}/graphique_moyennes.png')
+    res['moyennes : M30 allumée, M200 éteinte, plus de menu Affichage']=b('M30').get_attribute('aria-pressed')=='true' and b('M200').get_attribute('aria-pressed')=='false' and dlg.get_by_role('button',name='Affichage').count()==0
+    pg.reload(); pg.wait_for_timeout(1200); ouvre(); res['tout est gardé après relance']=len(garde()['droites'])==1 and len(garde()['alertes'])==1 and b('1S').get_attribute('aria-pressed')=='true' and b('M30').get_attribute('aria-pressed')=='true'
     # Une alerte atteinte se voit dans « À regarder aujourd'hui »
     pg.evaluate("(t)=>localStorage.setItem('noobtrack-traces',JSON.stringify({[t]:{droites:[],alertes:[{v:75.1,up:true,d:'2020-01-01'},{v:1,up:false,d:'2020-01-01'},{v:%s,up:%s,d:'%s'}]}}))" % (daily[-1]['close'],'true',daily[-3]['date']),T); pg.reload(); pg.wait_for_timeout(1200); pg.get_by_role('button',name='Mes titres').first.click(); pg.wait_for_timeout(2500)
     r=pg.get_by_role('region',name='À regarder aujourd’hui'); res['alerte atteinte dans « À regarder aujourd’hui »']='alerte' in norm(r.inner_text())

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { fetchCandles, type Candle } from '@/priceStats';
 import { useTheme } from '@/theme';
 import { currentUiZoom } from '@/uiZoom';
-import { titleData } from '@/titleChart/data';
+import { AVERAGES, titleData } from '@/titleChart/data';
 import { TitleEngine } from '@/titleChart/engine';
 import { MEANS, paletteOf } from '@/titleChart/palette';
 import { listen } from '@/titleChart/pointer';
@@ -11,7 +11,7 @@ import { readSettings } from '@/titleChart/settings';
 import { day, MY, nf, pc, UNITS, unitOf } from '@/titleChart/text';
 import type { Order } from '@/titleChart/types';
 import ChartBar from '@/components/analysis/chart/ChartBar';
-import ChartMenu, { Seg } from '@/components/analysis/chart/ChartMenu';
+import { Seg } from '@/components/analysis/chart/Seg';
 import ChartRail, { TOOLS } from '@/components/analysis/chart/ChartRail';
 import ChartTiles from '@/components/analysis/chart/ChartTiles';
 import FigureCards from '@/components/analysis/chart/FigureCards';
@@ -76,12 +76,17 @@ export default function TitleChart({ symbol, daily, monthly, unit, ccyNote, orde
           titles={(n) => (n === 'Facile' ? (video ? 'Les zones de la vidéo, plus le support et la résistance les plus proches s’il en manque' : 'Les 3 supports les plus utiles, et la résistance la plus proche') : video ? 'Les zones de la vidéo, et celles du calcul en plus' : 'Jusqu’à 5 zones : plus de repères, mais les dernières sont moins sûres')} /></>}
         {hourly === 'wait' && wantsHours && <span role="status">Lecture des heures…</span>}
         <span className="flex-1" />
+        {e && <div role="group" aria-label="Moyennes du cours" className="flex gap-1">
+          {AVERAGES.map((n) => { const no = e.lacks(n), on = !no && e.set.means.includes(n), word = unitOf(e.unit).word; return (
+            <button key={n} type="button" aria-pressed={on} disabled={no} onClick={() => e.toggleMean(n)} className={`${toggle(on)} disabled:opacity-40`} style={on ? { borderColor: MEANS[n], background: `${MEANS[n]}18` } : undefined}
+              title={no ? `Il faut ${n} bougies pour la calculer, ce titre en a ${e.rows.length}` : `Moyenne des ${n} dernières bougies (1 bougie = 1 ${word})`}><i className="h-0.5 w-3.5" style={{ background: MEANS[n] }} />M{n}</button>
+          ); })}
+        </div>}
         {e?.free && <button type="button" onClick={() => e.home()} title={`Revenir à la vue de départ : ${unitOf(e.unit).start}`} className="rounded-[9px] border border-brand px-3 py-1.5 text-[13px] font-semibold text-brand hover:bg-bg-hover">↺ Vue de départ</button>}
         {e && <button type="button" aria-pressed={e.set.show.figures} onClick={() => e.toggle('figures')} className={toggle(e.set.show.figures)} style={e.set.show.figures ? { borderColor: c.f, background: `${c.f}18` } : undefined}
           title={`${e.set.show.figures ? 'Masquer' : 'Afficher'} les figures chartistes (drapeau, triangle, double sommet…) et les bougies particulières (marteau, avalement…)`}><i className="h-2.5 w-2.5 rounded-full border-2" style={{ borderColor: c.f, background: e.set.show.figures ? c.f : undefined }} />Figures · {count || 'aucune'}</button>}
         {e?.hasOrders && <button type="button" aria-pressed={e.set.show.moi} onClick={() => e.toggle('moi')} className={toggle(e.set.show.moi)} style={e.set.show.moi ? { borderColor: c.moi, background: `${c.moi}18` } : undefined}
           title={`${e.set.show.moi ? 'Masquer' : 'Afficher'} ton PRU, tes achats et tes ventes sur le graphique`}><i className="h-2.5 w-2.5 rounded-full border-2" style={{ borderColor: c.moi, background: e.set.show.moi ? c.moi : undefined }} />Mes ordres{e.set.show.moi && avg ? ` · PRU ${nf(avg)}${unit} (${pc((e.now / avg - 1) * 100)})` : ''}</button>}
-        {e && <ChartMenu e={e} />}
       </div>
       <div ref={wrap} className="title-chart relative h-[min(560px,calc(58vh/var(--ui-zoom,1)))] min-h-[440px] overflow-hidden rounded-lg border border-line" onMouseLeave={() => { if (plus.current) plus.current.hidden = true; }} style={{ background: c.bg }}>
         {e && <ChartRail e={e} />}
@@ -98,7 +103,7 @@ export default function TitleChart({ symbol, daily, monthly, unit, ccyNote, orde
         <div className="absolute inset-y-0 left-[46px] right-0"><div ref={box} data-chart-box className="h-full w-full" style={{ zoom: 1 / zoom }} /></div>
       </div>
       <div className="mt-2 flex flex-wrap justify-between gap-x-4 gap-y-0.5 text-[12.5px] text-ink-muted">
-        <span>{e?.set.means.map((a) => <span key={a}><i className="mr-1.5 inline-block h-0.5 w-4 align-middle" style={{ background: a === 'main' ? c.ma : MEANS[a] }} />{e.meanName(a)} · </span>)}{e?.set.line ? 'un point' : 'une bougie'} = 1 {e ? unitOf(e.unit).word : 'mois'} · bleu : ce qui soutient · rouge : ce qui freine{e?.set.log && ' · échelle logarithmique'}</span>
+        <span>une bougie = 1 {e ? unitOf(e.unit).word : 'mois'} · bleu : ce qui soutient · rouge : ce qui freine</span>
         <span>Clic droit : alerte ou droite à ce prix · Molette : voir plus ou moins de temps · Glisser : se déplacer</span>
       </div>
       {e?.set.show.figures && <FigureCards e={e} daily={daily} />}

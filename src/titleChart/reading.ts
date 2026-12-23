@@ -35,7 +35,7 @@ export function autoZones(d: TitleData, detail: Detail): Zone[] {
     const lowest = under(l).pop();
     l = [...(l.length > 2 && detail !== 'Complet' ? l.filter((z) => z.src === 'v' || z !== lowest) : l), close];
   }
-  for (const z of [lastLow(m, now), lastTops(m, now)]) if (z && free(l)(z)) l = [...l, z];
+  for (const z of [lastLow(d.calm(), now), lastTops(m, now)]) if (z && free(l)(z)) l = [...l, z];
   /* Never more than five: the lowest computed supports go first. */
   while (l.length > MAX) { const out = under(l).filter((z) => z.src === 'c' && z.id !== 'b0').pop(); if (!out) break; l = l.filter((z) => z !== out); }
   return l;
@@ -83,7 +83,7 @@ export function readTitle(d: TitleData, detail: Detail, e: ZoneEdits = noEdits()
   if (m.length < 12) return { zones: [], lines: [], lid: null };
   const { now } = nowOf(d), { lines, lid } = slants(d);
   const all = shownZones(d, detail, e).map((z): Omit<ZoneItem, 'role'> => {
-    const past = pastOf(m, z), pts = contacts(m, z), first = pts[0]?.date ?? m.slice(-300).find((x) => x[2] >= z.lo && x[3] <= z.hi)?.[0] ?? m[Math.max(0, m.length - 60)][0];
+    const past = pastOf(m, z), pts = contacts(middle(z) < now ? d.calm() : m, z), first = pts[0]?.date ?? m.slice(-300).find((x) => x[2] >= z.lo && x[3] <= z.hi)?.[0] ?? m[Math.max(0, m.length - 60)][0];
     /* The price came from below and is still inside: the zone is what it has to get through, not what holds it. */
     return { past, above: middle(z) > now || (past.fromBelow && now >= z.lo && now <= z.hi), zone: { ...z, pts, first } };
   });

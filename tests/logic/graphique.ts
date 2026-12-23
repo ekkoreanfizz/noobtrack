@@ -6,6 +6,7 @@ import { testName, testTitle } from '@/titleChart/backtest';
 import { candleSigns, outcome } from '@/titleChart/candles';
 import { titleData } from '@/titleChart/data';
 import { autoZones, edited, noEdits, readTitle } from '@/titleChart/reading';
+import { calmLows, offExcess } from '@/titleChart/excess';
 import { reachedOn } from '@/titleChart/store';
 import { span } from '@/titleChart/text';
 import { longTiles, shortTiles } from '@/titleChart/tiles';
@@ -66,5 +67,10 @@ const row = (i: number, o: number, h: number, l: number, c: number, v = 100): Ro
   eq('heures de Yahoo : à l’heure de Paris, demi-heures réunies', parseHours({ chart: { result: [{ meta: { exchangeTimezoneName: 'Europe/Paris' }, timestamp: at, indicators: { quote: [{ open: [10, 11, 12], high: [12, 13, 14], low: [9, 8, 11], close: [11, 12, 13], volume: [1, 2, 3] }] } }] } }).points.map((p) => [p.date, p.open, p.high, p.low, p.close, p.volume]), [['2026-12-22T09:00', 10, 13, 8, 12, 3], ['2026-12-22T10:00', 12, 14, 11, 13, 3]]);
   const still: Candle[] = Array.from({ length: 1200 }, (_, k) => ({ date: new Date(1970, 0, k + 1).toISOString().slice(0, 10), open: 100, high: 100, low: 100, close: 100, volume: null }));
   const start = Date.now(); eq('cours qui ne bouge jamais : pas de canal, et vite', [longChannel(still), Date.now() - start < 1000], [null, true]);
+  /* A floor at 50 tested three times, and a panic wick down to 42 closed at 52. */
+  const panic: Row[] = Array.from({ length: 40 }, (_, k) => { const low = k % 10 === 5 ? 50 : 53; return [new Date(2023, k, 1, 12).toISOString().slice(0, 10), 54, 58, k === 20 ? 42 : low, 55, 1] as Row; });
+  const quiet = calmLows(panic); eq('mèche d’excès : coupée au plus bas des autres mois', [quiet[20][3], quiet[15][3]], [53, 50]);
+  eq('support posé sur une mèche d’excès : remonté sur les autres creux', offExcess({ lo: 43, hi: 51 }, panic, quiet, 57), { lo: 48.2, hi: 53 });
+  eq('support sans excès : inchangé', offExcess({ lo: 49, hi: 52 }, panic, quiet, 57), { lo: 49, hi: 52 });
   console.log(`graphique : ${ok} OK, ${ko} KO`); if (ko) process.exit(1);
 })();

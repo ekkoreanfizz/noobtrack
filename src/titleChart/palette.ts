@@ -1,17 +1,17 @@
 /** Colours of the title's chart: one blue for what holds the price, one red for what holds it back, violet for what is the user's. */
-export interface Palette { bg: string; text: string; ink: string; border: string; grid: [string, string]; label: string; up: string; down: string; vol: string; ma: string; s: string; r: string; moi: string; f: string; rgb: { s: string; r: string }; fill: { s: string; r: string }; txt: { s: string; r: string }; halo: string }
+export interface Palette { bg: string; text: string; ink: string; border: string; grid: [string, string]; label: string; up: string; down: string; vol: string; s: string; r: string; moi: string; f: string; rgb: { s: string; r: string }; fill: { s: string; r: string }; txt: { s: string; r: string }; halo: string }
 
 const LIGHT: Palette = {
-  bg: '#FFFFFF', text: '#6B5E52', ink: '#2B2118', border: '#CFC4B1', grid: ['rgba(107,94,82,.06)', 'rgba(107,94,82,.1)'], label: '#4A3021', up: '#1E7A4C', down: '#B42318', vol: 'rgba(107,94,82,.22)', ma: '#B7791F',
+  bg: '#FFFFFF', text: '#6B5E52', ink: '#2B2118', border: '#CFC4B1', grid: ['rgba(107,94,82,.06)', 'rgba(107,94,82,.1)'], label: '#4A3021', up: '#1E7A4C', down: '#B42318', vol: 'rgba(107,94,82,.22)',
   s: '#1F5FA8', r: '#D32F2F', moi: '#7A3E9D', f: '#0F766E', rgb: { s: '29,78,196', r: '211,47,47' }, fill: { s: '56,170,250', r: '250,95,90' }, txt: { s: '#163F70', r: '#97211B' }, halo: 'rgba(255,255,255,.92)',
 };
 const DARK: Palette = {
-  bg: '#1D1813', text: '#B3A698', ink: '#F1EAE0', border: '#50443A', grid: ['rgba(217,207,195,.05)', 'rgba(217,207,195,.08)'], label: '#5B4636', up: '#5FC892', down: '#F2806F', vol: 'rgba(217,207,195,.2)', ma: '#E0A94A',
+  bg: '#1D1813', text: '#B3A698', ink: '#F1EAE0', border: '#50443A', grid: ['rgba(217,207,195,.05)', 'rgba(217,207,195,.08)'], label: '#5B4636', up: '#5FC892', down: '#F2806F', vol: 'rgba(217,207,195,.2)',
   s: '#7DB4F2', r: '#FF8A80', moi: '#C9A0EA', f: '#55CBBE', rgb: { s: '110,170,245', r: '255,125,115' }, fill: { s: '56,140,230', r: '225,75,70' }, txt: { s: '#BBD9FB', r: '#FFC2BB' }, halo: 'rgba(29,24,19,.92)',
 };
 export const paletteOf = (dark: boolean) => (dark ? DARK : LIGHT);
-/** Colours of the averages one can add. */
-export const MEANS = { m20: '#5B8DB8', m50: '#C98A2B', m200: '#2E8B7F', m200w: '#8E63B5', m50m: '#4E6FD0' };
+/** Colours of the averages: none of those already used by zones, figures and orders. */
+export const MEANS = { 10: '#D6408A', 30: '#5560C9', 200: '#B7791F' };
 /** Colours offered for a drawing. */
 export const PENS: [string, string][] = [['#7A3E9D', 'Violet'], ['#1F5FA8', 'Bleu'], ['#D32F2F', 'Rouge'], ['#1E7A4C', 'Vert'], ['#2B2118', 'Noir']];
 /** A black pen turns white on the dark chart. */

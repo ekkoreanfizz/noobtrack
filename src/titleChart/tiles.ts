@@ -84,8 +84,8 @@ export function shortTiles(d: TitleData, u: Unit): Tile[] {
 }
 
 /** Without the big lines: the long-term channel of the period, when there is a clean one. */
-export function channelTile(d: TitleData, u: Unit, log: boolean): Tile | null {
-  const c = d.channel(u, log), now = d.last[4];
+export function channelTile(d: TitleData, u: Unit): Tile | null {
+  const c = d.channel(u), now = d.last[4];
   if (!c) return null;
   const [ho, hi] = c.hiBand.map((l) => l[1]), [lo, li] = c.loBand.map((l) => l[1]);
   const where = now > ho ? 'au-dessus' : now < lo ? 'en dessous' : now >= hi ? 'dans la bande du haut' : now <= li ? 'dans la bande du bas' : now > middle({ lo: c.lo[1], hi: c.hi[1] }) ? 'moitié haute' : 'moitié basse';
