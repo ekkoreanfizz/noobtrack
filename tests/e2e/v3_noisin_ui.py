@@ -26,6 +26,7 @@ with sync_playwright() as p:
     print('DBG',[l for l in t.split('\n') if 'Amundi PEA Monde' in l or 'compléter' in l])
     res['DCAM plus dans « à compléter »']='à compléter' not in t or 'Amundi PEA Monde' not in t.split('à compléter')[1][:200]
     pg.get_by_role('button',name='Investissements').first.click(); pg.wait_for_timeout(700)
+    pg.locator('button[title="Ouvrir PEA et ses lignes"]').click(); pg.wait_for_timeout(600)  # refonte : les lignes sont dans la vue d’un compte
     pg.get_by_role('button',name='Plus d’actions pour Amundi PEA Monde (MSCI World) UCITS ETF').click(); pg.get_by_role('menuitem',name='Modifier (nom, secteur, composition…)').click(); pg.wait_for_timeout(400)
     d=pg.get_by_role('dialog')
     res['DCAM : MSCI World reconnu d’après le nom']='Automatique : MSCI World (reconnu d’après le nom)' in norm(d.inner_text())
