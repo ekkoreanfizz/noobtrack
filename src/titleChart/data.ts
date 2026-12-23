@@ -5,7 +5,7 @@ import { cleanMonths, reading, type Drawing } from '@/longTerm';
 import { sma, type Candle } from '@/priceStats';
 import type { ChartInput, Figure, Row, Unit } from '@/titleChart/types';
 import { videoOf, type VideoDrawing } from '@/titleChart/videoZones';
-import { calmLows, offExcess } from '@/titleChart/excess';
+import { calmLows, calmZones } from '@/titleChart/excess';
 import { pickZones } from '@/zonePick';
 
 /** What the chart opens on for a unit: the first candle in sight and the figures of that stretch. */
@@ -42,7 +42,7 @@ export function titleData({ symbol, unit: eu, daily, monthly, hourly }: ChartInp
   const channels = new Map<Unit, LongChannel | null>();
   const channel = (u: Unit) => { if (!channels.has(u)) channels.set(u, isLong(u) ? longest(span(u)) : null); return channels.get(u)!; };
   const video: VideoDrawing | null = months.length ? videoOf(symbol) : null;
-  return { symbol, eu, units, rows, average, view, channel, video, last: row(daily[daily.length - 1]), read: once((): Drawing[] => reading(months)), calm, five: once(() => { const m = rows('m').slice(-300), c = calm().slice(-300); return pickZones(months, 5, 0).map(({ lo, hi }) => offExcess({ lo, hi }, m, c, daily[daily.length - 1].close)); }) };
+  return { symbol, eu, units, rows, average, view, channel, video, last: row(daily[daily.length - 1]), read: once((): Drawing[] => reading(months)), calm, five: once(() => { const m = rows('m').slice(-300), c = calm().slice(-300); return calmZones(pickZones(months, 5, 0).map(({ lo, hi }) => ({ lo, hi })), m, c, daily[daily.length - 1].close); }) };
 }
 export type TitleData = ReturnType<typeof titleData>;
 /** Months and weeks read the long term; days and hours the levels of the moment. */
