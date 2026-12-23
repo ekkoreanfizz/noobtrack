@@ -112,6 +112,9 @@ Utilisateur : Aubin, PC Windows `pcfixeaubin`, appli dans `C:\Users\aubin\Downlo
   `market/Commodities.tsx` + `/api/matieres` (`server/commodities.ts`, contrats Yahoo `=F`, prix tels que Yahoo les cote). Fiche : résumé `sheetSummary`
   (`glance.ts`), « ? » `analysis/Help.tsx` + `helpTexts.ts`. Tests e2e : `show_all_dash(pg)` (seed.py) affiche les cartes masquées. Maquettes non retenues :
   branche `claude/maquettes-suivi`. Hors refonte : la version téléphone (PC seulement).
+  Abonnements (Budget) : `subscriptions.ts` (`reviewSubscriptions` : hausse, nouveau, annuel qui revient, à résilier encore prélevé ; `subscriptionMarks`, `subscriptionSeen`),
+  carte `Subscriptions.tsx` (coût par mois + alerte principale, « Voir le détail »), alerte dans « À faire » (`todos.ts`). Variation du jour : si Yahoo n'a pas
+  la clôture de la veille (barre sans clôture), `previousDayMissing` → barres horaires (`stockQuotes.ts`). Dev avec Yahoo : `NODE_USE_ENV_PROXY=1 npx vite …`.
 - Cartes du marché 1.5.0 : `SectorRotation.tsx` + `sectorRotation.ts` (fonds sectoriels iShares STOXX 600 / SPDR via `/api/historique`),
   `FridayVideo.tsx` (flux YouTube de Le Podcast de la Bourse, sommaire de la description) et `Readings.tsx` (Substack) via
   `src/feeds.ts` et `server/feeds.ts` (`/api/flux`, seulement `*.substack.com/feed` et les flux de chaîne YouTube).
