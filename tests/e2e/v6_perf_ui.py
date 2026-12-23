@@ -36,13 +36,15 @@ with sync_playwright() as p:
     pg.route('**/api/justetf**',lambda r: r.fulfill(status=404,body=''))
     seed(pg)
     pg.get_by_role('button',name='Investissements').first.click(); pg.wait_for_timeout(2000)
-    pg.get_by_role('tab',name='PEA').first.click() if pg.get_by_role('tab',name='PEA').count() else pg.get_by_role('button',name='PEA',exact=True).first.click()
+    pg.locator('button[title="Ouvrir PEA et ses lignes"]').click(); pg.wait_for_timeout(800)  # refonte : vue d’un compte
     pg.wait_for_timeout(1500)
     lines=pg.locator('section:has(h2:text-matches("^Lignes du"))').first; lt=norm(lines.inner_text())
     res['lignes : 4 colonnes']=all(x in lt for x in ('Cours · aujourd’hui','Montant · poids','Plus-value')) and 'Prix moyen' not in lt
     res['lignes : parts et PRU sous le nom']='16 parts · PRU 77,46 €' in lt
     res['lignes : variation du jour']='−3,58 %' in lt and '+0,40 %' in lt
-    res['lignes : boutons A et V']=lines.get_by_role('button',name='Acheter Saint-Gobain').count()==1 and lines.get_by_role('button',name='Vendre Saint-Gobain').count()==1
+    lines.get_by_role('button',name='Plus d’actions pour Saint-Gobain').click(); pg.wait_for_timeout(200)  # refonte : Acheter et Vendre dans le menu ⋯
+    res['lignes : Acheter et Vendre dans le menu']=pg.get_by_role('menuitem',name='Acheter').count()==1 and pg.get_by_role('menuitem',name='Vendre').count()==1
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
     lines.screenshot(path=f'{OUT}/lignes_lisibles.png')
     ev=pg.locator('section:has(h2:text-matches("^Évolution"))').first
     ev.scroll_into_view_if_needed(); pg.wait_for_timeout(1500); et=norm(ev.inner_text())

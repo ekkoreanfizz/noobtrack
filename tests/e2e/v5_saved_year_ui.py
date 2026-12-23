@@ -18,21 +18,25 @@ with sync_playwright() as p:
     res['solde après : inchangé']='(inchangé)' in norm(d.inner_text())
     d.get_by_role('button',name='Enregistrer le versement').click(); pg.wait_for_timeout(300)
     res['déjà compris : solde inchangé']=bal()==b0
-    res['marqué dans la liste']='déjà dans le solde' in pg.inner_text('main')
+    def moves():  # refonte : les mouvements s’ouvrent dans la fenêtre du livret
+        pg.get_by_role('button',name='Mouvements et années ›').first.click(); pg.wait_for_timeout(300); return pg.get_by_role('dialog')
+    t=moves().inner_text(); pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
+    res['marqué dans la liste']='déjà dans le solde' in t
     # Intérêts
     pg.get_by_role('button',name='Verser').first.click(); pg.wait_for_timeout(200)
     d=pg.get_by_role('dialog'); d.get_by_role('radio',name='Intérêts').click(); d.get_by_label('Montant (€)').fill('10')
     d.get_by_role('button',name='Enregistrer les intérêts').click(); pg.wait_for_timeout(300)
     res['intérêts : solde +10']=abs(bal()-(b0+10))<1e-6
-    res['intérêts : libellé']='INTÉRÊTS' in pg.inner_text('main')
+    t=moves().inner_text(); pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
+    res['intérêts : libellé']='Intérêts' in t
     # Corriger un versement ajouté par erreur au solde
     pg.get_by_role('button',name='Verser').first.click(); pg.wait_for_timeout(200)
     d=pg.get_by_role('dialog'); d.get_by_label('Montant (€)').fill('70'); d.get_by_role('button',name='Enregistrer le versement').click(); pg.wait_for_timeout(300)
     res['versement normal : +70']=abs(bal()-(b0+80))<1e-6
-    pg.get_by_role('button',name='Plus d’actions sur ce mouvement').first.click(); pg.wait_for_timeout(200)
+    d=moves(); d.get_by_role('button',name='Plus d’actions sur ce mouvement').first.click(); pg.wait_for_timeout(200)
     pg.get_by_role('menuitem',name='Déjà compris dans le solde (le retirer du solde)').click(); pg.wait_for_timeout(300)
     res['corrigé : retiré du solde']=abs(bal()-(b0+10))<1e-6
-    pg.screenshot(path=os.path.join(os.path.dirname(os.path.abspath(__file__)),'out','livret_mouvements.png'))
+    pg.screenshot(path=os.path.join(os.path.dirname(os.path.abspath(__file__)),'out','livret_mouvements.png')); pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
     # Objectif de l'année
     s=state(pg,y)
     dep=sum(x['amount'] for x in s['savingsDeposits'] if not x.get('interest') and x['date'].startswith(str(y)))

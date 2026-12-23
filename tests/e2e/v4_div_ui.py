@@ -39,11 +39,15 @@ with sync_playwright() as p:
     res['liquidités +37,33']=abs(s['brokerEnvelopes'][0]['cash']-(cash0+37.33))<0.01
     pg.get_by_role('button',name='Chercher',exact=True).click(); pg.wait_for_timeout(800)
     res['nouvelle recherche : plus rien']='Aucun nouveau dividende' in norm(pg.get_by_role('dialog').inner_text())
-    # recherche dans l'historique
-    pg.get_by_label('Chercher dans l’historique').fill('saint'); pg.wait_for_timeout(300)
-    t=norm(pg.inner_text('main'))
+    # recherche dans l'historique (refonte : historique en fenêtre)
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
+    pg.locator('button[title="Ouvrir PEA et ses lignes"]').click(); pg.wait_for_timeout(600)
+    pg.get_by_role('button',name='Historique des opérations').first.click(); pg.wait_for_timeout(500)
+    h=pg.get_by_role('dialog')
+    h.get_by_label('Chercher dans l’historique').fill('saint'); pg.wait_for_timeout(300)
+    t=norm(h.inner_text())
     res['recherche historique : saint → 1']='1 opération trouvée' in t
-    pg.get_by_label('Chercher dans l’historique').fill('772,6'); pg.wait_for_timeout(300)
-    res['recherche par montant 772,6 → BESI']='1 opération trouvée' in norm(pg.inner_text('main')) and 'BESI · 5' in norm(pg.inner_text('main'))
+    h.get_by_label('Chercher dans l’historique').fill('772,6'); pg.wait_for_timeout(300)
+    res['recherche par montant 772,6 → BESI']='1 opération trouvée' in norm(h.inner_text()) and 'BESI · 5' in norm(h.inner_text())
     for k,v in res.items(): print('OK ' if v else 'KO ', k)
     print('erreurs:',errs); b.close()
