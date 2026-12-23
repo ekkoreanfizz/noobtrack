@@ -6,6 +6,7 @@ import { useDaily } from '@/useDaily';
 import { fetchCandles, type Candle } from '@/priceStats';
 import { realizedGains } from '@/realized';
 import { eur0, fr } from '@/format';
+import { DASH_FRAME } from '@/components/dashboard/DashCard';
 
 const pctS = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${fr(Math.abs(v), 1)}\u00a0%`;
 const signed = (v: number) => `${v > 0.5 ? '+' : v < -0.5 ? '−' : ''}${eur0(Math.abs(v))}`;
@@ -41,11 +42,11 @@ export default function BilanInvest({ state, from, to, gain, startValue, dividen
   if (!positions.length) return null;
   const pct = gain !== null && startValue ? (gain / startValue) * 100 : null;
   const best = moves?.slice(0, 3) ?? [], worst = moves && moves.length > 3 ? moves.slice(-Math.min(3, moves.length - 3)).reverse() : [];
-  const tile = 'rounded-lg bg-bg-hover px-3 py-2';
+  const tile = 'rounded-xl border-[1.5px] border-line bg-bg-hover/60 px-3 py-2.5';
   return (
-    <section className="rounded-xl border border-line bg-bg-card px-5 py-4" aria-label="Performance des investissements">
-      <h2 className="text-[15px] font-semibold text-ink">Performance des investissements</h2>
-      <div className="num mt-2 grid grid-cols-2 gap-2 lg:grid-cols-4">
+    <section className={`${DASH_FRAME} px-5 py-4`} aria-label="Performance des investissements">
+      <h2 className="border-b border-line pb-2 text-[15px] font-semibold text-ink">Performance des investissements</h2>
+      <div className="num mt-3 grid grid-cols-2 gap-2 lg:grid-cols-4">
         <div className={tile} title="Hausse ou baisse des cours, ventes et dividendes : sans les versements ni les lignes entrées dans l’appli"><div className="text-xs text-ink-muted">Gagné</div><div className={`text-[18px] font-semibold ${gain === null ? 'text-ink' : tone(gain)}`}>{gain === null ? '—' : signed(gain)}</div></div>
         <div className={tile} title="Gagné ÷ valeur des comptes au début de la période"><div className="text-xs text-ink-muted">Performance</div><div className={`text-[18px] font-semibold ${pct === null ? 'text-ink' : tone(pct)}`}>{pct === null ? '—' : pctS(pct)}</div></div>
         <div className={tile} title="Gains des ventes faites sur la période"><div className="text-xs text-ink-muted">Plus-values réalisées</div><div className={`text-[18px] font-semibold ${tone(realized)}`}>{signed(realized)}</div></div>
