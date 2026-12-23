@@ -40,8 +40,8 @@ function rate(x: number[]): number {
   return 1 / (1 + Math.exp(-s));
 }
 
-/** The zones worth drawing, best first: `max` at most, each rated 0.15 or more (the best one is always kept). */
-export function pickZones(monthly: Candle[], max = 3): Picked[] {
+/** The zones worth drawing, best first: `max` at most, each rated `min` or more (the best one is always kept). */
+export function pickZones(monthly: Candle[], max = 3, min = 0.15): Picked[] {
   const pts = cleanMonths(monthly.slice(-LOOK)), n = pts.length;
   if (n < 36) return [];
   const highs = pts.map((p) => p.high), lows = pts.map((p) => p.low), top = Math.max(...highs), low = Math.min(...lows), tall = top - low;
@@ -78,7 +78,7 @@ export function pickZones(monthly: Candle[], max = 3): Picked[] {
   }).sort((a, b) => b.p - a.p);
   const kept: { e: number; lo: number; hi: number; p: number }[] = [];
   for (const { e, p } of grouped) {
-    if (kept.length === max || (kept.length && p < 0.15)) break;
+    if (kept.length === max || (kept.length && p < min)) break;
     const h = half(e, tall);
     if (kept.every((y) => Math.abs(y.e - e) > 0.07 * tall)) kept.push({ e, lo: e - h, hi: e + h, p });
   }
