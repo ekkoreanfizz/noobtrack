@@ -17,7 +17,7 @@ with sync_playwright() as p:
     t=norm(pg.inner_text('main'))
     for k,v in {'impôt 3 329 €':'3 329 €','−1 773 € grâce au PER et aux dons':'−1 773 € grâce au PER et aux dons','TMI 30 %':'Tranche marginale 30 %','taux moyen 7,4 %':'7,4 %',
                 'tranches':'18 375 € de ton revenu 2 021 € d’impôt','tranche 30':'10 270 € de ton revenu 3 081 € d’impôt','PER plafond estimé 4 710':'plafond 2026 : 4 710 € (estimé) · encore 710 €','économie PER 1 200':'1 200 €',
-                'revue PER ≈ 213 €':'≈ 213 €','revue frais réels 4 500':'4 500 € de déduction','placements : PEA sans date':'Indique sa date d’ouverture dans Investissements','revue livrets':'Les intérêts du Livret A et du LDDS ne paient ni impôt',
+                'revue PER ≈ 213 €':'≈ 213 €','revue frais réels 4 500':'4 500 € de déduction','placements : PEA sans date':'Indique sa date d’ouverture (1er versement) dans Investissements','revue livrets':'Les intérêts du Livret A et du LDDS ne paient ni impôt',
                 'revue AV':'abattement annuel de 4 600 €','bandeau verse':'Tu verses 4 800 € · impôt en moins 1 773 € · coût réel 3 027 €','avant le 31/12':'PER : encore 710 € déductibles en 2026','plafond 2023':'il est perdu après le 31/12/2026','barème voté':'Barème 2027 voté'}.items():
         res[k]=v in t
     pg.screenshot(path=f'{OUT}/fiscalite.png',full_page=True)

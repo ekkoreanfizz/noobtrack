@@ -45,9 +45,9 @@ export function placementTax(state: Pick<AppState, 'brokerEnvelopes' | 'brokerOr
     if (e.kind === 'CTO') rows.push({ ...base, gain: latent, tax: at(latent, flat), rate: pct(flat), note: 'Payé seulement sur ce que tu vends' });
     else if (e.kind === 'PEA' || e.kind === 'PEA-PME') {
       const gain = latent + inside;
-      if (age === null) rows.push({ ...base, gain, tax: null, rate: `${pct(ps.general)} ou ${pct(flat)}`, note: 'Indique sa date d’ouverture dans Investissements' });
+      if (age === null) rows.push({ ...base, gain, tax: null, rate: `${pct(ps.general)} ou ${pct(flat)}`, note: 'Indique sa date d’ouverture (1er versement) dans Investissements' });
       else if (age >= 5) rows.push({ ...base, gain, tax: at(gain, ps.general), rate: pct(ps.general), note: 'Plus de 5 ans : prélèvements sociaux seulement' });
-      else rows.push({ ...base, gain, tax: at(gain, flat), rate: pct(flat), note: `Puis ${pct(ps.general)} une fois ses 5 ans passés`, betterOn: anniversary(e.openedOn!, 5) });
+      else rows.push({ ...base, gain, tax: at(gain, flat), rate: pct(flat), note: `Puis ${pct(ps.general)} 5 ans après ton premier versement`, betterOn: anniversary(e.openedOn!, 5) });
     } else if (e.kind === 'Assurance Vie') {
       const gain = latent + inside;
       const ab = rates.assuranceVie.abattement8ans[couple ? 'couple' : 'seul'];

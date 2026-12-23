@@ -27,6 +27,13 @@ const solo = computeIncomeTax(90000, P, 'salarie', 2.5, 0, { couple: false, solo
 eq('parent isolé, 2 enfants : 6 069 € au plus (exemple service-public)', computeIncomeTax(90000, P, 'salarie', 1, 0, { couple: false }).impotBrut - solo.impotBrut, 6069);
 eq('parent isolé à 2 parts : décote d’une personne seule', computeIncomeTax(34000, P, 'salarie', 2, 0, { couple: false, soloParent: true }).decote, Math.min(2 * (15300 - 11600) * 0.11, 897 - 0.4525 * 2 * (15300 - 11600) * 0.11));
 
+// Exemples chiffrés de service-public.gouv.fr (fiche F34328, revenus 2025) : revenu déjà après abattement.
+for (const [n, r, parts, couple, soloParent, want] of [['couple, 1 enfant, 60 000', 60000, 2.5, true, false, 3410], ['couple, 1 enfant, 90 000', 90000, 2.5, true, false, 11400.98], ['couple, 2 enfants, 90 000', 90000, 3, true, false, 9593.98],
+  ['parent isolé, 1 enfant', 30000, 2, false, true, 748], ['parent isolé, 2 enfants', 30000, 2.5, false, true, 110]] as [string, number, number, boolean, boolean, number][]) {
+  eq(`service-public : ${n}`, computeIncomeTax(r, P, 'reel_controlee', parts, 0, { couple, soloParent }).impotBrut, want, 0.05);
+}
+eq('service-public : dons de 2 200 €', computeDons(2200, 0, 60000, P).reduction75, 1632, 0.01);
+
 const V = paramsForIncomeOf(P, 2026);
 eq('revenus 2026 : barème voté', V.voted, true);
 eq('45 000 € avec le barème voté', computeIncomeTax(45000, V.params, 'salarie', 1).impotFinal, (30230 - 11855) * 0.11 + (40500 - 30230) * 0.3);

@@ -76,9 +76,9 @@ export function taxReview(state: AppState, input: ReviewInput, params: TaxParams
   if (placements && net > 0 && placements.latentLoss < -1) {
     const usable = Math.min(net, -placements.latentLoss);
     out.push({
-      id: 'pertes', kind: 'todo', yearEnd: true, title: 'Compte-titres : des pertes peuvent effacer des gains', tag: 'avant le 31/12',
-      text: `Tes ventes de ${year} ont rapporté ${eur0(net)}, taxés l’an prochain. Des lignes en baisse totalisent ${eur0(-placements.latentLoss)} de perte : une perte vendue avant fin décembre se déduit de ces gains.`,
-      caveat: 'À ne faire que si tu ne crois plus à la ligne. Une perte non utilisée se reporte sur les gains des 10 années suivantes.',
+      id: 'pertes', kind: 'todo', yearEnd: true, title: 'Compte-titres : des pertes peuvent effacer des gains', tag: 'avant fin décembre',
+      text: `Tes ventes de ${year} ont rapporté ${eur0(net)}, taxés l’an prochain. Des lignes en baisse totalisent ${eur0(-placements.latentLoss)} de perte : une perte vendue cette année se déduit de ces gains.`,
+      caveat: 'La vente compte le jour où elle est réglée, en général 2 jours de bourse après l’ordre : n’attends pas le 31. À ne faire que si tu ne crois plus à la ligne. Une perte non utilisée se reporte sur les gains des 10 années suivantes.',
       gain: `≈ ${eur0(usable * (total / 100))}`, gainNote: 'd’impôt en moins au plus',
     });
   }
@@ -96,7 +96,7 @@ export function taxReview(state: AppState, input: ReviewInput, params: TaxParams
   const peas = state.brokerEnvelopes.filter((e) => e.kind === 'PEA' || e.kind === 'PEA-PME');
   const ctos = state.brokerEnvelopes.filter((e) => e.kind === 'CTO');
   if (!peas.length && ctos.length) {
-    out.push({ id: 'pea-none', kind: 'info', title: 'Pas de PEA', tag: 'à savoir', text: `Sur un compte-titres, les gains paient ${pct(total)}. Pour des actions européennes ou des ETF éligibles, un PEA de plus de 5 ans ne paie que les prélèvements sociaux (${pct(ps.general)}) : le délai de 5 ans court dès l’ouverture, même avec un petit versement.` });
+    out.push({ id: 'pea-none', kind: 'info', title: 'Pas de PEA', tag: 'à savoir', text: `Sur un compte-titres, les gains paient ${pct(total)}. Pour des actions européennes ou des ETF éligibles, un PEA de plus de 5 ans ne paie que les prélèvements sociaux (${pct(ps.general)}) : le délai de 5 ans court dès le premier versement, même petit.` });
   }
 
   // Livrets réglementés
