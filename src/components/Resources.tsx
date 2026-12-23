@@ -85,12 +85,12 @@ export default function Resources({ state, set }: { state: AppState; set: Set })
       </div>
 
       {tab === 'vendredi' && (friday.video ? <PlayerView summaries={of(FRIDAY_CHANNEL.name)} key={friday.titles.length ? 't' : 'p'} video={friday.video} moments={friday.titles.length ? moments(friday.video, friday.titles) : parts(friday.video)}
-        heading={friday.titles.length ? `${friday.titles.length} titres dans cette vidéo` : 'Les parties de la vidéo'}>{(m) => (friday.titles.length ? chart(m) : null)}</PlayerView> : wait(friday.video, friday.failed))}
+        short={friday.titles.length ? `${friday.titles.length} titres` : 'Sommaire'} heading={friday.titles.length ? `${friday.titles.length} titres dans cette vidéo` : 'Les parties de la vidéo'}>{(m) => (friday.titles.length ? chart(m) : null)}</PlayerView> : wait(friday.video, friday.failed))}
 
       {tab === 'mardi' && (point.video ? <>
         {point.titles.length
-          ? <PlayerView summaries={of(CHERON_CHANNEL.name)} key="t" video={point.video} moments={moments(point.video, point.titles)} heading={`${point.titles.length} titre${point.titles.length > 1 ? 's' : ''} dans cette vidéo`} foot={point.pasted && <button type="button" onClick={point.forget} className="font-semibold text-brand hover:underline">Revenir aux parties de la vidéo</button>}>{chart}</PlayerView>
-          : <PlayerView summaries={of(CHERON_CHANNEL.name)} key="p" video={point.video} moments={parts(point.video)} heading="Les parties de la vidéo">{(m) => <>
+          ? <PlayerView summaries={of(CHERON_CHANNEL.name)} key="t" video={point.video} moments={moments(point.video, point.titles)} short={`${point.titles.length} titre${point.titles.length > 1 ? 's' : ''}`} heading={`${point.titles.length} titre${point.titles.length > 1 ? 's' : ''} dans cette vidéo`} foot={point.pasted && <button type="button" onClick={point.forget} className="font-semibold text-brand hover:underline">Revenir aux parties de la vidéo</button>}>{chart}</PlayerView>
+          : <PlayerView summaries={of(CHERON_CHANNEL.name)} key="p" video={point.video} moments={parts(point.video)} short="Sommaire" heading="Les parties de la vidéo">{(m) => <>
             <PasteSteps title="De quelles actions parle-t-il ?" why="Son sommaire ne les nomme pas. Avec la transcription de la vidéo, l’appli les retrouve et te donne la minute de chacune."
               steps={[<>Ouvre <a href={point.video!.link} target="_blank" rel="noreferrer" className="font-semibold text-brand hover:underline">la vidéo sur YouTube</a> et affiche sa transcription</>, 'Copie tout le texte, avec les minutes']} button="Trouver ses titres" onPaste={point.paste}
               how="Copie d’abord la transcription sur YouTube, avec les minutes, puis reviens cliquer ici." none="Aucun titre reconnu. Vérifie que les minutes (« 6:05 ») sont dans le texte copié." />

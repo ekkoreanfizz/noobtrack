@@ -39,7 +39,8 @@ with sync_playwright() as p:
         body=lambda: norm(pg.locator('main').inner_text()) if pg.locator('main').count() else norm(pg.locator('body').inner_text()); ch=lambda: norm(pg.get_by_role('region',name='Graphique').inner_text())
         li=pg.get_by_role('region',name='5 titres dans cette vidéo'); t=norm(li.inner_text())
         res['liste à côté de la vidéo, thèmes à part']='bioMérieux' in t and 'Orange' in t and 'Bilan' not in t
-        res['ouvre sur ton titre, sans lancer la vidéo']='bbbbbbbbbbb?start=820' in src() and 'autoplay' not in src() and 'Dans tes titres' in t
+        res['ouvre sur le résumé, sans lancer la vidéo']='bbbbbbbbbbb?start=1652' in src() and 'autoplay' not in src() and 'Dans tes titres' in t and pg.get_by_role('button',name='5 titres').count()==1
+        li.get_by_role('button',name='Saint-Gobain').click(); pg.wait_for_timeout(700)
         res['son graphique dessous']='Saint-Gobain' in ch() and 'Cours sur 1 an' in ch()
         li.get_by_role('button',name='Orange').click(); pg.wait_for_timeout(700)
         res['clic : la vidéo saute au moment et se lance']='start=542' in src() and 'autoplay=1' in src() and 'Orange' in ch()
@@ -54,15 +55,15 @@ with sync_playwright() as p:
         pg.get_by_role('button',name='Fiche complète').click(); pg.wait_for_timeout(1200)
         res['fiche complète']=pg.get_by_role('dialog').get_by_role('tab',name='Entreprise').count()==1
         pg.keyboard.press('Escape'); pg.wait_for_timeout(400)
-        card=pg.get_by_role('region',name='Ce qu’il dit du marché'); ct=norm(card.inner_text())
+        card=pg.get_by_role('region',name='Le marché en résumé'); ct=norm(card.inner_text())
         res['résumé : phrase, thèmes, minutes']='Il commence à douter' in ct and 'Économie' in ct and '27:32' in ct and 'sous-titres automatiques' in ct
         card.get_by_role('button',name='CAC 40').click(); pg.wait_for_timeout(800)
         res['résumé : clic, la vidéo y va et l’indice s’affiche']='start=3123' in src() and 'CAC 40' in ch() and 'Suivre' not in ch()
         card.get_by_role('button',name='Taux').click(); pg.wait_for_timeout(400)
         res['résumé : sans indice, pas de graphique']='start=1652' in src() and pg.get_by_role('region',name='Graphique').count()==0
-        res['vidéo d’avant repliée, liens YouTube']='Vidéo du' in ct and card.locator('a[href*="v=zzzzzzzzzzz&t=60s"]').count()==1
+        res['vidéo d’avant repliée, liens YouTube']='Résumé du' in ct and card.locator('a[href*="v=zzzzzzzzzzz&t=60s"]').count()==1
         li.get_by_role('button',name='Orange').click(); pg.wait_for_timeout(400); res['retour à un titre']='start=542' in src() and 'Orange' in ch()
-        tab('Le point du mardi'); res['mardi sans résumé : c’est dit']='pas encore écrit' in norm(pg.get_by_role('region',name='Ce qu’il dit du marché').inner_text())
+        tab('Le point du mardi'); res['mardi sans résumé : c’est dit']='pas encore écrit' in norm(pg.get_by_role('region',name='Le marché en résumé').inner_text())
         pa=pg.get_by_role('region',name='Les parties de la vidéo')
         pa.get_by_role('button',name='Actions françaises').click(); pg.wait_for_timeout(700)
         res['mardi : partie et graphique au choix']='ccccccccccc?start=1850' in src() and 'Saint-Gobain' in ch()
