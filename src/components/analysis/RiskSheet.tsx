@@ -49,6 +49,8 @@ export default function RiskSheet({ line, state, set, peerStore }: { line: LineD
   const allMoves = pts ? bigMoves(pts).filter((m) => m.index >= sixFrom) : [];
   const last = allMoves[allMoves.length - 1];
   const reading = pts && last ? readingAt(pts, last.index) : null;
+  /* The chart is in the currency of the price: orders in euros are brought to it. */
+  const mine = orders.map((o) => ({ date: o.date, n: o.side === 'buy' ? o.qty : -o.qty, px: line.toEur === 1 ? o.price : o.priceCcy ?? (o.fxRate ? o.price * o.fxRate : line.toEur ? o.price / line.toEur : 0) })).filter((o) => o.px > 0);
   const ccyNote = line.toEur === 1 ? '' : ' (devise de cotation)';
 
   return (
@@ -57,7 +59,7 @@ export default function RiskSheet({ line, state, set, peerStore }: { line: LineD
       {!pts && !err && <p className="text-[13px] text-ink-muted">Lecture de l’historique des cours…</p>}
       {pts && (
         <div className="flex flex-col gap-3">
-          <PriceChart pts={pts} symbol={symbol} ccyNote={ccyNote} unit={line.toEur === 1 ? '\u00a0€' : ''} moves={allMoves}>
+          <PriceChart pts={pts} symbol={symbol} ccyNote={ccyNote} unit={line.toEur === 1 ? '\u00a0€' : ''} orders={mine} avg={line.qty > 0 && line.toEur ? line.avgCost / line.toEur : null}>
             {reading ? <TechReading r={reading} /> : <p className="mt-3 border-t border-line pt-3 text-[13px] text-ink-muted">Pas de gros mouvement ces 6 derniers mois (au moins 3 % en une séance et deux fois le mouvement habituel) : pas de lecture technique à faire.</p>}
           </PriceChart>
           <div className="num grid gap-3 sm:grid-cols-3">

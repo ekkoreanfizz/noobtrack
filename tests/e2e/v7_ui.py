@@ -44,7 +44,7 @@ with sync_playwright() as p:
     pg.route('**/api/marche',lambda r: r.fulfill(status=200,content_type='application/json',body='{"indices":[]}'))
     pg.route('**/api/actus',lambda r: r.fulfill(status=200,content_type='application/json',body='{"news":{}}'))
     y=seed(pg)
-    pg.evaluate("""() => { localStorage.setItem('noobtrack-fiche-afficher', JSON.stringify(['m20','m50','zones','tendance','canal','figures','consolidation','signaux','croisement'])); localStorage.setItem('noobtrack-fiche-afficher-181','1'); }"""); pg.reload(); pg.wait_for_timeout(1200)
+    pg.wait_for_timeout(1200)
     st=json.loads(pg.evaluate("localStorage.getItem('fin-tracker-v2')")); s=st['years'][y]
     pea=s['brokerEnvelopes'][0]['id']  # l'appli redonne de nouveaux identifiants aux comptes
     # Une 2e ligne surtout américaine, une vente partielle de Veolia (ordres du plus récent au plus ancien), un objet de valeur.
@@ -117,7 +117,7 @@ with sync_playwright() as p:
     res['cours : 52 semaines']='Sur 52 semaines' in dt and 'plus haut' in dt
     res['cours : risque']=any(k in dt for k in ('Calme','Agitée','Très agitée')) and 'Pire baisse sur 1 an' in dt
     res['cours : face à un ETF Monde']='ETF MSCI World' in dt and 'Même argent, mêmes dates' in dt
-    res['cours : courbe et moyennes']=dlg.locator('.recharts-line').count()>=4 and 'moy. 20 j' in dt and 'RSI 10 jours' in dt  # 1.7.0 : + courbe du RSI (et canal s’il y en a un)
+    pg.locator('.title-chart canvas').first.wait_for(timeout=15000); res['cours : graphique en bougies']='une bougie = 1' in norm(dlg.inner_text()) and 'RSI 10 jours' in dt  # 1.9.5 : Lightweight Charts
     res['cours : lecture technique du gros mouvement']='Lecture technique du' in dt and 'À confirmer à la clôture' in dt
     res['cours : historique demandé avec le symbole']=any('SGO.PA' in r.get('tickers',[]) for r in hist_reqs)
     dlg.get_by_role('button',name='+ Ajouter un concurrent').click(); pg.wait_for_timeout(200)

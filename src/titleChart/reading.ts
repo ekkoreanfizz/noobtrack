@@ -1,0 +1,100 @@
+import type { TitleData } from '@/titleChart/data';
+import type { LineItem, Reading, Slant, Zone, ZoneEdits, ZoneItem } from '@/titleChart/types';
+import type { VideoDrawing } from '@/titleChart/videoZones';
+import { broken, channelTop, contacts, lastLow, lastTops, middle, onLine, pastOf, tall } from '@/titleChart/zones';
+
+/*
+ * What the long-term chart shows: the zones of the author's last video when he drew the title, else the computed ones,
+ * the band under the lows with its parallel over the tops, then what the user changed by hand.
+ */
+export type Detail = 'Facile' | 'Complet';
+const MAX = 5;
+type Loose = (z: Zone) => boolean;
+
+export const noEdits = (): ZoneEdits => ({ mod: {}, sup: [], add: [] });
+export const edited = (e?: ZoneEdits) => !!e && Object.keys(e.mod).length + e.sup.length + e.add.length + Object.keys(e.lig ?? {}).length > 0;
+
+const nowOf = (d: TitleData) => ({ now: d.last[4], t: Date.parse(d.last[0]) });
+
+/** The zones before any change by hand. */
+export function autoZones(d: TitleData, detail: Detail): Zone[] {
+  const m = d.rows('m'), { now, t } = nowOf(d), v = d.video, read = d.read();
+  const five: Zone[] = d.five().map((z, i) => ({ ...z, id: `c${i}`, src: 'c' }));
+  const free = (l: Zone[]): Loose => (z) => l.every((h) => z.lo > h.hi || z.hi < h.lo);
+  const under = (l: Zone[]) => l.filter((z) => middle(z) < now).sort((a, b) => b.hi - a.hi);
+  /* The band of the lows today: a computed zone it crosses adds nothing as a first support. */
+  const low = v?.line ? onLine({ from: { date: v.line[0], price: v.line[1] }, perMonth: v.line[2] }, t) : (() => { const l = read.find((x) => x.role === 'tendance')?.line; return l ? onLine(l, t) : 0; })();
+  const ok: Loose = (z) => !broken(m, z) && !(low > z.lo * 0.98 && low < z.hi * 1.02);
+  const his: Zone[] = v ? v.zones.map(([lo, hi], i) => ({ lo, hi, id: `v${i}`, src: 'v' })) : [];
+  const nearest = (z: { lo: number; hi: number }) => [...five].sort((a, b) => Math.abs(middle(a) - middle(z)) - Math.abs(middle(b) - middle(z)))[0];
+  let l: Zone[] = detail === 'Complet' ? [...his, ...five.filter((z) => free(his)(z) && ok(z))].slice(0, MAX)
+    : v ? his : read.flatMap((x) => (x.zone ? [nearest(x.zone)] : [])).filter((z, i, a) => z && a.indexOf(z) === i && !broken(m, z));
+  /* A first support far below is no help today: the closest one is shown too, in place of the lowest when there are already three. */
+  const close = under(five).find((z) => free(l)(z) && ok(z) && (z.lo > low || low > now)), first = under(l)[0];
+  if (close && (!first || (first.hi < now * 0.88 && close.hi > first.hi))) {
+    const lowest = under(l).pop();
+    l = [...(l.length > 2 && detail !== 'Complet' ? l.filter((z) => z.src === 'v' || z !== lowest) : l), close];
+  }
+  for (const z of [lastLow(m, now), lastTops(m, now)]) if (z && free(l)(z)) l = [...l, z];
+  /* Never more than five: the lowest computed supports go first. */
+  while (l.length > MAX) { const out = under(l).filter((z) => z.src === 'c' && z.id !== 'b0').pop(); if (!out) break; l = l.filter((z) => z !== out); }
+  return l;
+}
+
+/** The zones shown: the ones above, moved, removed or completed by hand. */
+export function shownZones(d: TitleData, detail: Detail, e: ZoneEdits = noEdits()): Zone[] {
+  const a = autoZones(d, detail), away = Object.keys(e.mod).filter((id) => !a.some((z) => z.id === id));
+  return [...a.map((z): Zone => (e.mod[z.id] ? { ...z, ...e.mod[z.id], src: 'm' } : z)), ...away.map((id): Zone => ({ ...e.mod[id], id, src: 'm' })), ...e.add.map((z): Zone => ({ ...z, src: 'm' }))].filter((z) => !e.sup.includes(z.id));
+}
+
+/** The lines read in the video, with the wicks of their contacts. */
+function videoLines(d: TitleData, v: VideoDrawing): LineItem[] {
+  if (!v.line) return [];
+  const m = d.rows('m'), thick = tall(m) * 0.03, [date, price, perMonth, held] = v.line;
+  const line = (kind: Slant['kind'], from: number, months: string[]): Slant => ({
+    kind, from: { date, price: from }, perMonth, thick, brokenAt: null, vid: true, channel: v.up ? { up: v.up[0] } : null,
+    touches: months.flatMap((q) => m.filter((x) => x[0].startsWith(q)).map((x) => ({ date: x[0], price: kind === 'support' ? x[3] : x[2] }))),
+  });
+  return [{ role: 'tendance', line: line('support', price, held) }, ...(v.up ? [{ role: 'couvercle' as const, line: line('resistance', price + v.up[0], v.up[1]) }] : [])];
+}
+
+/** The slanted bands: under the lows, and over the tops where they were truly refused. */
+function slants(d: TitleData): { lines: LineItem[]; lid: Slant | null } {
+  const { now, t } = nowOf(d), his = d.video ? videoLines(d, d.video) : [];
+  const read: LineItem[] = his.length ? his : d.read().flatMap((x) => (x.line ? [{ role: x.role, line: { ...x.line, channel: x.line.channel ?? null } }] : []));
+  const base = read.find((x) => x.role === 'tendance')?.line, others = read.filter((x) => x.role !== 'couvercle');
+  const top = base && base.perMonth > 0 && !(his.length && d.video?.up) ? channelTop(d.rows('m'), base) : null;
+  let lines = read;
+  if (base && top) {
+    /* A lid left far below says nothing of today: it is not drawn. */
+    if (onLine(base, t) + top.up < now * 0.85) lines = others.map((x) => ({ ...x, line: { ...x.line, channel: null } }));
+    else {
+      const d0 = top.touches[0].date, from = d0 < base.from.date && onLine(base, Date.parse(d0)) > 0 ? d0 : base.from.date, channel = { up: top.up };
+      lines = [...others.map((x) => (x.role === 'tendance' ? { ...x, line: { ...x.line, channel } } : x)),
+        { role: 'couvercle', line: { kind: 'resistance', from: { date: from, price: onLine(base, Date.parse(from)) + top.up }, perMonth: base.perMonth, thick: top.thick, touches: top.touches, brokenAt: null, channel } }];
+    }
+  }
+  return { lines, lid: lines.find((x) => x.role === 'couvercle' && !x.line.brokenAt)?.line ?? null };
+}
+
+/** The whole reading, supports from the nearest to the farthest, then the resistances. `lid`: the top of the channel before any change by hand. */
+export function readTitle(d: TitleData, detail: Detail, e: ZoneEdits = noEdits()): Reading {
+  const m = d.rows('m');
+  if (m.length < 12) return { zones: [], lines: [], lid: null };
+  const { now } = nowOf(d), { lines, lid } = slants(d);
+  const all = shownZones(d, detail, e).map((z): Omit<ZoneItem, 'role'> => {
+    const past = pastOf(m, z), pts = contacts(m, z), first = pts[0]?.date ?? m.slice(-300).find((x) => x[2] >= z.lo && x[3] <= z.hi)?.[0] ?? m[Math.max(0, m.length - 60)][0];
+    /* The price came from below and is still inside: the zone is what it has to get through, not what holds it. */
+    return { past, above: middle(z) > now || (past.fromBelow && now >= z.lo && now <= z.hi), zone: { ...z, pts, first } };
+  });
+  const floors = all.filter((x) => !x.above).sort((a, b) => b.zone.hi - a.zone.hi).map((x, i): ZoneItem => ({ ...x, role: i ? 'secours' : 'arrivee' }));
+  const lids = all.filter((x) => x.above).sort((a, b) => a.zone.lo - b.zone.lo).map((x, i): ZoneItem => ({ ...x, role: i ? 'apres' : 'obstacle' }));
+  const kept = lines.filter((x) => !e.sup.includes(x.role)).map((x): LineItem => {
+    const h = e.lig?.[x.role];
+    if (!h) return x;
+    const l: Slant = { ...x.line, from: { ...x.line.from, price: h.p }, perMonth: h.m, vid: false, moi: true };
+    l.touches = l.touches.filter((q) => Math.abs(q.price - onLine(l, Date.parse(q.date))) <= l.thick);
+    return { ...x, line: l };
+  });
+  return { zones: [...floors, ...lids], lines: kept, lid };
+}

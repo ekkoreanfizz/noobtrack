@@ -1,8 +1,17 @@
 import { useEffect, useState } from 'react';
-import { fetchCandles } from '@/priceStats';
+import { fetchCandles, type Candle } from '@/priceStats';
 import { todayOf, type TodayItem } from '@/today';
+import { ringing } from '@/titleChart/store';
+import { nf } from '@/titleChart/text';
 
 const TONE = { up: ['hausse', 'bg-gain/15 text-gain', 'border-l-gain'], down: ['baisse', 'bg-accent-red/10 text-accent-red', 'border-l-accent-red'], watch: ['à surveiller', 'bg-warn-bg text-accent-amber', 'border-l-accent-amber'] } as const;
+/** The alerts set on the chart come first: the price reached them in the last 7 days. */
+function withAlerts(symbol: string, daily: Candle[], it: TodayItem | null): TodayItem | null {
+  const rung = ringing(symbol, daily);
+  if (!rung.length) return it;
+  const last = daily[daily.length - 1].date, words = rung.map(({ alert, date }) => `ton alerte à ${nf(alert.v)} a été atteinte ${date === last ? 'à la dernière séance' : `le ${new Date(`${date}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}`}`);
+  return { tone: it?.tone ?? 'watch', reasons: [...words.slice(0, 2), ...(it?.reasons ?? [])].slice(0, 3) };
+}
 export interface TodayTitle { symbol: string; name: string; from: 'ligne' | 'watchlist'; open: () => void }
 
 /** « À regarder aujourd’hui »: only the titles (lines and watchlist) where something happens, with the reason. */
@@ -17,7 +26,7 @@ export default function TodayList({ titles }: { titles: TodayTitle[] }) {
     Promise.all([fetchCandles(list, undefined, '10y'), fetchCandles(list, undefined, 'max').catch(() => ({} as Awaited<ReturnType<typeof fetchCandles>>))]).then(([r, all]) => {
       if (!live) return;
       const m: Record<string, TodayItem | null> = {};
-      for (const [s, x] of Object.entries(r)) { const mo = all[s]; m[s] = 'points' in x ? todayOf(x.points, mo && 'points' in mo ? mo.points : undefined) : null; }
+      for (const [s, x] of Object.entries(r)) { const mo = all[s]; m[s] = 'points' in x && x.points.length ? withAlerts(s, x.points, todayOf(x.points, mo && 'points' in mo ? mo.points : undefined)) : null; }
       setFound(m);
     }).catch(() => live && setFound({}));
     return () => { live = false; };

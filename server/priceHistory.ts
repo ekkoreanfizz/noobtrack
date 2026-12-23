@@ -1,14 +1,16 @@
 import { toYahooSymbol } from './stockQuotes';
 
 /**
- * POST /api/historique { tickers: string[], range?: '1y' | '2y' | '5y' | '10y' | 'max' }
- * ('max' = all the history Yahoo has, in monthly candles: Yahoo answers monthly for it anyway)
+ * POST /api/historique { tickers: string[], range?: '1y' | '2y' | '5y' | '10y' | 'max' | 'heures' | 'jours' }
+ * ('max' = all the history Yahoo has, in monthly candles: Yahoo answers monthly for it anyway;
+ *  'heures' = hourly candles, about 3 years, dated 'YYYY-MM-DDTHH:00' at the exchange;
+ *  'jours' = all the daily candles, for the backtest of the figures)
  * Daily candles of each line, for « Cours et risque » (52 weeks, risk, averages, RSI, volume):
  *   → { results: { [ticker]: { currency, points: [{ date, open, close, high, low, volume }] } | { error } } }
  */
 const SYMBOL_RE = /^[A-Za-z0-9^.=:_-]{1,20}$/;
 const HOSTS = ['query1.finance.yahoo.com', 'query2.finance.yahoo.com'];
-const RANGES = new Set(['1y', '2y', '5y', '10y', 'max']);
+const RANGES = new Set(['1y', '2y', '5y', '10y', 'max', 'heures', 'jours']);
 const MAX = 12;
 
 export interface Candle { date: string; open: number; close: number; high: number; low: number; volume: number | null }
@@ -42,11 +44,29 @@ export function parseCandles(data: unknown, monthly = false): { currency: string
   return { currency: typeof result?.meta?.currency === 'string' ? result.meta.currency : null, points };
 }
 
+/** Hourly candles, dated from the hour at the exchange; Yahoo's half hours (New York opens at 9:30) join their hour. */
+export function parseHours(data: unknown): { currency: string | null; points: Candle[] } {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const result = (data as any)?.chart?.result?.[0];
+  const ts: number[] = result?.timestamp ?? [], q = result?.indicators?.quote?.[0] ?? {};
+  const hour = new Intl.DateTimeFormat('sv-SE', { timeZone: result?.meta?.exchangeTimezoneName || 'UTC', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' });
+  const points: Candle[] = [];
+  for (let i = 0; i < ts.length; i++) {
+    const v = [q.open?.[i], q.high?.[i], q.low?.[i], q.close?.[i]];
+    if (!v.every((x) => typeof x === 'number' && x > 0)) continue;
+    const [open, high, low, close] = v.map((x: number) => +x.toFixed(4)), volume = q.volume?.[i] || null;
+    const date = `${hour.format(ts[i] * 1000).replace(' ', 'T').slice(0, 13)}:00`, prev = points[points.length - 1];
+    if (prev?.date === date) points[points.length - 1] = { ...prev, close, high: Math.max(prev.high, high), low: Math.min(prev.low, low), volume: (prev.volume ?? 0) + (volume ?? 0) || null };
+    else points.push({ date, open, high: Math.max(open, high, close), low: Math.min(open, low, close), close, volume });
+  }
+  return { currency: typeof result?.meta?.currency === 'string' ? result.meta.currency : null, points };
+}
+
 async function fetchOne(symbol: string, range: string): Promise<{ currency: string | null; points: Candle[] }> {
   let last: Error | null = null;
   for (const host of HOSTS) {
     // 'range=max' gives quarters for the oldest indices (S&P 500): with dates instead, Yahoo keeps the months.
-    const span = range === 'max' ? `interval=1mo&period1=0&period2=${Math.ceil(Date.now() / 1000)}` : `interval=1d&range=${range}`;
+    const span = range === 'max' || range === 'jours' ? `interval=${range === 'max' ? '1mo' : '1d'}&period1=0&period2=${Math.ceil(Date.now() / 1000)}` : range === 'heures' ? 'interval=1h&range=730d' : `interval=1d&range=${range}`;
     const url = `https://${host}/v8/finance/chart/${encodeURIComponent(symbol)}?${span}`;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 8000);
@@ -54,7 +74,7 @@ async function fetchOne(symbol: string, range: string): Promise<{ currency: stri
       const resp = await fetch(url, { signal: controller.signal, headers: { 'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36', Accept: 'application/json' } });
       clearTimeout(timer);
       if (!resp.ok) { last = new Error(`HTTP ${resp.status}`); continue; }
-      const out = parseCandles(await resp.json(), range === 'max');
+      const data = await resp.json(), out = range === 'heures' ? parseHours(data) : parseCandles(data, range === 'max');
       if (out.points.length) return out;
       last = new Error('aucun cours');
     } catch (e) {

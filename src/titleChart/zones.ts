@@ -1,0 +1,138 @@
+import type { Past, Row, Slant, Touch, Zone } from '@/titleChart/types';
+
+/*
+ * How a level holds, read on the monthly candles: what the price already did with it, its false breaks, and the top of
+ * a channel. Rules checked against 21 channels drawn by hand.
+ */
+const LOOK = 300;
+type Band = { lo: number; hi: number };
+
+export const middle = (z: Band) => (z.lo + z.hi) / 2;
+/** Time as a number of months, to follow a straight line. */
+export const monthOf = (t: number) => { const d = new Date(t); return d.getUTCFullYear() * 12 + d.getUTCMonth() + (d.getUTCDate() - 1) / 30.5; };
+/** Price of a slanted line at a time. */
+export const onLine = (l: Pick<Slant, 'from' | 'perMonth'>, t: number) => l.from.price + l.perMonth * (monthOf(t) - monthOf(Date.parse(l.from.date)));
+/** From the lowest to the highest price of the last 25 years. */
+export const tall = (m: Row[]) => { const p = m.slice(-LOOK); return Math.max(...p.map((x) => x[2])) - Math.min(...p.map((x) => x[3])); };
+
+/** The visits of the price to a zone (2 % around it): a refusal counts when the price then moves 5 % away within a year. */
+export function pastOf(m: Row[], z: Band): Past {
+  const p = m.slice(-LOOK), n = p.length, lo = z.lo * 0.98, hi = z.hi * 1.02;
+  const out: Past = { ceilings: 0, floors: 0, crossed: null, sinceCross: 0, fromBelow: false, ev: [] };
+  for (let k = 0; k < n; k++) {
+    if (p[k][2] < lo || p[k][3] > hi) continue;
+    const a = k;
+    while (k < n && p[k][2] >= lo && p[k][3] <= hi) k++;
+    if (a) out.fromBelow = p[a - 1][4] < z.lo;
+    if (!a || k === n) continue;
+    const below = p[a - 1][4] < z.lo, left = p[k][4] < z.lo, after = p.slice(k, k + 12).map((x) => x[4]);
+    if (below !== left) { out.crossed = { date: p[k][0], up: below }; out.sinceCross = 0; continue; }
+    if ((left ? 1 - Math.min(...after) / z.lo : Math.max(...after) / z.hi - 1) < 0.05) continue;
+    if (left) out.ceilings++; else out.floors++;
+    out.sinceCross++;
+    out.ev.push({ top: left, a, b: k - 1 });
+  }
+  return out;
+}
+
+/** The big tops and lows inside a zone, in date order: it is drawn from the first one. */
+export function contacts(m: Row[], z: Band): (Touch & { top: boolean })[] {
+  const p = m.slice(-LOOK), out: (Touch & { top: boolean })[] = [];
+  for (let i = 1; i < p.length; i++) for (const top of [true, false]) {
+    const f = (x: Row) => (top ? x[2] : -x[3]), v = f(p[i]), wick = Math.abs(v), body = top ? Math.max(p[i][1], p[i][4]) : Math.min(p[i][1], p[i][4]);
+    if (Math.max(wick, body) >= z.lo && Math.min(wick, body) <= z.hi && p.slice(Math.max(0, i - 6), i + 7).every((x) => f(x) <= v)) out.push({ date: p[i][0], price: wick, top });
+  }
+  return out;
+}
+
+export interface Refusal { date: string; top: boolean; oups: number; vol: number; rsi: number }
+/** Each refusal of `pastOf` with its proofs: volume against the year before, momentum (RSI 10 months), false break. */
+export function refusals(m: Row[], z: Band): Refusal[] {
+  const p = m.slice(-LOOK);
+  let g = 0, q = 0;
+  const rsi = p.map((x, i) => {
+    if (i) { const d = x[4] - p[i - 1][4], a = 1 / Math.min(i, 10); g += (Math.max(d, 0) - g) * a; q += (Math.max(-d, 0) - q) * a; }
+    return g + q ? (100 * g) / (g + q) : 50;
+  });
+  return pastOf(m, z).ev.map(({ top, a, b }) => {
+    const v = p.slice(Math.max(0, a - 12), a).map((x) => x[5]), mean = v.reduce((x, y) => x + y, 0) / (v.length || 1), visit = p.slice(a, b + 1), r = rsi.slice(Math.max(0, a - 1), b + 1);
+    /* « Oups »: a wick a little beyond the zone, up to 8 %, but no close clearly out: a false break. */
+    const out = top ? Math.max(...visit.map((x) => x[2])) / z.hi - 1 : 1 - Math.min(...visit.map((x) => x[3])) / z.lo;
+    const closed = visit.some((x) => (top ? x[4] > z.hi * 1.02 : x[4] < z.lo * 0.98));
+    return { date: p[a][0], top, oups: out > 0.005 && out < 0.08 && !closed ? out : 0, vol: mean ? Math.max(...visit.map((x) => x[5])) / mean : 0, rsi: top ? Math.max(...r) : Math.min(...r) };
+  });
+}
+
+/** The last tops, when the price is close under them: at least two, three months apart or more. */
+export function lastTops(m: Row[], now: number): Zone | null {
+  const p = m.slice(-37, -1);
+  if (p.length < 6) return null;
+  const hi = Math.max(...p.map((x) => x[2])), lo = hi * 0.96;
+  const t = p.flatMap((x, i) => (x[2] >= lo && p.slice(Math.max(0, i - 1), i + 2).every((y) => y[2] <= x[2]) ? [i] : []));
+  return hi > now && hi / now < 1.15 && t.length > 1 && t[t.length - 1] - t[0] > 2 ? { lo, hi, id: 'h0', src: 'c' } : null;
+}
+
+/** A zone lost on a monthly close less than a year ago is a broken structure: it no longer holds the price. */
+export function broken(m: Row[], z: Band): boolean {
+  const p = m.slice(-14, -1).map((x) => x[4]), i = p.findIndex((v) => v > z.hi);
+  return i >= 0 && p.slice(i).some((v) => v < z.lo * 0.97);
+}
+
+/** Closed under a zone (a full month) since a day, while the price was above it that day. */
+export function brokenSince(m: Row[], z: Band, date: string): string | null {
+  const k = m.findIndex((x) => x[0].slice(0, 7) >= date.slice(0, 7));
+  return k > 0 && m[k - 1][4] >= z.lo ? m.slice(k, -1).find((x) => x[4] < z.lo)?.[0] ?? null : null;
+}
+
+/**
+ * The last big low: under everything for six months around, at most two years old, left by 15 % or more, and no month
+ * closed under it since. From its wick to its body.
+ */
+export function lastLow(m: Row[], now: number): Zone | null {
+  const n = m.length;
+  for (let i = n - 3; i > n - 26 && i > 6; i--) {
+    const v = m[i][3], after = m.slice(i + 1);
+    if (m.slice(i - 6, i + 7).some((x) => x[3] < v) || after.some((x) => x[4] < v) || Math.max(...after.map((x) => x[2])) < v * 1.15) continue;
+    const body = Math.min(...m.slice(i - 1, i + 2).map((x) => Math.min(x[1], x[4]))), hi = Math.min(Math.max(body, v * 1.03), v * 1.07);
+    return hi < now ? { lo: v, hi, id: 'b0', src: 'c' } : null;
+  }
+  return null;
+}
+
+/**
+ * The top of the channel: the parallel to the band of the lows, set where the tops were truly refused. A top counts when
+ * nothing beats it for six months around; its weight is how far the price fell back afterwards. Two or more tops at the
+ * same distance win over a lonely one, months that closed above count against, and so do real tops left higher.
+ */
+export function channelTop(m: Row[], l: Slant): { up: number; thick: number; touches: Touch[] } | null {
+  const n = m.length, base = m.map((x) => onLine(l, Date.parse(x[0]))), start = l.touches[0]?.date ?? l.from.date, i0 = Math.max(m.findIndex((x) => x[0] >= start), 0), height = tall(m);
+  const tops = (min: number) => {
+    const out: { i: number; d: number; w: number }[] = [];
+    for (let i = 1; i < n - 1; i++) {
+      let a = i, b = i;
+      while (a > 0 && m[a - 1][2] < m[i][2]) a--;
+      while (b < n - 1 && m[b + 1][2] <= m[i][2]) b++;
+      if (Math.min(a > 0 ? i - a : 36, b < n - 1 ? b - i : Math.max(b - i, Math.min(12, (n - 1 - i) * 4))) < min) continue;
+      const d = m[i][2] - base[i];
+      if (d <= 0 || base[i] <= 0) continue;
+      let low = d;
+      for (let j = i + 1; j < Math.min(n, i + 30) && m[j][4] - base[j] <= d; j++) low = Math.min(low, m[j][3] - base[j]);
+      out.push({ i, d, w: Math.min(1, (d - low) / d) ** 2 * (i < i0 ? 0.4 : 1) });
+    }
+    return out;
+  };
+  let all = tops(6);
+  if (!all.some((t) => t.i >= i0)) all = tops(4);
+  const seen = m.slice(i0).map((x, k) => x[4] - base[i0 + k]);
+  let best: { s: number; d: number } | null = null;
+  for (const { d } of all) {
+    const s = all.reduce((q, t) => { const z = (t.d - d) / (0.12 * d); return q + (Math.abs(z) < 1 ? (1 - z * z) * t.w : 0) - (t.d > d * 1.12 ? 0.75 * t.w : 0); }, 0) - seen.filter((v) => v > d * 1.12).length / seen.length;
+    if (!best || s > best.s) best = { s, d };
+  }
+  if (!best || best.d < height * 0.08) return null;
+  const { d } = best, on = all.filter((t) => Math.abs(t.d / d - 1) < 0.12);
+  /* A structure can break: no top unless two tops were refused there since the band began, nor once the last two months closed above it. */
+  if (on.filter((t) => t.i >= i0).length < 2 || seen.slice(-2).every((v) => v > d * 1.03)) return null;
+  const lo = Math.max(Math.min(...on.map((t) => t.d)), d * 0.9), hi = Math.min(Math.max(...on.map((t) => t.d)), d * 1.1);
+  return { up: (lo + hi) / 2, thick: Math.max(height * 0.03, hi - lo), touches: on.map((t) => ({ date: m[t.i][0], price: m[t.i][2] })) };
+}

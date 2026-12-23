@@ -10,7 +10,6 @@ import { TieBadge } from '@/components/resources/Tie';
 import PriceChart from '@/components/analysis/PriceChart';
 import LineSheetModal from '@/components/analysis/LineSheetModal';
 import { asLine } from '@/components/analysis/Watchlist';
-import { bigMoves } from '@/priceStats';
 import { fetchPricesBatch } from '@/services/priceService';
 import { markSeen } from '@/useSeen';
 import { WATCH_KEY, type WatchItem } from '@/watchlist';
@@ -84,7 +83,7 @@ export default function VideoTitleModal({ titles, places, index, onIndex, state,
           <p className="mt-2.5 text-[11.5px] text-ink-faint">{place && 'video' in place ? `${place.author}, par le lecteur officiel de YouTube. Le graphique et ses zones sont ceux de Noobtrack : ils peuvent différer.` : 'Phrases reprises telles quelles, à lire dans leur contexte.'}</p>
         </div>
         <div className="min-w-0">
-          {t.pts && t.symbol ? <PriceChart key={t.symbol} pts={t.pts} symbol={t.symbol} ccyNote={t.currency === 'EUR' ? '' : ' (devise de cotation)'} unit={unit} moves={bigMoves(t.pts).filter((m) => m.index >= t.pts!.length - 126)} />
+          {t.pts && t.symbol ? <PriceChart key={t.symbol} pts={t.pts} symbol={t.symbol} ccyNote={t.currency === 'EUR' ? '' : ' (devise de cotation)'} unit={unit} />
             : <p className="rounded-lg bg-warn-bg px-3 py-2 text-[13px] text-ink">Le cours de ce titre n’a pas été trouvé sur Yahoo Finance.</p>}
         </div>
       </div>

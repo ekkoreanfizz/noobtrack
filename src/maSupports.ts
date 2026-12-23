@@ -61,12 +61,3 @@ export function maSupports(daily: Candle[], monthly?: Candle[]): MaSupport[] {
   add('mm200d', 'moyenne 200 jours', 'MM200 jours', bounces(daily, 200, 0.06, 60, 5));
   return out;
 }
-
-/** The MM50 monthly at each daily date (the value of its month), null before 50 months. */
-export function mm50mByDate(daily: Candle[]): Map<string, number> {
-  const mo = toMonthly(daily), m = smaOf(mo.map((p) => p.close), 50), byMonth = new Map<string, number>();
-  mo.forEach((p, i) => { if (m[i] !== null) byMonth.set(p.date.slice(0, 7), m[i]!); });
-  const out = new Map<string, number>();
-  for (const p of daily) { const v = byMonth.get(p.date.slice(0, 7)); if (v !== undefined) out.set(p.date, v); }
-  return out;
-}

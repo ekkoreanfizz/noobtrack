@@ -223,3 +223,8 @@
   .bilan-print section, .bilan-print > div { break-inside: avoid; }
   .bilan-band { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+/* Mouse over a title's chart: drawing, moving a zone or one of its edges. */
+.title-chart[data-cursor='outil'] [data-chart-box] * { cursor: crosshair !important; }
+.title-chart[data-cursor='prise'] [data-chart-box] * { cursor: grab !important; }
+.title-chart[data-cursor='bord'] [data-chart-box] * { cursor: ns-resize !important; }

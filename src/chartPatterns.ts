@@ -133,8 +133,6 @@ export function channel(pts: Candle[]): Channel | null {
   return { up: a > 0, slopePct, r2, from: pts[0].date, to: pts[n - 1].date, a, b, hi, lo, posPct };
 }
 
-/** The channel's two lines at a date. */
-export const channelAt = (c: Channel, iso: string) => { const m = c.a * t(iso) + c.b; return { up: Math.exp(m + c.hi), dn: Math.exp(m + c.lo) }; };
 
 /**
  * Double top (bottom): the last two highs (lows) within 3 % of each other, at least 4 points apart, with a dip

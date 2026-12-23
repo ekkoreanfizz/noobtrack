@@ -7,7 +7,6 @@ export const HELP = {
   perf: 'Variation du cours de clôture sur 1 an (252 séances) et sur 5 ans (1 260 séances), hors dividendes.',
   rsi: 'RSI 10 jours (Relative Strength Index) : de 0 à 100, il compare l’ampleur des hausses et des baisses des 10 dernières séances. Sous 30 = survendu (le titre a beaucoup baissé en peu de temps), au-dessus de 70 = suracheté. Ce n’est pas un signal d’achat ou de vente à lui seul.',
   trends: 'Pour chaque horizon, la moyenne mobile des 20, 50 ou 200 dernières séances. Haussière : le cours est au-dessus de sa moyenne et la moyenne monte. Baissière : le cours est en dessous et la moyenne baisse. Sinon : neutre.',
-  chart: 'Moyenne mobile : la moyenne des derniers cours de clôture, qui lisse les variations. Support : niveau où le cours a plusieurs fois arrêté de baisser. Résistance : niveau où il a plusieurs fois arrêté de monter. Une zone est cassée quand le cours clôture nettement au-delà.',
   glanceChart: 'Synthèse des tendances court, moyen et long terme (20, 50 et 200 séances) et du signal le plus marquant du jour.',
   glanceCompany: 'Score de Piotroski (9 critères de rentabilité, de dette et d’efficacité, d’après les comptes officiels) et dette nette exprimée en années d’EBITDA (résultat d’exploitation + amortissements) : le temps qu’il faudrait pour la rembourser.',
   glanceDividend: 'Rendement : dividendes versés sur 12 mois ÷ cours. Régularité : nombre d’années sans baisse du dividende sur 10 ans.',

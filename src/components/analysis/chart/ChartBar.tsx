@@ -1,0 +1,31 @@
+import type { ReactNode } from 'react';
+import type { TitleEngine } from '@/titleChart/engine';
+import { ChartIcon } from '@/components/analysis/chart/ChartRail';
+import { PENS, penColor } from '@/titleChart/palette';
+import { nf, np, pc } from '@/titleChart/text';
+import { onLine } from '@/titleChart/zones';
+
+/** The small bar of what is selected: what it is, its price today, its colour, and the way to remove it. */
+export default function ChartBar({ e }: { e: TitleEngine }) {
+  const { sel, now, d } = e, zone = e.long ? e.zoneOf(e.zsel) : null, line = e.long ? e.reading.lines.find((l) => l.role === e.zsel)?.line : undefined, gap = (v: number) => pc((v / now - 1) * 100);
+  let name = '', text: ReactNode = '';
+  if (zone) { name = `Zone ${np(zone.lo)} – ${np(zone.hi)}${d.eu}`; text = 'Glisse la zone ou un de ses bords'; }
+  else if (line) { name = `${e.zsel === 'tendance' ? 'Bande de soutien' : 'Bande du haut'} · ${np(onLine(line, e.today))}${d.eu} aujourd’hui`; text = line.brokenAt ? 'Glisse la bande' : 'Glisse la bande, ou un rond pour l’incliner'; }
+  else if (sel && 'up' in sel) { name = 'Alerte'; text = `quand le cours ${sel.v < now ? 'descend' : 'monte'} à ${nf(sel.v)}${d.eu} (${gap(sel.v)}), dans « À regarder aujourd’hui »`; }
+  else if (sel && sel.h) { name = 'Droite horizontale'; text = `${nf(sel.v!)}${d.eu} (${gap(sel.v!)})`; }
+  else if (sel) {
+    const at = e.rows.length - 1, v = e.valueAt(sel, at), w = sel.off ? e.valueAt(sel, at, sel.off) : null;
+    name = w === null ? 'Droite' : 'Canal'; text = w === null ? `${nf(v)}${d.eu} aujourd’hui (${gap(v)})` : `${nf(Math.min(v, w))} – ${nf(Math.max(v, w))}${d.eu} aujourd’hui`;
+  } else return null;
+  return (
+    <div role="group" aria-label="Tracé sélectionné" className="num absolute left-1/2 top-10 z-[4] flex -translate-x-1/2 items-center gap-1 whitespace-nowrap rounded-[10px] border border-line bg-bg-card py-1 pl-3 pr-1.5 text-[13px] text-ink shadow-lg">
+      <b className="font-semibold">{name}</b><span className="mx-1.5 text-[12.5px] text-ink-muted">{text}</span>
+      {sel && !('up' in sel) && PENS.map(([c, label]) => (
+        <button key={c} type="button" title={label} aria-label={label} aria-pressed={(sel.c ?? PENS[0][0]) === c} onClick={() => e.paint(c)} className="grid h-7 w-7 place-items-center rounded-md hover:bg-bg-hover">
+          <i className="h-[15px] w-[15px] rounded-full" style={{ background: penColor(c, e.c), boxShadow: (sel.c ?? PENS[0][0]) === c ? `0 0 0 2px rgb(var(--bg-card)), 0 0 0 4px ${penColor(c, e.c)}` : undefined }} />
+        </button>
+      ))}
+      <button type="button" title="Touche Suppr" onClick={() => e.remove()} className="flex h-7 items-center gap-1 rounded-md px-2 font-semibold text-accent-red hover:bg-bg-hover"><ChartIcon name="corbeille" />Supprimer</button>
+    </div>
+  );
+}

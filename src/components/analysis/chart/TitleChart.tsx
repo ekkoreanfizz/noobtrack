@@ -1,0 +1,117 @@
+import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { fetchCandles, type Candle } from '@/priceStats';
+import { useTheme } from '@/theme';
+import { currentUiZoom } from '@/uiZoom';
+import { titleData } from '@/titleChart/data';
+import { TitleEngine } from '@/titleChart/engine';
+import { MEANS, paletteOf } from '@/titleChart/palette';
+import { listen } from '@/titleChart/pointer';
+import { edited } from '@/titleChart/reading';
+import { readSettings } from '@/titleChart/settings';
+import { day, MY, nf, pc, UNITS, unitOf } from '@/titleChart/text';
+import type { Order } from '@/titleChart/types';
+import ChartBar from '@/components/analysis/chart/ChartBar';
+import ChartMenu, { Seg } from '@/components/analysis/chart/ChartMenu';
+import ChartRail, { TOOLS } from '@/components/analysis/chart/ChartRail';
+import ChartTiles from '@/components/analysis/chart/ChartTiles';
+import FigureCards from '@/components/analysis/chart/FigureCards';
+
+const RAIL = 46;
+const toggle = (on: boolean) => `num inline-flex items-center gap-1.5 rounded-[9px] border px-3 py-1.5 text-[13px] text-ink ${on ? '' : 'border-line hover:bg-bg-hover'}`;
+
+/** The chart of a title: candles of an hour to a month, the zones that hold the price, and the user's own drawings. */
+export default function TitleChart({ symbol, daily, monthly, unit, ccyNote, orders, avg }: { symbol: string; daily: Candle[]; monthly: Candle[] | null; unit: string; ccyNote: string; orders: Order[]; avg: number | null }) {
+  const { theme } = useTheme(), c = paletteOf(theme === 'dark');
+  const box = useRef<HTMLDivElement>(null), wrap = useRef<HTMLDivElement>(null), plus = useRef<HTMLButtonElement>(null);
+  const [hourly, setHourly] = useState<Candle[] | null | 'wait' | 'none'>(null), [zoom, setZoom] = useState(currentUiZoom), [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
+  const [e, setEngine] = useState<TitleEngine | null>(null), [, refresh] = useReducer((n: number) => n + 1, 0);
+  const hours = Array.isArray(hourly) ? hourly : null, ordersSig = JSON.stringify([orders, avg]);
+  const data = useMemo(() => titleData({ symbol, unit, daily, monthly, hourly: hours }), [symbol, unit, daily, monthly, hours]);
+  const latest = useRef(data); latest.current = data;
+
+  const readHours = () => {
+    setHourly('wait');
+    fetchCandles([symbol], undefined, 'heures').then((r) => { const x = r[symbol]; setHourly(x && 'points' in x && x.points.length > 30 ? x.points : 'none'); }).catch(() => setHourly('none'));
+  };
+  /* Last look in hours: they are read at once. */
+  const [wantsHours, setWantsHours] = useState(() => readSettings().unit === 'h');
+  useEffect(() => { if (wantsHours && hourly === null) readHours(); }); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (!box.current) return;
+    const [list, pru] = JSON.parse(ordersSig) as [Order[], number | null];
+    const x = new TitleEngine(box.current, latest.current, readSettings(), paletteOf(theme === 'dark'), { list, avg: pru });
+    const stop = x.on(refresh), quiet = listen(x, {
+      plus: (y) => { const b = plus.current; if (!b) return; b.hidden = y === null; if (y !== null) { const z = currentUiZoom(); b.dataset.y = String(y); b.style.top = `${y / z - 11}px`; b.style.left = `${RAIL + x.chart.timeScale().width() / z - 24}px`; } },
+      menu: setMenu, cursor: (k) => { if (wrap.current) wrap.current.dataset.cursor = k; },
+    });
+    setEngine(x); setMenu(null);
+    return () => { quiet(); stop(); x.destroy(); setEngine(null); };
+  }, [symbol, daily, monthly, theme, zoom, ordersSig]);
+  useEffect(() => { const f = () => setZoom(currentUiZoom()); window.addEventListener('resize', f); return () => window.removeEventListener('resize', f); }, []);
+  /* The hours have come: the chart opens on them, if they were asked for. */
+  useEffect(() => { if (!e || e.d === data) return; e.setData(data); if (wantsHours && data.units.includes('h')) e.setUnit('h'); else refresh(); setWantsHours(false); }, [e, data, wantsHours]);
+  useEffect(() => { if (!menu) return; const f = (ev: PointerEvent) => { if (!(ev.target as HTMLElement).closest('[data-chart-menu]')) setMenu(null); }; window.addEventListener('pointerdown', f, true); return () => window.removeEventListener('pointerdown', f, true); }, [menu]);
+
+  const pick = (u: (typeof UNITS)[number]['id']) => { if (!e) return; if (u !== 'h') { setWantsHours(false); return e.setUnit(u); } if (e.d.units.includes('h')) e.setUnit('h'); else setWantsHours(true); };
+  const at = menu && e ? Math.max(e.price.coordinateToPrice(menu.y) ?? 0.01, 0.01) : 0, video = data.video;
+  const item = (label: string, run: () => void) => <button key={label} type="button" role="menuitem" onClick={() => { setMenu(null); run(); }} className="block w-full rounded-md px-3 py-1.5 text-left text-[13.5px] text-ink hover:bg-bg-hover">{label}</button>;
+  const count = e ? e.figures.length + e.recentSigns.length : 0;
+  return (
+    <div>
+      <div className="mb-2.5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <div className="num flex flex-wrap items-baseline gap-x-3"><b className="text-[22px] font-semibold text-ink">{nf(data.last[4])}{unit}</b><span className="text-[12.5px] text-ink-muted">{ccyNote.trim()}</span>
+          {e?.perf && <><strong className={`text-[15px] font-semibold ${e.perf.pct >= 0 ? 'text-gain' : 'text-accent-red'}`}>{pc(e.perf.pct)}</strong><span className="text-[13px] text-ink-muted">{e.perf.words}</span></>}</div>
+        {e?.long && <div className="flex flex-wrap items-center gap-2.5 text-[12.5px] text-ink-muted">
+          <span>{video ? <>Tracés du Podcast de la Bourse, {video.video ? <a className="font-semibold text-ink underline underline-offset-2" target="_blank" rel="noreferrer" href={`https://www.youtube.com/watch?v=${video.video}${video.at ? `&t=${video.at}s` : ''}`}>vidéo du {day(video.date)}</a> : `vidéo de ${day(video.date, { month: 'long', year: 'numeric' })}`}</> : 'Tracés calculés par l’appli'}</span>
+          {edited(e.store.zones) && <button type="button" onClick={() => e.resetZones()} className="rounded-lg border border-line px-2.5 py-0.5 font-semibold text-brand hover:bg-bg-hover">Annuler mes changements</button>}
+        </div>}
+      </div>
+      {e && <ChartTiles tiles={e.tiles} c={e.c} off={(k) => e.off.has(k)} onToggle={(k) => e.toggleTile(k)} />}
+      <div className="mb-2 mt-3 flex flex-wrap items-center gap-2 text-[12.5px] text-ink-muted">
+        <span>Bougie</span>
+        <Seg label="Durée d’une bougie" value={hourly === 'wait' && wantsHours ? 'h' : e?.unit ?? 'm'} items={UNITS} onPick={pick} disabled={(u) => (u === 'h' ? hourly === 'none' : u === 'm' && !data.units.includes('m'))}
+          titles={(u) => (u === 'h' && hourly === 'none' ? 'Yahoo Finance n’a pas les heures de ce titre' : `Une bougie = 1 ${unitOf(u).word}. Ouvre sur ${unitOf(u).start}${u === 'h' ? ' (Yahoo donne environ 3 ans d’heures)' : ''}`)} />
+        {e?.long && <><span className="ml-1.5">Zones</span><Seg label="Nombre de zones" value={e.set.detail} items={[{ id: 'Facile', label: 'Facile' }, { id: 'Complet', label: 'Complet' }]} onPick={(v) => e.setDetail(v)}
+          titles={(n) => (n === 'Facile' ? (video ? 'Les zones de la vidéo, plus le support et la résistance les plus proches s’il en manque' : 'Les 3 supports les plus utiles, et la résistance la plus proche') : video ? 'Les zones de la vidéo, et celles du calcul en plus' : 'Jusqu’à 5 zones : plus de repères, mais les dernières sont moins sûres')} /></>}
+        {hourly === 'wait' && wantsHours && <span role="status">Lecture des heures…</span>}
+        <span className="flex-1" />
+        {e?.free && <button type="button" onClick={() => e.home()} title={`Revenir à la vue de départ : ${unitOf(e.unit).start}`} className="rounded-[9px] border border-brand px-3 py-1.5 text-[13px] font-semibold text-brand hover:bg-bg-hover">↺ Vue de départ</button>}
+        {e && <button type="button" aria-pressed={e.set.show.figures} onClick={() => e.toggle('figures')} className={toggle(e.set.show.figures)} style={e.set.show.figures ? { borderColor: c.f, background: `${c.f}18` } : undefined}
+          title={`${e.set.show.figures ? 'Masquer' : 'Afficher'} les figures chartistes (drapeau, triangle, double sommet…) et les bougies particulières (marteau, avalement…)`}><i className="h-2.5 w-2.5 rounded-full border-2" style={{ borderColor: c.f, background: e.set.show.figures ? c.f : undefined }} />Figures · {count || 'aucune'}</button>}
+        {e?.hasOrders && <button type="button" aria-pressed={e.set.show.moi} onClick={() => e.toggle('moi')} className={toggle(e.set.show.moi)} style={e.set.show.moi ? { borderColor: c.moi, background: `${c.moi}18` } : undefined}
+          title={`${e.set.show.moi ? 'Masquer' : 'Afficher'} ton PRU, tes achats et tes ventes sur le graphique`}><i className="h-2.5 w-2.5 rounded-full border-2" style={{ borderColor: c.moi, background: e.set.show.moi ? c.moi : undefined }} />Mes ordres{e.set.show.moi && avg ? ` · PRU ${nf(avg)}${unit} (${pc((e.now / avg - 1) * 100)})` : ''}</button>}
+        {e && <ChartMenu e={e} />}
+      </div>
+      <div ref={wrap} className="title-chart relative h-[min(560px,calc(58vh/var(--ui-zoom,1)))] min-h-[440px] overflow-hidden rounded-lg border border-line" onMouseLeave={() => { if (plus.current) plus.current.hidden = true; }} style={{ background: c.bg }}>
+        {e && <ChartRail e={e} />}
+        {e && <Legend e={e} />}
+        {e && <ChartBar e={e} />}
+        {e?.tool && <div role="status" className="pointer-events-none absolute bottom-9 left-1/2 z-[3] -translate-x-1/2 whitespace-nowrap rounded-lg bg-[#4A3021] px-3 py-1.5 text-[13px] text-white">{TOOLS[e.tool].steps[e.pts.length]} · Échap pour annuler</div>}
+        <button ref={plus} type="button" hidden aria-label="Ajouter à ce prix" onClick={() => { if (!e) return; const y = Number(plus.current!.dataset.y); plus.current!.hidden = true; setMenu({ x: e.chart.timeScale().width() - 250 * zoom, y }); }} className="absolute z-[4] h-[22px] w-[22px] rounded-md bg-[#4A3021] text-[17px] leading-5 text-white hover:bg-brand">+</button>
+        {menu && e && <div role="menu" data-chart-menu className="absolute z-[6] min-w-[230px] rounded-[10px] border border-line bg-bg-card p-1 shadow-xl" style={{ left: `min(${menu.x / zoom + RAIL}px, calc(100% - 245px))`, top: `min(${menu.y / zoom}px, calc(100% - ${e.long ? 150 : 115}px))` }}>
+          {item(`Alerte à ${nf(at)}${unit}`, () => e.add(e.alert(Math.round(at * 100) / 100)))}
+          {item(`Droite horizontale à ${nf(at)}${unit}`, () => e.add({ h: true, v: Math.round(at * 100) / 100 }))}
+          {e.long && item(`Zone autour de ${nf(at)}${unit}`, () => e.zoneAround(at))}
+          {e.free && item('Revenir à la vue de départ', () => e.home())}
+        </div>}
+        <div className="absolute inset-y-0 left-[46px] right-0"><div ref={box} data-chart-box className="h-full w-full" style={{ zoom: 1 / zoom }} /></div>
+      </div>
+      <div className="mt-2 flex flex-wrap justify-between gap-x-4 gap-y-0.5 text-[12.5px] text-ink-muted">
+        <span>{e?.set.means.map((a) => <span key={a}><i className="mr-1.5 inline-block h-0.5 w-4 align-middle" style={{ background: a === 'main' ? c.ma : MEANS[a] }} />{e.meanName(a)} · </span>)}{e?.set.line ? 'un point' : 'une bougie'} = 1 {e ? unitOf(e.unit).word : 'mois'} · bleu : ce qui soutient · rouge : ce qui freine{e?.set.log && ' · échelle logarithmique'}</span>
+        <span>Clic droit : alerte ou droite à ce prix · Molette : voir plus ou moins de temps · Glisser : se déplacer</span>
+      </div>
+      {e?.set.show.figures && <FigureCards e={e} daily={daily} />}
+      <p className="mt-2 text-[11.5px] text-ink-faint">Cours Yahoo Finance, non ajustés des dividendes.{video && ` Zones de la vidéo relevées à l’œil (${day(video.date, MY)}) : prix approchés.`} Graphique : <a className="underline" href="https://www.tradingview.com/" target="_blank" rel="noreferrer">Lightweight Charts™ de TradingView</a>. Des repères, ni avis ni conseil.</p>
+    </div>
+  );
+}
+
+const TONE = { up: 'text-gain', down: 'text-accent-red', plain: 'font-normal text-ink-muted' };
+/** The candle under the mouse, in words. */
+function Legend({ e }: { e: TitleEngine }) {
+  const [, tick] = useReducer((n: number) => n + 1, 0);
+  useEffect(() => e.onLegend(tick), [e]);
+  if (!e.legend.length) return null;
+  return <div className="num pointer-events-none absolute left-[54px] top-2 z-[3] flex max-w-[calc(100%-140px)] flex-wrap gap-x-2.5 rounded-md bg-bg-card/90 px-2 py-0.5 text-[12.5px] text-ink">{e.legend.map((x, i) => <b key={i} className={`font-semibold ${x.tone && x.tone in TONE ? TONE[x.tone as keyof typeof TONE] : ''}`} style={x.tone === 'moi' || x.tone === 'f' ? { color: e.c[x.tone] } : undefined}>{x.text}</b>)}</div>;
+}

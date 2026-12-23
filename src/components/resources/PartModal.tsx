@@ -4,7 +4,7 @@ import { Modal } from '@/components/ui';
 import PriceChart from '@/components/analysis/PriceChart';
 import { TieBadge } from '@/components/resources/Tie';
 import { chapterLabel } from '@/feeds';
-import { bigMoves, fetchCandles, type Candle } from '@/priceStats';
+import { fetchCandles, type Candle } from '@/priceStats';
 import type { Tie } from '@/useMine';
 import { markSeen } from '@/useSeen';
 import type { FridayVideoItem } from '@/useVideoTitles';
@@ -50,7 +50,7 @@ export default function PartModal({ video, index, onIndex, mine, onClose }: { vi
             {list.map((m) => <button key={m.symbol} type="button" aria-pressed={m.symbol === symbol} onClick={() => setPick(m.symbol)} className={chip(m.symbol === symbol)}>{m.name}{m.tie && m.symbol !== symbol && <TieBadge tie={m.tie} short />}</button>)}
           </div>
           {!ready ? <p className="text-[13px] text-ink-muted">Lecture du cours…</p>
-            : ready.pts ? <PriceChart key={symbol} pts={ready.pts} symbol={symbol} ccyNote="" unit={unit} moves={bigMoves(ready.pts).filter((m) => m.index >= ready.pts!.length - 126)} />
+            : ready.pts ? <PriceChart key={symbol} pts={ready.pts} symbol={symbol} ccyNote="" unit={unit} />
             : <p className="rounded-lg bg-warn-bg px-3 py-2 text-[13px] text-ink">Le cours n’a pas pu être lu.</p>}
         </div>
       </div>
