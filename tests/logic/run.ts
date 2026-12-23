@@ -33,6 +33,8 @@ import { previousDayClose, previousDayMissing } from '../../server/stockQuotes';
 import { parseValuablesTable, mergeImport } from '@/import/valuablesImport';
 import { valuablesTotals, isStale, withEstimate, currentValue } from '@/valuables';
 import { wealthTotals } from '@/wealth';
+import { uiZoomFor } from '@/uiZoom';
+import { axisDate, dayMonth, monthTicks, periodWords } from '@/chartDates';
 let ok = 0, ko = 0;
 const eq = (name: string, got: unknown, want: unknown, tol = 0.01) => {
   const pass = typeof want === 'number' ? Math.abs((got as number) - want) <= tol : got === want;
@@ -502,6 +504,21 @@ void (async () => {
   eq('période 6 mois', periodStart('2026-12-16', '6m'), '2026-06-16');
   eq('période depuis janvier', periodStart('2026-12-16', 'ytd'), '2026-01-01');
   eq('indice rebasé', rebase(['2026-12-01', '2026-12-04'], c)[1]!, 21);
+}
+// Taille de l'écran et dates des courbes
+{
+  eq('zoom : 21 pouces à 100 % (1908 × 989) → 1,2', uiZoomFor(1908, 989), 1.2);
+  eq('zoom : 14 pouces à 150 % (1280 × 667) → 0,8', uiZoomFor(1280, 667), 0.8);
+  eq('zoom : fenêtre de référence → 1', uiZoomFor(1440, 900), 1);
+  eq('zoom : très grand écran plafonné à 1,4', uiZoomFor(3840, 2000), 1.4);
+  eq('dates : historique de 2 semaines → jour et mois', axisDate('2026-12-09', '2026-12-23')('2026-12-15'), '15\u00a0déc.');
+  eq('dates : 1 an → mois et année', axisDate('2025-12-23', '2026-12-23')('2026-07-01'), 'juil.\u00a026');
+  const days = Array.from({ length: 365 }, (_, i) => new Date(Date.UTC(2026, 0, 1) + i * 86400000).toISOString().slice(0, 10));
+  const t = monthTicks(days)!;
+  eq('graduations : un mois une seule fois, au plus 8', t.length <= 8 && new Set(t.map((d) => d.slice(0, 7))).size === t.length, true);
+  eq('graduations : rien d’imposé sur 2 semaines', monthTicks(days.slice(0, 14)), undefined);
+  eq('période : historique plus court que « 1 an » → vraie date', periodWords('sur 1 an', '2025-12-23', '2026-12-09'), `depuis le ${dayMonth('2026-12-09')}`);
+  eq('période : historique assez long → « sur 1 an »', periodWords('sur 1 an', '2025-12-23', '2025-12-23'), 'sur 1 an');
 }
   console.log(`\n${ok} OK, ${ko} KO`); if (ko) process.exit(1);
 })();

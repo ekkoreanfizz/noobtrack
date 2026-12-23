@@ -1,3 +1,4 @@
+import { axisDate, dayMonth, monthTicks } from '@/chartDates';
 import { useState, type ReactNode } from 'react';
 import { Area, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { BrokerOrder, Holding } from '@/types';
@@ -13,8 +14,6 @@ const PERIODS: { key: HeroPeriod; label: string; title: string; words: string }[
 ];
 /** ETF, shares, cash: light enough to read on the dark band (same as the overview's band). */
 export const MIX_COLORS = { etf: '#8fc1d6', stock: '#c4cf8f', cash: '#e8d5c0' };
-const MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
-const tick = (iso: string) => `${MONTHS[Number(iso.slice(5, 7)) - 1]} ${iso.slice(2, 4)}`;
 const fmtDate = (iso: string) => iso.split('-').reverse().join('/');
 const pct = (v: number, d = 1) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${fr(Math.abs(v), d)}\u00a0%`;
 const signed = (v: number) => `${v >= 0 ? '+' : '−'}${eur0(Math.abs(v))}`;
@@ -44,7 +43,9 @@ export default function InvestHero({ label, total, pnl, pnlPct, invested, mix, b
   const perf = useHeroPerf(orders, holdings, period);
   const sum = mix.etf + mix.stock + mix.cash;
   const parts = ([['etf', 'ETF'], ['stock', 'Actions'], ['cash', 'À placer']] as const).filter(([k]) => mix[k] > 0.5);
-  const words = PERIODS.find((p) => p.key === period)!.words;
+  const start = perf?.rows[0]?.date ?? '';
+  const words = period === 'all' && start ? `depuis le ${dayMonth(start)}` : PERIODS.find((p) => p.key === period)!.words;
+  const tick = axisDate(start, perf?.rows.at(-1)?.date ?? '');
   return (
     <section aria-label={label} className="grid gap-6 rounded-2xl border-[1.5px] border-[rgb(var(--band-1))] bg-[linear-gradient(135deg,rgb(var(--band-1))_0%,rgb(var(--band-2))_60%,rgb(var(--band-3))_100%)] px-6 py-6 text-white shadow-[0_3px_0_rgb(var(--band-0)),0_8px_20px_rgb(43_33_24/0.13)] sm:px-7 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
       <div className="min-w-0">
@@ -72,7 +73,7 @@ export default function InvestHero({ label, total, pnl, pnlPct, invested, mix, b
       </div>
       <div className="flex min-w-0 flex-col">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="num text-[13px] text-[#e9dccd]" title="Ta performance, versements retirés (un achat n’est pas un gain), comparée au MSCI World (ETF Amundi CW8, en euros)">
+          <span className="num text-[13px] text-[#e9dccd]" title={`Ta performance, versements retirés (un achat n’est pas un gain), comparée au MSCI World (ETF Amundi CW8, en euros).${period === 'all' && start ? ` La courbe part de ton premier ordre noté (${dayMonth(start)}) : la plus-value, elle, compare au prix d’achat (PRU), d’où un chiffre différent si tu as noté tes lignes après les avoir achetées.` : ''}`}>
             {curveLabel} {words}{perf && <> · <b className="font-semibold text-white">{pct(perf.toi)}</b>{perf.world !== null && <> · MSCI World {pct(perf.world)}</>}</>}
           </span>
           <div className="flex gap-0.5 rounded-full bg-white/10 p-[3px]" role="group" aria-label="Période">
@@ -86,9 +87,9 @@ export default function InvestHero({ label, total, pnl, pnlPct, invested, mix, b
           <>
             <div className="mt-2 h-[200px]">
               <ResponsiveContainer width="100%" height="100%">
-                <ComposedChart data={perf.rows} margin={{ top: 8, right: 6, left: 0, bottom: 0 }}>
+                <ComposedChart data={perf.rows} margin={{ top: 8, right: 18, left: 0, bottom: 0 }}>
                   <defs><linearGradient id="investFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#fff" stopOpacity={0.25} /><stop offset="100%" stopColor="#fff" stopOpacity={0} /></linearGradient></defs>
-                  <XAxis dataKey="date" tick={{ fill: '#e0cfbd', fontSize: 11 }} tickFormatter={tick} minTickGap={50} axisLine={false} tickLine={false} />
+                  <XAxis dataKey="date" ticks={monthTicks(perf.rows.map((r) => r.date))} tick={{ fill: '#e0cfbd', fontSize: 11 }} tickFormatter={tick} minTickGap={50} axisLine={false} tickLine={false} />
                   <YAxis hide domain={['auto', 'auto']} />
                   <Tooltip content={chartTip({ title: (d) => fmtDate(String(d)), value: (v) => pct(v, 2), name: (k) => (k === 'toi' ? 'Toi' : 'MSCI World') })} />
                   <Area type="monotone" dataKey="toi" stroke="#fff" strokeWidth={2.2} fill="url(#investFill)" dot={false} isAnimationActive={false} />

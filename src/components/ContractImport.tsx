@@ -116,7 +116,7 @@ export default function ContractImport({ open, onClose, state, set, envelopeId }
               <div><div className="text-xs text-ink-muted">Plus-value</div><div className={`text-[17px] font-semibold ${gain >= 0 ? 'text-gain' : 'text-accent-red'}`}>{gain >= 0 ? '+' : '−'}{eur(Math.abs(gain))}</div>
                 {st.paidIn > 0 && <div className="text-xs text-ink-muted">{gain >= 0 ? '+' : '−'}{fr(Math.abs(gain / st.paidIn) * 100, 1)} % sur le versé</div>}</div>
             </div>
-            <div className="max-h-[38vh] overflow-y-auto rounded-lg border border-line">
+            <div className="max-h-[calc(38vh/var(--ui-zoom,1))] overflow-y-auto rounded-lg border border-line">
               <table className="num w-full text-[12.5px]">
                 <thead className="text-ink-muted"><tr><th className="px-2.5 py-1.5 text-left font-normal">Support</th><th className="text-right font-normal">UC</th><th className="text-right font-normal">Valeur UC</th><th className="px-2.5 text-right font-normal">Valeur</th></tr></thead>
                 <tbody>

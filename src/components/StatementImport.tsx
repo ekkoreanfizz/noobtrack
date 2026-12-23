@@ -110,7 +110,7 @@ export default function StatementImport({ open, onClose, state, set }: {
               {rows.length} opérations{rows.some((r) => r.dup) ? `, dont ${rows.filter((r) => r.dup).length} déjà importées (ignorées)` : ''}. Catégories proposées d’après le commerçant : corrige-les, l’appli s’en souviendra.
               Les virements entre tes comptes ne comptent pas comme dépenses.
             </p>
-            <div className="max-h-[46vh] overflow-y-auto rounded-lg border border-line">
+            <div className="max-h-[calc(46vh/var(--ui-zoom,1))] overflow-y-auto rounded-lg border border-line">
               <table className="num w-full text-[13px]">
                 <tbody>
                   {rows.map((r, i) => (

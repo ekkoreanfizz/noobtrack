@@ -1,3 +1,4 @@
+import { currentUiZoom } from '@/uiZoom';
 import { useMemo, useState } from 'react';
 import { geoNaturalEarth1, geoPath } from 'd3-geo';
 import { feature } from 'topojson-client';
@@ -94,7 +95,7 @@ export default function ExposureMap({ positions, holdings, hover, onHover, conti
 
   const enter = (name: string, e: React.MouseEvent) => {
     const box = ((e.currentTarget as SVGGraphicsElement).ownerSVGElement ?? e.currentTarget).getBoundingClientRect();
-    setTip({ c: name, x: e.clientX - box.left, y: e.clientY - box.top });
+    setTip({ c: name, x: (e.clientX - box.left) / currentUiZoom(), y: (e.clientY - box.top) / currentUiZoom() });
     onHover?.(name);
   };
   const leave = () => { setTip(null); onHover?.(null); };
@@ -102,7 +103,7 @@ export default function ExposureMap({ positions, holdings, hover, onHover, conti
     onMouseMove: (e: React.MouseEvent) => enter(name, e), onMouseLeave: leave,
     onDoubleClick: (e: React.MouseEvent) => {
       const box = ((e.currentTarget as SVGGraphicsElement).ownerSVGElement ?? e.currentTarget).getBoundingClientRect();
-      setPin(pin?.c === name ? null : { c: name, x: e.clientX - box.left, y: e.clientY - box.top });
+      setPin(pin?.c === name ? null : { c: name, x: (e.clientX - box.left) / currentUiZoom(), y: (e.clientY - box.top) / currentUiZoom() });
     },
   } : {});
   const bubble = pin ?? tip;

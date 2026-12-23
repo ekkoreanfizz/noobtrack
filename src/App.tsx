@@ -1,3 +1,4 @@
+import { useUiZoom } from '@/uiZoom';
 import UpdateBanner from '@/components/UpdateBanner';
 import { runDueSchedules } from '@/dcaRun';
 import UndoToast from '@/components/UndoToast';
@@ -94,6 +95,7 @@ const isFirstRun = (() => {
 })();
 
 function AppInner() {
+  useUiZoom();
   const [multi, setMulti] = useLocalStorage<MultiYearState>(MAIN_STATE_KEY, defaultMultiYearState);
   const { appearance } = useTheme();
   const [tab, setTab] = useState<TabId>(() => appearance.startPage as TabId);
@@ -212,7 +214,7 @@ function AppInner() {
   };
 
   return (
-    <div className="flex h-screen overflow-hidden bg-bg-base">
+    <div className="flex h-[calc(100vh/var(--ui-zoom,1))] overflow-hidden bg-bg-base">
       <Sidebar tab={tab} setTab={go} hints={hints} />
 
       <main id="main-scroll" className="flex-1 overflow-y-auto">

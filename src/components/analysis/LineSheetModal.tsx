@@ -29,7 +29,7 @@ export default function LineSheetModal({ line, dividend, state, set, accountName
   const holding = state.holdings.find((h) => h.envelopeId === line.envelopeId && h.ticker === line.ticker);
   const fund = line.kind === 'ETF' || line.kind === 'Fonds' || (!!holding && lineKind(holding) === 'etf');
   return (
-    <Modal open onClose={onClose} title={line.name} maxWidth="max-w-[min(1480px,96vw)]">
+    <Modal open onClose={onClose} title={line.name} maxWidth="max-w-[min(1480px,calc(96vw/var(--ui-zoom,1)))]">
       <p className="-mt-2 mb-2 text-[13px] text-ink-muted">{subtitle ?? `${accountName} · ${line.qty.toLocaleString('fr-FR')} part${line.qty > 1 ? 's' : ''} · PRU ${eur(line.avgCost)} · cours ${eur(line.price)}`}</p>
       <Glance symbol={symbol} isin={code} fund={fund} dividend={dividend} onTab={setTab} />
       <div className="flex flex-wrap items-start justify-between gap-2"><SheetTabs tab={shown} onTab={setTab} noDividend={!dividend} />{actions}</div>

@@ -101,7 +101,7 @@ export default function PriceChart({ pts, symbol, ccyNote, unit, moves, children
       {days === 0 && all === null && <p className="mt-2 text-[13px] text-ink-muted">Lecture de tout l’historique…</p>}
       {days === 0 && all === 'err' && <p className="mt-2 rounded-lg bg-warn-bg px-3 py-2 text-[13px] text-ink">Tout l’historique n’a pas pu être lu sur Yahoo Finance. Choisis 10 ans en attendant.</p>}
       <ChartFigures figures={figures.filter((f) => on(f.group))} hidden={hidden} toggle={(id) => setHidden((h) => (h.includes(id) ? h.filter((x) => x !== id) : [...h, id]))} part="chips" />
-      <div className="mt-2 h-[min(460px,52vh)] min-h-[300px]">
+      <div className="mt-2 h-[min(460px,calc(52vh/var(--ui-zoom,1)))] min-h-[300px]">
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
             <CartesianGrid stroke={cc.grid} vertical={false} />

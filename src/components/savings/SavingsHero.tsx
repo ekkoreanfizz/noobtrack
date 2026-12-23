@@ -1,3 +1,4 @@
+import { axisDate, monthTicks } from '@/chartDates';
 import { useMemo, useState } from 'react';
 import { Area, AreaChart, ReferenceDot, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { SavingsAccount, SavingsDeposit } from '@/types';
@@ -9,8 +10,6 @@ const PERIODS: { key: SavingsPeriod; label: string; words: string }[] = [
   { key: '6m', label: '6 mois', words: 'sur 6 mois' }, { key: '1y', label: '1 an', words: 'sur 1 an' }, { key: 'all', label: 'Tout', words: 'depuis le premier mouvement' },
 ];
 const COLORS = ['#c4cf8f', '#8fc1d6', '#e8d5c0', '#e3b5d3', '#f0c674'];
-const MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
-const tick = (iso: string) => `${MONTHS[Number(iso.slice(5, 7)) - 1]} ${iso.slice(2, 4)}`;
 const fmtDate = (iso: string) => iso.split('-').reverse().join('/');
 const signed = (v: number) => `${v > 0.5 ? '+' : v < -0.5 ? '−' : ''}${eur0(Math.abs(v))}`;
 const box = 'rounded-xl border border-white/15 bg-white/[0.08] px-3.5 py-2.5';
@@ -73,9 +72,9 @@ export default function SavingsHero({ accounts, deposits, interest, year, ratesT
           <div className="relative mt-2 h-[200px]">
             {big && <span className="num pointer-events-none absolute left-2 top-0 z-10 rounded-lg bg-white/15 px-2 py-0.5 text-[11.5px]">plus gros mouvement : {big.amount >= 0 ? 'versement' : 'retrait'} de {eur0(Math.abs(big.amount))} le {fmtDate(big.date)}</span>}
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={curve} margin={{ top: 26, right: 8, left: 0, bottom: 0 }}>
+              <AreaChart data={curve} margin={{ top: 26, right: 18, left: 0, bottom: 0 }}>
                 <defs><linearGradient id="savFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#fff" stopOpacity={0.28} /><stop offset="100%" stopColor="#fff" stopOpacity={0} /></linearGradient></defs>
-                <XAxis dataKey="date" tick={{ fill: '#e0cfbd', fontSize: 11 }} tickFormatter={tick} minTickGap={50} axisLine={false} tickLine={false} />
+                <XAxis dataKey="date" ticks={monthTicks(curve.map((r) => r.date))} tick={{ fill: '#e0cfbd', fontSize: 11 }} tickFormatter={axisDate(curve[0]?.date ?? '', curve.at(-1)?.date ?? '')} minTickGap={50} axisLine={false} tickLine={false} />
                 <YAxis hide domain={['auto', 'auto']} />
                 <Tooltip content={chartTip({ title: (d) => fmtDate(String(d)), value: (v) => eur0(v), name: () => 'Épargne' })} />
                 <Area type="stepAfter" dataKey="value" stroke="#fff" strokeWidth={2.2} fill="url(#savFill)" dot={false} isAnimationActive={false} />

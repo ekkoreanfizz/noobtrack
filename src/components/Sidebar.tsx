@@ -108,7 +108,7 @@ export default function Sidebar({ tab, setTab, hints }: { tab: TabId; setTab: (t
   );
   const settings = LINKS.find((l) => l.id === 'settings')!;
   return (
-    <aside className="hidden md:flex h-screen w-60 shrink-0 flex-col bg-[linear-gradient(180deg,rgb(var(--band-side))_0%,rgb(var(--band-1))_100%)] px-3 py-6">
+    <aside className="hidden md:flex h-[calc(100vh/var(--ui-zoom,1))] w-60 shrink-0 flex-col bg-[linear-gradient(180deg,rgb(var(--band-side))_0%,rgb(var(--band-1))_100%)] px-3 py-6">
       <div className="px-2.5 pb-5"><Logo light /></div>
       <nav aria-label="Navigation principale" className="flex flex-1 flex-col gap-3 overflow-y-auto">
         {groups().map((g) => (

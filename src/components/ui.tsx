@@ -1,3 +1,4 @@
+import { currentUiZoom } from '@/uiZoom';
 import { useEffect, useRef, useState, type InputHTMLAttributes, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
@@ -31,7 +32,7 @@ export function Modal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-ink/40 backdrop-blur-sm animate-[fadeIn_0.15s_ease-out]" onClick={onClose} />
-      <div role="dialog" aria-modal="true" aria-label={title} className={`relative w-full ${maxWidth} max-h-[90vh] overflow-y-auto rounded-2xl border-[1.5px] border-[rgb(var(--band-1))] bg-bg-panel shadow-[0_3px_0_rgb(var(--band-0)),0_16px_40px_rgb(43_33_24/0.25)] animate-[scaleIn_0.15s_ease-out]`}>
+      <div role="dialog" aria-modal="true" aria-label={title} className={`relative w-full ${maxWidth} max-h-[calc(90vh/var(--ui-zoom,1))] overflow-y-auto rounded-2xl border-[1.5px] border-[rgb(var(--band-1))] bg-bg-panel shadow-[0_3px_0_rgb(var(--band-0)),0_16px_40px_rgb(43_33_24/0.25)] animate-[scaleIn_0.15s_ease-out]`}>
         <header className="sticky top-0 z-10 flex items-center justify-between bg-[linear-gradient(135deg,rgb(var(--band-1))_0%,rgb(var(--band-2))_100%)] px-5 py-3.5 text-white">
           <h2 className="text-[15px] font-semibold">{title}</h2>
           <button onClick={onClose} aria-label="Fermer" className="grid h-7 w-7 place-items-center rounded-full bg-white/10 text-white transition hover:bg-white/20">
@@ -125,11 +126,15 @@ export function RowMenu({ items, label }: { items: { label: string; onClick: () 
   const open = pos !== null;
   // Below the button, or above it when there isn't room below.
   const place = () => {
-    const r = btn.current?.getBoundingClientRect();
-    if (!r || r.bottom < 0 || r.top > window.innerHeight) return null; // button scrolled out of sight
+    const box = btn.current?.getBoundingClientRect();
+    if (!box || box.bottom < 0 || box.top > window.innerHeight) return null; // button scrolled out of sight
+    // Screen pixels → CSS pixels of the zoomed page (see uiZoom.ts).
+    const z = currentUiZoom();
+    const r = { top: box.top / z, bottom: box.bottom / z, right: box.right / z };
+    const vw = window.innerWidth / z, vh = window.innerHeight / z;
     const height = items.length * 40 + 12;
-    const right = Math.max(8, window.innerWidth - r.right);
-    return window.innerHeight - r.bottom < height + 8 && r.top > height + 8 ? { bottom: window.innerHeight - r.top + 4, right } : { top: r.bottom + 4, right };
+    const right = Math.max(8, vw - r.right);
+    return vh - r.bottom < height + 8 && r.top > height + 8 ? { bottom: vh - r.top + 4, right } : { top: r.bottom + 4, right };
   };
   const toggle = () => setPos(open ? null : place());
   useEffect(() => {
