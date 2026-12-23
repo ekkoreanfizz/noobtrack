@@ -124,10 +124,12 @@ Utilisateur : Aubin, PC Windows `pcfixeaubin`, appli dans `C:\Users\aubin\Downlo
   vérifiée sur Yahoo, sinon `searchTitles` = nom exact seulement, clé `noobtrack-titres-video`), `useVideoTitles.ts` (`seenKey` : titres vus). `VideoWeek` dans Marché de la semaine.
   Flux : listes automatiques de YouTube `playlist_id=UULF…` (vidéos longues) et `UULV…` (directs), car le flux d'une chaîne n'a que 15 vidéos, courtes comprises.
   Aucune image de la vidéo dans le dépôt (public).
-- 1.9.3 : « Ressources » refaite : bandeau `resources/ForYou` (titres détenus / suivis cités, et où), 3 onglets `SourceTabs`, étiquettes `resources/Tie` (`useMine` : `tie`).
+- 1.9.3 : « Ressources » simplifiée : 3 `resources/SourceCard` (une action chacune) puis une seule liste de titres toutes sources réunies (`Resources.tsx`, `places` = où on en parle ;
+  titres de l'utilisateur en premier, étiquettes `resources/Tie`, `useMine`). Fenêtre unique `VideoTitleModal` (vidéos à la minute, phrases `Quotes`, graphique) ; articles dans une fenêtre
+  (`Readings` + `ArticleView`) ; parties du mardi `PartModal`. Collage en un clic `PasteButton` (presse-papiers, sinon zone de texte).
   Lecture de textes sans IA `textTitles.ts` : `readArticle` (parties par titre, thèmes par mots-clés, phrases à la première personne citées telles quelles ; une phrase
   sur un autre nom n'est pas attribuée) et `readTranscript` (minute de chaque titre). Noms en plus : `titleNames.ts` (symboles vérifiés sur Yahoo).
-  Les sommaires de Nicolas Chéron ne nomment aucun titre → transcription collée par l'utilisateur (`useMarketPoint`, clé `noobtrack-transcriptions`) ; ses parties : `PartModal`.
+  Les sommaires de Nicolas Chéron ne nomment aucun titre → transcription collée par l'utilisateur (`useMarketPoint`, clé `noobtrack-transcriptions`).
   Articles de Marc Bond payants depuis mi-novembre 2026 (flux coupé, « Read more ») → article collé (`useArticles`, clé `noobtrack-articles-lus`) ; seul le résultat est gardé, jamais le texte.
 - Cartes du marché 1.5.0 : `SectorRotation.tsx` + `sectorRotation.ts` (fonds sectoriels iShares STOXX 600 / SPDR via `/api/historique`),
   `Readings.tsx` (Substack) via

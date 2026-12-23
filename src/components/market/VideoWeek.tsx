@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { AppState } from '@/types';
 import type { TabId } from '@/components/Sidebar';
 import { DASH_FRAME } from '@/components/dashboard/DashCard';
-import VideoTitleModal from '@/components/market/VideoTitleModal';
+import VideoTitleModal, { fridayPlace } from '@/components/market/VideoTitleModal';
 import { feedDate } from '@/feeds';
 import { TIE_FRAME, TieBadge, TIE_WORDS } from '@/components/resources/Tie';
 import { useMine } from '@/useMine';
@@ -35,7 +35,7 @@ export default function VideoWeek({ state, set, go }: { state: AppState; set: (f
             })}
           </div>
         )}
-      {video && open !== null && titles[open] && <VideoTitleModal video={video} titles={titles} index={open} onIndex={setOpen} state={state} set={set} onClose={() => setOpen(null)} />}
+      {video && open !== null && titles[open] && <VideoTitleModal titles={titles} places={(t) => [fridayPlace(video, t)]} index={open} onIndex={setOpen} state={state} set={set} onClose={() => setOpen(null)} />}
     </section>
   );
 }

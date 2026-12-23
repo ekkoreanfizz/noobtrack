@@ -91,9 +91,9 @@ with sync_playwright() as p:
         res['marché : pas de vidéo le jour']=pg.get_by_role('region',name='Le point du mardi').count()==0
         pg.get_by_role('button',name='Marché de la semaine').first.click(); pg.wait_for_timeout(2500)
         pg.get_by_role('button',name='Ressources').first.click(); pg.wait_for_timeout(1500)  # 1.9.2 : page Ressources
-        pg.get_by_role('tab',name='Le point du mardi').click(); pg.wait_for_timeout(300); m=pg.get_by_role('region',name='Le point du mardi'); mt=norm(m.inner_text()) if m.count() else ''
+        m=pg.get_by_role('region',name='Le point du mardi'); mt=norm(m.inner_text()); m.get_by_role('button',name='Regarder').click(); pg.wait_for_timeout(500); md=norm(pg.get_by_role('dialog').inner_text()); pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
         res['mardi : carte et vidéo']='Point de marché avec Nicolas Chéron' in mt
-        res['mardi : sommaire']='Actions françaises et étrangères' in mt and '30:50' in mt
+        res['mardi : sommaire']='Actions françaises et étrangères' in md and '30:50' in md
         if m.count(): m.screenshot(path=f'{OUT}/v14_mardi.png')
         # (Lignes repliables : retirées par la refonte d’Investissements, les lignes sont compactes dans la vue de chaque compte.)
     except Exception as e:

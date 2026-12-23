@@ -1,5 +1,5 @@
-- Ressources : tes titres et ceux de ta watchlist se voient tout de suite, en couleur et en premier. En haut de la page, la liste de ceux dont on parle, avec le bon moment de la vidéo ou l'article
-- Le point du mardi de Nicolas Chéron a la même présentation que la vidéo du vendredi : chaque partie s'ouvre à côté du graphique de ton choix. Colle la transcription YouTube et ses titres apparaissent avec leur minute
-- Mes lectures : pour chaque article, tes titres cités, ses thèmes et ses convictions avec ses propres mots, à côté du graphique. Pour un article réservé aux abonnés, colle son texte
-- Page refaite : une source à la fois (vidéo du vendredi, point du mardi, lectures)
+- Ressources plus simple : tes trois sources en haut, puis une seule liste de tous les titres dont on parle. Les tiens et ceux de ta watchlist passent en premier, en couleur
+- Un clic sur un titre réunit tout dans une seule fenêtre : la vidéo du vendredi et le point du mardi au bon moment, ce qu'en dit l'article, et le graphique
+- Point du mardi : copie la transcription YouTube, clique sur « Trouver ses titres », et ses titres rejoignent la liste avec leur minute
+- Mes lectures : les thèmes de chaque article et les convictions de l'auteur, avec ses mots. Pour un article réservé aux abonnés, copie-le puis clique sur « Coller l'article »
 - Marché de la semaine : tes titres et ta watchlist sont marqués aussi dans la liste de la vidéo
