@@ -6,7 +6,7 @@ import { ChevronRight, PiggyBank, TrendingUp, Home, RefreshCw } from 'lucide-rea
 import type { AppState } from '@/types';
 import { eur0, fr } from '@/format';
 import { useNetWorthSnapshots, usePortfolioSnapshots } from '@/localSnapshots';
-import { gainThisMonth } from '@/netWorthPeriod';
+import { gainThisMonth, trackingStart } from '@/netWorthPeriod';
 import { computePositions } from '@/positions';
 import { stateDifferences, useRates } from '@/rates';
 import FirstSteps from '@/components/FirstSteps';
@@ -18,7 +18,7 @@ import Donut from '@/components/Donut';
 import { countryItems, exposurePositions, outside, sectorItems } from '@/exposureLines';
 import Projection from '@/components/Projection';
 import ObjectiveCard from '@/components/ObjectiveCard';
-import { dayGain } from '@/dayGain';
+import { dayGain, noQuoteToday } from '@/dayGain';
 import { useDaily } from '@/useDaily';
 import MoveAlert from '@/components/MoveAlert';
 import DashHero from '@/components/dashboard/DashHero';
@@ -68,7 +68,7 @@ export default function Dashboard({ state, year, set, go, onAction }: {
   const totals = useMemo(() => wealthTotals(state, year), [state, year]);
   const snaps = useNetWorthSnapshots();
   const pf = usePortfolioSnapshots();
-  const earned = useMemo(() => gainThisMonth(state, pf, today), [state, pf]); // eslint-disable-line react-hooks/exhaustive-deps
+  const earned = useMemo(() => gainThisMonth(state, pf, today, trackingStart(snaps)), [state, pf, snaps]); // eslint-disable-line react-hooks/exhaustive-deps
   const rates = useRates();
   const ratesToReview = (rates.hasUpdate ? rates.changes.length || 1 : 0) || (stateDifferences(state, rates.applied).length ? 1 : 0);
   const todos = useMemo(() => computeTodos(state, { ratesToReview }, today), [state, ratesToReview]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -170,7 +170,7 @@ export default function Dashboard({ state, year, set, go, onAction }: {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <TodayCard ready={daily !== null} mine={dayNow} line={positions.length ? lineOfDay(positions, daily) : null} go={go} />
+        <TodayCard ready={daily !== null} mine={dayNow} missing={noQuoteToday(positions, daily)} line={positions.length ? lineOfDay(positions, daily) : null} go={go} />
         <TodoCard todos={todos} go={go} />
       </div>
 

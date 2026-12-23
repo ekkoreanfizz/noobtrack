@@ -23,7 +23,7 @@ import OrderPanel from '@/components/portfolio/OrderPanel';
 import AccountView from '@/components/portfolio/AccountView';
 import { CustomBar, CustomButton, CustomProvider, useCustomPage } from '@/components/CustomBlocks';
 import { BREAKDOWN_EXTRAS, BREAKDOWN_LABELS } from '@/components/portfolio/Breakdowns';
-import { dayGain } from '@/dayGain';
+import { dayGain, noQuoteText, noQuoteToday } from '@/dayGain';
 import { useDaily } from '@/useDaily';
 import { useLineEdits } from '@/components/portfolio/useLineEdits';
 import NewAccountForm from '@/components/portfolio/NewAccountForm';
@@ -243,7 +243,10 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
   const mixAll = { etf: 0, stock: 0, cash: totals.totalCash };
   for (const p of held) mixAll[lineKind(holdingOf(p))] += p.value;
   const todayAll = dayGain(held, daily);
+  const noQuote = noQuoteToday(held, daily);
   const heroOrders = state.brokerOrders.filter((o) => !fromStatements(state, o.envelopeId));
+  // Accounts read from statements have no dated orders: their lines are not in the curve.
+  const leftOut = state.brokerEnvelopes.filter((e) => fromStatements(state, e.id) && envPositionsOf(e.id).length > 0).map((e) => e.name);
   const fxOf = (id: string) => { const e = state.brokerEnvelopes.find((x) => x.id === id); return e?.currency === 'USD' && e.fxRate ? e.fxRate : 1; };
   const divYear = (state.dividends ?? []).filter((d) => d.date.startsWith(String(new Date().getFullYear()))).reduce((s, d) => s + d.amount / fxOf(d.envelopeId), 0);
 
@@ -271,10 +274,10 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
           </div>
           {state.brokerEnvelopes.length > 0 && (
             <InvestHero label={`Investissements · ${plural(state.brokerEnvelopes.length, 'compte')}`} total={totals.totalValue} pnl={totals.pnl} pnlPct={totals.pnlPct} invested={totals.stocksCost}
-              mix={mixAll} orders={heroOrders} holdings={state.holdings} curveLabel="Performance"
+              mix={mixAll} orders={heroOrders} holdings={state.holdings} curveLabel="Performance" leftOut={leftOut}
               boxes={<>
                 <HeroBox label="Aujourd’hui" value={todayAll ? `${todayAll.eur >= 0 ? '+' : '−'}${eur0(Math.abs(todayAll.eur))}` : '—'} tone={todayAll ? (todayAll.eur >= 0 ? 'up' : 'down') : undefined}
-                  title="Variation depuis la clôture de la veille, sur les lignes dont le cours est suivi">{todayAll ? `${todayAll.pct >= 0 ? '+' : '−'}${fr(Math.abs(todayAll.pct), 2)}\u00a0% sur tes lignes` : 'cours pas encore lus'}</HeroBox>
+                  title={`Variation depuis la clôture de la veille, sur les lignes qui ont un cours du jour.${noQuoteText(noQuote)}`}>{todayAll ? `${todayAll.pct >= 0 ? '+' : '−'}${fr(Math.abs(todayAll.pct), 2)}\u00a0% ${noQuote.length ? `· ${plural(noQuote.length, 'ligne')} sans cours du jour` : 'sur tes lignes'}` : 'cours pas encore lus'}</HeroBox>
                 <HeroBox label={`Dividendes ${new Date().getFullYear()}`} value={eur0(divYear)} title="Dividendes notés dans l’appli cette année, tous comptes">reçus cette année</HeroBox>
               </>} />
           )}

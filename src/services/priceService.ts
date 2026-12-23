@@ -91,11 +91,13 @@ export async function fetchPricesBatch(
   const tickers: string[] = [];
   const isins: string[] = [];
   const isinTickers: string[] = [];
+  const byIsinOnly = new Set<string>();
   for (const p of positions) {
     const t = p.ticker.trim().toUpperCase();
     // An insurer's support has its ISIN as ticker: looked up by ISIN only (Yahoo has no such symbol).
     const isinOnly = /^[A-Z]{2}[A-Z0-9]{9}\d$/.test(t);
     if (t && !isinOnly) tickers.push(t);
+    if (isinOnly) byIsinOnly.add(t);
     const i = (p.isin ?? (isinOnly ? t : '')).trim().toUpperCase();
     if (i) { isins.push(i); isinTickers.push(t); }
   }
@@ -105,7 +107,13 @@ export async function fetchPricesBatch(
   for (const q of quotes) {
     const usable = pickUsable(q);
     if (!usable) continue;
-    const key = q.ticker || q.isin || '';
+    // Looked up by ISIN, the server answers with the symbol it found (« CW8.PA »): the line is known by its ISIN.
+    const isin = q.isin?.toUpperCase() ?? '';
+    if (byIsinOnly.has(isin)) {
+      if (!q.currency || q.currency === 'EUR') out.set(isin, usable);
+      continue;
+    }
+    const key = q.ticker || isin;
     if (key) out.set(key, usable);
   }
   console.log('[PRICE FETCH] batch', positions.length, '->', out.size, 'usable');

@@ -137,6 +137,9 @@ Utilisateur : Aubin, PC Windows `pcfixeaubin`, appli dans `C:\Users\aubin\Downlo
   sur un autre nom n'est pas attribuée) et `readTranscript` (minute de chaque titre). Noms en plus : `titleNames.ts` (symboles vérifiés sur Yahoo).
   Les sommaires de Nicolas Chéron ne nomment aucun titre → transcription collée par l'utilisateur (`useMarketPoint`, clé `noobtrack-transcriptions`).
   Articles de Marc Bond payants depuis mi-novembre 2026 (flux coupé, « Read more ») → article collé (`useArticles`, clé `noobtrack-articles-lus`) ; seul le résultat est gardé, jamais le texte.
+- 1.9.4 : courbes des bandeaux. `trackingStart` (`netWorthPeriod.ts`) : la courbe et le gain partent après les jours de saisie (dernier saut > 10 % du 1er mois) ;
+  `investGain` additionne jour par jour et écarte un saut invraisemblable (ligne saisie avec sa plus-value déjà acquise). Durées trop longues grisées : `PeriodButtons` + `openPeriod`.
+  `fetchPricesBatch` : une ligne connue par son ISIN (PER/AV) était introuvable, car le vrai serveur répond avec le symbole. `noQuoteToday` : lignes sans cours du jour.
 - Cartes du marché 1.5.0 : `SectorRotation.tsx` + `sectorRotation.ts` (fonds sectoriels iShares STOXX 600 / SPDR via `/api/historique`),
   `Readings.tsx` (Substack) via
   `src/feeds.ts` et `server/feeds.ts` (`/api/flux`, seulement `*.substack.com/feed` et les flux de chaîne YouTube).

@@ -1,67 +1,51 @@
-import { parseHours } from '../../server/priceHistory';
-import type { Candle } from '@/priceStats';
-import { future, scaleOf } from '@/titleChart/axis';
-import { testName, testTitle } from '@/titleChart/backtest';
-import { candleSigns, outcome } from '@/titleChart/candles';
-import { titleData } from '@/titleChart/data';
-import { autoZones, edited, noEdits, readTitle } from '@/titleChart/reading';
-import { reachedOn } from '@/titleChart/store';
-import { span } from '@/titleChart/text';
-import { longTiles, shortTiles } from '@/titleChart/tiles';
-import type { Figure, Row } from '@/titleChart/types';
-import { videoOf } from '@/titleChart/videoZones';
-import { broken, brokenSince, lastLow, pastOf, refusals } from '@/titleChart/zones';
+import { gainThisMonth, investGain, trackingStart } from '@/netWorthPeriod';
+import { openPeriod, opensOn } from '@/chartDates';
+import { dayGain, noQuoteText, noQuoteToday } from '@/dayGain';
+import { fetchPricesBatch } from '@/services/priceService';
+import type { BrokerOrder } from '@/types';
 
-// Graphique d'un titre : zones, bande, canal, tracés à la main, alertes, bougies à l'heure. Cours inventés.
+// Courbes de l'accueil : jours de saisie, gain des placements, lignes suivies par ISIN. Chiffres inventés.
 let ok = 0, ko = 0;
 const eq = (n: string, got: unknown, want: unknown) => { if (JSON.stringify(got) === JSON.stringify(want)) ok++; else { ko++; console.log('KO', n, '→', JSON.stringify(got), 'attendu', JSON.stringify(want)); } };
-const month = (i: number) => new Date(Date.UTC(2010, i, 1)).toISOString().slice(0, 10);
-const row = (i: number, o: number, h: number, l: number, c: number, v = 100): Row => [month(i), o, h, l, c, v];
+const none = { brokerOrders: [], dividends: [] };
 
-(async () => {
-  /* Support 90–100: refused twice, the second time with a wick 3 % below, then lost. */
-  const path = [120, 110, 97, 115, 125, 130, 120, 112, 98, 118, 128, 135];
-  const m = path.map((c, i) => row(i, path[i - 1] ?? 125, Math.max(c, path[i - 1] ?? 125) + 1, i === 8 ? 87.3 : c - 1, c, i === 8 ? 400 : 100));
-  const z = { lo: 90, hi: 100 }, past = pastOf(m, z);
-  eq('zone : deux rebonds', [past.floors, past.ceilings, past.crossed], [2, 0, null]);
-  const r = refusals(m, z);
-  eq('« oups » : une mèche 3 % dessous, clôture revenue', r.map((x) => +(x.oups * 100).toFixed(1)), [0, 3]);
-  eq('volume du rejet : 4 fois l’habitude', Math.round(r[1].vol), 4);
-  const lost = [...m, row(12, 135, 136, 80, 82), row(13, 82, 84, 78, 80), row(14, 80, 82, 78, 81)];
-  eq('structure cassée : clôture nette sous la zone', [broken(m, z), broken(lost, z)], [false, true]);
-  eq('cassée depuis la vidéo : le mois qui clôture dessous', brokenSince(lost, z, month(11)), month(12));
-  eq('pas cassée si le cours était déjà dessous', brokenSince(lost, z, month(13)), null);
-  eq('mois en cours : pas encore une cassure', brokenSince(lost.slice(0, 13), z, month(11)), null);
-  const big = Array.from({ length: 30 }, (_, i) => { const c = 100 - Math.max(0, 6 - Math.abs(i - 18)) * 5 + Math.max(0, i - 18) * 2; return row(i, c, c + 1, c - 1, c); });
-  eq('support récent majeur : du plus bas au corps', lastLow(big, big[29][4])?.lo, 69);
+const nw = [['2026-12-01', 500], ['2026-12-02', 30000], ['2026-12-04', 22000], ['2026-12-05', 29000], ['2026-12-06', 29050], ['2026-12-20', 29100]].map(([date, total]) => ({ date: String(date), total: Number(total) }));
+eq('départ : après la dernière grosse saisie', trackingStart(nw), '2026-12-05');
+eq('départ : historique régulier → premier jour', trackingStart(nw.slice(3)), '2026-12-05');
+eq('départ : vide', trackingStart([]), '');
+eq('départ : un gros versement après un mois reste dans la courbe', trackingStart([...nw, { date: '2027-03-01', total: 60000 }]), '2026-12-05');
 
-  /* A channel that rises 1 a month: lows every 24 months, tops half-way. */
-  const wave = (i: number) => 50 + i + 40 * (0.5 - 0.5 * Math.cos((i / 24) * 2 * Math.PI));
-  const daily: Candle[] = [], monthly: Candle[] = [];
-  for (let i = 0; i < 204; i++) for (let k = 0; k < 21; k++) { const c = +(wave(i + k / 21) * (1 + 0.004 * Math.sin(i * 7 + k * 3))).toFixed(3); daily.push({ date: `${month(i).slice(0, 8)}${String(k + 1).padStart(2, '0')}`, open: +(c * 0.999).toFixed(3), close: c, high: +(c * 1.004).toFixed(3), low: +(c * 0.996).toFixed(3), volume: 10 }); }
-  for (const p of daily) { const l = monthly[monthly.length - 1]; if (l?.date.slice(0, 7) === p.date.slice(0, 7)) Object.assign(l, { close: p.close, high: Math.max(l.high, p.high), low: Math.min(l.low, p.low) }); else monthly.push({ ...p }); }
-  const d = titleData({ symbol: 'ZZZ.PA', unit: ' €', daily, monthly, hourly: null }), read = readTitle(d, 'Facile'), low = read.lines.find((l) => l.role === 'tendance')?.line, top = read.lines.find((l) => l.role === 'couvercle')?.line;
-  eq('bande des creux : pente de 1 par mois', low && Math.abs(low.perMonth - 1) < 0.05, true);
-  eq('haut du canal : parallèle au bas', [top?.perMonth === low?.perMonth, !!top?.channel], [true, true]);
-  eq('haut du canal : posé sur les sommets', top?.channel && Math.abs(top.channel.up - 41) < 3, true);
-  eq('jamais plus de 5 zones', autoZones(d, 'Complet').length <= 5, true);
-  eq('unités : pas d’heures sans cours à l’heure', d.units, ['j', 's', 'm']);
-  eq('tuiles : une par zone et par bande', longTiles(d, read, false).length, read.zones.length + read.lines.length);
-  eq('tuiles du moment : support, résistance, ligne', shortTiles(d, 'j').length, 3);
-  const e = { ...noEdits(), add: [{ id: 'm0', lo: 60, hi: 64 }], sup: ['couvercle'], lig: { tendance: { p: 40, m: 0.5 } } }, mine = readTitle(d, 'Facile', e);
-  eq('à la main : zone ajoutée, haut supprimé, bande inclinée', [mine.zones.some((x) => x.zone.id === 'm0' && x.zone.src === 'm'), mine.lines.length, mine.lines[0].line.perMonth, edited(e), edited(noEdits())], [true, 1, 0.5, true, false]);
-  eq('vidéo : le titre dessiné, sinon rien', [videoOf('SU.PA')?.date, videoOf('ZZZ.PA')], ['2026-12-18', null]);
+// Lignes saisies le 2 avec 2 000 € de plus-value déjà acquise, puis +50 € de marché.
+const pf = [{ date: '2026-12-01', value: 500, cost: 500 }, { date: '2026-12-02', value: 12000, cost: 10000 }, { date: '2026-12-03', value: 12050, cost: 10000 }];
+eq('gain : plus-value d’avant la saisie pas comptée', investGain(none, pf, '2026-12-01', '2026-12-03'), 50);
+eq('gain : versement pas compté, marché du jour gardé', investGain(none, [pf[1], { date: '2026-12-03', value: 13030, cost: 11000 }], '2026-12-02', '2026-12-03'), 30);
+eq('gain : vraie baisse de 6 % gardée', investGain(none, [pf[1], { date: '2026-12-03', value: 11280, cost: 10000 }], '2026-12-02', '2026-12-03'), -720);
+const order = (side: 'buy' | 'sell', date: string, qty: number, price: number) => ({ id: date, date, side, qty, price, ticker: 'X', name: 'X', envelopeId: 'e', fees: 0, ttf: 0 }) as BrokerOrder;
+const sold = { brokerOrders: [order('buy', '2025-01-01', 100, 100), order('sell', '2026-12-03', 50, 120)], dividends: [] };
+eq('gain : vendre une ligne gagnante ne change rien ce jour-là', investGain(sold, [pf[1], { date: '2026-12-03', value: 12000, cost: 11000 }], '2026-12-02', '2026-12-03'), 0);
+eq('gain du mois : part de la fin de la saisie', gainThisMonth(none, pf, new Date(2026, 11, 3), '2026-12-02'), { gain: 50, since: '2026-12-02' });
+eq('gain du mois : mois suivant → depuis le 1er', gainThisMonth(none, [...pf, { date: '2027-01-05', value: 12100, cost: 10000 }], new Date(2027, 0, 5), '2026-12-02'), { gain: 50, since: '2027-01-01' });
 
-  eq('alerte : atteinte par le plus haut du lendemain', reachedOn({ v: 10, up: true, d: '2026-01-01' }, [{ date: '2026-01-01', close: 9, high: 11, low: 8, volume: 1 }, { date: '2026-01-02', close: 9, high: 10, low: 8, volume: 1 }]), '2026-01-02');
-  eq('alerte : pas encore atteinte', reachedOn({ v: 5, up: false, d: '2026-01-01' }, [{ date: '2026-01-02', close: 9, high: 10, low: 8, volume: 1 }]), null);
-  const flat = Array.from({ length: 20 }, (_, i) => row(i, 100 - i * 2, 101 - i * 2, 97 - i * 2, 98 - i * 2)), hammer = [...flat, row(20, 60, 61.2, 50, 61), row(21, 61, 66, 60, 65)];
-  eq('marteau repéré, puis confirmé', candleSigns(hammer).map((s) => [s.kind, outcome(hammer, s)]), [['marteau', 'confirmé']]);
-  eq('nom des figures testées', ['triangle', 'top', 'cross'].map((id) => testName({ id, chip: id === 'triangle' ? 'Biseau montant : sorti par le haut' : '' } as Figure)), ['Biseau sorti par le haut', 'Double sommet', null]);
-  eq('backtest : trop peu de cours', await testTitle(daily.slice(0, 300), () => true), null);
-  eq('durées en mots', [span(3 * 864e5), span(300 * 864e5), span(800 * 864e5)], ['3 jours', '10 mois', '2 ans et 2 mois']);
-  eq('après aujourd’hui : 8 ans de mois, jours ouvrés', [future('m', '2026-12-01').length, future('m', '2026-12-01')[0], future('j', '2026-12-24')[0], future('j', '2026-12-24')[1], future('s', '2026-12-23')[0]], [96, '2027-01-01', '2026-12-25', '2026-12-28', '2027-01-01']);
-  const s = scaleOf(m); eq('position et date se répondent', Math.round(s.pos(s.time(4.5)) * 100) / 100, 4.5);
-  const at = ['2026-12-22T08:00Z', '2026-12-22T08:30Z', '2026-12-22T09:00Z'].map((x) => Date.parse(x) / 1000);
-  eq('heures de Yahoo : à l’heure de Paris, demi-heures réunies', parseHours({ chart: { result: [{ meta: { exchangeTimezoneName: 'Europe/Paris' }, timestamp: at, indicators: { quote: [{ open: [10, 11, 12], high: [12, 13, 14], low: [9, 8, 11], close: [11, 12, 13], volume: [1, 2, 3] }] } }] } }).points.map((p) => [p.date, p.open, p.high, p.low, p.close, p.volume]), [['2026-12-22T09:00', 10, 13, 8, 12, 3], ['2026-12-22T10:00', 12, 14, 11, 13, 3]]);
-  console.log(`v24 : ${ok} OK, ${ko} KO`); if (ko) process.exit(1);
-})();
+const pos = [{ ticker: 'A', envelopeId: 'e', value: 101, name: 'Alpha SA' }, { ticker: 'B', envelopeId: 'e', value: 50, name: 'Fonds Beta' }];
+const daily = new Map([['e|A', { pct: 1, time: null, symbol: 'A' }]]);
+eq('jour : ligne sans cours nommée', noQuoteText(noQuoteToday(pos, daily)), ' 1\u00a0ligne sans cours du jour, pas comptée : Fonds Beta.');
+eq('jour : seulement les lignes cotées', dayGain(pos, daily)?.count, 1);
+
+eq('durée : 1 mois s’ouvre un mois après le premier jour', opensOn('1m', '2026-12-09'), '2027-01-09');
+eq('durée : fin de mois', opensOn('1m', '2027-01-31'), '2027-02-28');
+eq('durée : historique trop court → Tout', openPeriod('1y', '2026-12-09', '2026-12-23'), 'all');
+eq('durée : assez long → gardée', openPeriod('1m', '2026-12-09', '2027-01-09'), '1m');
+
+/** The server answers an ISIN with the symbol it found. */
+async function isinCheck() {
+  const real = globalThis.fetch, log = console.log;
+  const quotes = [{ ticker: 'CW8.PA', isin: 'LU1681043599', price: 700, currency: 'EUR', changePercent: 0.7 }, { ticker: 'XX.SW', isin: 'IE00BFNM3G45', price: 10, currency: 'CHF' }, { ticker: 'AI.PA', price: 170, currency: 'EUR' }];
+  globalThis.fetch = (async () => new Response(JSON.stringify({ quotes }))) as typeof fetch;
+  console.log = () => {};
+  const m = await fetchPricesBatch([{ ticker: 'LU1681043599' }, { ticker: 'IE00BFNM3G45' }, { ticker: 'AI.PA' }]);
+  globalThis.fetch = real; console.log = log;
+  eq('cours : ligne connue par son ISIN retrouvée', m.get('LU1681043599')?.price, 700);
+  eq('cours : autre monnaie refusée', m.has('IE00BFNM3G45'), false);
+  eq('cours : ligne connue par son symbole', m.get('AI.PA')?.price, 170);
+}
+void (async () => { await isinCheck(); console.log(`v24 : ${ok} OK, ${ko} KO`); if (ko) process.exitCode = 1; })();
