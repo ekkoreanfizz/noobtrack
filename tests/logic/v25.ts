@@ -1,70 +1,78 @@
-import { parseHours } from '../../server/priceHistory';
-import { longChannel } from '@/chartTrends';
-import type { Candle } from '@/priceStats';
-import { future, scaleOf } from '@/titleChart/axis';
-import { testName, testTitle } from '@/titleChart/backtest';
-import { candleSigns, outcome } from '@/titleChart/candles';
-import { titleData } from '@/titleChart/data';
-import { autoZones, edited, noEdits, readTitle } from '@/titleChart/reading';
-import { reachedOn } from '@/titleChart/store';
-import { span } from '@/titleChart/text';
-import { longTiles, shortTiles } from '@/titleChart/tiles';
-import type { Figure, Row } from '@/titleChart/types';
-import { videoOf } from '@/titleChart/videoZones';
-import { broken, brokenSince, lastLow, pastOf, refusals } from '@/titleChart/zones';
+import { computeBilan } from '@/bilan';
+import { computeDons, computeIncomeTax, householdParts } from '@/tax';
+import { defaultTaxParams, defaultYearState } from '@/defaults';
+import { embeddedRates, paramsForIncomeOf } from '@/rates';
+import { placementTax } from '@/placementTax';
+import type { AppState } from '@/types';
+import type { NetWorthSnapshot } from '@/localSnapshots';
 
-// Graphique d'un titre : zones, bande, canal, tracés à la main, alertes, bougies à l'heure. Cours inventés.
+// 1.9.5 : quotient familial, dons, barème voté, impôt des placements, bilan. Données fictives.
 let ok = 0, ko = 0;
-const eq = (n: string, got: unknown, want: unknown) => { if (JSON.stringify(got) === JSON.stringify(want)) ok++; else { ko++; console.log('KO', n, '→', JSON.stringify(got), 'attendu', JSON.stringify(want)); } };
-const month = (i: number) => new Date(Date.UTC(2010, i, 1)).toISOString().slice(0, 10);
-const row = (i: number, o: number, h: number, l: number, c: number, v = 100): Row => [month(i), o, h, l, c, v];
+const eq = (n: string, got: unknown, want: unknown, tol = 0.5) => { const pass = typeof want === 'number' ? typeof got === 'number' && Math.abs(got - want) <= tol : got === want; if (pass) ok++; else { ko++; console.log('KO', n, '→', got, 'attendu', want); } };
+const P = defaultTaxParams();
+const day = (y: number, m: number, d: number) => new Date(y, m - 1, d, 12);
 
-(async () => {
-  /* Support 90–100: refused twice, the second time with a wick 3 % below, then lost. */
-  const path = [120, 110, 97, 115, 125, 130, 120, 112, 98, 118, 128, 135];
-  const m = path.map((c, i) => row(i, path[i - 1] ?? 125, Math.max(c, path[i - 1] ?? 125) + 1, i === 8 ? 87.3 : c - 1, c, i === 8 ? 400 : 100));
-  const z = { lo: 90, hi: 100 }, past = pastOf(m, z);
-  eq('zone : deux rebonds', [past.floors, past.ceilings, past.crossed], [2, 0, null]);
-  const r = refusals(m, z);
-  eq('« oups » : une mèche 3 % dessous, clôture revenue', r.map((x) => +(x.oups * 100).toFixed(1)), [0, 3]);
-  eq('volume du rejet : 4 fois l’habitude', Math.round(r[1].vol), 4);
-  const lost = [...m, row(12, 135, 136, 80, 82), row(13, 82, 84, 78, 80), row(14, 80, 82, 78, 81)];
-  eq('structure cassée : clôture nette sous la zone', [broken(m, z), broken(lost, z)], [false, true]);
-  eq('cassée depuis la vidéo : le mois qui clôture dessous', brokenSince(lost, z, month(11)), month(12));
-  eq('pas cassée si le cours était déjà dessous', brokenSince(lost, z, month(13)), null);
-  eq('mois en cours : pas encore une cassure', brokenSince(lost.slice(0, 13), z, month(11)), null);
-  const big = Array.from({ length: 30 }, (_, i) => { const c = 100 - Math.max(0, 6 - Math.abs(i - 18)) * 5 + Math.max(0, i - 18) * 2; return row(i, c, c + 1, c - 1, c); });
-  eq('support récent majeur : du plus bas au corps', lastLow(big, big[29][4])?.lo, 69);
+eq('parts : couple, 3 enfants', householdParts(true, 3), 4);
+eq('parts : parent isolé, 1 enfant', householdParts(false, 1, true), 2);
+eq('parts : seul sans enfant, case T ignorée', householdParts(false, 0, true), 1);
 
-  /* A channel that rises 1 a month: lows every 24 months, tops half-way. */
-  const wave = (i: number) => 50 + i + 40 * (0.5 - 0.5 * Math.cos((i / 24) * 2 * Math.PI));
-  const daily: Candle[] = [], monthly: Candle[] = [];
-  for (let i = 0; i < 204; i++) for (let k = 0; k < 21; k++) { const c = +(wave(i + k / 21) * (1 + 0.004 * Math.sin(i * 7 + k * 3))).toFixed(3); daily.push({ date: `${month(i).slice(0, 8)}${String(k + 1).padStart(2, '0')}`, open: +(c * 0.999).toFixed(3), close: c, high: +(c * 1.004).toFixed(3), low: +(c * 0.996).toFixed(3), volume: 10 }); }
-  for (const p of daily) { const l = monthly[monthly.length - 1]; if (l?.date.slice(0, 7) === p.date.slice(0, 7)) Object.assign(l, { close: p.close, high: Math.max(l.high, p.high), low: Math.min(l.low, p.low) }); else monthly.push({ ...p }); }
-  const d = titleData({ symbol: 'ZZZ.PA', unit: ' €', daily, monthly, hourly: null }), read = readTitle(d, 'Facile'), low = read.lines.find((l) => l.role === 'tendance')?.line, top = read.lines.find((l) => l.role === 'couvercle')?.line;
-  eq('bande des creux : pente de 1 par mois', low && Math.abs(low.perMonth - 1) < 0.05, true);
-  eq('haut du canal : parallèle au bas', [top?.perMonth === low?.perMonth, !!top?.channel], [true, true]);
-  eq('haut du canal : posé sur les sommets', top?.channel && Math.abs(top.channel.up - 41) < 3, true);
-  eq('jamais plus de 5 zones', autoZones(d, 'Complet').length <= 5, true);
-  eq('unités : pas d’heures sans cours à l’heure', d.units, ['j', 's', 'm']);
-  eq('tuiles : une par zone et par bande', longTiles(d, read, false).length, read.zones.length + read.lines.length);
-  eq('tuiles du moment : support, résistance, ligne', shortTiles(d, 'j').length, 3);
-  const e = { ...noEdits(), add: [{ id: 'm0', lo: 60, hi: 64 }], sup: ['couvercle'], lig: { tendance: { p: 40, m: 0.5 } } }, mine = readTitle(d, 'Facile', e);
-  eq('à la main : zone ajoutée, haut supprimé, bande inclinée', [mine.zones.some((x) => x.zone.id === 'm0' && x.zone.src === 'm'), mine.lines.length, mine.lines[0].line.perMonth, edited(e), edited(noEdits())], [true, 1, 0.5, true, false]);
-  eq('vidéo : le titre dessiné, sinon rien', [videoOf('SU.PA')?.date, videoOf('ZZZ.PA')], ['2026-12-18', null]);
+// Couple, 2 enfants, 120 000 € : 108 000 € après abattement ; à 2 parts 13 214 € environ, l'avantage des enfants est limité à 2 × 1 807 €.
+const alone = computeIncomeTax(120000, P, 'salarie', 2, 0, { couple: true });
+const kids = computeIncomeTax(120000, P, 'salarie', 3, 0, { couple: true });
+eq('à 2 parts', alone.impotBrut, 2 * (17979 * 0.11 + (54000 - 29579) * 0.3));
+eq('avantage des enfants plafonné', alone.impotBrut - kids.impotBrut, 3614);
+eq('plafonné : vraie tranche', kids.tmi, 30);
+eq('petit revenu : pas de plafond', computeIncomeTax(45000, P, 'salarie', 3, 0, { couple: true }).qfCapped, false);
+const solo = computeIncomeTax(90000, P, 'salarie', 2.5, 0, { couple: false, soloParent: true });
+eq('parent isolé, 2 enfants : 6 069 € au plus (exemple service-public)', computeIncomeTax(90000, P, 'salarie', 1, 0, { couple: false }).impotBrut - solo.impotBrut, 6069);
+eq('parent isolé à 2 parts : décote d’une personne seule', computeIncomeTax(34000, P, 'salarie', 2, 0, { couple: false, soloParent: true }).decote, Math.min(2 * (15300 - 11600) * 0.11, 897 - 0.4525 * 2 * (15300 - 11600) * 0.11));
 
-  eq('alerte : atteinte par le plus haut du lendemain', reachedOn({ v: 10, up: true, d: '2026-01-01' }, [{ date: '2026-01-01', close: 9, high: 11, low: 8, volume: 1 }, { date: '2026-01-02', close: 9, high: 10, low: 8, volume: 1 }]), '2026-01-02');
-  eq('alerte : pas encore atteinte', reachedOn({ v: 5, up: false, d: '2026-01-01' }, [{ date: '2026-01-02', close: 9, high: 10, low: 8, volume: 1 }]), null);
-  const flat = Array.from({ length: 20 }, (_, i) => row(i, 100 - i * 2, 101 - i * 2, 97 - i * 2, 98 - i * 2)), hammer = [...flat, row(20, 60, 61.2, 50, 61), row(21, 61, 66, 60, 65)];
-  eq('marteau repéré, puis confirmé', candleSigns(hammer).map((s) => [s.kind, outcome(hammer, s)]), [['marteau', 'confirmé']]);
-  eq('nom des figures testées', ['triangle', 'top', 'cross'].map((id) => testName({ id, chip: id === 'triangle' ? 'Biseau montant : sorti par le haut' : '' } as Figure)), ['Biseau sorti par le haut', 'Double sommet', null]);
-  eq('backtest : trop peu de cours', await testTitle(daily.slice(0, 300), () => true), null);
-  eq('durées en mots', [span(3 * 864e5), span(300 * 864e5), span(800 * 864e5)], ['3 jours', '10 mois', '2 ans et 2 mois']);
-  eq('après aujourd’hui : 8 ans de mois, jours ouvrés', [future('m', '2026-12-01').length, future('m', '2026-12-01')[0], future('j', '2026-12-24')[0], future('j', '2026-12-24')[1], future('s', '2026-12-23')[0]], [96, '2027-01-01', '2026-12-25', '2026-12-28', '2027-01-01']);
-  const s = scaleOf(m); eq('position et date se répondent', Math.round(s.pos(s.time(4.5)) * 100) / 100, 4.5);
-  const at = ['2026-12-22T08:00Z', '2026-12-22T08:30Z', '2026-12-22T09:00Z'].map((x) => Date.parse(x) / 1000);
-  eq('heures de Yahoo : à l’heure de Paris, demi-heures réunies', parseHours({ chart: { result: [{ meta: { exchangeTimezoneName: 'Europe/Paris' }, timestamp: at, indicators: { quote: [{ open: [10, 11, 12], high: [12, 13, 14], low: [9, 8, 11], close: [11, 12, 13], volume: [1, 2, 3] }] } }] } }).points.map((p) => [p.date, p.open, p.high, p.low, p.close, p.volume]), [['2026-12-22T09:00', 10, 13, 8, 12, 3], ['2026-12-22T10:00', 12, 14, 11, 13, 3]]);
-  const still: Candle[] = Array.from({ length: 1200 }, (_, k) => ({ date: new Date(1970, 0, k + 1).toISOString().slice(0, 10), open: 100, high: 100, low: 100, close: 100, volume: null }));
-  const start = Date.now(); eq('cours qui ne bouge jamais : pas de canal, et vite', [longChannel(still), Date.now() - start < 1000], [null, true]);
-  console.log(`v25 : ${ok} OK, ${ko} KO`); if (ko) process.exit(1);
-})();
+// Exemples chiffrés de service-public.gouv.fr (fiche F34328, revenus 2025) : revenu déjà après abattement.
+for (const [n, r, parts, couple, soloParent, want] of [['couple, 1 enfant, 60 000', 60000, 2.5, true, false, 3410], ['couple, 1 enfant, 90 000', 90000, 2.5, true, false, 11400.98], ['couple, 2 enfants, 90 000', 90000, 3, true, false, 9593.98],
+  ['parent isolé, 1 enfant', 30000, 2, false, true, 748], ['parent isolé, 2 enfants', 30000, 2.5, false, true, 110]] as [string, number, number, boolean, boolean, number][]) {
+  eq(`service-public : ${n}`, computeIncomeTax(r, P, 'reel_controlee', parts, 0, { couple, soloParent }).impotBrut, want, 0.05);
+}
+eq('service-public : dons de 2 200 €', computeDons(2200, 0, 60000, P).reduction75, 1632, 0.01);
+
+const V = paramsForIncomeOf(P, 2026);
+eq('revenus 2026 : barème voté', V.voted, true);
+eq('45 000 € avec le barème voté', computeIncomeTax(45000, V.params, 'salarie', 1).impotFinal, (30230 - 11855) * 0.11 + (40500 - 30230) * 0.3);
+eq('barème corrigé à la main : gardé', paramsForIncomeOf({ ...P, brackets: P.brackets.map((b, i) => (i === 1 ? { ...b, limit: 12000 } : b)) }, 2026).voted, false);
+eq('revenus 2027 : pas ce barème', paramsForIncomeOf(P, 2027).voted, false);
+
+const g = computeDons(3000, 0, 40000, P);
+eq('dons : 2 000 € à 75 %, le reste à 66 %', g.reduction75, 1500 + 660);
+eq('dons : limite de 20 %', computeDons(0, 10000, 40000, P).reduction66, 8000 * 0.66);
+eq('dons : excédent reporté', computeDons(0, 10000, 40000, P).carried, 2000);
+
+const S = defaultYearState() as AppState;
+const order = (o: object) => ({ id: Math.random().toString(), date: '2026-02-01', side: 'buy', name: 'X', qty: 10, price: 100, fees: 0, ttf: 0, ...o });
+const st = { ...S, dividends: [], holdings: [{ id: 'h', ticker: 'A', envelopeId: 'pea', price: 150 }, { id: 'i', ticker: 'B', envelopeId: 'cto', price: 80 }],
+  brokerEnvelopes: [{ id: 'pea', name: 'PEA', kind: 'PEA', cash: 0, openedOn: '2024-03-01' }, { id: 'cto', name: 'CTO', kind: 'CTO', cash: 0 }],
+  brokerOrders: [order({ ticker: 'A', envelopeId: 'pea' }), order({ ticker: 'B', envelopeId: 'cto' }), order({ ticker: 'C', envelopeId: 'cto' }), order({ ticker: 'C', envelopeId: 'cto', side: 'sell', price: 130, date: '2026-05-01' })] } as unknown as AppState;
+const pt = placementTax(st, embeddedRates, false, day(2026, 12, 23));
+eq('PEA de moins de 5 ans : 31,4 %', pt.rows[0].tax, 157, 0.01);
+eq('PEA : date des 5 ans', pt.rows[0].betterOn, '2029-03-01');
+eq('PEA de plus de 5 ans : 18,6 %', placementTax(st, embeddedRates, false, day(2029, 3, 2)).rows[0].tax, 93, 0.01);
+eq('CTO en perte : rien à payer', pt.rows[1].tax, 0);
+eq('CTO : ventes de l’année', pt.sales?.tax, 300 * 0.314, 0.01);
+eq('CTO : perte en attente', pt.latentLoss, -200);
+
+// Bilan
+const snap = (date: string, o: Partial<NetWorthSnapshot>): NetWorthSnapshot => { const s = { date, savings: 0, investments: 0, employeeSavings: 0, realEstate: 0, valuables: 0, total: 0, ...o }; return { ...s, total: s.savings + s.investments + s.employeeSavings + s.realEstate + (s.valuables ?? 0) }; };
+const B = { ...S, brokerOrders: [], realEstateAssets: [], dividends: [], budgetMonths: {}, incomeSources: [{ id: 'i', name: 'Salaire', amount: 2000 }], budgetExpenses: [{ id: 'e', name: 'Courses', category: 'Courses', kind: 'courante', amount: 500 }],
+  savingsDeposits: [{ id: 'd', accountId: 'la', amount: 300, date: '2026-12-15' }, { id: 'j', accountId: 'la', amount: 40, date: '2026-12-20', interest: true }],
+  realOps: [{ id: 'o', date: '2026-11-10', amount: -700, category: 'Courses', label: 'x' }] } as unknown as AppState;
+const y = computeBilan(B, [snap('2026-12-09', { savings: 1000, employeeSavings: 500, valuables: 100 }), snap('2026-12-22', { savings: 1340, employeeSavings: 650, valuables: 80 })], 2026, null, day(2026, 12, 23));
+eq('année : taux d’épargne sur les mois suivis seulement', y.savingRate, 0.15, 1e-6);
+eq('année : suivi depuis décembre', y.savedFrom, '2026-12-01');
+eq('année : un relevé et onze mois prévus', y.spent, 700 + 11 * 500);
+eq('année : relevés comptés', `${y.statementMonths}/${y.budgetMonths}`, '1/12');
+const val = (l: string) => y.parts.find((p) => p.label === l)?.value;
+eq('écart : intérêts', val('Intérêts des livrets'), 40);
+eq('écart : épargne salariale', val('Épargne salariale'), 150);
+eq('écart : objets de valeur', val('Objets de valeur'), -20);
+eq('écart : rien d’inexpliqué', val('Saisies et corrections dans l’appli'), undefined);
+eq('écart : la somme fait le total', y.parts.reduce((s, p) => s + p.value, 0), y.change!);
+console.log(`1.9.5 : ${ok} OK, ${ko} KO`);
+if (ko) process.exit(1);
