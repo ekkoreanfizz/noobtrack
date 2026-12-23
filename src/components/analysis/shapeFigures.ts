@@ -59,7 +59,7 @@ export function buildShapeFigures(pts: Candle[], daily: Candle[] | null, unit: s
     out.push({
       id: 'drapeau', group: 'figures', color: COL.shape, chip: `Drapeau ${f.up ? 'haussier' : 'baissier'}${f.out ? ' : sortie' : ''}`, title: `Drapeau ${f.up ? 'haussier' : 'baissier'}`,
       state: f.out ? 'sortie' : 'pause en cours', draw: { box: { x1: f.from, x2: f.to, y1: f.lo, y2: f.hi }, segs: [{ x1: f.poleFrom.date, y1: f.poleFrom.close, x2: f.poleTo.date, y2: f.poleTo.close }] },
-      body: `Le cours a ${f.up ? 'monté' : 'baissé'} vite (${f.polePct >= 0 ? '+' : '−'}${pct(f.polePct)} jusqu’au ${when(f.poleTo.date)} : le « mât »), puis fait une courte pause entre ${p2(f.lo)} et ${p2(f.hi)}${unit} sans reprendre la moitié du mouvement. Souvent, le mouvement repart dans le même sens à la sortie de la pause.${f.out ? ` Le cours en sort ${f.up ? 'par le haut' : 'par le bas'}.` : ''}`,
+      body: `Le cours a ${f.up ? 'monté' : 'baissé'} vite (${f.polePct >= 0 ? '+' : '−'}${pct(f.polePct)} jusqu’${weekly ? 'en' : 'au'} ${when(f.poleTo.date)} : le « mât »), puis fait une courte pause entre ${p2(f.lo)} et ${p2(f.hi)}${unit} sans reprendre la moitié du mouvement. Souvent, le mouvement repart dans le même sens à la sortie de la pause.${f.out ? ` Le cours en sort ${f.up ? 'par le haut' : 'par le bas'}.` : ''}`,
       rule: `Mouvement presque en ligne droite d’au moins 10 % en 3 à 15 ${pointWord}, puis 5 à 25 ${pointWord} de pause dans une bande étroite qui rend moins de la moitié du mouvement.`,
     });
   }

@@ -76,7 +76,7 @@ export function buildFigures(pts: Candle[], daily: Candle[] | null, unit: string
       chip: `${name} ${d.confirmed ? 'confirmé' : 'en formation'}`, title: `${name} ${d.confirmed ? 'confirmé' : 'en formation'}`, state: d.confirmed ? 'confirmé' : 'à surveiller',
       body: d.confirmed
         ? `Le cours a ${top ? 'calé' : 'rebondi'} deux fois vers ${p2((d.p1.close + d.p2.close) / 2)}${unit} (${dayLabel(d.p1.date, true)} et ${dayLabel(d.p2.date, true)}) puis est passé ${top ? 'sous' : 'au-dessus de'} ${p2(d.neck)}${unit} : c’est souvent le signe ${top ? 'd’un essoufflement' : 'd’un retournement à la hausse'}.`
-        : `Le cours a ${top ? 'calé' : 'rebondi'} deux fois vers ${p2((d.p1.close + d.p2.close) / 2)}${unit} (${dayLabel(d.p1.date, true)} et ${dayLabel(d.p2.date, true)}). S’il passe ${top ? 'sous' : 'au-dessus de'} ${p2(d.neck)}${unit} (le ${top ? 'creux' : 'sommet'} entre les deux), la figure est confirmée, souvent le signe ${top ? 'd’un essoufflement' : 'd’un retournement à la hausse'}. S’il dépasse les deux ${top ? 'sommets' : 'creux'}, elle est annulée.`,
+        : `Le cours a ${top ? 'calé' : 'rebondi'} deux fois vers ${p2((d.p1.close + d.p2.close) / 2)}${unit} (${dayLabel(d.p1.date, true)} et ${dayLabel(d.p2.date, true)}). S’il passe ${top ? 'sous' : 'au-dessus de'} ${p2(d.neck)}${unit} (le ${top ? 'creux' : 'sommet'} entre les deux), la figure est confirmée, souvent le signe ${top ? 'd’un essoufflement' : 'd’un retournement à la hausse'}. S’il ${top ? 'dépasse les deux sommets' : 'passe sous les deux creux'}, elle est annulée.`,
       rule: `Deux ${top ? 'sommets' : 'creux'} à moins de 3\u00a0% l’un de l’autre, avec un écart d’au moins 5\u00a0% entre eux.`,
     });
   }
