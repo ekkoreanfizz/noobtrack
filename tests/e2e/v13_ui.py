@@ -53,7 +53,7 @@ with sync_playwright() as p:
                              dict(id='op2',envelopeId='per1',ticker='UC-FONDS-PRIVE-EXEMPLE',name='FONDS PRIVE EXEMPLE',side='buy',qty=10,price=75,fees=0,ttf=0,date=f'{y}-12-01',initial=True)]
         pg.evaluate("(v)=>localStorage.setItem('fin-tracker-v2',v)", json.dumps(st)); pg.reload(); pg.wait_for_timeout(1500)
         # Watchlist
-        pg.get_by_role('button',name='Mes titres').first.click(); pg.wait_for_timeout(2000)
+        pg.get_by_role('button',name='Analyser un titre').first.click(); pg.wait_for_timeout(2000)
         w=pg.get_by_role('region',name='Ma watchlist')
         res['watchlist : état vide utile']='Aucun titre suivi' in norm(w.inner_text())
         w.get_by_role('button',name='+ Suivre un titre').click(); pg.wait_for_timeout(200)
@@ -62,18 +62,18 @@ with sync_playwright() as p:
         t=norm(w.inner_text())
         res['watchlist : titre ajouté']='Air Exemple' in t and 'AI.PA' in t
         res['watchlist : cours, jour, 1 an']='50,00 €' in t and '+1,50 %' in t and '+25,0 %' in t
-        res['watchlist : MM200 et rendement']='en dessous (−4 %)' in t and '2,0 %' in t
+        res['watchlist : MM200 et rendement']='en dessous' in t and '2,0 %' in t  # refonte : l’écart exact est dans la bulle
         w.get_by_text('Air Exemple').click(); pg.wait_for_timeout(1500)
         res['watchlist : fiche ouverte']=pg.get_by_role('dialog').count()==1 and 'Suivi depuis le' in norm(pg.get_by_role('dialog').inner_text())
         pg.screenshot(path=f'{OUT}/v13_watchlist_fiche.png')
         pg.get_by_role('button',name='Terminé').click(); pg.wait_for_timeout(300)
         w.screenshot(path=f'{OUT}/v13_watchlist.png')
-        pg.reload(); pg.wait_for_timeout(1200); pg.get_by_role('button',name='Mes titres').first.click(); pg.wait_for_timeout(1500)
+        pg.reload(); pg.wait_for_timeout(1200); pg.get_by_role('button',name='Analyser un titre').first.click(); pg.wait_for_timeout(1500)
         res['watchlist : gardée après rechargement']='Air Exemple' in norm(pg.get_by_role('region',name='Ma watchlist').inner_text())
         pg.get_by_role('button',name='Ne plus suivre Air Exemple').click(); pg.wait_for_timeout(300)
         res['watchlist : ✕ retire']='Aucun titre suivi' in norm(pg.get_by_role('region',name='Ma watchlist').inner_text())
         # Secteurs : 11 des deux côtés, Finance européenne déroulante
-        pg.get_by_role('button',name='Marché du jour').first.click(); pg.wait_for_timeout(2500)
+        pg.get_by_role('button',name='Marché de la semaine').first.click(); pg.wait_for_timeout(2500)  # refonte : le Marché du jour reste sur la séance
         pg.get_by_role('button',name='1 mois',exact=True).first.click(); pg.wait_for_timeout(1500)
         r=pg.get_by_role('region',name='Où va l’argent en ce moment')
         tables=r.locator('table')
@@ -86,8 +86,8 @@ with sync_playwright() as p:
         r.screenshot(path=f'{OUT}/v13_secteurs.png')
         # PER : cours automatique de l’ETF, fonds non coté inchangé, PRU saisi
         pg.get_by_role('button',name='Investissements').first.click(); pg.wait_for_timeout(1500)
-        pg.get_by_role('tab',name='PER exemple').click(); pg.wait_for_timeout(500)
         pg.get_by_role('button',name='actualiser',exact=True).first.click(); pg.wait_for_timeout(2500)
+        pg.locator('button[title="Ouvrir PER exemple et ses lignes"]').click(); pg.wait_for_timeout(800)  # refonte : vue d’un compte
         t=norm(pg.inner_text('main'))
         res['PER : ETF au cours de Bourse (11 €)']='1 100,00 €' in t and '11,00 €' in t
         res['PER : fonds non coté garde le relevé']='1 000,00 €' in t
