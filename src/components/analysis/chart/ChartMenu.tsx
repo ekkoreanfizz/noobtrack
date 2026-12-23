@@ -42,7 +42,7 @@ export default function ChartMenu({ e }: { e: TitleEngine }) {
           {SHOWN.filter((x) => x.k !== 'moi' || e.hasOrders).map((x) => box(x.label, set.show[x.k], () => e.toggle(x.k)))}
           <h4 className={title}>Moyennes du cours</h4>
           {box(`${e.meanName('main')} (conseillée ici)`, set.means.includes('main'), () => mean('main'), e.c.ma)}
-          {(['m20', 'm50', 'm200', 'm200w'] as const).map((a) => box(AVERAGES[a], set.means.includes(a), () => mean(a), MEANS[a]))}
+          {(['m20', 'm50', 'm200', 'm200w', 'm50m'] as const).map((a) => box(AVERAGES[a], set.means.includes(a), () => mean(a), MEANS[a]))}
         </div>
       )}
     </div>

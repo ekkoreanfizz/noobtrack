@@ -50,7 +50,7 @@ with sync_playwright() as p:
     pg.route('**/api/justetf**',lambda r: r.fulfill(status=404,body=''))
     try:
         seed(pg)
-        pg.evaluate("""() => { localStorage.setItem('noobtrack-fiche-afficher', JSON.stringify(['m20','m50','zones','tendance','canal','figures','consolidation','signaux','croisement'])); localStorage.removeItem('noobtrack-fiche-afficher-181'); localStorage.setItem('noobtrack-fiche-periode','252'); }""")
+        pg.evaluate("localStorage.setItem('noobtrack-fiche-graphique', JSON.stringify({unit:'j'}))")
         pg.reload(); pg.wait_for_timeout(1500)
         pg.get_by_role('button',name='Mes titres').first.click(); pg.wait_for_timeout(3500)
         td=pg.get_by_role('region',name='À regarder aujourd’hui'); t=norm(td.inner_text())
@@ -61,18 +61,14 @@ with sync_playwright() as p:
         dlg=pg.get_by_role('dialog'); g=dlg.get_by_role('group',name='En un coup d’œil'); gt=norm(g.inner_text())
         res['clic : fiche ouverte']=dlg.count()==1
         res['coup d’œil : 3 pastilles']=all(x in gt for x in ['Graphique','Entreprise','Dividende'])
-        res['Afficher : Simple par défaut (une fois)']=dlg.get_by_role('button',name='Afficher · Simple').count()==1
-        d=norm(dlg.inner_text())
-        res['Simple : pas de figures classiques']='Épaule-tête-épaule' not in d
-        dlg.get_by_role('button',name='Afficher').click(); pg.wait_for_timeout(200)
-        pg.get_by_role('menu',name='Afficher sur le graphique').get_by_role('button',name='Complet').click(); pg.wait_for_timeout(500)
-        res['Complet : tout affiché']='Épaule-tête-épaule' in norm(dlg.inner_text()) and dlg.get_by_role('button',name='Afficher · Complet').count()==1
-        dlg.get_by_role('button',name='Afficher').click(); pg.wait_for_timeout(200)
+        res['figures masquées au départ']='Épaule-tête-épaule' not in norm(dlg.inner_text())
+        dlg.get_by_role('button',name='Figures').click(); pg.wait_for_timeout(500)
+        res['Figures : affichées en un clic']='Épaule-tête-épaule' in norm(dlg.inner_text())
         dlg.screenshot(path=f'{OUT}/v17_fiche.png')
         pg.keyboard.press('Escape'); pg.wait_for_timeout(400)
         pg.locator('button[title^="Ouvrir la fiche de Veolia"]').first.click(); pg.wait_for_timeout(2500)
-        dlg=pg.get_by_role('dialog'); dlg.get_by_role('button',name='10 ans',exact=True).click(); pg.wait_for_timeout(800); d=norm(dlg.inner_text())
-        res['support historique sur une moyenne']='Rebondit sur sa MM200 jours' in d and 'Support historique' in d
+        dlg=pg.get_by_role('dialog'); dlg.locator('.title-chart canvas').first.wait_for(timeout=15000); pg.wait_for_timeout(500); d=norm(dlg.inner_text())
+        res['support historique sur une moyenne']='Rebondit sur sa MM200 jours' in d
         dlg.screenshot(path=f'{OUT}/v18_mm.png')
         g=dlg.get_by_role('group',name='En un coup d’œil')
         g.get_by_role('button').filter(has_text='Entreprise').click(); pg.wait_for_timeout(800)

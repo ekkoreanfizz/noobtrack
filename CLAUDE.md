@@ -140,6 +140,12 @@ Utilisateur : Aubin, PC Windows `pcfixeaubin`, appli dans `C:\Users\aubin\Downlo
 - 1.9.4 : courbes des bandeaux. `trackingStart` (`netWorthPeriod.ts`) : la courbe et le gain partent après les jours de saisie (dernier saut > 10 % du 1er mois) ;
   `investGain` additionne jour par jour et écarte un saut invraisemblable (ligne saisie avec sa plus-value déjà acquise). Durées trop longues grisées : `PeriodButtons` + `openPeriod`.
   `fetchPricesBatch` : une ligne connue par son ISIN (PER/AV) était introuvable, car le vrai serveur répond avec le symbole. `noQuoteToday` : lignes sans cours du jour.
+- 1.9.5 : graphique des titres refait, `lightweight-charts` (logo et lien TradingView à garder). `PriceChart` = tendances CT/MT/LT puis `analysis/chart/TitleChart`
+  (à la demande) ; React dessine tuiles, outils, menus (`components/analysis/chart/*`), le reste est dans `src/titleChart/` : `engine.ts` (classe `TitleEngine`), `paintZones`/`paintDrawn`
+  (dessin sur canvas), `pointer.ts` (outils), `zones.ts` + `reading.ts` (zones et canal calculés sur les mois), `videoZones.ts` (prix relevés dans les vidéos, toujours avec leur date ;
+  clôture d'un mois sous la zone = « cassée depuis la vidéo »), `backtest.ts`, `store.ts` (tracés et alertes par titre, clé `noobtrack-traces`), `settings.ts` (clé `noobtrack-fiche-graphique`).
+  Bougies 1H 1J 1S 1M (`/api/historique` ranges `heures` et `jours`), cours non ajustés des dividendes, échelle linéaire. Remplace `ChartFigures`, `ShowMenu`, `ShapeLayers` et les périodes
+  cités plus haut. Test : `tests/e2e/graphique_ui.py [largeur hauteur]`.
 - Cartes du marché 1.5.0 : `SectorRotation.tsx` + `sectorRotation.ts` (fonds sectoriels iShares STOXX 600 / SPDR via `/api/historique`),
   `Readings.tsx` (Substack) via
   `src/feeds.ts` et `server/feeds.ts` (`/api/flux`, seulement `*.substack.com/feed` et les flux de chaîne YouTube).

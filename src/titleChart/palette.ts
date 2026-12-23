@@ -11,7 +11,7 @@ const DARK: Palette = {
 };
 export const paletteOf = (dark: boolean) => (dark ? DARK : LIGHT);
 /** Colours of the averages one can add. */
-export const MEANS = { m20: '#5B8DB8', m50: '#C98A2B', m200: '#2E8B7F', m200w: '#8E63B5' };
+export const MEANS = { m20: '#5B8DB8', m50: '#C98A2B', m200: '#2E8B7F', m200w: '#8E63B5', m50m: '#4E6FD0' };
 /** Colours offered for a drawing. */
 export const PENS: [string, string][] = [['#7A3E9D', 'Violet'], ['#1F5FA8', 'Bleu'], ['#D32F2F', 'Rouge'], ['#1E7A4C', 'Vert'], ['#2B2118', 'Noir']];
 /** A black pen turns white on the dark chart. */

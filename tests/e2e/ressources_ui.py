@@ -42,7 +42,7 @@ with sync_playwright() as p:
         res['filtre : à toi ou suivis']=ti.get_by_role('button',name='À toi ou suivis 1').count()==1
         ve.get_by_role('button',name='Voir ses 5 titres').click(); pg.wait_for_timeout(800)
         res['lecteur au bon moment']='bbbbbbbbbbb?start=292' in src()
-        res['notre graphique à côté']='Cours sur 1 an' in norm(D().inner_text())
+        res['notre graphique à côté']='une bougie = 1 mois' in norm(D().inner_text())
         D().get_by_role('button',name='+ Suivre ce titre').click(); pg.wait_for_timeout(300)
         res['suivi dans la watchlist']='BIM.PA' in (pg.evaluate("localStorage.getItem('noobtrack-watchlist')") or '')
         D().get_by_role('button',name='Suivant').click(); pg.wait_for_timeout(500)
@@ -57,7 +57,7 @@ with sync_playwright() as p:
         res['une fenêtre : vidéo puis article']='start=820' in a and 'Je garde ma ligne' in norm(D().inner_text())
         close()
         m.get_by_role('button',name='Regarder').click(); pg.wait_for_timeout(700); D().get_by_role('button',name='Actions françaises').click(); pg.wait_for_timeout(500)
-        res['mardi : partie lue à côté d’un graphique']='ccccccccccc?start=1850' in src() and 'Cours sur 1 an' in norm(D().inner_text())
+        res['mardi : partie lue à côté d’un graphique']='ccccccccccc?start=1850' in src() and 'une bougie = 1 mois' in norm(D().inner_text())
         close()
         clip=lambda x: pg.evaluate('x=>navigator.clipboard.writeText(x)',x)
         clip('bonjour'); m.get_by_role('button',name='Trouver ses titres').click(); pg.wait_for_timeout(300)
@@ -71,7 +71,7 @@ with sync_playwright() as p:
         le.get_by_role('button',name='Voir l’essentiel').click(); pg.wait_for_timeout(500); at=norm(D().inner_text())
         res['article : thèmes, convictions, ton titre']='Intelligence artificielle' in at and 'allégé ma position' in at and 'Tes titres dans cet article' in at
         D().get_by_role('region',name='Article').get_by_role('button',name='Safran').click(); pg.wait_for_timeout(900); d=norm(D().inner_text())
-        res['article : phrase et graphique']='allégé ma position' in d and 'Cours sur 1 an' in d
+        res['article : phrase et graphique']='allégé ma position' in d and 'une bougie = 1 mois' in d
         close()
         res['retour à l’article']='Ses thèmes' in norm(D().inner_text())
         D().get_by_role('button',name='Point Hebdo payant').click(); pg.wait_for_timeout(300)

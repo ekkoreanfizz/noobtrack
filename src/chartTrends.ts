@@ -99,7 +99,8 @@ export function longChannel(pts: Candle[], log = false): LongChannel | null {
   const out = spikes(pts.map((p) => Math.log(p.close)));
   const w = Math.max(6, Math.floor(n / 40)), apart = n * 0.08, spread = Math.max(...y) - Math.min(...y);
   const band = log ? typicalRange(pts, true) : typicalRange(pts);
-  const ends = (sign: 1 | -1) => y.flatMap((v, i) => (!out[i] && y.slice(Math.max(0, i - w), i + w + 1).every((x, j) => out[Math.max(0, i - w) + j] || sign * x <= sign * v) ? [i] : []));
+  // A price that stays put (suspended title) counts once: each of its candles would otherwise be a high and a low.
+  const ends = (sign: 1 | -1) => y.flatMap((v, i) => (!out[i] && v !== y[i - 1] && y.slice(Math.max(0, i - w), i + w + 1).every((x, j) => out[Math.max(0, i - w) + j] || sign * x <= sign * v) ? [i] : []));
   const highs = ends(1), lows = ends(-1);
   const contacts = (at: number[], d: number[], level: number) => {
     let c = 0, prev = -Infinity;

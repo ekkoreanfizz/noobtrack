@@ -74,6 +74,7 @@ export class DrawnPainter implements ISeriesPrimitive<Time> {
       const start: [string, number] | null = g.box ? [g.box.x1, g.box.y2] : g.dots?.[0] ? [g.dots[0].date, g.dots[0].close] : g.segs?.[0] ? [g.segs[0].x1, g.segs[0].y1] : null;
       if (!start) continue;
       const tw = x.measureText(f.chip).width, tx = Math.min(Math.max(at(start[0]), 8), w - tw - 8); let ty = Y(start[1]) - 11;
+      if (!(Math.abs(ty) < 1e6)) continue;
       while (taken.some((q) => Math.abs(q[1] - ty) < high && tx < q[0] + q[2] && q[0] < tx + tw)) ty -= high;
       taken.push([tx, ty, tw]); x.strokeStyle = c.halo; x.lineWidth = 4; x.strokeText(f.chip, tx, ty); x.fillText(f.chip, tx, ty);
     }

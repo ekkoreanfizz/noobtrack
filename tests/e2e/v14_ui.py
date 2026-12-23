@@ -47,7 +47,7 @@ with sync_playwright() as p:
     pg.route('**/api/justetf**',lambda r: r.fulfill(status=404,body=''))
     try:
         seed(pg)
-        pg.evaluate("""() => { localStorage.setItem('noobtrack-fiche-afficher', JSON.stringify(['m20','m50','zones','tendance','canal','figures','consolidation','signaux','croisement'])); localStorage.setItem('noobtrack-fiche-afficher-181','1'); }"""); pg.reload(); pg.wait_for_timeout(1200)
+        pg.evaluate("localStorage.setItem('noobtrack-fiche-graphique', JSON.stringify({unit:'j',show:{figures:true}}))"); pg.reload(); pg.wait_for_timeout(1200)
         side=norm(pg.locator('aside').first.inner_text())
         sl=side.lower(); res['menu : partie Investir']=sl.find('objets de valeur')<sl.find('investir')<sl.find('marché du jour')<sl.find('marché de la semaine')<sl.find('mes titres')<sl.find('analyser un titre')<sl.find('ressources')<sl.find('suivi')<sl.find('budget')
         # Pastille sur Saint-Gobain (près de la résistance ou du support) dans « Tes titres »
@@ -59,32 +59,17 @@ with sync_playwright() as p:
         dlg=pg.get_by_role('dialog'); d=norm(dlg.inner_text())
         res['fiche : RSI 10 jours']='RSI 10 jours' in d and 'Humeur des acheteurs' in d
         res['fiche : écart au record (case 52 semaines)']='Record' in d and ('pour y revenir' in d or 'au plus haut' in d)
-        res['fiche : bouton Afficher']=dlg.get_by_role('button',name='Afficher').count()==1
         res['fiche : tendances CT MT LT']=all(x in d for x in ['Court terme · 20 jours','Moyen terme · 50 jours','Long terme · 200 jours'])
-        dlg.get_by_role('button',name='1 an',exact=True).click(); pg.wait_for_timeout(600); d=norm(dlg.inner_text())
-        res['1 an : double sommet en formation']='Double sommet en formation' in d
-        res['1 an : explication et règle']='Ce que montrent ces figures' in d and 'Deux sommets à moins de 3' in d
-        res['1 an : zone (bande)']='Zone de résistance' in d or 'Zone de support' in d
-        dlg.screenshot(path=f'{OUT}/v14_fiche_1an.png')
-        dlg.get_by_role('button',name='10 ans',exact=True).click(); pg.wait_for_timeout(600); d=norm(dlg.inner_text())
-        res['10 ans : période affichée']='Cours sur 10 ans' in d
-        res['10 ans : canal haussier']='Canal haussier' in d
-        res['10 ans : support montant']='Support montant' in d
-        chip=dlg.get_by_role('group',name='Figures repérées').get_by_role('button').first
-        chip.click(); pg.wait_for_timeout(200)
-        res['pastille de figure : masquer']=chip.get_attribute('aria-pressed')=='false'
-        dlg.screenshot(path=f'{OUT}/v14_fiche_10ans.png')
-        dlg.get_by_role('button',name='Tout',exact=True).click(); pg.wait_for_timeout(1500); d=norm(dlg.inner_text())
-        res['Tout : depuis 2000']='Cours depuis 2000' in d
-        dlg.get_by_role('button',name='Afficher').click(); pg.wait_for_timeout(200)
-        menu=pg.get_by_role('menu',name='Afficher sur le graphique')
-        for lab in ['Zones de support et de résistance','Lignes de tendance','Canal de tendance','Figures classiques','Consolidation et compression','Divergence RSI, pull-back, gaps','Croisement des moyennes 50 / 200 jours']: menu.locator('label').filter(has_text=lab).click()
-        menu.locator('label').filter(has_text='Volume').click(); pg.wait_for_timeout(300); d=norm(dlg.inner_text())
-        res['Afficher : figures coupées']='Ce que montrent ces figures' not in d and 'Figures repérées' not in d
-        res['Afficher : volume']='barres grises = volume' in d
-        menu.get_by_role('button',name='Complet').click(); pg.wait_for_timeout(200)
-        dlg.get_by_role('button',name='Afficher').click()
-        dlg.get_by_role('button',name='6 mois',exact=True).click(); pg.wait_for_timeout(300)
+        # 1.9.5 : nouveau graphique (bougies, figures par un bouton)
+        res['1J : double sommet en formation']='Double sommet en formation' in d
+        res['1J : explication et règle']='Comment c’est repéré' in d and 'Ces figures sont des indices' in d
+        res['1J : zones']='Support le plus proche' in d and 'Résistance la plus proche' in d
+        dlg.screenshot(path=f'{OUT}/v14_fiche_1j.png')
+        dlg.get_by_role('button',name='1M',exact=True).click(); pg.wait_for_timeout(600); d=norm(dlg.inner_text())
+        res['1M : depuis 2000']='depuis 2000' in d
+        dlg.screenshot(path=f'{OUT}/v14_fiche_1m.png')
+        dlg.get_by_role('button',name='Figures').click(); pg.wait_for_timeout(300)
+        res['Figures coupées']='Ces figures sont des indices' not in norm(dlg.inner_text())
         pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
         # Point de marché du mardi (Nicolas Chéron) dans Actualité du marché
         pg.get_by_role('button',name='Marché du jour').first.click(); pg.wait_for_timeout(1500)

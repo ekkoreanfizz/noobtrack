@@ -1,4 +1,5 @@
 import { parseHours } from '../../server/priceHistory';
+import { longChannel } from '@/chartTrends';
 import type { Candle } from '@/priceStats';
 import { future, scaleOf } from '@/titleChart/axis';
 import { testName, testTitle } from '@/titleChart/backtest';
@@ -63,5 +64,7 @@ const row = (i: number, o: number, h: number, l: number, c: number, v = 100): Ro
   const s = scaleOf(m); eq('position et date se répondent', Math.round(s.pos(s.time(4.5)) * 100) / 100, 4.5);
   const at = ['2026-12-22T08:00Z', '2026-12-22T08:30Z', '2026-12-22T09:00Z'].map((x) => Date.parse(x) / 1000);
   eq('heures de Yahoo : à l’heure de Paris, demi-heures réunies', parseHours({ chart: { result: [{ meta: { exchangeTimezoneName: 'Europe/Paris' }, timestamp: at, indicators: { quote: [{ open: [10, 11, 12], high: [12, 13, 14], low: [9, 8, 11], close: [11, 12, 13], volume: [1, 2, 3] }] } }] } }).points.map((p) => [p.date, p.open, p.high, p.low, p.close, p.volume]), [['2026-12-22T09:00', 10, 13, 8, 12, 3], ['2026-12-22T10:00', 12, 14, 11, 13, 3]]);
+  const still: Candle[] = Array.from({ length: 1200 }, (_, k) => ({ date: new Date(1970, 0, k + 1).toISOString().slice(0, 10), open: 100, high: 100, low: 100, close: 100, volume: null }));
+  const start = Date.now(); eq('cours qui ne bouge jamais : pas de canal, et vite', [longChannel(still), Date.now() - start < 1000], [null, true]);
   console.log(`v25 : ${ok} OK, ${ko} KO`); if (ko) process.exit(1);
 })();

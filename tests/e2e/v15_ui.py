@@ -47,24 +47,16 @@ with sync_playwright() as p:
     pg.route('**/api/justetf**',lambda r: r.fulfill(status=404,body=''))
     try:
         seed(pg)
-        # Choix « Afficher » enregistré avant 1.7.2 : les nouveautés doivent s’allumer une fois
-        pg.evaluate("""() => { localStorage.setItem('noobtrack-fiche-afficher', JSON.stringify(['m20','m50','zones','tendance','canal','figures','consolidation','signaux','croisement'])); localStorage.setItem('noobtrack-fiche-afficher-181','1'); localStorage.setItem('noobtrack-fiche-periode','252'); }""")
+        pg.evaluate("localStorage.setItem('noobtrack-fiche-graphique', JSON.stringify({unit:'j',show:{figures:true}}))")
         pg.reload(); pg.wait_for_timeout(1500)
         pg.get_by_role('button',name='Mes titres').first.click(); pg.wait_for_timeout(3000)
         pg.locator('button[title^="Ouvrir la fiche de Saint-Gobain"]').first.click(); pg.wait_for_timeout(2500)
         dlg=pg.get_by_role('dialog'); d=norm(dlg.inner_text())
         res['ETE en formation repérée']='Épaule-tête-épaule en formation' in d
-        res['ETE : ligne de cou expliquée']='ligne de cou' in d and 'Trois derniers sommets' in d
+        res['ETE : ligne de cou expliquée']='ligne de cou' in d and 'Trois derniers sommets' in norm(dlg.locator('article',has_text='Épaule-tête-épaule').first.text_content())
         dlg.screenshot(path=f'{OUT}/v15_ete.png')
-        dlg.get_by_role('button',name='Afficher').click(); pg.wait_for_timeout(200)
-        menu=pg.get_by_role('menu',name='Afficher sur le graphique'); mt=norm(menu.inner_text())
-        res['menu : figures classiques']='Figures classiques' in mt and 'tasse avec anse' in mt
-        res['menu : consolidation et compression']='Consolidation et compression' in mt
-        res['menu : divergence, pull-back, gaps']='Divergence RSI, pull-back, gaps' in mt
-        ck=lambda lab: menu.locator('label').filter(has_text=lab).locator('input').is_checked()
-        menu.locator('label').filter(has_text='Figures classiques').click(); pg.wait_for_timeout(300)
-        res['figures classiques masquées']='Épaule-tête-épaule' not in norm(dlg.inner_text())
-        menu.locator('label').filter(has_text='Figures classiques').click(); pg.wait_for_timeout(300)
+        dlg.get_by_role('button',name='Figures').click(); pg.wait_for_timeout(300)
+        res['figures masquées']='Épaule-tête-épaule' not in norm(dlg.inner_text())
         pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
     except Exception as e:
         errs.append('exception '+str(e)[:400])

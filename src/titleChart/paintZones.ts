@@ -79,6 +79,8 @@ export class ZonePainter implements ISeriesPrimitive<Time> {
     for (const z of zones) {
       const digits = z.hi < 10 ? 2 : z.hi < 100 && z.hi - z.lo < 8 ? 1 : 0, s = `${nf(z.lo, digits)} – ${nf(z.hi, digits)}${this.e.d.eu}`;
       let y = (Y(z.hi) + Y(z.lo)) / 2 + 4;
+      // Off screen, a very stretched scale gives heights so big that adding 1 changes nothing: the loop would never end.
+      if (!(Math.abs(y) < 1e6)) continue;
       while (written.some((q) => Math.abs(q - y) < line)) y += 1;
       written.push(y); put(s, w - x.measureText(s).width - 10, y, c.txt[z.color]);
     }

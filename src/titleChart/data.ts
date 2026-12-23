@@ -9,7 +9,7 @@ import { pickZones } from '@/zonePick';
 
 /** What the chart opens on for a unit: the first candle in sight and the figures of that stretch. */
 export interface View { from: string; figs: Figure[] }
-export const AVERAGES = { main: '', m20: 'Moyenne 20 jours', m50: 'Moyenne 50 jours', m200: 'Moyenne 200 jours', m200w: 'Moyenne 200 semaines' };
+export const AVERAGES = { main: '', m20: 'Moyenne 20 jours', m50: 'Moyenne 50 jours', m200: 'Moyenne 200 jours', m200w: 'Moyenne 200 semaines', m50m: 'Moyenne 50 mois' };
 export type Average = keyof typeof AVERAGES;
 
 /** The highest and the lowest always hold the open and the close, whatever Yahoo sends. */
@@ -33,6 +33,7 @@ export function titleData({ symbol, unit: eu, daily, monthly, hourly }: ChartInp
   /** Average of each candle: the last value known on its last day. */
   const average = (u: Unit, a: Average): (number | null)[] => {
     if (a === 'main' && u === 'm') return sma(months, longMean);
+    if (a === 'm50m') { const v = sma(months, 50), by = new Map(months.map((p, i) => [p.date.slice(0, 7), v[i]])); return rows(u).map((x) => by.get(x[0].slice(0, 7)) ?? null); }
     const kind = a === 'main' ? (u === 's' ? 'm200' : 'm50') : a, vals = kind === 'm200w' ? sma200w(daily) : sma(daily, { m20: 20, m50: 50, m200: 200 }[kind]);
     const r = rows(u); let k = -1;
     return r.map((x, i) => {
