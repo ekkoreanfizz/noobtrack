@@ -1,2 +1,12 @@
-- Supports historiques sur la MM50 mensuelle : calculés sur tout l'historique du titre (depuis son entrée en bourse) et non plus sur 10 ans, en regardant le plus bas de chaque mois. Exemple vérifié : Nvidia a rebondi 3 fois sur sa MM50 mensuelle (2014, 2019, 2022)
-- La fiche dit aussi quand le cours touche une de ces moyennes en ce moment
+- Nouveau style partout : un bandeau en haut de chaque page avec le chiffre clé, des cartes plus nettes, des boutons arrondis et des fenêtres avec un en-tête coloré
+- Le bandeau, le menu et les fenêtres prennent la couleur choisie dans Réglages (marron par défaut)
+- Vue d'ensemble plus simple : bandeau, 4 tuiles, « Aujourd'hui » et « À faire ». Les autres cartes sont dans « Personnaliser »
+- Épargne, Épargne salariale, Immobilier et Objets de valeur : chacun son bandeau. Les mouvements s'ouvrent dans chaque livret ou plan
+- Épargne salariale : tu peux recopier tes fonds (parts et valeur d'une part) depuis ton relevé
+- Investissements : tes enveloppes en cartes cliquables, la vue d'un compte avec ses lignes, les dividendes des 12 prochains mois et la projection des dividendes
+- Marché du jour : la séance en un bandeau (8 indices dont la Chine, la Corée et le Bitcoin, avec les points), les matières premières à choisir, tes lignes et les secteurs
+- Marché de la semaine : le résumé depuis lundi, pour faire le point en fin de semaine
+- Mes titres : une carte par ligne avec 3 avis (graphique, entreprise, dividende). Analyser un titre : cherche n'importe quel titre et ouvre sa fiche, avec ta watchlist juste en dessous
+- Fiche d'un titre : un résumé en 3 phrases et des « ? » qui expliquent chaque terme
+- Budget, Fiscalité et Bilan : un bandeau avec le reste libre du mois, l'impôt estimé tranche par tranche, ou d'où vient l'écart de ton patrimoine
+- Réglages réorganisés : sauvegarde et courtiers d'abord, puis l'apparence, puis les taux

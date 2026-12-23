@@ -56,13 +56,13 @@ Utilisateur : Aubin, PC Windows `pcfixeaubin`, appli dans `C:\Users\aubin\Downlo
 - Récap du jour (Vue d'ensemble) : `components/DailyRecap.tsx` + `recap.ts` (variation de la séance, comparaison à l'indice,
   ambiance par le VIX) ; serveur `server/market.ts` (`/api/marche` indices, `/api/actus` titres Google Actualités FR + Yahoo ; synthèse sans IA : `newsKind.ts` + `explainLine`). Variation du jour :
   `previousDayClose` dans `server/stockQuotes.ts` (clôture de la veille, pas `chartPreviousClose` qui date d'avant les 5 jours).
-- Analyse des titres (onglet `analysis`) : `components/Analysis.tsx` + `components/analysis/*` (DividendSheet, DividendCalendar,
+- Analyse des titres (onglet `analysis`) : `components/Analysis.tsx` + `components/analysis/*` (DividendSheet,
   DividendProjectionCard), calculs `dividendStats.ts` (historique 10 ans via `/api/dividends`) et `dividendProjection.ts`.
   Variation du jour partagée : `useDaily.ts`. Projection 3 scénarios : `ProjectionScenarios.tsx`.
 - Onglet « Actualité du marché » 1.6.0 (`market`, `components/Market.tsx`) : `DailyRecap` en mode `page` (« La séance », toutes les lignes,
   relu toutes les 15 min), `SectorRotation both` (Europe + États-Unis, `market/RotationZone.tsx`, période « Aujourd'hui » = `days: 1`,
-  `periodWords`), vidéo + lectures. Accueil : `market/MarketSummary.tsx` ; disposition migrée une fois (`migrate160`, `v: 160`).
-  Gain du mois hors versements : `gainThisMonth` (`netWorthPeriod.ts`) ; gain du jour : `dayGain.ts` + `portfolio/DayGain.tsx`.
+  `periodWords`), vidéo + lectures. Disposition migrée une fois (`migrate160`, `v: 160`).
+  Gain du mois hors versements : `gainThisMonth` (`netWorthPeriod.ts`) ; gain du jour : `dayGain.ts`.
   Clic sur une ligne : `portfolio/LineSheet.tsx` (RiskSheet/DividendSheet + Acheter/Vendre). Concurrents suggérés : `/api/concurrents`
   (`server/peers.ts` : recommendationsbysymbol du titre et du ticker sans place, filtrés par industrie puis secteur via la recherche Yahoo),
   `Holding.peersAuto`. « nouveau » lu : `useSeen.ts`. Actions rapides : renvoyées toutes les 100 ms jusqu'à ce que la page les prenne
@@ -81,7 +81,7 @@ Utilisateur : Aubin, PC Windows `pcfixeaubin`, appli dans `C:\Users\aubin\Downlo
 - 1.7.0 : menu en 3 parties (`Sidebar.tsx` LINKS : Patrimoine / Investir / Suivi). Fiche : `analysis/PriceChart.tsx` (périodes 6 mois → Tout ;
   au-delà d'1 an points hebdo `toWeekly`, « Tout » = `/api/historique` range `max` en bougies mensuelles), figures `chartPatterns.ts`
   (levels, channel r² ≥ 0,6, doubles, maCross, recordGap, watchSignals) + textes `analysis/chartFigures.ts` + `ChartFigures.tsx`,
-  `RsiCard.tsx` (RSI 10 j). Pastille `analysis/WatchBadge.tsx` (`useSignals`). Lignes repliables (`noobtrack-lignes-ouvertes`).
+  `RsiCard.tsx` (RSI 10 j). Pastille `analysis/WatchBadge.tsx` (`useSignals`).
   Carte Nicolas Chéron : `FridayVideo kind="mardi"` (`CHERON_CHANNEL`, `marketPointVideo`). Idées à venir : fichier du projet `idees-a-venir.md`.
 - 1.7.1 : Actualité du marché en onglets Jour / Semaine (`noobtrack-marche-vue` ; période des secteurs pilotée par `days`/`onDays` de `SectorRotation`).
   Fiche `max-w-[min(1480px,96vw)]` ; `chartTrends.ts` (`trendLines` en log, `trends` CT/MT/LT), zones en bandes (`Level.lo/hi`, `otherZones`),
@@ -100,10 +100,18 @@ Utilisateur : Aubin, PC Windows `pcfixeaubin`, appli dans `C:\Users\aubin\Downlo
   ≥ 3 rebonds (5 pour la 200 j) et ≥ 3× les cassures ; ~10 % de faux positifs sur marches aléatoires), `Figure.ma` trace la moyenne (`mm50mByDate`), puce groupe `tendance`.
 - 1.8.3 : MM50 mensuelle sur tout l'historique (`maSupports(daily, monthly)`, `PriceChart` lit `max` toujours, `TodayList` aussi) ; touche sur le plus bas du mois
   (±5 %, clôture ≥ −10 %), rebond +20 % en 12 mois, 6 mois au-dessus avant ; vérifié sur NVDA (2014, 2019, 2022). `touchNow`.
-- Refonte (branche `claude/refonte-da`) : bandeaux bruns `savings/SavingsHero`, `employee/EmployeeHero` (barres du mois par type de versement),
-  `realestate/RealEstateHero` (courbe du reste à rembourser via `loanSchedule`), `valuables/ValuablesHero` (par catégorie, trait = payé) ; cartes `DASH_FRAME`.
-  Épargne salariale : fonds saisis à la main `EmployeePlan.funds` (`employee/FundsModal`, `PlanFunds`, `fundsTotal`/`moveIntoFund` dans `employee.ts`) :
-  avec des fonds, le solde = leur total et un versement va dans le fonds choisi ; mouvements par plan `employee/PlanMoves`. Immobilier : `realestate/AssetCard`, échéancier en fenêtre.
+- 1.9.0 refonte du style : bandeau `rgb(var(--band-0..3))` + `--band-side` (menu) dans `index.css`, suivant la couleur (`.accent-*`, couleur libre
+  calculée dans `theme.tsx`) ; cartes `DASH_FRAME` (et `.card`), boutons `.btn` arrondis, fenêtres `Modal` à en-tête coloré. Bandeaux :
+  `dashboard/DashHero`, `savings/SavingsHero`, `employee/EmployeeHero`, `realestate/RealEstateHero`, `valuables/ValuablesHero`, `portfolio/InvestHero`,
+  `market/SessionBand` (`BAND_CLASS`) et `WeekBand`, `budget/BudgetHero` (+ `budgetYear.ts`), `tax/TaxHero`, `bilan/BilanHero`.
+  Vue d'ensemble : cartes en plus masquées une fois (`EXTRA_190`, `v: 190`). Investissements : `EnvelopesCard` → `AccountView` (« ‹ Tous les comptes »),
+  `UpcomingDividends` (compte PEA/CTO, petite en vue globale), `DividendProjection` (vue globale). Épargne salariale : fonds `EmployeePlan.funds`
+  (`employee/FundsModal`, `fundsTotal`/`moveIntoFund`) ; mouvements par livret/plan (`savings/AccountDetail`, `employee/PlanMoves`).
+  Investir = Marché du jour (`market`) / Marché de la semaine (`marketWeek`, `useWeek`, `changeSinceMonday` : depuis la clôture du vendredi d'avant) /
+  Mes titres (`analysis`, `TitleCard`) / Analyser un titre (`discover`, `TitleTool`, recherches `noobtrack-analyses-recentes`). Matières premières
+  `market/Commodities.tsx` + `/api/matieres` (`server/commodities.ts`, contrats Yahoo `=F`, prix tels que Yahoo les cote). Fiche : résumé `sheetSummary`
+  (`glance.ts`), « ? » `analysis/Help.tsx` + `helpTexts.ts`. Tests e2e : `show_all_dash(pg)` (seed.py) affiche les cartes masquées. Maquettes non retenues :
+  branche `claude/maquettes-suivi`. Hors refonte : la version téléphone (PC seulement).
 - Cartes du marché 1.5.0 : `SectorRotation.tsx` + `sectorRotation.ts` (fonds sectoriels iShares STOXX 600 / SPDR via `/api/historique`),
   `FridayVideo.tsx` (flux YouTube de Le Podcast de la Bourse, sommaire de la description) et `Readings.tsx` (Substack) via
   `src/feeds.ts` et `server/feeds.ts` (`/api/flux`, seulement `*.substack.com/feed` et les flux de chaîne YouTube).
