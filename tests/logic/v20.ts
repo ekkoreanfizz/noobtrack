@@ -1,4 +1,5 @@
-import { bigLine, bigZones, cleanMonths, lineAt, reading, trendLine } from '@/longTerm';
+import { bigLine, cleanMonths, lineAt, reading, trendLine } from '@/longTerm';
+import { pickZones } from '@/zonePick';
 
 // Repères long terme : gros supports et grandes droites, sur des bougies d’un mois inventées.
 let ok = 0, ko = 0;
@@ -14,20 +15,21 @@ eq('prix de la droite à une date', Math.abs(lineAt(line, '2019-01-01') - lineAt
 // Plafond à 100 touché trois fois, franchi, puis le cours vit au-dessus : ancienne résistance.
 const leg = (a: number, b: number, n: number) => Array.from({ length: n }, (_, i) => a + ((b - a) * (i + 1)) / n);
 const flip = candles([60, ...leg(60, 100, 10), ...leg(100, 65, 10), ...leg(65, 100, 10), ...leg(100, 65, 10), ...leg(65, 100, 10), ...leg(100, 70, 8), ...leg(70, 160, 14), ...leg(160, 101, 8), ...leg(101, 190, 14)]);
-const zone = bigZones(flip).find((z) => z.lo <= 100.5 && z.hi >= 99.5)!;
-eq('ancienne résistance à 100 trouvée', [!!zone, zone?.flipped, (zone?.touches ?? 0) >= 4], [true, true, true]);
-eq('aucun support au-dessus du cours', bigZones(flip).every((z) => (z.lo + z.hi) / 2 <= 190), true);
-eq('résistances : toutes au-dessus du cours', bigZones(flip.slice(0, 75), 3, true).every((z) => z.lo >= flip[74].close), true);
+const picked = pickZones(flip), zone = picked.find((z) => z.lo <= 100.5 && z.hi >= 99.5)!;
+eq('ancienne résistance à 100 trouvée, avec ses contacts', [!!zone, zone?.tips.length >= 3], [true, true]);
+eq('3 zones au plus, sans chevauchement', [picked.length <= 3, picked.every((a) => picked.every((b) => a === b || a.hi <= b.lo || b.hi <= a.lo))], [true, true]);
+eq('chaque note est entre 0 et 1, la meilleure d’abord', picked.every((z, i) => z.p > 0 && z.p < 1 && (!i || z.p <= picked[i - 1].p)), true);
+eq('le même calcul en dollars ou en centimes', pickZones(flip.map((c) => ({ ...c, open: c.open * 100, close: c.close * 100, high: c.high * 100, low: c.low * 100 }))).map((z) => Math.round(z.lo)), picked.map((z) => Math.round(z.lo * 100)));
 // Yahoo donne parfois un plus bas à zéro : il ne compte pas.
 const zero = waves.map((c, i) => (i === 48 ? { ...c, low: 0 } : c));
 eq('plus bas à zéro ignoré', bigLine(zero, 'support')!.touches.every((t) => t.price > 40), true);
-eq('trop peu de mois : rien', [bigZones(waves.slice(0, 20)), bigLine(waves.slice(0, 20), 'support')], [[], null]);
-// La lecture : au plus 4 tracés, un seul par rôle, chacun avec sa raison.
+eq('trop peu de mois : rien', [pickZones(waves.slice(0, 20)), bigLine(waves.slice(0, 20), 'support')], [[], null]);
+// La lecture : au plus 4 tracés (un canal compte pour un), un seul par rôle, chacun avec sa raison.
 const read = reading(flip);
-eq('au plus 4 tracés, un par rôle', [read.length <= 4, new Set(read.map((r) => r.role)).size === read.length], [true, true]);
+eq('au plus 3 zones, la tendance et son canal, un par rôle', [read.length <= 5, new Set(read.map((r) => r.role)).size === read.length], [true, true]);
 const past = read.find((r) => r.zone && r.zone.lo <= 100 && r.zone.hi >= 100)?.past;
 eq('zone de 100 : plafond 3 fois, puis franchi vers le haut, puis plancher', [past?.ceilings, past?.crossed?.up, past?.sinceCross], [3, true, 1]);
-eq('les planchers sont sous le cours', read.every((r) => !r.zone || r.role === 'obstacle' || (r.zone.lo + r.zone.hi) / 2 <= 190), true);
+eq('les planchers sont sous le cours', read.every((r) => !r.zone || r.role === 'obstacle' || r.role === 'apres' || (r.zone.lo + r.zone.hi) / 2 <= 190), true);
 // Dernier grand sommet franchi sous le cours : c’est lui le premier plancher, pas une zone plus ancienne et plus basse.
 const first = read.find((r) => r.role === 'arrivee')?.zone;
 eq('premier plancher : le dernier grand sommet franchi, vers 160', !!first && first.lo <= 160.5 && first.hi >= 160.5, true);

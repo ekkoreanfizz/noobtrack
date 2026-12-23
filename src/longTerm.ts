@@ -1,4 +1,5 @@
 import type { Candle } from '@/priceStats';
+import { pickZones } from '@/zonePick';
 
 /*
  * Long-term reading of a title on its monthly candles, the way it is done by hand: a few wide horizontal zones where
@@ -7,7 +8,7 @@ import type { Candle } from '@/priceStats';
 
 /** A turn of the price: the end of a candle body that no other passes for `dom` months on each side. */
 interface Turn { i: number; at: number; top: boolean; body: number; wick: number; dom: number; size: number }
-export interface BigZone { lo: number; hi: number; first: string; last: string; touches: number; flipped: boolean; score: number; contacts: { date: string; price: number }[] }
+export interface BigZone { lo: number; hi: number; first: string; last: string; touches: number; flipped: boolean; score: number; contacts: { date: string; price: number; top: boolean }[] }
 export interface BigLine { kind: 'support' | 'resistance'; from: { date: string; price: number }; perMonth: number; thick: number; touches: { date: string; price: number }[]; brokenAt: string | null; now: number; channel?: { up: number; touches: { date: string; price: number }[] } }
 
 const LOOK = 300;
@@ -62,43 +63,6 @@ function tips(pts: Candle[], min: number): Tip[] {
     if (dom >= min) out.push({ i, top, v: Math.abs(v), dom });
   }
   return out;
-}
-
-/**
- * The supports under the price (or ceilings above it), at most `max`, nearest first. By hand a zone is laid on the last
- * big tops and lows the price would meet on its way, as thick as 5 to 6 % of the height of the chart. An extreme counts in full
- * when its tip is inside, a little less when only its candle crosses the zone. Older ones weigh less.
- */
-export function bigZones(monthly: Candle[], max = 3, above = false): BigZone[] {
-  const pts = cleanMonths(monthly.slice(-LOOK)), n = pts.length;
-  if (n < 36) return [];
-  const last = pts[n - 1].close, tall = Math.max(...pts.map((p) => p.high)) - Math.min(...pts.map((p) => p.low));
-  const all = tips(pts, 6).map((t) => {
-    const ends = pts.slice(Math.max(0, t.i - 1), t.i + 2).map((p) => (t.top ? Math.max(p.open ?? p.close, p.close) : Math.min(p.open ?? p.close, p.close)));
-    return { ...t, body: t.top ? Math.max(...ends) : Math.min(...ends) };
-  });
-  const found: { w: number; lo: number; hi: number; in: (Tip & { body: number })[] }[] = [];
-  for (const c of all) for (const e of [c.v, c.body]) {
-    const half = Math.min(Math.max(0.055 * tall, 0.06 * e), 0.3 * e) / 2, lo = e - half, hi = e + half;
-    /* A floor glued to the price says nothing of where a fall would stop: 8 % under it at least */
-    if (above ? e < last * 1.03 : e > last * 0.92) continue;
-    const held: typeof all = [];
-    let w = 0;
-    for (const t of all) {
-      if (held.length && t.i - held[held.length - 1].i < 5) continue;
-      const tip = t.v >= lo && t.v <= hi, across = Math.max(t.v, t.body) >= lo && Math.min(t.v, t.body) <= hi;
-      if (!tip && !across) continue;
-      w += (tip ? 1 : 0.6) * Math.min(t.dom, 36) ** 0.7 * Math.exp((t.i - n + 1) / 120);
-      held.push(t);
-    }
-    found.push({ lo, hi, in: held, w });
-  }
-  const best = Math.max(0, ...found.map((z) => z.w)), kept: typeof found = [];
-  for (const z of found.sort((a, b) => b.w - a.w)) if (z.w >= 0.2 * best && kept.every((y) => z.lo > y.hi + 0.04 * tall || z.hi + 0.04 * tall < y.lo)) kept.push(z);
-  return kept.sort((a, b) => (above ? a.lo - b.lo : b.hi - a.hi)).slice(0, max).map((z) => ({
-    lo: z.lo, hi: z.hi, score: z.w, first: pts[z.in[0].i].date, last: pts[z.in[z.in.length - 1].i].date, touches: z.in.length, flipped: z.in.some((t) => t.top !== above),
-    contacts: z.in.map((t) => ({ date: pts[t.i].date, price: t.v >= z.lo && t.v <= z.hi ? t.v : Math.min(Math.max(t.body, z.lo), z.hi) })),
-  }));
 }
 
 /**
@@ -171,7 +135,7 @@ export const lineAt = (l: BigLine, iso: string) => l.from.price + l.perMonth * (
 
 /** What a zone has already done: times it pushed the price back down or up, and the last time it was crossed for good. */
 export interface Past { ceilings: number; floors: number; crossed: { date: string; up: boolean } | null; sinceCross: number; fromBelow: boolean }
-export type Drawing = { role: 'arrivee' | 'secours' | 'obstacle'; zone: BigZone; past: Past; line?: undefined } | { role: 'tendance' | 'couvercle'; line: BigLine; zone?: undefined; past?: undefined };
+export type Drawing = { role: 'arrivee' | 'secours' | 'dernier' | 'obstacle' | 'apres'; zone: BigZone; past: Past; line?: undefined } | { role: 'tendance' | 'couvercle'; line: BigLine; zone?: undefined; past?: undefined };
 
 /**
  * The visits of the price to a zone (2 % around it). It came from below and left below: the zone was a ceiling. From
@@ -195,26 +159,24 @@ export function zonePast(monthly: Candle[], z: { lo: number; hi: number }): Past
 }
 
 /**
- * What deserves to be drawn, at most 4 things, each answering one question: which way is it going (the trend, with its
- * channel when it has one), what holds it back, where would a fall stop, and where next.
- * A zone is kept only when it has already turned the price.
+ * What deserves to be drawn, at most 4 things (a channel counts as one): up to 3 zones, the ones a hand would draw
+ * (`pickZones`), and the trend, with its channel when it has one. Floors go from the nearest to the farthest.
  */
 export function reading(monthly: Candle[]): Drawing[] {
   if (monthly.length < 36) return [];
   const last = monthly[monthly.length - 1].close, out: Drawing[] = [], sup = trendLine(monthly) ?? bigLine(monthly, 'support'), res = bigLine(monthly, 'resistance');
-  const proven = (above: boolean) => bigZones(monthly, 6, above).map((zone) => ({ zone, past: zonePast(monthly, zone) })).filter((z) => z.past.ceilings + z.past.floors > 0);
-  /* The price came from below and is still inside: the zone is what it has to get through, not what holds it. */
-  const all = proven(false), inside = all.find((z) => z.past.fromBelow && last <= z.zone.hi), [first, next] = all.filter((z) => z !== inside);
-  if (first) out.push({ role: 'arrivee', ...first });
-  if (next) out.push({ role: 'secours', ...next });
+  const zones = pickZones(monthly).map(({ lo, hi, p, tips: contacts }) => {
+    const past = zonePast(monthly, { lo, hi });
+    /* The price came from below and is still inside: the zone is what it has to get through, not what holds it. */
+    const above = (lo + hi) / 2 > last || (past.fromBelow && last >= lo && last <= hi);
+    return { above, past, zone: { lo, hi, score: p, contacts, touches: contacts.length, first: contacts[0]?.date ?? monthly[0].date, last: contacts[contacts.length - 1]?.date ?? monthly[0].date, flipped: contacts.some((c) => c.top !== above) } };
+  });
+  const floors = zones.filter((z) => !z.above).sort((a, b) => b.zone.hi - a.zone.hi), ceilings = zones.filter((z) => z.above).sort((a, b) => a.zone.lo - b.zone.lo);
+  floors.forEach(({ zone, past }, i) => out.push({ role: (['arrivee', 'secours', 'dernier'] as const)[i], zone, past }));
   if (sup) out.push({ role: 'tendance', line: sup });
-  /* The top of the channel already says what holds it back. Otherwise the nearest ceiling, or else the line over the highs. */
-  if (sup?.channel) {
-    out.push({ role: 'couvercle', line: { ...sup, kind: 'resistance', from: { date: sup.from.date, price: sup.from.price + sup.channel.up }, touches: sup.channel.touches, now: sup.now + sup.channel.up } });
-    return out;
-  }
-  const ceiling = inside ?? proven(true).find((z) => z.zone.lo < last * 1.6 && (!first || z.zone.lo > first.zone.hi));
-  if (ceiling) out.push({ role: 'obstacle', ...ceiling });
-  else if (res && (res.brokenAt || res.now < last * 1.6)) out.push({ role: 'couvercle', line: res });
+  ceilings.slice(0, 2).forEach(({ zone, past }, i) => out.push({ role: i ? 'apres' : 'obstacle', zone, past }));
+  /* The channel closes with its top. Without any ceiling, the line over the highs says what holds the price back. */
+  if (sup?.channel) out.push({ role: 'couvercle', line: { ...sup, kind: 'resistance', from: { date: sup.from.date, price: sup.from.price + sup.channel.up }, touches: sup.channel.touches, now: sup.now + sup.channel.up } });
+  else if (!ceilings.length && floors.length < 3 && res && (res.brokenAt || res.now < last * 1.6)) out.push({ role: 'couvercle', line: res });
   return out;
 }
