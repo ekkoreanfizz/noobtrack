@@ -4,7 +4,7 @@ from playwright.sync_api import sync_playwright
 OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'out'); os.makedirs(OUT,exist_ok=True)
 errs=[]; res={}
 def norm(t): return t.replace(' ',' ').replace('\xa0',' ')
-def net(pg): return norm(pg.locator('h1').first.inner_text())
+def net(pg): return norm(pg.locator('section[aria-label="Patrimoine net"] .font-display').first.inner_text())
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
     pg=b.new_page(viewport={'width':1440,'height':900}, locale='fr-FR')

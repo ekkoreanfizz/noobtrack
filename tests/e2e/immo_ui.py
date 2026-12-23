@@ -13,7 +13,7 @@ with sync_playwright() as p:
     res['ancienne saisie gardée + point de départ']=a['remainingCredit']==168713 and a.get('creditCheckpoint',{}).get('value')==168713
     pg.get_by_role('button',name='Immobilier').first.click(); pg.wait_for_timeout(600)
     t=norm(pg.inner_text('main'))
-    res['en-tête net 95 287 €']='95 287 €' in t and '264 000 € de valeur estimée − 168 713 € restant dus' in t
+    res['en-tête net 95 287 €']='95 287 €' in t and 'Valeur estimée\n264 000 €' in t and 'Reste à rembourser\n168 713 €' in t
     res['coût mensuel 949,87 €']='949,87 €' in t
     res['plus-value +34 000 €']='+34 000 €' in t
     # modifier : début du crédit, retirer la correction → calcul
