@@ -6,6 +6,8 @@ def norm(t): return t.replace(' ',' ').replace('\xa0',' ')
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
     pg=b.new_page(viewport={'width':1440,'height':900}); pg.on('pageerror',lambda e: errs.append(str(e)[:300]))
+    pg.route('**/api/stock-quotes',lambda r: r.fulfill(status=200,content_type='application/json',body='{"quotes":[]}'))  # cours figés : montants des données d’exemple
+    pg.route('**/api/search',lambda r: r.fulfill(status=200,content_type='application/json',body='{"results":[]}'))
     y=seed(pg)
     t=norm(pg.inner_text('main'))
     res['carte vide : définir']='Définir mon objectif' in t and 'Épargne versée en' not in t
