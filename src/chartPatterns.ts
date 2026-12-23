@@ -6,7 +6,8 @@ import { rsi, sma } from '@/priceStats';
  * the trend channel of the period, double tops and bottoms, the 50/200-day crossing, the gap to the record high.
  * Over long periods the series is first turned into weekly closes, so only the levels that count remain.
  */
-export interface Level { kind: 'support' | 'resistance'; price: number; lo: number; hi: number; touches: number; first: string; last: string; gapPct: number }
+/** `flipped`: the zone changed role, an old resistance now under the price or an old support now above it. */
+export interface Level { kind: 'support' | 'resistance'; price: number; lo: number; hi: number; touches: number; first: string; last: string; gapPct: number; flipped: boolean; contacts: { date: string; price: number }[] }
 export interface Channel { up: boolean; slopePct: number; r2: number; from: string; to: string; a: number; b: number; hi: number; lo: number; posPct: number }
 export interface Double { kind: 'top' | 'bottom'; p1: { date: string; close: number }; p2: { date: string; close: number }; neck: number; confirmed: boolean }
 export interface Cross { kind: 'hausse' | 'baisse'; date: string; sessionsAgo: number }
@@ -75,11 +76,22 @@ function groups(pts: Candle[]): { c: number; idx: number[] }[] {
   }
 }
 
-/** A zone: as thick as an ordinary candle of the series, centred on its pivots. */
+/**
+ * A zone, with its edges on the real turns: from the wicks to the closes of its contacts. A wick far away (more than
+ * half an ordinary candle beyond the closes) is an accident and does not stretch it; at least a quarter of a candle thick.
+ */
 function toLevel(pts: Candle[], g: { c: number; idx: number[] }, kind: Level['kind']): Level {
-  const s = [...g.idx].sort((a, b) => a - b), half = typicalRange(pts) / 2;
+  const s = [...g.idx].sort((a, b) => a - b), cs = s.map((i) => pts[i].close), thick = typicalRange(pts);
+  const top = (i: number) => pts[i].close > pts[i - 1].close, tip = (i: number) => (top(i) ? pts[i].high : pts[i].low) || pts[i].close;
+  const from = Math.min(...cs), to = Math.max(...cs);
+  const edges = [...cs, ...s.map(tip).filter((v) => v >= from - thick / 2 && v <= to + thick / 2)];
+  let lo = Math.min(...edges), hi = Math.max(...edges);
+  if (hi - lo < thick / 4) { const c = (lo + hi) / 2; lo = c - thick / 8; hi = c + thick / 8; }
   const last = pts[pts.length - 1].close;
-  return { kind, price: g.c, lo: g.c - half, hi: g.c + half, touches: g.idx.length, first: pts[s[0]].date, last: pts[s[s.length - 1]].date, gapPct: (g.c / last - 1) * 100 };
+  return {
+    kind, flipped: top(s[0]) === (kind === 'support'), price: g.c, lo, hi, touches: s.length, first: pts[s[0]].date, last: pts[s[s.length - 1]].date,
+    gapPct: (g.c / last - 1) * 100, contacts: s.map((i) => ({ date: pts[i].date, price: Math.min(hi, Math.max(lo, tip(i))) })),
+  };
 }
 
 /** The nearest zone above (resistance) and below (support) the last close. */
