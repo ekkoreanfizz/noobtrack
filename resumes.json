@@ -1,0 +1,348 @@
+[
+ {
+  "id": "cgTc-SoyquE",
+  "date": "2026-12-18",
+  "channel": "Le Podcast de la Bourse",
+  "title": "20 actions françaises pour 2027",
+  "short": "Pas de point sur l’économie cette semaine : la vidéo passe en revue 20 actions françaises d’un portefeuille d’Investing, avec Jérôme (Quality Stocks).",
+  "points": [
+   {
+    "theme": "Marché",
+    "time": "1:29",
+    "at": 89,
+    "name": "Décembre",
+    "text": "Début de mois agité, avec des indices américains fragiles."
+   },
+   {
+    "theme": "Marché",
+    "time": "2:22",
+    "at": 142,
+    "name": "2027",
+    "text": "Il s’attend à une année volatile, donc à préparer : des plans et une liste de titres à suivre."
+   },
+   {
+    "theme": "Avis sur les 20 actions",
+    "time": "1:44:32",
+    "at": 6272,
+    "name": "Trop de banques",
+    "text": "Jérôme ne mettrait pas trois banques sur 20 lignes en ce moment."
+   },
+   {
+    "theme": "Avis sur les 20 actions",
+    "time": "1:45:11",
+    "at": 6311,
+    "name": "Trop de dettes",
+    "text": "Beaucoup d’entreprises très endettées avec peu de croissance : il conseille de se méfier."
+   },
+   {
+    "theme": "Avis sur les 20 actions",
+    "time": "1:46:11",
+    "at": 6371,
+    "name": "La bonne durée",
+    "text": "Certaines valent pour le long terme, d’autres seulement pour quelques semaines ou mois."
+   }
+  ]
+ },
+ {
+  "id": "ad0cUSUcHEw",
+  "date": "2026-12-15",
+  "channel": "Nicolas Chéron",
+  "title": "Point de marché du 15 décembre",
+  "short": "Le Nasdaq reste sous pression et il préfère acheter en Europe. Il garde un espoir de hausse pour la fin d’année, sans certitude.",
+  "points": [
+   {
+    "theme": "Économie",
+    "time": "1:06",
+    "at": 66,
+    "name": "Taux et dollar",
+    "text": "La Fed a monté ses taux et pourrait continuer. Le dollar monte, ce qui pèse sur l’or, l’argent et le bitcoin."
+   },
+   {
+    "theme": "Économie",
+    "time": "3:07",
+    "at": 187,
+    "name": "Inflation",
+    "text": "Il pense qu’elle pourrait reculer début 2027, grâce à la baisse du pétrole."
+   },
+   {
+    "theme": "Économie",
+    "time": "11:30",
+    "at": 690,
+    "name": "Hausse des taux",
+    "text": "Sur 30 ans, elle n’a pas forcément fait baisser la bourse."
+   },
+   {
+    "theme": "Indices",
+    "time": "20:06",
+    "at": 1206,
+    "name": "Nasdaq",
+    "text": "Les vendeurs ont la main. Il ne faudrait pas casser les 25 000 points.",
+    "symbol": "^IXIC"
+   },
+   {
+    "theme": "Indices",
+    "time": "21:46",
+    "at": 1306,
+    "name": "S&P 500",
+    "text": "Rebond raté sous la moyenne 200 jours. Pour lui, mieux vaut parfois ne rien faire et laisser la baisse se finir.",
+    "symbol": "^GSPC"
+   },
+   {
+    "theme": "Indices",
+    "time": "22:38",
+    "at": 1358,
+    "name": "Europe",
+    "text": "Elle tient mieux : moins portée par l’IA, elle souffre moins quand l’IA baisse.",
+    "symbol": "^STOXX"
+   },
+   {
+    "theme": "Indices",
+    "time": "23:15",
+    "at": 1395,
+    "name": "CAC 40",
+    "text": "Sans direction entre 7 950 et 8 400 points. Neutre tant que 7 950 tient.",
+    "symbol": "^FCHI"
+   },
+   {
+    "theme": "Métaux, pétrole et bitcoin",
+    "time": "24:21",
+    "at": 1461,
+    "name": "Or",
+    "text": "Il se stabilise. Il aimerait en racheter petit à petit en 2027, vers 3 600 $ et jusqu’à 3 000 $.",
+    "symbol": "GC=F"
+   },
+   {
+    "theme": "Métaux, pétrole et bitcoin",
+    "time": "25:28",
+    "at": 1528,
+    "name": "Argent",
+    "text": "Toujours baissier, autour de 40 $. Il en rachèterait volontiers à 30 $.",
+    "symbol": "SI=F"
+   },
+   {
+    "theme": "Métaux, pétrole et bitcoin",
+    "time": "27:15",
+    "at": 1635,
+    "name": "Pétrole",
+    "text": "35 % sous son plus haut de l’année et encore baissier. Il s’y intéresserait vers 60 à 65 $.",
+    "symbol": "BZ=F"
+   },
+   {
+    "theme": "Métaux, pétrole et bitcoin",
+    "time": "28:41",
+    "at": 1721,
+    "name": "Bitcoin",
+    "text": "67 % de baisse entre son plus haut et son plus bas. Il renforcerait vers 30 000 $.",
+    "symbol": "BTC-USD"
+   }
+  ],
+  "titles": [
+   {
+    "time": "30:31",
+    "at": 1831,
+    "label": "TotalEnergies",
+    "symbol": "TTE.PA"
+   },
+   {
+    "time": "32:11",
+    "at": 1931,
+    "label": "Thales",
+    "symbol": "HO.PA"
+   },
+   {
+    "time": "34:16",
+    "at": 2056,
+    "label": "Veolia",
+    "symbol": "VIE.PA"
+   },
+   {
+    "time": "35:18",
+    "at": 2118,
+    "label": "Engie",
+    "symbol": "ENGI.PA"
+   },
+   {
+    "time": "36:05",
+    "at": 2165,
+    "label": "Air Liquide",
+    "symbol": "AI.PA"
+   },
+   {
+    "time": "37:36",
+    "at": 2256,
+    "label": "Schneider Electric",
+    "symbol": "SU.PA"
+   },
+   {
+    "time": "38:25",
+    "at": 2305,
+    "label": "Nexans",
+    "symbol": "NEX.PA"
+   },
+   {
+    "time": "39:57",
+    "at": 2397,
+    "label": "Sanofi",
+    "symbol": "SAN.PA"
+   },
+   {
+    "time": "40:50",
+    "at": 2450,
+    "label": "Renault",
+    "symbol": "RNO.PA"
+   },
+   {
+    "time": "41:42",
+    "at": 2502,
+    "label": "Wavestone",
+    "symbol": "WAVE.PA"
+   },
+   {
+    "time": "44:18",
+    "at": 2658,
+    "label": "Nexity",
+    "symbol": "NXI.PA"
+   },
+   {
+    "time": "45:53",
+    "at": 2753,
+    "label": "Robertet",
+    "symbol": "RBT.PA"
+   },
+   {
+    "time": "46:50",
+    "at": 2810,
+    "label": "Derichebourg",
+    "symbol": "DBG.PA"
+   },
+   {
+    "time": "47:59",
+    "at": 2879,
+    "label": "Kalray",
+    "symbol": "ALKAL.PA"
+   },
+   {
+    "time": "49:08",
+    "at": 2948,
+    "label": "Haffner Energy",
+    "symbol": "ALHAF.PA"
+   },
+   {
+    "time": "50:52",
+    "at": 3052,
+    "label": "Wallix",
+    "symbol": "ALLIX.PA"
+   },
+   {
+    "time": "51:51",
+    "at": 3111,
+    "label": "Apple",
+    "symbol": "AAPL"
+   },
+   {
+    "time": "52:56",
+    "at": 3176,
+    "label": "Alphabet",
+    "symbol": "GOOGL"
+   },
+   {
+    "time": "53:44",
+    "at": 3224,
+    "label": "AMD",
+    "symbol": "AMD"
+   },
+   {
+    "time": "54:26",
+    "at": 3266,
+    "label": "Nike",
+    "symbol": "NKE"
+   },
+   {
+    "time": "55:48",
+    "at": 3348,
+    "label": "Netskope",
+    "symbol": "NTSK"
+   },
+   {
+    "time": "56:49",
+    "at": 3409,
+    "label": "AbbVie",
+    "symbol": "ABBV"
+   },
+   {
+    "time": "57:34",
+    "at": 3454,
+    "label": "Nestlé",
+    "symbol": "NESN.SW"
+   },
+   {
+    "time": "58:19",
+    "at": 3499,
+    "label": "Novo Nordisk",
+    "symbol": "NVO"
+   }
+  ]
+ },
+ {
+  "id": "FpTKAw9UK74",
+  "date": "2026-12-11",
+  "channel": "Le Podcast de la Bourse",
+  "title": "La Fed vient-elle de déclencher le prochain krach ?",
+  "short": "Il espérait une hausse de fin d’année et commence à douter après la décision de la Fed. Pour lui, rien n’est encore cassé.",
+  "points": [
+   {
+    "theme": "Économie",
+    "time": "27:32",
+    "at": 1652,
+    "name": "Taux",
+    "text": "La Fed a monté ses taux de 0,25 point et ses prévisions suggèrent deux autres hausses."
+   },
+   {
+    "theme": "Économie",
+    "time": "36:50",
+    "at": 2210,
+    "name": "Inflation",
+    "text": "Il pense que monter les taux ne la calmera pas : tout dépend d’Ormuz et des droits de douane."
+   },
+   {
+    "theme": "Économie",
+    "time": "36:13",
+    "at": 2173,
+    "name": "Pétrole",
+    "text": "Le Brent repasse sous 90 $, ce qui soulage un peu.",
+    "symbol": "BZ=F"
+   },
+   {
+    "theme": "Indices",
+    "time": "52:03",
+    "at": 3123,
+    "name": "CAC 40",
+    "text": "En baisse de 1,85 % ce matin-là. Les 8 000 points doivent tenir.",
+    "symbol": "^FCHI"
+   },
+   {
+    "theme": "Indices",
+    "time": "40:30",
+    "at": 2430,
+    "name": "Bourse américaine",
+    "text": "Depuis 69 séances, plus d’actions font de nouveaux plus bas que de nouveaux plus hauts.",
+    "symbol": "^GSPC"
+   },
+   {
+    "theme": "Indices",
+    "time": "41:24",
+    "at": 2484,
+    "name": "Tech américaine",
+    "text": "Elle est devenue moins chère que le S&P 500, mais il s’attend encore à du zigzag.",
+    "symbol": "^IXIC"
+   },
+   {
+    "theme": "Indices",
+    "time": "53:13",
+    "at": 3193,
+    "name": "Petites valeurs françaises",
+    "text": "Elles résistent bien. Les moyennes ne sont pas encore à acheter selon lui."
+   }
+  ]
+ }
+]

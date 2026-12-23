@@ -13,6 +13,7 @@ import type { Mention } from '@/textTitles';
 import { useArticles, type Post } from '@/useArticles';
 import { useMarketPoint } from '@/useMarketPoint';
 import { useMine, type Tie } from '@/useMine';
+import { useSummaries } from '@/useSummaries';
 import { useSeen } from '@/useSeen';
 import { seenKey, useVideoTitles, type FridayVideoItem, type StudiedTitle } from '@/useVideoTitles';
 
@@ -20,11 +21,12 @@ type Source = 'vendredi' | 'mardi' | 'lectures';
 type Set = (fn: (p: AppState) => AppState) => void;
 /** Charts of « Indices boursiers, métaux, Bitcoin ». */
 const MARKETS = [['^FCHI', 'CAC 40'], ['^STOXX', 'Stoxx 600'], ['^GSPC', 'S&P 500'], ['^IXIC', 'Nasdaq'], ['GC=F', 'Or'], ['SI=F', 'Argent'], ['BTC-EUR', 'Bitcoin']].map(([symbol, name]) => ({ symbol, name, tie: null as Tie }));
-const isMarket = (symbol: string) => MARKETS.some((m) => m.symbol === symbol);
+/** An index, a commodity or a currency: a chart, but nothing to follow. */
+const isMarket = (symbol: string) => /^\^|=F$|^BTC-/.test(symbol);
 
 /** For a part of the market point: the chart is picked by the user, the indices first or their own titles first. */
-function PartChart({ part, mine, onFollow, state, set }: { part: string; onFollow: (symbol: string, name: string) => void; mine: { symbol: string; name: string; tie: Tie }[]; state: AppState; set: Set }) {
-  const [pick, setPick] = useState<string | null>(null);
+function PartChart({ at, part, mine, onFollow, state, set }: { at?: string | null; part: string; onFollow: (symbol: string, name: string) => void; mine: { symbol: string; name: string; tie: Tie }[]; state: AppState; set: Set }) {
+  const [pick, setPick] = useState<string | null>(at ?? null);
   const list = /action/i.test(part) && mine.length ? [...mine, ...MARKETS] : [...MARKETS, ...mine];
   const cur = list.find((x) => x.symbol === pick) ?? list[0];
   return (
@@ -40,8 +42,10 @@ function PartChart({ part, mine, onFollow, state, set }: { part: string; onFollo
 /** « Ressources »: one source at a time, everything on the page: the video, its titles beside it, the chart below; or the article. No AI. */
 export default function Resources({ state, set }: { state: AppState; set: Set }) {
   const mine = useMine(state);
+  const summaries = useSummaries();
+  const of = (channel: string) => summaries.filter((s) => s.channel === channel);
   const friday = useVideoTitles(state);
-  const point = useMarketPoint(state, mine.own);
+  const point = useMarketPoint(state, mine.own, summaries);
   const articles = useArticles(mine.own);
   const seen = useSeen();
   const [tab, setTab] = useState<Source>('vendredi');
@@ -62,7 +66,7 @@ export default function Resources({ state, set }: { state: AppState; set: Set })
     { id: 'lectures' as const, icon: <BookOpen size={17} />, label: 'Mes lectures', sub: articles.authors.map((a) => a.name).join(', ') || 'Aucun auteur suivi', item: last },
   ];
   const wait = (v: unknown, failed: boolean) => <p className={`${DASH_FRAME} px-5 py-4 text-[13px] text-ink-muted`}>{failed ? 'La chaîne n’a pas pu être lue (connexion ou YouTube indisponible). Réessaie plus tard.' : v === undefined ? 'Lecture de la dernière vidéo…' : 'Aucune vidéo avec sommaire parmi les dernières publiées.'}</p>;
-  const chart = (m: Moment) => <TitleChart symbol={m.symbol} name={m.name} tie={m.tie} onFollow={mine.follow} state={state} set={set} />;
+  const chart = (m: Moment) => <TitleChart symbol={m.symbol} name={m.name} tie={m.tie} plain={!!m.symbol && isMarket(m.symbol)} onFollow={mine.follow} state={state} set={set} />;
 
   return (
     <div className="mx-auto flex max-w-[1160px] flex-col gap-4">
@@ -80,17 +84,17 @@ export default function Resources({ state, set }: { state: AppState; set: Set })
         })}
       </div>
 
-      {tab === 'vendredi' && (friday.video ? <PlayerView key={friday.titles.length ? 't' : 'p'} video={friday.video} moments={friday.titles.length ? moments(friday.video, friday.titles) : parts(friday.video)}
+      {tab === 'vendredi' && (friday.video ? <PlayerView summaries={of(FRIDAY_CHANNEL.name)} key={friday.titles.length ? 't' : 'p'} video={friday.video} moments={friday.titles.length ? moments(friday.video, friday.titles) : parts(friday.video)}
         heading={friday.titles.length ? `${friday.titles.length} titres dans cette vidéo` : 'Les parties de la vidéo'}>{(m) => (friday.titles.length ? chart(m) : null)}</PlayerView> : wait(friday.video, friday.failed))}
 
       {tab === 'mardi' && (point.video ? <>
-        {point.pasted
-          ? <PlayerView key="t" video={point.video} moments={moments(point.video, point.titles)} heading={`${point.titles.length} titre${point.titles.length > 1 ? 's' : ''} dans cette vidéo`} foot={<button type="button" onClick={point.forget} className="font-semibold text-brand hover:underline">Revenir aux parties de la vidéo</button>}>{chart}</PlayerView>
-          : <PlayerView key="p" video={point.video} moments={parts(point.video)} heading="Les parties de la vidéo">{(m) => <>
+        {point.titles.length
+          ? <PlayerView summaries={of(CHERON_CHANNEL.name)} key="t" video={point.video} moments={moments(point.video, point.titles)} heading={`${point.titles.length} titre${point.titles.length > 1 ? 's' : ''} dans cette vidéo`} foot={point.pasted && <button type="button" onClick={point.forget} className="font-semibold text-brand hover:underline">Revenir aux parties de la vidéo</button>}>{chart}</PlayerView>
+          : <PlayerView summaries={of(CHERON_CHANNEL.name)} key="p" video={point.video} moments={parts(point.video)} heading="Les parties de la vidéo">{(m) => <>
             <PasteSteps title="De quelles actions parle-t-il ?" why="Son sommaire ne les nomme pas. Avec la transcription de la vidéo, l’appli les retrouve et te donne la minute de chacune."
               steps={[<>Ouvre <a href={point.video!.link} target="_blank" rel="noreferrer" className="font-semibold text-brand hover:underline">la vidéo sur YouTube</a> et affiche sa transcription</>, 'Copie tout le texte, avec les minutes']} button="Trouver ses titres" onPaste={point.paste}
               how="Copie d’abord la transcription sur YouTube, avec les minutes, puis reviens cliquer ici." none="Aucun titre reconnu. Vérifie que les minutes (« 6:05 ») sont dans le texte copié." />
-            <PartChart key={m.key} part={m.name} mine={charts} onFollow={mine.follow} state={state} set={set} />
+            <PartChart key={m.key} at={m.symbol} part={m.name} mine={charts} onFollow={mine.follow} state={state} set={set} />
           </>}</PlayerView>}
       </> : wait(point.video, point.failed))}
 

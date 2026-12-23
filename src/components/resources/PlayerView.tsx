@@ -1,41 +1,47 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ExternalLink, Play } from 'lucide-react';
 import { DASH_FRAME } from '@/components/dashboard/DashCard';
+import SummaryCard from '@/components/resources/SummaryCard';
 import { TieBadge } from '@/components/resources/Tie';
 import type { Tie } from '@/useMine';
 import { markSeen, useSeen } from '@/useSeen';
+import type { VideoSummary } from '@/useSummaries';
 import type { FridayVideoItem } from '@/useVideoTitles';
 
 /** One moment of a video: a title, or a part of it. */
 export interface Moment { key: string; name: string; symbol: string | null; tie: Tie; at: number; time: string }
 
 /** A video as on YouTube: the player, the list of its moments beside it (a click jumps there), then what goes with the picked one. */
-export default function PlayerView({ video, moments, heading, foot, children }: { video: FridayVideoItem; moments: Moment[]; heading: string; foot?: ReactNode; children: (m: Moment) => ReactNode }) {
+export default function PlayerView({ video, moments, heading, foot, summaries, children }: { video: FridayVideoItem; moments: Moment[]; heading: string; foot?: ReactNode; /** Those of this channel, newest first. */ summaries: VideoSummary[]; children: (m: Moment) => ReactNode }) {
   const seen = useSeen();
   // Opens on the user's own title, else on the first one not seen yet.
   const [start] = useState(() => (moments.find((m) => m.tie === 'mine') ?? moments.find((m) => m.tie) ?? moments.find((m) => !seen(m.key)) ?? moments[0])?.key);
   const [picked, setPicked] = useState<string | null>(null);
   const i = Math.max(0, moments.findIndex((m) => m.key === (picked ?? start)));
-  const m = moments[i];
+  const [said, setSaid] = useState<Moment | null>(null);
+  const m = said ?? moments[i];
   const next = moments[i + 1];
   const row = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLUListElement>(null);
+  const top = useRef<HTMLDivElement>(null);
   // Only the list scrolls to the picked row, never the page.
   useEffect(() => { const r = row.current, l = list.current; if (r && l) l.scrollTop = r.offsetTop - l.offsetTop - l.clientHeight / 2 + r.clientHeight / 2; }, [m?.key]);
   if (!m) return null;
-  const play = (x: Moment) => { markSeen(video.link); markSeen(x.key); setPicked(x.key); };
+  const play = (x: Moment) => { markSeen(video.link); markSeen(x.key); setSaid(null); setPicked(x.key); };
+  const summary = summaries.find((s) => s.id === video.videoId);
+  const before = summaries.filter((s) => s.id !== video.videoId && s.date < video.date.slice(0, 10)).slice(0, 2);
   return (
     <>
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
+      <div ref={top} className="grid scroll-mt-4 gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="min-w-0">
-          <iframe key={`${m.key}${picked ? 'on' : ''}`} className="aspect-video w-full rounded-2xl border-[1.5px] border-line bg-black" title={`La vidéo à ${m.time}`} referrerPolicy="strict-origin-when-cross-origin"
-            src={`https://www.youtube-nocookie.com/embed/${video.videoId}?start=${m.at}&rel=0${picked ? '&autoplay=1' : ''}`} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen />
+          <iframe key={`${m.key}${picked || said ? 'on' : ''}`} className="aspect-video w-full rounded-2xl border-[1.5px] border-line bg-black" title={`La vidéo à ${m.time}`} referrerPolicy="strict-origin-when-cross-origin"
+            src={`https://www.youtube-nocookie.com/embed/${video.videoId}?start=${m.at}&rel=0${picked || said ? '&autoplay=1' : ''}`} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen />
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0">
               <p className="flex flex-wrap items-center gap-2 text-[18px] font-semibold text-ink">{m.name}{m.tie && <TieBadge tie={m.tie} />}</p>
               <p className="text-[13px] text-ink-muted">À {m.time} dans « {video.title} » · <a href={`https://www.youtube.com/watch?v=${video.videoId}&t=${m.at}s`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold text-brand hover:underline">YouTube <ExternalLink size={11} /></a></p>
             </div>
-            {next && <button type="button" onClick={() => play(next)} className="btn-primary rounded-full px-4 py-2 text-[13.5px]">Suivant : {next.name} ›</button>}
+            {next && !said && <button type="button" onClick={() => play(next)} className="btn-primary rounded-full px-4 py-2 text-[13.5px]">Suivant : {next.name} ›</button>}
           </div>
         </div>
         <div className="relative min-h-[320px]">
@@ -54,7 +60,8 @@ export default function PlayerView({ video, moments, heading, foot, children }: 
           </section>
         </div>
       </div>
-      {children(m)}
+      <SummaryCard summary={summary} before={before} at={said?.at} onPlay={(p) => { markSeen(video.link); setSaid({ key: `dit${p.at}`, name: p.name, symbol: p.symbol ?? null, tie: null, at: p.at, time: p.time }); top.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }} />
+      {(!said || said.symbol) && children(m)}
     </>
   );
 }

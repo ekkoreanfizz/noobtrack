@@ -1,3 +1,5 @@
+import summaries from '../../resumes.json';
+import type { VideoSummary } from '@/useSummaries';
 import { isCut, readArticle, readTranscript } from '@/textTitles';
 import { chaptersOf } from '@/feeds';
 
@@ -29,5 +31,10 @@ eq('minute et mots sur la même ligne', readTranscript('6:10 on regarde LVMH\n1:
 eq('minute répétée en toutes lettres', readTranscript('6:056 minutes et 5 secondes on regarde LVMH')[0]?.at, 365);
 eq('sans minutes : rien', readTranscript('on regarde LVMH'), []);
 eq('chapitre recopié dans la transcription : ignoré', readTranscript('6:10\nFocus sur LVMH\n6:11\nalors', [], chaptersOf('00:00 Intro\n6:10 Focus sur LVMH\n9:00 Fin')), []);
+eq('page entière copiée : seule la transcription compte', readTranscript('0:00\nIntro\n9:00\nFin\n0:00\nbonsoir\n6:10\non regarde safran\n9:05\nfin\n4:00\nAirbus, une autre vidéo').map((m) => m.symbol), ['SAF.PA']);
+const secs = (t: string) => t.split(':').reduce((a, x) => a * 60 + Number(x), 0);
+const S = summaries as VideoSummary[];
+eq('résumés livrés : minutes justes, rien de vide', S.flatMap((v) => [...v.points, ...(v.titles ?? [])].filter((p) => p.at !== secs(p.time))).length + S.filter((v) => !v.short || !v.points.length || v.id.length !== 11).length, 0);
+eq('titres livrés dans l’ordre', S.every((v) => (v.titles ?? []).every((t, i, a) => !i || t.at > a[i - 1].at)), true);
 console.log(`1.9.3 : ${ok} OK, ${ko} KO`);
 if (ko) process.exit(1);

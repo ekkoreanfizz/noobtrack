@@ -10,6 +10,7 @@ import { handleMarket, handleNews } from './market';
 import { handleCommodities } from './commodities';
 import { handlePriceHistory } from './priceHistory';
 import { handleFeed } from './feeds';
+import { handleSummaries } from './summaries';
 import { handlePeers } from './peers';
 import { handleCompany } from './company';
 import { handleSectorValues } from './sectorValues';
@@ -46,6 +47,7 @@ export const ROUTES: Record<string, (body: unknown) => Promise<{ status: number;
   '/api/actus': handleNews,
   '/api/historique': handlePriceHistory,
   '/api/flux': handleFeed,
+  '/api/resumes': handleSummaries,
   '/api/concurrents': handlePeers,
   '/api/entreprise': handleCompany,
   '/api/secteurs-valeur': handleSectorValues,

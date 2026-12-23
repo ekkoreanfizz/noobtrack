@@ -14,6 +14,10 @@ def hist(r):
             if d.weekday()<5: c=round(100+10*math.sin(k/40),2); pts.append({'date':d.isoformat(),'close':c,'high':c,'low':c,'volume':1000})
         out[t]={'currency':'EUR','points':pts}
     js(r,{'results':out})
+def said(i,d,ch,pts,**k): return {'id':i,'date':d.isoformat(),'channel':ch,'title':'Exemple '+i[0],'short':'Il commence à douter.','points':pts,**k}
+PB='Le Podcast de la Bourse'
+SUM={'videos':[said('bbbbbbbbbbb',today-datetime.timedelta(days=5),PB,[{'theme':'Économie','time':'27:32','at':1652,'name':'Taux','text':'Ils montent.'},{'theme':'Indices','time':'52:03','at':3123,'name':'CAC 40','text':'Il doit tenir.','symbol':'^FCHI'}]),
+ said('zzzzzzzzzzz',today-datetime.timedelta(days=12),PB,[{'theme':'Économie','time':'1:00','at':60,'name':'Avant','text':'Ancien.'}])]}
 D='00:00 TEASER\n01:03 INTRODUCTION\n02:55 PORTEFEUILLE\n04:52 BIOMÉRIEUX\n09:02 ORANGE\n13:40 SAINT-GOBAIN\n18:23 LVMH/ZZTITRE\n1:43:51 BILAN\n1:48:40 CONCLUSION'
 YT=[{'title':'BOURSE : exemple','link':'https://www.youtube.com/watch?v=bbbbbbbbbbb','date':(today-datetime.timedelta(days=5)).isoformat()+'T10:00:00Z','text':D,'image':None,'videoId':'bbbbbbbbbbb'}]
 CH=[{'title':'Point de marché avec Nicolas Chéron | exemple','link':'https://www.youtube.com/watch?v=ccccccccccc','date':today.isoformat()+'T10:00:00Z','text':'00:00 Introduction\n6:05 Le Top / Flop\n30:50 Actions françaises et étrangères','image':None,'videoId':'ccccccccccc'}]
@@ -25,7 +29,7 @@ with sync_playwright() as p:
     br=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
     ctx=br.new_context(viewport={'width':1440,'height':1000},permissions=['clipboard-read','clipboard-write']); pg=ctx.new_page(); pg.on('pageerror',lambda e: errs.append(str(e)[:300]))
     pg.route('**/api/**',lambda r: js(r,{}))
-    pg.route('**/api/historique',hist); pg.route('**/api/flux',flux); pg.route('**/api/search',lambda r: js(r,{'results':[]}))
+    pg.route('**/api/historique',hist); pg.route('**/api/flux',flux); pg.route('**/api/resumes',lambda r: js(r,SUM)); pg.route('**/api/search',lambda r: js(r,{'results':[]}))
     pg.route('**/api/stock-quotes',lambda r: js(r,{'quotes':[{'ticker':t,'price':100,'changePercent':0.4,'currency':'EUR','resolvedSymbol':t} for t in json.loads(r.request.post_data or '{}').get('tickers',[])]}))
     pg.context.route('**://www.youtube-nocookie.com/**',lambda r: r.fulfill(status=200,content_type='text/html',body='lecteur'))
     try:
@@ -50,7 +54,16 @@ with sync_playwright() as p:
         pg.get_by_role('button',name='Fiche complète').click(); pg.wait_for_timeout(1200)
         res['fiche complète']=pg.get_by_role('dialog').get_by_role('tab',name='Entreprise').count()==1
         pg.keyboard.press('Escape'); pg.wait_for_timeout(400)
-        tab('Le point du mardi'); pa=pg.get_by_role('region',name='Les parties de la vidéo')
+        card=pg.get_by_role('region',name='Ce qu’il dit du marché'); ct=norm(card.inner_text())
+        res['résumé : phrase, thèmes, minutes']='Il commence à douter' in ct and 'Économie' in ct and '27:32' in ct and 'sous-titres automatiques' in ct
+        card.get_by_role('button',name='CAC 40').click(); pg.wait_for_timeout(800)
+        res['résumé : clic, la vidéo y va et l’indice s’affiche']='start=3123' in src() and 'CAC 40' in ch() and 'Suivre' not in ch()
+        card.get_by_role('button',name='Taux').click(); pg.wait_for_timeout(400)
+        res['résumé : sans indice, pas de graphique']='start=1652' in src() and pg.get_by_role('region',name='Graphique').count()==0
+        res['vidéo d’avant repliée, liens YouTube']='Vidéo du' in ct and card.locator('a[href*="v=zzzzzzzzzzz&t=60s"]').count()==1
+        li.get_by_role('button',name='Orange').click(); pg.wait_for_timeout(400); res['retour à un titre']='start=542' in src() and 'Orange' in ch()
+        tab('Le point du mardi'); res['mardi sans résumé : c’est dit']='pas encore écrit' in norm(pg.get_by_role('region',name='Ce qu’il dit du marché').inner_text())
+        pa=pg.get_by_role('region',name='Les parties de la vidéo')
         pa.get_by_role('button',name='Actions françaises').click(); pg.wait_for_timeout(700)
         res['mardi : partie et graphique au choix']='ccccccccccc?start=1850' in src() and 'Saint-Gobain' in ch()
         pg.get_by_role('button',name='CAC 40',exact=True).click(); pg.wait_for_timeout(500)

@@ -1,5 +1,4 @@
-- Vue d'ensemble : la courbe et le gain partent du jour où tes comptes étaient tous saisis. Entrer un compte ou une ligne n'est plus compté comme une hausse
-- Les durées 1 mois, 6 mois et 1 an sont grisées tant que l'historique est trop court : passe la souris dessus pour voir la date où elles s'ouvrent
-- Investissements : la vraie date de départ de la courbe est affichée, avec la raison de l'écart avec ta plus-value et les comptes que la courbe ne suit pas
-- PER et assurance vie : les ETF lus sur un relevé reçoivent enfin leur cours de bourse et leur variation du jour
-- « Aujourd'hui » dit combien de lignes n'ont pas de cours du jour, et lesquelles au survol
+- Ressources refaite, plus simple : une source par onglet, la vidéo dans la page, la liste des titres à côté et le graphique dessous. Un clic sur un titre et la vidéo saute au bon moment
+- Nouveau « Ce qu'il dit du marché » : le résumé du point éco et des indices, minute par minute, pour la vidéo du vendredi et le point du mardi
+- Le point du mardi donne maintenant la liste des titres de Nicolas Chéron, sans rien à copier quand le résumé est écrit
+- Mes lectures : les phrases sur un titre et son graphique s'ouvrent dans la page
