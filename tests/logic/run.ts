@@ -29,7 +29,7 @@ import { kindOf, newsOfDay } from '@/newsKind';
 import { parseGoogleNews, searchName, isFinanceSource } from '../../server/market';
 import { yearTotals, regularity, growth, tagsFor } from '@/dividendStats';
 import { projectDividends } from '@/dividendProjection';
-import { previousDayClose } from '../../server/stockQuotes';
+import { previousDayClose, previousDayMissing } from '../../server/stockQuotes';
 import { parseValuablesTable, mergeImport } from '@/import/valuablesImport';
 import { valuablesTotals, isStale, withEstimate, currentValue } from '@/valuables';
 import { wealthTotals } from '@/wealth';
@@ -354,6 +354,9 @@ eq('camembert : total conservé', ps.reduce((a, s) => a + s.value, 0), totV, 0.0
   const meta = { regularMarketTime: Date.UTC(2026, 11, 16, 14) / 1000, chartPreviousClose: 90, exchangeTimezoneName: 'Europe/Paris' };
   eq('veille : clôture de mardi (pas celle d’avant les 5 jours)', previousDayClose(meta, ts, [100, 102, 101]), 102);
   eq('veille : marché fermé (cours = séance de mardi) → lundi', previousDayClose({ ...meta, regularMarketTime: Date.UTC(2026, 11, 15, 16, 30) / 1000 }, ts.slice(0, 2), [100, 102]), 100);
+  eq('veille sans clôture chez Yahoo → repli sur les cours horaires', previousDayMissing(meta, ts, [100, null, 101]), true);
+  eq('veille complète → pas de repli', previousDayMissing(meta, ts, [100, 102, 101]), false);
+  eq('jour férié (pas de barre) → pas de repli', previousDayMissing(meta, [ts[0], ts[2]], [100, 101]), false);
   eq('veille : previousClose donné par Yahoo prioritaire', previousDayClose({ ...meta, previousClose: 99 }, ts, [100, 102, 101]), 99);
   eq('tag : suit le marché', tagOf(-0.6, -0.5), 'suit');
   eq('tag : moins bien', tagOf(-3.1, -0.4), 'moins');

@@ -314,6 +314,39 @@ export function previousDayClose(meta: { regularMarketTime?: number; previousClo
   return meta.chartPreviousClose ?? null;
 }
 
+/**
+ * True when Yahoo lists the previous session but without its close (seen on Shanghai and the KOSPI):
+ * taking the close before it would compare to two sessions ago, so the caller reads the hourly bars instead.
+ * A holiday has no bar at all, so it does not count.
+ */
+export function previousDayMissing(meta: { regularMarketTime?: number; previousClose?: number; exchangeTimezoneName?: string }, timestamps: number[], closes: (number | null)[]): boolean {
+  if (typeof meta.previousClose === "number") return false;
+  const tz = meta.exchangeTimezoneName || "UTC";
+  const day = (t: number) => { try { return new Date(t * 1000).toLocaleDateString("en-CA", { timeZone: tz }); } catch { return new Date(t * 1000).toISOString().slice(0, 10); } };
+  const last = meta.regularMarketTime ?? timestamps[timestamps.length - 1];
+  if (typeof last !== "number") return false;
+  const today = day(last);
+  for (let i = timestamps.length - 1; i >= 0; i--) {
+    if (day(timestamps[i]) < today) return typeof closes[i] !== "number";
+  }
+  return false;
+}
+
+/** Close of the previous session read on the hourly bars (last hour of that day), or null. */
+async function hourlyPreviousClose(yahooSymbol: string, meta: { regularMarketTime?: number; exchangeTimezoneName?: string }): Promise<number | null> {
+  try {
+    const resp = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahooSymbol)}?interval=60m&range=5d`, {
+      headers: { "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36" },
+    });
+    if (!resp.ok) return null;
+    const r = (await resp.json())?.chart?.result?.[0];
+    if (!r) return null;
+    return previousDayClose({ regularMarketTime: meta.regularMarketTime, exchangeTimezoneName: meta.exchangeTimezoneName }, r.timestamp ?? [], r.indicators?.quote?.[0]?.close ?? []);
+  } catch {
+    return null;
+  }
+}
+
 export async function fetchChartQuote(yahooSymbol: string, originalTicker?: string): Promise<QuoteResult> {
   const chartUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahooSymbol)}?interval=1d&range=5d`;
   const ticker = originalTicker ?? yahooSymbol;
@@ -344,7 +377,8 @@ export async function fetchChartQuote(yahooSymbol: string, originalTicker?: stri
     const quotes = result.indicators?.quote?.[0];
     const closes = quotes?.close ?? [];
     let price = meta.regularMarketPrice ?? closes[closes.length - 1] ?? null;
-    const prevClose = previousDayClose(meta, result.timestamp ?? [], closes);
+    let prevClose = previousDayClose(meta, result.timestamp ?? [], closes);
+    if (previousDayMissing(meta, result.timestamp ?? [], closes)) prevClose = (await hourlyPreviousClose(meta.symbol ?? yahooSymbol, meta)) ?? prevClose;
     let currency = meta.currency ?? null;
     const nativePrice = typeof price === "number" ? +price.toFixed(4) : null;
     const nativeCurrency = currency;

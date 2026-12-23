@@ -10,3 +10,4 @@
 - Fiche d'un titre : un résumé en 3 phrases et des « ? » qui expliquent chaque terme
 - Budget, Fiscalité et Bilan : un bandeau avec le reste libre du mois, l'impôt estimé tranche par tranche, ou d'où vient l'écart de ton patrimoine
 - Réglages réorganisés : sauvegarde et courtiers d'abord, puis l'apparence, puis les taux
+- Variation du jour plus juste : quand Yahoo oublie la clôture de la veille (vu sur le CAC 40, la Chine et la Corée), l'appli la lit sur les cours heure par heure au lieu de comparer à l'avant-veille
