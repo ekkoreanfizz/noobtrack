@@ -41,6 +41,148 @@
     "name": "La bonne durée",
     "text": "Certaines valent pour le long terme, d’autres seulement pour quelques semaines ou mois."
    }
+  ],
+  "titles": [
+   {
+    "time": "4:52",
+    "at": 292,
+    "label": "bioMérieux",
+    "symbol": "BIM.PA",
+    "text": "Belle entreprise, un peu chère pour les deux. Tino regarderait sous 65 à 70 €, puis renforcerait vers 50 €."
+   },
+   {
+    "time": "9:02",
+    "at": 542,
+    "label": "Orange",
+    "symbol": "ORA.PA",
+    "text": "Peu de croissance et beaucoup de dettes : aucun des deux n’est fan. Tino n’y penserait que vers 10 à 12 €."
+   },
+   {
+    "time": "13:40",
+    "at": 820,
+    "label": "Rubis",
+    "symbol": "RUI.PA",
+    "text": "Pour Jérôme, le gain ne vaut pas le risque. Tino aime mieux le graphique et regarderait un repli vers 25 €."
+   },
+   {
+    "time": "18:23",
+    "at": 1103,
+    "label": "Teleperformance",
+    "symbol": "TEP.PA",
+    "text": "Un pari sur un retournement, à prendre en toute petite quantité. Tino veut voir les 60 € tenir."
+   },
+   {
+    "time": "26:41",
+    "at": 1601,
+    "label": "Société Générale",
+    "symbol": "GLE.PA",
+    "text": "Pas leur banque préférée. Tino regarderait sous 50 €, puis vers 30 € en cas de gros repli."
+   },
+   {
+    "time": "31:19",
+    "at": 1879,
+    "label": "Schneider Electric",
+    "symbol": "SU.PA",
+    "text": "Une très belle entreprise pour les deux. Tino voit une première zone vers 200 à 210 €, puis 160 à 170 €."
+   },
+   {
+    "time": "35:58",
+    "at": 2158,
+    "label": "Bouygues",
+    "symbol": "EN.PA",
+    "text": "Bien gérée mais sans vraie croissance : plutôt pour quelques mois que pour 20 ans. Tino regarderait vers 37 €, puis 32 €."
+   },
+   {
+    "time": "46:53",
+    "at": 2813,
+    "label": "Carrefour",
+    "symbol": "CA.PA",
+    "text": "Jérôme est mitigé, entre la dette et la concurrence. Tino surveille les 12 € : en dessous, la chute pourrait être forte."
+   },
+   {
+    "time": "52:57",
+    "at": 3177,
+    "label": "Kering",
+    "symbol": "KER.PA",
+    "text": "Un pari sur le redressement de Gucci. Tino attend un passage sous 140 €, et craint une forte chute si cette zone cède."
+   },
+   {
+    "time": "1:00:44",
+    "at": 3644,
+    "label": "Crédit Agricole",
+    "symbol": "ACA.PA",
+    "text": "La banque préférée de Tino à ce prix : première zone vers 14 €, et il en prendrait bien plus vers 11 à 12 €."
+   },
+   {
+    "time": "1:05:10",
+    "at": 3910,
+    "label": "BNP Paribas",
+    "symbol": "BNP.PA",
+    "text": "La meilleure des trois banques pour les deux, mais Tino la préférerait sous 70 €."
+   },
+   {
+    "time": "1:08:40",
+    "at": 4120,
+    "label": "LVMH",
+    "symbol": "MC.PA",
+    "text": "Prix correct pour les deux. Tino voit une première zone entre 350 et 380 €, puis vers 260 € si elle cède."
+   },
+   {
+    "time": "1:13:33",
+    "at": 4413,
+    "label": "Sanofi",
+    "symbol": "SAN.PA",
+    "text": "Jérôme l’aime bien, malgré la fin prochaine du brevet de son médicament vedette. Tino a vendu vers 100 € et n’achète pas à ce prix."
+   },
+   {
+    "time": "1:19:37",
+    "at": 4777,
+    "label": "Safran",
+    "symbol": "SAF.PA",
+    "text": "Très belle entreprise, mais trop chère pour les deux. Tino s’attend à plusieurs années sans direction."
+   },
+   {
+    "time": "1:22:46",
+    "at": 4966,
+    "label": "Alstom",
+    "symbol": "ALO.PA",
+    "text": "Un pari sur un redressement pour Jérôme. Tino craint un retour vers 6,35 €, son plus bas de 2004."
+   },
+   {
+    "time": "1:26:14",
+    "at": 5174,
+    "label": "Ipsen",
+    "symbol": "IPN.PA",
+    "text": "Bien gérée, avec beaucoup de trésorerie. Tino la trouve trop haute et regarderait vers 120 €."
+   },
+   {
+    "time": "1:28:37",
+    "at": 5317,
+    "label": "Eiffage",
+    "symbol": "FGR.PA",
+    "text": "Trop dépendante des autoroutes et des décisions politiques pour Jérôme. Tino attend un repli vers 80 à 90 €."
+   },
+   {
+    "time": "1:30:35",
+    "at": 5435,
+    "label": "TotalEnergies",
+    "symbol": "TTE.PA",
+    "text": "Trop liée au prix du pétrole pour Jérôme. Tino ne vendrait pas, mais n’achèterait qu’entre 48 et 55 €."
+   },
+   {
+    "time": "1:33:49",
+    "at": 5629,
+    "label": "Amundi",
+    "symbol": "AMUN.PA",
+    "text": "Très rentable, mais un peu chère pour Jérôme. Tino regarderait vers 75 €, sans trop la cumuler avec Crédit Agricole."
+   },
+   {
+    "time": "1:36:51",
+    "at": 5811,
+    "label": "Unibail",
+    "symbol": "URW.PA",
+    "text": "Trop de dettes pour Jérôme. Tino y voit peut-être un début de reprise, ou un achat vers 60 €."
+   }
   ]
  },
  {
@@ -141,145 +283,169 @@
     "time": "30:31",
     "at": 1831,
     "label": "TotalEnergies",
-    "symbol": "TTE.PA"
+    "symbol": "TTE.PA",
+    "text": "Elle bute sous 81 à 82 €. Il pense qu’elle pourrait revenir vers 65 à 70 €."
    },
    {
     "time": "32:11",
     "at": 1931,
     "label": "Thales",
-    "symbol": "HO.PA"
+    "symbol": "HO.PA",
+    "text": "Elle va et vient entre 210 et 280 €, et se trouve vers le haut : pour lui, le moment de protéger ses gains."
    },
    {
     "time": "34:16",
     "at": 2056,
     "label": "Veolia",
-    "symbol": "VIE.PA"
+    "symbol": "VIE.PA",
+    "text": "Dynamique haussière : on se laisse porter tant que ça monte, en surveillant les 38 à 40 €."
    },
    {
     "time": "35:18",
     "at": 2118,
     "label": "Engie",
-    "symbol": "ENGI.PA"
+    "symbol": "ENGI.PA",
+    "text": "Tout va bien au-dessus de 25,50 €. En dessous, ce serait moins positif à court terme."
    },
    {
     "time": "36:05",
     "at": 2165,
     "label": "Air Liquide",
-    "symbol": "AI.PA"
+    "symbol": "AI.PA",
+    "text": "Près de 30 % de hausse cette année. Un repli vers 170 à 177 € serait une zone d’achat à regarder."
    },
    {
     "time": "37:36",
     "at": 2256,
     "label": "Schneider Electric",
-    "symbol": "SU.PA"
+    "symbol": "SU.PA",
+    "text": "30 % de baisse entre son plus haut et son plus bas. Il ne s’inquiète pas tant que les 210 à 215 € tiennent."
    },
    {
     "time": "38:25",
     "at": 2305,
     "label": "Nexans",
-    "symbol": "NEX.PA"
+    "symbol": "NEX.PA",
+    "text": "15 % de baisse après un rachat jugé cher. Pour lui, rien n’est cassé à long terme."
    },
    {
     "time": "39:57",
     "at": 2397,
     "label": "Sanofi",
-    "symbol": "SAN.PA"
+    "symbol": "SAN.PA",
+    "text": "Le marché a aimé son rachat et la dynamique est haussière. Elle peut viser les 105 €."
    },
    {
     "time": "40:50",
     "at": 2450,
     "label": "Renault",
-    "symbol": "RNO.PA"
+    "symbol": "RNO.PA",
+    "text": "Il n’aime pas l’automobile, mais un rebond vers 30 € reste possible."
    },
    {
     "time": "41:42",
     "at": 2502,
     "label": "Wavestone",
-    "symbol": "WAVE.PA"
+    "symbol": "WAVE.PA",
+    "text": "Elle a bien rebondi début décembre, et il pense qu’il reste du potentiel."
    },
    {
     "time": "44:18",
     "at": 2658,
     "label": "Nexity",
-    "symbol": "NXI.PA"
+    "symbol": "NXI.PA",
+    "text": "Elle baisse depuis 5 ans. Petit signal positif au-dessus de 5 €, mais il n’est pas fan."
    },
    {
     "time": "45:53",
     "at": 2753,
     "label": "Robertet",
-    "symbol": "RBT.PA"
+    "symbol": "RBT.PA",
+    "text": "Une entreprise de qualité, pas chère vers 750 €. Il n’exclut pas un retour vers 1 000 € un jour."
    },
    {
     "time": "46:50",
     "at": 2810,
     "label": "Derichebourg",
-    "symbol": "DBG.PA"
+    "symbol": "DBG.PA",
+    "text": "Sans direction autour de 8 €. Il faudrait dépasser 9 € pour relancer la hausse."
    },
    {
     "time": "47:59",
     "at": 2879,
     "label": "Kalray",
-    "symbol": "ALKAL.PA"
+    "symbol": "ALKAL.PA",
+    "text": "Très spéculative : pour les traders, pas pour un investisseur."
    },
    {
     "time": "49:08",
     "at": 2948,
     "label": "Haffner Energy",
-    "symbol": "ALHAF.PA"
+    "symbol": "ALHAF.PA",
+    "text": "Il en a acheté à titre personnel. Elle évolue entre 0,50 et 0,90 €, et il propose de protéger ses gains."
    },
    {
     "time": "50:52",
     "at": 3052,
     "label": "Wallix",
-    "symbol": "ALLIX.PA"
+    "symbol": "ALLIX.PA",
+    "text": "Elle est repartie à la hausse, vers 26 €. Son objectif théorique est de 29 à 30 €."
    },
    {
     "time": "51:51",
     "at": 3111,
     "label": "Apple",
-    "symbol": "AAPL"
+    "symbol": "AAPL",
+    "text": "Attention à ne pas vendre trop vite. Un repli vers 310 à 320 $ serait une occasion, mais casser 310 $ serait mauvais signe."
    },
    {
     "time": "52:56",
     "at": 3176,
     "label": "Alphabet",
-    "symbol": "GOOGL"
+    "symbol": "GOOGL",
+    "text": "Zone clé. Si elle cède, retour possible vers 200 à 220 $, et il en achèterait à ce prix."
    },
    {
     "time": "53:44",
     "at": 3224,
     "label": "AMD",
-    "symbol": "AMD"
+    "symbol": "AMD",
+    "text": "Un repli vers 350 à 360 $ serait peut-être une porte d’entrée à surveiller."
    },
    {
     "time": "54:26",
     "at": 3266,
     "label": "Nike",
-    "symbol": "NKE"
+    "symbol": "NKE",
+    "text": "Toujours mal en point. Il attend qu’elle repasse au moins les 40 à 41 $."
    },
    {
     "time": "55:48",
     "at": 3348,
     "label": "Netskope",
-    "symbol": "NTSK"
+    "symbol": "NTSK",
+    "text": "Très belle configuration, mais un retour vers 27 $ serait une meilleure entrée."
    },
    {
     "time": "56:49",
     "at": 3409,
     "label": "AbbVie",
-    "symbol": "ABBV"
+    "symbol": "ABBV",
+    "text": "Belle tendance haussière, peut-être au début d’une correction : retour possible vers 267 $."
    },
    {
     "time": "57:34",
     "at": 3454,
     "label": "Nestlé",
-    "symbol": "NESN.SW"
+    "symbol": "NESN.SW",
+    "text": "Elle passe de baissière à neutre. L’espoir de hausse reste tant qu’elle tient au-dessus de 85 francs."
    },
    {
     "time": "58:19",
     "at": 3499,
     "label": "Novo Nordisk",
-    "symbol": "NVO"
+    "symbol": "NVO",
+    "text": "Toujours très baissière. Il conseille d’attendre qu’elle repasse les 43 à 44 $."
    }
   ]
  },

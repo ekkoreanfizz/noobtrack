@@ -16,7 +16,7 @@ def hist(r):
     js(r,{'results':out})
 def said(i,d,ch,pts,**k): return {'id':i,'date':d.isoformat(),'channel':ch,'title':'Exemple '+i[0],'short':'Il commence à douter.','points':pts,**k}
 PB='Le Podcast de la Bourse'
-SUM={'videos':[said('bbbbbbbbbbb',today-datetime.timedelta(days=5),PB,[{'theme':'Économie','time':'27:32','at':1652,'name':'Taux','text':'Ils montent.'},{'theme':'Indices','time':'52:03','at':3123,'name':'CAC 40','text':'Il doit tenir.','symbol':'^FCHI'}]),
+SUM={'videos':[said('bbbbbbbbbbb',today-datetime.timedelta(days=5),PB,[{'theme':'Économie','time':'27:32','at':1652,'name':'Taux','text':'Ils montent.'},{'theme':'Indices','time':'52:03','at':3123,'name':'CAC 40','text':'Il doit tenir.','symbol':'^FCHI'}],titles=[{'time':'09:02','at':542,'label':'Orange','symbol':'ORA.PA','text':'Il n’est pas fan.'}]),
  said('zzzzzzzzzzz',today-datetime.timedelta(days=12),PB,[{'theme':'Économie','time':'1:00','at':60,'name':'Avant','text':'Ancien.'}])]}
 D='00:00 TEASER\n01:03 INTRODUCTION\n02:55 PORTEFEUILLE\n04:52 BIOMÉRIEUX\n09:02 ORANGE\n13:40 SAINT-GOBAIN\n18:23 LVMH/ZZTITRE\n1:43:51 BILAN\n1:48:40 CONCLUSION'
 YT=[{'title':'BOURSE : exemple','link':'https://www.youtube.com/watch?v=bbbbbbbbbbb','date':(today-datetime.timedelta(days=5)).isoformat()+'T10:00:00Z','text':D,'image':None,'videoId':'bbbbbbbbbbb'}]
@@ -44,7 +44,8 @@ with sync_playwright() as p:
         res['son graphique dessous']='Saint-Gobain' in ch() and 'Cours sur 1 an' in ch()
         li.get_by_role('button',name='Orange').click(); pg.wait_for_timeout(700)
         res['clic : la vidéo saute au moment et se lance']='start=542' in src() and 'autoplay=1' in src() and 'Orange' in ch()
-        pg.get_by_role('button',name='Suivant : Saint-Gobain').click(); pg.wait_for_timeout(500)
+        said_o=body(); pg.get_by_role('button',name='Suivant : Saint-Gobain').click(); pg.wait_for_timeout(500)
+        res['ce qu’il en dit']='Il n’est pas fan.' in said_o
         res['suivant']='start=820' in src()
         res['déjà vu coché']='✓' in norm(li.get_by_role('button',name='Orange').inner_text())
         li.get_by_role('button',name='Zztitre').click(); pg.wait_for_timeout(300)

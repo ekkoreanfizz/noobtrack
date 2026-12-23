@@ -142,7 +142,7 @@ Utilisateur : Aubin, PC Windows `pcfixeaubin`, appli dans `C:\Users\aubin\Downlo
   `fetchPricesBatch` : une ligne connue par son ISIN (PER/AV) était introuvable, car le vrai serveur répond avec le symbole. `noQuoteToday` : lignes sans cours du jour.
 - 1.9.5 : « Ressources » en onglets (vendredi / mardi / lectures), tout dans la page : `resources/PlayerView` (lecteur + une colonne à côté : `SummaryList` d'abord, puis les titres), `TitleChart`, `PasteSteps` ; `SourceCard`, `PartModal`
   et `VideoTitleCard` supprimés. Résumés des vidéos `resumes.json` (racine) : écrits par Claude à partir de la vraie transcription (bouton « Afficher la transcription » de YouTube, dans le navigateur de l'appli
-  Claude sur le PC d'Aubin), avec nos mots, la minute de chaque point, `symbol` = graphique, `titles` = titres d'une vidéo dont le sommaire n'en nomme pas (symboles vérifiés sur Yahoo).
+  Claude sur le PC d'Aubin), avec nos mots, la minute de chaque point, `symbol` = graphique, `titles` = ce qu'il dit de chaque titre (`text`, relié par la minute), et la liste elle-même si le sommaire n'en nomme pas (symboles vérifiés sur Yahoo).
   Lus sur GitHub `main` par `/api/resumes` (`server/summaries.ts`) : pousser ce seul fichier sur `main` met l'appli à jour sans nouvelle version. Ne jamais y mettre la transcription elle-même.
 - Cartes du marché 1.5.0 : `SectorRotation.tsx` + `sectorRotation.ts` (fonds sectoriels iShares STOXX 600 / SPDR via `/api/historique`),
   `Readings.tsx` (Substack) via

@@ -29,7 +29,8 @@ export default function PlayerView({ video, moments, heading, short, foot, summa
   const m = picked ?? (summary ? said(summary.points[0]) : moments.find((x) => x.tie === 'mine') ?? moments.find((x) => x.tie) ?? moments.find((x) => !seen(x.key)) ?? moments[0]);
   const all = [...(summary?.points.map(said) ?? []), ...moments];
   const next = all[all.findIndex((x) => x.key === m?.key) + 1];
-  const words = summary?.points.find((p) => `dit${p.at}` === m?.key)?.text;
+  const point = summary?.points.find((p) => `dit${p.at}` === m?.key);
+  const words = point?.text ?? summary?.titles?.find((t) => t.at === m?.at)?.text;
   const box = useRef<HTMLDivElement>(null);
   const titles = useRef<HTMLElement>(null);
   const row = useRef<HTMLButtonElement>(null);
@@ -63,8 +64,8 @@ export default function PlayerView({ video, moments, heading, short, foot, summa
               <button type="button" aria-pressed={!onTitles} onClick={() => go(false)} className={jump(!onTitles)}>Résumé</button>
               <button type="button" aria-pressed={onTitles} onClick={() => go(true)} className={jump(onTitles)}>{short}{!onTitles && ties.map((t) => <TieBadge key={t} tie={t} short />)}</button>
             </div>}
-            <div ref={box} onScroll={(e) => setOnTitles(!!titles.current && e.currentTarget.scrollTop >= Math.min(titles.current.offsetTop, e.currentTarget.scrollHeight - e.currentTarget.clientHeight) - 40)} className="relative min-h-0 flex-1 overflow-y-auto">
-              {hasSummary && <SummaryList summary={summary} before={before} at={words ? m.at : undefined} onPlay={(p) => play(said(p))} />}
+            <div ref={box} onScroll={(e) => { const l = e.currentTarget; setOnTitles(!!titles.current && (titles.current.offsetTop < l.scrollTop + l.clientHeight / 2 || l.scrollTop + l.clientHeight >= l.scrollHeight - 2)); }} className="relative min-h-0 flex-1 overflow-y-auto">
+              {hasSummary && <SummaryList summary={summary} before={before} at={point?.at} onPlay={(p) => play(said(p))} />}
               <section ref={titles} aria-label={heading} className={hasSummary ? 'border-t-[1.5px] border-line' : ''}>
                 <div className="px-4 pb-1 pt-3"><h2 className="text-[14.5px] font-semibold text-ink">{heading}</h2><p className="text-[12.5px] text-ink-muted">Clique : la vidéo saute au bon moment</p></div>
                 <ul className="pb-2">
