@@ -1,0 +1,72 @@
+import { chaptersOf, type Chapter } from '@/feeds';
+
+/**
+ * Titles studied in the Friday video, read from its table of contents: « 04:52 BIOMÉRIEUX » (one title per
+ * chapter) or « 54:04 ASML/SAF/TTE » (several, by name or by code). No AI: a table of names, each symbol
+ * checked on Yahoo Finance (December 2026), then an exact search for the others. A title that is not
+ * recognized stays a plain name, never a guess.
+ */
+export interface VideoTitle { /** As the author wrote it. */ label: string; symbol: string | null; at: number; time: string }
+
+const NAMES = [
+  'AMD|AMD;META|META',
+  '2CRSI|AL2SI.PA;ABBVIE|ABBV;ABN AMRO|ABN.AS;ACCOR|AC.PA;ADP|ADP.PA;ADYEN|ADYEN.AS;AIR FRANCE|AF.PA;AIR LIQUIDE|AI.PA;AIRBUS|AIR.PA;ALPHABET|GOOGL',
+  'ALSTOM|ALO.PA;ALTEN|ATE.PA;AMAZON|AMZN;AMERIPRISE|AMP;AMUNDI|AMUN.PA;ANTHROPIC|ANT;APPLE|AAPL;APPLIED MATERIALS|AMAT;ARAMIS|ARAMI.PA;ARKEMA|AKE.PA',
+  'ASML|ASML.AS;AXA|CS.PA;BEKAERT|BEKB.BR;BEKB|BEKB.BR;BERKSHIRE|BRK-B;BIOMERIEUX|BIM.PA;BIOPHYTIS|ALBPS.PA;BNP PARIBAS|BNP.PA;BOOKING|BKNG;BOUYGUES|EN.PA',
+  'BROADCOM|AVGO;BUREAU VERITAS|BVI.PA;CAPGEMINI|CAP.PA;CAPITAL B|ALCPB.PA;CARREFOUR|CA.PA;CATERPILLAR|CAT;CISCO|CSCO;CITIGROUP|C;CLARIANE|CLARI.PA',
+  'COGNIZANT|CTSH;CREDIT AGRICOLE|ACA.PA;DANONE|BN.PA;DASSAULT|DSY.PA;DASSAULT AVIATION|AM.PA;EDENRED|EDEN.PA;EIFFAGE|FGR.PA;ELI LILLY|LLY;ELIOR|ELIOR.PA',
+  'ENGIE|ENGI.PA;ENR|ENR.DE;ESSILOR|EL.PA;EUROFINS|ERF.PA;EXPEDIA|EXPE;FDJ|FDJU.PA;FERRARI|RACE.MI;GE AEROSPACE|GE;GECINA|GFC.PA;GENFIT|GNFT.PA',
+  'GETLINK|GET.PA;GILEAD|GILD;GOOGLE|GOOGL;HERMES|RMS.PA;HP|HPQ;HUMANA|HUM;INTEL|INTC;INVENTIVA|IVA.PA;IPSEN|IPN.PA;JOHNSON|JNJ;JPMORGAN|JPM;KERING|KER.PA',
+  'KLA|KLAC;KLEPIERRE|LI.PA;L OREAL|OR.PA;LEGRAND|LR.PA;LOCKHEED|LMT;LVMH|MC.PA;MARVELL|MRVL;MASTERCARD|MA;MICHELIN|ML.PA;MICRON|MU;MICROSOFT|MSFT',
+  'NANOBIOTIX|NANO.PA;NEBIUS|NBIS;NETFLIX|NFLX;NEURONES|NRO.PA;NEXANS|NEX.PA;NEXITY|NXI.PA;NORDISK|NOVO-B.CO;NOVO NORDISK|NOVO-B.CO;NVIDIA|NVDA',
+  'ODET|ODET.PA;ONSEMI|ON;ORACLE|ORCL;ORANGE|ORA.PA;PALANTIR|PLTR;PERNOD|RI.PA;PROSUS|PRX.AS;PUBLICIS|PUB.PA;QUALCOMM|QCOM;RENAULT|RNO.PA;REXEL|RXL.PA',
+  'RHEINMETALL|RHM.DE;RIBER|ALRIB.PA;RUBIS|RUI.PA;SAFRAN|SAF.PA;SAINT GOBAIN|SGO.PA;SALESFORCE|CRM;SANOFI|SAN.PA;SCHNEIDER|SU.PA;SCOR|SCR.PA;SEB|SK.PA',
+  'SIEMENS ENERGY|ENR.DE;SIGNIFY|LIGHT.AS;SOCIETE GENERALE|GLE.PA;SODEXO|SW.PA;SOITEC|SOI.PA;SOPRA|SOP.PA;SPACEX|SPCX;SPIE|SPIE.PA;ST GOBAIN|SGO.PA',
+  'STELLANTIS|STLAP.PA;STIF|ALSTI.PA;STM|STMPA.PA;STMICRO|STMPA.PA;TELEPERFORMANCE|TEP.PA;TESLA|TSLA;TEXAS INSTRUMENTS|TXN;THALES|HO.PA;TOTAL|TTE.PA',
+  'TOTALENERGIES|TTE.PA;TRANSDIGM|TDG;TUI|TUI1.DE;UBISOFT|UBI.PA;UNIBAIL|URW.PA;UNIFY|ALUNI.PA;VALEO|FR.PA;VALLOUREC|VK.PA;VEOLIA|VIE.PA;VINCI|DG.PA',
+  'VISA|V;VIVENDI|VIV.PA;WALMART|WMT;WOLTERS|WKL.AS;WOLTERS KLUWER|WKL.AS;WORLDLINE|WLN.PA;ZOETIS|ZTS',
+].join(';');
+const TABLE = new Map(NAMES.split(';').map((x) => x.split('|') as [string, string]));
+const KEYS = [...TABLE.keys()].sort((a, b) => b.length - a.length);
+/** Codes as the author writes them in a group (« SAF », « MC »). « OR » is left out: it also means gold. */
+const CODES = new Map([...TABLE.values()].map((s) => [s.split('.')[0], s] as const).filter(([c]) => c.length >= 2 && c !== 'OR'));
+for (const c of 'NVDA SMCI AAPL AVGO INTC TSLA CRWV MRVL LULU ASTS COST SNDK BSX MSFT AMZN META GOOGL NFLX ORCL AMD PLTR NBIS'.split(' ')) CODES.set(c, c);
+/** Words of a group that are indices or themes, not titles. */
+const NOT_TITLES = new Set(['CAC', 'CAC 40', 'SMALL', 'MID', 'CAC SMALL', 'CAC MID', 'CAC MID 60', 'DAX', 'SP500', 'S P 500', 'NASDAQ', 'DOW', 'RUSSELL', 'OR', 'ARGENT', 'PETROLE', 'BITCOIN', 'BTC', 'ETH', 'MACRO', 'TAUX', 'VIX']);
+
+export const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim();
+
+function known(name: string, grouped: boolean): string | null {
+  const key = KEYS.find((k) => name === k || name.startsWith(`${k} `));
+  return (grouped ? CODES.get(name) : undefined) ?? (key ? TABLE.get(key)! : null);
+}
+
+/** The titles of a table of contents, in order, each one once. */
+export function titlesOf(chapters: Chapter[]): VideoTitle[] {
+  const parts = chapters.map((c) => {
+    const names = c.title.replace(/^\s*(bonus\s*:|achats?\s|ventes?\s)\s*/i, '').split('/').map((x) => x.trim()).filter(Boolean);
+    return { c, grouped: names.length > 1, names };
+  });
+  const hit = parts.map((p) => p.names.some((n) => known(plain(n), p.grouped)));
+  const first = hit.indexOf(true), last = hit.lastIndexOf(true);
+  const out: VideoTitle[] = [];
+  const seen = new Set<string>();
+  parts.forEach((p, i) => {
+    // An unknown name counts only in a group that holds a known title: « MACRO » or « IMAGE » alone is a theme.
+    if (first < 0 || i < first || i > last || !hit[i]) return;
+    for (const n of p.names) {
+      const key = plain(n);
+      if (!key || NOT_TITLES.has(key)) continue;
+      const symbol = known(key, p.grouped);
+      const id = symbol ?? key;
+      if (seen.has(id)) continue;
+      seen.add(id);
+      out.push({ label: n, symbol, at: p.c.at, time: p.c.time });
+    }
+  });
+  return out;
+}
+export const titlesOfText = (description: string) => titlesOf(chaptersOf(description));
+
+/** « SCHNEIDER ELECTRIC » → « Schneider Electric »; short codes (« LVMH », « SAF ») stay as they are. */
+export const titleLabel = (s: string) => (s.length <= 4 ? s : s.toLowerCase().replace(/(^|[\s\-/&.])(\p{L})/gu, (_, a: string, b: string) => a + b.toUpperCase()));

@@ -3,8 +3,8 @@ import type { AppState } from '@/types';
 import { computePositions } from '@/positions';
 import DailyRecap from '@/components/DailyRecap';
 import SectorRotation from '@/components/SectorRotation';
-import FridayVideo from '@/components/FridayVideo';
-import Readings from '@/components/Readings';
+import VideoWeek from '@/components/market/VideoWeek';
+import type { TabId } from '@/components/Sidebar';
 import WeekSummary from '@/components/market/WeekSummary';
 import WeekBand from '@/components/market/WeekBand';
 import { useWeek } from '@/useWeek';
@@ -13,23 +13,24 @@ import Commodities from '@/components/market/Commodities';
 import { DASH_FRAME } from '@/components/dashboard/DashCard';
 import { CustomBar, CustomBlocks, CustomButton, CustomProvider, useCustomPage } from '@/components/CustomBlocks';
 
-const LABELS: Record<string, string> = { seance: 'La séance', semaine: 'Tes lignes depuis lundi', secteurs: 'Où va l’argent', matieres: 'Matières premières', video: 'La vidéo du vendredi', mardi: 'Le point de marché du mardi', lectures: 'Mes lectures' };
+const LABELS: Record<string, string> = { seance: 'La séance', semaine: 'Tes lignes depuis lundi', secteurs: 'Où va l’argent', matieres: 'Matières premières', video: 'Les titres de la vidéo du vendredi' };
 
 /**
  * « Marché du jour » (the session, the indices, the user's lines, where the money goes today) or, with `week`,
- * « Marché de la semaine » (the last 5 sessions, where the money went over the week, the videos and the readings).
+ * « Marché de la semaine » (the last 5 sessions, where the money went over the week, the titles of the Friday video).
+ * The videos and the readings themselves are in « Ressources ».
  * Everything here is read from public sources, no AI.
  */
-export default function Market({ state, week = false }: { state: AppState; week?: boolean }) {
-  return week ? <WeekPage state={state} /> : <MarketPage state={state} w={null} />;
+export default function Market({ state, week = false, go }: { state: AppState; week?: boolean; go?: (t: TabId) => void }) {
+  return week ? <WeekPage state={state} go={go} /> : <MarketPage state={state} w={null} />;
 }
 
 /** The week is read once for the band and the lines card. */
-function WeekPage({ state }: { state: AppState }) {
-  return <MarketPage state={state} w={useWeek(state)} />;
+function WeekPage({ state, go }: { state: AppState; go?: (t: TabId) => void }) {
+  return <MarketPage state={state} w={useWeek(state)} go={go} />;
 }
 
-function MarketPage({ state, w }: { state: AppState; w: ReturnType<typeof useWeek> | null }) {
+function MarketPage({ state, w, go }: { state: AppState; w: ReturnType<typeof useWeek> | null; go?: (t: TabId) => void }) {
   const week = w !== null;
   const hasLines = useMemo(() => computePositions(state).some((p) => p.qty > 0), [state]);
   const custom = useCustomPage(week ? 'noobtrack-marche-semaine-layout' : 'noobtrack-marche-layout');
@@ -43,7 +44,7 @@ function MarketPage({ state, w }: { state: AppState; w: ReturnType<typeof useWee
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-display text-[22px] font-semibold text-ink">{week ? 'Marché de la semaine' : 'Marché du jour'}</h1>
-          <p className="text-[13px] text-ink-muted">{week ? 'Ta rétrospective depuis lundi : tes placements, les indices, les matières premières, les secteurs, les vidéos et tes lectures.' : `${today.charAt(0).toUpperCase() + today.slice(1)} · la séance, les indices et où va l’argent aujourd’hui (relus toutes les 15 minutes).`}</p>
+          <p className="text-[13px] text-ink-muted">{week ? 'Ta rétrospective depuis lundi : tes placements, les indices, les matières premières, les secteurs et les titres de la vidéo du vendredi.' : `${today.charAt(0).toUpperCase() + today.slice(1)} · la séance, les indices et où va l’argent aujourd’hui (relus toutes les 15 minutes).`}</p>
         </div>
         <CustomButton />
       </div>
@@ -59,14 +60,8 @@ function MarketPage({ state, w }: { state: AppState; w: ReturnType<typeof useWee
         ) }]),
         ...(w ? [{ id: 'semaine', label: LABELS.semaine, node: <WeekSummary week={w.week} failed={w.failed} hasLines={w.hasLines} reading={w.reading} /> }] : []),
         { id: 'secteurs', label: LABELS.secteurs, node: <SectorRotation state={state} both days={secDays} onDays={setSecDays} locked={!week} noToday={week} /> },
+        ...(week ? [{ id: 'video', label: LABELS.video, node: <VideoWeek state={state} go={go} /> }] : []),
       ]} />
-      <div className="grid items-start gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(440px,100%),1fr))]">
-        <CustomBlocks blocks={[
-          // The videos sum up the week (Friday) or the fortnight (Tuesday), and the readings: all in « Marché de la semaine ».
-          ...(week ? [{ id: 'video', label: LABELS.video, node: <FridayVideo state={state} /> }, { id: 'mardi', label: LABELS.mardi, node: <FridayVideo state={state} kind="mardi" /> }] : []),
-          ...(week ? [{ id: 'lectures', label: LABELS.lectures, node: <Readings state={state} /> }] : []),
-        ]} />
-      </div>
       <CustomBar labels={LABELS} />
     </div>
     </CustomProvider>
