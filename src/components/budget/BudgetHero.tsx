@@ -1,4 +1,5 @@
 import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import type { ReactNode } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { chartTip } from '@/components/ChartTip';
 import { eur0, fr } from '@/format';
@@ -16,10 +17,10 @@ const box = 'rounded-xl border border-white/15 bg-white/[0.08] px-3.5 py-2.5';
 const arrow = 'grid h-7 w-7 place-items-center rounded-full bg-white/10 text-white hover:bg-white/20 disabled:opacity-30';
 
 /** Band of the Budget page: what is left of the month, how the income is split, and the free money month by month. */
-export default function BudgetHero({ year, month, totals, year12, editType, paid, scheduled, onMonth }: {
+export default function BudgetHero({ year, month, totals, year12, editType, paid, scheduled, onMonth, right }: {
   year: number; month: number; totals: MonthTotals; year12: MonthTotals[]; editType: boolean;
   /** Savings already paid in and scheduled this month (accounts linked to the lines). */
-  paid: number; scheduled: number; onMonth: (m: number) => void;
+  paid: number; scheduled: number; onMonth: (m: number) => void; right?: ReactNode;
 }) {
   const { income, fixed, courantes, savings, reste } = totals;
   const rate = income > 0 ? (savings / income) * 100 : 0;
@@ -67,7 +68,7 @@ export default function BudgetHero({ year, month, totals, year12, editType, paid
           </div>
         </div>
       </div>
-      <div className="min-w-0">
+      {right ?? <div className="min-w-0">
         <div className="num text-[13px] text-[#e9dccd]">Reste libre prévu, mois par mois · <b className="font-semibold text-white">{eur0(yearReste)}</b> sur l’année</div>
         <div className="mt-2 h-[270px]">
           <ResponsiveContainer width="100%" height="100%">
@@ -82,7 +83,7 @@ export default function BudgetHero({ year, month, totals, year12, editType, paid
           </ResponsiveContainer>
         </div>
         <p className="mt-1 text-[12px] text-[#e0cfbd]">Clique sur un mois pour l’ouvrir. Une prime versée une fois par an fait monter son mois.</p>
-      </div>
+      </div>}
     </section>
   );
 }
