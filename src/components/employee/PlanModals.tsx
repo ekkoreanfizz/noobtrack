@@ -68,7 +68,7 @@ export default function PlanModals({ plans, todayIso, error, planForm, setPlanFo
             {moveForm.kind === 'releve' && (
               <label className="block"><span className={lbl}>Dont disponible (€)</span><input inputMode="decimal" value={moveForm.available} onChange={(e) => setMoveForm({ ...moveForm, available: e.target.value })} placeholder="d’après ton relevé" aria-label="Dont disponible" className="input-base num w-full text-right" /></label>
             )}
-            {moveForm.kind === 'versement' && moveRetirement && <p className="text-xs text-ink-muted">Ce versement est repris dans Fiscalité, avec le plafond PER.</p>}
+            {moveForm.kind === 'versement' && moveRetirement && plans.find((x) => x.id === moveForm.planId)?.kind !== 'PERCO' && <p className="text-xs text-ink-muted">Ce versement est repris dans Fiscalité, avec le plafond PER.</p>}
             {moveForm.kind === 'releve' && <p className="text-xs text-ink-muted">Le solde de ton relevé inclut les gains ou pertes des fonds : c’est lui qui fait foi.</p>}
             {error && <p className="text-sm text-accent-red">{error}</p>}
             <div className="flex justify-end gap-2"><button onClick={() => setMoveForm(null)} className="btn-ghost">Annuler</button><button onClick={saveMove} className="btn-primary">Enregistrer</button></div>

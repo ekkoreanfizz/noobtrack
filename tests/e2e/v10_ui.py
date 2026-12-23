@@ -90,7 +90,7 @@ with sync_playwright() as p:
         res['ligne : fiche Cours et risque']='Saint-Gobain' in dt and pg.get_by_role('tab',name='Cours et risque').get_attribute('aria-selected')=='true'
         res['ligne : concurrent suggéré']='Compagnie Exemple' in dt and 'suggéré' in dt and set(peers_reqs)=={'SGO.PA'}
         if not res['ligne : concurrent suggéré']: print('DEBUG', peers_reqs, dt[-600:])
-        dlg.get_by_role('button',name='1S',exact=True).click(); pg.wait_for_timeout(500)  # 1.9.7 : nouveau graphique
+        dlg.get_by_role('button',name='1S',exact=True).click(); pg.wait_for_timeout(500)  # 1.9.8 : nouveau graphique
         dlg.get_by_role('button',name='M10',exact=True).click(); pg.wait_for_timeout(300)
         dt=norm(dlg.inner_text()); res['fiche : bougies 1S + M10']='une bougie = 1 semaine' in dt and dlg.get_by_role('button',name='M10',exact=True).get_attribute('aria-pressed')=='true'
         dlg.screenshot(path=f'{OUT}/v10_fiche_ligne.png')

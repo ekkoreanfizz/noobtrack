@@ -174,6 +174,7 @@ function migrateAppState(raw: unknown): AppState {
       if (Array.isArray(obj.holdings)) obj.holdings = obj.holdings.map(fix);
       if (Array.isArray(obj.brokerOrders)) obj.brokerOrders = obj.brokerOrders.map(fix);
       if (Array.isArray(obj.dcaSchedules)) obj.dcaSchedules = obj.dcaSchedules.map(fix);
+      if (Array.isArray(obj.dividends)) obj.dividends = obj.dividends.map(fix);
     }
   }
   if (Array.isArray(obj.brokerOrders)) obj.brokerOrders = obj.brokerOrders.map((o) => ({ ...o, id: ensureUuid(o.id) }));
