@@ -1,5 +1,5 @@
 import json,sys,os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
-from seed import seed, H
+from seed import seed, H, show_all_dash
 from playwright.sync_api import sync_playwright
 OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'out'); res={}; errs=[]
 def norm(t): return t.replace(' ',' ').replace('\xa0',' ')
@@ -8,7 +8,7 @@ with sync_playwright() as p:
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
     pg=b.new_page(viewport={'width':1440,'height':900}); pg.on('pageerror',lambda e: errs.append(str(e)[:300]))
     pg.route('**/api/benchmark-history', hist)
-    y=seed(pg)
+    y=seed(pg); show_all_dash(pg)  # 1.9.0 : la projection fait partie des cartes masquées au départ
     t=norm(pg.inner_text('main'))
     res['projection sur l’accueil']='Projection' in t and 'Dans 20 ans' in t and 'par mois, à 3 % par an' in t
     pg.get_by_role('button',name='modifier',exact=True).first.click(); pg.wait_for_timeout(200)
@@ -19,10 +19,12 @@ with sync_playwright() as p:
     pg.screenshot(path=f'{OUT}/accueil.png'); pg.set_viewport_size({'width':1440,'height':900})
     # épargne par année
     pg.get_by_role('button',name='Épargne').first.click(); pg.wait_for_timeout(500)
-    t=norm(pg.inner_text('main'))
+    pg.get_by_role('button',name='Mouvements et années ›').first.click(); pg.wait_for_timeout(300)  # refonte : les années sont dans la fenêtre du livret
+    t=norm(pg.get_by_role('dialog').inner_text()); pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
     res['épargne par année']='Par année' in t and 'Intérêts estimés' in t and f'{y} (en cours)' in t
     # dividendes
     pg.get_by_role('button',name='Investissements').first.click(); pg.wait_for_timeout(800)
+    pg.locator('button[title="Ouvrir PEA et ses lignes"]').click(); pg.wait_for_timeout(600)  # refonte : les lignes sont dans la vue d’un compte
     pg.get_by_role('button',name='Plus d’actions pour Veolia').click(); pg.get_by_role('menuitem',name='Ajouter un dividende').click(); pg.wait_for_timeout(300)
     dlg=pg.get_by_role('dialog',name='Ajouter un dividende')
     cash0=json.loads(pg.evaluate("localStorage.getItem('fin-tracker-v2')"))['years'][y]['brokerEnvelopes'][0]['cash']

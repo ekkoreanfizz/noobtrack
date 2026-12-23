@@ -259,9 +259,9 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h1 className="font-display text-[22px] font-semibold text-ink">Investissements</h1>
             <div className="flex flex-wrap items-center gap-2">
-              {quotesAt && positions.length > 0 && (
-                <span className="num rounded-full border border-line bg-bg-card px-3 py-1 text-[12.5px] text-ink-muted" title={`Cours du ${new Date(quotesAt).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}`}>
-                  {refreshing ? 'cours en cours de mise à jour…' : `cours ${sinceText(quotesAt)}`} · <button onClick={refreshPrices} disabled={refreshing} className="font-semibold text-brand hover:underline disabled:opacity-50" title="Relire les derniers cours de tes lignes"><RefreshCw className={`inline h-3 w-3 ${refreshing ? 'animate-spin' : ''}`} /> actualiser</button>
+              {positions.length > 0 && (
+                <span className="num rounded-full border border-line bg-bg-card px-3 py-1 text-[12.5px] text-ink-muted" title={quotesAt ? `Cours du ${new Date(quotesAt).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}` : 'Les cours de tes lignes n’ont pas encore été lus'}>
+                  {refreshing ? 'cours en cours de mise à jour…' : quotesAt ? `cours ${sinceText(quotesAt)}` : 'cours pas encore lus'} · <button onClick={refreshPrices} disabled={refreshing} className="font-semibold text-brand hover:underline disabled:opacity-50" title="Relire les derniers cours de tes lignes"><RefreshCw className={`inline h-3 w-3 ${refreshing ? 'animate-spin' : ''}`} /> actualiser</button>
                 </span>
               )}
               {refreshStatus && (refreshStatus.fail > 0 || refreshStatus.missing.length > 0) && <span className="text-xs text-ink-muted">{refreshStatus.missing.length ? <MissingQuotes names={refreshStatus.missing} /> : `${refreshStatus.fail} cours non lus`}</span>}

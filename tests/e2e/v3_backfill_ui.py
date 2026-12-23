@@ -11,7 +11,7 @@ with sync_playwright() as p:
     pg=b.new_page(viewport={'width':1440,'height':900}); pg.on('pageerror',lambda e: errs.append(str(e)[:300]))
     pg.route('**/api/search',search)
     y=seed(pg)
-    pg.get_by_role('button',name='Investissements').first.click(); pg.wait_for_timeout(500)
+    pg.get_by_role('button',name='Investissements').first.click(); pg.wait_for_timeout(2000)
     pg.get_by_role('button',name='actualiser',exact=True).first.click(); pg.wait_for_timeout(2500)
     st=json.loads(pg.evaluate("localStorage.getItem('fin-tracker-v2')")); h=[x for x in st['years'][y]['holdings'] if x['ticker']=='VIE.PA'][0]
     res['Veolia : secteur rempli tout seul']=h.get('sector')=='Services publics' and h.get('country')=='France'
