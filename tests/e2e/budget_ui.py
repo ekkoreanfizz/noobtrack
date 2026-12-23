@@ -10,11 +10,11 @@ with sync_playwright() as p:
     y=seed(pg)
     pg.get_by_role('button',name='Budget').first.click(); pg.wait_for_timeout(700)
     t=norm(pg.inner_text('main'))
-    res['mois courant + budget type']=f'Décembre {y}' in t and 'Ce mois suit ton budget type' in t
+    res['mois courant + budget type']=f'Décembre {y}' in t and 'suit le budget type' in t
     res['crédit repris (829,87 €)']='Crédit Appartement' in t and '829,87 €' in t
     # budget type : ajouter des dépenses courantes
     pg.get_by_role('button',name='Modifier le budget type').click(); pg.wait_for_timeout(300)
-    res['mode budget type']='Tu modifies le budget type' in norm(pg.inner_text('main'))
+    res['mode budget type']='Chaque changement s’applique à tous ces mois' in norm(pg.inner_text('main'))
     for n,a,c in [('Courses','450','Alimentation'),('Transport','150','Transport'),('Sorties','200','Loisirs')]:
         pg.get_by_role('button',name='Ajouter une dépense courante').click(); pg.wait_for_timeout(150)
         pg.locator('input[aria-label="Nom"]:focus').fill(n)
@@ -26,8 +26,8 @@ with sync_playwright() as p:
     res['épargne reliée']=s['budgetSavings'][0].get('target','').startswith('broker:') and s['budgetSavings'][1].get('target','').startswith('savings:')
     pg.get_by_role('button',name='Retour à décembre').click(); pg.wait_for_timeout(300)
     t=norm(pg.inner_text('main'))
-    res['KPI dépenses 1 709,87 €']='1 709,87 €' in t
-    res['reste libre 790,13 €']='790,13 €' in t
+    res['bandeau dépenses 1 710 €']='1 710 €' in t
+    res['reste libre 790 €']='Reste libre ce mois' in t and '790 €' in t
     res['note PEA : 200 € programmés le 28 · 100 € à compléter']=bool(re.search(r'200,00 € programmés le 28/\d\d · 100,00 € à compléter', t))
     res['note Livret A : pas encore versé']='Pas encore versé ce mois' in t
     res['taux d’épargne 16,7 %']='16,7 %' in t

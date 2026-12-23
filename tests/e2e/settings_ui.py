@@ -10,7 +10,7 @@ with sync_playwright() as p:
     y=seed(pg)
     pg.get_by_role('button',name='Réglages').first.click(); pg.wait_for_timeout(600)
     t=norm(pg.inner_text('main'))
-    res['ordre : taux, sauvegarde, courtiers']=t.index('Taux et barèmes')<t.index('Sauvegarde')<t.index('Courtiers et frais')<t.index('Apparence')<t.index('Données')<t.index('Réglages avancés')
+    res['ordre : sauvegarde, données, courtiers, apparence, taux']=t.index('Sauvegarde')<t.index('Données')<t.index('Courtiers et frais')<t.index('Apparence')<t.index('Taux et barèmes')<t.index('Réglages avancés')
     res['courtiers : résumé et utilisation']='1,99 € jusqu’à 500 €, puis 0,6 %' in t and 'PEA' in t
     res['sauvegarde jamais faite']='Aucune sauvegarde pour l’instant' in t
     # nouveau courtier

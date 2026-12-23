@@ -17,7 +17,7 @@ with sync_playwright() as p:
     res['écart nov +1 500']='+1 500 €' in t
     pg.locator('main').screenshot(path='out/bilan_mois.png')
     pg.get_by_role('button',name='Année').click(); pg.wait_for_timeout(800)
-    t=norm(pg.inner_text('main')); res['année : mois par mois']='Mois par mois' in t
+    t=norm(pg.inner_text('main')); res['année : mois par mois']='Patrimoine mois par mois' in t
     pg.locator('main').screenshot(path='out/bilan_annee.png')
     pg.evaluate("window.dispatchEvent(new Event('beforeprint'))"); pg.emulate_media(media='print'); pg.wait_for_timeout(500)
     res['impression : menu caché']=not pg.locator('aside').is_visible() and pg.get_by_text('D’où vient l’écart').is_visible()
