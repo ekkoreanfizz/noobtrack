@@ -1,9 +1,9 @@
-import { chaptersOf, type Chapter } from '@/feeds';
+import type { Chapter } from '@/feeds';
 
 /**
  * Titles studied in the Friday video, read from its table of contents: « 04:52 BIOMÉRIEUX » (one title per
  * chapter) or « 54:04 ASML/SAF/TTE » (several, by name or by code). No AI: a table of names, each symbol
- * checked on Yahoo Finance (December 2026), then an exact search for the others. A title that is not
+ * checked on Yahoo Finance (December 2026), then a search of the exact name for the others. A title that is not
  * recognized stays a plain name, never a guess.
  */
 export interface VideoTitle { /** As the author wrote it. */ label: string; symbol: string | null; at: number; time: string }
@@ -25,11 +25,19 @@ const NAMES = [
   'STELLANTIS|STLAP.PA;STIF|ALSTI.PA;STM|STMPA.PA;STMICRO|STMPA.PA;TELEPERFORMANCE|TEP.PA;TESLA|TSLA;TEXAS INSTRUMENTS|TXN;THALES|HO.PA;TOTAL|TTE.PA',
   'TOTALENERGIES|TTE.PA;TRANSDIGM|TDG;TUI|TUI1.DE;UBISOFT|UBI.PA;UNIBAIL|URW.PA;UNIFY|ALUNI.PA;VALEO|FR.PA;VALLOUREC|VK.PA;VEOLIA|VIE.PA;VINCI|DG.PA',
   'VISA|V;VIVENDI|VIV.PA;WALMART|WMT;WOLTERS|WKL.AS;WOLTERS KLUWER|WKL.AS;WORLDLINE|WLN.PA;ZOETIS|ZTS',
+  'COREWEAVE|CRWV;WAVESTONE|WAVE.PA;EXOSENS|EXENS.PA;ERAMET|ERA.PA;OVH|OVH.PA;EUTELSAT|ETL.PA;ATOS|ATO.PA;ADIDAS|ADS.DE;SWORD|SWP.PA;FORVIA|FRVIA.PA',
+  'ENTECH|ALESE.PA;TAKE TWO|TTWO;ROCKET LAB|RKLB;MANITOU|MTU.PA;AMG|AMG.AS;SARTORIUS|DIM.PA;ECONOCOM|ECONB.BR;VUSION|VU.PA;OHB|OHB.DE;TONIES|TNIE.DE',
+  'INFINEON|IFX.DE;COMMERZBANK|CBK.DE;GTT|GTT.PA;BOURSE DIRECT|BSD.PA;TSMC|TSM;DISNEY|DIS;EQUASENS|EQS.PA;BOLLORE|BOL.PA;LAURENT PERRIER|LPE.PA;ARES|ARES',
+  'ADOBE|ADBE;SOFI|SOFI;THEON|THEON.AS;IT LINK|ALITL.PA;SAP|SAP.DE;SIEMENS|SIE.DE;ALLIANZ|ALV.DE;NOKIA|NOKIA.HE;NIKE|NKE;STARBUCKS|SBUX;PAYPAL|PYPL',
+  'COCA COLA|KO;MCDONALD|MCD;PFIZER|PFE;UNITEDHEALTH|UNH;ESTEE LAUDER|EL;INTERPARFUMS|ITP.PA;VIRBAC|VIRP.PA;TRIGANO|TRI.PA;BENETEAU|BEN.PA;FNAC|FNAC.PA',
+  'M6|MMT.PA;TF1|TFI.PA;COFACE|COFA.PA;COVIVIO|COV.PA;ICADE|ICAD.PA;IMERYS|NK.PA;JCDECAUX|DEC.PA;REMY COINTREAU|RCO.PA;SOLVAY|SOLB.BR;SYENSQO|SYENS.BR',
+  'VALNEVA|VLA.PA;VERALLIA|VRLA.PA;WENDEL|MF.PA;EURAZEO|RF.PA;EURONEXT|ENX.PA;DERICHEBOURG|DBG.PA;PLUXEE|PLX.PA;ELIS|ELIS.PA;ID LOGISTICS|IDL.PA',
+  'LECTRA|LSS.PA',
 ].join(';');
 const TABLE = new Map(NAMES.split(';').map((x) => x.split('|') as [string, string]));
 const KEYS = [...TABLE.keys()].sort((a, b) => b.length - a.length);
-/** Codes as the author writes them in a group (« SAF », « MC »). « OR » is left out: it also means gold. */
-const CODES = new Map([...TABLE.values()].map((s) => [s.split('.')[0], s] as const).filter(([c]) => c.length >= 2 && c !== 'OR'));
+/** Codes as the author writes them in a group (« SAF », « MC »). « OR » is left out: it also means gold. Paris wins (« EL » = EssilorLuxottica). */
+const CODES = new Map([...TABLE.values()].sort((a, b) => Number(a.endsWith('.PA')) - Number(b.endsWith('.PA'))).map((s) => [s.split('.')[0], s] as const).filter(([c]) => c.length >= 2 && c !== 'OR'));
 for (const c of 'NVDA SMCI AAPL AVGO INTC TSLA CRWV MRVL LULU ASTS COST SNDK BSX MSFT AMZN META GOOGL NFLX ORCL AMD PLTR NBIS'.split(' ')) CODES.set(c, c);
 /** Words of a group that are indices or themes, not titles. */
 const NOT_TITLES = new Set(['CAC', 'CAC 40', 'SMALL', 'MID', 'CAC SMALL', 'CAC MID', 'CAC MID 60', 'DAX', 'SP500', 'S P 500', 'NASDAQ', 'DOW', 'RUSSELL', 'OR', 'ARGENT', 'PETROLE', 'BITCOIN', 'BTC', 'ETH', 'MACRO', 'TAUX', 'VIX']);
@@ -48,12 +56,13 @@ export function titlesOf(chapters: Chapter[]): VideoTitle[] {
     return { c, grouped: names.length > 1, names };
   });
   const hit = parts.map((p) => p.names.some((n) => known(plain(n), p.grouped)));
-  const first = hit.indexOf(true), last = hit.lastIndexOf(true);
+  const first = hit.indexOf(true);
   const out: VideoTitle[] = [];
   const seen = new Set<string>();
   parts.forEach((p, i) => {
-    // An unknown name counts only in a group that holds a known title: « MACRO » or « IMAGE » alone is a theme.
-    if (first < 0 || i < first || i > last || !hit[i]) return;
+    // An unknown name alone is a theme (« MACRO », « IMAGE »); in a group after the first known title, it is a title.
+    const group = p.grouped && i > first && !p.names.some((n) => NOT_TITLES.has(plain(n)));
+    if (first < 0 || (!hit[i] && !group)) return;
     for (const n of p.names) {
       const key = plain(n);
       if (!key || NOT_TITLES.has(key)) continue;
@@ -66,7 +75,32 @@ export function titlesOf(chapters: Chapter[]): VideoTitle[] {
   });
   return out;
 }
-export const titlesOfText = (description: string) => titlesOf(chaptersOf(description));
+
+/** Where a listing is preferred, for a name that is not in the table. */
+const PLACES = ['.PA', '.AS', '.BR', '.DE', '.MI', '.MC', ''];
+/** Among search results, the share whose name starts with exactly this name (null: none, never the nearest one). */
+export function sameName(label: string, results: { symbol: string; name: string; type?: string }[]): string | null {
+  const key = plain(label);
+  if (key.length < 3) return null;
+  const ok = results.filter((r) => r.type === 'Action' && `${plain(r.name)} `.startsWith(`${key} `));
+  for (const p of PLACES) { const hit = ok.find((r) => (p ? r.symbol.endsWith(p) : !r.symbol.includes('.'))); if (hit) return hit.symbol; }
+  return null;
+}
+/** Symbols of the names that are not in the table, searched on Yahoo Finance once and kept on this computer. */
+const FOUND = 'noobtrack-titres-video';
+export async function searchTitles(titles: VideoTitle[]): Promise<Record<string, string>> {
+  let found: Record<string, string> = {};
+  try { found = JSON.parse(localStorage.getItem(FOUND) ?? '{}') ?? {}; } catch { /* searched again */ }
+  await Promise.all(titles.filter((t) => !t.symbol && !found[plain(t.label)]).map(async (t) => {
+    try {
+      const r = await fetch('/api/search', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q: t.label }) });
+      const s = sameName(t.label, (await r.json()).results ?? []);
+      if (s) found[plain(t.label)] = s;
+    } catch { /* stays without a chart */ }
+  }));
+  try { localStorage.setItem(FOUND, JSON.stringify(found)); } catch { /* not kept */ }
+  return found;
+}
 
 const WRITTEN: Record<string, string> = { TOTALENERGIES: 'TotalEnergies', BIOMÉRIEUX: 'bioMérieux', 'BNP PARIBAS': 'BNP Paribas', 'GE AEROSPACE': 'GE Aerospace', 'KLA CORPORATION': 'KLA', JPMORGAN: 'JPMorgan', SPACEX: 'SpaceX', 'ABN AMRO': 'ABN AMRO', TRANSDIGM: 'TransDigm', ABBVIE: 'AbbVie' };
 /** « SCHNEIDER ELECTRIC » → « Schneider Electric »; short codes (« LVMH », « SAF ») stay as they are. */

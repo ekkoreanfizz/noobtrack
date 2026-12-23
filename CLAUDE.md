@@ -82,7 +82,7 @@ Utilisateur : Aubin, PC Windows `pcfixeaubin`, appli dans `C:\Users\aubin\Downlo
   au-delà d'1 an points hebdo `toWeekly`, « Tout » = `/api/historique` range `max` en bougies mensuelles), figures `chartPatterns.ts`
   (levels, channel r² ≥ 0,6, doubles, maCross, recordGap, watchSignals) + textes `analysis/chartFigures.ts` + `ChartFigures.tsx`,
   `RsiCard.tsx` (RSI 10 j). Pastille `analysis/WatchBadge.tsx` (`useSignals`).
-  Carte Nicolas Chéron : `FridayVideo kind="mardi"` (`CHERON_CHANNEL`, `marketPointVideo`). Idées à venir : fichier du projet `idees-a-venir.md`.
+  Nicolas Chéron : `CHERON_CHANNEL`, `marketPointVideo`. Idées à venir : fichier du projet `idees-a-venir.md`.
 - 1.7.1 : Actualité du marché en onglets Jour / Semaine (`noobtrack-marche-vue` ; période des secteurs pilotée par `days`/`onDays` de `SectorRotation`).
   Fiche `max-w-[min(1480px,96vw)]` ; `chartTrends.ts` (`trendLines` en log, `trends` CT/MT/LT), zones en bandes (`Level.lo/hi`, `otherZones`),
   menu `analysis/ShowMenu.tsx` (`noobtrack-fiche-afficher`). Concurrents de la watchlist : `PeerStore` (Peers ← RiskSheet ← LineSheetModal), `WatchItem.peers`.
@@ -119,8 +119,13 @@ Utilisateur : Aubin, PC Windows `pcfixeaubin`, appli dans `C:\Users\aubin\Downlo
   hauteurs en vh → `calc(Nvh/var(--ui-zoom,1))`, positions écran (getBoundingClientRect, clientX) → diviser par `currentUiZoom()` (RowMenu, ExposureMap).
   Dates des courbes `src/chartDates.ts` (`axisDate` jour/mois si ≤ 92 j, `monthTicks`, `periodWords` « depuis le … »). Projection des dividendes refaite
   `portfolio/DividendProjection.tsx` (clé `projection-dividendes-v2`, 10/20/30 ans, `byYear` de `projectDividends`).
+- 1.9.2 : page « Ressources » (`resources`, `components/Resources.tsx`) : `market/ResourcesBand`, `VideoTitles` + `VideoTitleCard`, `VideoTitleModal` (lecteur officiel
+  youtube-nocookie `?start=` à côté de `PriceChart`), `TuesdayPoint`, `Readings`. Titres lus dans les chapitres : `videoTitles.ts` (`titlesOf` : table de noms → symbole
+  vérifiée sur Yahoo, sinon `searchTitles` = nom exact seulement, clé `noobtrack-titres-video`), `useVideoTitles.ts` (`seenKey` : titres vus). `VideoWeek` dans Marché de la semaine.
+  Flux : listes automatiques de YouTube `playlist_id=UULF…` (vidéos longues) et `UULV…` (directs), car le flux d'une chaîne n'a que 15 vidéos, courtes comprises.
+  Aucune image de la vidéo dans le dépôt (public).
 - Cartes du marché 1.5.0 : `SectorRotation.tsx` + `sectorRotation.ts` (fonds sectoriels iShares STOXX 600 / SPDR via `/api/historique`),
-  `FridayVideo.tsx` (flux YouTube de Le Podcast de la Bourse, sommaire de la description) et `Readings.tsx` (Substack) via
+  `Readings.tsx` (Substack) via
   `src/feeds.ts` et `server/feeds.ts` (`/api/flux`, seulement `*.substack.com/feed` et les flux de chaîne YouTube).
   Zone Bourse : leurs CGU interdisent toute reprise, même un lien sans autorisation → ne pas l'utiliser.
 - Divers : `allocation.ts` (répartition cible), `dividendsAuto.ts`, `bilan.ts`, `subscriptions.ts`, `todos.ts`, `undo.ts`.

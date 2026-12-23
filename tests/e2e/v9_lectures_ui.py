@@ -49,12 +49,9 @@ with sync_playwright() as p:
     ro.get_by_role('button',name='3 mois').click(); pg.wait_for_timeout(300)
     res['rotation : 3 mois']='Sur 3 mois' in norm(ro.inner_text())
     # (Onglet Semaine gardé : remplacé par l’entrée « Marché de la semaine » du menu.)
-    fv=pg.get_by_role('region',name='La vidéo du vendredi'); ft=norm(fv.inner_text()) if fv.count() else ''
+    pg.get_by_role('button',name='Ressources').first.click(); pg.wait_for_timeout(1500)  # 1.9.2 : page Ressources (les titres de la vidéo : ressources_ui.py)
+    ft=norm(pg.get_by_role('region',name='La vidéo du vendredi').inner_text())
     res['vidéo : la longue, pas l’extrait']='BOURSE : la semaine en exemple' in ft and 'Un court extrait' not in ft
-    res['vidéo : tes lignes']='Saint-Gobain · 1:01:44' in ft and 'BESI · 1:13:57' in ft
-    res['vidéo : lien au bon moment']=fv.locator('a[href="https://www.youtube.com/watch?v=bbbbbbbbbbb&t=3704s"]').count()>=1
-    res['vidéo : thèmes lisibles']='Saisonnalité' in ft and 'Récap éco' in ft
-    if fv.count(): fv.screenshot(path=f'{OUT}/video_vendredi.png')
     le=pg.get_by_role('region',name='Mes lectures'); lt=norm(le.inner_text()) if le.count() else ''
     res['lectures : Marc Bond par défaut']='Point Hebdo #41' in lt and 'Marc Bond' in lt
     res['lectures : nouveau']='nouveau' in lt
@@ -67,7 +64,7 @@ with sync_playwright() as p:
     le.get_by_role('button',name='Ajouter',exact=True).click(); pg.wait_for_timeout(800)
     res['lectures : flux demandé à la bonne adresse']='https://autre.substack.com/feed' in flux_reqs
     res['lectures : erreur polie']='Articles de Autre pas lus' in norm(le.inner_text())
-    pg.reload(); pg.wait_for_timeout(1500); pg.get_by_role('button',name='Marché de la semaine').first.click(); pg.wait_for_timeout(2000)
+    pg.reload(); pg.wait_for_timeout(1500); pg.get_by_role('button',name='Ressources').first.click(); pg.wait_for_timeout(2000)
     res['lectures : auteur gardé']='Autre' in norm(pg.get_by_role('region',name='Mes lectures').inner_text())
     pg.screenshot(path=f'{OUT}/accueil_v9.png',full_page=True)
     res['aucune erreur']=not errs

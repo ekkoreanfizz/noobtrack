@@ -1,12 +1,12 @@
 /**
  * POST /api/flux { url }
  * Reads a public feed for « Mes lectures » (a Substack: https://<nom>.substack.com/feed) and « La vidéo
- * du vendredi » (a YouTube channel: https://www.youtube.com/feeds/videos.xml?channel_id=UC…).
+ * du vendredi » (a YouTube channel: https://www.youtube.com/feeds/videos.xml?channel_id=UC…, or its long videos / lives: playlist_id=UULF… / UULV…).
  *   → { items: [{ title, link, date, text, image, videoId? }] } | { error }
  * Only these two kinds of address are read: the app never fetches an address typed freely.
  */
 const SUBSTACK_RE = /^https:\/\/([a-z0-9-]{1,63})\.substack\.com\/feed$/;
-const YOUTUBE_RE = /^https:\/\/www\.youtube\.com\/feeds\/videos\.xml\?channel_id=UC[A-Za-z0-9_-]{22}$/;
+const YOUTUBE_RE = /^https:\/\/www\.youtube\.com\/feeds\/videos\.xml\?(?:channel_id=UC|playlist_id=UUL[FV])[A-Za-z0-9_-]{22}$/;
 const MAX_ITEMS = 20;
 const MAX_TEXT = 12000;
 

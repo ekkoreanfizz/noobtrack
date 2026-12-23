@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { fetchFeed, FRIDAY_CHANNEL, weeklyVideo, type Chapter, type FeedItem } from '@/feeds';
 import { fetchCandles, type Candle } from '@/priceStats';
-import { titleLabel, titlesOf, type VideoTitle } from '@/videoTitles';
+import { plain, searchTitles, titleLabel, titlesOf, type VideoTitle } from '@/videoTitles';
 import type { AppState } from '@/types';
 import { computePositions } from '@/positions';
 import { cleanName } from '@/recap';
@@ -21,7 +21,18 @@ export function useVideoTitles(state: AppState) {
     fetchFeed(FRIDAY_CHANNEL.url).then((i) => { if (live) setVideo(weeklyVideo(i)); }, () => { if (live) setFailed(true); });
     return () => { live = false; };
   }, []);
-  const raw = useMemo(() => (video ? titlesOf(video.chapters) : []), [video]);
+  const [found, setFound] = useState<Record<string, string>>({});
+  const read = useMemo(() => (video ? titlesOf(video.chapters) : []), [video]);
+  useEffect(() => {
+    if (!read.some((t) => !t.symbol)) return;
+    let live = true;
+    searchTitles(read).then((f) => { if (live) setFound(f); });
+    return () => { live = false; };
+  }, [read]);
+  const raw = useMemo(() => {
+    const seen = new Set<string>();
+    return read.map((t) => (t.symbol ? t : { ...t, symbol: found[plain(t.label)] ?? null })).filter((t) => { const id = t.symbol ?? t.label; if (seen.has(id)) return false; seen.add(id); return true; });
+  }, [read, found]);
   const sig = raw.map((t) => t.symbol).filter(Boolean).join(',');
   useEffect(() => {
     if (!sig) return;

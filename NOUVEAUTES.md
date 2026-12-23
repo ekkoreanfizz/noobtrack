@@ -1,5 +1,6 @@
-- L'appli s'adapte toute seule à la taille de ton écran : plus grande sur un grand écran, tout tient sur un portable (menu entier, textes non coupés). Elle suit aussi la taille de la fenêtre
-- Courbes plus claires : les vraies dates (« 9 déc. ») quand l'historique est court, chaque mois une seule fois sur une longue période
-- Vue d'ensemble : « Évolution depuis le 9 déc. » au lieu de « sur 1 an » quand l'historique est plus court, avec une bulle qui rappelle que ce chiffre compte aussi l'argent versé
-- Investissements : la performance « Tout » indique d'où elle part (ton premier ordre noté), et une bulle explique la différence avec la plus-value (calculée depuis ton prix d'achat)
-- Projection des dividendes refaite : combien tes dividendes peuvent te rapporter par mois dans 10, 20 et 30 ans, selon ce que tu ajoutes chaque mois. Avec le montant par an, ce que tu auras versé, la valeur des lignes, le détail par titre et des hypothèses modifiables
+- Nouvelle page « Ressources » dans Investir : la vidéo du vendredi (Le Podcast de la Bourse), le point de marché du mardi (Nicolas Chéron) et tes lectures
+- Les titres analysés dans la vidéo du vendredi sont listés un par un : un clic ouvre la vidéo au bon moment, à côté du graphique de Noobtrack. « Suivant » passe au titre d'après
+- L'appli retient les titres déjà vus et reprend où tu t'es arrêté. Filtres : pas encore vus, dans tes lignes, dans ta watchlist. « + Suivre ce titre » l'ajoute à ta watchlist
+- Le point de marché du mardi se lit dans la page, partie par partie
+- Marché de la semaine : la liste des titres de la vidéo du vendredi, à ouvrir en un clic. Les vidéos et les lectures sont maintenant dans Ressources
+- Corrigé : la vidéo du vendredi pouvait disparaître au bout de quelques jours, dès que la chaîne publiait beaucoup de vidéos courtes
