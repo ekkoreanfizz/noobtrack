@@ -181,6 +181,12 @@ Utilisateur : Aubin, sur un PC Windows (le dossier `donnees` à côté de son ex
   `idle.ts`, `copies.ts` (chiffre les anciennes copies via `/api/copies`), `ways.ts`, `remember.ts` (propose au navigateur d'enregistrer le mot de passe). Écrans `components/vault/*`, ouverts par `Gate` avant que `App` soit chargée. `Réglages` en onglets (`PageTabs`, `SecurityPanel`).
   Perdre mot de passe ET clé de secours = données perdues. `server/standalone.ts` envoie une règle de sécurité (`PROTECT`) : la page ne contacte que l'appli et le lecteur YouTube → tout nouveau site passe par une API de `server/`.
   Test : `tests/e2e/coffre_ui.py` (son propre serveur), logique `tests/logic/coffre.ts`. Pas de signature de mise à jour : sa clé serait dans le même compte GitHub, donc sans effet si le compte est volé.
+- 1.9.17 : onglet « Chère ou pas ? » (`SheetTabs` 'prix', `analysis/value/*` : `ValueSheet`, `ValueBand`, `ZoneCards`, `TrendChart`, `Gauges`, `WhyPrice`, `Simulator`, `useZones` = deux premiers soutiens du graphique).
+  Calculs `valuation.ts` (`marksOf` : médiane sur 10 ans, jour par jour, de cours ÷ chiffre par action × chiffre d'aujourd'hui ; repère compté avec ≥ 8 ans de chiffres ; banque = valeur comptable ; `positionOf` : 3 % de marge
+  au bord, « Repères partagés » si le plus haut dépasse 2× le plus bas ; `worthOf`, `impliedGrowth`), textes `valuationWords.ts`, lecture et cache 7 j `useValuation.ts` (clé `noobtrack-valorisation`). Serveur `/api/valorisation`
+  (`server/valuation.ts` + `valuationSources.ts`) : Yahoo (4-5 ans), SEC, rapports européens et CompaniesMarketCap croisés, par action et en actions d'aujourd'hui ; ne jamais mettre leurs chiffres dans le dépôt.
+  La valorisation informe : elle ne crée, ne bloque et ne note jamais un signal (backtest MTTRADING : un PER bas n'est pas une raison d'acheter). Prévu ensuite : la double lecture dans « À regarder aujourd'hui ».
+  PER de l'onglet Entreprise : `afterSplits` (`epsFrom` = rapport d'où vient le bénéfice). Tests : `tests/logic/v30.ts`, `tests/e2e/chere_ui.py`.
 - Lectures 1.5.0 : `Readings.tsx` (Substack) via
   `src/feeds.ts` et `server/feeds.ts` (`/api/flux`, seulement `*.substack.com/feed` et les flux de chaîne YouTube).
   Zone Bourse : leurs CGU interdisent toute reprise, même un lien sans autorisation → ne pas l'utiliser.

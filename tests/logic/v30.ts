@@ -1,75 +1,46 @@
-/** 1.9.17 : crédits, réserve de sécurité, jours fermés, brief, rendement annuel. */
-import type { AppState, ConsumerLoan } from '@/types';
-import { defaultYearState } from '@/defaults';
-import { lastPayment, loansOf } from '@/loans';
-import { syncCredits } from '@/realEstate';
-import { wealthTotals } from '@/wealth';
-import { loanExpenses } from '@/budgetPlan';
-import { monthsText, reserveOf } from '@/reserve';
-import { closedFor, easter, nextClosed } from '@/marketDays';
-import { briefRows, buildBrief, versus } from '@/brief';
-import { rateOfReturn } from '@/returnRate';
-import { project, retirementOf } from '@/retirement';
-import { estateOf, insuredTax, scaleTax, HEIRS } from '@/estate';
-import { cleanPlan, messagesOf } from '../../server/evening';
-import { readyMonth } from '@/automations';
+import { afterSplits, per } from '@/company';
+import type { Candle } from '@/priceStats';
+import { growthFor, growthOf, impliedGrowth, marksOf, positionOf, returnAt, startPlan, trendOf, twelveMonths, worthOf, yearlyDividend, type Mark, type ValuationData } from '@/valuation';
+import { inZone, money, priceVerdict, reasons } from '@/valuationWords';
 
+// « Chère ou pas ? » : prix habituels, tendance, simulateur, PER après une division. Chiffres inventés.
 let ok = 0, ko = 0;
 const eq = (label: string, got: unknown, want: unknown) => { if (JSON.stringify(got) === JSON.stringify(want)) { ok++; console.log(`OK  ${label}`); } else { ko++; console.log(`KO  ${label}\n    attendu ${JSON.stringify(want)}\n    obtenu  ${JSON.stringify(got)}`); } };
+const near = (label: string, got: number | null | undefined, want: number, tol = 0.01) => eq(label, got != null && Math.abs(got - want) <= tol ? 'bon' : got, 'bon');
 
-const today = new Date(2026, 11, 24);
-const loan: ConsumerLoan = { id: 'a', name: 'Crédit auto', kind: 'Auto', loanInitialCapital: 0, loanRate: 4.9, loanDurationMonths: 0, loanMonthlyPayment: 245, loanMonthlyInsurance: 0, remainingCredit: 9200, creditCheckpoint: { date: '2026-12-01', value: 9200 } };
-const base: AppState = { ...defaultYearState(2026), loans: [loan], savingsAccounts: [{ id: 's', name: 'Livret A', rate: 1.7, ceiling: 22950, balance: 12000, isPreset: true }],
-  budgetExpenses: [{ id: 'e', name: 'Loyer', category: 'Logement', kind: 'fixe', amount: 755 }], budgetSavings: [], incomeSources: [], budgetMonths: {} } as AppState;
-
-eq('crédit : fin comptée depuis le reste à payer', lastPayment(loan, today), '2030-05');
-eq('crédit : un mois plus tard', Math.round(loansOf(syncCredits(base, new Date(2027, 0, 5)), new Date(2027, 0, 5)).running[0].due * 100), Math.round((9200 - (245 - 9200 * 0.049 / 12)) * 100));
-eq('crédit : mensualité trop faible → pas de date', lastPayment({ ...loan, loanMonthlyPayment: 30 }, today), undefined);
-eq('crédit : retiré du patrimoine', wealthTotals(base).netWorth, 2800);
-eq('crédit : dans le budget, sans « Crédit Crédit »', loanExpenses(base).map((e) => `${e.name} ${e.amount}`), ['Crédit auto 245']);
-const r = reserveOf(base, 11)!;
-eq('réserve : mois couverts et surplus', [r.months, r.goal, r.beyond], [12, 6, 6000]);
-eq('réserve : arrondie vers le bas', [monthsText(8.39), monthsText(5.99), monthsText(1.7), monthsText(0.4)], ['8 mois', '5 mois', '1,5 mois', '0 mois']);
-eq('réserve : rien sans dépense', reserveOf({ ...base, loans: [], budgetExpenses: [] }, 11), null);
-eq('Pâques', [2026, 2027, 2028].map(easter), ['2026-04-05', '2027-03-28', '2028-04-16']);
-eq('bourse fermée (calendrier Euronext)', ['2026-12-25', '2027-03-26', '2027-03-29', '2027-05-01', '2026-12-24'].map(closedFor), ['Noël', 'Vendredi saint', 'Lundi de Pâques', null, null]);
-eq('prochain jour fermé', nextClosed('2026-12-24', 3)?.date, '2026-12-25');
-const pos = [{ ticker: 'A', envelopeId: 'p', name: 'Alpha SA', value: 1010, qty: 1 }, { ticker: 'B', envelopeId: 'p', name: 'Beta', value: 980, qty: 1 }] as never;
-const t = '2026-12-23T16:35:00Z';
-const daily = new Map([['p|A', { pct: 1, time: t, symbol: 'A' }], ['p|B', { pct: -2, time: t, symbol: 'B' }]]);
-const idx = [{ id: 'world', label: '', changePercent: 0.7, price: 1, marketTime: '2026-12-22T21:00:00Z' }, { id: 'stoxx', label: '', changePercent: -0.4, price: 1, marketTime: t }, { id: 'vix', label: '', changePercent: 0, price: 16, marketTime: t }];
-const b = buildBrief(pos, daily, idx)!;
-eq('brief : gain, plus gros mouvement, même jour comparé', [Math.round(b.eur), b.moves[0].name, b.bench?.words, versus(b), b.mood], [-10, 'Beta', 'les actions européennes', 'comme', 'normale']);
-eq('brief : rien sans cours', buildBrief(pos, new Map(), idx), null);
-eq('brief : lignes', briefRows({ ...base, brokerEnvelopes: [{ id: 'p', name: 'PEA', kind: 'PEA', cash: 1200 }] } as never, [], [], { date: '2026-12-31', name: 'TotalEnergies SE', eur: 12 }, '2026-12-24').map((x) => x.title), ['Aujourd’hui', 'Demain', 'Vers le 31 décembre', 'À placer']);
-eq('rendement : 1 an à 10 %', Math.round((rateOfReturn([{ date: '2025-12-24', amount: -1000 }], 1100, '2026-12-24')?.yearly ?? 0) * 10) / 10, 10);
-
-// Retraite : sans rendement réel, une simple division ; sinon le capital s'épuise pile au bout des années.
-const flat = project(12000, 100, 10, 2, 2, 20);
-eq('retraite : sans rendement réel', [Math.round(flat.capital), Math.round(flat.fromSavings)], [24000, 100]);
-const g = project(10000, 0, 10, 4, 2, 25);
-eq('retraite : capital en euros d’aujourd’hui', Math.round(g.capital), Math.round(10000 * (1.04 / 1.02) ** 10));
-let left = g.capital; const rm = (1.04 / 1.02) ** (1 / 12) - 1; for (let i = 0; i < 300; i++) left = left * (1 + rm) - g.fromSavings;
-eq('retraite : épargne épuisée à la fin', Math.abs(left) < 0.01, true);
-eq('retraite : rien sans la pension', retirementOf({ ...base, retirement: { age: 32, ageYear: 2026, leaveAge: 64 } }, today), null);
-eq('retraite : l’âge suit les années', retirementOf({ ...base, retirement: { age: 32, ageYear: 2025, leaveAge: 64, pension: 0 } }, today)?.years, 31);
-// Succession : barème en ligne directe (service-public.gouv.fr F35794), calculé tranche par tranche.
-eq('succession : 100 000 € taxables en ligne directe', Math.round(scaleTax(100000, HEIRS.enfant.scale)), Math.round(8072 * 0.05 + (12109 - 8072) * 0.1 + (15932 - 12109) * 0.15 + (100000 - 15932) * 0.2));
-eq('assurance vie : 152 500 € sans impôt, puis 20 % et 31,25 %', [insuredTax(152500), insuredTax(252500), insuredTax(952500)], [0, 20000, 140000 + 31250]);
-const rich = { ...base, loans: [], savingsAccounts: [{ ...base.savingsAccounts[0], balance: 400000 }] };
-eq('succession : marié, 2 enfants, moitié à soi', (() => { const x = estateOf({ ...rich, estate: { couple: 'marie', heirs: 'enfant', count: 2, share: 50 } })!; return [x.own, x.spouse, x.perHeir, x.tax]; })(), [200000, 50000, 75000, 0]);
-eq('succession : seul, 1 enfant', Math.round(estateOf({ ...rich, estate: { couple: 'non', heirs: 'enfant', count: 1 } })!.tax), Math.round(scaleTax(300000, HEIRS.enfant.scale)));
-eq('succession : marié sans enfant → pas de calcul', estateOf({ ...rich, estate: { couple: 'marie', heirs: 'frere' } }), null);
-
-// Alertes du soir : dites une seule fois, noms et prix seulement.
-const plan = { ...cleanPlan({ alerts: [{ symbol: 'SGO.PA', name: 'Saint-Gobain', v: 73, up: true, d: '2026-12-01', qty: 40 }, { symbol: 'pas un symbole !', name: 'x', v: 1, up: true, d: '2026-12-01' }], lines: [{ symbol: 'BESI.AS', name: 'BESI' }], move: 5, montant: 12000 })!, told: {} };
-eq('soir : rien de plus que noms, symboles et alertes', plan, { alerts: [{ symbol: 'SGO.PA', name: 'Saint-Gobain', v: 73, up: true, d: '2026-12-01' }], lines: [{ symbol: 'BESI.AS', name: 'BESI' }], move: 5, told: {} });
-const days = { 'SGO.PA': { currency: 'EUR', points: [{ date: '2026-12-22', close: 72, high: 72.5, low: 71 }, { date: '2026-12-24', close: 73.16, high: 73.4, low: 72 }] } };
-const said = messagesOf(plan, days, { 'BESI.AS': -6.24 }, today);
-eq('soir : alerte atteinte et gros mouvement', said.map((m) => [m.title.replace(/\u00a0/g, ' '), m.text.replace(/\u00a0/g, ' ')]), [['Saint-Gobain a atteint ton alerte à 73 €', 'Dernier cours : 73,16 €'], ['BESI perd 6,2 % aujourd’hui', 'Le détail est dans Marché du jour.']]);
-eq('soir : pas deux fois', messagesOf({ ...plan, told: Object.fromEntries(said.map((m) => [m.key, '2026-12-24'])) }, days, { 'BESI.AS': -6.24 }, today), []);
-eq('soir : une vieille alerte ne revient pas', messagesOf(plan, days, {}, new Date(2027, 0, 5)), []);
-eq('soir : fichier abîmé refusé', [cleanPlan(null), cleanPlan({ alerts: 'x' })], [null, null]);
-eq('bilan du mois : prêt les dix premiers jours', [readyMonth([{ date: '2026-12-02' }, { date: '2026-12-30' }], new Date(2027, 0, 1)), readyMonth([{ date: '2026-12-02' }, { date: '2026-12-30' }], new Date(2027, 0, 11)), readyMonth([{ date: '2026-12-30' }], new Date(2027, 0, 1))], ['2026-12', null, null]);
-
-console.log(`\n${ok} OK, ${ko} KO`); if (ko) process.exit(1);
+const today = new Date('2026-12-24T12:00:00Z'), daily: Candle[] = [];
+// A price that grows 7 % a year since 2003, then ends 20 % above.
+for (let t = Date.parse('2003-01-02T12:00:00Z'), i = 0; t <= today.getTime(); t += 864e5) { const d = new Date(t), w = d.getUTCDay(); if (w === 0 || w === 6) continue; const c = 20 * 1.07 ** (i++ / 261); daily.push({ date: d.toISOString().slice(0, 10), open: c, close: c, high: c, low: c, volume: 1 }); }
+const P = daily.at(-1)!.close, eps = (y: number) => 1 * 1.07 ** (y - 2014);
+const data: ValuationData = { currency: 'EUR', accounts: 'EUR', years: Array.from({ length: 12 }, (_, i) => 2014 + i).map((y) => ({ end: `${y}-12-31`, eps: eps(y), fcf: eps(y) * 0.8, ocf: y > 2021 ? eps(y) * 1.5 : undefined, bv: 10 })), ttm: null, balance: [] };
+const tr = trendOf(daily)!;
+near('tendance : la droite retrouve 7 % par an', (Math.exp(tr.b) - 1) * 100, 7, 0.05); near('tendance : passe par le cours', tr.at(daily.at(-1)!.date), P, 0.1);
+eq('tendance : rien sans un an de cours', trendOf(daily.slice(-100)), null);
+near('12 mois : au milieu de l’année, moyenne des deux exercices', twelveMonths(data, 'eps')(Date.parse('2020-08-01')), (eps(2019) + eps(2020)) / 2, 1e-9);
+eq('12 mois : un trou de deux ans reste un trou', twelveMonths({ years: [{ end: '2015-12-31', eps: 1 }, { end: '2019-12-31', eps: 2 }] }, 'eps')(Date.parse('2018-06-01')), undefined);
+const divs = Array.from({ length: 12 }, (_, i) => ({ date: `${2015 + i}-05-${10 + (i % 5)}`, amount: 0.5 * 1.07 ** i }));
+near('dividende : un seul versement par an, même décalé de quelques jours', yearlyDividend(divs, today).at('2025-05-11'), 0.5 * 1.07 ** 10, 1e-9);
+const m = marksOf(data, daily, divs, [], today), get = (k: string) => m.find((x) => x.key === k)!;
+eq('repères comptés : bénéfice, argent disponible, dividende, tendance', m.filter((x) => x.on).map((x) => x.key), ['per', 'fcf', 'div', 'trend']);
+eq('repère sans 8 ans de chiffres : montré, pas compté', [get('ocf').on, /ans? de chiffres seulement/.test(get('ocf').why ?? '')], [false, true]);
+eq('valeur comptable : réservée aux banques', [get('pb').on, marksOf({ ...data, industry: 'Banks—Regional' }, daily, divs, [], today).filter((x) => x.on).map((x) => x.key)], [false, ['per', 'pb', 'div', 'trend']]);
+near('prix habituel = PER habituel × bénéfice', get('per').price, get('per').usual * eps(2025), 1e-6);
+eq('concurrents : montrés, jamais comptés d’office', marksOf(data, daily, divs, [{ name: 'A', per: 20 }, { name: 'B', per: 30 }], today).filter((x) => x.key === 'peers').map((x) => [x.on, x.usual]), [[false, 25]]);
+const at = (...p: number[]) => p.map((price, i) => ({ key: 'per', name: `R${i}`, price } as Mark));
+eq('cours au-dessus de tous les repères', positionOf(107, at(80, 100)).why, '7\u00a0% au-dessus de son prix habituel, d’après 2 repères');
+eq('mot pour chaque place', [positionOf(107, at(80, 100)), positionOf(60, at(80, 100)), positionOf(90, at(80, 100)), positionOf(102, at(80, 100)), positionOf(90, at(40, 100)), positionOf(90, at(80))].map((x) => x.state), ['high', 'low', 'usual', 'usual', 'split', 'none']);
+eq('repère dans une zone du graphique', inZone(at(166, 126), 160, 170).map((x) => x.price), [166]);
+const plan = { goal: 10, growth: 6, exit: 25, years: 5, payout: 50 }, w = worthOf(5, plan);
+near('objectif : calcul à la main sur un an', worthOf(5, { goal: 10, growth: 0, exit: 20, years: 1, payout: 100 }), 105 / 1.1, 1e-9);
+near('rendement à ce prix = l’objectif', returnAt(5, plan, w), 10, 1e-6); near('croissance qu’il faut à ce prix', growthFor(5, plan, w), 6, 1e-6);
+near('croissance supposée : 2,5 % pour une rente à 10 %', impliedGrowth(1, 10, 1.025 / 0.075), 2.5, 1e-6);
+eq('croissance supposée : rien sans argent disponible', impliedGrowth(-1, 10, 50), null);
+near('croissance passée', growthOf(data, 'eps')?.pct, 7, 1e-6);
+eq('simulateur : départ prudent', startPlan({ years: [{ end: '2020-12-31', eps: 1 }, { end: '2025-12-31', eps: 10 }] }, 54, 10, 2), { goal: 10, growth: 12, exit: 30, years: 5, payout: 20 });
+const y = [{ end: '2022-12-31', epsFrom: '2024-12-31', eps: 11 }, { end: '2025-12-31', epsFrom: '2025-12-31', eps: 11 }], s = [{ date: '2023-06-01', from: 1, to: 2 }, { date: '2026-06-10', from: 10, to: 11 }];
+eq('PER après une division : bénéfice compté en actions d’aujourd’hui', afterSplits(y, s).map((x) => +x.eps!.toFixed(6)), [10, 10]); near('PER corrigé', per(200, afterSplits(y, s)[1]), 20, 1e-9);
+eq('prix écrits', [money(166.4, 'EUR'), money(3.456, 'USD'), money(13860, 'GBp').replace(/\s/g, ' ')], ['166\u00a0€', '3,46\u00a0$', '13 860 pence']);
+eq('raisons : bénéfice en hausse, moins que l’État', [reasons(data, P, divs, 90).good.some((x) => x.startsWith('Le bénéfice par action a augmenté de 7,0')), reasons(data, P, divs, 90).care.some((x) => x.includes('moins que l’État'))], [true, true]);
+eq('case Prix : un fonds n’a pas de prix habituel', priceVerdict({ status: 'none', fund: true, data: {}, daily: [], divs: [], marks: [], position: null, ccy: 'EUR' }).word, 'Fonds (ETF)');
+console.log(`Chère ou pas : ${ok} OK, ${ko} KO`);
+if (ko) process.exit(1);

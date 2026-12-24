@@ -10,8 +10,10 @@ export interface YearFigures {
   revenue?: number; grossProfit?: number; opIncome?: number; netIncome?: number; profit?: number;
   assets?: number; equity?: number; currentAssets?: number; currentLiabilities?: number; liabilities?: number; noncurrentLiabilities?: number;
   cash?: number; cfo?: number; eps?: number; debtLong?: number; debtShort?: number; leaseLong?: number; leaseShort?: number; retained?: number; da?: number;
+  /** Year end of the report the profit per share was read in: it counts the free shares given up to then. */
+  epsFrom?: string;
 }
-type Key = Exclude<keyof YearFigures, 'end'>;
+type Key = Exclude<keyof YearFigures, 'end' | 'epsFrom'>;
 /** Concepts read for each figure, the first one found wins. */
 const CONCEPTS: Record<Key, string[]> = {
   revenue: ['Revenue', 'RevenueFromContractsWithCustomers'],
@@ -79,6 +81,6 @@ export function parseReport(json: unknown): { years: YearFigures[]; currency: st
 /** Several reports into one series: a later report wins for the years it gives (restated figures), gaps filled by the earlier ones. */
 export function mergeReports(reports: YearFigures[][]): YearFigures[] {
   const byEnd = new Map<string, YearFigures>();
-  for (const yrs of reports) for (const y of yrs) byEnd.set(y.end, { ...(byEnd.get(y.end) ?? {}), ...Object.fromEntries(Object.entries(y).filter(([, v]) => v !== undefined)) } as YearFigures);
+  for (const yrs of reports) for (const y of yrs.map((x) => (x.eps === undefined ? x : { ...x, epsFrom: yrs.at(-1)!.end }))) byEnd.set(y.end, { ...(byEnd.get(y.end) ?? {}), ...Object.fromEntries(Object.entries(y).filter(([, v]) => v !== undefined)) } as YearFigures);
   return [...byEnd.values()].sort((a, b) => a.end.localeCompare(b.end));
 }
