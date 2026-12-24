@@ -6,6 +6,8 @@ import { SUBS, subSeries, subTickers, type SubSector } from '@/subSectors';
 
 export interface SubLine { sector: string; sub: SubSector; pts: Candle[]; /** `move` is null when the prices start too late to know the period before. */ gaps: Partial<Record<SectorPeriod, { gap: number; move: Move | null }>> }
 
+export const subKey = (l: SubLine) => `${l.sector}-${l.sub.name}`.replace(/[^\p{L}\p{N}]+/gu, '-');
+
 /** The sub-sectors of a zone against its market, read after the big sectors. null while reading, [] if unreadable. */
 export function useSubSectors(zone: Zone, market: Candle[] | undefined): SubLine[] | null {
   const [read, setRead] = useState<{ zone: Zone; map: Record<string, Candle[]> } | null>(null);
