@@ -68,8 +68,8 @@ export default function BriefCard({ state, positions, daily, todos, go }: { stat
                 {b.moves.map((m, i) => (
                   <div key={m.name} className={tile} title={m.eur === undefined ? `${m.name} : une de tes lignes qui ont le plus bougé` : i === 0 ? `${m.name} : la ligne qui a le plus compté dans ta journée, en euros` : `${m.name} : la ligne qui a le plus bougé en %, parmi les autres`}>
                     <div className="truncate text-[12.5px] text-ink-muted">{m.name}</div>
-                    <div className={`mt-0.5 text-[17px] font-semibold ${tone(m.pct)}`}>{m.eur === undefined ? pct(m.pct) : signedEur(m.eur)}</div>
-                    {m.eur !== undefined && <div className="text-[12px] text-ink-muted">{pct(m.pct)} · {i === 0 ? 'a le plus compté' : 'a le plus bougé'}</div>}
+                    <div className={`mt-0.5 text-[17px] font-semibold ${tone(m.pct)}`}>{m.eur === undefined ? pct(m.pct) : <>{signedEur(m.eur)} <span className="whitespace-nowrap text-[12px] font-normal text-ink-muted">{pct(m.pct)}</span></>}</div>
+                    {m.eur !== undefined && <div className="text-[12px] text-ink-muted">{i === 0 ? 'a le plus compté' : 'a le plus bougé'}</div>}
                   </div>
                 ))}
                 {b.mood && <div className={tile} title="Ambiance du marché américain, d’après l’indice de peur VIX"><div className="text-[12.5px] text-ink-muted">Ambiance</div><div className="mt-0.5 text-[17px] font-semibold text-ink">{b.mood.replace(/^./, (c) => c.toUpperCase())}</div></div>}
