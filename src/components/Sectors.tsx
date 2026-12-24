@@ -7,6 +7,7 @@ import type { Zone } from '@/sectorRotation';
 import { SECTOR_FUNDS } from '@/sectorFunds';
 import { SECTOR_PERIODS, type SectorPeriod } from '@/sectorMoves';
 import { useSectors } from '@/useSectors';
+import { useSubSectors } from '@/useSubSectors';
 import { useLocalStorage } from '@/useLocalStorage';
 import { DASH_FRAME } from '@/components/dashboard/DashCard';
 import SectorBand from '@/components/sectors/SectorBand';
@@ -27,6 +28,8 @@ export default function Sectors({ state }: { state: AppState }) {
   const zone: Zone = savedZone === 'us' ? 'us' : 'europe';
   const period = SECTOR_PERIODS.find((p) => p.id === savedPeriod) ?? SECTOR_PERIODS[1];
   const { view, values, failed } = useSectors(zone);
+
+  const subs = useSubSectors(zone, view?.market);
 
   const shares = useMemo(() => {
     const expo = exposurePositions(computePositions(state).filter((p) => p.qty > 0 && p.value > 0), state.holdings);
@@ -61,12 +64,12 @@ export default function Sectors({ state }: { state: AppState }) {
       {!failed && !view && <p className={`${DASH_FRAME} px-6 py-8 text-[13px] text-ink-muted`}>Lecture des cours des secteurs…</p>}
       {view && line && (
         <>
-          <SectorBand view={view} period={period} values={values} />
+          <SectorBand subs={subs} view={view} period={period} values={values} />
           <div className="grid gap-4 lg:grid-cols-[1.25fr_1fr]">
             <RotationMap view={view} period={period} picked={line.name} onPick={setPicked} />
-            <SectorSheet view={view} period={period} line={line} values={values} onPick={setPicked} />
+            <SectorSheet key={`${zone}:${line.name}`} subs={subs} view={view} period={period} line={line} values={values} onPick={setPicked} />
           </div>
-          <SectorTable view={view} period={period} picked={line.name} shares={shares} values={values} onPick={setPicked} onPeriod={choosePeriod} />
+          <SectorTable subs={subs} view={view} period={period} picked={line.name} shares={shares} values={values} onPick={setPicked} onPeriod={choosePeriod} />
         </>
       )}
     </div>
