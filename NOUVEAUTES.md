@@ -1,2 +1,4 @@
-- Ressources : quand YouTube est en panne, la dernière vidéo connue reste affichée avec ses titres et son résumé, au lieu d'une page vide. L'appli réessaie toute seule
-- Si tu n'avais pas encore la 1.9.11 : cours toujours convertis en euros, divisions d'actions repérées, « Année par année » corrigé, dividendes exceptionnels mieux comptés, et données récentes protégées
+- Secteurs : une carte montre les plus gros mouvements dans le détail des secteurs, comme la défense ou le luxe, avec leur grand secteur entre parenthèses
+- Secteurs : un onglet « Tout le détail » réunit tout au même endroit, chaque grand secteur avec ce qu'il contient. Un clic sur une ligne ouvre sa courbe et montre le fonds ou les entreprises suivies
+- Si tu n'avais pas encore la 1.9.12 : Ressources garde la dernière vidéo connue quand YouTube est en panne
+- Ni la 1.9.11 : cours toujours convertis en euros, divisions d'actions repérées, « Année par année » corrigé, dividendes exceptionnels mieux comptés, et données récentes protégées

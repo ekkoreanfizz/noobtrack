@@ -14,6 +14,7 @@ import SectorBand from '@/components/sectors/SectorBand';
 import RotationMap from '@/components/sectors/RotationMap';
 import SectorSheet from '@/components/sectors/SectorSheet';
 import BigMoves from '@/components/sectors/BigMoves';
+import { takeOpen } from '@/sectorsOpen';
 import AllSectors from '@/components/sectors/AllSectors';
 import SectorTable from '@/components/sectors/SectorTable';
 
@@ -27,8 +28,9 @@ export default function Sectors({ state }: { state: AppState }) {
   const [savedZone, setZone] = useLocalStorage<string>('noobtrack-secteurs-zone', 'europe');
   const [savedPeriod, setPeriod] = useLocalStorage<string>('noobtrack-secteurs-periode', '1M');
   const [picked, setPicked] = useState<string | null>(null);
-  const [detail, setDetail] = useState(false);
-  const [sub, setSub] = useState<string | null>(null);
+  const [asked] = useState(takeOpen);
+  const [detail, setDetail] = useState(asked !== null);
+  const [sub, setSub] = useState<string | null>(asked || null);
   const zone: Zone = savedZone === 'us' ? 'us' : 'europe';
   const period = SECTOR_PERIODS.find((p) => p.id === savedPeriod) ?? SECTOR_PERIODS[1];
   const { view, values, failed } = useSectors(zone);

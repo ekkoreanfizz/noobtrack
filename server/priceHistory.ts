@@ -41,6 +41,10 @@ export function parseCandles(data: unknown, monthly = false): { currency: string
     // Yahoo can repeat the last day (live point): keep the latest one.
     if (points.length && points[points.length - 1].date === date) points[points.length - 1] = point; else points.push(point);
   }
+  // Yahoo often leaves the last session without a close, while its live price is there: that session is kept.
+  const { regularMarketPrice: live, regularMarketTime: time } = result?.meta ?? {};
+  const last = points[points.length - 1], today = typeof time === 'number' ? day.format(time * 1000) : '';
+  if (!monthly && last && typeof live === 'number' && live > 0 && today > last.date) points.push({ date: today, open: +live.toFixed(4), close: +live.toFixed(4), high: +live.toFixed(4), low: +live.toFixed(4), volume: null });
   return { currency: typeof result?.meta?.currency === 'string' ? result.meta.currency : null, points };
 }
 

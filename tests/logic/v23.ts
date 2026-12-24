@@ -1,7 +1,8 @@
 import { PAGES, parseFundPage } from '../../server/sectorValues';
 import type { Candle } from '@/priceStats';
+import { SUBS, subSeries, subTickers } from '@/subSectors';
 import { FALLS, SECTOR_FUNDS, SECTORS, USUAL } from '@/sectorFunds';
-import { gapLine, sectorCurve, sectorGap, SECTOR_PERIODS, sectorSentence, sectorView, verdictOf } from '@/sectorMoves';
+import { gapLine, gapOnly, sectorCurve, sectorGap, SECTOR_PERIODS, sectorSentence, sectorView, verdictOf } from '@/sectorMoves';
 import { timeTicks } from '@/components/sectors/SectorCurve';
 
 // Page « Secteurs » : mouvements, cher ou pas, lecture des pages de fonds. Chiffres inventés.
@@ -60,6 +61,24 @@ const page = (d: string) => `<style>Price/Book 9.99</style><h2>Fund Characterist
 eq('page Europe', parseFundPage(page('22 Dec 2026')), { value: { forward: 12.34, book: 2.1, trailing: null }, date: '2026-12-22' });
 eq('page États-Unis : date à l’américaine', parseFundPage(page('Dec 2 2026'))?.date, '2026-12-02');
 eq('page sans ces chiffres', parseFundPage('<p>Fund Characteristics as of 22 Dec 2026</p>'), null);
+
+// Sous-secteurs : un fonds, ou un panier à poids égal en euros.
+const sub = (tickers: string) => ({ name: 'x', tickers: tickers.split(' '), label: 'x' });
+const at = (c: Candle[]) => c.map((x) => +x.close.toFixed(4));
+const from = (...v: number[]) => serie((ago) => v[v.length - 1 - ago], v.length - 1);
+eq('un fonds : ses cours', at(subSeries(sub('A.PA'), { 'A.PA': from(10, 11) })), [10, 11]);
+eq('panier : moyenne des variations', at(subSeries(sub('A.PA B.PA'), { 'A.PA': from(10, 11), 'B.PA': from(500, 500) })), [100, 105]);
+eq('livres : converties en euros', at(subSeries(sub('A.PA B.L'), { 'A.PA': from(10, 10), 'B.L': from(100, 100), 'EURGBP=X': from(1, 0.8) })), [100, 112.5]);
+eq('panier : départ au plus jeune', at(subSeries(sub('A.PA B.PA'), { 'A.PA': from(10, 20, 20), 'B.PA': from(5, 5) })), [100, 100]);
+eq('une entreprise sans cours : rien', subSeries(sub('A.PA B.PA'), { 'A.PA': from(10, 11) }), []);
+eq('taux absent : rien', subSeries(sub('B.L'), { 'B.L': from(10, 11) }), []);
+const young = serie((a) => (a === 0 ? 110 : 100), 500), y1 = SECTOR_PERIODS[4];
+eq('fonds jeune : écart sur 1 an sans mouvement', [sectorGap(young, flat, y1), +gapOnly(young, flat, y1)!.toFixed(4)], [null, 10]);
+eq('trop jeune : rien', gapOnly(serie(() => 100, 200), flat, y1), null);
+for (const z of ['europe', 'us'] as const) {
+  eq(`${z} : chaque grand secteur a son détail`, Object.keys(SUBS[z]).sort().join(), names);
+  eq(`${z} : aucun ticker en double dans la liste lue`, new Set(subTickers(z)).size, subTickers(z).length);
+}
 
 console.log(`v23 : ${ok} OK, ${ko} KO`);
 if (ko) process.exit(1);

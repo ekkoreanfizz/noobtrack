@@ -244,7 +244,7 @@ function AppInner() {
             {tab === 'investments' && <Portfolio state={state} set={set} />}
             {tab === 'analysis' && <Analysis key="mes" state={state} set={set} />}
             {tab === 'discover' && <Analysis key="outil" state={state} set={set} page="outil" />}
-            {tab === 'market' && <Market state={state} />}
+            {tab === 'market' && <Market state={state} go={go} />}
             {tab === 'marketWeek' && <Market key="semaine" state={state} week set={set} go={go} />}
             {tab === 'sectors' && <Sectors state={state} />}
             {tab === 'resources' && <Resources state={state} set={set} />}

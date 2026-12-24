@@ -5,7 +5,7 @@ from playwright.sync_api import sync_playwright
 res={}; errs=[]; today=datetime.date.today(); asked=[]
 def norm(t): return t.replace('\u202f',' ').replace('\xa0',' ')
 def js(r,b,s=200): r.fulfill(status=s,content_type='application/json',body=json.dumps(b))
-UP={'STN.PA':(-5,8),'STP.PA':(5,-6),'XLK':(-5,9)}
+UP={'STN.PA':(-5,8),'STP.PA':(5,-6),'XLK':(-5,9),'EUDF.DE':(0,12),'MC.PA':(0,-20),'RMS.PA':(0,-20),'CFR.SW':(0,-20),'KER.PA':(0,-20),'MONC.MI':(0,-20)}
 def hist(r):
     out={}
     for t in json.loads(r.request.post_data or '{}').get('tickers',[]):
@@ -38,6 +38,14 @@ with sync_playwright() as p:
         res['ta part réelle']='%' in norm(tab.locator('tbody tr',has_text='Industrie').inner_text())
         sheet=lambda: norm(pg.get_by_role('region',name='Fiche du secteur').inner_text())
         res['fiche : énergie d’abord, avec graduations']='↗ Repart' in sheet() and '+8,0 pts ce mois-ci' in sheet() and '0 %' in sheet()
+        big=pg.get_by_role('region',name='Les plus gros mouvements'); t=norm(big.inner_text())
+        res['gros mouvements, famille entre parenthèses']='Défense (Industrie)' in t and '+12,0' in t and 'Luxe (Conso)' in t and '−20,0' in t
+        big.get_by_role('button',name='Défense').click(); pg.wait_for_timeout(200)
+        every=pg.get_by_role('region',name='Tout le détail'); t=norm(every.inner_text())
+        res['tout le détail : 11 secteurs, défense ouverte']=every.get_by_role('region').count()==11 and 'WisdomTree' in t and 'Marché 0,0 %' in t.replace('+','')
+        every.get_by_role('button',name='Luxe').click(); t=norm(every.inner_text()); res['une seule courbe à la fois']='Hermès' in t and 'WisdomTree' not in t
+        every.get_by_role('button',name='Luxe').click(); res['un 2e clic referme']='Hermès' not in norm(every.inner_text())
+        pg.get_by_role('button',name='Grands secteurs').click(); res['retour aux grands secteurs']=tab.count()==1 and every.count()==0
         tab.get_by_role('button',name='Santé',exact=True).click(); res['clic sur un secteur']='brevets' in sheet()
         pg.get_by_role('combobox',name='Secteur').select_option('Finance'); res['liste déroulante']='banques' in sheet()
         pg.locator('svg g',has_text='Matériaux').last.click(); res['clic sur la carte']='mines' in sheet()

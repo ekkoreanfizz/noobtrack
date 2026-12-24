@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { AppState } from '@/types';
 import { computePositions } from '@/positions';
 import DailyRecap from '@/components/DailyRecap';
-import SectorRotation from '@/components/SectorRotation';
+import MarketSectors from '@/components/market/MarketSectors';
 import VideoWeek from '@/components/market/VideoWeek';
 import type { TabId } from '@/components/Sidebar';
 import WeekSummary from '@/components/market/WeekSummary';
@@ -22,7 +22,7 @@ const LABELS: Record<string, string> = { seance: 'La séance', semaine: 'Tes lig
  * Everything here is read from public sources, no AI.
  */
 export default function Market({ state, week = false, set, go }: { state: AppState; week?: boolean; set?: (fn: (p: AppState) => AppState) => void; go?: (t: TabId) => void }) {
-  return week ? <WeekPage state={state} set={set} go={go} /> : <MarketPage state={state} w={null} />;
+  return week ? <WeekPage state={state} set={set} go={go} /> : <MarketPage state={state} w={null} go={go} />;
 }
 
 /** The week is read once for the band and the lines card. */
@@ -36,8 +36,6 @@ function MarketPage({ state, w, set, go }: { state: AppState; set?: (fn: (p: App
   const custom = useCustomPage(week ? 'noobtrack-marche-semaine-layout' : 'noobtrack-marche-layout');
   const [picked, setPicked] = useState<string | null>(null);
   const today = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
-  const [secDays, setSecDays] = useState(week ? 7 : 1);
-  useEffect(() => setSecDays(week ? 7 : 1), [week]);
   return (
     <CustomProvider value={custom}>
     <div className="mx-auto flex max-w-[1160px] flex-col gap-4">
@@ -59,7 +57,7 @@ function MarketPage({ state, w, set, go }: { state: AppState; set?: (fn: (p: App
           </section>
         ) }]),
         ...(w ? [{ id: 'semaine', label: LABELS.semaine, node: <WeekSummary week={w.week} failed={w.failed} hasLines={w.hasLines} reading={w.reading} /> }] : []),
-        { id: 'secteurs', label: LABELS.secteurs, node: <SectorRotation state={state} both days={secDays} onDays={setSecDays} locked={!week} noToday={week} /> },
+        { id: 'secteurs', label: LABELS.secteurs, node: <MarketSectors week={week} go={go} /> },
         ...(week && set ? [{ id: 'video', label: LABELS.video, node: <VideoWeek state={state} set={set} go={go} /> }] : []),
       ]} />
       <CustomBar labels={LABELS} />

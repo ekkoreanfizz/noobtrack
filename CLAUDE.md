@@ -129,6 +129,9 @@ Utilisateur : Aubin, PC Windows `pcfixeaubin`, appli dans `C:\Users\aubin\Downlo
   de signe en décalant le début). 11 fonds SPDR par zone (`sectorFunds.ts` : `SECTOR_FUNDS`, textes, `USUAL` = médianes 2014-2026 de Damodaran, `FALLS`).
   « Cher ou pas » `verdictOf` : PER et prix/valeur comptable face au marché, contre `USUAL`. Valorisations du jour `server/sectorValues.ts` (`/api/secteurs-valeur`,
   pages ssga.com, 1 fois par jour, `useSectors.ts`) : leurs conditions interdisent de recopier les chiffres → ne jamais en mettre dans le dépôt.
+  Sous-secteurs (1.9.13) : `subSectors.ts` (`SUBS` : un fonds s'il suit le thème seul, sinon un panier de grandes entreprises à poids égal, en euros ; `subSeries`), lus après les
+  grands secteurs (`useSubSectors.ts`). Carte `BigMoves` (5 devant, 5 derrière) et onglet « Tout le détail » `AllSectors` ; la carte, la fiche et le tableau restent sur les 11 grands
+  secteurs (choix d'Aubin : rien à déplier). Un cours manquant dans un panier = pas de chiffre. Pas de « cher ou pas » par sous-secteur (aucune source).
   « Où va l'argent » (Marché du jour / de la semaine) reste sur les fonds iShares de `sectorRotation.ts`.
 - 1.9.3 : « Ressources » simplifiée : 3 `resources/SourceCard` (une action chacune) puis une seule liste de titres toutes sources réunies (`Resources.tsx`, `places` = où on en parle ;
   titres de l'utilisateur en premier, étiquettes `resources/Tie`, `useMine`). Fenêtre unique `VideoTitleModal` (vidéos à la minute, phrases `Quotes`, graphique) ; articles dans une fenêtre
