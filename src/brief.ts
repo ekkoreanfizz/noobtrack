@@ -18,7 +18,7 @@ export interface Brief {
   eur: number; pct: number;
   /** What it is compared with, on the same day only. */
   bench: { words: string; pct: number } | null;
-  /** The line that weighed the most in euros, then the one that moved the most in % (`eur` missing in the briefs kept before 1.9.19). */
+  /** The line that weighed the most in euros, then the one that moved the most in % (`eur` missing in the briefs kept before 1.9.20). */
   moves: { name: string; pct: number; eur?: number }[];
   mood: string | null;
 }

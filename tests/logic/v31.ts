@@ -11,6 +11,8 @@ import { briefRows, buildBrief, versus } from '@/brief';
 import { dividendsOf, rateOfReturn } from '@/returnRate';
 import { dailyPerformance } from '@/dailyPerformance';
 import { project, realRate, retirementOf } from '@/retirement';
+import { lengthText, prepayOf } from '@/prepay';
+import { loansOf as loansIn } from '@/loans';
 import { project as projection } from '@/components/Projection';
 import { estateOf, insuredTax, scaleTax, HEIRS } from '@/estate';
 import { cleanPlan, messagesOf } from '../../server/evening';
@@ -66,8 +68,22 @@ eq('retraite : capital en euros d’aujourd’hui', Math.round(g.capital), Math.
 let left = g.capital; const rm = (1.04 / 1.02) ** (1 / 12) - 1; for (let i = 0; i < 300; i++) left = left * (1 + rm) - g.fromSavings;
 eq('retraite : épargne épuisée à la fin', Math.abs(left) < 0.01, true);
 eq('projection et retraite : même calcul', Math.round(projection(41213, 500, realRate(4, 2), 29)[29].value), Math.round(project(41213, 500, 29, 4, 2, 25).capital));
+const plan3 = { ...base, retirement: { age: 32, ageYear: 2026, leaveAge: 64, pension: 0, rate: 5 } };
+eq('retraite : trois scénarios, à 2 points du taux moyen', (['low', 'mid', 'high'] as const).map((k) => retirementOf(plan3, today, k)!.rate), [3, 5, 7]);
+eq('retraite : taux prudent saisi', retirementOf({ ...plan3, retirement: { ...plan3.retirement, rateLow: 1 } }, today, 'low')!.rate, 1);
 eq('retraite : rien sans la pension', retirementOf({ ...base, retirement: { age: 32, ageYear: 2026, leaveAge: 64 } }, today), null);
 eq('retraite : l’âge suit les années', retirementOf({ ...base, retirement: { age: 32, ageYear: 2025, leaveAge: 64, pension: 0 } }, today)?.years, 31);
+// Rembourser en avance : chiffres refaits à part (script Python) pour 150 000 € à 3,6 %, 950 € par mois.
+const big = { ...loansIn(base, today).running[0], property: true, due: 150000, rate: 3.6, monthly: 950, insurance: 0 };
+const pre = prepayOf(big, 10000)!;
+eq('avance : intérêts, frais, durée', [Math.round(pre.interest), pre.fee, lengthText(pre.monthsLess), pre.monthsLeft], [8480, 180, '1 an et 8 mois', 215]);
+eq('avance : seuil et comparaison', [Math.round(pre.breakEven! * 100) / 100, Math.round(pre.placedMinusRepaid(1.7)), Math.round(pre.placedMinusRepaid(4))], [3.55, -4971, 1462]);
+eq('avance : au seuil, les deux se valent', Math.abs(pre.placedMinusRepaid(pre.breakEven!)) < 0.01, true);
+eq('avance : frais plafonnés à 3 % du reste dû', prepayOf({ ...big, rate: 7, due: 100000 }, 100000)!.fee, 3000);
+eq('avance : crédit conso, frais au-delà de 10 000 €', [prepayOf({ ...big, property: false }, 10000)!.fee, prepayOf({ ...big, property: false }, 12000)!.fee, prepayOf({ ...big, property: false, due: 11000 }, 11000)!.fee], [0, 120, 55]);
+eq('avance : tout solder', (() => { const x = prepayOf({ ...big, property: false, due: 9000, insurance: 10, monthly: 960 }, 50000)!; return [x.amount, x.monthsLess, x.insurance]; })(), [9000, 10, 100]);
+eq('avance : prêt à taux zéro, rien à gagner', prepayOf({ ...big, rate: 0 }, 10000)!.breakEven, null);
+eq('avance : mensualité trop faible → pas de calcul', prepayOf({ ...big, monthly: 100 }, 10000), null);
 // Succession : barème en ligne directe (service-public.gouv.fr F35794), calculé tranche par tranche.
 eq('succession : 100 000 € taxables en ligne directe', Math.round(scaleTax(100000, HEIRS.enfant.scale)), Math.round(8072 * 0.05 + (12109 - 8072) * 0.1 + (15932 - 12109) * 0.15 + (100000 - 15932) * 0.2));
 eq('assurance vie : 152 500 € sans impôt, puis 20 % et 31,25 %', [insuredTax(152500), insuredTax(252500), insuredTax(952500)], [0, 20000, 140000 + 31250]);

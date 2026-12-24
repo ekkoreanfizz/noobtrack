@@ -506,7 +506,8 @@ export interface RetirementPlan {
   leaveAge?: number; pension?: number; wanted?: number;
   /** Put aside per month (missing: the savings planned in the budget). */
   monthly?: number;
-  rate?: number; inflation?: number; drawYears?: number;
+  /** `rate`: the middle scenario; the careful and the favourable ones are 2 points away until they are typed. */
+  rate?: number; rateLow?: number; rateHigh?: number; inflation?: number; drawYears?: number;
 }
 /** Page « Avenir », tab Transmission. */
 export interface EstatePlan {

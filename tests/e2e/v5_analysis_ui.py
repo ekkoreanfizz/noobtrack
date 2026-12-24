@@ -74,7 +74,7 @@ with sync_playwright() as p:
     pg.get_by_role('button',name='Vue d’ensemble').first.click(); pg.wait_for_timeout(800)
     pg.get_by_role('radio',name='3 scénarios').click(); pg.wait_for_timeout(300)
     t=norm(pg.inner_text('main'))
-    res['scénarios : 3 cartes']='Prudent' in t and 'Moyen' in t and 'Optimiste' in t
+    res['scénarios : 3 cartes']='Prudent' in t and 'Moyen' in t and 'Favorable' in t
     pg.get_by_role('button',name='modifier').click(); pg.get_by_placeholder('—').first.fill('37'); pg.wait_for_timeout(100)
     pg.get_by_placeholder('60').fill('54'); pg.wait_for_timeout(300)
     t=norm(pg.inner_text('main'))

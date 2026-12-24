@@ -8,6 +8,8 @@ import { Modal, RowMenu } from '@/components/ui';
 import { DASH_FRAME, DashCard, DashTitle } from '@/components/dashboard/DashCard';
 import CreditsHero, { monthYear } from '@/components/credits/CreditsHero';
 import LoanForm from '@/components/credits/LoanForm';
+import PrepayWindow from '@/components/credits/PrepayWindow';
+import { canPrepay } from '@/prepay';
 import LoanSchedule from '@/components/LoanSchedule';
 
 const Line = ({ label, value }: { label: string; value: string }) => (
@@ -21,6 +23,7 @@ export default function Credits({ state, set, go }: { state: AppState; set: (fn:
   const { running, over } = loansOf(state, today);
   const [form, setForm] = useState<{ loan: ConsumerLoan | null } | null>(null);
   const [schedule, setSchedule] = useState<LoanView | null>(null);
+  const [prepay, setPrepay] = useState<LoanView | null>(null);
   const [undo, setUndo] = useState<{ label: string; loans: ConsumerLoan[] } | null>(null);
   const timer = useRef<number>();
   useEffect(() => () => window.clearTimeout(timer.current), []);
@@ -65,6 +68,7 @@ export default function Credits({ state, set, go }: { state: AppState; set: (fn:
                 {l.property && <button type="button" onClick={() => go('realestate')} className="font-semibold text-brand hover:underline">Modifier ›</button>}
               </span>
             </div>
+            {canPrepay(l) && <button type="button" onClick={() => setPrepay(l)} className="mt-2.5 self-start text-[13px] font-semibold text-brand hover:underline">Rembourser en avance ou placer ? ›</button>}
             {twin && (
               <div className="num mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-warn-bg px-3.5 py-2.5 text-[13px] text-ink">
                 <span>« {twin.name} » ({eur(twin.amount)}) est aussi dans ton Budget : ce crédit y compte deux fois.</span>
@@ -97,6 +101,9 @@ export default function Credits({ state, set, go }: { state: AppState; set: (fn:
       {form && <LoanForm loan={form.loan} today={today} onClose={() => setForm(null)} onSave={save} />}
       <Modal open={!!schedule} onClose={() => setSchedule(null)} title={schedule ? `${schedule.name} · échéancier du crédit` : ''} maxWidth="max-w-2xl">
         {schedule && <LoanSchedule asset={schedule.terms} today={today} inWindow />}
+      </Modal>
+      <Modal open={!!prepay} onClose={() => setPrepay(null)} title={prepay ? `Rembourser en avance ou placer ? · ${prepay.name}` : ''} maxWidth="max-w-3xl">
+        {prepay && <PrepayWindow loan={prepay} state={state} month={month} />}
       </Modal>
       {undo && (
         <div role="status" className="num fixed inset-x-4 bottom-24 z-50 flex items-center justify-between gap-4 rounded-lg bg-ink px-4 py-3 text-sm text-bg-base shadow-xl md:inset-x-auto md:bottom-7 md:left-1/2 md:-translate-x-1/2">

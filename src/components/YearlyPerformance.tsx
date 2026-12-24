@@ -3,7 +3,7 @@ import { fr } from '@/format';
 
 /**
  * What the performance is compared with: funds in euros that reinvest the dividends, so that both sides count them
- * (an index itself leaves them out, and the American ones are in dollars). `old`: the index offered before 1.9.19.
+ * (an index itself leaves them out, and the American ones are in dollars). `old`: the index offered before 1.9.20.
  */
 export const BENCHMARKS: { symbol: string; label: string; fund: string; old?: string }[] = [
   { symbol: 'CW8.PA', label: 'MSCI World', fund: 'Amundi MSCI World (CW8)' },

@@ -5,8 +5,17 @@ import { wealthTotals } from '@/wealth';
 /** Page « Avenir », tab Retraite: a simple projection, everything in euros of today. */
 export const RETIREMENT_DEFAULTS = { rate: 4, inflation: 2, drawYears: 25 };
 
-/** The two assumptions shared by Retraite and Projection. */
-export const assumptions = (state: AppState) => ({ rate: state.retirement?.rate ?? RETIREMENT_DEFAULTS.rate, inflation: state.retirement?.inflation ?? RETIREMENT_DEFAULTS.inflation });
+export const SCENARIOS = [
+  { key: 'low', field: 'rateLow', label: 'Prudent', color: '#BA7517' },
+  { key: 'mid', field: 'rate', label: 'Moyen', color: '#378ADD' },
+  { key: 'high', field: 'rateHigh', label: 'Favorable', color: '#1D9E75' },
+] as const;
+export type ScenarioKey = (typeof SCENARIOS)[number]['key'];
+/** The assumptions shared by Retraite and Projection: three yearly returns (`rate` is the middle one) and the rise in prices. */
+export function assumptions(state: Pick<AppState, 'retirement'>) {
+  const p = state.retirement, rate = p?.rate ?? RETIREMENT_DEFAULTS.rate;
+  return { rate, rates: { low: p?.rateLow ?? Math.max(0, rate - 2), mid: rate, high: p?.rateHigh ?? rate + 2 }, inflation: p?.inflation ?? RETIREMENT_DEFAULTS.inflation };
+}
 /** Yearly return once the rise in prices is taken out, in %. */
 export const realRate = (ratePct: number, inflationPct: number) => ((1 + ratePct / 100) / (1 + inflationPct / 100) - 1) * 100;
 
@@ -37,10 +46,10 @@ export function project(start: number, monthly: number, years: number, ratePct: 
 }
 
 /** Null while the age, the leaving age or the pension is missing: nothing is made up. */
-export function retirementOf(state: AppState, today = new Date()): Retirement | null {
+export function retirementOf(state: AppState, today = new Date(), scenario: ScenarioKey = 'mid'): Retirement | null {
   const p = state.retirement, age = ageNow(p, today.getFullYear());
   if (!p || !age || !p.leaveAge || p.pension === undefined || p.leaveAge < age) return null;
-  const { rate, inflation } = assumptions(state), drawYears = p.drawYears ?? RETIREMENT_DEFAULTS.drawYears;
+  const { rates, inflation } = assumptions(state), rate = rates[scenario], drawYears = p.drawYears ?? RETIREMENT_DEFAULTS.drawYears;
   const start = savedSoFar(state), monthly = p.monthly ?? plannedMonthly(state, today.getMonth()), years = p.leaveAge - age;
   const { capital, fromSavings } = project(start, monthly, years, rate, inflation, drawYears);
   return { years, age, leaveAge: p.leaveAge, pension: p.pension, wanted: p.wanted ?? 0, start, monthly, rate, inflation, drawYears, capital, fromSavings, total: p.pension + fromSavings };

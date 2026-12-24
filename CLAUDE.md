@@ -193,6 +193,10 @@ Utilisateur : Aubin, sur un PC Windows (le dossier `donnees` à côté de son ex
   2026, à revérifier chaque année). Bilan en onglets (`readyMonth`). Automatismes : `automations.ts`, `settings/AutomationsPanel` ; tâche Windows à 18 h 30 → `Noobtrack.exe --veille` (`server/evening.ts`, `server/windows/powershell.ts`) qui lit
   `donnees/veille.json` (en clair : noms de titres et alertes, jamais de montants) ; dossier `releves` (`server/statementsFolder.ts`).
   Le Node de l'exe ne connaît que l'anglais : jamais `en-CA`, `sv-SE` ou `fr-FR` dans `server/*` (dates `MM/JJ/AAAA`), passer par `server/zoneDay.ts`. Tests : `tests/logic/v31.ts`, `tests/e2e/{credits,avenir,automatismes}_ui.py`.
+- 1.9.20 : dividendes dans les courbes de performance (`dividendsOf` de `returnRate.ts`, au jour de détachement s'il est connu, `dailyPerformance({ dividends })`) ; comparaison à des ETF en euros qui réinvestissent
+  (`BENCHMARKS` de `YearlyPerformance.tsx`, `old` = ancien indice enregistré). Hypothèses communes à Retraite et Projection : `assumptions` (`retirement.ts`, `state.retirement.rate` = moyen, `rateLow`/`rateHigh` = 2 points
+  d'écart tant qu'ils ne sont pas saisis, `realRate` retire la hausse des prix). `prepay.ts` + `credits/PrepayWindow` : remboursement anticipé, mensualité inchangée, `breakEven` = rendement à battre, frais = maximum légal
+  (fiches F1669 et F2440 de service-public.gouv.fr, à revérifier chaque année). « Ton brief » : `gainByName` (`dayGain.ts`). Tests : `tests/logic/v31.ts`.
 - Lectures 1.5.0 : `Readings.tsx` (Substack) via
   `src/feeds.ts` et `server/feeds.ts` (`/api/flux`, seulement `*.substack.com/feed` et les flux de chaîne YouTube).
   Zone Bourse : leurs CGU interdisent toute reprise, même un lien sans autorisation → ne pas l'utiliser.

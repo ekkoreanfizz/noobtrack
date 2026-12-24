@@ -1,4 +1,8 @@
-- « À regarder aujourd'hui » : sous le signe de chaque action, une ligne « Prix » dit où en est le cours face à son prix habituel, et s'il est dans une zone du graphique où tombe un prix habituel. Une information : elle ne change ni les signes, ni leur ordre
+- Avenir : ta retraite en trois scénarios (prudent, moyen, favorable), à cliquer pour voir le détail. Retraite et Projection utilisent maintenant les mêmes taux et retirent toutes les deux la hausse des prix : les montants de Projection changent donc
+- Crédits : « Rembourser en avance ou placer ? » sur chaque crédit, avec les intérêts économisés, la nouvelle durée, les frais et la comparaison avec ton livret et tes placements
+- Investissements : ta performance compte les dividendes notés dans l'appli, et se compare à des ETF en euros qui réinvestissent les leurs
+- Ton brief : d'abord la ligne qui a le plus compté en euros, puis celle qui a le plus bougé en %
+- Si tu n'avais pas encore la 1.9.19 : dans « À regarder aujourd'hui », une ligne « Prix » dit où en est le cours face à son prix habituel
 - Si tu n'avais pas encore la 1.9.18 : pages « Crédits » et « Avenir », « Ton brief » sur la Vue d'ensemble, Investissements et Bilan en onglets, Réglages › Automatismes, dates des cours corrigées
 - Si tu n'avais pas encore la 1.9.17 : onglet « Chère ou pas ? » dans la fiche d'un titre
 - Si tu n'avais pas encore la 1.9.16 : mot de passe obligatoire, données chiffrées et clé de secours à noter (sans mot de passe ni clé, tes données sont perdues), Réglages rangé en onglets

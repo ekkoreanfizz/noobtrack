@@ -47,7 +47,7 @@ export default function PerformanceCurve({ orders, holdings, title, envelopes, d
   const mode: Mode = view.mode === 'value' ? 'value' : 'perf';
   const setMode = (m: Mode) => setView({ ...view, mode: m });
   const [savedBench, setBench] = useLocalStorage<{ symbol: string; label: string }>('perf-benchmark', { symbol: BENCHMARKS[0].symbol, label: BENCHMARKS[0].label });
-  // An index chosen before 1.9.19 becomes the fund that follows it.
+  // An index chosen before 1.9.20 becomes the fund that follows it.
   const bench = BENCHMARKS.find((b) => b.old === savedBench.symbol) ?? savedBench;
   const [picking, setPicking] = useState(false);
   const [closes, setCloses] = useState<Map<string, DailyCloses> | null>(null);
