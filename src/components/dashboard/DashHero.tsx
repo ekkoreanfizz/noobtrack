@@ -34,7 +34,9 @@ export default function DashHero({ netWorth, debt = 0, earned, posts, snaps }: {
   const total = posts.reduce((s, p) => s + p.value, 0);
   const from = snaps.length ? periodFrom(period, last, first) : '';
   const a = snaps.length ? at(snaps, from) : undefined;
-  const curve = snaps.filter((s) => a && s.date >= a.date).map((s) => ({ date: s.date, t: dayMs(s.date), value: s.total }));
+  // Today's record is up to 30 seconds behind a refresh of the prices: its point is the figure written in large.
+  const now = new Date(), today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const curve = snaps.filter((s) => a && s.date >= a.date).map((s) => ({ date: s.date, t: dayMs(s.date), value: s.date === today ? netWorth : s.total }));
   const change = curve.length >= 2 ? curve[curve.length - 1].value - curve[0].value : null;
   const start = curve[0]?.date ?? '';
   const words = period === 'all' ? (start ? `depuis le ${dayMonth(start)}` : '') : WORDS[period];

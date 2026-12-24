@@ -187,6 +187,12 @@ Utilisateur : Aubin, sur un PC Windows (le dossier `donnees` à côté de son ex
   (`server/valuation.ts` + `valuationSources.ts`) : Yahoo (4-5 ans), SEC, rapports européens et CompaniesMarketCap croisés, par action et en actions d'aujourd'hui ; ne jamais mettre leurs chiffres dans le dépôt.
   La valorisation informe : elle ne crée, ne bloque et ne note jamais un signal (backtest MTTRADING : un PER bas n'est pas une raison d'acheter). Prévu ensuite : la double lecture dans « À regarder aujourd'hui ».
   PER de l'onglet Entreprise : `afterSplits` (`epsFrom` = rapport d'où vient le bénéfice). Tests : `tests/logic/v30.ts`, `tests/e2e/chere_ui.py`.
+- 1.9.18 : Investissements en onglets (`portfolio/tabs/*` : `InvestTabs`, `ScopePills` = un compte ou tous ; `returnRate.ts` rendement annuel, `portfolioRisk.ts`, `server/crises.ts`). Page `Credits` (`loans.ts`, `AppState.loans`,
+  hors biens immobiliers ; `wealth.otherDebt` retiré du patrimoine, poste `loans` négatif dans l'historique, `loanExpenses` dans le budget). `reserve.ts` + `savings/ReserveCard`. « Ton brief » `brief.ts` + `dashboard/BriefCard`
+  (remplace TodayCard et TodoCard), `marketDays.ts` = jours fermés d'Euronext, relevés pour 2026 et 2027 : ajouter 2028 fin 2027. Page `Future` (Avenir) : `retirement.ts`, `estate.ts` (barèmes de service-public.gouv.fr lus en décembre
+  2026, à revérifier chaque année). Bilan en onglets (`readyMonth`). Automatismes : `automations.ts`, `settings/AutomationsPanel` ; tâche Windows à 18 h 30 → `Noobtrack.exe --veille` (`server/evening.ts`, `server/windows/powershell.ts`) qui lit
+  `donnees/veille.json` (en clair : noms de titres et alertes, jamais de montants) ; dossier `releves` (`server/statementsFolder.ts`).
+  Le Node de l'exe ne connaît que l'anglais : jamais `en-CA`, `sv-SE` ou `fr-FR` dans `server/*` (dates `MM/JJ/AAAA`), passer par `server/zoneDay.ts`. Tests : `tests/logic/v31.ts`, `tests/e2e/{credits,avenir,automatismes}_ui.py`.
 - Lectures 1.5.0 : `Readings.tsx` (Substack) via
   `src/feeds.ts` et `server/feeds.ts` (`/api/flux`, seulement `*.substack.com/feed` et les flux de chaîne YouTube).
   Zone Bourse : leurs CGU interdisent toute reprise, même un lien sans autorisation → ne pas l'utiliser.

@@ -1,4 +1,4 @@
-/** 1.9.17 : crédits, réserve de sécurité, jours fermés, brief, rendement annuel. */
+/** 1.9.18 : crédits, réserve de sécurité, jours fermés, brief, rendement annuel. */
 import type { AppState, ConsumerLoan } from '@/types';
 import { defaultYearState } from '@/defaults';
 import { lastPayment, loansOf } from '@/loans';

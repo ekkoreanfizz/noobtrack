@@ -1,8 +1,11 @@
-- Nouvel onglet « Chère ou pas ? » dans la fiche d'un titre : le cours face à son prix habituel sur 10 ans, d'après son bénéfice, sa trésorerie, son dividende et sa tendance
-- Deux zones de prix à surveiller sous le cours, lues deux fois (graphique, puis valorisation), avec un bouton pour créer une alerte
-- « Pourquoi ce prix ? » et « Simuler mon objectif » : ce qui explique le prix, la croissance qu'il suppose, et le prix à payer pour le rendement que tu vises
-- En haut de la fiche, une case « Prix » ; sous le graphique, une ligne « Valorisation » dans le premier soutien. Une information, jamais un signal d'achat ou de vente
-- Onglet « Entreprise » : PER corrigé quand il y a eu une division d'actions ou des actions gratuites depuis le rapport annuel
+- Investissements en onglets : Performance (rendement par an, tout compris), Mon risque (pire baisse, crises passées, ce qui pèse le plus) et Dividendes, pour tous tes comptes ou un seul
+- « Ton brief » sur la Vue d'ensemble : ta journée en une phrase, puis ce qui arrive et ce qu'il reste à faire
+- Nouvelle page « Crédits » : auto, travaux, étudiant, avec la date de fin ; ils sont retirés de ton patrimoine net et comptés dans ton Budget. Dans Épargne, « Ta réserve de sécurité » en mois de dépenses
+- Nouvelle page « Avenir » : ta retraite, ce que tu transmettrais et la projection de ton épargne
+- Bilan en onglets (Mois, Année, Mon année), avec un rappel quand le bilan du mois est prêt
+- Réglages › Automatismes : une notification le soir, même appli fermée, si une alerte de prix est atteinte ou si une ligne bouge beaucoup ; un dossier « releves » où déposer tes PDF d'assurance vie et de PER
+- Corrigé : dans Noobtrack.exe, les dates de l'historique des cours étaient écrites à l'américaine, ce qui pouvait fausser des calculs et des courbes
+- Si tu n'avais pas encore la 1.9.17 : onglet « Chère ou pas ? » dans la fiche d'un titre
 - Si tu n'avais pas encore la 1.9.16 : mot de passe obligatoire, données chiffrées et clé de secours à noter (sans mot de passe ni clé, tes données sont perdues), Réglages rangé en onglets
 - Si tu n'avais pas encore la 1.9.15 : faux cours d'un fonds de PER ou d'assurance vie corrigés, durée « 1 sem. » sur les courbes
 - Si tu n'avais pas encore la 1.9.14 : page Secteurs plus détaillée (onglet « Tout le détail ») et cartes courtes dans Marché du jour et de la semaine
