@@ -322,7 +322,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
       {/* Pays, secteurs (et, masquées par défaut, les autres cartes : composition, dividendes, frais…) */}
       {shownTab === 'comptes' && <><Breakdowns state={state} set={set} view={view} viewEnv={viewEnv} positions={positions} scopePositions={scopePositions} scopeCash={scopeCash} holdingOf={holdingOf} envOf={envOf}
         onAddDividend={() => setDividendFor({ envelopeId: '', ticker: '', name: '' })} onImportStatement={(id) => setContractImport(id)} />
-      <CustomBar labels={view === 'all' ? OVERVIEW_LABELS : LABELS} defaults={BREAKDOWN_EXTRAS} /></>}
+      <CustomBar labels={view === 'all' ? OVERVIEW_LABELS : LABELS} /></>}
 
       <Modal open={panel === 'historique'} onClose={() => setPanel(null)} title={view === 'all' ? 'Historique des opérations' : `Historique · ${viewEnv?.name ?? ''}`} maxWidth="max-w-4xl">
         <History orders={scopeOrders} view={view} envelopes={state.brokerEnvelopes} onEdit={openEditOrder} onDelete={deleteOrder} />

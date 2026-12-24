@@ -17,10 +17,10 @@ const box = 'rounded-xl border border-white/15 bg-white/[0.08] px-3.5 py-2.5';
 const arrow = 'grid h-7 w-7 place-items-center rounded-full bg-white/10 text-white hover:bg-white/20 disabled:opacity-30';
 
 /** Band of the Budget page: what is left of the month, how the income is split, and the free money month by month. */
-export default function BudgetHero({ year, month, totals, year12, editType, paid, scheduled, onMonth, right }: {
+export default function BudgetHero({ year, month, totals, year12, editType, paid, scheduled, onMonth, canBack, canNext, right }: {
   year: number; month: number; totals: MonthTotals; year12: MonthTotals[]; editType: boolean;
   /** Savings already paid in and scheduled this month (accounts linked to the lines). */
-  paid: number; scheduled: number; onMonth: (m: number) => void; right?: ReactNode;
+  paid: number; scheduled: number; onMonth: (m: number) => void; canBack: boolean; canNext: boolean; right?: ReactNode;
 }) {
   const { income, fixed, courantes, savings, reste } = totals;
   const rate = income > 0 ? (savings / income) * 100 : 0;
@@ -37,9 +37,9 @@ export default function BudgetHero({ year, month, totals, year12, editType, paid
           <div className="text-[13px] text-[#e9dccd]">Budget type · utilisé par les mois sans montants à eux</div>
         ) : (
           <div className="flex items-center gap-2 text-[13px] text-[#e9dccd]">
-            <button type="button" onClick={() => onMonth(month - 1)} disabled={month === 0} aria-label="Mois précédent" className={arrow}><ChevronLeft className="h-4 w-4" /></button>
+            <button type="button" onClick={() => onMonth(month - 1)} disabled={!canBack} aria-label="Mois précédent" className={arrow}><ChevronLeft className="h-4 w-4" /></button>
             <span className="min-w-[118px] text-center font-semibold text-white">{MONTHS[month].charAt(0).toUpperCase() + MONTHS[month].slice(1)} {year}</span>
-            <button type="button" onClick={() => onMonth(month + 1)} disabled={month === 11} aria-label="Mois suivant" className={arrow}><ChevronRight className="h-4 w-4" /></button>
+            <button type="button" onClick={() => onMonth(month + 1)} disabled={!canNext} aria-label="Mois suivant" className={arrow}><ChevronRight className="h-4 w-4" /></button>
           </div>
         )}
         <div className="mt-3 text-[13px] text-[#e9dccd]">{reste >= 0 ? 'Reste libre ce mois' : 'Il manque ce mois'}</div>

@@ -184,6 +184,16 @@
   to { opacity: 1; transform: scale(1) translateY(0); }
 }
 
+/* A page (or a tab) comes in softly; nothing moves when Windows is set to show no animation. */
+@keyframes pageIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+.page-in { animation: pageIn 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); }
+/* « Personnaliser » is open: the page leaves room for its column. */
+@media (min-width: 1024px) { html[data-perso] #main-scroll { padding-right: 316px; } html[data-perso] .perso-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; } }
+
 /* Hors @layer : ces classes sont posées par le code (accent-${id}), Tailwind ne doit pas les retirer. */
 /* Couleur principale au choix (Réglages → Apparence). */
 /* Bands, menu and window headers: dark shades of the main colour (brown by default). */

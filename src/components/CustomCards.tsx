@@ -1,0 +1,74 @@
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import ErrorBoundary from '@/components/ErrorBoundary';
+import CustomPanel from '@/components/CustomPanel';
+import { arrange, type Layout } from '@/components/DashboardLayout';
+import { appear, calm, glide, spots, vanish, type Spot } from '@/motion';
+
+export interface CustomBlock { id: string; label: string; node: ReactNode }
+
+/** The cards of a page in the order chosen by the user, the hidden ones left out; `editing` opens « Personnaliser » beside them. */
+export default function CustomCards({ blocks, layout, setLayout, editing, onDone, defaults }: {
+  blocks: CustomBlock[]; layout: Layout; setLayout: (l: Layout) => void; editing: boolean; onDone: () => void;
+  /** Cards hidden at the start (« Ordre d’origine » goes back to it). */
+  defaults: string[];
+}) {
+  const ids = arrange(blocks.map((b) => b.id), layout.order.filter((id) => blocks.some((b) => b.id === id)));
+  const byId = new Map(blocks.map((b) => [b.id, b]));
+  const [leaving, setLeaving] = useState<string[]>([]);
+  const shown = ids.filter((id) => !layout.hidden.includes(id) || leaving.includes(id));
+  const nodes = useRef(new Map<string, HTMLElement>());
+  const before = useRef<Map<string, Spot> | null>(null), goTo = useRef<string | null>(null), opened = useRef<Layout | null>(null);
+  const stops = useRef(new Map<string, () => void>());
+
+  // The wrapper has no box of its own (the page's grid sees the card): the card inside is what moves.
+  const elementsOf = (id: string) => [...(nodes.current.get(id)?.children ?? [])];
+  const measure = () => { before.current = spots(new Map([...nodes.current.keys()].map((id) => [id, elementsOf(id)]))); };
+  const show = (id: string) => { elementsOf(id)[0]?.scrollIntoView({ block: 'center', behavior: calm() ? 'auto' : 'smooth' }); };
+
+  /** Changes the page: the cards that stay slide to their place, a new one appears, a hidden one fades out first. */
+  const change = (next: Layout) => {
+    const out = shown.filter((id) => next.hidden.includes(id) && !leaving.includes(id));
+    for (const id of leaving) if (!next.hidden.includes(id)) { stops.current.get(id)?.(); stops.current.delete(id); }
+    measure();
+    setLeaving([...leaving.filter((id) => next.hidden.includes(id)), ...out]);
+    setLayout(next);
+    for (const id of out) stops.current.set(id, vanish(elementsOf(id), () => { stops.current.delete(id); measure(); setLeaving((l) => l.filter((x) => x !== id)); }));
+  };
+  const key = shown.join();
+  useLayoutEffect(() => {
+    const old = before.current;
+    before.current = null;
+    if (!old) return;
+    const now = spots(new Map([...nodes.current.keys()].map((id) => [id, elementsOf(id)])));
+    for (const [id, to] of now) { const from = old.get(id); if (from) glide(elementsOf(id), from, to); else appear(elementsOf(id)); }
+    if (goTo.current) { show(goTo.current); goTo.current = null; }
+  }, [key]);
+  useEffect(() => { if (editing) opened.current = layout; }, [editing]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const all = stops.current; return () => { for (const stop of all.values()) stop(); }; }, []);
+
+  const same = (a: Layout, b: Layout) => a.order.join() === b.order.join() && [...a.hidden].sort().join() === [...b.hidden].sort().join();
+  const origin: Layout = { order: [], hidden: defaults };
+  // The cards of the other views of the page keep their order.
+  const reorder = (next: string[], moved: string) => { goTo.current = moved; change({ ...layout, order: [...layout.order.filter((id) => !ids.includes(id)), ...next] }); };
+  const toggle = (id: string) => {
+    const on = layout.hidden.includes(id);
+    if (on) goTo.current = id;
+    change({ ...layout, hidden: on ? layout.hidden.filter((h) => h !== id) : [...layout.hidden, id] });
+  };
+
+  return (
+    <>
+      {shown.map((id) => (
+        <div key={id} data-custom={id} className="contents" ref={(el) => { if (el) nodes.current.set(id, el); else nodes.current.delete(id); }}>
+          <ErrorBoundary>{byId.get(id)!.node}</ErrorBoundary>
+        </div>
+      ))}
+      {editing && (
+        <CustomPanel cards={ids.map((id) => ({ id, label: byId.get(id)!.label, on: !layout.hidden.includes(id) }))}
+          onOrder={reorder} onToggle={toggle} onFind={show} onDone={onDone}
+          onReset={same(layout, origin) ? undefined : () => change(origin)}
+          onUndo={opened.current && !same(layout, opened.current) ? () => change(opened.current!) : undefined} />
+      )}
+    </>
+  );
+}

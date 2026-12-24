@@ -12,11 +12,9 @@ with sync_playwright() as p:
     res['bandeau patrimoine']=pg.get_by_role('region',name='Patrimoine net').count()==1
     res['pas de rappel de cartes masquées par défaut']=pg.get_by_text('masquée').count()==0
     pg.get_by_role('button',name='Personnaliser').click(); pg.wait_for_timeout(300)
-    for n in ['Secteurs · Pays','Projection','Évolution détaillée']: pg.get_by_role('button',name=n,exact=True).click(); pg.wait_for_timeout(150)
-    for _ in range(4):
-        btn=pg.get_by_role('button',name='Descendre Évolution détaillée')
-        if btn.is_disabled(): break
-        btn.click(); pg.wait_for_timeout(100)
+    for n in ['Secteurs · Pays','Projection','Évolution détaillée']: pg.get_by_role('switch',name='Afficher '+n).click(); pg.wait_for_timeout(150)
+    pg.get_by_role('button',name='Déplacer Évolution détaillée').focus()
+    for _ in range(6): pg.keyboard.press('ArrowDown'); pg.wait_for_timeout(100)
     pg.get_by_role('button',name='Terminer').first.click(); pg.wait_for_timeout(300)
     o1=order(pg); res['cartes ajoutées']=any(x.startswith('Secteurs') for x in o1) and any(x.startswith('Projection') for x in o1)
     res['Évolution en dernier']=o1[-1].startswith('Évolution')

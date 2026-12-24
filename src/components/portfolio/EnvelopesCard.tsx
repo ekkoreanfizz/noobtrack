@@ -45,7 +45,7 @@ export default function EnvelopesCard({ envs, positionsOf, holdingOf, cashEur, b
           const broker = brokerName(e);
           return (
             <button key={e.id} onClick={() => onOpen(e.id)} title={`Ouvrir ${e.name} et ses lignes`}
-              className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 rounded-xl border-[1.5px] border-line bg-bg-base/40 px-4 py-3 text-left hover:border-line-strong hover:bg-bg-hover/50 md:grid-cols-[minmax(0,260px)_170px_minmax(0,1fr)_auto_auto]">
+              className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 rounded-xl border-[1.5px] border-line bg-bg-base/40 px-4 py-3 text-left hover:border-line-strong hover:bg-bg-hover/50 md:grid-cols-[minmax(0,260px)_minmax(60px,170px)_minmax(150px,1fr)_auto_auto]">
               <span className="flex min-w-0 items-center gap-3">
                 <span className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-[10px] bg-brand text-[11px] font-bold text-white">{short(e.kind === 'CTO' ? 'CTO' : e.name)}</span>
                 <span className="min-w-0">

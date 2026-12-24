@@ -17,33 +17,33 @@ with sync_playwright() as p:
         seed(pg); pg.wait_for_timeout(1500)
         pg.get_by_role('button',name='Investissements').first.click(); pg.wait_for_timeout(2500)
         h0=heads(pg)
-        res['investissements : disposition inchangée hors mode']='Frais' in h0 and pg.get_by_role('button',name='Masquer Frais').count()==0
+        res['investissements : disposition inchangée hors mode']='Frais' in h0 and pg.get_by_role('switch',name='Afficher Frais').count()==0
         pg.get_by_role('button',name='Personnaliser').first.click(); pg.wait_for_timeout(400)
-        res['mode : boutons sur chaque carte']=all(pg.get_by_role('button',name=f'Masquer {x}').count()==1 for x in ['Secteurs','Pays','Composition','Frais'])  # refonte : l’historique et les versements sont dans des fenêtres
+        res['mode : boutons sur chaque carte']=all(pg.get_by_role('switch',name=f'Afficher {x}').count()==1 for x in ['Secteurs','Pays','Composition','Frais'])  # refonte : l’historique et les versements sont dans des fenêtres
         pg.screenshot(path=f'{OUT}/v12_personnaliser.png')
         def order_ok(h, up):  # True si Secteurs est au-dessus de Pays (déplacé) ; False dans l’ordre d’origine
             si=[i for i,x in enumerate(h) if x.startswith('Secteurs')]; pi=[i for i,x in enumerate(h) if x.startswith('Pays')]
             return bool(si and pi and ((si[0]<pi[0])==up))
-        pg.get_by_role('button',name='Masquer Composition').click(); pg.wait_for_timeout(300)
+        pg.get_by_role('switch',name='Afficher Composition').click(); pg.wait_for_timeout(500)
         res['masquer : carte partie']=not any(x.startswith('Composition') for x in heads(pg))
-        res['masquer : remise en un clic proposée']=pg.get_by_role('button',name='Composition').count()==1
-        pg.get_by_role('button',name='Monter Secteurs').click(); pg.wait_for_timeout(300)
+        res['masquer : remise en un clic proposée']=pg.get_by_role('switch',name='Afficher Composition').get_attribute('aria-checked')=='false'
+        pg.get_by_role('button',name='Déplacer Secteurs').press('ArrowUp'); pg.wait_for_timeout(500)
         res['déplacer : Secteurs au-dessus de Pays']=order_ok(heads(pg),True)
-        pg.get_by_role('button',name='Terminer').last.click(); pg.wait_for_timeout(300)
+        pg.get_by_role('button',name='Terminer').last.click(); pg.wait_for_timeout(500)
         pg.reload(); pg.wait_for_timeout(1500)
         pg.get_by_role('button',name='Investissements').first.click(); pg.wait_for_timeout(2500)
         h=heads(pg); res['gardé après rechargement']=not any(x.startswith('Composition') for x in h) and order_ok(h,True)
-        pg.get_by_role('button',name='Personnaliser').first.click(); pg.wait_for_timeout(300)
-        pg.get_by_role('button',name='Ordre d’origine').click(); pg.wait_for_timeout(300)
+        pg.get_by_role('button',name='Personnaliser').first.click(); pg.wait_for_timeout(500)
+        pg.get_by_role('button',name='Ordre d’origine').click(); pg.wait_for_timeout(500)
         h=heads(pg); res['ordre d’origine : l’ordre revient']=order_ok(h,False)
         pg.get_by_role('button',name='Terminer').last.click()
         page_marche(pg,'Jour'); pg.wait_for_timeout(1500); page_marche(pg,'Semaine'); pg.wait_for_timeout(2500)  # 1.7.1 : onglet Semaine
-        pg.get_by_role('button',name='Personnaliser').first.click(); pg.wait_for_timeout(300)
-        pg.get_by_role('button',name='Masquer Tes lignes depuis lundi').click(); pg.wait_for_timeout(300)
+        pg.get_by_role('button',name='Personnaliser').first.click(); pg.wait_for_timeout(500)
+        pg.get_by_role('switch',name='Afficher Tes lignes depuis lundi').click(); pg.wait_for_timeout(500)
         res['marché : Tes lignes depuis lundi masquée']=pg.get_by_role('region',name='Tes lignes depuis lundi').count()==0 and pg.get_by_role('region',name='La semaine').count()==1
-        pg.get_by_role('button',name='Monter Les titres de la vidéo du vendredi').click(); pg.wait_for_timeout(300)  # 1.9.2 : vidéos et lectures dans Ressources
+        pg.get_by_role('button',name='Déplacer Les titres de la vidéo du vendredi').press('ArrowUp'); pg.wait_for_timeout(500)  # 1.9.2 : vidéos et lectures dans Ressources
         h=heads(pg); res['marché : titres de la vidéo montés']=h.index('Les titres de la vidéo du vendredi')<h.index('Les secteurs devant et derrière depuis lundi')
-        pg.get_by_role('button',name='Terminer').last.click(); pg.wait_for_timeout(300)
+        pg.get_by_role('button',name='Terminer').last.click(); pg.wait_for_timeout(500)
         res['marché : rappel']='1 carte masquée (Tes lignes depuis lundi)' in norm(pg.inner_text('main'))
     except Exception as e:
         errs.append('exception '+str(e)[:400])

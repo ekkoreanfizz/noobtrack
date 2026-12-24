@@ -37,9 +37,11 @@ async function readPdf(file: File): Promise<TextPiece[]> {
 
 interface Row { op: Statement['ops'][number]; category: string; proposed: string; dup: boolean }
 
-export default function StatementImport({ open, onClose, state, set }: {
+export default function StatementImport({ open, onClose, onSaved, state, set }: {
   open: boolean;
   onClose: () => void;
+  /** The month (AAAA-MM) that holds most of the operations just added. */
+  onSaved?: (ym: string) => void;
   state: AppState;
   set: (fn: (p: AppState) => AppState) => void;
 }) {
@@ -78,6 +80,9 @@ export default function StatementImport({ open, onClose, state, set }: {
     const learned: Record<string, string> = {};
     for (const r of fresh) if (r.category !== r.proposed) learned[merchantKey(r.op.label)] = r.category;
     set((p) => ({ ...p, realOps: [...(p.realOps ?? []), ...ops], merchantRules: { ...(p.merchantRules ?? {}), ...learned } }));
+    const count = new Map<string, number>();
+    for (const o of ops) count.set(o.date.slice(0, 7), (count.get(o.date.slice(0, 7)) ?? 0) + 1);
+    onSaved?.([...count].sort((a, b) => b[1] - a[1])[0][0]);
     close();
   };
 

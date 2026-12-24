@@ -208,6 +208,9 @@ Utilisateur : Aubin, sur un PC Windows (le dossier `donnees` à côté de son ex
   « Analyser un titre » (`TitleTool`) et la watchlist sont dans `Analysis` (Mes titres), plus de page `discover`. Projection sous Retraite (`curve`). `FoldCard` = carte repliée sur une ligne (clé `noobtrack-cartes-ouvertes`) : Composition et Frais
   (`RealFees` + `FundCosts`), réaffichées une fois (`BREAKDOWN_BACK`). « À regarder aujourd'hui » : couleur = 5 dernières séances (constat, choix d'Aubin), `approach.ts` = ligne « Position » (à 3 % près) ; remplace la couleur selon z de la 1.9.22.
   Budget (reste réel en haut, détail replié) : maquette montrée, pas encore décidée ; Aubin importe son relevé tous les mois. Tests : `tests/e2e/leger_ui.py`, `page_marche(pg, onglet)` dans `seed.py`.
+- 1.9.24 : « Personnaliser » = colonne à côté de la page (`CustomPanel` : lignes à glisser, interrupteurs, Annuler, Ordre d'origine), même composant `CustomCards` pour Vue d'ensemble, Marché et Mes comptes ;
+  `html[data-perso]` réserve la place. Mouvements dans `src/motion.ts` (rien si Windows est réglé sans animations), entrée de page `.page-in`, `FoldCard` déplié en hauteur.
+  Budget : flèches d'une année à l'autre (`stateFor`, `setYear`), le mois importé s'ouvre après l'import. Tests : `tests/e2e/{perso,budget_janvier}_ui.py`.
 - Lectures 1.5.0 : `Readings.tsx` (Substack) via
   `src/feeds.ts` et `server/feeds.ts` (`/api/flux`, seulement `*.substack.com/feed` et les flux de chaîne YouTube).
   Zone Bourse : leurs CGU interdisent toute reprise, même un lien sans autorisation → ne pas l'utiliser.

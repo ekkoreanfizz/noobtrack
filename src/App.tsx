@@ -254,8 +254,9 @@ function AppInner() {
           <UpdateBanner />
           <StorageAlert />
           <ErrorBoundary what="Cette page" on={tab}>
-          {tab === 'dashboard' && <Dashboard state={state} year={year} set={set} go={(t) => go(t, true)} onAction={onAction} />}
           <Suspense fallback={<div className="py-20 text-center text-sm text-ink-faint">Chargement…</div>}>
+            <div key={tab} className="page-in">
+            {tab === 'dashboard' && <Dashboard state={state} year={year} set={set} go={(t) => go(t, true)} onAction={onAction} />}
             {tab === 'savings' && <Savings state={state} set={set} year={year} go={go} />}
             {tab === 'investments' && <Portfolio state={state} set={set} />}
             {tab === 'analysis' && <Analysis state={state} set={set} />}
@@ -268,11 +269,12 @@ function AppInner() {
             {tab === 'realestate' && <RealEstate state={state} set={set} />}
             {tab === 'credits' && <Credits state={state} set={set} go={go} />}
             {tab === 'valuables' && <Valuables state={state} set={set} />}
-            {tab === 'budget' && <Budget state={state} set={set} year={year} />}
+            {tab === 'budget' && <Budget state={state} set={set} year={year} stateFor={stateFor} setYear={setYear} />}
             {tab === 'tax' && <TaxSimulator state={state} set={set} go={(t) => go(t, true)} stateFor={stateFor} setYear={setYear} />}
             {tab === 'settings' && <Settings key={ratesFirst ? 'taux' : 'reglages'} state={state} set={set} year={year} first={ratesFirst ? 'rates' : 'general'} />}
             {tab === 'future' && <Future state={state} set={set} />}
             {tab === 'bilan' && <BilanPage state={state} year={year} years={Object.keys(multi.years).map(Number)} stateFor={stateFor} />}
+            </div>
           </Suspense>
           </ErrorBoundary>
         </div>

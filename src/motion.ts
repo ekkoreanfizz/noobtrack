@@ -1,0 +1,45 @@
+import { currentUiZoom } from '@/uiZoom';
+
+/** Movements of the cards: short, and none at all when Windows is set to show no animation. */
+export const calm = (): boolean => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+const EASE = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
+export type Spot = { x: number; y: number };
+
+/** Places of the elements inside the page, scrolling left out. */
+export function spots(els: Map<string, Element[]>): Map<string, Spot> {
+  const main = document.getElementById('main-scroll'), z = currentUiZoom();
+  return new Map([...els].flatMap(([id, list]) => {
+    if (!list[0]) return [];
+    const r = list[0].getBoundingClientRect();
+    return [[id, { x: r.left / z, y: r.top / z + (main?.scrollTop ?? 0) }] as const];
+  }));
+}
+
+/** From its old place to the new one. */
+export function glide(els: Element[], from: Spot, to: Spot): void {
+  const x = from.x - to.x, y = from.y - to.y;
+  if (calm() || Math.abs(x) + Math.abs(y) < 1) return;
+  for (const el of els) el.animate([{ transform: `translate(${x}px, ${y}px)` }, { transform: 'none' }], { duration: 340, easing: EASE });
+}
+
+export function appear(els: Element[]): void {
+  if (calm()) return;
+  for (const el of els) el.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: EASE });
+}
+
+/** Fades out, then calls `done`; the returned function gives up (the card came back meanwhile). */
+export function vanish(els: Element[], done: () => void): () => void {
+  if (calm() || !els.length) { done(); return () => {}; }
+  const all = els.map((el) => el.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(0.98)' }], { duration: 170, easing: 'ease-in', fill: 'forwards' }));
+  all[0].onfinish = done;
+  return () => { for (const a of all) { a.onfinish = null; a.cancel(); } };
+}
+
+/** Opens (or closes) a block in height; `done` once it is over. Nothing is cut off outside the movement. */
+export function unfold(el: HTMLElement, open: boolean, done?: () => void): void {
+  if (calm()) { done?.(); return; }
+  const full = { height: `${el.offsetHeight}px`, opacity: 1 }, none = { height: '0px', opacity: 0, paddingTop: '0px', paddingBottom: '0px' };
+  el.style.overflow = 'hidden';
+  const a = el.animate(open ? [none, full] : [full, none], { duration: open ? 260 : 200, easing: EASE, fill: open ? 'none' : 'forwards' });
+  a.onfinish = () => { el.style.overflow = ''; done?.(); };
+}

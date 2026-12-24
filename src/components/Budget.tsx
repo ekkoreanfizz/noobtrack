@@ -24,12 +24,29 @@ type Undo = { label: string; restore: () => void } | null;
  * Budget v2: one month at a time. A month follows the "budget type" until it is
  * edited; the budget type is edited on purpose, from its own mode.
  */
-export default function Budget({ state, set, year }: { state: AppState; set: (fn: (p: AppState) => AppState) => void; year?: number }) {
-  const thisYear = year ?? new Date().getFullYear();
+export default function Budget({ state: current, set, year, stateFor, setYear }: {
+  state: AppState; set: (fn: (p: AppState) => AppState) => void; year?: number;
+  /** Past years: in January, December is still to be read (its statement is imported once the month is over). */
+  stateFor?: (y: number) => AppState | undefined; setYear?: (y: number, fn: (p: AppState) => AppState) => void;
+}) {
   const now = new Date();
+  const lastYear = year ?? now.getFullYear();
+  const [thisYear, setThisYear] = useState(lastYear);
+  const past = thisYear !== lastYear ? stateFor?.(thisYear) : undefined;
+  // A past year keeps its own planned amounts; accounts and statements are always the ones of today.
+  const state = useMemo<AppState>(() => (past ? { ...current, budgetMonths: past.budgetMonths, incomeSources: past.incomeSources, budgetExpenses: past.budgetExpenses, budgetSavings: past.budgetSavings } : current), [current, past]);
+  const setPlan = (fn: (p: AppState) => AppState) => (past && setYear ? setYear(thisYear, fn) : set(fn));
+  const canOpen = (y: number) => y === lastYear || !!(setYear && stateFor?.(y));
   const [importing, setImporting] = useState(false);
   const [monthIdx, setMonthIdx] = useState(thisYear === now.getFullYear() ? now.getMonth() : 0);
   const [editType, setEditType] = useState(false);
+  /** Month `m` of the year shown; -1 is December of the year before, 12 January of the next one. */
+  const openMonth = (m: number, y = thisYear) => {
+    const d = new Date(y, m, 1);
+    if (!canOpen(d.getFullYear())) return;
+    setThisYear(d.getFullYear());
+    setMonthIdx(d.getMonth());
+  };
   const [undo, setUndo] = useState<Undo>(null);
   const [focusId, setFocusId] = useState<string | null>(null);
   const undoTimer = useRef<number>();
@@ -67,7 +84,7 @@ export default function Budget({ state, set, year }: { state: AppState; set: (fn
   const scheduledTotal = paid.reduce((a, p) => a + (p?.scheduled ?? 0), 0);
 
   // ── Writing: either this month (it then gets its own figures) or the budget type ──
-  const write = (fn: (d: BudgetData) => BudgetData) => set((p) => {
+  const write = (fn: (d: BudgetData) => BudgetData) => setPlan((p) => {
     if (editType) {
       const d = fn({ incomeSources: p.incomeSources, budgetExpenses: p.budgetExpenses, budgetSavings: p.budgetSavings });
       return { ...p, incomeSources: d.incomeSources, budgetExpenses: d.budgetExpenses, budgetSavings: d.budgetSavings };
@@ -77,7 +94,7 @@ export default function Budget({ state, set, year }: { state: AppState; set: (fn
   // Undo restores only the budget (other pages may have changed meanwhile).
   const snapshot = () => {
     const { incomeSources, budgetExpenses, budgetSavings, budgetMonths } = state;
-    return () => set((p) => ({ ...p, incomeSources, budgetExpenses, budgetSavings, budgetMonths }));
+    return () => setPlan((p) => ({ ...p, incomeSources, budgetExpenses, budgetSavings, budgetMonths }));
   };
   const withUndo = (label: string, fn: () => void) => {
     const restore = snapshot();
@@ -105,7 +122,7 @@ export default function Budget({ state, set, year }: { state: AppState; set: (fn
     budgetExpenses: kind === 'expense' ? d.budgetExpenses.filter((x) => x.id !== id) : d.budgetExpenses,
     budgetSavings: kind === 'saving' ? d.budgetSavings.filter((x) => x.id !== id) : d.budgetSavings,
   })));
-  const resetMonth = () => withUndo(`${cap(MONTHS[monthIdx])} suit de nouveau le budget type`, () => set((p) => {
+  const resetMonth = () => withUndo(`${cap(MONTHS[monthIdx])} suit de nouveau le budget type`, () => setPlan((p) => {
     const months = { ...(p.budgetMonths ?? {}) };
     delete months[monthIdx];
     return { ...p, budgetMonths: months };
@@ -121,7 +138,7 @@ export default function Budget({ state, set, year }: { state: AppState; set: (fn
   const autoLinks = savings.flatMap((s) => { const t = s.target !== undefined ? null : sameNameTarget(s.name, targets); return t ? [{ id: s.id, t }] : []; });
   const autoKey = autoLinks.map((x) => `${x.id}:${x.t.id}`).join(',');
   useEffect(() => {
-    if (autoLinks.length) set((p) => autoLinks.reduce((acc, x) => linkSaving(acc, x.id, x.t.id, x.t.label), p));
+    if (autoLinks.length) setPlan((p) => autoLinks.reduce((acc, x) => linkSaving(acc, x.id, x.t.id, x.t.label), p));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoKey]);
 
@@ -186,7 +203,7 @@ export default function Budget({ state, set, year }: { state: AppState; set: (fn
         </div>
       )}
 
-      <BudgetHero year={thisYear} month={monthIdx} editType={editType} onMonth={(m) => setMonthIdx(Math.max(0, Math.min(11, m)))}
+      <BudgetHero year={thisYear} month={monthIdx} editType={editType} onMonth={openMonth} canBack={monthIdx > 0 || canOpen(thisYear - 1)} canNext={monthIdx < 11 || canOpen(thisYear + 1)}
         totals={{ month: monthIdx, income: totalIncome, fixed: totalFixed, courantes: totalCourantes, savings: totalSavings, reste, custom: isCustom }}
         year12={editType ? Array.from({ length: 12 }, (_, m) => ({ month: m, income: totalIncome, fixed: totalFixed, courantes: totalCourantes, savings: totalSavings, reste, custom: false })) : year12}
         paid={paidTotal} scheduled={scheduledTotal} />
@@ -202,7 +219,7 @@ export default function Budget({ state, set, year }: { state: AppState; set: (fn
           <Subscriptions state={state} set={set} />
         </section>
       )}
-      <StatementImport open={importing} onClose={() => setImporting(false)} state={state} set={set} />
+      <StatementImport open={importing} onClose={() => setImporting(false)} onSaved={(ym) => openMonth(Number(ym.slice(5)) - 1, Number(ym.slice(0, 4)))} state={state} set={set} />
 
       {/* Où va l'argent */}
       <section className={`${card} px-5 py-4`}>
@@ -291,7 +308,7 @@ export default function Budget({ state, set, year }: { state: AppState; set: (fn
                     const t = ev.target.value;
                     const lbl = targets.find((x) => x.id === t)?.label;
                     // The link counts for every month (budget type and months with their own figures).
-                    set((p) => linkSaving(p, s.id, t, lbl));
+                    setPlan((p) => linkSaving(p, s.id, t, lbl));
                   }} className="max-w-[140px] rounded-md border border-line bg-bg-input px-1.5 py-1 text-xs text-ink-muted">
                     <option value="">Compte…</option>
                     {['Investissements', 'Épargne'].map((g) => targets.some((x) => x.group === g) && (

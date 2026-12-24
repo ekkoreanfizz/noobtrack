@@ -149,7 +149,7 @@ export default function Dashboard({ state, year, set, go, onAction }: {
       <DashHero netWorth={totals.netWorth} debt={totals.otherDebt} earned={earned ? { gain: earned.gain, label: earnedLabel } : null} posts={patri} snaps={snaps} />
 
       {/* Tuiles */}
-      <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
+      <div className="perso-2 grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
         {kpis.map((k) => (
           <button key={k.label} onClick={() => go(k.go)} className={`${tile} flex flex-col text-left transition hover:border-line-strong`}>
             <div className="flex items-center justify-between gap-2 text-[13px] text-ink-muted">

@@ -1,7 +1,7 @@
 import { store } from '@/store';
-import { useEffect, useState, type ReactNode } from 'react';
-import ErrorBoundary from '@/components/ErrorBoundary';
-import { ChevronDown, ChevronUp, Eye, EyeOff } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import CustomCards, { type CustomBlock } from '@/components/CustomCards';
+import HiddenCards from '@/components/HiddenCards';
 
 /**
  * The overview's cards in the order chosen by the user, some of them hidden. Stored in this browser
@@ -9,7 +9,6 @@ import { ChevronDown, ChevronUp, Eye, EyeOff } from 'lucide-react';
  */
 export const LAYOUT_KEY = 'noobtrack-dashboard-layout';
 export interface Layout { order: string[]; hidden: string[] }
-export interface Block { id: string; label: string; node: ReactNode }
 
 /**
  * 1.6.0: the market cards moved to their own page (« Le marché aujourd’hui » stands for them) and
@@ -54,70 +53,20 @@ export function arrange(ids: string[], order: string[]): string[] {
   return out;
 }
 
-/** Moves `id` one place up (-1) or down (+1) among the given ids. */
-export function move(ids: string[], id: string, dir: -1 | 1): string[] {
-  const i = ids.indexOf(id), j = i + dir;
-  if (i < 0 || j < 0 || j >= ids.length) return ids;
-  const out = [...ids];
-  [out[i], out[j]] = [out[j], out[i]];
-  return out;
-}
-
 export function useDashboardLayout() {
   const [layout, setLayout] = useState<Layout>(readLayout);
   useEffect(() => { try { store.setItem(LAYOUT_KEY, JSON.stringify({ ...layout, v: 190 })); } catch { /* storage full: layout only */ } }, [layout]);
   return [layout, setLayout] as const;
 }
 
-const tool = 'inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 hover:bg-bg-hover disabled:opacity-30';
-
-/** The cards, in order; in edit mode each one gets ▲ ▼ and Masquer, and the hidden ones can be shown again. */
+/** The overview's cards, and a reminder of the ones the user hid. */
 export default function DashboardBlocks({ blocks, layout, setLayout, editing, onEdit, onDone }: {
-  blocks: Block[]; layout: Layout; setLayout: (l: Layout) => void; editing: boolean; onEdit: () => void; onDone: () => void;
+  blocks: CustomBlock[]; layout: Layout; setLayout: (l: Layout) => void; editing: boolean; onEdit: () => void; onDone: () => void;
 }) {
-  const ids = arrange(blocks.map((b) => b.id), layout.order);
-  const byId = new Map(blocks.map((b) => [b.id, b]));
-  const shown = ids.filter((id) => !layout.hidden.includes(id));
-  const hidden = ids.filter((id) => layout.hidden.includes(id));
-  const save = (order: string[], hide: string[]) => setLayout({ order, hidden: hide });
-
   return (
     <>
-      {shown.map((id, k) => {
-        const b = byId.get(id)!;
-        if (!editing) return <ErrorBoundary key={id}>{b.node}</ErrorBoundary>;
-        return (
-          <div key={id} className="relative rounded-xl outline-dashed outline-2 outline-offset-4 outline-line-strong">
-            <div className="absolute -top-3.5 right-3 z-20 flex items-center gap-1 rounded-lg border border-line bg-bg-card px-2 py-0.5 text-xs font-semibold text-ink shadow-sm">
-              <span className="mr-1 font-normal text-ink-muted">{b.label}</span>
-              <button className={tool} disabled={k === 0} onClick={() => save(move(shown, id, -1).concat(hidden), layout.hidden)} title="Monter cette carte" aria-label={`Monter ${b.label}`}><ChevronUp size={14} /></button>
-              <button className={tool} disabled={k === shown.length - 1} onClick={() => save(move(shown, id, 1).concat(hidden), layout.hidden)} title="Descendre cette carte" aria-label={`Descendre ${b.label}`}><ChevronDown size={14} /></button>
-              <button className={tool} onClick={() => save(ids, [...layout.hidden, id])} title="Masquer cette carte (elle se remet en un clic)" aria-label={`Masquer ${b.label}`}><EyeOff size={14} /> Masquer</button>
-            </div>
-            <ErrorBoundary>{b.node}</ErrorBoundary>
-          </div>
-        );
-      })}
-      {editing && (
-        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-dashed border-line-strong px-4 py-3 text-[13px] text-ink-muted">
-          <span>{hidden.length ? 'Cartes masquées :' : 'Aucune carte masquée.'}</span>
-          {hidden.map((id) => (
-            <button key={id} onClick={() => save(ids, layout.hidden.filter((h) => h !== id))} className="inline-flex items-center gap-1 rounded-md border border-line bg-bg-card px-2 py-1 font-medium text-ink hover:bg-bg-hover" title="Afficher de nouveau cette carte">
-              <Eye size={13} /> {byId.get(id)!.label}
-            </button>
-          ))}
-          <span className="ml-auto flex items-center gap-3">
-            {(layout.order.length > 0 || layout.hidden.join() !== DEFAULT_LAYOUT.hidden.join()) && <button onClick={() => setLayout(DEFAULT_LAYOUT)} className="font-semibold text-brand hover:underline" title="Les cartes d’origine, dans leur ordre">Ordre d’origine</button>}
-            <button onClick={onDone} className="btn-primary text-xs">Terminer</button>
-          </span>
-        </div>
-      )}
-      {!editing && hidden.some((id) => !EXTRA_190.includes(id)) && (
-        <p className="text-center text-[12.5px] text-ink-muted">
-          {hidden.length} carte{hidden.length > 1 ? 's' : ''} masquée{hidden.length > 1 ? 's' : ''} ({hidden.map((id) => byId.get(id)!.label).join(', ')}) ·{' '}
-          <button onClick={onEdit} className="font-semibold text-brand hover:underline">Personnaliser</button>
-        </p>
-      )}
+      <CustomCards blocks={blocks} layout={layout} setLayout={setLayout} editing={editing} onDone={onDone} defaults={DEFAULT_LAYOUT.hidden} />
+      {!editing && <HiddenCards names={blocks.filter((b) => layout.hidden.includes(b.id) && !EXTRA_190.includes(b.id)).map((b) => b.label)} onEdit={onEdit} />}
     </>
   );
 }

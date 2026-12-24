@@ -76,8 +76,8 @@ export default function Breakdowns({ state, set, view, viewEnv, positions, scope
         <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(440px,100%),1fr))]">
           {both && <LineKindPicker kind={kind} onChange={setKind} amounts={amounts} />}
           <CustomBlocks blocks={[
-            ...(view !== 'all' && viewEnv && !isContractKind(viewEnv.kind) ? [{ id: 'avenir', label: 'Dividendes à venir', wide: true, node: <UpcomingDividends state={state} envelopeId={view} /> }] : []),
-            { id: 'pays', label: 'Pays', wide: true, node: (
+            ...(view !== 'all' && viewEnv && !isContractKind(viewEnv.kind) ? [{ id: 'avenir', label: 'Dividendes à venir', node: <UpcomingDividends state={state} envelopeId={view} /> }] : []),
+            { id: 'pays', label: 'Pays', node: (
           <DashCard label="Pays" className="col-span-full">
             <DashTitle title={`Pays · où sont tes entreprises ${scope}`} right={<span className="num hidden text-[12.5px] text-ink-muted sm:inline">sur {eur0(expo.total)} de titres{of} ({outside(expo.apart)})</span>} />
             <div className="mt-4 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-center lg:gap-8">
@@ -89,13 +89,13 @@ export default function Breakdowns({ state, set, view, viewEnv, positions, scope
             </div>
           </DashCard>
             ) },
-            { id: 'secteurs', label: 'Secteurs', wide: true, node: (
+            { id: 'secteurs', label: 'Secteurs', node: (
           <DashCard label="Secteurs" className="col-span-full">
             <DashTitle title={`Secteurs ${scope}`} right={<span className="num hidden text-[12.5px] text-ink-muted sm:inline">sur {eur0(expo.total)} de titres{of}{kind === 'stock' ? '' : ' · ETF selon leur indice'}</span>} />
             <div className="mt-4"><SectorRing items={repSectors} total={expo.total} /></div>
           </DashCard>
             ) },
-            { id: 'composition', label: 'Composition', wide: true, node: (
+            { id: 'composition', label: 'Composition', node: (
           <FoldCard id="composition" title="Composition" summary={repComposition.map((i) => `${i.label} ${fr((i.value / (scopeStocks + scopeCash)) * 100, 1)}\u00a0%`).join(' · ')}>
             <p className="num text-[13px] text-ink-muted">Sur {eur0(scopeStocks + scopeCash)} · ce que contiennent les lignes (un ETF d’actions compte en actions)</p>
             <div className="mt-3 max-w-[620px]"><Donut items={repComposition} ring={ringFor(repSectors.filter((i) => i.value > 0.005).length)} /></div>
@@ -109,7 +109,7 @@ export default function Breakdowns({ state, set, view, viewEnv, positions, scope
               onAdd={() => setDividendFor()} />
           </section>
             ) },
-            { id: 'frais', label: 'Frais', wide: true, node: (
+            { id: 'frais', label: 'Frais', node: (
           <FoldCard id="frais" title="Frais" summary={feesText}>
             <div className="grid items-start gap-x-8 gap-y-5 [grid-template-columns:repeat(auto-fit,minmax(min(400px,100%),1fr))]">
               <RealFees envs={feeEnvs} state={state} positions={positions} cashEur={cashEur} year={year} />
@@ -117,7 +117,7 @@ export default function Breakdowns({ state, set, view, viewEnv, positions, scope
             </div>
           </FoldCard>
             ) },
-            { id: 'evolution', label: 'Évolution du contrat', wide: true, node: (viewEnv?.statements?.length ? (
+            { id: 'evolution', label: 'Évolution du contrat', node: (viewEnv?.statements?.length ? (
             <section className={`${card} px-5 py-4 col-span-full`}>
               {(() => {
                 const last = viewEnv.statements.map((st) => st.date).sort().pop()!;
@@ -132,7 +132,7 @@ export default function Breakdowns({ state, set, view, viewEnv, positions, scope
               <ContractEvolution statements={viewEnv.statements} onImport={() => setContractImport(viewEnv.id)} />
             </section>
           ) : null) },
-            { id: 'courbe', label: 'Évolution détaillée', wide: true, node: (
+            { id: 'courbe', label: 'Évolution détaillée', node: (
             <section className={`${card} px-5 py-4 col-span-full`}>
               {/* Accounts read from statements have their own evolution: left out here. */}
               <PerformanceCurve title={`Évolution · ${viewEnv?.name ?? ''}`} envelopes={state.brokerEnvelopes} dividends={state.dividends}
@@ -140,7 +140,7 @@ export default function Breakdowns({ state, set, view, viewEnv, positions, scope
                 holdings={state.holdings.filter((h) => (view === 'all' || h.envelopeId === view) && !fromStatements(state, h.envelopeId ?? ''))} />
             </section>
           ) },
-          ].filter((b) => view !== 'all' || !IN_TABS.includes(b.id))} />
+          ].filter((b) => (view !== 'all' || !IN_TABS.includes(b.id)) && (b.id !== 'evolution' || !!viewEnv?.statements?.length))} />
         </div>
   );
 }
