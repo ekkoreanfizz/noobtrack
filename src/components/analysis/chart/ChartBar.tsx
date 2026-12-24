@@ -25,6 +25,9 @@ export default function ChartBar({ e }: { e: TitleEngine }) {
           <i className="h-[15px] w-[15px] rounded-full" style={{ background: penColor(c, e.c), boxShadow: (sel.c ?? PENS[0][0]) === c ? `0 0 0 2px rgb(var(--bg-card)), 0 0 0 4px ${penColor(c, e.c)}` : undefined }} />
         </button>
       ))}
+      {!(sel && 'up' in sel) && <span role="group" aria-label="Épaisseur" className="mx-1 flex items-center text-[12.5px] text-ink-muted">Épaisseur
+        {([[-1, '−', 'Plus fin'], [1, '+', 'Plus épais']] as const).map(([k, sign, label]) => <button key={k} type="button" title={label} aria-label={label} onClick={() => e.thicken(k)} className="ml-1 grid h-7 w-7 place-items-center rounded-md border border-line text-[15px] font-semibold leading-none text-ink hover:bg-bg-hover">{sign}</button>)}
+      </span>}
       <button type="button" title="Touche Suppr" onClick={() => e.remove()} className="flex h-7 items-center gap-1 rounded-md px-2 font-semibold text-accent-red hover:bg-bg-hover"><ChartIcon name="corbeille" />Supprimer</button>
     </div>
   );

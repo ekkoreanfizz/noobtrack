@@ -10,9 +10,9 @@ import { calmLows, offExcess } from '@/titleChart/excess';
 import { reachedOn } from '@/titleChart/store';
 import { span } from '@/titleChart/text';
 import { longTiles, shortTiles } from '@/titleChart/tiles';
-import type { Figure, Row } from '@/titleChart/types';
+import type { Figure, Row, Slant } from '@/titleChart/types';
 import { videoOf } from '@/titleChart/videoZones';
-import { broken, brokenSince, lastLow, pastOf, refusals } from '@/titleChart/zones';
+import { channelTop, lastHigh, broken, brokenSince, lastLow, pastOf, refusals } from '@/titleChart/zones';
 
 // Graphique d'un titre : zones, bande, canal, tracés à la main, alertes, bougies à l'heure. Cours inventés.
 let ok = 0, ko = 0;
@@ -46,6 +46,14 @@ const row = (i: number, o: number, h: number, l: number, c: number, v = 100): Ro
   eq('bande des creux : pente de 1 par mois', low && Math.abs(low.perMonth - 1) < 0.05, true);
   eq('haut du canal : parallèle au bas', [top?.perMonth === low?.perMonth, !!top?.channel], [true, true]);
   eq('haut du canal : posé sur les sommets', top?.channel && Math.abs(top.channel.up - 41) < 3, true);
+  /* Two tops of the same summit, without coming back down in between, are one refusal: no top (Neurones 2024-2025). */
+  const rising = (f: (i: number) => number) => Array.from({ length: 120 }, (_, i) => { const c = 50 + i + f(i); return row(i, c, c + 1, c - 1, c); }), base: Slant = { kind: 'support', from: { date: month(0), price: 49 }, perMonth: 1, thick: 2, touches: [{ date: month(0), price: 49 }], brokenAt: null, channel: null };
+  const bump = (i: number, at: number) => Math.max(0, 80 - Math.abs(i - at) * 6);
+  eq('haut de canal : deux refus séparés par un retour en bas', !!channelTop(rising((i) => bump(i, 40) + bump(i, 90)), base), true);
+  eq('haut de canal : deux sommets côte à côte ne suffisent pas', channelTop(rising((i) => Math.max(bump(i, 80), i > 80 && i < 100 ? 60 : 0, bump(i, 100))), base), null);
+  const peak = Array.from({ length: 60 }, (_, i) => { const c = 100 - Math.min(Math.abs(i - 40) * 2, 25); return row(i, c, c + 1, c - 1, c); });
+  eq('dernier grand sommet : résistance', lastHigh(peak, peak[59][4])?.hi, 101);
+  eq('dernier grand sommet : plus rien une fois dépassé en clôture', lastHigh([...peak, row(60, 104, 105, 103, 104)], 104), null);
   eq('jamais plus de 5 zones', autoZones(d, 'Complet').length <= 5, true);
   eq('unités : pas d’heures sans cours à l’heure', d.units, ['j', 's', 'm']);
   eq('tuiles : une par zone et par bande', longTiles(d, read, false).length, read.zones.length + read.lines.length);

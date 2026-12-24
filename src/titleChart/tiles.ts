@@ -55,7 +55,7 @@ export function longTiles(d: TitleData, r: Reading, changed: boolean): Tile[] {
     if (low) {
       const what = l.channel ? 'Bas du canal' : 'Bande de tendance';
       return { ...base, band: { lo: v - l.thick / 2, hi: v + l.thick / 2 }, name: rank(x), value, gap, note, why: l.moi ? `${what}, réglé par toi${on ? ` · contacts ${on}` : ''}` : `${what} ${l.perMonth > 0 ? 'haussière' : 'baissière'} · creux ${on}`.replace('canal haussière', 'canal haussier').replace('canal baissière', 'canal baissier'),
-        tip: `Bande posée sous les grands creux : zone d’achat tant que les mois clôturent au-dessus.${l.channel ? '' : '\nPas de haut de canal : il faut au moins 2 sommets rejetés au même endroit depuis le départ de la bande, sans clôture au-dessus depuis.'}\nClique pour masquer ou afficher.` };
+        tip: `Bande posée sous les grands creux : zone d’achat tant que les mois clôturent au-dessus.${l.channel ? '' : '\nPas de haut de canal : il faut deux refus séparés : le cours touche le haut, redescend dans la moitié basse, puis est rejeté une 2e fois au même endroit, 18 mois plus tard ou plus.'}\nClique pour masquer ou afficher.` };
     }
     if (l.brokenAt) return { ...base, name: 'Couvercle franchi', value: day(l.brokenAt, MY), gap: '', note, why: `Droite des sommets ${on} : elle ne bloque plus`, tip: 'Clique pour masquer ou afficher ce tracé.' };
     if (!l.channel) return { ...base, name: 'Droite des sommets', value, gap, note, why: l.moi ? 'Réglée par toi' : `Droite des grands sommets · ${on}`, tip: 'Clique pour masquer ou afficher ce tracé.' };

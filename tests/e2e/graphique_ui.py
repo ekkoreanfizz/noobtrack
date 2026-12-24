@@ -48,6 +48,7 @@ with sync_playwright() as p:
     dlg.get_by_role('button',name='↺ Vue de départ').click(); pg.wait_for_timeout(300)
     outil('Droite'); pg.mouse.click(*P(.3,.5)); pg.wait_for_timeout(100); res['droite : aide au 2e point']='deuxième point' in dlg.inner_text(); pg.mouse.click(*P(.5,.3)); pg.wait_for_timeout(300)
     res['droite gardée']=len(garde().get('droites',[]))==1; dlg.get_by_role('button',name='Rouge').click(); pg.wait_for_timeout(100); res['droite : couleur']=garde()['droites'][0].get('c')=='#D32F2F'
+    dlg.get_by_role('button',name='Plus épais').click(); pg.wait_for_timeout(100); res['droite : plus épaisse']=garde()['droites'][0].get('w')==3
     outil('Canal'); [pg.mouse.click(*P(*q)) for q in ((.2,.6),(.4,.5),(.4,.35))]; pg.wait_for_timeout(300); res['canal gardé']=len(garde()['droites'])==2 and garde()['droites'][1].get('off',0)>0
     pg.keyboard.press('Control+z'); pg.wait_for_timeout(200); res['Ctrl+Z annule le canal']=len(garde()['droites'])==1
     outil('Alerte de prix'); pg.mouse.click(*P(.6,.08)); pg.wait_for_timeout(200); a=garde().get('alertes',[]); res['alerte gardée, à la hausse']=len(a)==1 and a[0]['up'] is True
@@ -57,7 +58,10 @@ with sync_playwright() as p:
     z=garde()['zones']['add']; res['clic droit : zone ajoutée']=len(z)==1 and 'à toi' in tuiles.inner_text()
     pg.mouse.move(*P(.7,.45)); pg.mouse.down(); pg.mouse.move(*P(.7,.55),steps=4); pg.mouse.up(); pg.wait_for_timeout(300); z2=garde()['zones']['add'][0]
     res['zone déplacée à la souris']=z2['hi']<z[0]['hi'] and abs((z2['hi']-z2['lo'])-(z[0]['hi']-z[0]['lo']))<.05
-    res['une zone se voit sélectionnée']='Glisse la zone' in dlg.inner_text(); pg.keyboard.press('Delete'); pg.wait_for_timeout(200); res['Suppr enlève la zone']=not garde().get('zones',{}).get('add')
+    res['une zone se voit sélectionnée']='Glisse la zone' in dlg.inner_text()
+    larg=lambda q: q['hi']-q['lo']; dlg.get_by_role('button',name='Plus épais').click(); pg.wait_for_timeout(200); z3=garde()['zones']['add'][0]; dlg.get_by_role('button',name='Plus fin').click(); dlg.get_by_role('button',name='Plus fin').click(); pg.wait_for_timeout(200); z4=garde()['zones']['add'][0]
+    res['zone : plus épaisse, puis plus fine']=larg(z3)>larg(z2)*1.2 and larg(z4)<larg(z2)*.85
+    pg.keyboard.press('Delete'); pg.wait_for_timeout(200); res['Suppr enlève la zone']=not garde().get('zones',{}).get('add')
     pg.keyboard.press('Escape'); pg.wait_for_timeout(200); 
     if not pg.get_by_role('dialog').count(): ouvre()
     b('Complet').click(); pg.wait_for_timeout(200); n=tuiles.locator('button').count(); b('Facile').click(); pg.wait_for_timeout(200); res['Complet montre au moins autant de zones']=n>=tuiles.locator('button').count()

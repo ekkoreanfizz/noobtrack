@@ -1,7 +1,7 @@
 import type { TitleData } from '@/titleChart/data';
 import type { LineItem, Reading, Slant, Zone, ZoneEdits, ZoneItem } from '@/titleChart/types';
 import type { VideoDrawing } from '@/titleChart/videoZones';
-import { broken, channelTop, contacts, lastLow, lastTops, middle, onLine, pastOf, tall } from '@/titleChart/zones';
+import { broken, channelTop, contacts, lastHigh, lastLow, lastTops, middle, onLine, pastOf, tall } from '@/titleChart/zones';
 
 /*
  * What the long-term chart shows: the zones of the author's last video when he drew the title, else the computed ones,
@@ -36,6 +36,13 @@ export function autoZones(d: TitleData, detail: Detail): Zone[] {
     l = [...(l.length > 2 && detail !== 'Complet' ? l.filter((z) => z.src === 'v' || z !== lowest) : l), close];
   }
   for (const z of [lastLow(d.calm(), now), lastTops(m, now)]) if (z && free(l)(z)) l = [...l, z];
+  /* Nothing, or a single ceiling, above the price: the last big top is the next thing it will meet. */
+  const high = lastHigh(m, now);
+  if (high && free(l)(high) && l.filter((z) => middle(z) > now).length < 2) {
+    /* Where the top of the channel passes today, it already says it. */
+    const { lid } = slants(d), top = lid ? onLine(lid, t) : 0;
+    if (!(top > high.lo * 0.98 && top < high.hi * 1.02)) l = [...l, high];
+  }
   /* Never more than five: the lowest computed supports go first. */
   while (l.length > MAX) { const out = under(l).filter((z) => z.src === 'c' && z.id !== 'b0').pop(); if (!out) break; l = l.filter((z) => z !== out); }
   return l;
@@ -92,8 +99,8 @@ export function readTitle(d: TitleData, detail: Detail, e: ZoneEdits = noEdits()
   const kept = lines.filter((x) => !e.sup.includes(x.role)).map((x): LineItem => {
     const h = e.lig?.[x.role];
     if (!h) return x;
-    const l: Slant = { ...x.line, from: { ...x.line.from, price: h.p }, perMonth: h.m, vid: false, moi: true };
-    l.touches = l.touches.filter((q) => Math.abs(q.price - onLine(l, Date.parse(q.date))) <= l.thick);
+    const l: Slant = { ...x.line, from: { ...x.line.from, price: h.p }, perMonth: h.m, thick: h.e ?? x.line.thick, vid: false, moi: true };
+    l.touches = l.touches.filter((q) => Math.abs(q.price - onLine(l, Date.parse(q.date))) <= Math.max(l.thick, x.line.thick));
     return { ...x, line: l };
   });
   return { zones: [...floors, ...lids], lines: kept, lid };

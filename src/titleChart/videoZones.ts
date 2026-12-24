@@ -10,6 +10,7 @@ const FULL: Record<string, VideoDrawing> = {
   '^FCHI': { date: '2026-12-04', video: 'ohwM66fLgMI', at: 3245, zones: [[7475, 7655], [6705, 6895]], line: ['2020-04-01', 4203, 44.5, ['2020-04', '2022-09', '2025-04']] },
   'AIR.PA': { date: '2026-12-04', video: 'ohwM66fLgMI', at: 3665, zones: [[115, 122.5], [80, 87.5]], line: ['2020-03-01', 47, 1.325, ['2020-03', '2022-09', '2024-10', '2025-04']] },
   'DG.PA': { date: '2026-12-04', video: 'ohwM66fLgMI', at: 4185, zones: [[96.5, 101.5]], line: ['2008-10-01', 21, 0.249, ['2008-10', '2011-11', '2012-06', '2013-03', '2014-10', '2020-03']], up: [49, ['2020-01', '2023-04', '2024-03']] },
+  'NRO.PA': { date: '2026-11-06', video: 'ZsSb2fExAyg', at: 4632, zones: [[28.3, 29.8], [39.7, 40.3]], line: ['2009-03-01', 4.26, 0.101, ['2009-03', '2011-12', '2013-04', '2020-03']] },
   'AI.PA': { date: '2026-11-20', video: 'HMxWcYQqg3Q', at: 3962, zones: [[134.8, 143.1]], line: ['2009-06-01', 27.6, 0.331, ['2009-03', '2016-02', '2020-03']] },
 };
 /** Zones alone, by date of the video. */
@@ -56,7 +57,7 @@ const ZONES: Record<string, Record<string, [number, number][]>> = {
   },
 };
 /** Videos whose address is known. */
-const VIDEOS: Record<string, string> = { '2026-12-18': 'cgTc-SoyquE', '2026-12-04': 'ohwM66fLgMI', '2026-11-20': 'HMxWcYQqg3Q' };
+const VIDEOS: Record<string, string> = { '2026-12-18': 'cgTc-SoyquE', '2026-12-04': 'ohwM66fLgMI', '2026-11-20': 'HMxWcYQqg3Q', '2026-11-06': 'ZsSb2fExAyg' };
 
 /** The drawing of a title in the most recent video that shows it, null when none does. */
 export function videoOf(symbol: string): VideoDrawing | null {

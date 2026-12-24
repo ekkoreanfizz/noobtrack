@@ -72,6 +72,26 @@ export function lastTops(m: Row[], now: number): Zone | null {
   return hi > now && hi / now < 1.15 && t.length > 1 && t[t.length - 1] - t[0] > 2 ? { lo, hi, id: 'h0', src: 'c' } : null;
 }
 
+/**
+ * The last big top, mirror of `lastLow`: above everything for six months around, at most three years old, left by 15 %
+ * or more, no month closed above it since, and close enough to matter today. A lonely top goes from its body to its
+ * wick; when other tops stopped just under it, the zone hangs from its body (the wick is an excess) and holds them.
+ */
+export function lastHigh(m: Row[], now: number): Zone | null {
+  const n = m.length;
+  let best: Zone | null = null;
+  for (let i = n - 3; i > n - 38 && i > 6; i--) {
+    const wick = m[i][2], after = m.slice(i + 1);
+    if (m.slice(i - 6, i + 7).some((x) => x[2] > wick) || after.some((x) => x[4] > wick) || Math.min(...after.map((x) => x[3])) > wick * 0.85) continue;
+    const body = Math.max(...m.slice(i - 1, i + 2).map((x) => Math.max(x[1], x[4])));
+    const others = m.map((x, k) => (k >= n - 48 && k < n - 1 && Math.abs(k - i) > 2 && x[2] >= body * 0.93 && x[2] <= wick && x[2] >= m[k - 1]?.[2] && x[2] >= m[k + 1][2] ? k : -1)).filter((k) => k >= 0);
+    const shelf = others.filter((k, q) => !q || k - others[q - 1] > 2).length > 1;
+    const lo = shelf ? body * 0.93 : Math.max(Math.min(body, wick * 0.97), wick * 0.93), hi = shelf ? body : wick;
+    if (lo > now && lo < now * 1.35 && (!best || hi > best.hi)) best = { lo, hi, id: 'h1', src: 'c' };
+  }
+  return best;
+}
+
 /** A zone lost on a monthly close less than a year ago is a broken structure: it no longer holds the price. */
 export function broken(m: Row[], z: Band): boolean {
   const p = m.slice(-14, -1).map((x) => x[4]), i = p.findIndex((v) => v > z.hi);
@@ -131,8 +151,22 @@ export function channelTop(m: Row[], l: Slant): { up: number; thick: number; tou
   }
   if (!best || best.d < height * 0.08) return null;
   const { d } = best, on = all.filter((t) => Math.abs(t.d / d - 1) < 0.12);
-  /* A structure can break: no top unless two tops were refused there since the band began, nor once the last two months closed above it. */
-  if (on.filter((t) => t.i >= i0).length < 2 || seen.slice(-2).every((v) => v > d * 1.03)) return null;
+  /*
+   * Without a real swing there is no channel: the price was refused at the top, came back to the lower half, then was
+   * refused again, since the band began (Airbus: its old tops belong to the structure before 2020). Two tops of a same summit (Neurones 2024-2025) are one refusal only: the author draws no top there.
+   */
+  const gap = (i: number) => (m[i][3] - base[i]) / d;
+  const since = on.filter((t) => t.i >= i0), swings = since.reduce<number[]>((q, { i }) => {
+    const p = q[q.length - 1];
+    if (p !== undefined && !m.slice(p, i + 1).some((_, k) => gap(p + k) <= 0.5)) return [...q.slice(0, -1), i];
+    return [...q, i];
+  }, []);
+  if (swings.length < 2 || swings[swings.length - 1] - since[0].i < 18) return null;
+  /* Nor on a ribbon much thinner than the price, unless it was refused again and again, nor where the price spent more than a year and a half above. */
+  const past = m.filter((x, k) => k >= on[0].i && x[4] - base[k] > d * 1.12).length;
+  if ((d < base[n - 1] * 0.38 && swings.length < 4) || past > 18) return null;
+  /* A structure can break: no top once the last two months closed above it. */
+  if (seen.slice(-2).every((v) => v > d * 1.03)) return null;
   const lo = Math.max(Math.min(...on.map((t) => t.d)), d * 0.9), hi = Math.min(Math.max(...on.map((t) => t.d)), d * 1.1);
   return { up: (lo + hi) / 2, thick: Math.max(height * 0.03, hi - lo), touches: on.map((t) => ({ date: m[t.i][0], price: m[t.i][2] })) };
 }

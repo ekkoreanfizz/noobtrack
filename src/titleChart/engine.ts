@@ -1,4 +1,4 @@
-import { CandlestickSeries, ColorType, createChart, createSeriesMarkers, CrosshairMode, HistogramSeries, LineSeries, LineStyle, PriceScaleMode, type AutoscaleInfo, type IChartApi, type IPriceLine, type ISeriesApi, type ISeriesMarkersPluginApi, type LogicalRange, type SeriesMarker, type SeriesType, type Time } from 'lightweight-charts';
+import { CandlestickSeries, ColorType, createChart, createSeriesMarkers, CrosshairMode, HistogramSeries, LineSeries, LineStyle, PriceScaleMode, type AutoscaleInfo, type IChartApi, type IPriceLine, type ISeriesApi, type ISeriesMarkersPluginApi, type LineWidth, type LogicalRange, type SeriesMarker, type SeriesType, type Time } from 'lightweight-charts';
 import type { Level } from '@/chartPatterns';
 import { currentUiZoom } from '@/uiZoom';
 import { DAY, future, isoOf, msOf, scaleOf, timeOf } from '@/titleChart/axis';
@@ -175,7 +175,7 @@ export class TitleEngine {
     }
     if (show.traces) {
       for (const a of store.alertes) tag(a.v, c.moi, { lineWidth: a === this.sel ? 2 : 1, lineStyle: LineStyle.Dashed, title: 'Alerte' });
-      for (const h of store.droites) if (h.h) tag(h.v!, penColor(h.c, c), { lineWidth: h === this.sel ? 3 : 2, lineStyle: LineStyle.Solid });
+      for (const h of store.droites) if (h.h) tag(h.v!, penColor(h.c, c), { lineWidth: Math.min((h.w ?? 2) + (h === this.sel ? 1 : 0), 4) as LineWidth, lineStyle: LineStyle.Solid });
     }
     if (show.moi && this.orders.avg) tag(this.orders.avg, c.moi, { lineStyle: LineStyle.Dashed, title: 'PRU' });
     this.mark(view.figs); this.redraw();
@@ -238,7 +238,18 @@ export class TitleEngine {
   add(o: Drawn | Alert) { this.remember(); this.showTraces(); if ('up' in o) this.store.alertes.push(o); else this.store.droites.push(o as Drawn); this.sel = o; this.zsel = null; this.save(); }
   private edits() { return (this.store.zones ??= { mod: {}, sup: [], add: [] }); }
   setZone(id: string, lo: number, hi: number) { const m = this.edits(), z = { lo: Math.max(Math.round(lo * 100) / 100, 0.01), hi: Math.round(hi * 100) / 100 }, mine = m.add.find((x) => x.id === id); if (mine) Object.assign(mine, z); else m.mod[id] = z; }
-  setBand(id: LineRole, p: number, m: number) { (this.edits().lig ??= {})[id] = { p, m }; }
+  setBand(id: LineRole, p: number, m: number) { const g = (this.edits().lig ??= {}); g[id] = { ...g[id], p, m }; }
+  /** Thicker (+1) or thinner (-1): the chosen zone, band, line or channel. */
+  thicken(k: 1 | -1) {
+    const by = 1.25 ** k, z = this.zoneOf(this.zsel), l = this.reading.lines.find((x) => x.role === this.zsel), s = this.sel;
+    if (z) { const c = (z.lo + z.hi) / 2, h = Math.min(Math.max(((z.hi - z.lo) / 2) * by, c * 0.002), c * 0.4); this.remember(); this.setZone(z.id, c - h, c + h); }
+    else if (l) {
+      const m = this.d.rows('m').slice(-300), tall = Math.max(...m.map((x) => x[2])) - Math.min(...m.map((x) => x[3]));
+      this.remember(); this.setBand(l.role, l.line.from.price, l.line.perMonth); this.edits().lig![l.role]!.e = Math.min(Math.max(l.line.thick * by, tall * 0.004), tall * 0.25);
+    } else if (s && !('up' in s)) { const w = Math.min(Math.max((s.w ?? 2) + k, 1), s.h ? 4 : 8); if (w === (s.w ?? 2)) return; this.remember(); s.w = w; }
+    else return;
+    this.save();
+  }
   addZone(lo: number, hi: number) { this.remember(); const m = this.edits(), id = `m${Math.max(-1, ...m.add.map((z) => +z.id.slice(1))) + 1}`; m.add.push({ id, lo: 0, hi: 0 }); this.setZone(id, lo, hi); this.off.delete(id); this.sel = null; this.zsel = id; this.save(); }
   /** A zone as thick as the ones the app draws, around a price. */
   zoneAround(v: number) { const p = this.d.rows('m').slice(-300), h = Math.min(Math.max(0.055 * (Math.max(...p.map((x) => x[2])) - Math.min(...p.map((x) => x[3]))), 0.06 * v), 0.3 * v) / 2; this.addZone(v - h, v + h); }

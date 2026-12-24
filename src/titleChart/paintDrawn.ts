@@ -25,7 +25,7 @@ export class DrawnPainter implements ISeriesPrimitive<Time> {
   /** A line carried to the right edge, with its parallel when it is a channel. */
   private stroke(x: Pen, d: Drawn, w: number, on: boolean) {
     const { X, Y, c } = this.e, a = d.a!, b = d.b!, x0 = X(a.t), y0 = Y(a.v), x1 = X(b.t), y1 = Y(b.v), end = Math.max(w, x1), slope = (y1 - y0) / (x1 - x0);
-    const ray = (dy: number) => { x.strokeStyle = penColor(d.c, c); x.lineWidth = on ? 3 : 2; x.beginPath(); x.moveTo(x0, y0 + dy); x.lineTo(end, y0 + dy + slope * (end - x0)); x.stroke(); };
+    const ray = (dy: number) => { x.strokeStyle = penColor(d.c, c); x.lineWidth = (d.w ?? 2) + (on ? 1 : 0); x.beginPath(); x.moveTo(x0, y0 + dy); x.lineTo(end, y0 + dy + slope * (end - x0)); x.stroke(); };
     ray(0);
     if (d.off) {
       const dy = Y(a.v + d.off) - y0; ray(dy);

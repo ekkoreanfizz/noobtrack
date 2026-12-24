@@ -1,7 +1,9 @@
-- Avenir : ta retraite en trois scénarios (prudent, moyen, favorable), à cliquer pour voir le détail. Retraite et Projection utilisent maintenant les mêmes taux et retirent toutes les deux la hausse des prix : les montants de Projection changent donc
-- Crédits : « Rembourser en avance ou placer ? » sur chaque crédit, avec les intérêts économisés, la nouvelle durée, les frais et la comparaison avec ton livret et tes placements
-- Investissements : ta performance compte les dividendes notés dans l'appli, et se compare à des ETF en euros qui réinvestissent les leurs
-- Ton brief : d'abord la ligne qui a le plus compté en euros, puis celle qui a le plus bougé en %
+- Graphique d'un titre : le haut du canal n'est tracé que si le cours a été rejeté deux fois séparément, en revenant dans le bas du canal entre les deux
+- Graphique d'un titre : le dernier grand sommet s'affiche en résistance, avec les sommets voisins qui ont buté au même endroit
+- Neurones : tracés de la vidéo du 6 novembre 2026
+- Boutons − et + pour l'épaisseur d'une zone, d'une bande, d'une droite ou d'un canal (clique dessus d'abord)
+- Le graphique s'ouvre plus vite pendant que l'appli lit les comptes des entreprises
+- Si tu n'avais pas encore la 1.9.20 : Avenir en trois scénarios, « Rembourser en avance ou placer ? » dans Crédits, dividendes comptés dans ta performance
 - Si tu n'avais pas encore la 1.9.19 : dans « À regarder aujourd'hui », une ligne « Prix » dit où en est le cours face à son prix habituel
 - Si tu n'avais pas encore la 1.9.18 : pages « Crédits » et « Avenir », « Ton brief » sur la Vue d'ensemble, Investissements et Bilan en onglets, Réglages › Automatismes, dates des cours corrigées
 - Si tu n'avais pas encore la 1.9.17 : onglet « Chère ou pas ? » dans la fiche d'un titre

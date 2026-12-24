@@ -19,10 +19,11 @@ export interface LineItem { role: LineRole; line: Slant }
 export type Reading = { zones: ZoneItem[]; lines: LineItem[]; lid: Slant | null };
 
 /** What the user changed by hand on the zones and the slanted bands of a title. */
-export interface ZoneEdits { mod: Record<string, { lo: number; hi: number }>; sup: string[]; add: { id: string; lo: number; hi: number }[]; lig?: Partial<Record<LineRole, { p: number; m: number }>> }
+/** `lig`: price at the band's start, slope of a month, and thickness when it was changed. */
+export interface ZoneEdits { mod: Record<string, { lo: number; hi: number }>; sup: string[]; add: { id: string; lo: number; hi: number }[]; lig?: Partial<Record<LineRole, { p: number; m: number; e?: number }>> }
 export interface Anchor { t: number; v: number }
-/** A line (`h`: flat, at `v`), or a channel when `off` is set. */
-export interface Drawn { h?: boolean; v?: number; a?: Anchor; b?: Anchor; off?: number; c?: string }
+/** A line (`h`: flat, at `v`), or a channel when `off` is set. `w`: thickness on screen, 2 when not set. */
+export interface Drawn { h?: boolean; v?: number; a?: Anchor; b?: Anchor; off?: number; c?: string; w?: number }
 /** `up`: waits for the price to rise to it; `d`: the day it was set. */
 export interface Alert { v: number; up: boolean; d: string }
 export interface TitleStore { droites: Drawn[]; alertes: Alert[]; zones?: ZoneEdits }
