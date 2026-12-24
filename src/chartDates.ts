@@ -1,7 +1,11 @@
 const MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 
+const MONTHS_LONG = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+
 /** « 9 déc. » (day and month, no year). */
 export const dayMonth = (iso: string): string => `${Number(iso.slice(8, 10))}\u00a0${MONTHS[Number(iso.slice(5, 7)) - 1]}`;
+/** « 1er décembre » (month in full, no year). */
+export const dayFr = (iso: string): string => `${Number(iso.slice(8, 10)) === 1 ? '1er' : Number(iso.slice(8, 10))}\u00a0${MONTHS_LONG[Number(iso.slice(5, 7)) - 1]}`;
 /** « déc. 26 » (month and the year's two last digits). */
 export const monthYear = (iso: string): string => `${MONTHS[Number(iso.slice(5, 7)) - 1]}\u00a0${iso.slice(2, 4)}`;
 

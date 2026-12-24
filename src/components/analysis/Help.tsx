@@ -7,8 +7,8 @@ export default function Help({ text }: { text: string }) {
 }
 
 /** The colours of the verdicts, the same everywhere. */
-export function VerdictLegend({ className = '' }: { className?: string }) {
-  const items = [['bg-gain', 'plutôt favorable'], ['bg-accent-amber', 'mitigé'], ['bg-accent-red', 'fragile'], ['bg-line-strong', 'pas d’information']];
+export function VerdictLegend({ className = '', info = false }: { className?: string; /** Some boxes only inform (price, sector): their colour is explained too. */ info?: boolean }) {
+  const items = [['bg-gain', 'plutôt favorable'], ['bg-accent-amber', 'mitigé'], ['bg-accent-red', 'fragile'], ...(info ? [['bg-brand', 'simple information']] : []), ['bg-line-strong', 'pas d’information']];
   return (
     <p className={`flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px] text-ink-faint ${className}`}>
       {items.map(([c, l]) => <span key={l} className="inline-flex items-center gap-1"><i className={`h-2 w-2 rounded-full ${c}`} />{l}</span>)}

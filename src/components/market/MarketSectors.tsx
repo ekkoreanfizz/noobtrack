@@ -19,7 +19,7 @@ function ZoneMoves({ zone, week, moves, failed, go }: { zone: Zone; week: boolea
     <section aria-label={label} className="min-w-0">
       <div className="num flex items-baseline justify-between border-b border-line pb-1.5">
         <h3 className="text-[13.5px] font-semibold text-ink">{label} <span className="ml-1 font-normal text-ink-muted">tout le marché {signed(moves.pct)}{'\u00a0'}%</span></h3>
-        <span className="text-xs text-ink-muted">{week ? `depuis le ${dayMonth(moves.date)}` : `séance du ${dayMonth(moves.date)}`}</span>
+        <span className="text-xs text-ink-muted">{week ? `depuis lundi ${dayMonth(moves.date)}` : `séance du ${dayMonth(moves.date)}`}</span>
       </div>
       {first && last && <p className="num my-2 px-2 text-[13px] text-ink">Grand secteur en tête : <b className="font-semibold">{first.name} {signed(first.gap)}</b>. En queue : <b className="font-semibold">{last.name} {signed(last.gap)}</b>.</p>}
       {!shown ? <p className="px-2 py-2 text-[13px] text-ink-muted">Lecture du détail…</p> : <SubBars rows={shown} max={Math.max(1, ...shown.map((r) => Math.abs(r.gap)))} onPick={open} />}
@@ -35,9 +35,9 @@ const WeekZone = (p: Props) => <ZoneMoves {...p} week {...useWeekMoves(p.zone)} 
 export default function MarketSectors({ week, go }: { week: boolean; go?: (t: TabId) => void }) {
   const Part = week ? WeekZone : DayZone;
   return (
-    <section aria-label="Où va l’argent" className={`${DASH_FRAME} px-5 py-4 sm:px-6`}>
-      <h2 className="text-[15px] font-semibold text-ink">{week ? 'Où est allé l’argent sur 7 jours' : 'Où va l’argent aujourd’hui'}</h2>
-      <p className="mb-3 text-[13px] text-ink-muted">Ce qui bouge le plus face au marché, en points. Clique sur une ligne pour voir sa courbe dans Secteurs.</p>
+    <section aria-label="Secteurs devant et derrière" className={`${DASH_FRAME} px-5 py-4 sm:px-6`}>
+      <h2 className="text-[15px] font-semibold text-ink">Les secteurs devant et derrière {week ? 'depuis lundi' : 'aujourd’hui'}</h2>
+      <p className="mb-3 text-[13px] text-ink-muted">Écart de prix avec le marché, en points : cela mesure des cours, pas des achats. Clique sur une ligne pour voir sa courbe dans Secteurs.</p>
       <div className="grid gap-x-8 gap-y-5 md:grid-cols-2">{(['europe', 'us'] as Zone[]).map((z) => <Part key={z} zone={z} go={go} />)}</div>
     </section>
   );

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { AppState, TaxProfile } from '@/types';
 import { DASH_FRAME } from '@/components/dashboard/DashCard';
-import { readHousehold } from '@/components/tax/Household';
+import { readHousehold } from '@/household';
 import ReturnLines from '@/components/tax/ReturnLines';
 import { BOXES_CHECKED_FOR, isDone, lineMark, taxReturn, type ReturnField, type ReturnLine } from '@/taxReturn';
 

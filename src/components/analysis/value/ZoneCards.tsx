@@ -9,6 +9,7 @@ import type { PriceZone } from '@/components/analysis/value/useZones';
 const card = 'num flex flex-col rounded-2xl border-[1.5px] border-line-strong/60 bg-bg-card px-[18px] py-4 shadow-[0_2px_0_rgb(var(--line))]';
 const MARGINS = ['0', '10', '20', '30'] as const;
 export type Margin = (typeof MARGINS)[number];
+const yearly = (y: number) => `${y <= -0.5 ? '−' : ''}${Math.abs(Math.round(y))}\u00a0% par an`;
 const pct = (x: number) => Math.round(Math.abs(x) * 100);
 
 /** The price alert of the chart, set from here: it rings once the price comes down to `at`. */
@@ -31,7 +32,7 @@ export default function ZoneCards({ symbol, price, ccy, zones, on, pos, eps, pla
   return (
     <section className="grid gap-3 lg:grid-cols-3" aria-label="Zones de prix">
       {zones.map((z, i) => {
-        const found = inZone(on, z.lo, z.hi), goal = target !== null && target >= z.lo && target <= z.hi, above = has && z.lo > pos.hi, y = eps && plan ? returnAt(eps, plan, (z.lo + z.hi) / 2) : null;
+        const found = inZone(on, z.lo, z.hi), goal = target !== null && target >= z.lo && target <= z.hi, above = has && z.lo > pos.hi, mid = (z.lo + z.hi) / 2, y = eps && plan ? returnAt(eps, plan, mid) : null, flat = eps && plan ? returnAt(eps, { ...plan, growth: 0 }, mid) : null;
         const tag = above ? 'au-dessus du prix habituel' : found.length || goal ? 'graphique + valorisation' : 'graphique seul';
         return (
           <div key={i} className={card} onMouseEnter={() => onHot(i)} onMouseLeave={() => onHot(null)}>
@@ -41,8 +42,15 @@ export default function ZoneCards({ symbol, price, ccy, zones, on, pos, eps, pla
             <dl className="mb-3.5 mt-3 flex flex-col gap-1.5 text-[13.5px]">
               {row('Graphique', <>{z.why}{z.tip && <>{'\u2060'}<Help text={z.tip} /></>}</>)}
               {has && row('Valorisation', found.length || goal ? <>{found.map((x) => <div key={x.key}>{x.name} <b>{m(x.price)}</b></div>)}{goal && <div>Objectif {plan!.goal.toLocaleString('fr-FR')}{'\u00a0'}% par an <b>{m(target!)}</b></div>}</> : 'aucun prix dans la zone')}
-              {y !== null && row('Rendement possible', <><b className={y >= plan!.goal ? 'text-gain' : ''}>{y <= -0.5 ? '−' : ''}{Math.abs(Math.round(y))}{'\u00a0'}% par an</b><Help text="En achetant au milieu de la zone, avec les réglages de l’onglet « Simuler mon objectif ». Ce n’est pas une prévision." /></>)}
             </dl>
+            {y !== null && (
+              <div className="mb-3.5 flex flex-col gap-1 border-t border-line pt-2.5 text-[13.5px]">
+                <div className="text-ink-muted">Si tu achètes ici et gardes {plan!.years} ans<Help text="En achetant au milieu de la zone, avec les réglages de l’onglet « Simuler mon objectif ». Si le bénéfice baisse ou si l’action se revend moins cher, tu peux perdre de l’argent." /></div>
+                {plan!.growth > 0 && flat !== null && <div className="flex justify-between gap-4 text-ink"><span>bénéfice qui ne bouge plus</span><b>{yearly(flat)}</b></div>}
+                <div className="flex justify-between gap-4 text-ink"><span>{plan!.growth > 0 ? `bénéfice qui monte de ${plan!.growth.toLocaleString('fr-FR')}\u00a0% par an` : 'bénéfice qui ne bouge plus'}</span><b>{yearly(y)}</b></div>
+                <div className="text-[12.5px] text-ink-muted">et une revente à {plan!.exit.toLocaleString('fr-FR')} fois le bénéfice. Ce n’est pas une prévision.</div>
+              </div>
+            )}
             <AlertButton symbol={symbol} at={z.hi} ccy={ccy} price={price} />
           </div>
         );

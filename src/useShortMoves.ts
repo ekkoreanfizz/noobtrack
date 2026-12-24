@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { fetchNativeBatch } from '@/services/priceService';
-import type { Zone } from '@/sectorRotation';
+import { mondayOf, type Zone } from '@/sectorRotation';
 import { SECTOR_FUNDS, SECTORS } from '@/sectorFunds';
 import { gapOnly, SECTOR_PERIODS, weekSpan } from '@/sectorMoves';
 import { SUBS } from '@/subSectors';
@@ -57,7 +57,7 @@ export function useDayMoves(zone: Zone): { moves: ShortMoves | null; failed: boo
   return s;
 }
 
-/** The last 7 days: the same figures as « 1S » in « Secteurs ». */
+/** The week since Monday: the same figures as « 1S » in « Secteurs ». */
 export function useWeekMoves(zone: Zone): { moves: ShortMoves | null; failed: boolean } {
   const { view, failed } = useSectors(zone);
   const subs = useSubSectors(zone, view?.market);
@@ -66,7 +66,7 @@ export function useWeekMoves(zone: Zone): { moves: ShortMoves | null; failed: bo
     if (!view || !span) return null;
     const big = view.lines.flatMap((l) => { const gap = gapOnly(l.pts, view.market, SECTOR_PERIODS[0]); return gap === null ? [] : [{ name: SECTORS[l.name].short, gap }]; });
     const rows = subs?.flatMap((l) => { const g = l.gaps['1S']; return g ? [{ key: subKey(l), name: l.sub.name, hint: l.sub.label, of: SECTORS[l.sector].short, gap: g.gap }] : []; });
-    return { date: span.from, pct: span.pct, big: best(big), rows: rows ? best(rows) : null };
+    return { date: mondayOf(span.to), pct: span.pct, big: best(big), rows: rows ? best(rows) : null };
   }, [view, subs]);
   return { moves, failed };
 }

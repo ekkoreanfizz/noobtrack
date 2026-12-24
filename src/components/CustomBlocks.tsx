@@ -1,5 +1,6 @@
 import { store } from '@/store';
-import { createContext, Fragment, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import ErrorBoundary from '@/components/ErrorBoundary';
 import { ChevronDown, ChevronUp, Eye, EyeOff } from 'lucide-react';
 import { arrange, move, type Layout } from '@/components/DashboardLayout';
 
@@ -58,7 +59,7 @@ export function CustomBlocks({ blocks }: { blocks: CustomBlock[] }) {
     <>
       {shown.map((id, k) => {
         const b = byId.get(id)!;
-        if (!editing) return <Fragment key={id}>{b.node}</Fragment>;
+        if (!editing) return <ErrorBoundary key={id}>{b.node}</ErrorBoundary>;
         return (
           <div key={id} className={`relative rounded-xl outline-dashed outline-2 outline-offset-4 outline-line-strong ${b.wide ? 'col-span-full' : ''} ${b.bare ? 'pt-9' : ''}`} data-custom={id}>
             <div className="absolute -top-3.5 right-3 z-20 flex items-center gap-1 rounded-lg border border-line bg-bg-card px-2 py-0.5 text-xs font-semibold text-ink shadow-sm">
@@ -67,7 +68,7 @@ export function CustomBlocks({ blocks }: { blocks: CustomBlock[] }) {
               <button className={tool} disabled={k === shown.length - 1} onClick={() => reorder(move(shown, id, 1))} title="Descendre cette carte" aria-label={`Descendre ${b.label}`}><ChevronDown size={14} /></button>
               <button className={tool} onClick={() => setLayout({ ...layout, hidden: [...layout.hidden, id] })} title="Masquer cette carte (elle se remet en un clic)" aria-label={`Masquer ${b.label}`}><EyeOff size={14} /> Masquer</button>
             </div>
-            {b.node}
+            <ErrorBoundary>{b.node}</ErrorBoundary>
           </div>
         );
       })}

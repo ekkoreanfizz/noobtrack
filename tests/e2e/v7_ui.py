@@ -120,7 +120,7 @@ with sync_playwright() as p:
     res['cours : risque']=any(k in dt for k in ('Calme','Agitée','Très agitée')) and 'Pire baisse sur 1 an' in dt
     res['cours : face à un ETF Monde']='ETF MSCI World' in dt and 'Même argent, mêmes dates' in dt
     pg.locator('.title-chart canvas').first.wait_for(timeout=15000); res['cours : graphique en bougies']='une bougie = 1' in norm(dlg.inner_text()) and 'RSI 10 jours' in dt  # 1.9.6 : Lightweight Charts
-    res['cours : lecture technique du gros mouvement']='Lecture technique du' in dt and 'À confirmer à la clôture' in dt
+    res['cours : où il en est, ou lecture d’un gros mouvement récent']=('Lecture technique du' in dt and 'À confirmer à la clôture' in dt) or ('Où en est le cours' in dt and 'ros mouvement' in dt)  # 1.9.22
     res['cours : historique demandé avec le symbole']=any('SGO.PA' in r.get('tickers',[]) for r in hist_reqs)
     dlg.get_by_role('button',name='+ Ajouter un concurrent').click(); pg.wait_for_timeout(200)
     res['concurrents : recherche']=dlg.get_by_role('combobox').count()+dlg.locator('input').count()>0
@@ -140,7 +140,7 @@ with sync_playwright() as p:
     # Bilan : performance des investissements
     pg.get_by_role('button',name='Bilan').first.click(); pg.wait_for_timeout(3000)
     bi=pg.get_by_role('region',name='Performance des investissements'); bt=norm(bi.inner_text()) if bi.count() else ''
-    res['bilan : performance des investissements']='Performance' in bt and 'Meilleures lignes' in bt
+    res['bilan : performance des investissements']='Performance' in bt and ('En hausse' in bt or 'En baisse' in bt)
     if bi.count(): bi.screenshot(path=f'{OUT}/bilan_invest.png')
     res['aucune erreur']=not errs
     for k,v in res.items(): print('OK ' if v else 'KO ', k)

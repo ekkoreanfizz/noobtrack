@@ -1,15 +1,14 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { Download } from 'lucide-react';
 import type { AppState } from '@/types';
 import { useNetWorthSnapshots, usePortfolioSnapshots } from '@/localSnapshots';
-import { fetchCandles, type Candle } from '@/priceStats';
-import { useDaily } from '@/useDaily';
 import { realizedGains } from '@/realized';
 import { appliedRates } from '@/rates';
-import { nextYear, yearLines, yearStory, type YearLine } from '@/yearStory';
+import { useYearLines } from '@/useYearLines';
+import { nextYear, yearStory, type YearLine } from '@/yearStory';
 import { eur0, fr } from '@/format';
 import { DASH_FRAME } from '@/components/dashboard/DashCard';
-import { readHousehold } from '@/components/tax/Household';
+import { readHousehold } from '@/household';
 import YearBand from '@/components/bilan/YearBand';
 
 const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
@@ -18,29 +17,6 @@ const pctS = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${fr(Math.abs(v)
 const day = (iso: string) => `${Number(iso.slice(8, 10)) === 1 ? '1er' : Number(iso.slice(8, 10))} ${MONTHS[Number(iso.slice(5, 7)) - 1]}`;
 
 type Row = { label: string; value: string; sub?: string; tip?: string };
-
-/** Closes of the lines held at some time in the year, by ticker of the orders (null while they are read). */
-function useYearLines(state: AppState, from: string, to: string): YearLine[] | null {
-  const daily = useDaily(state);
-  const [lines, setLines] = useState<YearLine[] | null>(null);
-  const symbols = useMemo(() => {
-    const m = new Map<string, string>();
-    for (const o of state.brokerOrders) if (o.ticker !== 'DEPOT' && o.ticker !== 'DCA') m.set(o.ticker, daily?.get(`${o.envelopeId}|${o.ticker}`)?.symbol ?? m.get(o.ticker) ?? o.ticker);
-    return [...m];
-  }, [state.brokerOrders, daily]);
-  const sig = symbols.map((x) => x.join('=')).join(',');
-  useEffect(() => {
-    if (!symbols.length) { setLines([]); return; }
-    let live = true;
-    const done = (candles: Record<string, Candle[] | undefined>) => { if (live) setLines(yearLines(state, candles, from, to)); };
-    fetchCandles(symbols.map(([, s]) => s))
-      .then((r) => done(Object.fromEntries(symbols.map(([t, s]) => { const x = r[s]; return [t, x && 'points' in x ? x.points : undefined]; }))))
-      .catch(() => live && setLines([]));
-    return () => { live = false; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sig, state.brokerOrders, from, to]);
-  return lines;
-}
 
 function Card({ title, rows }: { title: string; rows: Row[] }) {
   if (!rows.length) return null;
@@ -66,14 +42,14 @@ export default function YearStoryPage({ state, year, years, onYear, tabs }: { st
   const story = useMemo(() => yearStory(state, snaps, pf, year, today), [state, snaps, pf, year]); // eslint-disable-line react-hooks/exhaustive-deps
   const next = useMemo(() => nextYear(state, story, appliedRates(), readHousehold(state.taxProfile ?? {}).couple, year, today), [state, story, year]); // eslint-disable-line react-hooks/exhaustive-deps
   const b = story.bilan, partial = b.partialFrom, counted = partial ?? b.from;
-  const lines = useYearLines(state, b.from, b.to);
+  const lines = useYearLines(state, counted, b.to);
   const gains = b.markets === null ? null : b.markets + b.dividends;
   const over = b.to === `${year}-12-31`;
 
   const upTo = (d: string) => realizedGains({ brokerOrders: state.brokerOrders.filter((o) => o.date.slice(0, 10) <= d) }).total;
   const sold = state.brokerOrders.some((o) => o.side === 'sell' && o.ticker !== 'DEPOT' && o.ticker !== 'DCA' && o.date >= b.from && o.date.slice(0, 10) <= b.to);
-  const lineRow = (label: string, l: YearLine): Row => ({ label: `${label} : ${l.name}`, sub: l.since > b.from ? `depuis le ${day(l.since)}` : undefined, value: pctS(l.pct),
-    tip: 'Depuis le 1er janvier, ou depuis ton achat ou son ajout dans l’appli s’il est plus récent. Achats et ventes de l’année compris, sans les dividendes. Une ligne en dollars est comptée en dollars.' });
+  const lineRow = (label: string, l: YearLine): Row => ({ label: `${label} : ${l.name}`, sub: l.since > counted ? `depuis le ${day(l.since)}` : undefined, value: pctS(l.pct),
+    tip: `Depuis le ${day(counted)}, ou depuis ton achat ou son ajout dans l’appli s’il est plus récent. Achats et ventes de l’année compris, sans les dividendes. Une ligne en dollars est comptée en dollars.` });
   const best = lines?.[0], worst = lines && lines.length > 1 ? lines[lines.length - 1] : undefined;
   const invest: Row[] = !state.brokerOrders.length ? [] : [
     ...(lines === null ? [{ label: 'Meilleure et moins bonne ligne', value: 'lecture des cours…' }] : []),
@@ -113,7 +89,7 @@ export default function YearStoryPage({ state, year, years, onYear, tabs }: { st
           { label: 'Mis de côté', value: eur0(b.saved), sub: b.savedFrom ? `depuis ${MONTHS[Number(b.savedFrom.slice(5, 7)) - 1]}` : b.savingRate !== null ? `${fr(b.savingRate * 100, 0)}\u00a0% de tes revenus` : 'crédit remboursé compris', tip: 'Versements sur tes comptes et capital de crédit remboursé' },
           { label: 'Gagné en bourse', value: gains === null ? '—' : signed(gains), sub: 'dividendes compris', tip: 'Ce que tes placements ont rapporté ou perdu, sans compter ce que tu as versé' },
         ]} />
-      {partial && b.change !== null && <p className="-mt-2 text-[13px] text-ink-muted">L’appli suit ton patrimoine depuis le {day(counted)} : l’évolution, l’épargne et les dividendes partent de là, pas du 1er janvier. {year + 1} sera ta première année complète.</p>}
+      {partial && b.change !== null && <p className="-mt-2 text-[13px] text-ink-muted">L’appli suit ton patrimoine depuis le {day(counted)} : l’évolution, tes lignes, l’épargne et les dividendes partent de là, pas du 1er janvier. {year + 1} sera ta première année complète.</p>}
 
       <div className="grid gap-5 md:grid-cols-2">
         <Card title="Tes placements" rows={invest} />

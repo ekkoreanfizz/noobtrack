@@ -3,6 +3,11 @@ import type { TabId } from '@/components/Sidebar';
 import { computePositions } from '@/positions';
 import { exposureOf, presetById, presetFor, isFund, UNKNOWN } from '@/exposure';
 import { eur0 } from '@/format';
+import { appliedRates, paramsForIncomeOf } from '@/rates';
+import { perCollectifPaid } from '@/taxReturn';
+import { perCapFor } from '@/taxReview';
+import { computeIncomeTax } from '@/tax';
+import { readHousehold } from '@/household';
 import { alertTitle, reviewSubscriptions } from '@/subscriptions';
 
 export interface Todo {
@@ -34,6 +39,19 @@ function nextRun(day: number, today: Date): Date {
 }
 
 /**
+ * What the next 1 000 € on a PER would take off this year's tax (less when the cap leaves less room). The payments already
+ * typed count; `save` is 0 when there is no tax left to lower. Null without an income.
+ */
+export function perGain(state: Pick<AppState, 'taxProfile' | 'taxParams' | 'employeeMoves' | 'employeePlans'>, year: number): { pay: number; save: number } | null {
+  const prof = state.taxProfile ?? {}, income = prof.income ?? 0;
+  if (income <= 0) return null;
+  const { params } = paramsForIncomeOf(state.taxParams, year), { parts, household } = readHousehold(prof), status = prof.status ?? 'salarie', paid = (prof.perPayment ?? 0) + perCollectifPaid(state, year);
+  const { cap } = perCapFor({ income, status, parts, household, perPayment: paid, perCapNotice: prof.perCapNotice }, params, appliedRates(), year), pay = Math.min(1000, Math.max(0, cap - paid));
+  const tax = (x: number) => computeIncomeTax(income, params, status, parts, x, household).impotFinal;
+  return { pay, save: pay > 0 ? Math.max(0, tax(paid) - tax(paid + pay)) : 0 };
+}
+
+/**
  * What deserves the user's attention, computed from their data only.
  * Each item says what to do and where.
  */
@@ -45,11 +63,11 @@ export function computeTodos(state: AppState, opts: { ratesToReview: number; /**
     out.push({ id: 'rates', kind: 'warn', title: `Taux officiels : ${opts.ratesToReview} mise${opts.ratesToReview > 1 ? 's' : ''} à jour à valider`, detail: 'Livrets, barème ou plafonds : rien ne change sans ton accord.', cta: 'Voir', go: 'settings' });
   }
 
-  // PER: year-end reminder (the exact cap is on the tax notice).
-  // Only for someone concerned: a PER account, or an income / PER payment typed in Fiscalité.
-  const perConcerned = state.brokerEnvelopes.some((e) => e.kind === 'PER') || (state.taxProfile?.income ?? 0) > 0 || (state.taxProfile?.perPayment ?? 0) > 0;
-  if (today.getMonth() >= 10 && perConcerned) {
-    out.push({ id: 'per', kind: 'warn', title: `PER : plafond ${today.getFullYear()} à utiliser avant le 31 décembre`, detail: 'Un versement doit être encaissé avant la fin de l’année pour être déduit. Ton avis d’impôt indique ton plafond exact.', cta: 'Voir', go: 'tax' });
+  // PER: year-end reminder, only when paying would really lower the tax (a PER without an income typed: the gain is not known).
+  if (today.getMonth() >= 10) {
+    const g = perGain(state, today.getFullYear());
+    if (g && g.save >= 10) out.push({ id: 'per', kind: 'warn', title: `PER : ${eur0(g.pay)} versés = environ ${eur0(g.save)} d’impôt en moins`, detail: 'Si l’argent est encaissé avant le 31 décembre. Il est bloqué jusqu’à la retraite, sauf exceptions, et en principe imposé à la sortie.', cta: 'Voir', go: 'tax' });
+    else if (!g && state.brokerEnvelopes.some((e) => e.kind === 'PER')) out.push({ id: 'per', kind: 'info', title: 'PER : verser avant le 31 décembre ?', detail: 'Saisis ton revenu dans Fiscalité : l’appli te dira si cela baisse ton impôt.', cta: 'Voir', go: 'tax' });
   }
 
   // Statements to import: a contract (AV, PER) whose last statement is over 3 months old (they come

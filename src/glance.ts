@@ -44,24 +44,3 @@ export function dividendVerdict(d: LineDividend | null): Verdict {
   if (d.yieldPct >= 2 && d.noCutYears >= 5) return { tone: 'good', word: 'Régulier', why: `${y}${hold}` };
   return { tone: 'mid', word: 'Correct', why: `${y}${hold}` };
 }
-
-const HORIZON: Record<string, string> = { 'Court terme': 'court terme', 'Moyen terme': 'moyen terme', 'Long terme': 'long terme' };
-const join = (a: string[]) => (a.length <= 1 ? a.join('') : `${a.slice(0, -1).join(', ')} et ${a[a.length - 1]}`);
-
-/** The sheet in three sentences (chart, company, dividend), from the same fixed rules as the verdicts. */
-export function sheetSummary(tr: Trend[], signals: string[], company: Verdict, dividend: Verdict, fund: boolean): string[] {
-  const out: string[] = [];
-  if (tr.length) {
-    const by = (s: string) => tr.filter((t) => t.state === s).map((t) => HORIZON[t.label] ?? t.label.toLowerCase());
-    const up = by('haussière'), down = by('baissière'), flat = by('neutre');
-    const parts = [up.length && `haussière à ${join(up)}`, down.length && `baissière à ${join(down)}`, flat.length && `neutre à ${join(flat)}`].filter(Boolean) as string[];
-    const all = up.length === tr.length ? 'Tendance haussière sur les trois horizons' : down.length === tr.length ? 'Tendance baissière sur les trois horizons' : `Tendance ${parts.join(', ')}`;
-    out.push(`${all} (moyennes 20, 50 et 200 séances)${signals[0] ? ` ; aujourd’hui : ${signals[0]}` : ''}.`);
-  }
-  if (fund) out.push('C’est un fonds (ETF) : il n’a pas de comptes d’entreprise à lire, sa santé dépend de ce qu’il contient.');
-  else if (company.tone !== 'none') out.push(`Entreprise ${company.word.toLowerCase()} d’après ses comptes officiels : ${company.why}.`);
-  else out.push(`Entreprise : ${company.word.toLowerCase()} (${company.why}).`);
-  if (dividend.tone !== 'none') out.push(`Dividende ${dividend.word.toLowerCase()} : ${dividend.why}.`);
-  else out.push(`Dividende : ${dividend.word.toLowerCase()} (${dividend.why}).`);
-  return out;
-}

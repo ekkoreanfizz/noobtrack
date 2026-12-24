@@ -36,7 +36,7 @@ with sync_playwright() as p:
     pg.get_by_role('tab',name='Mois').click(); pg.wait_for_timeout(300); res['retour au Bilan']='D’où vient' in norm(pg.inner_text('main'))
     # Historique court : l'appli suit depuis décembre
     load(pg,[x for x in snaps if x['date']>='2026-12-01']); t=go(pg)
-    res['court : dit depuis quand']='L’appli suit ton patrimoine depuis le 1er décembre' in t and '2027 sera ta première année complète' in t
+    res['court : dit depuis quand']='L’appli suit ton patrimoine depuis le 1er décembre' in t.replace('\xa0',' ') and '2027 sera ta première année complète' in t
     res['court : ni rythme ni plus gros mois']='Au même rythme' not in t and 'plus gros mois' not in t
     pg.screenshot(path=f'{OUT}/mon_annee_court.png')
     # Janvier suivant : l'année passée d'abord

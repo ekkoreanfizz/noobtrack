@@ -1,10 +1,11 @@
 import { BAND_CLASS } from '@/components/market/SessionBand';
-import type { Position } from '@/valuation';
-import { money } from '@/valuationWords';
+import { splitOf, type Mark, type Position } from '@/valuation';
+import { money, offRange } from '@/valuationWords';
 import type { Zones } from '@/components/analysis/value/useZones';
 
 /** Dear or not, at a glance: the word, the next zone under the price, and a ruler with both. `hot`: the zone under the mouse. */
-export default function ValueBand({ price, ccy, pos, reason, zones, hot }: { price: number; ccy: string; pos: Position | null; reason?: string; zones: Zones; hot: number | null }) {
+export default function ValueBand({ price, ccy, pos, on, reason, zones, hot }: { price: number; ccy: string; pos: Position | null; on: Mark[]; reason?: string; zones: Zones; hot: number | null }) {
+  const why = pos ? (offRange(pos.word) && splitOf(on)) || pos.why : '';
   const has = !!pos && pos.state !== 'none', z = zones.list, near = zones.near, m = (x: number) => money(x, ccy), two = (a: number, b: number) => `${m(a).replace(/\u00a0\D+$/, '')} à ${m(b)}`;
   const all = [price, ...(has ? [pos.lo, pos.hi] : []), ...z.flatMap((x) => [x.lo, x.hi]), ...(near ? [near.lo] : [])], low = Math.min(...all), high = Math.max(...all), room = (high - low || price * 0.1) * 0.2;
   const x0 = Math.max(0, low - room), x1 = high + room, at = (v: number) => Math.max(0, Math.min(100, ((v - x0) / (x1 - x0)) * 100));
@@ -20,7 +21,7 @@ export default function ValueBand({ price, ccy, pos, reason, zones, hot }: { pri
   return (
     <section className={`${BAND_CLASS} num`} aria-label="Chère ou pas ?">
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-        <div className="min-w-0 max-w-[620px]"><h3 className="font-display text-[36px] font-bold leading-tight">{pos?.word ?? 'Pas de prix habituel'}</h3><p className="mt-1 text-[15px] text-white/90">{pos ? `${pos.why[0].toUpperCase()}${pos.why.slice(1)}.` : reason}</p></div>
+        <div className="min-w-0 max-w-[620px]"><h3 className="font-display text-[36px] font-bold leading-tight">{pos?.word ?? 'Pas de prix habituel'}</h3><p className="mt-1 text-[15px] text-white/90">{pos ? `${why[0].toUpperCase()}${why.slice(1)}.` : reason}</p></div>
         {z.length > 0 && <div className="text-right"><div className="text-[13px] text-white/80">{inside ? 'Le cours est dans la zone' : next ? 'Prochaine zone de prix' : 'Le cours est sous les zones'}</div>
           {next && <div className="font-display text-[27px] font-bold leading-tight">{two(next.lo, next.hi)}</div>}
           {next && !inside && <div className="text-[13px] text-white/80">{Math.max(1, Math.round((1 - next.hi / price) * 100))}{'\u00a0'}% sous le cours</div>}</div>}

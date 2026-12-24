@@ -1,5 +1,5 @@
 import type { Candle } from '@/priceStats';
-import type { Zone } from '@/sectorRotation';
+import { mondayOf, type Zone } from '@/sectorRotation';
 import { MARKET, SECTOR_FUNDS, SECTORS, USUAL } from '@/sectorFunds';
 
 /**
@@ -7,9 +7,9 @@ import { MARKET, SECTOR_FUNDS, SECTORS, USUAL } from '@/sectorFunds';
  * Everything is the sector fund's change minus the market fund's, in points. It describes, it does not predict.
  */
 export type SectorPeriod = '1S' | '1M' | '3M' | '6M' | '1A';
-export interface PeriodDef { id: SectorPeriod; days: number; /** The start is moved by this many days to see if the sign holds. */ shift: number; /** Under this gap, « pas net ». */ min: number; name: string; now: string; before: string }
+export interface PeriodDef { id: SectorPeriod; /** 7 = the week since Monday, not the last 7 days. */ days: number; /** The start is moved by this many days to see if the sign holds. */ shift: number; /** Under this gap, « pas net ». */ min: number; name: string; now: string; before: string }
 export const SECTOR_PERIODS: PeriodDef[] = [
-  { id: '1S', days: 7, shift: 1, min: 1, name: '1 semaine', now: 'cette semaine', before: 'la semaine d’avant' },
+  { id: '1S', days: 7, shift: 1, min: 1, name: 'Cette semaine, depuis lundi', now: 'cette semaine', before: 'la semaine d’avant' },
   { id: '1M', days: 30, shift: 3, min: 1, name: '1 mois', now: 'ce mois-ci', before: 'le mois d’avant' },
   { id: '3M', days: 91, shift: 7, min: 2, name: '3 mois', now: 'ces 3 mois', before: 'les 3 mois d’avant' },
   { id: '6M', days: 182, shift: 7, min: 2, name: '6 mois', now: 'sur 6 mois', before: 'les 6 mois d’avant' },
@@ -21,6 +21,10 @@ export const MOVES: Move[] = ['entre', 'tete', 'stable', 'sort', 'retard'];
 export const MOVE_LABEL: Record<Move, string> = { entre: '↗ Repart', tete: '↑ Toujours devant', stable: 'Pas net', sort: '↘ Décroche', retard: '↓ Toujours derrière' };
 
 const back = (iso: string, days: number) => new Date(Date.parse(iso) - days * 86400000).toISOString().slice(0, 10);
+/** Day whose close a period starts from. The week starts from the close before its Monday, like « Marché de la semaine ». */
+const startOf = (last: string, days: number) => (days === 7 ? back(mondayOf(last), 3) : back(last, days));
+/** Start of the same length just before. */
+const beforeOf = (last: string, days: number) => back(startOf(last, days), days);
 /** Last close on this day or before it. */
 function at(pts: Candle[], day: string): number | null {
   let lo = 0, hi = pts.length;
@@ -38,11 +42,11 @@ export interface SectorGap { gap: number; before: number; move: Move }
 export function sectorGap(pts: Candle[], market: Candle[], p: PeriodDef): SectorGap | null {
   const last = market[market.length - 1]?.date;
   if (!last) return null;
-  const start = back(last, p.days);
-  const now = gap(pts, market, start, last), before = gap(pts, market, back(last, 2 * p.days), start);
+  const start = startOf(last, p.days);
+  const now = gap(pts, market, start, last), before = gap(pts, market, beforeOf(last, p.days), start);
   if (now === null || before === null) return null;
   // A sign that flips when the start moves by a few days is not a movement.
-  const holds = [-p.shift, p.shift].every((d) => { const g = gap(pts, market, back(last, p.days + d), last); return g !== null && g * now > 0; });
+  const holds = (p.days === 7 ? [1] : [-p.shift, p.shift]).every((d) => { const g = gap(pts, market, back(start, d), last); return g !== null && g * now > 0; });
   const move: Move = Math.abs(now) < p.min || !holds ? 'stable' : now > 0 ? (before <= 0 ? 'entre' : 'tete') : before > 0 ? 'sort' : 'retard';
   return { gap: now, before, move };
 }
@@ -50,13 +54,13 @@ export function sectorGap(pts: Candle[], market: Candle[], p: PeriodDef): Sector
 /** The gap alone, for a fund too young to have the period before. */
 export function gapOnly(pts: Candle[], market: Candle[], p: PeriodDef): number | null {
   const last = market[market.length - 1]?.date;
-  return last ? gap(pts, market, back(last, p.days), last) : null;
+  return last ? gap(pts, market, startOf(last, p.days), last) : null;
 }
 
-/** The market over the last 7 days: its change, and from when to when. */
+/** The market since Monday: its change, the close it starts from and the last day. */
 export function weekSpan(market: Candle[]): { from: string; to: string; pct: number } | null {
   const last = market[market.length - 1]?.date;
-  const from = last ? back(last, 7) : '', pct = last ? change(market, from, last) : null;
+  const from = last ? startOf(last, 7) : '', pct = last ? change(market, from, last) : null;
   return pct === null ? null : { from, to: last, pct };
 }
 
@@ -64,7 +68,7 @@ export function weekSpan(market: Candle[]): { from: string; to: string; pct: num
 export function sectorCurve(pts: Candle[], market: Candle[], days: number): { date: string; sector: number; market: number }[] {
   const last = market[market.length - 1]?.date;
   if (!last) return [];
-  const start = back(last, days);
+  const start = startOf(last, days);
   const dates = market.filter((c) => c.date > start).map((c) => c.date);
   return [start, ...dates].flatMap((date) => {
     const s = change(pts, start, date), m = change(market, start, date);
@@ -76,7 +80,7 @@ export function sectorCurve(pts: Candle[], market: Candle[], days: number): { da
 export function gapLine(pts: Candle[], market: Candle[], days: number): { values: number[]; split: number } {
   const last = market[market.length - 1]?.date;
   if (!last) return { values: [], split: 0 };
-  const from = back(last, 2 * days), mid = back(last, days);
+  const from = beforeOf(last, days), mid = startOf(last, days);
   const all = market.filter((c) => c.date >= from).map((c) => c.date);
   const step = Math.max(1, Math.floor(all.length / 40));
   const dates = all.filter((_, i) => (all.length - 1 - i) % step === 0);

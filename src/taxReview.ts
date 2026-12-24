@@ -60,7 +60,8 @@ export function taxReview(state: AppState, input: ReviewInput, params: TaxParams
       const withPer = computeIncomeTax(input.income, params, input.status, input.parts, Math.min(input.perPayment, cap), input.household);
       const withMore = computeIncomeTax(input.income, params, input.status, input.parts, cap, input.household);
       const gain = Math.max(0, withPer.impotFinal - withMore.impotFinal);
-      out.push({
+      // No tax left to lower: locking money away would bring nothing, so no lead.
+      if (gain >= 1) out.push({
         id: 'per', kind: 'todo', yearEnd: true, title: `PER : encore ${eur0(left)} déductibles en ${year}`, tag: 'avant le 31/12',
         text: `Ton plafond est de ${eur0(cap)}${estimated ? ` (estimé, entre ${eur0(min)} et ${eur0(max)} selon tes revenus de ${year - 1} : ton avis d’impôt donne le chiffre exact)` : ' d’après ton avis d’impôt'}.${expiring ? ` Une fois le plafond de ${year} rempli, ce qui te reste de celui de ${expiring.plafondDe} peut encore servir ; il est perdu après le ${dateFr(expiring.expireLe)}.` : ''}`,
         caveat: `Argent bloqué jusqu’à la retraite, sauf cas prévus comme l’achat de la résidence principale, et imposé à la sortie. Plus de déduction à partir de ${rates.per.noDeductionFromAge ?? 70} ans.`,

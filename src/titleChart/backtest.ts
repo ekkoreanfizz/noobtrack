@@ -30,6 +30,13 @@ export const SHARES: Record<string, [number, number, number, number, number, num
   'Étoile du soir': [-1, 445, 50, 48, 0.7, -0.0],
   'Étoile filante': [-1, 467, 48, 48, -0.1, -0.3],
 };
+/** What a sign is worth, in one sentence: its result on the shares of the test. Null when it was not tested. */
+export function proofOf(name: string): { text: string; good: boolean } | null {
+  const s = SHARES[name];
+  if (!s) return null;
+  const end = s[4] >= 2 ? 'Mieux que le hasard.' : s[4] <= -2 ? 'Moins bien que le hasard : à ne pas suivre seul.' : 'Pas de vraie différence.';
+  return { text: `juste ${s[2]} fois sur 100, contre ${s[3]} un jour quelconque. ${end}`, good: s[4] >= 2 };
+}
 /** The same test on one title: cases, right, same % on any day, z (how far from chance). */
 export interface Tested { cases: number; right: number; chance: number; z: number }
 export interface TitleTest { since: string; by: Record<string, Tested> }

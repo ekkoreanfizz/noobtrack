@@ -16,10 +16,14 @@ const dateFr = (iso: string) => iso.slice(0, 10).split('-').reverse().join('/');
 const box = 'rounded-xl border border-white/15 bg-white/[0.08] px-3.5 py-2.5';
 
 /** Band of the Épargne salariale page: total, available and locked parts, split between plans, and what went in month by month this year. */
-export default function EmployeeHero({ plans, moves, year }: { plans: EmployeePlan[]; moves: EmployeeMove[]; year: number }) {
+export default function EmployeeHero({ plans, moves, year, onFill }: { plans: EmployeePlan[]; moves: EmployeeMove[]; year: number; /** Types the available part of a plan. */ onFill: (p: EmployeePlan) => void }) {
   const total = plans.reduce((s, p) => s + p.balance, 0);
-  const known = plans.some((p) => p.available !== undefined);
+  // A retirement plan is locked; for the others, only the statement says what is available.
+  const unknown = plans.filter((p) => p.available === undefined && !isRetirementPlan(p.kind) && p.balance > 0.5);
   const available = plans.reduce((s, p) => s + Math.min(p.available ?? 0, p.balance), 0);
+  const locked = plans.filter((p) => !unknown.includes(p)).reduce((s, p) => s + p.balance - Math.min(p.available ?? 0, p.balance), 0);
+  const part = (v: number) => (!unknown.length ? eur0(v) : v > 0.5 ? `au moins ${eur0(v)}` : 'à renseigner');
+  const size = unknown.length ? 'text-[15px]' : 'text-[19px]';
   const oldest = plans.map((p) => p.balanceDate).filter(Boolean).sort()[0];
   const lock = [...new Set(plans.map((p) => p.kind))].map((k) => (isRetirementPlan(k) ? `retraite pour le ${k}` : k === 'Autre' ? 'selon le règlement' : `5 ans pour le ${k}`)).join(', ');
   const inYear = moves.filter((m) => m.date.startsWith(String(year)) && plans.some((p) => p.id === m.planId));
@@ -54,9 +58,10 @@ export default function EmployeeHero({ plans, moves, year }: { plans: EmployeePl
           </>
         )}
         <div className="num mt-4 grid grid-cols-2 gap-2.5">
-          <div className={box} title="Ce que tu peux retirer dès maintenant, d’après tes relevés"><div className="text-xs text-[#e9dccd]">Disponible</div><div className="mt-0.5 text-[19px] font-semibold">{known ? eur0(available) : '—'}</div></div>
-          <div className={box} title={`Bloqué : ${lock}, sauf cas de déblocage anticipé`}><div className="text-xs text-[#e9dccd]">Bloqué</div><div className="mt-0.5 text-[19px] font-semibold">{eur0(total - (known ? available : 0))}</div></div>
+          <div className={box} title="Ce que tu peux retirer dès maintenant, d’après tes relevés"><div className="text-xs text-[#e9dccd]">Disponible</div><div className={`mt-0.5 font-semibold ${size}`}>{part(available)}</div></div>
+          <div className={box} title={`Bloqué : ${lock}, sauf cas de déblocage anticipé`}><div className="text-xs text-[#e9dccd]">Bloqué</div><div className={`mt-0.5 font-semibold ${size}`}>{part(locked)}</div></div>
         </div>
+        {unknown[0] && <button type="button" onClick={() => onFill(unknown[0])} title="Elle est écrite sur ton relevé" className="mt-2.5 rounded-full border border-white/35 px-3.5 py-1 text-[12.5px] font-semibold hover:bg-white/10">Saisir la part disponible de {unknown[0].name}</button>}
       </div>
       <div className="flex min-w-0 flex-col">
         <span className="num text-[13px] text-[#e9dccd]">Mis en {year} · <b className="font-semibold text-white">{put > 0.5 ? `+${eur0(put)}` : '0 €'}</b>

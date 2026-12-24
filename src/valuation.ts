@@ -143,14 +143,23 @@ export function marksOf(data: ValuationData, daily: Candle[], divs: { date: stri
 export type State = 'none' | 'high' | 'low' | 'usual' | 'split';
 export interface Position { state: State; lo: number; hi: number; mid: number; word: string; why: string; count: number }
 const pct = (x: number) => `${Math.round(x)}\u00a0%`;
+/** « 1 repère la dit pas chère, 2 la disent à un prix normal »: how today's price ranks on each mark over ten years. Empty when none has a rank. */
+export function splitOf(on: Mark[]): string {
+  const ranked = on.filter((m) => m.rank !== null), words = ['pas chère', 'à un prix normal', 'chère'];
+  const parts = words.flatMap((w, k) => { const n = ranked.filter((m) => third(m.rank!) === k).length; return n ? [`${n} repère${n > 1 ? 's' : ''} la ${n > 1 ? 'disent' : 'dit'} ${w}`] : []; });
+  return parts.map((x, i) => (i ? x.replace(/ repères?/, '') : x)).join(', ');
+}
+/** Beyond every mark, « dear » or « cheap » is said only when most marks say so over ten years; else only that the price is off its usual range. */
+const most = (on: Mark[], k: 0 | 2) => { const r = on.filter((m) => m.rank !== null); return r.filter((m) => third(m.rank!) === k).length * 2 > r.length; };
+
 /** Where the price stands against the usual prices of the marks counted; at least two of them. */
 export function positionOf(price: number, on: Mark[]): Position {
   const v = on.map((m) => m.price), n = v.length;
   if (n < 2) return { state: 'none', lo: NaN, hi: NaN, mid: NaN, count: n, word: 'Pas assez de repères', why: 'il faut au moins 2 repères pour situer le prix' };
   const lo = Math.min(...v), hi = Math.max(...v), mid = median(v), by = `d’après ${n} repères`;
   // Within 3 % of an edge, the price is at the edge: calling it dear or cheap would be more than the figures can say.
-  if (price > hi * 1.03) return { state: 'high', lo, hi, mid, count: n, word: 'Plutôt chère', why: `${pct(Math.max(1, (price / hi - 1) * 100))} au-dessus de son prix habituel, ${by}` };
-  if (price < lo * 0.97) return { state: 'low', lo, hi, mid, count: n, word: 'Plutôt bon marché', why: `${pct(Math.max(1, (1 - price / lo) * 100))} sous son prix habituel, ${by}` };
+  if (price > hi * 1.03) return { state: 'high', lo, hi, mid, count: n, word: most(on, 2) ? 'Plutôt chère' : `${price <= hi * 1.1 ? 'Un peu au' : 'Au'}-dessus de son prix habituel`, why: `${pct(Math.max(1, (price / hi - 1) * 100))} au-dessus de son prix habituel, ${by}` };
+  if (price < lo * 0.97) return { state: 'low', lo, hi, mid, count: n, word: most(on, 0) ? 'Plutôt bon marché' : `${price >= lo * 0.9 ? 'Un peu sous' : 'Sous'} son prix habituel`, why: `${pct(Math.max(1, (1 - price / lo) * 100))} sous son prix habituel, ${by}` };
   // Marks that go from one to more than two say nothing together: not « usual », only « they disagree ».
   if (hi > lo * 2) return { state: 'split', lo, hi, mid, count: n, word: 'Repères partagés', why: `les ${n} repères ne sont pas d’accord sur son prix habituel` };
   return { state: 'usual', lo, hi, mid, count: n, word: 'À son prix habituel', why: `${price >= hi * 0.97 ? 'tout en haut de' : price <= lo * 1.03 ? 'tout en bas de' : 'dans'} sa fourchette habituelle, ${by}` };

@@ -1,7 +1,7 @@
 import type { Verdict } from '@/glance';
 import type { Valuation } from '@/useValuation';
 import { regularity, yearTotals } from '@/dividendStats';
-import { growthOf, isBank, twelveMonths, type Balance, type Mark, type ValuationData } from '@/valuation';
+import { growthOf, isBank, splitOf, twelveMonths, type Balance, type Mark, type ValuationData } from '@/valuation';
 
 /** What can explain a price, and what calls for caution: sentences from fixed rules on the accounts. */
 const p1 = (x: number) => `${x.toLocaleString('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}\u00a0%`;
@@ -48,13 +48,16 @@ export function netNet(b: Balance | undefined, ccy: string): string | null {
     : `l’actif circulant (${big(c, ccy)}) dépasse les dettes totales (${big(l, ccy)}) de ${big(c - l, ccy)}. La règle « payer au plus 70\u00a0% de cette différence » donne ${big((c - l) * 0.7, ccy)} pour toute l’entreprise.`;
 }
 
+/** The word already says « … son prix habituel »: the reason must not say it again. */
+export const offRange = (word: string) => /(sous|dessus de) son prix habituel$/.test(word);
+
 /** The price in the sheet « at a glance ». */
 export function priceVerdict(v: Valuation): Verdict {
   if (v.status === 'loading') return { tone: 'none', word: 'Lecture…', why: 'lecture de 10 ans de comptes' };
   if (v.status === 'error') return { tone: 'none', word: 'Non lu', why: 'comptes ou cours illisibles pour le moment' };
   if (v.fund) return { tone: 'none', word: 'Fonds (ETF)', why: 'pas de bénéfice à lui, donc pas de prix habituel' };
   if (v.status === 'none' || !v.position) return { tone: 'none', word: 'Comptes non trouvés', why: 'pas de prix habituel à calculer' };
-  return { tone: v.position.state === 'none' ? 'none' : 'info', word: v.position.word, why: v.position.why };
+  return { tone: v.position.state === 'none' ? 'none' : 'info', word: v.position.word, why: offRange(v.position.word) ? splitOf(v.marks.filter((m) => m.on)) || v.position.why : v.position.why };
 }
 
 /**
@@ -65,7 +68,7 @@ export function secondReading(v: Valuation, zones: { lo: number; hi: number }[])
   const p = v.position, price = v.daily.at(-1)?.close;
   if (v.status !== 'ok' || !p || !price) return null;
   if (p.state === 'none') return 'pas assez d’années de comptes pour situer le prix';
-  const text = p.state === 'split' ? 'repères partagés sur son prix habituel' : `${p.word[0].toLowerCase()}${p.word.slice(1)}, ${p.why.replace(/, d’après.*/, '')}`, z = zones.find((x) => price >= x.lo * 0.98 && price <= x.hi * 1.02);
+  const text = p.state === 'split' ? 'repères partagés sur son prix habituel' : offRange(p.word) ? p.why.replace(/, d’après.*/, '') : `${p.word[0].toLowerCase()}${p.word.slice(1)}, ${p.why.replace(/, d’après.*/, '')}`, z = zones.find((x) => price >= x.lo * 0.98 && price <= x.hi * 1.02);
   if (!z) return text;
   const found = inZone(v.marks.filter((m) => m.on), z.lo, z.hi).map((m) => `${m.name.toLowerCase()} à ${money(m.price, v.ccy)}`);
   return `${text} · ${price >= z.lo && price <= z.hi ? 'dans' : 'au contact de'} la zone ${money(z.lo, v.ccy)} – ${money(z.hi, v.ccy)}${found.length ? `, où tombe un prix habituel (${found.join(', ')})` : ', sans prix habituel dedans'}`;

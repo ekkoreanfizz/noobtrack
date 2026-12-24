@@ -3,6 +3,7 @@ import { useUiZoom } from '@/uiZoom';
 import UpdateBanner from '@/components/UpdateBanner';
 import { runDueSchedules } from '@/dcaRun';
 import UndoToast from '@/components/UndoToast';
+import ErrorBoundary from '@/components/ErrorBoundary';
 import StorageAlert from '@/components/StorageAlert';
 import { useAutoQuotes } from '@/useAutoQuotes';
 import { useFillIsins } from '@/useIsins';
@@ -249,6 +250,7 @@ function AppInner() {
         <div className="mx-auto max-w-[1400px] px-4 pt-6 pb-28 md:px-10 md:pt-8 md:pb-12">
           <UpdateBanner />
           <StorageAlert />
+          <ErrorBoundary what="Cette page" on={tab}>
           {tab === 'dashboard' && <Dashboard state={state} year={year} set={set} go={(t) => go(t, true)} onAction={onAction} />}
           <Suspense fallback={<div className="py-20 text-center text-sm text-ink-faint">Chargement…</div>}>
             {tab === 'savings' && <Savings state={state} set={set} year={year} go={go} />}
@@ -270,6 +272,7 @@ function AppInner() {
             {tab === 'future' && <Future state={state} set={set} />}
             {tab === 'bilan' && <BilanPage state={state} year={year} years={Object.keys(multi.years).map(Number)} stateFor={stateFor} />}
           </Suspense>
+          </ErrorBoundary>
         </div>
         <UndoToast set={set} />
       </main>
@@ -280,7 +283,7 @@ function AppInner() {
 export default function App() {
   return (
     <ThemeProvider>
-      <AppInner />
+      <ErrorBoundary what="L’appli"><AppInner /></ErrorBoundary>
     </ThemeProvider>
   );
 }

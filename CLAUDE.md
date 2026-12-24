@@ -200,6 +200,10 @@ Utilisateur : Aubin, sur un PC Windows (le dossier `donnees` à côté de son ex
 - 1.9.21 : `channelTop` ne trace un haut de canal que s'il y a deux refus séparés depuis le départ de la bande (retour dans la moitié basse entre les deux, 18 mois) : l'auteur n'en trace pas
   sur Neurones (sommets 2024 et 2025 = un seul). `lastHigh` = dernier grand sommet en résistance (sous le corps si d'autres sommets ont buté là), pas s'il se confond avec le haut du canal.
   Épaisseur : `TitleEngine.thicken`, `lig.e` (bandes), `Drawn.w` (droites). `useCompany` : 2 lectures à la fois, sinon le navigateur (6 appels) retenait les cours du graphique.
+- 1.9.22 : « ce que vaut ce signe » (`proofOf` de `titleChart/backtest.ts`, `TodayItem.tests`) : couleur hausse/baisse seulement si z ≥ 2, jamais pour un ETF (pas testé). `PriceNow` remplace `TechReading` si le gros mouvement a 5 séances ou plus.
+  Case « Secteur » (`useSectorRead.ts`, 1 mois, toujours neutre) ; `sheetSummary` supprimé. `splitOf`/`most` (`valuation.ts`) : « plutôt chère / bon marché » seulement si la majorité des repères le dit. Semaine = depuis la clôture du vendredi d'avant,
+  aussi pour « 1S » de Secteurs (`startOf`). `server/priceHistory.ts` : `missingDays`/`fillDays`, séances absentes des bougies quotidiennes de Yahoo refaites avec les heures. `perGain` (`todos.ts`). `useYearLines.ts` = même calcul par ligne dans Bilan et Mon année.
+  `ErrorBoundary` : par carte dans `CustomBlocks` et `DashboardLayout`, par page dans `App`, par onglet dans la fiche. `household.ts` (`readHousehold`). Tests : `tests/logic/v32.ts`.
 - Lectures 1.5.0 : `Readings.tsx` (Substack) via
   `src/feeds.ts` et `server/feeds.ts` (`/api/flux`, seulement `*.substack.com/feed` et les flux de chaîne YouTube).
   Zone Bourse : leurs CGU interdisent toute reprise, même un lien sans autorisation → ne pas l'utiliser.

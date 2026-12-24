@@ -63,13 +63,13 @@ with sync_playwright() as p:
         pg.evaluate("localStorage.removeItem('noobtrack-secteurs-valeur')"); down['on']=True; pg.reload(); pg.wait_for_timeout(1200); nav()
         res['valorisations en panne : le reste marche']='Pas lu pour l’instant' in norm(band.inner_text()) and tab.locator('tbody tr').count()==11 and 'non lu' in sheet()
         pg.get_by_role('button',name='Marché du jour',exact=True).first.click(); pg.wait_for_timeout(900)
-        d=pg.get_by_role('region',name='Où va l’argent').get_by_role('region',name='Europe'); t=norm(d.inner_text())
+        d=pg.get_by_role('region',name='Secteurs devant et derrière').get_by_role('region',name='Europe'); t=norm(d.inner_text())
         res['marché du jour : version courte']='tout le marché +1,0 %' in t and 'Énergie +2,0' in t and 'Matériaux −3,0' in t and 'Défense (Industrie)' in t and '+3,0' in t
         d.get_by_role('button',name='Défense').click(); pg.wait_for_timeout(900); t=norm(pg.get_by_role('region',name='Tout le détail').inner_text())
         res['clic : la courbe dans Secteurs, Europe, 1S']='WisdomTree' in t and pg.get_by_role('button',name='Europe',exact=True).get_attribute('aria-pressed')=='true' and pg.get_by_role('button',name='1S',exact=True).get_attribute('aria-pressed')=='true'
         pg.get_by_role('button',name='Marché de la semaine',exact=True).first.click(); pg.wait_for_timeout(900)
-        w=pg.get_by_role('region',name='Où va l’argent').get_by_role('region',name='Europe'); t=norm(w.inner_text())
-        res['semaine : version courte']='depuis le' in t and 'Luxe (Conso)' in t and 'Défense (Industrie)' in t
+        w=pg.get_by_role('region',name='Secteurs devant et derrière').get_by_role('region',name='Europe'); t=norm(w.inner_text())
+        res['semaine : version courte']='depuis lundi' in t and 'Luxe (Conso)' in t and 'Défense (Industrie)' in t
         w.get_by_role('button',name='Voir tous les secteurs').click(); pg.wait_for_timeout(600); res['voir tous les secteurs']=pg.get_by_role('region',name='Tout le détail').count()==1
         nav(); pg.get_by_role('button',name='Marché du jour',exact=True).first.click(); nav(); res['retour normal ensuite']=tab.count()==1
         pg.route('**/api/historique',lambda r: js(r,{},500)); pg.reload(); pg.wait_for_timeout(1200); nav()

@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import type { ProfessionalStatus, TaxProfile } from '@/types';
 import { eur0, fr } from '@/format';
-import { householdParts, type Household as HouseholdKind } from '@/tax';
+import { householdParts } from '@/tax';
+import { readHousehold } from '@/household';
 import { DASH_FRAME } from '@/components/dashboard/DashCard';
 import Help from '@/components/tax/Help';
 
@@ -13,18 +14,6 @@ const STATUSES: { value: ProfessionalStatus; label: string; help: string }[] = [
 ];
 const seg = (on: boolean) => `whitespace-nowrap rounded-md px-1 py-1.5 text-center text-[13px] ${on ? 'bg-bg-card font-semibold text-ink shadow-sm' : 'text-ink-muted hover:text-ink'}`;
 const num = (v: string) => Math.max(0, Number(v.replace(/\s/g, '').replace(',', '.')) || 0);
-
-/** The household in plain words; shares typed before 1.9.5 are read back as a couple (2 or more) and children. */
-export function readHousehold(p: TaxProfile): { couple: boolean; children: number; solo: boolean; parts: number; household: HouseholdKind; custom: boolean } {
-  const old = p.parts ?? 1;
-  const couple = p.couple ?? old >= 2;
-  const extra = Math.max(0, old - (couple ? 2 : 1));
-  const guessed = extra <= 1 ? Math.round(extra * 2) : Math.round(extra) + 1;
-  const children = p.children ?? (p.couple === undefined ? guessed : 0);
-  const solo = !couple && children > 0 && !!p.soloParent;
-  const parts = p.customParts ?? householdParts(couple, children, solo);
-  return { couple, children, solo, parts, household: { couple, soloParent: solo }, custom: p.customParts !== undefined };
-}
 
 /** « Ton foyer »: what is asked to work out the tax. */
 export default function Household({ prof, save, income, setIncome, withheld, setWithheld, payFromBudget }: {

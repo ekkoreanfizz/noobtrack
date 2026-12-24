@@ -35,7 +35,7 @@ with sync_playwright() as p:
     zones=dlg.get_by_role('region',name='Zones de prix'); res['zones et marge']='Zone 1' in zones.inner_text() and 'Avec une marge de sécurité' in zones.inner_text()
     z=zones.get_by_role('button',name='Créer une alerte').first; z.click(); a=json.loads(pg.evaluate("localStorage.getItem('noobtrack-traces')"))[T]['alertes']; res['alerte créée, à la baisse']=len(a)==1 and a[0]['up'] is False and a[0]['v']<75.08
     zones.get_by_role('button',name='Alerte à').first.click(); res['alerte retirée']=T not in json.loads(pg.evaluate("localStorage.getItem('noobtrack-traces')"))
-    n=norm(dlg.get_by_role('heading',name='repères sur').inner_text()); dlg.get_by_role('switch',name='Compter : Dividende').click(); res['repère coupé : tout se recalcule']=norm(dlg.get_by_role('heading',name='sur').first.inner_text())!=n and 'd’après 4 repères' in norm(band.inner_text())
+    n=norm(dlg.get_by_role('heading',name='repère').first.inner_text()); dlg.get_by_role('switch',name='Compter : Dividende').click(); res['repère coupé : tout se recalcule']=norm(dlg.get_by_role('heading',name='repère').first.inner_text())!=n and ('la dit' in n or 'la disent' in n) and 'd’après 4 repères' in norm(band.inner_text())
     dlg.get_by_role('button',name='10 ans',exact=True).click(); b=dlg.get_by_role('img',name='Cours de Saint-Gobain').bounding_box(); pg.mouse.move(b['x']+b['width']/2,b['y']+100); res['courbe : prix sous la souris']='tendance' in txt() and ': cours' in txt()
     pg.screenshot(path=f'{OUT}/chere_{W}.png')
     res['la page ne déborde pas']=dlg.evaluate('e=>e.scrollWidth<=e.clientWidth+1')

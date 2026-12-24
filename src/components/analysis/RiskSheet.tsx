@@ -3,6 +3,7 @@ import type { AppState } from '@/types';
 import type { LineDividend } from '@/dividendStats';
 import { eur, fr } from '@/format';
 import { bigMoves, fetchCandles, maxDrawdown, range52, readingAt, riskOf, versusFund, type Candle } from '@/priceStats';
+import PriceNow from '@/components/analysis/PriceNow';
 import TechReading from '@/components/analysis/TechReading';
 import Peers, { type PeerStore } from '@/components/analysis/Peers';
 import { useDaily } from '@/useDaily';
@@ -61,7 +62,7 @@ export default function RiskSheet({ line, state, set, peerStore, valuation }: { 
       {pts && (
         <div className="flex flex-col gap-3">
           <PriceChart valuation={valuation} pts={pts} symbol={symbol} ccyNote={ccyNote} unit={line.toEur === 1 ? '\u00a0€' : ''} orders={mine} avg={line.qty > 0 && line.toEur ? line.avgCost / line.toEur : null}>
-            {reading ? <TechReading r={reading} /> : <p className="mt-3 border-t border-line pt-3 text-[13px] text-ink-muted">Pas de gros mouvement ces 6 derniers mois (au moins 3 % en une séance et deux fois le mouvement habituel) : pas de lecture technique à faire.</p>}
+            {reading && last && pts.length - 1 - last.index < 5 ? <TechReading r={reading} /> : <PriceNow pts={pts} move={last ?? null} />}
           </PriceChart>
           <div className="num grid gap-3 sm:grid-cols-3">
             <div className={tile}>

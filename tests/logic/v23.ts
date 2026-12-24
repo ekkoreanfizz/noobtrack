@@ -93,7 +93,7 @@ eq('séance : marché et date', [dm.pct, dm.date, dm.big.length], [1, '2026-12-2
 eq('séance : défense devant, luxe derrière (moyenne du panier)', [dm.rows![0].name, dm.rows![0].gap, dm.rows!.at(-1)!.name, dm.rows!.at(-1)!.gap], ['Défense', 3, 'Luxe', -2]);
 eq('séance : cours d’un autre jour écarté', dm.rows!.some((r) => r.name === 'Banques'), false);
 eq('séance : marché non lu', dayMoves('europe', new Map()), null);
-eq('7 jours : de quand à quand', weekSpan(serie((a) => (a === 0 ? 110 : 100))), { from: '2026-12-16', to: '2026-12-23', pct: 10.000000000000009 });
+eq('semaine : depuis la clôture du vendredi', weekSpan(serie((a) => (a === 0 ? 110 : 100))), { from: '2026-12-18', to: '2026-12-23', pct: 10.000000000000009 });
 
 // Yahoo laisse parfois la dernière séance sans clôture alors que son cours est là.
 const day = (d: string) => Date.parse(`${d}T08:00:00Z`) / 1000;

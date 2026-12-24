@@ -1,8 +1,13 @@
-- Graphique d'un titre : le haut du canal n'est tracé que si le cours a été rejeté deux fois séparément, en revenant dans le bas du canal entre les deux
-- Graphique d'un titre : le dernier grand sommet s'affiche en résistance, avec les sommets voisins qui ont buté au même endroit
-- Neurones : tracés de la vidéo du 6 novembre 2026
-- Boutons − et + pour l'épaisseur d'une zone, d'une bande, d'une droite ou d'un canal (clique dessus d'abord)
-- Le graphique s'ouvre plus vite pendant que l'appli lit les comptes des entreprises
+- À regarder aujourd'hui : chaque signe de hausse ou de baisse dit ce qu'il vaut (combien de fois il a eu raison sur 57 grandes actions françaises, contre un jour quelconque), et n'est en vert ou en rouge que s'il a fait mieux que le hasard
+- Fiche d'un titre : nouvelle case « Secteur », « Où en est le cours » à la place d'une vieille lecture technique, et un mot sur le prix qui suit ce que disent les repères
+- Chère ou pas ? : deux rendements par zone, si le bénéfice ne bouge plus ou s'il continue de monter
+- La semaine part partout du lundi, et les séances oubliées par Yahoo sont refaites avec ses cours heure par heure
+- « Où va l'argent » s'appelle « Les secteurs devant et derrière » : la carte mesure des prix, pas des achats
+- PER : l'alerte de fin d'année ne s'affiche que si verser baisse ton impôt, avec le montant
+- Bilan : tes lignes sont calculées comme dans « Mon année », avec la date de départ écrite
+- Épargne salariale : plus de montant « Bloqué » faux quand la part disponible n'est pas renseignée
+- Une carte ou une page en panne ne bloque plus le reste de l'appli
+- Si tu n'avais pas encore la 1.9.21 : hauts de canal et derniers sommets mieux tracés sur les graphiques, épaisseur des tracés réglable
 - Si tu n'avais pas encore la 1.9.20 : Avenir en trois scénarios, « Rembourser en avance ou placer ? » dans Crédits, dividendes comptés dans ta performance
 - Si tu n'avais pas encore la 1.9.19 : dans « À regarder aujourd'hui », une ligne « Prix » dit où en est le cours face à son prix habituel
 - Si tu n'avais pas encore la 1.9.18 : pages « Crédits » et « Avenir », « Ton brief » sur la Vue d'ensemble, Investissements et Bilan en onglets, Réglages › Automatismes, dates des cours corrigées

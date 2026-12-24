@@ -134,7 +134,7 @@ export default function EmployeeSavings({ state, set, year }: { state: AppState;
         </div>
       </div>
 
-      {plans.length > 0 && <EmployeeHero plans={plans} moves={moves} year={y} />}
+      {plans.length > 0 && <EmployeeHero plans={plans} moves={moves} year={y} onFill={openEdit} />}
 
       {plans.length === 0 ? (
         <section className={`${card} px-6 py-10 text-center`}>

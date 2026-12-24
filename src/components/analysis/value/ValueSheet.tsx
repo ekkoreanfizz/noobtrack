@@ -27,7 +27,7 @@ export default function ValueSheet({ v, symbol, name, peers }: { v: Valuation; s
   const last = v.data.years?.at(-1)?.end.slice(0, 4), year12 = v.data.ttm?.eps !== undefined;
   return (
     <div className="flex flex-col gap-3.5">
-      <ValueBand price={price} ccy={ccy} pos={pos} reason={v.reason} zones={zones} hot={hot} />
+      <ValueBand price={price} ccy={ccy} pos={pos} on={on} reason={v.reason} zones={zones} hot={hot} />
       {ok && <p className="px-0.5 text-[14px] text-ink-muted"><b className="text-ink">Une information, pas un signal.</b> « Chère » ne veut pas dire « à éviter », « bon marché » ne veut pas dire « à acheter ».</p>}
       <ZoneCards symbol={symbol} price={price} ccy={ccy} zones={zones.list} on={on} pos={pos} eps={eps} plan={known ? plan : null} margin={margin} onMargin={setMargin} onHot={setHot} />
       {ok && <section className="rounded-2xl border-[1.5px] border-line-strong/60 bg-bg-card shadow-[0_2px_0_rgb(var(--line))]">

@@ -152,8 +152,8 @@ export function sentenceOf(x: Pick<Reading, 'pct' | 'sma20' | 'sma50' | 'broke' 
   else if (x.sma20 === 'passé en dessous') s = `Repasse sous sa moyenne de 20 jours${vol} : la tendance courte faiblit`;
   else if (x.sma20 === 'passé au-dessus') s = `Repasse au-dessus de sa moyenne de 20 jours${vol} : la tendance courte se redresse`;
   else s = `${down ? 'Forte baisse' : 'Forte hausse'}${vol}, ${x.sma50 === 'au-dessus' ? 'mais le cours reste au-dessus de sa moyenne de 50 jours' : x.sma50 === 'en dessous' ? 'et le cours reste sous sa moyenne de 50 jours' : 'sans cassure nette'}`;
-  if (x.rsi !== null && x.rsi <= 30) s += ' ; le titre est proche de « survendu » (RSI bas), un rebond technique arrive souvent';
-  else if (x.rsi !== null && x.rsi >= 70) s += ' ; le titre est proche de « suracheté » (RSI haut), une pause arrive souvent';
+  if (x.rsi !== null && x.rsi <= 30) s += ' ; le titre est proche de « survendu » (RSI bas)';
+  else if (x.rsi !== null && x.rsi >= 70) s += ' ; le titre est proche de « suracheté » (RSI haut)';
   return `${s}. À confirmer à la clôture des prochains jours.`;
 }
 

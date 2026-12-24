@@ -1,4 +1,4 @@
-import { third, type Mark } from '@/valuation';
+import { splitOf, third, type Mark } from '@/valuation';
 import { money } from '@/valuationWords';
 import Help from '@/components/analysis/Help';
 
@@ -8,7 +8,7 @@ const COLS = 'grid grid-cols-[186px_minmax(0,1fr)_86px_92px] items-center gap-4'
 
 /** Each mark: where today's price stands among the last ten years, and the usual price it gives. A switch counts it or not. */
 export default function Gauges({ marks, isOn, onToggle, ccy }: { marks: Mark[]; isOn: (m: Mark) => boolean; onToggle: (m: Mark) => void; ccy: string }) {
-  const on = marks.filter(isOn), off = marks.filter((m) => !isOn(m)), ranked = on.filter((m) => m.rank !== null), n = [0, 1, 2].map((k) => ranked.filter((m) => third(m.rank!) === k).length), top = [2, 0, 1].reduce((a, k) => (n[k] > n[a] ? k : a), 1);
+  const on = marks.filter(isOn), off = marks.filter((m) => !isOn(m)), ranked = on.filter((m) => m.rank !== null);
   const row = (m: Mark) => {
     const active = isOn(m), t = m.rank === null ? null : third(m.rank);
     const help = `${m.ratio}. ${m.help}\nCalcul : ${m.calc}.${m.rank === null ? '' : `\nAujourd’hui, ${m.rank >= 50 ? `plus chère que ${m.rank}` : `moins chère que ${100 - m.rank}`}\u00a0% du temps sur ces 10 ans.`}${m.why ? `\nPas compté au départ : ${m.why}.` : ''}`;
@@ -26,7 +26,7 @@ export default function Gauges({ marks, isOn, onToggle, ccy }: { marks: Mark[]; 
   };
   return (
     <div className="num">
-      <h4 className="text-[16px] font-semibold text-ink">{ranked.length ? `${['Pas chère', 'À un prix normal', 'Chère'][top]} d’après ${n[top]} repère${n[top] > 1 ? 's' : ''} sur ${ranked.length}` : 'Aucun repère compté'}</h4>
+      <h4 className="text-[16px] font-semibold text-ink">{ranked.length ? splitOf(ranked) : 'Aucun repère compté'}</h4>
       <p className="text-[13px] text-ink-muted">Comparée aux 10 dernières années. Active ou coupe un repère : tout se recalcule.</p>
       <div className={`${COLS} mt-3 text-[13px] font-semibold`}><span /><span className="grid grid-cols-[1fr_2fr_1fr] gap-1 whitespace-nowrap text-center"><span className="text-gain">Pas chère</span><span className="text-accent-amber">Normale</span><span className="text-accent-red">Chère</span></span><span /><span className="text-right font-normal text-ink-muted">Prix habituel</span></div>
       {on.map(row)}

@@ -10,5 +10,6 @@ export const HELP = {
   glanceChart: 'Synthèse des tendances court, moyen et long terme (20, 50 et 200 séances) et du signal le plus marquant du jour.',
   glanceCompany: 'Score de Piotroski (9 critères de rentabilité, de dette et d’efficacité, d’après les comptes officiels) et dette nette exprimée en années d’EBITDA (résultat d’exploitation + amortissements) : le temps qu’il faudrait pour la rembourser.',
   glancePrice: 'Le cours d’aujourd’hui face au prix auquel l’action s’échange d’habitude, sur 10 ans, d’après son bénéfice, sa trésorerie, son dividende et sa tendance. Une information, pas un signal : « chère » ne veut pas dire « à éviter », « bon marché » ne veut pas dire « à acheter ».',
+  glanceSector: 'Le fonds du secteur face à celui de tout le marché, sur 1 mois. Un secteur en forme ne dit rien de l’action elle-même : c’est une information, pas un signal.',
   glanceDividend: 'Rendement : dividendes versés sur 12 mois ÷ cours. Régularité : nombre d’années sans baisse du dividende sur 10 ans.',
 } as const;

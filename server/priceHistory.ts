@@ -67,6 +67,45 @@ export function parseHours(data: unknown): { currency: string | null; points: Ca
   return { currency: typeof result?.meta?.currency === 'string' ? result.meta.currency : null, points };
 }
 
+/** Weekdays of the last 40 days without a daily candle (closed days included: nothing is found for them). */
+export function missingDays(points: Candle[]): string[] {
+  const first = points[0]?.date, last = points[points.length - 1]?.date, out: string[] = [];
+  if (!first || !last) return out;
+  for (let t = Math.max(Date.parse(first), Date.parse(last) - 40 * 864e5) + 864e5; t < Date.parse(last); t += 864e5) {
+    const d = new Date(t), iso = d.toISOString().slice(0, 10);
+    if (d.getUTCDay() % 6 && !/-(01-01|12-25)$/.test(iso)) out.push(iso);
+  }
+  const have = new Set(points.map((p) => p.date));
+  return out.filter((d) => !have.has(d));
+}
+
+/** Yahoo sometimes forgets a session in the daily candles of a European fund while its hours are there: that day is made from them. */
+export function fillDays(points: Candle[], hours: Candle[]): Candle[] {
+  const holes = new Set(missingDays(points)), made = new Map<string, Candle>();
+  for (const h of hours) {
+    const date = h.date.slice(0, 10), d = made.get(date);
+    if (!holes.has(date)) continue;
+    made.set(date, d ? { ...d, close: h.close, high: Math.max(d.high, h.high), low: Math.min(d.low, h.low) } : { ...h, date, volume: null });
+  }
+  return made.size ? [...points, ...made.values()].sort((a, b) => (a.date < b.date ? -1 : 1)) : points;
+}
+
+/** The hours of a title that misses days, kept 6 hours: the same holes are asked for by several pages. */
+const hoursKept = new Map<string, { at: number; points: Candle[] }>();
+async function withoutHoles(host: string, symbol: string, points: Candle[]): Promise<Candle[]> {
+  if (!missingDays(points).length) return points;
+  let hit = hoursKept.get(symbol);
+  if (!hit || Date.now() - hit.at > 6 * 36e5) {
+    try {
+      const r = await fetch(`https://${host}/v8/finance/chart/${encodeURIComponent(symbol)}?interval=1h&range=3mo`, { signal: AbortSignal.timeout(6000), headers: { 'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36', Accept: 'application/json' } });
+      if (!r.ok) return points;
+      hit = { at: Date.now(), points: parseHours(await r.json()).points };
+      hoursKept.set(symbol, hit);
+    } catch { return points; }
+  }
+  return fillDays(points, hit.points);
+}
+
 async function fetchOne(symbol: string, range: string): Promise<{ currency: string | null; points: Candle[] }> {
   let last: Error | null = null;
   for (const host of HOSTS) {
@@ -80,7 +119,7 @@ async function fetchOne(symbol: string, range: string): Promise<{ currency: stri
       clearTimeout(timer);
       if (!resp.ok) { last = new Error(`HTTP ${resp.status}`); continue; }
       const data = await resp.json(), out = range === 'heures' ? parseHours(data) : parseCandles(data, range === 'max');
-      if (out.points.length) return out;
+      if (out.points.length) return range === 'heures' || range === 'max' ? out : { ...out, points: await withoutHoles(host, symbol, out.points) };
       last = new Error('aucun cours');
     } catch (e) {
       clearTimeout(timer);
