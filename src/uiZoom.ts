@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 
 /** Window width (CSS pixels at zoom 1) the pages were drawn for. */
 export const DESIGN_WIDTH = 1440;
@@ -14,18 +14,46 @@ export function uiZoomFor(w: number, h: number): number {
   return Math.round(Math.min(1.4, Math.max(0.8, z)) * 20) / 20;
 }
 
+/** The user's own zoom, in % of the automatic one (− / + at the bottom of the menu). Kept on this computer.
+ *  130 at most: beyond, most titles of the cards are cut. */
+const KEY = 'noobtrack-zoom';
+export const ZOOM_STEPS = [70, 80, 90, 100, 110, 120, 130];
+const listeners = new Set<() => void>();
+
+export function readUserZoom(): number {
+  try { const v = Number(localStorage.getItem(KEY)); return ZOOM_STEPS.includes(v) ? v : 100; } catch { return 100; }
+}
+
+/** The next step up (`dir` 1) or down (-1), or the same one at the end of the scale. */
+export function nextZoom(now: number, dir: 1 | -1): number {
+  return ZOOM_STEPS[Math.min(ZOOM_STEPS.length - 1, Math.max(0, ZOOM_STEPS.indexOf(now) + dir))] ?? 100;
+}
+
+function applyZoom(): void {
+  const el = document.documentElement;
+  const z = String(Math.round(uiZoomFor(window.innerWidth, window.innerHeight) * readUserZoom()) / 100);
+  el.style.setProperty('zoom', z);
+  el.style.setProperty('--ui-zoom', z);
+}
+
+export function setUserZoom(pct: number): void {
+  try { localStorage.setItem(KEY, String(pct)); } catch { return; }
+  applyZoom();
+  listeners.forEach((fn) => fn());
+  // Charts and menus measure themselves again as after a window resize.
+  window.dispatchEvent(new Event('resize'));
+}
+
+export function useUserZoom(): number {
+  return useSyncExternalStore((fn) => { listeners.add(fn); return () => { listeners.delete(fn); }; }, readUserZoom);
+}
+
 /** Applies the zoom to the page (`zoom` on <html>, `--ui-zoom` for heights in `vh`) and follows the window size. */
 export function useUiZoom(): void {
   useEffect(() => {
-    const el = document.documentElement;
-    const apply = () => {
-      const z = uiZoomFor(window.innerWidth, window.innerHeight);
-      el.style.setProperty('zoom', String(z));
-      el.style.setProperty('--ui-zoom', String(z));
-    };
-    apply();
-    window.addEventListener('resize', apply);
-    return () => window.removeEventListener('resize', apply);
+    applyZoom();
+    window.addEventListener('resize', applyZoom);
+    return () => window.removeEventListener('resize', applyZoom);
   }, []);
 }
 

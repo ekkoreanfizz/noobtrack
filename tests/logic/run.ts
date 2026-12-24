@@ -38,7 +38,7 @@ import { previousDayClose, previousDayMissing } from '../../server/stockQuotes';
 import { parseValuablesTable, mergeImport } from '@/import/valuablesImport';
 import { valuablesTotals, isStale, withEstimate, currentValue } from '@/valuables';
 import { wealthTotals } from '@/wealth';
-import { uiZoomFor } from '@/uiZoom';
+import { nextZoom, uiZoomFor } from '@/uiZoom';
 import { axisDate, dayMonth, monthTicks, periodWords } from '@/chartDates';
 let ok = 0, ko = 0;
 const eq = (name: string, got: unknown, want: unknown, tol = 0.01) => {
@@ -520,6 +520,7 @@ void (async () => {
   eq('zoom : 14 pouces à 150 % (1280 × 667) → 0,8', uiZoomFor(1280, 667), 0.8);
   eq('zoom : fenêtre de référence → 1', uiZoomFor(1440, 900), 1);
   eq('zoom : très grand écran plafonné à 1,4', uiZoomFor(3840, 2000), 1.4);
+  eq('zoom − / + : un cran, puis bloqué au bout', JSON.stringify([nextZoom(100, 1), nextZoom(100, -1), nextZoom(130, 1), nextZoom(70, -1)]), JSON.stringify([110, 90, 130, 70]));
   eq('dates : historique de 2 semaines → jour et mois', axisDate('2026-12-09', '2026-12-23')('2026-12-15'), '15\u00a0déc.');
   eq('dates : 1 an → mois et année', axisDate('2025-12-23', '2026-12-23')('2026-07-01'), 'juil.\u00a026');
   const days = Array.from({ length: 365 }, (_, i) => new Date(Date.UTC(2026, 0, 1) + i * 86400000).toISOString().slice(0, 10));

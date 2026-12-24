@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import LogoMark from '@/components/LogoMark';
+import ZoomControl from '@/components/ZoomControl';
 import { LayoutDashboard, PiggyBank, TrendingUp, Building2, Home, Wallet, Calculator, Settings as SettingsIcon, Plus, Menu, X, ArrowUpRight, Euro, Minus, RefreshCw, FileText, Gem, ScanSearch, Newspaper, CalendarDays, Search, BookOpen, PieChart } from 'lucide-react';
 import { BACKUP_EVENT, daysSinceBackup, exportBackup, remindDays } from '@/backup';
 
@@ -106,25 +107,25 @@ function groups() {
 export default function Sidebar({ tab, setTab, hints }: { tab: TabId; setTab: (t: TabId) => void; hints: Hints }) {
   const link = (l: (typeof LINKS)[number]) => (
     <button key={l.id} onClick={() => setTab(l.id)} aria-current={tab === l.id ? 'page' : undefined}
-      className={`flex w-full items-center justify-between gap-2 rounded-[10px] px-3 py-[7px] text-[13.5px] transition ${tab === l.id ? 'bg-[#fdfbf7] font-semibold text-[rgb(var(--band-side))] shadow-[0_2px_0_#2a1c12]' : 'text-white hover:bg-white/10'}`}>
+      className={`flex w-full items-center justify-between gap-2 rounded-[10px] px-3 py-1.5 text-[13.5px] transition ${tab === l.id ? 'bg-[#fdfbf7] font-semibold text-[rgb(var(--band-side))] shadow-[0_2px_0_#2a1c12]' : 'text-white hover:bg-white/10'}`}>
       <span>{l.label}</span>
       {hints[l.id] && <span className={`num whitespace-nowrap text-[11.5px] ${tab === l.id ? 'text-[#6b5e52]' : 'text-[#e9dccd]'}`}>{hints[l.id]}</span>}
     </button>
   );
   const settings = LINKS.find((l) => l.id === 'settings')!;
   return (
-    <aside className="hidden md:flex h-[calc(100vh/var(--ui-zoom,1))] w-60 shrink-0 flex-col bg-[linear-gradient(180deg,rgb(var(--band-side))_0%,rgb(var(--band-1))_100%)] px-3 py-6">
-      <div className="px-2.5 pb-5"><Logo light /></div>
-      <nav aria-label="Navigation principale" className="flex flex-1 flex-col gap-3 overflow-y-auto">
+    <aside className="hidden md:flex h-[calc(100vh/var(--ui-zoom,1))] w-60 shrink-0 flex-col bg-[linear-gradient(180deg,rgb(var(--band-side))_0%,rgb(var(--band-1))_100%)] px-3 pb-4 pt-5">
+      <div className="px-2.5 pb-4"><Logo light /></div>
+      <nav aria-label="Navigation principale" className="flex flex-1 flex-col gap-2.5 overflow-y-auto">
         {groups().map((g) => (
           <section key={g.title} aria-label={g.title} className="shrink-0 overflow-hidden rounded-2xl border-[1.5px] border-white/[0.13] bg-white/[0.05] shadow-[0_2px_0_#2a1c12]">
             <h2 className="border-b-[1.5px] border-white/[0.13] bg-white/[0.11] px-[18px] py-2 text-[13.5px] font-bold text-white">{g.title}</h2>
             <div className="flex flex-col gap-0.5 p-1.5">{g.links.map(link)}</div>
           </section>
         ))}
-        <div className="mt-auto pt-2">{link(settings)}</div>
       </nav>
       <BackupReminder />
+      <div className="flex items-center gap-2 pt-2.5">{link(settings)}<ZoomControl /></div>
     </aside>
   );
 }
