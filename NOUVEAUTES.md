@@ -1,2 +1,4 @@
-- Ressources : quand YouTube est en panne, la dernière vidéo connue reste affichée avec ses titres et son résumé, au lieu d'une page vide. L'appli réessaie toute seule
+- Nouvelle page « Agenda » dans Investir : les prochaines décisions sur les taux (Fed et BCE), les chiffres de l'inflation et de l'emploi, et les résultats des grandes entreprises, secteur par secteur
+- « Tes titres » n'y montre que les dates de tes actions et de ta watchlist. Les dates de résultats se mettent à jour toutes seules
+- Si tu n'avais pas encore la 1.9.12 : Ressources garde la dernière vidéo connue quand YouTube est en panne
 - Si tu n'avais pas encore la 1.9.11 : cours toujours convertis en euros, divisions d'actions repérées, « Année par année » corrigé, dividendes exceptionnels mieux comptés, et données récentes protégées
