@@ -1,0 +1,44 @@
+# Temporary: tries the evening check on a real Windows (branch only, removed before publishing).
+name: Essai Windows
+on:
+  push:
+    branches: ['claude/essai-windows']
+permissions:
+  contents: read
+jobs:
+  exe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci && npm run exe
+      - uses: actions/upload-artifact@v4
+        with: { name: exe, path: release/Noobtrack.exe, retention-days: 1 }
+  windows:
+    needs: exe
+    runs-on: windows-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: exe, path: "C:/essai dossier" }
+      - shell: powershell
+        run: |
+          $ErrorActionPreference = 'Continue'
+          cd "C:\essai dossier"
+          Start-Process .\Noobtrack.exe -ArgumentList '--no-open'
+          Start-Sleep 8
+          $u = 'http://localhost:5173/api/veille'
+          "--- possible"; (Invoke-WebRequest $u -UseBasicParsing).Content
+          $plan = @{ action='garder'; plan=@{ alerts=@(@{symbol='SGO.PA';name="Saint-Gobain & l'essai <1>";v=1;up=$true;d='2026-12-20'}); lines=@(@{symbol='MC.PA';name='LVMH'}); move=1 } } | ConvertTo-Json -Depth 5
+          "--- garder"; try { (Invoke-WebRequest $u -Method Post -Body $plan -ContentType 'application/json' -UseBasicParsing).Content } catch { "ECHEC $_" }
+          "--- tache"; Get-ScheduledTask -TaskName 'Noobitracker*' | ForEach-Object { $_.TaskName; $_.Actions | Format-List Execute, Arguments, WorkingDirectory; $_.Settings | Format-List StartWhenAvailable, DisallowStartIfOnBatteries; $_.Principal | Format-List UserId, RunLevel }
+          "--- essai"; try { (Invoke-WebRequest $u -Method Post -Body '{"action":"essai"}' -ContentType 'application/json' -UseBasicParsing).Content } catch { "ECHEC $_" }
+          "--- veille par la tache"; Start-ScheduledTask -TaskName 'Noobitracker (alertes du soir)'; Start-Sleep 25
+          Get-ScheduledTaskInfo -TaskName 'Noobitracker (alertes du soir)' | Format-List LastRunTime, LastTaskResult
+          "--- veille directe"; Start-Process .\Noobtrack.exe -ArgumentList '--veille' -Wait
+          "--- fichier"; Get-Content donnees\veille.json
+          "--- releves"; (Invoke-WebRequest 'http://localhost:5173/api/releves' -Method Post -Body '{}' -ContentType 'application/json' -UseBasicParsing).Content; Set-Content 'releves\essai 1.pdf' 'x'; (Invoke-WebRequest 'http://localhost:5173/api/releves' -UseBasicParsing).Content; (Invoke-WebRequest 'http://localhost:5173/api/releves?nom=essai%201.pdf' -UseBasicParsing).StatusCode
+          "--- couper"; try { (Invoke-WebRequest $u -Method Post -Body '{"action":"couper"}' -ContentType 'application/json' -UseBasicParsing).Content } catch { "ECHEC $_" }
+          Get-ScheduledTask -TaskName 'Noobitracker*' -ErrorAction SilentlyContinue; Test-Path donnees\veille.json; Test-Path 'HKCU:\Software\Classes\AppUserModelId\Noobitracker'
+          "--- journal"; Get-Content Noobtrack-journal.txt
