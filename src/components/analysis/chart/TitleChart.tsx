@@ -10,6 +10,7 @@ import { edited } from '@/titleChart/reading';
 import { readSettings } from '@/titleChart/settings';
 import { day, MY, nf, pc, UNITS, unitOf } from '@/titleChart/text';
 import type { Order } from '@/titleChart/types';
+import type { Valuation } from '@/useValuation';
 import ChartBar from '@/components/analysis/chart/ChartBar';
 import { Seg } from '@/components/analysis/chart/Seg';
 import ChartRail, { TOOLS } from '@/components/analysis/chart/ChartRail';
@@ -20,7 +21,7 @@ const RAIL = 46;
 const toggle = (on: boolean) => `num inline-flex items-center gap-1.5 rounded-[9px] border px-3 py-1.5 text-[13px] text-ink ${on ? '' : 'border-line hover:bg-bg-hover'}`;
 
 /** The chart of a title: candles of an hour to a month, the zones that hold the price, and the user's own drawings. */
-export default function TitleChart({ symbol, daily, monthly, unit, ccyNote, orders, avg }: { symbol: string; daily: Candle[]; monthly: Candle[] | null; unit: string; ccyNote: string; orders: Order[]; avg: number | null }) {
+export default function TitleChart({ symbol, daily, monthly, unit, ccyNote, orders, avg, valuation }: { symbol: string; daily: Candle[]; monthly: Candle[] | null; unit: string; ccyNote: string; orders: Order[]; avg: number | null; valuation?: Valuation }) {
   const { theme } = useTheme(), c = paletteOf(theme === 'dark');
   const box = useRef<HTMLDivElement>(null), wrap = useRef<HTMLDivElement>(null), plus = useRef<HTMLButtonElement>(null);
   const [hourly, setHourly] = useState<Candle[] | null | 'wait' | 'none'>(null), [zoom, setZoom] = useState(currentUiZoom), [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
@@ -67,7 +68,7 @@ export default function TitleChart({ symbol, daily, monthly, unit, ccyNote, orde
           {edited(e.store.zones) && <button type="button" onClick={() => e.resetZones()} className="rounded-lg border border-line px-2.5 py-0.5 font-semibold text-brand hover:bg-bg-hover">Annuler mes changements</button>}
         </div>}
       </div>
-      {e && <ChartTiles tiles={e.tiles} c={e.c} off={(k) => e.off.has(k)} onToggle={(k) => e.toggleTile(k)} />}
+      {e && <ChartTiles tiles={e.tiles} valuation={e.long ? valuation : undefined} c={e.c} off={(k) => e.off.has(k)} onToggle={(k) => e.toggleTile(k)} />}
       <div className="mb-2 mt-3 flex flex-wrap items-center gap-2 text-[12.5px] text-ink-muted">
         <span>Bougie</span>
         <Seg label="Durée d’une bougie" value={hourly === 'wait' && wantsHours ? 'h' : e?.unit ?? 'm'} items={UNITS} onPick={pick} disabled={(u) => (u === 'h' ? hourly === 'none' : u === 'm' && !data.units.includes('m'))}

@@ -84,8 +84,10 @@ export function useStatements(): { possible: boolean | null; folder: string; fil
   const a = useAutomations();
   const [s, setS] = useState<{ possible: boolean | null; folder: string; files: StatementFile[] }>({ possible: null, folder: '', files: [] });
   const refresh = useCallback(() => {
-    json('/api/releves').then((r: { dossier: string; releves: StatementFile[] }) => { const seen = readOnes(); setS({ possible: true, folder: r.dossier, files: r.releves.filter((f) => seen[f.name] !== f.at) }); },
-      () => setS({ possible: false, folder: '', files: [] }));
+    json('/api/releves').then((r: { dossier?: string; releves?: StatementFile[] }) => {
+      if (!r.dossier || !r.releves) { setS({ possible: false, folder: '', files: [] }); return; }
+      const seen = readOnes(); setS({ possible: true, folder: r.dossier, files: r.releves.filter((f) => seen[f.name] !== f.at) });
+    }, () => setS({ possible: false, folder: '', files: [] }));
   }, []);
   useEffect(() => {
     refresh();

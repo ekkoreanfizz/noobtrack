@@ -6,7 +6,7 @@ import type { LineItem, LineRole, Reading, Unit, ZoneItem } from '@/titleChart/t
 import { brokenSince, middle, onLine, pastOf, refusals } from '@/titleChart/zones';
 
 /** A tile over the chart: what it names, its prices, how far it is, and why. `key`: what a click hides, null when nothing. */
-export interface Tile { key: string | null; color: 's' | 'r' | 'both' | 'none'; name: string; value: string; gap: string; note: string; why: string; tip?: string }
+export interface Tile { key: string | null; color: 's' | 'r' | 'both' | 'none'; name: string; value: string; gap: string; note: string; why: string; tip?: string; /** Lowest and highest price of a support. */ band?: { lo: number; hi: number } }
 const FROM = { v: 'vidéo', c: 'calcul', m: 'à toi' };
 export const lineKey = (r: LineRole) => (r === 'tendance' ? 'bas' : 'haut');
 
@@ -44,7 +44,7 @@ export function longTiles(d: TitleData, r: Reading, changed: boolean): Tile[] {
   const zone = (x: ZoneItem): Tile => {
     const z = x.zone, edge = x.above ? z.lo : z.hi, inside = now >= z.lo && now <= z.hi, g = (edge / now - 1) * 100, lost = z.src === 'v' && d.video ? brokenSince(d.rows('m'), z, d.video.date) : null;
     return {
-      key: z.id, color: x.above ? 'r' : 's', name: x.above ? (inside ? 'Zone à franchir' : x.role === 'apres' ? 'Plafond suivant' : '1er plafond') : rank(x), value: `${np(z.lo)} – ${np(z.hi)}${d.eu}`,
+      key: z.id, color: x.above ? 'r' : 's', ...(x.above ? {} : { band: { lo: z.lo, hi: z.hi } }), name: x.above ? (inside ? 'Zone à franchir' : x.role === 'apres' ? 'Plafond suivant' : '1er plafond') : rank(x), value: `${np(z.lo)} – ${np(z.hi)}${d.eu}`,
       gap: inside ? 'dedans' : Math.abs(g) < 0.5 ? 'au contact' : pc(g), note: mixed ? FROM[z.src] : '',
       why: lost ? `Cassée depuis la vidéo : ${day(lost, { month: 'long' })} a clôturé dessous` : zoneWhy(x), tip: zoneProofs(d, z),
     };
@@ -54,7 +54,7 @@ export function longTiles(d: TitleData, r: Reading, changed: boolean): Tile[] {
     const note = mixed && !l.brokenAt ? FROM[l.moi ? 'm' : l.vid ? 'v' : 'c'] : '', gap = Math.abs(v - now) <= l.thick / 2 ? 'au contact' : pc(g), value = `${np(v)}${d.eu}`;
     if (low) {
       const what = l.channel ? 'Bas du canal' : 'Bande de tendance';
-      return { ...base, name: rank(x), value, gap, note, why: l.moi ? `${what}, réglé par toi${on ? ` · contacts ${on}` : ''}` : `${what} ${l.perMonth > 0 ? 'haussière' : 'baissière'} · creux ${on}`.replace('canal haussière', 'canal haussier').replace('canal baissière', 'canal baissier'),
+      return { ...base, band: { lo: v - l.thick / 2, hi: v + l.thick / 2 }, name: rank(x), value, gap, note, why: l.moi ? `${what}, réglé par toi${on ? ` · contacts ${on}` : ''}` : `${what} ${l.perMonth > 0 ? 'haussière' : 'baissière'} · creux ${on}`.replace('canal haussière', 'canal haussier').replace('canal baissière', 'canal baissier'),
         tip: `Bande posée sous les grands creux : zone d’achat tant que les mois clôturent au-dessus.${l.channel ? '' : '\nPas de haut de canal : il faut au moins 2 sommets rejetés au même endroit depuis le départ de la bande, sans clôture au-dessus depuis.'}\nClique pour masquer ou afficher.` };
     }
     if (l.brokenAt) return { ...base, name: 'Couvercle franchi', value: day(l.brokenAt, MY), gap: '', note, why: `Droite des sommets ${on} : elle ne bloque plus`, tip: 'Clique pour masquer ou afficher ce tracé.' };

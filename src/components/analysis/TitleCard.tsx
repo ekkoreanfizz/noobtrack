@@ -8,7 +8,7 @@ import { useCompany } from '@/useCompany';
 import { chartVerdict, companyVerdict, dividendVerdict, type Tone, type Verdict } from '@/glance';
 import { fr } from '@/format';
 
-const DOT: Record<Tone, string> = { good: 'bg-gain', mid: 'bg-accent-amber', bad: 'bg-accent-red', none: 'bg-line-strong' };
+const DOT: Record<Tone, string> = { info: 'bg-brand', good: 'bg-gain', mid: 'bg-accent-amber', bad: 'bg-accent-red', none: 'bg-line-strong' };
 const pct = (v: number, d = 1) => `${v >= 0 ? '+' : '−'}${fr(Math.abs(v), d)}\u00a0%`;
 const tone = (v: number) => (v > 0 ? 'text-gain' : v < 0 ? 'text-accent-red' : 'text-ink-muted');
 

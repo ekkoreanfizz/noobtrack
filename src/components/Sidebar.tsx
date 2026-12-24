@@ -114,7 +114,7 @@ function groups() {
 export default function Sidebar({ tab, setTab, hints }: { tab: TabId; setTab: (t: TabId) => void; hints: Hints }) {
   const link = (l: (typeof LINKS)[number]) => (
     <button key={l.id} onClick={() => setTab(l.id)} aria-current={tab === l.id ? 'page' : undefined}
-      className={`flex w-full items-center justify-between gap-2 rounded-[10px] px-3 py-1.5 text-[13.5px] transition ${tab === l.id ? 'bg-[#fdfbf7] font-semibold text-[rgb(var(--band-side))] shadow-[0_2px_0_#2a1c12]' : 'text-white hover:bg-white/10'}`}>
+      className={`flex w-full items-center justify-between gap-2 rounded-[10px] px-3 py-[5px] text-[13.5px] transition ${tab === l.id ? 'bg-[#fdfbf7] font-semibold text-[rgb(var(--band-side))] shadow-[0_2px_0_#2a1c12]' : 'text-white hover:bg-white/10'}`}>
       <span>{l.label}</span>
       {hints[l.id] && <span className={`num whitespace-nowrap text-[11.5px] ${tab === l.id ? 'text-[#6b5e52]' : 'text-[#e9dccd]'}`}>{hints[l.id]}</span>}
     </button>

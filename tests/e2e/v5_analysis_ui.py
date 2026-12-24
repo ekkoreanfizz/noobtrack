@@ -22,7 +22,7 @@ with sync_playwright() as p:
     pg.route('**/api/dividends',dividends); pg.route('**/api/stock-quotes',quotes); pg.route('**/api/marche',lambda r: r.fulfill(status=200,content_type='application/json',body='{"indices":[]}')); pg.route('**/api/actus',lambda r: r.fulfill(status=200,content_type='application/json',body='{"news":{}}')); pg.route('**/api/justetf**',lambda r: r.fulfill(status=404,body=''))
     seed(pg)
     # Refonte : projection dans la vue de tous les comptes, dividendes à venir et variation du jour dans la vue du PEA
-    pg.get_by_role('button',name='Investissements').first.click(); pg.wait_for_timeout(1500)
+    pg.get_by_role('button',name='Investissements').first.click(); pg.wait_for_timeout(700); pg.get_by_role('tab',name='Dividendes',exact=True).click(); pg.wait_for_timeout(1500)
     pr=pg.get_by_role('region',name='Projection des dividendes'); pr.scroll_into_view_if_needed(); pt=norm(pr.inner_text())
     # 1.9.1 : « Combien tes dividendes peuvent te rapporter par mois ? »
     res['projection : question et 10/20/30 ans']='Combien tes dividendes peuvent te rapporter par mois' in pt and all(f'Dans {n} ans' in pt for n in (10,20,30)) and 'Versé en plus' in pt and 'Valeur des lignes' in pt
@@ -37,6 +37,7 @@ with sync_playwright() as p:
     res['projection : réinvestir non change le résultat']='Réinvestir les dividendes : non' in pr.inner_text() and tile(30)!=before
     pg.evaluate("localStorage.removeItem('projection-dividendes-v2')")
     pr.screenshot(path=os.path.join(OUT,'analyse_projection.png'))
+    pg.get_by_role('tab',name='Mes comptes').click(); pg.wait_for_timeout(400)
     pg.locator('button[title="Ouvrir PEA et ses lignes"]').click(); pg.wait_for_timeout(1500)
     t=norm(pg.inner_text('main'))
     res['lignes : variation du jour sous le cours']='−2,50 %' in t and '+0,40 %' in t

@@ -3,7 +3,7 @@ import { Bar, BarChart, LabelList, ResponsiveContainer, XAxis, YAxis } from 'rec
 import type { AppState } from '@/types';
 import { computePositions, type ComputedPosition } from '@/positions';
 import { fetchDividendHistory, lineDividends, type DivResults } from '@/dividendStats';
-import { DividendsCard, type DividendTarget } from '@/components/Dividends';
+import { DividendsCard, DividendsFinder, useFoundDividends, type DividendTarget } from '@/components/Dividends';
 import UpcomingDividends from '@/components/portfolio/UpcomingDividends';
 import DividendProjection from '@/components/portfolio/DividendProjection';
 import { DashCard, DashTitle } from '@/components/dashboard/DashCard';
@@ -15,7 +15,8 @@ const pct = (v: number | null) => (v === null ? '—' : `${fr(v, 1)}\u00a0%`);
 /** Investissements › Dividendes: the next 12 months, what was received year by year, what each title pays, and the projection. */
 export default function DividendsTab({ state, set, onOpenLine, onAdd }: { state: AppState; set: (fn: (p: AppState) => AppState) => void; onOpenLine: (p: ComputedPosition) => void; onAdd: (t: DividendTarget) => void }) {
   const [results, setResults] = useState<DivResults | 'panne' | null>(null);
-  const [list, setList] = useState(false);
+  const [list, setList] = useState(false), [finder, setFinder] = useState(false);
+  const { found, status, search } = useFoundDividends(state);
   useEffect(() => {
     let live = true;
     fetchDividendHistory(state).then((r) => live && setResults(r)).catch(() => live && setResults('panne'));
@@ -34,6 +35,12 @@ export default function DividendsTab({ state, set, onOpenLine, onAdd }: { state:
   if (!state.brokerEnvelopes.length) return <DashCard><p className="py-4 text-center text-[13.5px] text-ink-muted">Les dividendes concernent les PEA et les comptes-titres : une assurance vie ou un PER les réinvestit tout seul.</p></DashCard>;
   return (
     <>
+      {!!found?.length && (
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl bg-bg-hover px-4 py-3 text-[13.5px] text-ink">
+          <span><strong className="font-semibold">{found.length} dividende{found.length > 1 ? 's' : ''} trouvé{found.length > 1 ? 's' : ''}</strong> depuis tes achats, à vérifier avant de les ajouter.</span>
+          <button type="button" onClick={() => setFinder(true)} className="font-semibold text-brand hover:underline">Vérifier ›</button>
+        </div>)}
+      <DividendsFinder open={finder} onClose={() => setFinder(false)} found={found} status={status} search={() => void search(true)} envOf={envOf} set={set} />
       <UpcomingDividends state={state} />
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
         <DashCard label="Déjà reçus">

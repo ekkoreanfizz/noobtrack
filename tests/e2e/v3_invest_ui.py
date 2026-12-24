@@ -24,7 +24,6 @@ with sync_playwright() as p:
     y=seed(pg)
     pg.get_by_role('button',name='Investissements').first.click(); pg.wait_for_timeout(1500)
     t=norm(pg.inner_text('main'))
-    res['courbe d’évolution affichée']='Évolution' in t and 'Ton compte' in t
     res['demande journalière']=any(r.get('interval')=='1d' for r in reqs)
     res['carte du monde']=pg.locator('svg[aria-label^="Carte du monde"]').count()==1
     fr_path=pg.locator('svg[aria-label^="Carte du monde"] path[data-country="France"]')
@@ -35,6 +34,8 @@ with sync_playwright() as p:
     res['double-clic France : lignes dans la bulle']=pg.get_by_role('button',name='Fermer').count()>0 and 'CAC 40' in t
     pg.locator('section:has(h2:text-matches("^Pays"))').screenshot(path='out/map_pin.png')
     res['camembert secteurs']=pg.locator('.recharts-pie').count()>=2
+    pg.get_by_role('tab',name='Performance').click(); pg.wait_for_timeout(1500); pg.screenshot(path='/tmp/t/perf.png',full_page=True); t=norm(pg.inner_text('main'))
+    res['courbe d’évolution affichée']='Évolution' in t and 'Ton compte' in t
     pg.get_by_role('radio',name='CAC 40').click(); pg.wait_for_timeout(1200)
     t=norm(pg.inner_text('main'))
     res['comparaison CAC 40']=pg.get_by_role('radio',name='CAC 40').get_attribute('aria-checked')=='true'

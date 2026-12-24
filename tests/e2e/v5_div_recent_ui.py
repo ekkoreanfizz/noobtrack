@@ -17,17 +17,17 @@ with sync_playwright() as p:
     st=json.loads(pg.evaluate("localStorage.getItem('fin-tracker-v2')"))
     for o in st['years'][y]['brokerOrders']: o['date']=today.isoformat()
     pg.evaluate("(v)=>localStorage.setItem('fin-tracker-v2',v)", json.dumps(st)); pg.reload(); pg.wait_for_timeout(1200)
-    def card(): return pg.get_by_text('Dividendes reçus').locator('xpath=ancestor::section[1]').inner_text()
+    def card(): return pg.locator('main').inner_text()
     def wait_upcoming():
         for _ in range(20):
-            if 'À venir sur 12 mois' in card(): return True
+            if 'Attendu sur 12 mois' in card() and 'Saint-Gobain' in card(): return True
             pg.wait_for_timeout(250)
         return False
-    pg.get_by_role('button',name='Investissements').first.click(); pg.wait_for_timeout(1500)
+    pg.get_by_role('button',name='Investissements').first.click(); pg.wait_for_timeout(700); pg.get_by_role('tab',name='Dividendes',exact=True).click(); pg.wait_for_timeout(1500)
     res['ligne récente : « À venir » affiché']=wait_upcoming() and 'Saint-Gobain' in card()
     res['historique demandé sur plusieurs années']=bool(calls) and calls[0].get('from','9999')<=f'{Y-5}-01-01'
     pg.get_by_role('button',name='Budget').first.click(); pg.wait_for_timeout(600)
-    pg.get_by_role('button',name='Investissements').first.click(); pg.wait_for_timeout(1500)
+    pg.get_by_role('button',name='Investissements').first.click(); pg.wait_for_timeout(700); pg.get_by_role('tab',name='Dividendes',exact=True).click(); pg.wait_for_timeout(1500)
     res['après un aller-retour : toujours affiché']=wait_upcoming()
     res['aucune erreur']=not errs
     for k,v in res.items(): print('OK ' if v else 'KO ', k)

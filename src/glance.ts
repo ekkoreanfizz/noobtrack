@@ -4,7 +4,8 @@ import type { LineDividend } from '@/dividendStats';
 import { fr } from '@/format';
 
 /** The sheet « at a glance »: one word and one reason for the chart, the company and the dividend (fixed rules, no advice). */
-export type Tone = 'good' | 'mid' | 'bad' | 'none';
+/** `info`: neither good nor bad (the price: dear is not « to avoid »). */
+export type Tone = 'good' | 'mid' | 'bad' | 'none' | 'info';
 export interface Verdict { tone: Tone; word: string; why: string }
 
 export function chartVerdict(tr: Trend[], signals: string[]): Verdict {

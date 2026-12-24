@@ -69,7 +69,12 @@ export async function eveningCheck(dir: string, tell: (m: Message) => Promise<un
   const p = readPlan(dir);
   if (!p) { log('veille : rien à surveiller'); return []; }
   const symbols = [...new Set(p.alerts.map((a) => a.symbol))], lines = p.move ? [...new Set(p.lines.map((l) => l.symbol))] : [];
-  const days = symbols.length ? ((await handlePriceHistory({ tickers: symbols, range: 'jours' })).json as { results: Record<string, { currency: string | null; points: Day[] } | { error: string }> }).results : {};
+  type Read = Record<string, { currency: string | null; points: Day[] } | { error: string }>;
+  const read = async (list: string[]) => (list.length ? ((await handlePriceHistory({ tickers: list, range: 'jours' })).json as { results?: Read }).results ?? {} : {});
+  const unread = (r: Read) => symbols.filter((x) => !r[x] || !('points' in r[x]));
+  let days: Read = await read(symbols);
+  // The network can take a moment when the PC has just been turned on: two more tries for what was not read.
+  for (const s of [20, 60]) if (unread(days).length) { await new Promise((ok) => { setTimeout(ok, s * 1000); }); days = { ...days, ...await read(unread(days)) }; }
   const moves: Record<string, number> = {};
   if (lines.length) {
     const { quotes } = (await handleStockQuotes({ nativeTickers: lines })).json as { quotes?: { ticker?: string | null; changePercent?: number | null; marketTime?: string | null }[] };
@@ -81,6 +86,6 @@ export async function eveningCheck(dir: string, tell: (m: Message) => Promise<un
   for (const m of shown) await tell(m);
   const old = isoDay(new Date(today.getTime() - 60 * 864e5));
   if (list.length) writePlan(dir, { ...p, told: { ...Object.fromEntries(Object.entries(p.told).filter(([, d]) => d >= old)), ...Object.fromEntries(list.map((m) => [m.key, isoDay(today)])) } });
-  log(`veille : ${symbols.length} titres avec alerte et ${lines.length} lignes lus, ${list.length} notification(s)`);
+  log(`veille : ${symbols.length} titres avec alerte et ${lines.length} lignes, ${unread(days).length} sans cours${unread(days).slice(0, 1).map((x) => ` (${(days[x] as { error?: string } | undefined)?.error ?? 'pas de réponse'})`).join('')}, ${list.length} notification(s)`);
   return list;
 }

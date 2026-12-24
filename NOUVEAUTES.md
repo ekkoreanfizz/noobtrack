@@ -1,11 +1,9 @@
-- Mot de passe : l'appli te demande d'en choisir un à la prochaine ouverture. Tes données, leurs copies et tes sauvegardes sont chiffrées : sans lui, les fichiers sont illisibles
-- Note bien la clé de secours qu'elle te donne : elle rouvre l'appli si tu oublies ton mot de passe. Sans l'un ni l'autre, tes données sont perdues
-- Windows Hello : ton visage, ton empreinte ou le code PIN de ton PC à la place du mot de passe, si ton Windows le permet
-- Ton navigateur peut aussi enregistrer le mot de passe et le remplir à ta place à l'ouverture
-- L'appli se verrouille toute seule après 15 minutes sans activité (durée au choix), ou avec le cadenas en haut du menu
-- Réglages est rangé en onglets : Général, Sécurité, Apparence, Taux et frais
-- La page de l'appli ne peut plus contacter d'autre site que le lecteur YouTube
-- « À regarder aujourd'hui » : une alerte de prix atteinte ces 7 derniers jours reste bien visible. Elle pouvait être cachée par un signe plus récent
+- Nouvel onglet « Chère ou pas ? » dans la fiche d'un titre : le cours face à son prix habituel sur 10 ans, d'après son bénéfice, sa trésorerie, son dividende et sa tendance
+- Deux zones de prix à surveiller sous le cours, lues deux fois (graphique, puis valorisation), avec un bouton pour créer une alerte
+- « Pourquoi ce prix ? » et « Simuler mon objectif » : ce qui explique le prix, la croissance qu'il suppose, et le prix à payer pour le rendement que tu vises
+- En haut de la fiche, une case « Prix » ; sous le graphique, une ligne « Valorisation » dans le premier soutien. Une information, jamais un signal d'achat ou de vente
+- Onglet « Entreprise » : PER corrigé quand il y a eu une division d'actions ou des actions gratuites depuis le rapport annuel
+- Si tu n'avais pas encore la 1.9.16 : mot de passe obligatoire, données chiffrées et clé de secours à noter (sans mot de passe ni clé, tes données sont perdues), Réglages rangé en onglets
 - Si tu n'avais pas encore la 1.9.15 : faux cours d'un fonds de PER ou d'assurance vie corrigés, durée « 1 sem. » sur les courbes
 - Si tu n'avais pas encore la 1.9.14 : page Secteurs plus détaillée (onglet « Tout le détail ») et cartes courtes dans Marché du jour et de la semaine
 - Si tu n'avais pas encore la 1.9.13 : nouvelle page « Agenda » dans Investir (décisions sur les taux, inflation, emploi, résultats des grandes entreprises)

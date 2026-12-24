@@ -20,7 +20,7 @@ with sync_playwright() as p:
     nav()
     res['bandeau : prochaine date']='demain' in card('Prochaine grosse date') and 'Taux de la BCE' in card('Prochaine grosse date')
     res['bandeau : prochain titre']='Saint-Gobain' in card('Prochaine grosse date')
-    res['demande : tes actions, pas les ETF']='SGO.PA' in asked[0] and 'NVDA' in asked[0] and 'CW8.PA' not in asked[0]
+    res['demande : tes actions, pas les ETF']='SGO.PA' in asked[-1] and 'NVDA' in asked[-1] and 'CW8.PA' not in asked[-1]
     res['liste complète']=all(x in card('À venir') for x in ['Résultats JPMorgan','avant l’ouverture de Wall Street','Dans tes titres'])
     pg.get_by_role('button',name='Tes titres',exact=True).click()
     res['filtre tes titres']='Saint-Gobain' in card('À venir') and 'Veolia' in card('À venir') and 'JPMorgan' not in card('À venir')
