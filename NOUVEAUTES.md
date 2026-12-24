@@ -4,4 +4,6 @@
 - L'appli se verrouille toute seule après 15 minutes sans activité (durée au choix), ou avec le cadenas en haut du menu
 - Réglages est rangé en onglets : Général, Sécurité, Apparence, Taux et frais
 - La page de l'appli ne peut plus contacter d'autre site que le lecteur YouTube
+- « À regarder aujourd'hui » : une alerte de prix atteinte ces 7 derniers jours reste bien visible. Elle pouvait être cachée par un signe plus récent
+- Si tu n'avais pas encore la 1.9.14 : plus gros mouvements et « Tout le détail » dans Secteurs
 - Si tu n'avais pas encore la 1.9.13 : nouvelle page « Agenda » dans Investir

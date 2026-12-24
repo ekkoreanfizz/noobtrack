@@ -3,7 +3,6 @@ import { loanSchedule, currentRemaining } from '@/realEstate';
 import { gainThisMonth } from '@/netWorthPeriod';
 import { dayGain } from '@/dayGain';
 import { sameNameTarget, loanExpenses } from '@/budgetPlan';
-import { periodWords, PERIODS } from '@/sectorRotation';
 import { pickPeers, type PeerInfo } from '../../server/peers';
 import { sma200w } from '@/priceStats';
 import { migrate160, arrange } from '@/components/DashboardLayout';
@@ -65,12 +64,6 @@ eq('même nom : PEA', sameNameTarget('pea', targets)?.id, 'broker:1');
 eq('même nom : accents et tirets', sameNameTarget(' livret-a ', targets)?.id, 'savings:2');
 eq('même nom : deux comptes → aucun', sameNameTarget('LDDS', targets), null);
 eq('même nom : rien', sameNameTarget('Voyage', targets), null);
-
-// « Aujourd'hui » dans Où va l'argent.
-eq('périodes : Aujourd’hui en premier', PERIODS[0].days, 1);
-eq('séance du jour', periodWords(1, '2026-12-17', at(2026, 12, 17)), 'Aujourd’hui');
-eq('marché fermé : séance de vendredi', periodWords(1, '2026-12-18', at(2026, 12, 20)), 'Lors de la séance de vendredi');
-eq('1 mois inchangé', periodWords(30, '2026-12-17', at(2026, 12, 17)), 'Sur un mois');
 
 // Concurrents : même industrie, puis même secteur ; actions seulement.
 const info = (symbol: string, sector: string, industry: string, type = 'EQUITY'): PeerInfo => ({ symbol, name: symbol, type, sector, industry });

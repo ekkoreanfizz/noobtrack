@@ -65,10 +65,6 @@ with sync_playwright() as p:
         more=li.get_by_role('button',name=re.compile(r'^\+ \d+ autres? lignes?'))
         res['marché : + autres lignes']=more.count()==1
         if more.count(): more.click(); pg.wait_for_timeout(300); res['marché : autres lignes dépliées']='Masquer les autres lignes' in norm(li.inner_text())
-        ro=pg.get_by_role('region',name='Où va l’argent en ce moment')
-        pg.wait_for_timeout(1200); rt=norm(ro.inner_text())  # refonte : le Marché du jour montre toujours la séance du jour
-        res['marché : Europe et États-Unis côte à côte']='Europe · STOXX Europe 600' in rt and 'États-Unis · S&P 500' in rt and ro.get_by_role('button',name='États-Unis').count()==0
-        res['marché : phrase du jour']=('Aujourd’hui en Europe' in rt or 'Lors de la séance de' in rt) and 'la santé' in rt
         res['marché : lectures le jour, pas de vidéo']=pg.get_by_role('region',name='La vidéo du vendredi').count()==0  # 1.7.1 : vidéos dans l’onglet Semaine
         pg.get_by_role('button',name='Marché de la semaine').first.click(); pg.wait_for_timeout(1500)
         pg.get_by_role('button',name='Ressources').first.click(); pg.wait_for_timeout(1500)  # 1.9.2 : page Ressources

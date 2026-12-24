@@ -39,16 +39,6 @@ with sync_playwright() as p:
     # 1.6.0 : ces cartes sont dans l’onglet Actualité du marché
     pg.get_by_role('button',name='Marché du jour').first.click(); pg.wait_for_timeout(1500)
     pg.get_by_role('button',name='Marché de la semaine').first.click(); pg.wait_for_timeout(2500)  # 1.7.1 : vidéos dans l’onglet Semaine
-    pg.get_by_role('region',name='Où va l’argent en ce moment').get_by_role('button',name='1 mois').click(); pg.wait_for_timeout(1500)
-    ro=pg.get_by_role('region',name='Où va l’argent en ce moment'); rt=norm(ro.inner_text()) if ro.count() else ''
-    res['rotation : carte affichée']=ro.count()==1
-    res['rotation : phrase']='font mieux que le marché' in rt and 'font moins bien' in rt
-    res['rotation : santé en tête']=rt.find('Santé')<rt.find('Finance') and rt.find('Santé')>0  # 1.6.3 : Banques est dans le détail replié de Finance
-    res['rotation : ta part (Saint-Gobain = industrie)']='Industrie' in rt
-    if ro.count(): ro.screenshot(path=f'{OUT}/rotation.png')
-    res['rotation : États-Unis à côté (1.6.0)']='S&P 500' in rt and 'Conso de base' in rt
-    ro.get_by_role('button',name='3 mois').click(); pg.wait_for_timeout(300)
-    res['rotation : 3 mois']='Sur 3 mois' in norm(ro.inner_text())
     # (Onglet Semaine gardé : remplacé par l’entrée « Marché de la semaine » du menu.)
     pg.get_by_role('button',name='Ressources').first.click(); pg.wait_for_timeout(1500)  # 1.9.2 : page Ressources (les titres de la vidéo : ressources_ui.py)
     ft=norm(pg.locator('body').inner_text())

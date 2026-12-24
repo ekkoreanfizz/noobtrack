@@ -34,7 +34,7 @@ Utilisateur : Aubin, sur un PC Windows (le dossier `donnees` à côté de son ex
 
 ## Organisation du code (`src/`)
 - `types.ts` (AppState, multi-années), `defaults.ts`, `format.ts` (eur, fr, uid…), `fx.ts` (dollars), `theme.tsx`.
-- Données : localStorage `fin-tracker-v2` + copie dans `donnees/noobtrack.json` via `/api/donnees` (`fileStore.ts`).
+- Données : `store` (`src/store.ts`, jamais `localStorage` directement), clé `fin-tracker-v2`, + copie dans `donnees/noobtrack.json` via `/api/donnees` (`fileStore.ts`).
   Le serveur garde aussi une copie par jour (7 jours) dans `donnees/copies`.
 - Positions calculées depuis `brokerOrders` (`positions.ts`). Exposition secteurs/pays : `exposure.ts`
   (presets d'indices/fonds par ISIN avec source et date, `note` = info, `caveat` = vrai doute « à vérifier »),
@@ -128,7 +128,11 @@ Utilisateur : Aubin, sur un PC Windows (le dossier `donnees` à côté de son ex
   de signe en décalant le début). 11 fonds SPDR par zone (`sectorFunds.ts` : `SECTOR_FUNDS`, textes, `USUAL` = médianes 2014-2026 de Damodaran, `FALLS`).
   « Cher ou pas » `verdictOf` : PER et prix/valeur comptable face au marché, contre `USUAL`. Valorisations du jour `server/sectorValues.ts` (`/api/secteurs-valeur`,
   pages ssga.com, 1 fois par jour, `useSectors.ts`) : leurs conditions interdisent de recopier les chiffres → ne jamais en mettre dans le dépôt.
-  « Où va l'argent » (Marché du jour / de la semaine) reste sur les fonds iShares de `sectorRotation.ts`.
+  Sous-secteurs (1.9.14) : `subSectors.ts` (`SUBS` : un fonds s'il suit le thème seul, sinon un panier de grandes entreprises à poids égal, en euros ; `subSeries`), lus après les
+  grands secteurs (`useSubSectors.ts`). Carte `BigMoves` (5 devant, 5 derrière) et onglet « Tout le détail » `AllSectors` ; la carte, la fiche et le tableau restent sur les 11 grands
+  secteurs (choix d'Aubin : rien à déplier). Un cours manquant dans un panier = pas de chiffre. Pas de « cher ou pas » par sous-secteur (aucune source).
+  « Où va l'argent » (Marché du jour / de la semaine) = version courte de Secteurs, mêmes fonds : `market/MarketSectors.tsx` + `useShortMoves.ts` (séance : variation de chaque cotation, car il manque
+  parfois des jours dans les barres Yahoo des fonds européens ; semaine : mêmes chiffres que « 1S »), clic → `sectorsOpen.ts`. `SectorRotation`, `RotationZone` et les 19 fonds iShares sont supprimés.
 - 1.9.3 : « Ressources » simplifiée : 3 `resources/SourceCard` (une action chacune) puis une seule liste de titres toutes sources réunies (`Resources.tsx`, `places` = où on en parle ;
   titres de l'utilisateur en premier, étiquettes `resources/Tie`, `useMine`). Fenêtre unique `VideoTitleModal` (vidéos à la minute, phrases `Quotes`, graphique) ; articles dans une fenêtre
   (`Readings` + `ArticleView`) ; parties du mardi `PartModal`. Collage en un clic `PasteButton` (presse-papiers, sinon zone de texte).
@@ -169,14 +173,13 @@ Utilisateur : Aubin, sur un PC Windows (le dossier `donnees` à côté de son ex
   lu sur GitHub `main` par `/api/agenda` : pousser ce seul fichier (monter `updated`) met l'appli à jour sans nouvelle version. Dates 2028 à ajouter fin 2027. Son `results` = date lue sur le site d'une entreprise,
   prioritaire sur Yahoo. Résultats : calendrier Yahoo `calendar-events?tickersFilter=` (sans crumb, 4 mois, estimations écartées), lu 2 fois par jour, clé `noobtrack-agenda`. Géants suivis : `agendaCompanies.ts`.
   Yahoo n'a jamais de date pour LVMH ni Roche. Tests : `tests/logic/v29.ts`, `tests/e2e/agenda_ui.py`.
-- 1.9.14 : mot de passe obligatoire avec Noobtrack.exe (pas en dev, où il n'y a pas de dossier `donnees`). `src/store.ts` remplace `localStorage` partout (règle eslint) : une fois l'appli ouverte,
+- 1.9.15 : mot de passe obligatoire avec Noobtrack.exe (pas en dev, où il n'y a pas de dossier `donnees`). `src/store.ts` remplace `localStorage` partout (règle eslint) : une fois l'appli ouverte,
   les valeurs vivent en mémoire et sont écrites chiffrées (`noobitracker-coffre` dans le navigateur, même format dans `donnees/noobtrack.json`, les copies et les sauvegardes). Seuls le thème et le zoom restent lisibles.
   `src/vault/` : `crypto.ts` (AES-256-GCM, clé de données emballée par mot de passe PBKDF2 600 000, clé de secours, Windows Hello « prf »), `session.ts` (ouverture, verrou, choix des données), `window.ts` (une fenêtre à la fois),
   `idle.ts`, `copies.ts` (chiffre les anciennes copies via `/api/copies`), `ways.ts`. Écrans `components/vault/*`, ouverts par `Gate` avant que `App` soit chargée. `Réglages` en onglets (`PageTabs`, `SecurityPanel`).
   Perdre mot de passe ET clé de secours = données perdues. `server/standalone.ts` envoie une règle de sécurité (`PROTECT`) : la page ne contacte que l'appli et le lecteur YouTube → tout nouveau site passe par une API de `server/`.
   Test : `tests/e2e/coffre_ui.py` (son propre serveur), logique `tests/logic/coffre.ts`. Pas de signature de mise à jour : sa clé serait dans le même compte GitHub, donc sans effet si le compte est volé.
-- Cartes du marché 1.5.0 : `SectorRotation.tsx` + `sectorRotation.ts` (fonds sectoriels iShares STOXX 600 / SPDR via `/api/historique`),
-  `Readings.tsx` (Substack) via
+- Lectures 1.5.0 : `Readings.tsx` (Substack) via
   `src/feeds.ts` et `server/feeds.ts` (`/api/flux`, seulement `*.substack.com/feed` et les flux de chaîne YouTube).
   Zone Bourse : leurs CGU interdisent toute reprise, même un lien sans autorisation → ne pas l'utiliser.
 - Divers : `allocation.ts` (répartition cible), `dividendsAuto.ts`, `bilan.ts`, `subscriptions.ts`, `todos.ts`, `undo.ts`.
