@@ -72,7 +72,7 @@ with sync_playwright() as p:
     pg.reload(); pg.wait_for_timeout(1200); ouvre(); res['tout est gardé après relance']=len(garde()['droites'])==1 and len(garde()['alertes'])==1 and b('1S').get_attribute('aria-pressed')=='true' and b('M30').get_attribute('aria-pressed')=='true'
     # Une alerte atteinte se voit dans « À regarder aujourd'hui »
     pg.evaluate("(t)=>localStorage.setItem('noobtrack-traces',JSON.stringify({[t]:{droites:[],alertes:[{v:75.1,up:true,d:'2020-01-01'},{v:1,up:false,d:'2020-01-01'},{v:%s,up:%s,d:'%s'}]}}))" % (daily[-1]['close'],'true',daily[-3]['date']),T); pg.reload(); pg.wait_for_timeout(1200); pg.get_by_role('button',name='Mes titres').first.click(); pg.wait_for_timeout(2500)
-    r=pg.get_by_role('region',name='À regarder aujourd’hui'); res['alerte atteinte dans « À regarder aujourd’hui »']='alerte' in norm(r.inner_text())
+    r=pg.get_by_role('region',name='À regarder aujourd’hui'); [x.click() for x in r.locator('summary,button[aria-expanded=false]').all()]; pg.wait_for_timeout(200); res['alerte atteinte dans « À regarder aujourd’hui »']='alerte' in norm(r.inner_text())
     res['aucune erreur']=not errs; br.close()
 for k,x in res.items(): print('OK' if x else 'KO',k)
 if errs: print(errs[:3])

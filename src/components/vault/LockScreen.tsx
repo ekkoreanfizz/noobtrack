@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import Frame, { outline } from '@/components/vault/Frame';
-import { NewPassword, PasswordInput } from '@/components/vault/PasswordFields';
+import { AppName, NewPassword, PasswordInput } from '@/components/vault/PasswordFields';
 import { openWithHello, openWithPassword, openWithRescue, readRescueKey, type Head } from '@/vault/crypto';
 import { askHello, helloAvailable, helloError } from '@/vault/hello';
 import { lockReason, startOver, unlock, type Ask } from '@/vault/session';
@@ -68,6 +68,7 @@ export default function LockScreen({ head, ask, onOpen }: { head: Head; ask: Ask
         <div className="my-4 flex items-center gap-3 text-[12.5px] text-ink-muted"><span className="h-px flex-1 bg-line-strong" />ou<span className="h-px flex-1 bg-line-strong" /></div>
       </>}
       <form onSubmit={(e) => { e.preventDefault(); if (typed) void attempt((h) => openWithPassword(h, typed), 'Ce n’est pas le bon mot de passe.', onOpen); }}>
+        <AppName />
         <PasswordInput label="Mot de passe" value={typed} onChange={setTyped} auto={!head.hello} />
         {alert}
         <button type="submit" disabled={busy || !typed} className={`${hello ? outline : main} mt-4`}>{busy ? 'Ouverture…' : 'Ouvrir'}</button>

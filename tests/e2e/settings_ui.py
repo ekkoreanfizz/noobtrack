@@ -9,10 +9,12 @@ with sync_playwright() as p:
     ctx=b.new_context(viewport={'width':1440,'height':900},accept_downloads=True); pg=ctx.new_page(); pg.on('pageerror',lambda e: errs.append(str(e)[:300]))
     y=seed(pg)
     pg.get_by_role('button',name='Réglages').first.click(); pg.wait_for_timeout(600)
-    t=norm(pg.inner_text('main'))
-    res['ordre : sauvegarde, données, courtiers, apparence, taux']=t.index('Sauvegarde')<t.index('Données')<t.index('Courtiers et frais')<t.index('Apparence')<t.index('Taux et barèmes')<t.index('Réglages avancés')
+    tab=lambda n:(pg.get_by_role('tab',name=n).click(),pg.wait_for_timeout(300))
+    res['onglets']=[x.inner_text() for x in pg.get_by_role('tab').all()]==['Général','Sécurité','Apparence','Taux et frais']
+    res['sauvegarde jamais faite']='Aucune sauvegarde pour l’instant' in norm(pg.inner_text('main'))
+    tab('Taux et frais'); t=norm(pg.inner_text('main'))
+    res['ordre : courtiers, taux, réglages avancés']=t.index('Courtiers et frais')<t.index('Taux et barèmes')<t.index('Réglages avancés')
     res['courtiers : résumé et utilisation']='1,99 € jusqu’à 500 €, puis 0,6 %' in t and 'PEA' in t
-    res['sauvegarde jamais faite']='Aucune sauvegarde pour l’instant' in t
     # nouveau courtier
     pg.get_by_role('button',name='+ Ajouter un courtier').click(); pg.wait_for_timeout(200)
     pg.get_by_label('Nom').fill('Fortuneo — test'); pg.get_by_label('Frais fixes par ordre (€)').fill('1,95'); pg.get_by_label('Jusqu’à (€ d’ordre)').fill('500'); pg.get_by_label('Au-delà, % du montant').fill('0,35'); pg.wait_for_timeout(200)
@@ -27,6 +29,7 @@ with sync_playwright() as p:
     res['courtier utilisé : pas de suppression']=pg.get_by_role('menuitem',name='Supprimer').count()==0
     pg.keyboard.press('Escape')
     # rappel
+    tab('Général')
     pg.get_by_role('combobox').filter(has_text='tous les 30 jours').select_option('7'); pg.wait_for_timeout(200)
     res['rappel 7 jours enregistré']=pg.evaluate("localStorage.getItem('noobtrack-backup-remind-days')")=='7'
     # sauvegarde
@@ -44,6 +47,7 @@ with sync_playwright() as p:
     res['effacer protégé']=pg.get_by_role('button',name='Tout effacer',exact=True).is_disabled()
     pg.get_by_role('button',name='Annuler').last.click()
     # avancés
+    tab('Taux et frais')
     res['avancés repliés']=not pg.get_by_text('Barème progressif de l\'impôt sur le revenu').is_visible()
     pg.get_by_text('Réglages avancés').click(); pg.wait_for_timeout(200)
     res['avancés dépliés']=pg.get_by_text('Barème progressif de l\'impôt sur le revenu').is_visible()

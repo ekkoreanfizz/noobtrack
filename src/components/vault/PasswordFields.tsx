@@ -15,6 +15,9 @@ export function PasswordInput({ label, value, onChange, auto, fresh = false }: {
   );
 }
 
+/** For password managers: they file the password under this name. */
+export const AppName = () => <input type="text" name="username" autoComplete="username" value="Noobitracker" readOnly hidden />;
+
 /** A new password typed twice. `onReady` gets it once it is good, null until then. */
 export function NewPassword({ onReady }: { onReady: (p: string | null) => void }) {
   const [a, setA] = useState(''), [b, setB] = useState('');
@@ -22,6 +25,7 @@ export function NewPassword({ onReady }: { onReady: (p: string | null) => void }
   const tell = (x: string, y: string) => onReady(!passwordProblem(x) && x === y ? x : null);
   return (
     <div className="flex flex-col gap-3.5">
+      <AppName />
       <PasswordInput label="Mot de passe" value={a} onChange={(v) => { setA(v); tell(v, b); }} auto fresh />
       <p className={`-mt-1.5 text-[12.5px] ${a && !problem ? 'text-gain' : 'text-ink-muted'}`}>{!a ? '10 caractères au moins. 3 ou 4 mots au hasard, c’est solide et facile à retenir.' : problem ?? 'C’est bon.'}</p>
       <PasswordInput label="Encore une fois" value={b} onChange={(v) => { setB(v); tell(a, v); }} fresh />

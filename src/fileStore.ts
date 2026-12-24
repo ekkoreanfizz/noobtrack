@@ -49,6 +49,7 @@ export async function readFolder(): Promise<Folder | null> {
     const resp = await fetch('/api/donnees', { cache: 'no-store' });
     if (!resp.ok || !(resp.headers.get('content-type') ?? '').includes('json')) return null;
     const b = await resp.json();
+    if (typeof b?.folder !== 'string') return null;
     return { data: b.data ?? null, folder: b.folder, savedAt: b.savedAt ?? null };
   } catch { return null; }
 }

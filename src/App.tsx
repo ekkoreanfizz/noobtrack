@@ -105,6 +105,7 @@ function AppInner() {
   const [multi, setMulti] = useLocalStorage<MultiYearState>(MAIN_STATE_KEY, defaultMultiYearState);
   const { appearance } = useTheme();
   const [tab, setTab] = useState<TabId>(() => appearance.startPage as TabId);
+  const [ratesFirst, setRatesFirst] = useState(false);
   const [welcome, setWelcome] = useState(isFirstRun);
 
   // New calendar year: archive the previous one and continue from the same balances,
@@ -200,8 +201,10 @@ function AppInner() {
     valuables: state.valuables?.length ? eur0(totals.valuablesTotal) : undefined,
   };
 
-  const go = (t: TabId) => {
+  /** `ratesFirst`: the pages that lead to Réglages are about the official rates, the menu is not. */
+  const go = (t: TabId, ratesFirst = false) => {
     setTab(t);
+    setRatesFirst(ratesFirst);
     document.getElementById('main-scroll')?.scrollTo({ top: 0 });
   };
   // Quick actions: open the right page, then let it open its own form.
@@ -238,7 +241,7 @@ function AppInner() {
         <div className="mx-auto max-w-[1400px] px-4 pt-6 pb-28 md:px-10 md:pt-8 md:pb-12">
           <UpdateBanner />
           <StorageAlert />
-          {tab === 'dashboard' && <Dashboard state={state} year={year} set={set} go={go} onAction={onAction} />}
+          {tab === 'dashboard' && <Dashboard state={state} year={year} set={set} go={(t) => go(t, true)} onAction={onAction} />}
           <Suspense fallback={<div className="py-20 text-center text-sm text-ink-faint">Chargement…</div>}>
             {tab === 'savings' && <Savings state={state} set={set} year={year} />}
             {tab === 'investments' && <Portfolio state={state} set={set} />}
@@ -252,8 +255,8 @@ function AppInner() {
             {tab === 'realestate' && <RealEstate state={state} set={set} />}
             {tab === 'valuables' && <Valuables state={state} set={set} />}
             {tab === 'budget' && <Budget state={state} set={set} year={year} />}
-            {tab === 'tax' && <TaxSimulator state={state} set={set} go={go} stateFor={stateFor} setYear={setYear} />}
-            {tab === 'settings' && <Settings state={state} set={set} year={year} />}
+            {tab === 'tax' && <TaxSimulator state={state} set={set} go={(t) => go(t, true)} stateFor={stateFor} setYear={setYear} />}
+            {tab === 'settings' && <Settings key={ratesFirst ? 'taux' : 'reglages'} state={state} set={set} year={year} first={ratesFirst ? 'rates' : 'general'} />}
             {tab === 'bilan' && <BilanPage state={state} year={year} years={Object.keys(multi.years).map(Number)} stateFor={stateFor} />}
           </Suspense>
         </div>

@@ -21,12 +21,15 @@ export default function Settings({
   state,
   set,
   year,
+  first = 'general',
 }: {
   state: AppState;
   set: (fn: (p: AppState) => AppState) => void;
   year?: number;
+  /** Tab shown first. */
+  first?: Tab;
 }) {
-  const [tab, setTab] = useState<Tab>('general');
+  const [tab, setTab] = useState<Tab>(first);
   const setTax = (kind: BrokerEnvelopeKind, field: 'flatTax' | 'socialContrib' | 'ttf', value: number) => {
     set((p) => ({
       ...p,

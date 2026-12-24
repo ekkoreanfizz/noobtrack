@@ -6,7 +6,7 @@ with sync_playwright() as p:
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
     pg=b.new_page(viewport={'width':1440,'height':900}); pg.on('pageerror',lambda e: errs.append(str(e)[:300]))
     seed(pg)
-    pg.get_by_role('button',name='Réglages').first.click(); pg.wait_for_timeout(500)
+    pg.get_by_role('button',name='Réglages').first.click(); pg.get_by_role('tab',name='Apparence').click(); pg.wait_for_timeout(500)
     pg.get_by_label('Autre… : choisir une couleur').first.fill('#1f6feb'); pg.wait_for_timeout(300)
     brand=pg.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--brand').trim()")
     res['principale libre appliquée']=brand=='31 111 235'
