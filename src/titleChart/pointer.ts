@@ -44,7 +44,8 @@ export function listen(e: TitleEngine, ui: { plus: (y: number | null) => void; m
       const t = painter.ends(l), k = l.brokenAt ? -1 : t.findIndex((s) => Math.hypot(e.X(s) - x, e.Y(onLine(l, s)) - y) < 11);
       if (k >= 0 || painter.over(l, x, y)) return { kind: 'band', l, part: k === 0 ? 'a' : k === 1 ? 'b' : 'mid', y, t, v: [onLine(l, t[0]), onLine(l, t[1])] };
     }
-    if (z?.id && x >= painter.left(z.first) - 3) { const a = e.Y(z.hi), b = e.Y(z.lo), part = Math.abs(y - a) < 7 ? 'hi' : Math.abs(y - b) < 7 ? 'lo' : y > a && y < b ? 'mid' : null; if (part) return { kind: 'zone', id: z.id, lo: z.lo, hi: z.hi, part, y }; }
+    /* A thin zone (small zoom) keeps a third of its height in the middle, to be moved and not only stretched. */
+    if (z?.id && x >= painter.left(z.first) - 3) { const a = e.Y(z.hi), b = e.Y(z.lo), r = Math.min(7, (b - a) / 3), part = y > a - 7 && y < a + r ? 'hi' : y > b - r && y < b + 7 ? 'lo' : y > a && y < b ? 'mid' : null; if (part) return { kind: 'zone', id: z.id, lo: z.lo, hi: z.hi, part, y }; }
     if (!e.set.show.traces) return null;
     for (const d of e.store.droites) if (!d.h) for (const part of ['a', 'b'] as const) if (Math.hypot(e.X(d[part]!.t) - x, e.Y(d[part]!.v) - y) < 10) return { kind: 'point', d, part };
     const d = hit(x, y);
