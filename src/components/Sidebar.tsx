@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import LogoMark from '@/components/LogoMark';
 import ZoomControl from '@/components/ZoomControl';
-import { LayoutDashboard, PiggyBank, TrendingUp, Building2, Home, Wallet, Calculator, Settings as SettingsIcon, Plus, Menu, X, ArrowUpRight, Euro, Minus, RefreshCw, FileText, Gem, ScanSearch, Newspaper, CalendarDays, Search, BookOpen, PieChart } from 'lucide-react';
+import { LayoutDashboard, PiggyBank, TrendingUp, Building2, Home, Wallet, Calculator, Settings as SettingsIcon, Plus, Menu, X, ArrowUpRight, Euro, Minus, RefreshCw, FileText, Gem, ScanSearch, Newspaper, CalendarClock, CalendarDays, Search, BookOpen, PieChart } from 'lucide-react';
 import { BACKUP_EVENT, daysSinceBackup, exportBackup, remindDays } from '@/backup';
 
 export type TabId =
@@ -11,6 +11,7 @@ export type TabId =
   | 'analysis'
   | 'market'
   | 'marketWeek'
+  | 'agenda'
   | 'sectors'
   | 'discover'
   | 'resources'
@@ -36,6 +37,7 @@ const LINKS: { id: TabId; label: string; icon: typeof LayoutDashboard; group?: s
   { id: 'valuables', label: 'Objets de valeur', icon: Gem },
   { id: 'market', label: 'Marché du jour', icon: Newspaper, group: 'Investir' },
   { id: 'marketWeek', label: 'Marché de la semaine', icon: CalendarDays },
+  { id: 'agenda', label: 'Agenda', icon: CalendarClock },
   { id: 'sectors', label: 'Secteurs', icon: PieChart },
   { id: 'analysis', label: 'Mes titres', icon: ScanSearch },
   { id: 'discover', label: 'Analyser un titre', icon: Search },

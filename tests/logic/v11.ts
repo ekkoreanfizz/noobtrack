@@ -1,6 +1,5 @@
 import { buildWeek } from '@/weekSummary';
 import { niceTicks } from '@/format';
-import { groupRotation, type Rotation } from '@/sectorRotation';
 import { applyContractStatement, setStatementPru } from '@/contractApply';
 import { isAutoQuoted, isManual, plausible } from '@/insurerQuotes';
 import { computePositions } from '@/positions';
@@ -44,14 +43,6 @@ eq('semaine : jour noté trop récent → estimation', [w3.gain, Math.round(w3.e
 eq('semaine : ligne sans cours ignorée', buildWeek(st, [pos('C', 10)], daily, candles, [], new Date(2026, 11, 12)).lines.length, 0);
 
 eq('graduations rondes 0–1234', niceTicks(0, 1234), [0, 500, 1000, 1500]);
-// 1.6.3 : mêmes 11 grands secteurs des deux côtés ; Finance Europe = moyenne de ses 3 fonds.
-const row = (ticker: string, label: string, app: string, gap: number) => ({ ticker, label, app, defensive: false, pct: gap, gap });
-const rr: Rotation = { rows: [row('EXV1.DE', 'Banques', 'Finance', -2.2), row('EXH5.DE', 'Assurance', 'Finance', 0.6), row('EXH2.DE', 'Services financiers', 'Finance', -1), row('EXV4.DE', 'Santé', 'Santé', 2)], market: 0, from: 'a', to: 'b', missing: [] };
-const g = groupRotation(rr);
-eq('groupes : 2 grands secteurs', g.rows.map((x) => x.label), ['Santé', 'Finance']);
-eq('groupes : Finance = moyenne', Math.round(g.rows[1].gap * 100) / 100, -0.87);
-eq('groupes : détail trié', g.rows[1].members!.map((m) => m.label), ['Assurance', 'Services financiers', 'Banques']);
-eq('groupes : secteur seul sans détail', g.rows[0].members, undefined);
 // 1.6.3 : PRU saisi d'un support d'assurance (fictif), gardé au relevé suivant ; cours automatiques des ETF.
 const base = { ...defaultYearState(2026), brokerEnvelopes: [{ id: 'per', name: 'PER', kind: 'PER', cash: 0 }], brokerOrders: [], holdings: [] } as unknown as AppState;
 const st1 = { date: '2026-12-01', paidIn: 1500, value: 2000, lines: [{ name: 'AMUNDI MSCI USA ETF', isin: 'IE00BFNM3G45', units: 100, value: 1000 }, { name: 'FONDS PRIVE', units: 10, value: 1000 }], payments: [], balanced: true, sumLines: 2000 };

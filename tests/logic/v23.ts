@@ -1,8 +1,10 @@
 import { PAGES, parseFundPage } from '../../server/sectorValues';
+import { parseCandles } from '../../server/priceHistory';
+import { dayMoves, type DayQuotes } from '@/useShortMoves';
 import type { Candle } from '@/priceStats';
 import { SUBS, subSeries, subTickers } from '@/subSectors';
 import { FALLS, SECTOR_FUNDS, SECTORS, USUAL } from '@/sectorFunds';
-import { gapLine, gapOnly, sectorCurve, sectorGap, SECTOR_PERIODS, sectorSentence, sectorView, verdictOf } from '@/sectorMoves';
+import { gapLine, gapOnly, sectorCurve, sectorGap, SECTOR_PERIODS, sectorSentence, sectorView, verdictOf, weekSpan } from '@/sectorMoves';
 import { timeTicks } from '@/components/sectors/SectorCurve';
 
 // Page « Secteurs » : mouvements, cher ou pas, lecture des pages de fonds. Chiffres inventés.
@@ -79,6 +81,25 @@ for (const z of ['europe', 'us'] as const) {
   eq(`${z} : chaque grand secteur a son détail`, Object.keys(SUBS[z]).sort().join(), names);
   eq(`${z} : aucun ticker en double dans la liste lue`, new Set(subTickers(z)).size, subTickers(z).length);
 }
+
+// Marché du jour : variation de la séance, jamais deux jours différents.
+const D = '2026-12-23T16:30:00.000Z';
+const quotes: DayQuotes = new Map([...subTickers('europe'), ...Object.values(SECTOR_FUNDS.europe.funds), 'ERO.PA'].map((t) => [t, { changePercent: 1, marketTime: D }]));
+quotes.set('EUDF.DE', { changePercent: 4, marketTime: D });
+quotes.set('MC.PA', { changePercent: -9, marketTime: D });
+quotes.set('EXV1.DE', { changePercent: 8, marketTime: '2026-12-22T16:30:00.000Z' });
+const dm = dayMoves('europe', quotes)!;
+eq('séance : marché et date', [dm.pct, dm.date, dm.big.length], [1, '2026-12-23', 11]);
+eq('séance : défense devant, luxe derrière (moyenne du panier)', [dm.rows![0].name, dm.rows![0].gap, dm.rows!.at(-1)!.name, dm.rows!.at(-1)!.gap], ['Défense', 3, 'Luxe', -2]);
+eq('séance : cours d’un autre jour écarté', dm.rows!.some((r) => r.name === 'Banques'), false);
+eq('séance : marché non lu', dayMoves('europe', new Map()), null);
+eq('7 jours : de quand à quand', weekSpan(serie((a) => (a === 0 ? 110 : 100))), { from: '2026-12-16', to: '2026-12-23', pct: 10.000000000000009 });
+
+// Yahoo laisse parfois la dernière séance sans clôture alors que son cours est là.
+const day = (d: string) => Date.parse(`${d}T08:00:00Z`) / 1000;
+const bars = (meta: object, close: (number | null)[]) => parseCandles({ chart: { result: [{ meta: { exchangeTimezoneName: 'Europe/Paris', ...meta }, timestamp: [day('2026-12-21'), day('2026-12-22'), day('2026-12-23')], indicators: { quote: [{ close }] } }] } }).points.map((c) => [c.date, c.close]);
+eq('dernière séance sans clôture : cours du jour', bars({ regularMarketPrice: 12, regularMarketTime: day('2026-12-23') }, [10, 11, null]), [['2026-12-21', 10], ['2026-12-22', 11], ['2026-12-23', 12]]);
+eq('dernière séance complète : inchangée', bars({ regularMarketPrice: 12, regularMarketTime: day('2026-12-23') }, [10, 11, 11.5]).at(-1), ['2026-12-23', 11.5]);
 
 console.log(`v23 : ${ok} OK, ${ko} KO`);
 if (ko) process.exit(1);

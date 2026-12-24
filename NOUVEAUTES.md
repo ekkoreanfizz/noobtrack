@@ -1,4 +1,7 @@
-- Secteurs : une carte montre les plus gros mouvements dans le détail des secteurs, comme la défense ou le luxe, avec leur grand secteur entre parenthèses
-- Secteurs : un onglet « Tout le détail » réunit tout au même endroit, chaque grand secteur avec ce qu'il contient. Un clic sur une ligne ouvre sa courbe et montre le fonds ou les entreprises suivies
+- Secteurs : une carte montre les plus gros mouvements dans le détail, comme la défense ou le luxe, avec leur grand secteur entre parenthèses
+- Secteurs : l'onglet « Tout le détail » réunit tout au même endroit, chaque grand secteur avec ce qu'il contient. Un clic sur une ligne ouvre sa courbe et montre le fonds ou les entreprises suivies
+- Marché du jour et Marché de la semaine : plus de doublon avec Secteurs. Une carte courte montre ce qui bouge le plus, avec les mêmes fonds que Secteurs, et un clic t'y emmène
+- Correction : en Europe, la carte des secteurs du jour pouvait compter plusieurs séances comme une seule quand Yahoo oubliait des jours
+- Si tu n'avais pas encore la 1.9.13 : nouvelle page « Agenda » dans Investir (décisions sur les taux, inflation, emploi, résultats des grandes entreprises)
 - Si tu n'avais pas encore la 1.9.12 : Ressources garde la dernière vidéo connue quand YouTube est en panne
-- Ni la 1.9.11 : cours toujours convertis en euros, divisions d'actions repérées, « Année par année » corrigé, dividendes exceptionnels mieux comptés, et données récentes protégées
+- Si tu n'avais pas encore la 1.9.11 : cours toujours convertis en euros, divisions d'actions repérées, « Année par année » corrigé, dividendes exceptionnels mieux comptés, et données récentes protégées

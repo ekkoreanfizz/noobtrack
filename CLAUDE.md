@@ -129,10 +129,11 @@ Utilisateur : Aubin, PC Windows `pcfixeaubin`, appli dans `C:\Users\aubin\Downlo
   de signe en décalant le début). 11 fonds SPDR par zone (`sectorFunds.ts` : `SECTOR_FUNDS`, textes, `USUAL` = médianes 2014-2026 de Damodaran, `FALLS`).
   « Cher ou pas » `verdictOf` : PER et prix/valeur comptable face au marché, contre `USUAL`. Valorisations du jour `server/sectorValues.ts` (`/api/secteurs-valeur`,
   pages ssga.com, 1 fois par jour, `useSectors.ts`) : leurs conditions interdisent de recopier les chiffres → ne jamais en mettre dans le dépôt.
-  Sous-secteurs (1.9.13) : `subSectors.ts` (`SUBS` : un fonds s'il suit le thème seul, sinon un panier de grandes entreprises à poids égal, en euros ; `subSeries`), lus après les
+  Sous-secteurs (1.9.14) : `subSectors.ts` (`SUBS` : un fonds s'il suit le thème seul, sinon un panier de grandes entreprises à poids égal, en euros ; `subSeries`), lus après les
   grands secteurs (`useSubSectors.ts`). Carte `BigMoves` (5 devant, 5 derrière) et onglet « Tout le détail » `AllSectors` ; la carte, la fiche et le tableau restent sur les 11 grands
   secteurs (choix d'Aubin : rien à déplier). Un cours manquant dans un panier = pas de chiffre. Pas de « cher ou pas » par sous-secteur (aucune source).
-  « Où va l'argent » (Marché du jour / de la semaine) reste sur les fonds iShares de `sectorRotation.ts`.
+  « Où va l'argent » (Marché du jour / de la semaine) = version courte de Secteurs, mêmes fonds : `market/MarketSectors.tsx` + `useShortMoves.ts` (séance : variation de chaque cotation, car il manque
+  parfois des jours dans les barres Yahoo des fonds européens ; semaine : mêmes chiffres que « 1S »), clic → `sectorsOpen.ts`. `SectorRotation`, `RotationZone` et les 19 fonds iShares sont supprimés.
 - 1.9.3 : « Ressources » simplifiée : 3 `resources/SourceCard` (une action chacune) puis une seule liste de titres toutes sources réunies (`Resources.tsx`, `places` = où on en parle ;
   titres de l'utilisateur en premier, étiquettes `resources/Tie`, `useMine`). Fenêtre unique `VideoTitleModal` (vidéos à la minute, phrases `Quotes`, graphique) ; articles dans une fenêtre
   (`Readings` + `ArticleView`) ; parties du mardi `PartModal`. Collage en un clic `PasteButton` (presse-papiers, sinon zone de texte).
@@ -169,8 +170,11 @@ Utilisateur : Aubin, PC Windows `pcfixeaubin`, appli dans `C:\Users\aubin\Downlo
 - 1.9.10 : zoom du menu, `ZoomControl` (en bas de `Sidebar`, à côté de Réglages), 70 à 130 % **du zoom automatique** (`setUserZoom`, clé `noobtrack-zoom`) ; test `tests/e2e/zoom_ui.py [largeur hauteur]`.
 - 1.9.12 : flux YouTube en panne (503 partout, y compris hors de chez Aubin, le 24/12/2026) → `useLastVideo.ts` : dernière vidéo lue (`noobtrack-derniere-video`) ou celle du dernier résumé
   si elle est plus récente (`lastKnown`), un message, nouvel essai toutes les 5 min. Pour écrire un résumé quand le flux est en panne : lire la page de la chaîne dans le navigateur de l'appli Claude.
-- Cartes du marché 1.5.0 : `SectorRotation.tsx` + `sectorRotation.ts` (fonds sectoriels iShares STOXX 600 / SPDR via `/api/historique`),
-  `Readings.tsx` (Substack) via
+- 1.9.13 : page « Agenda » (`agenda`, `components/Agenda.tsx` + `components/agenda/*`, calcul `agenda.ts`, `useAgenda.ts`) : taux, inflation et emploi = `agenda.json` (racine, dates des calendriers officiels, heures de Paris),
+  lu sur GitHub `main` par `/api/agenda` : pousser ce seul fichier (monter `updated`) met l'appli à jour sans nouvelle version. Dates 2028 à ajouter fin 2027. Son `results` = date lue sur le site d'une entreprise,
+  prioritaire sur Yahoo. Résultats : calendrier Yahoo `calendar-events?tickersFilter=` (sans crumb, 4 mois, estimations écartées), lu 2 fois par jour, clé `noobtrack-agenda`. Géants suivis : `agendaCompanies.ts`.
+  Yahoo n'a jamais de date pour LVMH ni Roche. Tests : `tests/logic/v29.ts`, `tests/e2e/agenda_ui.py`.
+- Lectures 1.5.0 : `Readings.tsx` (Substack) via
   `src/feeds.ts` et `server/feeds.ts` (`/api/flux`, seulement `*.substack.com/feed` et les flux de chaîne YouTube).
   Zone Bourse : leurs CGU interdisent toute reprise, même un lien sans autorisation → ne pas l'utiliser.
 - Divers : `allocation.ts` (répartition cible), `dividendsAuto.ts`, `bilan.ts`, `subscriptions.ts`, `todos.ts`, `undo.ts`.

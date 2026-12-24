@@ -72,18 +72,6 @@ with sync_playwright() as p:
         res['watchlist : gardée après rechargement']='Air Exemple' in norm(pg.get_by_role('region',name='Ma watchlist').inner_text())
         pg.get_by_role('button',name='Ne plus suivre Air Exemple').click(); pg.wait_for_timeout(300)
         res['watchlist : ✕ retire']='Aucun titre suivi' in norm(pg.get_by_role('region',name='Ma watchlist').inner_text())
-        # Secteurs : 11 des deux côtés, Finance européenne déroulante
-        pg.get_by_role('button',name='Marché de la semaine').first.click(); pg.wait_for_timeout(2500)  # refonte : le Marché du jour reste sur la séance
-        pg.get_by_role('button',name='1 mois',exact=True).first.click(); pg.wait_for_timeout(1500)
-        r=pg.get_by_role('region',name='Où va l’argent en ce moment')
-        tables=r.locator('table')
-        res['secteurs : 11 et 11']=tables.count()==2 and tables.nth(0).locator('tbody tr').count()==11 and tables.nth(1).locator('tbody tr').count()==11
-        fin=tables.nth(0).locator('tr[aria-expanded]').filter(has_text='Finance')
-        res['secteurs : Finance Europe = 3 fonds']='· 3' in norm(fin.inner_text())
-        fin.click(); pg.wait_for_timeout(300)
-        tt=norm(tables.nth(0).inner_text())
-        res['secteurs : détail déroulé']=all(x in tt for x in ['Banques','Assurance','Services financiers']) and tables.nth(0).locator('tbody tr').count()==14
-        r.screenshot(path=f'{OUT}/v13_secteurs.png')
         # PER : cours automatique de l’ETF, fonds non coté inchangé, PRU saisi
         pg.get_by_role('button',name='Investissements').first.click(); pg.wait_for_timeout(1500)
         pg.get_by_role('button',name='actualiser',exact=True).first.click(); pg.wait_for_timeout(2500)
