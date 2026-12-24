@@ -1,3 +1,4 @@
+import { store } from '@/store';
 import { useEffect, useState } from 'react';
 
 /**
@@ -13,7 +14,7 @@ const MAX_AGE_MS = 6 * 3600 * 1000;
 
 export function getFx(): FxRate | null {
   try {
-    const v = JSON.parse(localStorage.getItem(FX_KEY) ?? 'null');
+    const v = JSON.parse(store.getItem(FX_KEY) ?? 'null');
     return v && typeof v.usd === 'number' && v.usd > 0 && typeof v.date === 'string' ? v : null;
   } catch {
     return null;
@@ -21,7 +22,7 @@ export function getFx(): FxRate | null {
 }
 
 function saveFx(fx: FxRate) {
-  try { localStorage.setItem(FX_KEY, JSON.stringify(fx)); } catch { /* storage full or blocked */ }
+  try { store.setItem(FX_KEY, JSON.stringify(fx)); } catch { /* storage full or blocked */ }
   window.dispatchEvent(new Event(FX_EVENT));
 }
 

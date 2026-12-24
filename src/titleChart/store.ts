@@ -1,3 +1,4 @@
+import { store } from '@/store';
 import type { Alert, TitleStore } from '@/titleChart/types';
 import type { Candle } from '@/priceStats';
 
@@ -5,7 +6,7 @@ import type { Candle } from '@/priceStats';
 export const DRAWN_KEY = 'noobtrack-traces';
 type Book = Record<string, TitleStore>;
 
-const readBook = (): Book => { try { const b = JSON.parse(localStorage.getItem(DRAWN_KEY) ?? '{}'); return b && typeof b === 'object' ? b : {}; } catch { return {}; } };
+const readBook = (): Book => { try { const b = JSON.parse(store.getItem(DRAWN_KEY) ?? '{}'); return b && typeof b === 'object' ? b : {}; } catch { return {}; } };
 export function readDrawn(symbol: string): TitleStore {
   const s = readBook()[symbol];
   return { ...s, droites: s?.droites ?? [], alertes: s?.alertes ?? [] };
@@ -14,7 +15,7 @@ export function readDrawn(symbol: string): TitleStore {
 export function writeDrawn(symbol: string, s: TitleStore): void {
   const b = readBook();
   if (s.droites.length || s.alertes.length || s.zones) b[symbol] = s; else delete b[symbol];
-  try { localStorage.setItem(DRAWN_KEY, JSON.stringify(b)); } catch { /* full: kept while the window is open */ }
+  try { store.setItem(DRAWN_KEY, JSON.stringify(b)); } catch { /* full: kept while the window is open */ }
 }
 
 /** The day an alert was reached (its own day aside: only its close counts then), null while it waits. */

@@ -1,3 +1,4 @@
+import { store } from '@/store';
 import { employeeTotal } from '@/employee';
 import { useEffect, useState } from 'react';
 import type { AppState, Snapshot } from '@/types';
@@ -28,7 +29,7 @@ const CHANGE_EVENT = 'local-snapshots-changed';
 
 function read<T>(key: string): T[] {
   try {
-    const raw = localStorage.getItem(key);
+    const raw = store.getItem(key);
     const parsed = raw ? JSON.parse(raw) : [];
     return Array.isArray(parsed) ? (parsed as T[]) : [];
   } catch {
@@ -39,7 +40,7 @@ function read<T>(key: string): T[] {
 function write<T extends { date: string }>(key: string, rows: T[]) {
   try {
     const sorted = [...rows].sort((a, b) => a.date.localeCompare(b.date));
-    localStorage.setItem(key, JSON.stringify(sorted));
+    store.setItem(key, JSON.stringify(sorted));
     window.dispatchEvent(new CustomEvent(CHANGE_EVENT, { detail: key }));
   } catch {
     // storage full or unavailable: history is a convenience, never block the app

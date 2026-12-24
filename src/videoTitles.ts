@@ -1,3 +1,4 @@
+import { store } from '@/store';
 import type { Chapter } from '@/feeds';
 import { MORE_NAMES } from '@/titleNames';
 
@@ -95,7 +96,7 @@ export function sameName(label: string, results: { symbol: string; name: string;
 const FOUND = 'noobtrack-titres-video';
 export async function searchTitles(titles: VideoTitle[]): Promise<Record<string, string>> {
   let found: Record<string, string> = {};
-  try { found = JSON.parse(localStorage.getItem(FOUND) ?? '{}') ?? {}; } catch { /* searched again */ }
+  try { found = JSON.parse(store.getItem(FOUND) ?? '{}') ?? {}; } catch { /* searched again */ }
   await Promise.all(titles.filter((t) => !t.symbol && !found[plain(t.label)]).map(async (t) => {
     try {
       const r = await fetch('/api/search', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q: t.label }) });
@@ -103,7 +104,7 @@ export async function searchTitles(titles: VideoTitle[]): Promise<Record<string,
       if (s) found[plain(t.label)] = s;
     } catch { /* stays without a chart */ }
   }));
-  try { localStorage.setItem(FOUND, JSON.stringify(found)); } catch { /* not kept */ }
+  try { store.setItem(FOUND, JSON.stringify(found)); } catch { /* not kept */ }
   return found;
 }
 

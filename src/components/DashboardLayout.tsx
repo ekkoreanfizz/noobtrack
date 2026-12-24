@@ -1,3 +1,4 @@
+import { store } from '@/store';
 import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import { ChevronDown, ChevronUp, Eye, EyeOff } from 'lucide-react';
 
@@ -30,7 +31,7 @@ export function migrate190(l: Layout): Layout {
 
 function readLayout(): Layout {
   try {
-    const v = JSON.parse(localStorage.getItem(LAYOUT_KEY) ?? 'null');
+    const v = JSON.parse(store.getItem(LAYOUT_KEY) ?? 'null');
     if (v && Array.isArray(v.order) && Array.isArray(v.hidden)) {
       const l = { order: v.order.map(String), hidden: v.hidden.map(String) };
       return v.v === 190 ? l : migrate190(v.v === 160 ? l : migrate160(l));
@@ -63,7 +64,7 @@ export function move(ids: string[], id: string, dir: -1 | 1): string[] {
 
 export function useDashboardLayout() {
   const [layout, setLayout] = useState<Layout>(readLayout);
-  useEffect(() => { try { localStorage.setItem(LAYOUT_KEY, JSON.stringify({ ...layout, v: 190 })); } catch { /* storage full: layout only */ } }, [layout]);
+  useEffect(() => { try { store.setItem(LAYOUT_KEY, JSON.stringify({ ...layout, v: 190 })); } catch { /* storage full: layout only */ } }, [layout]);
   return [layout, setLayout] as const;
 }
 

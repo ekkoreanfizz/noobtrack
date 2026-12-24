@@ -1,8 +1,10 @@
+import { store } from '@/store';
 import { useEffect, useRef, useState } from 'react';
 import type { AppState, BrokerFeeProfile } from '@/types';
 import { eur, eur0, uid } from '@/format';
 import { Modal, RowMenu } from '@/components/ui';
-import { BACKUP_EVENT, clearAllLocalData, daysSinceBackup, exportBackup, importBackup, REMIND_DAYS_KEY, remindDays } from '@/backup';
+import { PasswordInput } from '@/components/vault/PasswordFields';
+import { BACKUP_EVENT, clearAllLocalData, daysSinceBackup, exportBackup, importBackup, NeedsPassword, REMIND_DAYS_KEY, remindDays } from '@/backup';
 import { brokerFee, feeSummary } from '@/fees';
 import { downloadOperationsCsv } from '@/csvExport';
 import { FILE_MIRROR_EVENT, fileMirror } from '@/fileStore';
@@ -31,25 +33,27 @@ export function BackupCard() {
     window.addEventListener(FILE_MIRROR_EVENT, on);
     return () => window.removeEventListener(FILE_MIRROR_EVENT, on);
   }, []);
+  const [secret, setSecret] = useState<string | null>(null), [wrong, setWrong] = useState('');
+  const close = () => { setPending(null); setSecret(null); setWrong(''); if (fileRef.current) fileRef.current.value = ''; };
   const late = every > 0 && age.days >= every;
   const label = age.never ? `Aucune sauvegarde pour l’instant` : age.days === 0 ? 'Dernière sauvegarde aujourd’hui' : `Dernière sauvegarde il y a ${age.days} jour${age.days > 1 ? 's' : ''}`;
   const restore = async () => {
     if (!pending) return;
     try {
-      const count = await importBackup(pending);
+      const count = await importBackup(pending, secret ?? undefined);
       setMsg({ ok: true, text: `${count} élément${count > 1 ? 's' : ''} restauré${count > 1 ? 's' : ''}. Rechargement…` });
       setTimeout(() => window.location.reload(), 600);
     } catch (e) {
+      // Made with another password: asked in the same window.
+      if (e instanceof NeedsPassword) { if (secret !== null) setWrong(e.message); else setSecret(''); return; }
       setMsg({ ok: false, text: e instanceof Error ? e.message : 'Échec de la restauration.' });
-    } finally {
-      setPending(null);
-      if (fileRef.current) fileRef.current.value = '';
     }
+    close();
   };
   return (
     <section className={card}>
       <h2 className="border-b border-line pb-2 text-[15px] font-semibold text-ink">Sauvegarde</h2>
-      <p className="mt-2 text-[13px] text-ink-muted">Tes données ne vivent que dans ce navigateur. Garde une copie : changer d’ordinateur ou vider le navigateur efface tout le reste.</p>
+      <p className="mt-2 text-[13px] text-ink-muted">Tes données sont sur ce PC. Garde une copie sur une clé USB ou un autre disque, au cas où il tomberait en panne. Pour la rouvrir, il faut le mot de passe du jour où tu l’as faite.</p>
       <div className={`mt-3.5 rounded-lg px-3.5 py-3 text-[13px] ${late || age.never ? 'bg-warn-bg' : 'bg-bg-hover'}`}>
         <strong className={late || age.never ? 'text-accent-amber' : 'text-ink'}>{label}</strong>
       </div>
@@ -65,18 +69,19 @@ export function BackupCard() {
         <input ref={fileRef} type="file" accept="application/json,.json" className="hidden" aria-label="Fichier de sauvegarde" onChange={(e) => setPending(e.target.files?.[0] ?? null)} />
       </div>
       <label className="mt-3.5 flex flex-wrap items-center gap-2 text-[13px] text-ink">Me le rappeler
-        <select value={every} onChange={(e) => { const v = Number(e.target.value); setEvery(v); localStorage.setItem(REMIND_DAYS_KEY, String(v)); window.dispatchEvent(new Event(BACKUP_EVENT)); }} className="input-base py-1 text-[13px]">
+        <select value={every} onChange={(e) => { const v = Number(e.target.value); setEvery(v); store.setItem(REMIND_DAYS_KEY, String(v)); window.dispatchEvent(new Event(BACKUP_EVENT)); }} className="input-base py-1 text-[13px]">
           {[7, 14, 30, 60, 90].map((d) => <option key={d} value={d}>tous les {d} jours</option>)}
           <option value={0}>jamais</option>
         </select>
       </label>
       {msg && <p className={`mt-3 text-[13px] ${msg.ok ? 'text-gain' : 'text-accent-red'}`}>{msg.text}</p>}
-      <Modal open={!!pending} onClose={() => setPending(null)} title="Restaurer cette sauvegarde ?" maxWidth="max-w-md">
-        <p className="text-sm text-ink">« {pending?.name} » va remplacer toutes les données actuelles de ce navigateur.</p>
+      <Modal open={!!pending} onClose={close} title="Restaurer cette sauvegarde ?" maxWidth="max-w-md">
+        <p className="text-sm text-ink">« {pending?.name} » va remplacer toutes les données actuelles de l’appli.</p>
         <p className="mt-1.5 text-xs text-ink-muted">Si tu as fait des changements depuis, sauvegarde-les d’abord.</p>
+        {secret !== null && <div className="mt-4"><PasswordInput label="Mot de passe (ou clé de secours) de cette sauvegarde" value={secret} onChange={setSecret} auto />{wrong && <p role="alert" className="mt-2 text-[13px] text-accent-red">{wrong}</p>}</div>}
         <div className="mt-4 flex justify-end gap-2">
-          <button onClick={() => setPending(null)} className="btn-ghost">Annuler</button>
-          <button onClick={restore} className="btn-primary">Restaurer</button>
+          <button onClick={close} className="btn-ghost">Annuler</button>
+          <button onClick={() => void restore()} disabled={secret === ''} className="btn-primary disabled:opacity-40">Restaurer</button>
         </div>
       </Modal>
     </section>
@@ -186,13 +191,13 @@ export function DataCard({ state, year }: { state: AppState; year: number }) {
   return (
     <section className={card}>
       <h2 className="border-b border-line pb-2 text-[15px] font-semibold text-ink">Données</h2>
-      <p className="mt-2 text-xs text-ink-muted">Exporte tes opérations pour les garder dans un tableur, ou repars de zéro.</p>
+      <p className="mt-2 text-xs text-ink-muted">Exporte tes opérations pour les garder dans un tableur, ou repars de zéro. Le fichier .csv n’est pas protégé par ton mot de passe.</p>
       <div className="mt-4 flex flex-wrap gap-2">
         <button onClick={() => downloadOperationsCsv(state, year)} className={btn}>Exporter les opérations en tableur (.csv)</button>
         <button onClick={() => { setTyped(''); setConfirmClear(true); }} className="rounded-lg border border-accent-red/40 px-3.5 py-2 text-[13px] font-medium text-accent-red hover:bg-accent-red/10">Tout effacer…</button>
       </div>
       <Modal open={confirmClear} onClose={() => setConfirmClear(false)} title="Tout effacer ?" maxWidth="max-w-md">
-        <p className="text-sm text-ink">Toutes les données de l’appli dans ce navigateur seront supprimées : comptes, budget, réglages. C’est définitif.</p>
+        <p className="text-sm text-ink">Toutes les données de l’appli seront supprimées : comptes, budget, réglages. C’est définitif.</p>
         <p className="mt-1.5 text-xs text-ink-muted">Sauvegarde d’abord si tu veux pouvoir revenir en arrière. Pour confirmer, écris <strong>EFFACER</strong>.</p>
         <input value={typed} onChange={(e) => setTyped(e.target.value)} aria-label="Confirmation" className="input-base mt-3 w-full" />
         <div className="mt-4 flex justify-end gap-2">

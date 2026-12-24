@@ -1,3 +1,4 @@
+import { store } from '@/store';
 import { useState, type ReactNode } from 'react';
 import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
 
@@ -13,7 +14,7 @@ type Val = string | number | null | undefined;
 const STORE = 'noobtrack-tri-';
 const load = <K extends string>(id: string, keys: readonly K[]): Sort<K> | undefined => {
   try {
-    const raw = localStorage.getItem(STORE + id);
+    const raw = store.getItem(STORE + id);
     if (raw === null) return undefined;
     const s = JSON.parse(raw) as Sort<K>;
     return s === null || (keys.includes(s.key) && (s.dir === 'asc' || s.dir === 'desc')) ? s : undefined;
@@ -31,7 +32,7 @@ export function useSort<C extends Record<string, 'text' | 'number'>>(id: string,
     else if (sort.dir === first) next = { key, dir: first === 'asc' ? 'desc' : 'asc' };
     else next = allowNone ? null : { key, dir: first };
     setSort(next);
-    try { localStorage.setItem(STORE + id, JSON.stringify(next)); } catch { /* not kept */ }
+    try { store.setItem(STORE + id, JSON.stringify(next)); } catch { /* not kept */ }
   };
   const apply = <T,>(list: readonly T[], get: (item: T, key: K) => Val): T[] => sortBy(list, sort, get);
   return { sort, toggle, apply };

@@ -1,3 +1,4 @@
+import { store } from '@/store';
 import { useEffect, useState } from 'react';
 import type { AppState } from '@/types';
 import { isManual } from '@/insurerQuotes';
@@ -9,7 +10,7 @@ import { isManual } from '@/insurerQuotes';
 const KEY = 'noobtrack-isin';
 const RETRY = 30 * 864e5;
 type Store = Record<string, { isin: string | null; at: number }>;
-const read = (): Store => { try { return JSON.parse(localStorage.getItem(KEY) ?? '{}') as Store; } catch { return {}; } };
+const read = (): Store => { try { return JSON.parse(store.getItem(KEY) ?? '{}') as Store; } catch { return {}; } };
 /** Still valid answer for a ticker: the code, null (looked for, not found), or undefined (to look for). */
 export const knownIsin = (store: Store, symbol: string, now = Date.now()): string | null | undefined => {
   const hit = store[symbol.toUpperCase()];
@@ -29,7 +30,7 @@ function lookUp(symbol: string): Promise<string | null | undefined> {
     const r = await fetch('/api/isin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ symbols: [s] }) });
     const x = r.ok ? ((await r.json()) as { results?: Record<string, { isin?: string | null; error?: string }> }).results?.[s] : undefined;
     if (!x || x.error || x.isin === undefined) return undefined;
-    try { localStorage.setItem(KEY, JSON.stringify({ ...read(), [s]: { isin: x.isin, at: Date.now() } })); } catch { /* full */ }
+    try { store.setItem(KEY, JSON.stringify({ ...read(), [s]: { isin: x.isin, at: Date.now() } })); } catch { /* full */ }
     return x.isin;
   }).catch(() => undefined);
   queue = p;

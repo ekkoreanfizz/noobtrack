@@ -11,6 +11,7 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { exec, spawn } from 'node:child_process';
 import { ROUTES } from './localApi';
 import { applyUpdate, checkUpdate, cleanOldExe } from './update';
@@ -56,9 +57,24 @@ function readBody(req: http.IncomingMessage, max: number): Promise<string> {
   });
 }
 
+/**
+ * What the app's page may load and contact: itself, and YouTube's player. Even a faulty library could not send the data
+ * anywhere else, and no website can show the app inside its own page.
+ */
+const INLINE = (() => {
+  try { return [...fs.readFileSync(path.join(DIST, 'index.html'), 'utf8').matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => ` 'sha256-${crypto.createHash('sha256').update(m[1]).digest('base64')}'`).join(''); } catch { return ''; }
+})();
+const PROTECT = {
+  'Content-Security-Policy': [
+    "default-src 'self'", `script-src 'self' 'wasm-unsafe-eval'${INLINE}`, "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob:", "font-src 'self' data:",
+    "connect-src 'self' data: blob:", "worker-src 'self' blob:", 'frame-src https://www.youtube-nocookie.com https://www.youtube.com', "object-src 'none'", "base-uri 'none'", "form-action 'self'", "frame-ancestors 'none'",
+  ].join('; '),
+  'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY',
+};
+
 /** `keep`: files whose name changes with their content (dist/assets), the only ones the browser may keep for good. */
 function send(res: http.ServerResponse, status: number, body: string | Buffer, type = 'application/json', keep = false) {
-  res.writeHead(status, { 'Content-Type': type, 'Cache-Control': type === 'application/json' ? 'no-store' : keep ? 'public, max-age=31536000, immutable' : 'no-cache' });
+  res.writeHead(status, { ...PROTECT, 'Content-Type': type, 'Cache-Control': type === 'application/json' ? 'no-store' : keep ? 'public, max-age=31536000, immutable' : 'no-cache' });
   res.end(body);
 }
 
@@ -117,6 +133,28 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
     return send(res, 405, JSON.stringify({ error: 'method not allowed' }));
   }
 
+  // The other files of the data folder: the app encrypts those made before there was a password.
+  if (urlPath === '/api/copies') {
+    const name = new URL(req.url ?? '/', URL_APP).searchParams.get('nom');
+    if (req.method === 'GET' && !name) return send(res, 200, JSON.stringify({ noms: [...copyFiles().keys()] }));
+    const file = copyFiles().get(name ?? '');
+    if (!file) return send(res, 404, JSON.stringify({ error: 'copie inconnue' }));
+    try {
+      if (req.method === 'GET') return send(res, 200, JSON.stringify({ data: JSON.parse(fs.readFileSync(file, 'utf8')) }));
+      if (req.method !== 'PUT') return send(res, 405, JSON.stringify({ error: 'method not allowed' }));
+      const { data } = JSON.parse(await readBody(req, MAX_DATA_BODY));
+      // Only an encrypted version may take the place of a copy.
+      if (data?.noobitracker !== 'chiffre' || typeof data.body !== 'string') throw new Error('format');
+      const { atime, mtime } = fs.statSync(file);
+      fs.writeFileSync(`${file}.tmp`, JSON.stringify(data));
+      fs.renameSync(`${file}.tmp`, file);
+      fs.utimesSync(file, atime, mtime);
+      return send(res, 200, '{"ok":true}');
+    } catch (e) {
+      return send(res, 400, JSON.stringify({ error: e instanceof Error ? e.message : 'erreur' }));
+    }
+  }
+
   if (urlPath === '/api/update') {
     if (req.method === 'GET') {
       const { url: _u, sha: _s, ...info } = await checkUpdate(VERSION);
@@ -166,6 +204,13 @@ function log(msg: string) {
  */
 const COPIES_DIR = path.join(DATA_DIR, 'copies');
 const DAYS_KEPT = 7;
+/** Every copy of the data, by name: the previous save and « copies ». */
+function copyFiles(): Map<string, string> {
+  const all = new Map<string, string>(), before = path.join(DATA_DIR, 'noobtrack-precedent.json');
+  if (fs.existsSync(before)) all.set(path.basename(before), before);
+  if (fs.existsSync(COPIES_DIR)) for (const f of fs.readdirSync(COPIES_DIR)) if (f.endsWith('.json')) all.set(f, path.join(COPIES_DIR, f));
+  return all;
+}
 function keepDailyCopy(newSize: number) {
   try {
     fs.mkdirSync(COPIES_DIR, { recursive: true });

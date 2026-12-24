@@ -1,3 +1,4 @@
+import { store } from '@/store';
 /**
  * Sociétés soumises à la taxe sur les transactions financières (TTF) en 2026 :
  * siège en France et capitalisation > 1 Md€ au 1er décembre 2025 (liste BOFiP du
@@ -138,7 +139,7 @@ export const TTF_LIST_KEY = 'ttf-list-v1';
 type StoredList = { year: number; rate: number; isins: string[] };
 function stored(): StoredList | null {
   try {
-    const raw = localStorage.getItem(TTF_LIST_KEY);
+    const raw = store.getItem(TTF_LIST_KEY);
     const v = raw ? (JSON.parse(raw) as StoredList) : null;
     return v && v.year > BUILTIN_YEAR && Array.isArray(v.isins) ? v : null;
   } catch {

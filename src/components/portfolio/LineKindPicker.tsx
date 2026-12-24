@@ -1,3 +1,4 @@
+import { store } from '@/store';
 import { useSyncExternalStore } from 'react';
 import { eur0 } from '@/format';
 import type { LineKind } from '@/exposureLines';
@@ -11,7 +12,7 @@ const OPTIONS: { k: LineKind; label: string; title: string }[] = [
 
 // One choice shared by the filter above the lines and the pills above the sectors and countries,
 // remembered between visits.
-const read = (): LineKind => { try { const v = localStorage.getItem(KEY); return v === 'etf' || v === 'stock' ? v : 'all'; } catch { return 'all'; } };
+const read = (): LineKind => { try { const v = store.getItem(KEY); return v === 'etf' || v === 'stock' ? v : 'all'; } catch { return 'all'; } };
 let current: LineKind = read();
 const listeners = new Set<() => void>();
 const subscribe = (fn: () => void) => { listeners.add(fn); return () => { listeners.delete(fn); }; };
@@ -19,7 +20,7 @@ export function useLineKind() {
   const kind = useSyncExternalStore(subscribe, () => current);
   const choose = (k: LineKind) => {
     current = k;
-    try { localStorage.setItem(KEY, k); } catch { /* not kept */ }
+    try { store.setItem(KEY, k); } catch { /* not kept */ }
     listeners.forEach((fn) => fn());
   };
   return [kind, choose] as const;

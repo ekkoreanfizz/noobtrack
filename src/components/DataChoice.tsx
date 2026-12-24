@@ -1,7 +1,6 @@
-import { useState } from 'react';
 import LogoMark from '@/components/LogoMark';
-import { appSnapshot, MAIN_STATE_KEY } from '@/backup';
-import { markSeen, takeFolder, type DataConflict } from '@/fileStore';
+import { MAIN_STATE_KEY } from '@/store';
+import type { DataConflict } from '@/fileStore';
 import { eur, plural } from '@/format';
 import { NET_WORTH_SNAPSHOTS_KEY } from '@/localSnapshots';
 import type { MultiYearState } from '@/types';
@@ -23,24 +22,11 @@ function facts(data: Record<string, unknown>): string[] {
 }
 
 /** Before the app opens: this browser and the « donnees » folder hold different data. One is kept, the other is put aside. */
-export default function DataChoice({ conflict }: { conflict: DataConflict }) {
-  const [busy, setBusy] = useState(false), [error, setError] = useState('');
-  const local = appSnapshot();
-  const choose = async (folder: boolean) => {
-    setBusy(true); setError('');
-    try {
-      const r = await fetch('/api/donnees', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ data: folder ? local : conflict.folder, apart: true }) });
-      if (!r.ok) throw new Error();
-      if (folder) takeFolder(conflict.folder, conflict.savedAt);
-      // The browser's data are kept: noted as changed since the folder's, so they are the ones saved next.
-      else markSeen(conflict.savedAt, '');
-      window.location.reload();
-    } catch { setBusy(false); setError('La copie de sécurité n’a pas pu être écrite : rien n’a été changé. Vérifie que Noobitracker est toujours ouvert, puis réessaie.'); }
-  };
+export default function DataChoice({ conflict, onChoose }: { conflict: DataConflict; onChoose: (folder: boolean) => void }) {
   const saved = new Date(conflict.savedAt).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
   const cards = [
     { title: 'Le dossier « donnees »', sub: `Enregistré le ${saved}, depuis un autre navigateur ou une autre copie`, list: facts(conflict.folder), folder: true },
-    { title: 'Ce navigateur', sub: 'Ce que cette fenêtre avait gardé de son côté', list: facts(local), folder: false },
+    { title: 'Ce navigateur', sub: 'Ce que cette fenêtre avait gardé de son côté', list: facts(conflict.local), folder: false },
   ];
   return (
     <div className="grid min-h-[calc(100vh/var(--ui-zoom,1))] place-items-center bg-bg-base px-4 py-10">
@@ -54,11 +40,10 @@ export default function DataChoice({ conflict }: { conflict: DataConflict }) {
               <h2 className="text-[15px] font-semibold text-ink">{c.title}</h2>
               <p className="mt-0.5 text-[12.5px] text-ink-muted">{c.sub}</p>
               <ul className="num mt-3 flex-1 space-y-1 text-[13.5px] text-ink">{c.list.map((f) => <li key={f}>{f}</li>)}</ul>
-              <button type="button" disabled={busy} onClick={() => choose(c.folder)} className="btn-primary mt-4 disabled:opacity-50">Garder celles-ci</button>
+              <button type="button" onClick={() => onChoose(c.folder)} className="btn-primary mt-4">Garder celles-ci</button>
             </div>
           ))}
         </div>
-        {error && <p role="alert" className="mt-4 text-sm text-accent-red">{error}</p>}
       </div>
     </div>
   );

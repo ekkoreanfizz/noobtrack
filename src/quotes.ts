@@ -1,3 +1,4 @@
+import { store } from '@/store';
 import type { AppState, Holding } from '@/types';
 import { computePositions } from '@/positions';
 import { isAutoQuoted, isManual, plausible } from '@/insurerQuotes';
@@ -9,7 +10,7 @@ const AT_KEY = 'noobtrack-quotes-at';
 
 /** Time of the last successful price refresh (ms), or null. */
 export const lastQuotesAt = (): number | null => {
-  const v = Number(localStorage.getItem(AT_KEY));
+  const v = Number(store.getItem(AT_KEY));
   return Number.isFinite(v) && v > 0 ? v : null;
 };
 
@@ -65,7 +66,7 @@ export async function refreshAllPrices(state: AppState, set: (fn: (p: AppState) 
       return { ...h, price: q.price, name: isAutoQuoted(s, h) ? h.name : q.name || h.name };
     }),
   }));
-  if (ok > 0) localStorage.setItem(AT_KEY, String(Date.now()));
+  if (ok > 0) store.setItem(AT_KEY, String(Date.now()));
   void fillMissingExposure(state, set);
   return { ok, fail, missing };
 }

@@ -1,3 +1,4 @@
+import { store } from '@/store';
 import { useUiZoom } from '@/uiZoom';
 import UpdateBanner from '@/components/UpdateBanner';
 import { runDueSchedules } from '@/dcaRun';
@@ -58,22 +59,21 @@ import { eur0 } from '@/format';
  */
 function adoptLegacyUserState() {
   try {
-    if (localStorage.getItem(MAIN_STATE_KEY)) return;
+    if (store.getItem(MAIN_STATE_KEY)) return;
     let best: string | null = null;
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      if (!k || !k.startsWith(`${MAIN_STATE_KEY}-`)) continue;
-      const v = localStorage.getItem(k);
+    for (const k of store.keys()) {
+      if (!k.startsWith(`${MAIN_STATE_KEY}-`)) continue;
+      const v = store.getItem(k);
       if (v && (!best || v.length > best.length)) best = v;
     }
-    if (best) localStorage.setItem(MAIN_STATE_KEY, best);
+    if (best) store.setItem(MAIN_STATE_KEY, best);
   } catch {
     // storage unavailable: start from defaults
   }
 }
 adoptLegacyUserState();
 try {
-  if (!localStorage.getItem(FIRST_SEEN_KEY)) localStorage.setItem(FIRST_SEEN_KEY, String(Date.now()));
+  if (!store.getItem(FIRST_SEEN_KEY)) store.setItem(FIRST_SEEN_KEY, String(Date.now()));
 } catch {
   /* storage unavailable */
 }
@@ -94,7 +94,7 @@ function useDailySnapshots(state: AppState) {
 /** Nothing saved yet in this browser: show the welcome screen. */
 const isFirstRun = (() => {
   try {
-    return localStorage.getItem(MAIN_STATE_KEY) == null;
+    return store.getItem(MAIN_STATE_KEY) == null;
   } catch {
     return false;
   }
@@ -177,7 +177,7 @@ function AppInner() {
   const leaveDemo = () => {
     if (!window.confirm('Effacer toutes les données d’exemple et commencer vide ?')) return;
     void clearAllLocalData().then(() => {
-      localStorage.setItem(MAIN_STATE_KEY, JSON.stringify(defaultMultiYearState));
+      store.setItem(MAIN_STATE_KEY, JSON.stringify(defaultMultiYearState));
       window.location.reload();
     });
   };

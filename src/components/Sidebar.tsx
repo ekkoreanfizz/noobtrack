@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import LogoMark from '@/components/LogoMark';
 import ZoomControl from '@/components/ZoomControl';
-import { LayoutDashboard, PiggyBank, TrendingUp, Building2, Home, Wallet, Calculator, Settings as SettingsIcon, Plus, Menu, X, ArrowUpRight, Euro, Minus, RefreshCw, FileText, Gem, ScanSearch, Newspaper, CalendarDays, Search, BookOpen, PieChart } from 'lucide-react';
+import { LayoutDashboard, PiggyBank, TrendingUp, Building2, Home, Wallet, Calculator, Settings as SettingsIcon, Plus, Menu, X, ArrowUpRight, Euro, Minus, RefreshCw, FileText, Gem, ScanSearch, Newspaper, CalendarDays, Search, BookOpen, PieChart, Lock } from 'lucide-react';
+import { headNow, lock } from '@/vault/session';
 import { BACKUP_EVENT, daysSinceBackup, exportBackup, remindDays } from '@/backup';
 
 export type TabId =
@@ -86,7 +87,7 @@ function BackupReminder({ compact = false }: { compact?: boolean }) {
   return (
     <div className="rounded-xl border border-accent-amber/30 bg-warn-bg px-3 py-3 text-[12.5px]">
       <div className="font-semibold text-accent-amber">{title}</div>
-      <div className="text-ink-muted mt-0.5">Tes données ne vivent que dans ce navigateur.</div>
+      <div className="text-ink-muted mt-0.5">Garde une copie ailleurs que sur ce PC.</div>
       <button onClick={exportBackup} className="mt-2 font-semibold text-brand hover:underline">Sauvegarder maintenant</button>
     </div>
   );
@@ -115,7 +116,8 @@ export default function Sidebar({ tab, setTab, hints }: { tab: TabId; setTab: (t
   const settings = LINKS.find((l) => l.id === 'settings')!;
   return (
     <aside className="hidden md:flex h-[calc(100vh/var(--ui-zoom,1))] w-60 shrink-0 flex-col bg-[linear-gradient(180deg,rgb(var(--band-side))_0%,rgb(var(--band-1))_100%)] px-3 pb-4 pt-5">
-      <div className="px-2.5 pb-4"><Logo light /></div>
+      <div className="flex items-center justify-between pb-4 pl-2.5"><Logo light />
+        {headNow() && <button type="button" onClick={() => void lock('demande')} title="Verrouiller" aria-label="Verrouiller l’appli" className="grid h-8 w-8 shrink-0 place-items-center rounded-[10px] text-white hover:bg-white/10"><Lock size={15} /></button>}</div>
       <nav aria-label="Navigation principale" className="flex flex-1 flex-col gap-2.5 overflow-y-auto">
         {groups().map((g) => (
           <section key={g.title} aria-label={g.title} className="shrink-0 overflow-hidden rounded-2xl border-[1.5px] border-white/[0.13] bg-white/[0.05] shadow-[0_2px_0_#2a1c12]">

@@ -1,3 +1,4 @@
+import { store } from '@/store';
 import { useState } from 'react';
 import type { AppState } from '@/types';
 import type { QuickAction } from '@/components/Sidebar';
@@ -22,7 +23,7 @@ export function firstSteps(state: AppState) {
 }
 
 export default function FirstSteps({ state, onAction }: { state: AppState; onAction: (a: QuickAction) => void }) {
-  const [hidden, setHidden] = useState(() => localStorage.getItem(GUIDE_HIDDEN_KEY) === '1');
+  const [hidden, setHidden] = useState(() => store.getItem(GUIDE_HIDDEN_KEY) === '1');
   const steps = firstSteps(state);
   const done = steps.filter((s) => s.done).length;
   if (hidden || done === steps.length) return null;
@@ -50,7 +51,7 @@ export default function FirstSteps({ state, onAction }: { state: AppState; onAct
         ))}
       </div>
       <p className="mt-1.5 text-[12.5px] text-ink-muted">
-        Tu peux faire les étapes dans l’ordre que tu veux, ou <button onClick={() => { localStorage.setItem(GUIDE_HIDDEN_KEY, '1'); setHidden(true); }} className="font-semibold text-brand hover:underline">masquer ce guide</button>.
+        Tu peux faire les étapes dans l’ordre que tu veux, ou <button onClick={() => { store.setItem(GUIDE_HIDDEN_KEY, '1'); setHidden(true); }} className="font-semibold text-brand hover:underline">masquer ce guide</button>.
       </p>
     </section>
   );

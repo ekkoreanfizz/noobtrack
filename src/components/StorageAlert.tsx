@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import { exportBackup } from '@/backup';
-import { STORAGE_FULL_EVENT, storageFull } from '@/useLocalStorage';
+import { STORAGE_FULL_EVENT, storageFull } from '@/store';
 
 /** The browser refused to save (storage full): the last changes would be lost at the next launch. */
 export default function StorageAlert() {

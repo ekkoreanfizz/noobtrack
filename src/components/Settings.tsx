@@ -4,13 +4,18 @@ import type { AppState, BrokerEnvelopeKind } from '@/types';
 import { fr } from '@/format';
 import { Panel, DecimalInput } from '@/components/ui';
 import { BackupCard, BrokersCard, DataCard } from '@/components/SettingsCards';
+import PageTabs from '@/components/PageTabs';
 import RatesPanel from '@/components/RatesPanel';
 import UpdateCard from '@/components/UpdateCard';
+import SecurityPanel from '@/components/settings/SecurityPanel';
 import TaxParamsPanel from '@/components/settings/TaxParamsPanel';
 import ThemePanel from '@/components/settings/ThemePanel';
 import { BUDGET_FIXED_EXPENSE_CATEGORIES, BUDGET_VARIABLE_EXPENSE_CATEGORIES } from '@/defaults';
 
 const ENV_KINDS: BrokerEnvelopeKind[] = ['PEA', 'CTO', 'PEA-PME', 'Assurance Vie', 'PER'];
+
+type Tab = 'general' | 'security' | 'look' | 'rates';
+const TABS: { id: Tab; label: string }[] = [{ id: 'general', label: 'Général' }, { id: 'security', label: 'Sécurité' }, { id: 'look', label: 'Apparence' }, { id: 'rates', label: 'Taux et frais' }];
 
 export default function Settings({
   state,
@@ -21,6 +26,7 @@ export default function Settings({
   set: (fn: (p: AppState) => AppState) => void;
   year?: number;
 }) {
+  const [tab, setTab] = useState<Tab>('general');
   const setTax = (kind: BrokerEnvelopeKind, field: 'flatTax' | 'socialContrib' | 'ttf', value: number) => {
     set((p) => ({
       ...p,
@@ -34,19 +40,22 @@ export default function Settings({
 
   return (
     <div className="mx-auto flex max-w-[1160px] flex-col gap-5">
-      <h1 className="font-display mt-1 text-[30px] sm:text-[34px] font-semibold leading-tight text-ink">Réglages</h1>
+      <h1 className="font-display text-[22px] font-semibold text-ink">Réglages</h1>
+      <PageTabs label="Réglages" tabs={TABS} value={tab} onChange={setTab} />
 
-      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
-        <div className="flex flex-col gap-4">
+      {tab === 'general' && (
+        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
           <BackupCard />
-          <UpdateCard />
-          <DataCard state={state} year={year ?? new Date().getFullYear()} />
+          <div className="flex flex-col gap-4">
+            <UpdateCard />
+            <DataCard state={state} year={year ?? new Date().getFullYear()} />
+          </div>
         </div>
-        <BrokersCard state={state} set={set} />
-      </div>
-
-      <ThemePanel />
-
+      )}
+      {tab === 'security' && <SecurityPanel />}
+      {tab === 'look' && <ThemePanel />}
+      {tab === 'rates' && <>
+      <BrokersCard state={state} set={set} />
       <RatesPanel state={state} set={set} />
 
       {/* Réglages avancés : rarement utiles, gardés pour corriger un cas particulier à la main. */}
@@ -173,6 +182,7 @@ export default function Settings({
       </Panel>
         </div>
       </details>
+      </>}
     </div>
   );
 }

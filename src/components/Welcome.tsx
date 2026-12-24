@@ -1,18 +1,24 @@
 import { useRef, useState } from 'react';
 import LogoMark from '@/components/LogoMark';
-import { importBackup } from '@/backup';
+import { PasswordInput } from '@/components/vault/PasswordFields';
+import { importBackup, NeedsPassword } from '@/backup';
 
 /** First launch: start (guided), restore a backup, or look at example data. */
 export default function Welcome({ onEmpty, onDemo }: { onEmpty: () => void; onDemo: () => void }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const restore = async (file: File | undefined) => {
+  /** Backup made with another password: the file waits while it is asked. */
+  const [locked, setLocked] = useState<File | null>(null), [secret, setSecret] = useState('');
+
+  const restore = async (file: File | undefined, password?: string) => {
     if (!file) return;
+    setError(null);
     try {
-      await importBackup(file);
+      await importBackup(file, password);
       window.location.reload();
     } catch (e) {
+      if (e instanceof NeedsPassword && !password) { setLocked(file); setSecret(''); return; }
       setError(e instanceof Error ? e.message : 'Échec de la restauration.');
     } finally {
       if (fileRef.current) fileRef.current.value = '';
@@ -35,7 +41,7 @@ export default function Welcome({ onEmpty, onDemo }: { onEmpty: () => void; onDe
           <span className="font-display text-[22px] font-semibold text-ink">Noobitracker</span>
         </div>
         <h1 className="font-display mt-7 text-[28px] sm:text-[34px] font-semibold leading-tight tracking-tight text-ink">Tout ton patrimoine, au même endroit.</h1>
-        <p className="mt-1.5 text-[15px] text-ink-muted">Épargne, placements, immobilier, budget et impôts. Tes données restent dans ce navigateur : aucun compte à créer, rien n’est envoyé.</p>
+        <p className="mt-1.5 text-[15px] text-ink-muted">Épargne, placements, immobilier, budget et impôts. Tes données restent sur ce PC, chiffrées : aucun compte à créer, tes montants ne sont jamais envoyés.</p>
         <div className="mt-7 grid gap-3 sm:grid-cols-3">
           {choices.map((c) => (
             <button key={c.title} onClick={c.action}
@@ -47,8 +53,14 @@ export default function Welcome({ onEmpty, onDemo }: { onEmpty: () => void; onDe
           ))}
         </div>
         <input ref={fileRef} type="file" accept="application/json,.json" className="hidden" aria-label="Fichier de sauvegarde" onChange={(e) => restore(e.target.files?.[0])} />
+        {locked && (
+          <form onSubmit={(e) => { e.preventDefault(); void restore(locked, secret); }} className="mt-5 flex max-w-[460px] items-end gap-2">
+            <div className="flex-1"><PasswordInput label="Mot de passe (ou clé de secours) de cette sauvegarde" value={secret} onChange={setSecret} auto /></div>
+            <button type="submit" disabled={!secret} className="btn-primary disabled:opacity-40">Restaurer</button>
+          </form>
+        )}
         {error && <p className="mt-4 text-sm text-accent-red">{error}</p>}
-        <p className="mt-5 text-[12.5px] text-ink-muted">Pense à sauvegarder de temps en temps : si tu effaces les données du navigateur, elles disparaissent. L’appli te le rappellera.</p>
+        <p className="mt-5 text-[12.5px] text-ink-muted">Pense à sauvegarder de temps en temps, sur une clé USB par exemple. L’appli te le rappellera.</p>
       </div>
     </div>
   );

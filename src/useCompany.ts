@@ -1,3 +1,4 @@
+import { store } from '@/store';
 import { useEffect, useState } from 'react';
 import type { CompanyData } from '@/company';
 
@@ -5,7 +6,7 @@ import type { CompanyData } from '@/company';
 const KEY = 'noobtrack-entreprise';
 const MAX_AGE = 30 * 864e5;
 type Store = Record<string, { at: number; data: CompanyData }>;
-const read = (): Store => { try { return JSON.parse(localStorage.getItem(KEY) ?? '{}') as Store; } catch { return {}; } };
+const read = (): Store => { try { return JSON.parse(store.getItem(KEY) ?? '{}') as Store; } catch { return {}; } };
 
 export function useCompany(isin: string | undefined): { data: CompanyData | null; error: string | null; loading: boolean; at: number | null; reload: () => void } {
   const [state, setState] = useState<{ data: CompanyData | null; error: string | null; loading: boolean; at: number | null }>({ data: null, error: null, loading: !!isin, at: null });
@@ -22,7 +23,7 @@ export function useCompany(isin: string | undefined): { data: CompanyData | null
         if (!live) return;
         const at = Date.now();
         // Only a real answer is kept (a network failure is tried again next time).
-        try { const all = read(); all[isin] = { at, data }; localStorage.setItem(KEY, JSON.stringify(all)); } catch { /* full */ }
+        try { const all = read(); all[isin] = { at, data }; store.setItem(KEY, JSON.stringify(all)); } catch { /* full */ }
         setState({ data, error: null, loading: false, at });
       })
       .catch((e: unknown) => live && setState({ data: hit?.data ?? null, error: e instanceof Error ? e.message : 'réseau indisponible', loading: false, at: hit?.at ?? null }));

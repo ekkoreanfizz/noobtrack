@@ -1,3 +1,4 @@
+import { store } from '@/store';
 import { useEffect, useMemo, useState } from 'react';
 import { fetchCandles, type Candle } from '@/priceStats';
 import type { Zone } from '@/sectorRotation';
@@ -8,7 +9,7 @@ export interface ValueReading { values: SectorValues; date: string | null }
 interface Kept extends ValueReading { at: number }
 const KEY = 'noobtrack-secteurs-valeur';
 const DAY = 24 * 3600 * 1000;
-const kept = (): Partial<Record<Zone, Kept>> => { try { return JSON.parse(localStorage.getItem(KEY) ?? '{}') ?? {}; } catch { return {}; } };
+const kept = (): Partial<Record<Zone, Kept>> => { try { return JSON.parse(store.getItem(KEY) ?? '{}') ?? {}; } catch { return {}; } };
 
 /** Valuations: once a day; the last ones read (with their date) when the source does not answer. */
 async function readValues(zone: Zone): Promise<ValueReading | null> {
@@ -19,7 +20,7 @@ async function readValues(zone: Zone): Promise<ValueReading | null> {
     const json = r.ok ? await r.json() as ValueReading : null;
     if (!json?.values) return old ?? null;
     // An incomplete reading is shown but not kept: the missing pages are asked again next time.
-    if (Object.keys(json.values).length > Object.keys(SECTOR_FUNDS[zone].funds).length) try { localStorage.setItem(KEY, JSON.stringify({ ...kept(), [zone]: { ...json, at: Date.now() } })); } catch { /* storage full: read again next time */ }
+    if (Object.keys(json.values).length > Object.keys(SECTOR_FUNDS[zone].funds).length) try { store.setItem(KEY, JSON.stringify({ ...kept(), [zone]: { ...json, at: Date.now() } })); } catch { /* storage full: read again next time */ }
     return json;
   } catch { return old ?? null; }
 }

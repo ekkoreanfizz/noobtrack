@@ -1,3 +1,4 @@
+import { store } from '@/store';
 import { useEffect, useState } from 'react';
 
 /** Articles and videos already opened (their link): their « nouveau » label goes away. Kept on this computer. */
@@ -6,13 +7,13 @@ const MAX = 200;
 const listeners = new Set<() => void>();
 
 function read(): string[] {
-  try { const v = JSON.parse(localStorage.getItem(KEY) ?? '[]'); return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : []; } catch { return []; }
+  try { const v = JSON.parse(store.getItem(KEY) ?? '[]'); return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : []; } catch { return []; }
 }
 
 export function markSeen(link: string) {
   const list = read();
   if (list.includes(link)) return;
-  try { localStorage.setItem(KEY, JSON.stringify([link, ...list].slice(0, MAX))); } catch { /* not kept */ }
+  try { store.setItem(KEY, JSON.stringify([link, ...list].slice(0, MAX))); } catch { /* not kept */ }
   listeners.forEach((fn) => fn());
 }
 

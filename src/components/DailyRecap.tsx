@@ -1,3 +1,4 @@
+import { store } from '@/store';
 import { useEffect, useMemo, useState } from 'react';
 import { ChevronDown, RefreshCw } from 'lucide-react';
 import type { AppState } from '@/types';
@@ -51,7 +52,7 @@ export default function DailyRecap({ state, page = false, bare = false, pickedIn
   const [error, setError] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
   const [idxNews, setIdxNews] = useState<Record<string, News[] | 'loading'>>({});
-  const [hiddenSaved, setHidden] = useState(() => { try { return localStorage.getItem(HIDE_KEY) === '1'; } catch { return false; } });
+  const [hiddenSaved, setHidden] = useState(() => { try { return store.getItem(HIDE_KEY) === '1'; } catch { return false; } });
   const hidden = !page && hiddenSaved;
   const [more, setMore] = useState(false);
 
@@ -97,7 +98,7 @@ export default function DailyRecap({ state, page = false, bare = false, pickedIn
   useEffect(() => { if (bare && (pickedIndex ?? null) !== picked) pick(pickedIndex ?? picked ?? ''); }, [bare, pickedIndex]);
 
   if (!positions.length) return null;
-  const toggleHidden = () => { const v = !hiddenSaved; setHidden(v); try { localStorage.setItem(HIDE_KEY, v ? '1' : '0'); } catch { /* not kept */ } };
+  const toggleHidden = () => { const v = !hiddenSaved; setHidden(v); try { store.setItem(HIDE_KEY, v ? '1' : '0'); } catch { /* not kept */ } };
   const recap = data ? buildRecap(positions, state.holdings, data.daily, data.indices) : null;
   const idx = (id: string) => data?.indices.find((i) => i.id === id);
   const cac = idx('cac');

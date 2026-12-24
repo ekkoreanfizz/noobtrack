@@ -1,12 +1,12 @@
-import { appSnapshot, MAIN_STATE_KEY, writeSnapshot } from '@/backup';
+import { allValues, MAIN_STATE_KEY, store } from '@/store';
 
 /**
- * Noobtrack.exe keeps a copy of all the data in the "donnees" folder next to it
- * (GET/PUT /api/donnees). Here, in the browser:
- * - if this browser has nothing yet but the folder has data, they are put back;
- * - then every change is copied to the folder (a few seconds later).
+ * Noobtrack.exe keeps all the data in the "donnees" folder next to it (GET/PUT /api/donnees), encrypted by
+ * src/vault/session.ts, which decides what to open with and when to save:
+ * - if this browser has nothing yet but the folder has data, they are used;
+ * - then every change is copied to the folder (a few seconds later);
  * - if the folder was saved from elsewhere since, its data are taken; when this browser has changes of its own too,
- *   the person chooses (see whichData);
+ *   the person chooses (see whichData).
  * With `npm run dev` there is no such folder: nothing happens.
  */
 export const FILE_MIRROR_EVENT = 'noobtrack:file-mirror';
@@ -19,13 +19,13 @@ export let fileMirror: { folder: string; savedAt: number | null } | null = null;
 const SEEN_KEY = 'noobitracker-dossier-vu';
 export interface Seen { at: number; sum: string }
 export const sumOf = (raw: string): string => { let h = 5381; for (let i = 0; i < raw.length; i++) h = (Math.imul(h, 33) ^ raw.charCodeAt(i)) >>> 0; return `${raw.length}-${h.toString(36)}`; };
-const readSeen = (): Seen | null => { try { const v = JSON.parse(localStorage.getItem(SEEN_KEY) ?? 'null'); return typeof v?.at === 'number' && typeof v.sum === 'string' ? v : null; } catch { return null; } };
-export function markSeen(at: number | null, raw = localStorage.getItem(MAIN_STATE_KEY) ?? '') {
+export const readSeen = (): Seen | null => { try { const v = JSON.parse(localStorage.getItem(SEEN_KEY) ?? 'null'); return typeof v?.at === 'number' && typeof v.sum === 'string' ? v : null; } catch { return null; } };
+export function markSeen(at: number | null, raw = store.getItem(MAIN_STATE_KEY) ?? '') {
   try { if (at) localStorage.setItem(SEEN_KEY, JSON.stringify({ at, sum: sumOf(raw) })); else localStorage.removeItem(SEEN_KEY); } catch { /* storage full: asked again next time */ }
 }
 
 /** Data differing between this browser and the folder: shown by DataChoice, before the app opens. */
-export interface DataConflict { folder: Record<string, unknown>; savedAt: number }
+export interface DataConflict { folder: Record<string, unknown>; local: Record<string, unknown>; savedAt: number }
 
 /**
  * Which data to open with. `folder`: this browser has nothing, or nothing new since the folder's data it knew, while the
@@ -41,62 +41,73 @@ export function whichData(local: string | null, folder: Record<string, unknown> 
   return seen?.at === savedAt ? 'browser' : 'ask';
 }
 
-/** Puts the folder's data in this browser, in place of its own. */
-export function takeFolder(folder: Record<string, unknown>, savedAt: number | null): number {
-  // A key this browser has and the folder does not would mix the two.
-  for (const k of Object.keys(appSnapshot())) if (!(k in folder)) localStorage.removeItem(k);
-  const n = writeSnapshot(folder);
-  markSeen(savedAt);
-  return n;
-}
+export interface Folder { data: Record<string, unknown> | null; folder: string; savedAt: number | null }
 
-export async function startFileMirror(): Promise<'restored' | 'on' | 'off' | DataConflict> {
-  let body: { data: Record<string, unknown> | null; folder: string; savedAt?: number | null };
+/** The folder's content, or null when there is none (development, or the app's server is stopped). */
+export async function readFolder(): Promise<Folder | null> {
   try {
     const resp = await fetch('/api/donnees', { cache: 'no-store' });
-    if (!resp.ok || !(resp.headers.get('content-type') ?? '').includes('json')) return 'off';
-    body = await resp.json();
-  } catch {
-    return 'off';
-  }
-  fileMirror = { folder: body.folder, savedAt: null };
-  const local = localStorage.getItem(MAIN_STATE_KEY);
-  const savedAt = body.savedAt ?? null, which = whichData(local, body.data, savedAt, readSeen());
-  if (which === 'ask') return { folder: body.data!, savedAt: savedAt! };
-  if (which === 'folder' && takeFolder(body.data!, savedAt) > 0) return 'restored';
+    if (!resp.ok || !(resp.headers.get('content-type') ?? '').includes('json')) return null;
+    const b = await resp.json();
+    return { data: b.data ?? null, folder: b.folder, savedAt: b.savedAt ?? null };
+  } catch { return null; }
+}
 
-  // The folder as read at the start; the first save must not pass over one made meanwhile either.
-  let known = savedAt ?? undefined;
-  let last = '', busy = false, stopped = false;
-  /** `leaving`: the window closes, the save under way (if any) is this window's own and must not hold back the last one. */
-  const push = async (leaving = false) => {
-    const snap = JSON.stringify(appSnapshot());
-    if (snap === last || stopped || (busy && !leaving)) return;
-    const seen = busy ? undefined : known, raw = localStorage.getItem(MAIN_STATE_KEY) ?? '';
-    busy = true;
+const put = (body: object, keepalive = false) => fetch('/api/donnees', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), keepalive });
+
+/** Written to the folder now, whatever is there. The time of the save; throws when it was not written. */
+export async function saveToFolder(data: object): Promise<number> {
+  const r = await put({ data });
+  if (!r.ok) throw new Error('dossier');
+  return (await r.json()).at;
+}
+/** Kept in « donnees › copies », without touching the main file. */
+export async function putAside(data: object): Promise<void> {
+  if (!(await put({ data, apart: true })).ok) throw new Error('dossier');
+}
+
+/** Noobtrack.exe stops by itself a few minutes after the last window closes: tell it we are here. */
+export function tellAlive() {
+  const alive = () => { fetch('/api/alive', { cache: 'no-store' }).catch(() => {}); };
+  alive();
+  window.setInterval(alive, 20_000);
+}
+
+/**
+ * Copies every change to the folder. `known`: time of the folder's save this window started from; the first save must
+ * not pass over one made meanwhile. `body`: the data as written. `elsewhere`: someone else saved, this window must stop.
+ * `push` saves at once and says whether the folder is up to date (`again`: even if no value changed, the password did).
+ */
+export interface Mirror { push: (leaving?: boolean, again?: boolean) => Promise<boolean>; stop: () => void }
+export function startMirror(folder: string, known: number | undefined, body: () => object, elsewhere: () => void): Mirror {
+  fileMirror = { folder, savedAt: null };
+  let last = '', under: Promise<boolean> | null = null, stopped = false;
+  const save = async (snap: string, seen: number | undefined, leaving: boolean): Promise<boolean> => {
+    const raw = store.getItem(MAIN_STATE_KEY) ?? '', data = body();
     try {
-      const r = await fetch('/api/donnees', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: `{"data":${snap}${seen ? `,"vu":${seen}` : ''}}`, keepalive: snap.length < 60000 });
+      const r = await put({ data, ...(seen ? { vu: seen } : {}) }, leaving && JSON.stringify(data).length < 60000);
       if (r.ok) {
         last = snap;
         known = (await r.json())?.at ?? undefined;
         markSeen(known ?? null, raw);
-        fileMirror = { folder: body.folder, savedAt: Date.now() };
+        fileMirror = { folder, savedAt: Date.now() };
         window.dispatchEvent(new Event(FILE_MIRROR_EVENT));
-      } else if (r.status === 409) {
-        // Another window of this browser may have just saved (same data here: nothing to ask, go on from its save).
-        // Otherwise it is another browser: start again, which settles whose data to open with.
-        const at = (await r.json())?.savedAt;
-        await new Promise((ok) => setTimeout(ok, 1500));
-        if (readSeen()?.at === at) known = at; else { stopped = true; window.location.reload(); }
+        return true;
       }
-    } catch { /* server stopped: the next change tries again */ } finally { busy = false; }
+      if (r.status === 409) { stopped = true; elsewhere(); }
+    } catch { /* server stopped: the next change tries again */ }
+    return false;
   };
-  void push();
-  window.setInterval(() => void push(), 3000);
+  /** `leaving`: the window closes, the save under way (if any) is this window's own and must not hold back the last one. */
+  const push = async (leaving = false, again = false): Promise<boolean> => {
+    if (stopped) return false;
+    if (under && !leaving) await under;
+    const snap = JSON.stringify(allValues());
+    if (snap === last && !again) return true;
+    under = save(snap, under ? undefined : known, leaving);
+    try { return await under; } finally { under = null; }
+  };
+  window.setInterval(() => { if (!under) void push(); }, 3000);
   window.addEventListener('pagehide', () => void push(true));
-  // Noobtrack.exe stops by itself a few minutes after the last window closes: tell it we are here.
-  const alive = () => { fetch('/api/alive', { cache: 'no-store' }).catch(() => {}); };
-  alive();
-  window.setInterval(alive, 20_000);
-  return 'on';
+  return { push, stop: () => { stopped = true; } };
 }

@@ -1,3 +1,4 @@
+import { store } from '@/store';
 import { createContext, Fragment, useContext, useEffect, useState, type ReactNode } from 'react';
 import { ChevronDown, ChevronUp, Eye, EyeOff } from 'lucide-react';
 import { arrange, move, type Layout } from '@/components/DashboardLayout';
@@ -13,7 +14,7 @@ const CustomCtx = createContext<Ctx>({ editing: false, layout: { order: [], hidd
 
 function read(key: string): Layout {
   try {
-    const v = JSON.parse(localStorage.getItem(key) ?? 'null');
+    const v = JSON.parse(store.getItem(key) ?? 'null');
     if (v && Array.isArray(v.order) && Array.isArray(v.hidden)) return { order: v.order.map(String), hidden: v.hidden.map(String) };
   } catch { /* default */ }
   return { order: [], hidden: [] };
@@ -27,11 +28,11 @@ export function useCustomLayout(key: string, extras: string[] = []) {
   const [layout, setLayout] = useState<Layout>(() => {
     const l = read(key);
     if (!extras.length) return l;
-    try { if (localStorage.getItem(`${key}-190`)) return l; localStorage.setItem(`${key}-190`, '1'); } catch { /* storage unavailable */ }
+    try { if (store.getItem(`${key}-190`)) return l; store.setItem(`${key}-190`, '1'); } catch { /* storage unavailable */ }
     return { ...l, hidden: [...new Set([...l.hidden, ...extras])] };
   });
   const [editing, setEditing] = useState(false);
-  useEffect(() => { try { localStorage.setItem(key, JSON.stringify(layout)); } catch { /* storage full: layout only */ } }, [key, layout]);
+  useEffect(() => { try { store.setItem(key, JSON.stringify(layout)); } catch { /* storage full: layout only */ } }, [key, layout]);
   return { layout, setLayout, editing, setEditing };
 }
 

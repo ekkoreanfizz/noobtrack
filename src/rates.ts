@@ -1,3 +1,4 @@
+import { store } from '@/store';
 import { useCallback, useEffect, useState } from 'react';
 import EMBEDDED from '@/data/taux.json';
 import type { AppState, TaxParams, BrokerEnvelopeKind } from '@/types';
@@ -19,7 +20,7 @@ export const embeddedRates: Rates = EMBEDDED;
 
 function read<T>(key: string): T | null {
   try {
-    const raw = localStorage.getItem(key);
+    const raw = store.getItem(key);
     return raw ? (JSON.parse(raw) as T) : null;
   } catch {
     return null;
@@ -27,7 +28,7 @@ function read<T>(key: string): T | null {
 }
 function write(key: string, v: unknown) {
   try {
-    localStorage.setItem(key, JSON.stringify(v));
+    store.setItem(key, JSON.stringify(v));
   } catch {
     /* storage full or unavailable: the check simply runs again next time */
   }
