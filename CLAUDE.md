@@ -164,6 +164,10 @@ Utilisateur : Aubin, PC Windows `pcfixeaubin`, appli dans `C:\Users\aubin\Downlo
   `yearLines` : performance de chaque ligne sur l'année (cours du 1er janvier, ou prix payé, ou cours du jour d'ajout si `initial`), achats et ventes compris, sans dividendes ; ligne écartée si le cours est à plus de 40 %
   du prix payé (division, autre devise). « Même rythme » seulement à partir de 3 mois suivis. Jusqu'à fin mars la page s'ouvre sur l'année passée (`storyYear`). Impression : `usePrinting`.
 - 1.9.10 : zoom du menu, `ZoomControl` (en bas de `Sidebar`, à côté de Réglages), 70 à 130 % **du zoom automatique** (`setUserZoom`, clé `noobtrack-zoom`) ; test `tests/e2e/zoom_ui.py [largeur hauteur]`.
+- Page « Agenda » (`agenda`, `components/Agenda.tsx` + `components/agenda/*`, calcul `agenda.ts`, `useAgenda.ts`) : taux, inflation et emploi = `agenda.json` (racine, dates des calendriers officiels, heures de Paris),
+  lu sur GitHub `main` par `/api/agenda` : pousser ce seul fichier (monter `updated`) met l'appli à jour sans nouvelle version. Dates 2028 à ajouter fin 2027. Son `results` = date lue sur le site d'une entreprise,
+  prioritaire sur Yahoo. Résultats : calendrier Yahoo `calendar-events?tickersFilter=` (sans crumb, 4 mois, estimations écartées), lu 2 fois par jour, clé `noobtrack-agenda`. Géants suivis : `agendaCompanies.ts`.
+  Yahoo n'a jamais de date pour LVMH ni Roche. Tests : `tests/logic/v29.ts`, `tests/e2e/agenda_ui.py`.
 - Cartes du marché 1.5.0 : `SectorRotation.tsx` + `sectorRotation.ts` (fonds sectoriels iShares STOXX 600 / SPDR via `/api/historique`),
   `Readings.tsx` (Substack) via
   `src/feeds.ts` et `server/feeds.ts` (`/api/flux`, seulement `*.substack.com/feed` et les flux de chaîne YouTube).
