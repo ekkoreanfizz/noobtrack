@@ -7,6 +7,7 @@ import { newRescueKey } from '@/vault/crypto';
 import { helloAvailable, helloError } from '@/vault/hello';
 import { LOCK_CHOICES, lockMinutes, setLockMinutes } from '@/vault/idle';
 import { headNow, lock } from '@/vault/session';
+import { offerToRemember } from '@/vault/remember';
 import { changePassword, renewRescue, turnOffHello, turnOnHello } from '@/vault/ways';
 
 const card = `${DASH_FRAME} px-5 py-5 sm:px-6`;
@@ -43,7 +44,7 @@ export default function SecurityPanel() {
   };
   const savePassword = async () => {
     setBusy(true); setError('');
-    try { if (await changePassword(current, next!)) done('Ton mot de passe est changé.'); else setError('Ce n’est pas ton mot de passe actuel.'); }
+    try { if (await changePassword(current, next!)) { offerToRemember(next!); done('Ton mot de passe est changé.'); } else setError('Ce n’est pas ton mot de passe actuel.'); }
     catch { setError(NOT_SAVED); }
     finally { setBusy(false); }
   };

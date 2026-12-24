@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import Frame, { outline } from '@/components/vault/Frame';
 import { AppName, NewPassword, PasswordInput } from '@/components/vault/PasswordFields';
 import { openWithHello, openWithPassword, openWithRescue, readRescueKey, type Head } from '@/vault/crypto';
 import { askHello, helloAvailable, helloError } from '@/vault/hello';
+import { offerToRemember } from '@/vault/remember';
 import { lockReason, startOver, unlock, type Ask } from '@/vault/session';
 import { setPassword } from '@/vault/ways';
 
@@ -31,6 +32,13 @@ export default function LockScreen({ head, ask, onOpen }: { head: Head; ask: Ask
     try { secret = await askHello(head.hello!.credential, head.hello!.salt); } catch (e) { setError(helloError(e)); setBusy(false); return; }
     await attempt(async (h) => (secret ? openWithHello(h, secret) : null), 'Windows Hello n’a pas pu ouvrir l’appli. Utilise ton mot de passe.', onOpen);
   };
+  /** Read in the field itself: a password filled by the browser may not have reached `typed` yet. */
+  const withPassword = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const password = String(new FormData(e.currentTarget).get('password') ?? '');
+    if (!password || busy) return;
+    void attempt((h) => openWithPassword(h, password), 'Ce n’est pas le bon mot de passe.', () => { offerToRemember(password); onOpen(); });
+  };
   const alert = error && <p role="alert" className="mt-3 text-[13px] text-accent-red">{error}</p>;
 
   if (view === 'rescue') return (
@@ -46,7 +54,7 @@ export default function LockScreen({ head, ask, onOpen }: { head: Head; ask: Ask
   );
   if (view === 'renew') return (
     <Frame title="Choisis un nouveau mot de passe" sub="Ta clé de secours reste la même.">
-      <form onSubmit={(e) => { e.preventDefault(); if (!next) return; setBusy(true); setError(''); setPassword(next).then(onOpen, () => setError('Le nouveau mot de passe n’a pas pu être enregistré. Réessaie.')).finally(() => setBusy(false)); }}>
+      <form onSubmit={(e) => { e.preventDefault(); if (!next) return; setBusy(true); setError(''); setPassword(next).then(() => { offerToRemember(next); onOpen(); }, () => setError('Le nouveau mot de passe n’a pas pu être enregistré. Réessaie.')).finally(() => setBusy(false)); }}>
         <NewPassword onReady={setNext} />{alert}
         <button type="submit" disabled={!next || busy} className={`${main} mt-5`}>Enregistrer et ouvrir</button>
       </form>
@@ -67,11 +75,11 @@ export default function LockScreen({ head, ask, onOpen }: { head: Head; ask: Ask
         <button type="button" autoFocus disabled={busy} onClick={() => void withHello()} className={main}>Ouvrir avec Windows Hello</button>
         <div className="my-4 flex items-center gap-3 text-[12.5px] text-ink-muted"><span className="h-px flex-1 bg-line-strong" />ou<span className="h-px flex-1 bg-line-strong" /></div>
       </>}
-      <form onSubmit={(e) => { e.preventDefault(); if (typed) void attempt((h) => openWithPassword(h, typed), 'Ce n’est pas le bon mot de passe.', onOpen); }}>
+      <form onSubmit={withPassword}>
         <AppName />
         <PasswordInput label="Mot de passe" value={typed} onChange={setTyped} auto={!head.hello} />
         {alert}
-        <button type="submit" disabled={busy || !typed} className={`${hello ? outline : main} mt-4`}>{busy ? 'Ouverture…' : 'Ouvrir'}</button>
+        <button type="submit" disabled={busy} className={`${hello ? outline : main} mt-4`}>{busy ? 'Ouverture…' : 'Ouvrir'}</button>
       </form>
       <p className="mt-5 text-center"><button type="button" className={link} onClick={() => go('rescue')}>Mot de passe oublié ?</button></p>
     </Frame>

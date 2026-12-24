@@ -1,6 +1,7 @@
 - Mot de passe : l'appli te demande d'en choisir un à la prochaine ouverture. Tes données, leurs copies et tes sauvegardes sont chiffrées : sans lui, les fichiers sont illisibles
 - Note bien la clé de secours qu'elle te donne : elle rouvre l'appli si tu oublies ton mot de passe. Sans l'un ni l'autre, tes données sont perdues
 - Windows Hello : ton visage, ton empreinte ou le code PIN de ton PC à la place du mot de passe, si ton Windows le permet
+- Ton navigateur peut aussi enregistrer le mot de passe et le remplir à ta place à l'ouverture
 - L'appli se verrouille toute seule après 15 minutes sans activité (durée au choix), ou avec le cadenas en haut du menu
 - Réglages est rangé en onglets : Général, Sécurité, Apparence, Taux et frais
 - La page de l'appli ne peut plus contacter d'autre site que le lecteur YouTube

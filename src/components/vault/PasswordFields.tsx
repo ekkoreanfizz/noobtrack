@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
-import { passwordProblem } from '@/vault/password';
+import { APP_NAME, passwordProblem } from '@/vault/password';
 
 /** One password field, with the eye that shows what is typed. */
 export function PasswordInput({ label, value, onChange, auto, fresh = false }: { label: string; value: string; onChange: (v: string) => void; auto?: boolean; /** A new password, not the current one. */ fresh?: boolean }) {
@@ -8,7 +8,7 @@ export function PasswordInput({ label, value, onChange, auto, fresh = false }: {
   return (
     <label className="block text-[13px] text-ink-muted">{label}
       <span className="relative mt-1.5 block">
-        <input type={shown ? 'text' : 'password'} value={value} onChange={(e) => onChange(e.target.value)} autoFocus={auto} autoComplete={fresh ? 'new-password' : 'current-password'} className="input-base w-full py-2.5 pr-11 text-[15px] text-ink" />
+        <input name={fresh ? 'new-password' : 'password'} type={shown ? 'text' : 'password'} value={value} onChange={(e) => onChange(e.target.value)} autoFocus={auto} autoComplete={fresh ? 'new-password' : 'current-password'} className="input-base w-full py-2.5 pr-11 text-[15px] text-ink" />
         <button type="button" onClick={() => setShown(!shown)} aria-label={shown ? 'Cacher le mot de passe' : 'Voir le mot de passe'} className="absolute inset-y-0 right-0 grid w-11 place-items-center text-ink-muted hover:text-ink">{shown ? <EyeOff size={17} /> : <Eye size={17} />}</button>
       </span>
     </label>
@@ -16,7 +16,7 @@ export function PasswordInput({ label, value, onChange, auto, fresh = false }: {
 }
 
 /** For password managers: they file the password under this name. */
-export const AppName = () => <input type="text" name="username" autoComplete="username" value="Noobitracker" readOnly hidden />;
+export const AppName = () => <input type="text" name="username" autoComplete="username" value={APP_NAME} readOnly hidden />;
 
 /** A new password typed twice. `onReady` gets it once it is good, null until then. */
 export function NewPassword({ onReady }: { onReady: (p: string | null) => void }) {

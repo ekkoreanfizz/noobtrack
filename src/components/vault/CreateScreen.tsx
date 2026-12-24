@@ -5,6 +5,7 @@ import RescueKey from '@/components/vault/RescueKey';
 import { newRescueKey } from '@/vault/crypto';
 import { helloAvailable, helloError } from '@/vault/hello';
 import { turnOnHello } from '@/vault/ways';
+import { offerToRemember } from '@/vault/remember';
 import { create, type Ask } from '@/vault/session';
 
 /** First opening with a password: choose it, keep the recovery key, then Windows Hello if this PC has it. */
@@ -15,7 +16,7 @@ export default function CreateScreen({ ask, onOpen }: { ask: Ask; onOpen: () => 
   useEffect(() => { void helloAvailable().then(setHello); }, []);
   const encrypt = async () => {
     setBusy(true); setError('');
-    try { await create(password!, rescue, ask); if (hello) setStep('hello'); else onOpen(); }
+    try { await create(password!, rescue, ask); offerToRemember(password!); if (hello) setStep('hello'); else onOpen(); }
     catch { setError('Le mot de passe n’a pas pu être mis en place : tes données n’ont pas été changées. Ferme l’appli, rouvre-la, puis réessaie.'); }
     finally { setBusy(false); }
   };
@@ -31,6 +32,7 @@ export default function CreateScreen({ ask, onOpen }: { ask: Ask; onOpen: () => 
     <Frame title="Choisis ton mot de passe" sub="Il chiffre tes données sur ce PC : sans lui, les fichiers sont illisibles.">
       <form onSubmit={(e) => { e.preventDefault(); if (password) setStep('key'); }}>
         <NewPassword onReady={setPassword} />
+        <p className="mt-3 text-[12.5px] text-ink-muted">Ton navigateur te proposera peut-être de l’enregistrer : il pourra ensuite le remplir pour toi.</p>
         <button type="submit" disabled={!password} className="btn-primary mt-5 w-full justify-center rounded-full py-3 text-[14px] disabled:opacity-40">Continuer</button>
       </form>
     </Frame>

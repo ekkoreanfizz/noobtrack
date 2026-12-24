@@ -10,3 +10,6 @@ export function passwordProblem(p: string): string | null {
   if (rest.length < 5 && plain.length >= 5 && rest !== plain) return 'Trop facile à deviner. Prends plutôt 3 ou 4 mots au hasard.';
   return null;
 }
+
+/** The name under which a password manager files the password. */
+export const APP_NAME = 'Noobitracker';
