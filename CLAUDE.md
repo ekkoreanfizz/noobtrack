@@ -197,6 +197,9 @@ Utilisateur : Aubin, sur un PC Windows (le dossier `donnees` à côté de son ex
   (`BENCHMARKS` de `YearlyPerformance.tsx`, `old` = ancien indice enregistré). Hypothèses communes à Retraite et Projection : `assumptions` (`retirement.ts`, `state.retirement.rate` = moyen, `rateLow`/`rateHigh` = 2 points
   d'écart tant qu'ils ne sont pas saisis, `realRate` retire la hausse des prix). `prepay.ts` + `credits/PrepayWindow` : remboursement anticipé, mensualité inchangée, `breakEven` = rendement à battre, frais = maximum légal
   (fiches F1669 et F2440 de service-public.gouv.fr, à revérifier chaque année). « Ton brief » : `gainByName` (`dayGain.ts`). Tests : `tests/logic/v31.ts`.
+- 1.9.21 : `channelTop` ne trace un haut de canal que s'il y a deux refus séparés depuis le départ de la bande (retour dans la moitié basse entre les deux, 18 mois) : l'auteur n'en trace pas
+  sur Neurones (sommets 2024 et 2025 = un seul). `lastHigh` = dernier grand sommet en résistance (sous le corps si d'autres sommets ont buté là), pas s'il se confond avec le haut du canal.
+  Épaisseur : `TitleEngine.thicken`, `lig.e` (bandes), `Drawn.w` (droites). `useCompany` : 2 lectures à la fois, sinon le navigateur (6 appels) retenait les cours du graphique.
 - Lectures 1.5.0 : `Readings.tsx` (Substack) via
   `src/feeds.ts` et `server/feeds.ts` (`/api/flux`, seulement `*.substack.com/feed` et les flux de chaîne YouTube).
   Zone Bourse : leurs CGU interdisent toute reprise, même un lien sans autorisation → ne pas l'utiliser.
