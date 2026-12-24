@@ -86,6 +86,7 @@ export async function eveningCheck(dir: string, tell: (m: Message) => Promise<un
   for (const m of shown) await tell(m);
   const old = isoDay(new Date(today.getTime() - 60 * 864e5));
   if (list.length) writePlan(dir, { ...p, told: { ...Object.fromEntries(Object.entries(p.told).filter(([, d]) => d >= old)), ...Object.fromEntries(list.map((m) => [m.key, isoDay(today)])) } });
-  log(`veille : ${symbols.length} titres avec alerte et ${lines.length} lignes, ${unread(days).length} sans cours${unread(days).slice(0, 1).map((x) => ` (${(days[x] as { error?: string } | undefined)?.error ?? 'pas de réponse'})`).join('')}, ${list.length} notification(s)`);
+  const until = Object.values(days).flatMap((h) => ('points' in h ? [h.points[h.points.length - 1].date] : [])).sort()[0];
+  log(`veille : ${symbols.length} titres avec alerte et ${lines.length} lignes, ${unread(days).length} sans cours${unread(days).slice(0, 1).map((x) => ` (${(days[x] as { error?: string } | undefined)?.error ?? 'pas de réponse'})`).join('')}, ${list.length} notification(s)${until ? `, cours du ${until}` : ''}`);
   return list;
 }

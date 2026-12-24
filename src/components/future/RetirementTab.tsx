@@ -41,7 +41,7 @@ export default function RetirementTab({ state, set }: { state: AppState; set: (f
             <div className="num relative mt-8">
               <div className="flex h-9 overflow-hidden rounded-lg bg-white/10 text-[13.5px] font-semibold text-[#2b2118]">
                 {r.pension > 0 && <span className="flex items-center overflow-hidden whitespace-nowrap bg-[#e8d5c0] px-3" style={{ width: `${(r.pension / top) * 100}%` }} title={`Pension : ${eur0(r.pension)}`}>Pension {eur0(r.pension)}</span>}
-                {r.fromSavings > 0 && <span className="flex items-center overflow-hidden justify-end whitespace-nowrap bg-[#c4cf8f] px-3" style={{ width: `${(r.fromSavings / top) * 100}%` }} title={`Ton épargne : ${eur0(r.fromSavings)}`}>Ton épargne {eur0(r.fromSavings)}</span>}
+                {r.fromSavings > 0 && <span className={`flex items-center overflow-hidden whitespace-nowrap bg-[#c4cf8f] px-3 ${/* away from the mark of the goal */ r.wanted > r.pension + r.fromSavings / 2 ? '' : 'justify-end'}`} style={{ width: `${(r.fromSavings / top) * 100}%` }} title={`Ton épargne : ${eur0(r.fromSavings)}`}>Ton épargne {eur0(r.fromSavings)}</span>}
               </div>
               {r.wanted > 0 && <><i aria-hidden="true" className="absolute -bottom-2 -top-2 border-l-2 border-dashed border-white" style={{ left: `calc(${(r.wanted / top) * 100}% - 1px)` }} />
                 <span className="absolute -top-7 whitespace-nowrap text-[12.5px] font-semibold" style={r.wanted / top > 0.8 ? { right: `${100 - (r.wanted / top) * 100}%` } : { left: `${(r.wanted / top) * 100}%` }}>ton but : {eur0(r.wanted)}</span></>}

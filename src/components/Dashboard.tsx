@@ -146,7 +146,7 @@ export default function Dashboard({ state, year, set, go, onAction }: {
       <MoveAlert state={state} go={go} />
       <FirstSteps state={state} onAction={onAction} />
 
-      <DashHero netWorth={totals.netWorth} earned={earned ? { gain: earned.gain, label: earnedLabel } : null} posts={patri} snaps={snaps} />
+      <DashHero netWorth={totals.netWorth} debt={totals.otherDebt} earned={earned ? { gain: earned.gain, label: earnedLabel } : null} posts={patri} snaps={snaps} />
 
       {/* Tuiles */}
       <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">

@@ -35,8 +35,10 @@ export default function UpcomingDividends({ state, envelopeId }: { state: AppSta
   const total = rows.reduce((s, r) => s + r.eur, 0);
   const valued = lines.reduce((s, l) => s + l.value, 0);
   const now = new Date();
-  const months = Array.from({ length: 12 }, (_, i) => {
-    const d = new Date(now.getFullYear(), now.getMonth() + 1 + i, 1);
+  // The current month too when a payment is still expected before its end, so that the bars add up to the total.
+  const soon = rows.some((r) => r.date.startsWith(`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`)) ? 1 : 0;
+  const months = Array.from({ length: 12 + soon }, (_, i) => {
+    const d = new Date(now.getFullYear(), now.getMonth() + 1 - soon + i, 1);
     const mm = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
     return { key: mm, label: MONTHS[d.getMonth()], value: rows.filter((r) => r.date.startsWith(mm)).reduce((s, r) => s + r.eur, 0) || null };
   });
