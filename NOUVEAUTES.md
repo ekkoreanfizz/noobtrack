@@ -1,7 +1,2 @@
-- Actions cotées en livres, francs suisses, yens… : le cours est maintenant converti en euros. Vodafone s'affichait à 126 € au lieu de 1,51 €, parce que Londres compte en pence
-- Division d'actions et actions gratuites : l'appli les repère dans Investissements et te propose de corriger tes anciens ordres. Rien ne change sans ton clic
-- « Année par année » donne les mêmes chiffres que la courbe au-dessus. La première année était fausse quand tu avais acheté en cours de route
-- Dividende exceptionnel : il ne fait plus passer le dividende de l'année suivante pour une baisse. TotalEnergies n'est plus marqué « Fragile » pour ça
-- « À regarder aujourd'hui » ne montre que ce qui est nouveau à la dernière séance. Le reste est rangé dans « Déjà là les jours d'avant »
-- Si tu ouvres l'appli dans un autre navigateur, ses vieilles données n'écrasent plus les récentes. Si les deux ont changé, elle te demande lesquelles garder
-- Un site ouvert dans un autre onglet ne peut plus lire tes données
+- Ressources : quand YouTube est en panne, la dernière vidéo connue reste affichée avec ses titres et son résumé, au lieu d'une page vide. L'appli réessaie toute seule
+- Si tu n'avais pas encore la 1.9.11 : cours toujours convertis en euros, divisions d'actions repérées, « Année par année » corrigé, dividendes exceptionnels mieux comptés, et données récentes protégées

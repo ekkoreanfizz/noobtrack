@@ -44,7 +44,7 @@ export default function Resources({ state, set }: { state: AppState; set: Set })
   const mine = useMine(state);
   const summaries = useSummaries();
   const of = (channel: string) => summaries.filter((s) => s.channel === channel);
-  const friday = useVideoTitles(state);
+  const friday = useVideoTitles(state, summaries);
   const point = useMarketPoint(state, mine.own, summaries);
   const articles = useArticles(mine.own);
   const seen = useSeen();
@@ -66,6 +66,7 @@ export default function Resources({ state, set }: { state: AppState; set: Set })
     { id: 'lectures' as const, icon: <BookOpen size={17} />, label: 'Mes lectures', sub: articles.authors.map((a) => a.name).join(', ') || 'Aucun auteur suivi', item: last },
   ];
   const wait = (v: unknown, failed: boolean) => <p className={`${DASH_FRAME} px-5 py-4 text-[13px] text-ink-muted`}>{failed ? 'La chaîne n’a pas pu être lue (connexion ou YouTube indisponible). Réessaie plus tard.' : v === undefined ? 'Lecture de la dernière vidéo…' : 'Aucune vidéo avec sommaire parmi les dernières publiées.'}</p>;
+  const old = <p role="status" className="rounded-lg bg-warn-bg px-4 py-2.5 text-[13px] text-ink">YouTube ne donne pas la liste des vidéos en ce moment : voici la dernière connue. L’appli réessaie toute seule.</p>;
   const chart = (m: Moment) => <TitleChart symbol={m.symbol} name={m.name} tie={m.tie} plain={!!m.symbol && isMarket(m.symbol)} onFollow={mine.follow} state={state} set={set} />;
 
   return (
@@ -83,6 +84,8 @@ export default function Resources({ state, set }: { state: AppState; set: Set })
           );
         })}
       </div>
+
+      {(tab === 'vendredi' ? friday.stale : tab === 'mardi' && point.stale) && old}
 
       {tab === 'vendredi' && (friday.video ? <PlayerView summaries={of(FRIDAY_CHANNEL.name)} key={friday.titles.length ? 't' : 'p'} video={friday.video} moments={friday.titles.length ? moments(friday.video, friday.titles) : parts(friday.video)}
         short={friday.titles.length ? `${friday.titles.length} titres` : 'Sommaire'} heading={friday.titles.length ? `${friday.titles.length} titres dans cette vidéo` : 'Les parties de la vidéo'}>{(m) => (friday.titles.length ? chart(m) : null)}</PlayerView> : wait(friday.video, friday.failed))}

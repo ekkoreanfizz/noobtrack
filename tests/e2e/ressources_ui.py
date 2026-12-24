@@ -96,6 +96,16 @@ with sync_playwright() as p:
         res['semaine : titres sans variation']='LVMH' in w.inner_text() and '%' not in w.inner_text()
         w.get_by_role('button',name='LVMH').click(); pg.wait_for_timeout(500)
         res['semaine : ouvre la vidéo']='start=1103' in (src())
+        # YouTube en panne (503) : la dernière vidéo connue reste, avec ses titres
+        down={'v':True}
+        pg.route('**/api/flux',lambda r: js(r,{'error':'Le site a répondu 503.'}) if down['v'] and 'youtube' in (r.request.post_data or '') else flux(r))
+        go=lambda: (pg.reload(), pg.wait_for_timeout(1500), pg.get_by_role('button',name='Ressources').first.click(), pg.wait_for_timeout(2500))
+        go(); t=body()
+        res['panne : dernière vidéo lue, avec ses 5 titres']='dernière connue' in t and 'bbbbbbbbbbb' in src() and '5 titres' in t
+        tab('Le point du mardi'); res['panne : point du mardi gardé']='ccccccccccc' in src()
+        pg.evaluate("localStorage.removeItem('noobtrack-derniere-video')"); go(); t=body()
+        res['panne, jamais lue : vidéo du dernier résumé']='dernière connue' in t and 'youtube-nocookie.com/embed/' in src() and 'titre' in t
+        down['v']=False; go(); res['YouTube revenu : plus de message']='dernière connue' not in body() and 'bbbbbbbbbbb' in src()
     except Exception as e: errs.append('exception '+str(e)[:400])
     res['aucune erreur de page']=not errs
     for n,v in res.items(): print(('OK ' if v else 'KO ')+n)
