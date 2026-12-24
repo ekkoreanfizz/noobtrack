@@ -50,7 +50,7 @@ export default function DividendSheet({ line, set }: { line: LineDividend; set: 
             <div className="mt-4">
               <div className="text-xs text-ink-muted">Dividende par action, année par année{line.toEur === 1 ? '' : ' (devise de cotation)'}</div>
               <div className="mt-1.5 flex h-16 items-end gap-1" role="img" aria-label="Dividende par action par année">
-                {line.years.map((y) => <div key={y.year} title={`${y.year} : ${fr(y.amount, 2)}`} className="flex-1 rounded-t-sm bg-brand/70" style={{ height: `${Math.max(2, (y.amount / max) * 100)}%` }} />)}
+                {line.years.map((y) => <div key={y.year} title={`${y.year} : ${fr(y.amount, 2)}${y.special ? `, dont ${fr(y.special, 2)} exceptionnel` : ''}`} className="flex-1 rounded-t-sm bg-brand/70" style={{ height: `${Math.max(2, (y.amount / max) * 100)}%` }} />)}
                 {line.thisYear > 0 && <div title={`${cur} (en cours) : ${fr(line.thisYear, 2)}`} className="flex-1 rounded-t-sm bg-brand/25" style={{ height: `${Math.max(2, (line.thisYear / max) * 100)}%` }} />}
               </div>
               <div className="num mt-0.5 flex justify-between text-[11px] text-ink-faint"><span>{line.years[0].year}</span><span>{line.thisYear > 0 ? `${cur} (en cours)` : line.years[line.years.length - 1].year}</span></div>

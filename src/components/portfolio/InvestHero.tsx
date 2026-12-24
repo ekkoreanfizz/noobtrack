@@ -2,7 +2,7 @@ import PeriodButtons from '@/components/PeriodButtons';
 import { axisDate, dayMonth, monthTicks, type CurvePeriod } from '@/chartDates';
 import { useState, type ReactNode } from 'react';
 import { Area, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import type { BrokerOrder, Holding } from '@/types';
+import type { BrokerOrder } from '@/types';
 import { chartTip } from '@/components/ChartTip';
 import { eur0, fr } from '@/format';
 import { useHeroPerf } from '@/components/portfolio/useHeroPerf';
@@ -31,14 +31,14 @@ export function HeroBox({ label, value, tone, children, title }: { label: string
  * Investissements' band (all accounts or one): the value, the unrealized gain, ETF / shares / cash in one bar,
  * two boxes, and the performance curve against the MSCI World.
  */
-export default function InvestHero({ label, total, pnl, pnlPct, invested, mix, boxes, orders, holdings, curveLabel, leftOut = [] }: {
+export default function InvestHero({ label, total, pnl, pnlPct, invested, mix, boxes, orders, curveLabel, leftOut = [] }: {
   label: string; total: number; pnl: number; pnlPct: number; invested: number; mix: Mix; boxes: ReactNode;
-  orders: BrokerOrder[]; holdings: Holding[]; curveLabel: string;
+  orders: BrokerOrder[]; curveLabel: string;
   /** Names of the accounts that the curve does not follow. */
   leftOut?: string[];
 }) {
   const [asked, setPeriod] = useState<CurvePeriod>('1y');
-  const perf = useHeroPerf(orders, holdings, asked);
+  const perf = useHeroPerf(orders, asked);
   const sum = mix.etf + mix.stock + mix.cash;
   const parts = ([['etf', 'ETF'], ['stock', 'Actions'], ['cash', 'À placer']] as const).filter(([k]) => mix[k] > 0.5);
   const start = perf?.rows[0]?.date ?? '';

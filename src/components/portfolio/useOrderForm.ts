@@ -6,8 +6,8 @@ import { brokerFee } from '@/fees';
 import { contractTradeFee, isContractKind } from '@/contracts';
 import { countryFromIsin, draftToHolding } from '@/exposure';
 import { envFxRate, usdFmt, useFx } from '@/fx';
-import { eur, eur0, isoLocal, qty as qtyFmt, uid } from '@/format';
-import { fetchNativeBatch, fetchPriceByTicker } from '@/services/priceService';
+import { eur, eur0, fr, isoLocal, qty as qtyFmt, uid } from '@/format';
+import { fetchNativeBatch, fetchPriceByTicker, type PriceQuote } from '@/services/priceService';
 import { orderCashDelta, type ComputedPosition } from '@/positions';
 
 interface OrderCtx {
@@ -17,6 +17,12 @@ interface OrderCtx {
   positions: ComputedPosition[];
   setPriceFetch: (v: { loading: boolean; status: string | null; ok: boolean }) => void;
   setShowAddOrderInEnv: (v: boolean) => void;
+}
+/** « (126,70 pence) »: the price as the exchange shows it, when it is not in euros. */
+export function nativeText(q: Pick<PriceQuote, 'nativePrice' | 'nativeCurrency'>): string {
+  if (!q.nativePrice || !q.nativeCurrency || q.nativeCurrency === 'EUR') return '';
+  const n = q.nativePrice;
+  return ` (${q.nativeCurrency === 'USD' ? usdFmt(n) : q.nativeCurrency === 'GBp' ? `${fr(n, 2)} pence` : `${fr(n, 2)} ${q.nativeCurrency}`} à la Bourse)`;
 }
 /**
  * The "Nouvel ordre" panel's state and logic: the form, the fees and TTF worked out from the broker,
@@ -126,7 +132,7 @@ export function useOrderForm({ state, set, selectedEnv, positions, setPriceFetch
           const typed = usdAccount ? (inUsd ? (q.nativePrice as number) : rate > 0 && q.price ? +(q.price * rate).toFixed(2) : null) : q.price;
           setOrderForm((f) => (f.ticker.trim().toUpperCase() !== ticker ? f
             : { ...f, price: typed != null && !f.initial ? String(typed) : f.price, name: q.name || f.name, isin: f.isin.trim() || q.isin || '' }));
-          const shown = inUsd ? usdFmt(q.nativePrice as number) : eur(q.price ?? 0);
+          const shown = inUsd && usdAccount ? usdFmt(q.nativePrice as number) : `${eur(q.price ?? 0)}${nativeText(q)}`;
           setPriceFetch({ loading: false, status: `Cours du jour\u00a0: ${shown}${q.name ? ' · ' + q.name : ''}`, ok: true });
         }
       } catch {

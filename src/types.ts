@@ -130,6 +130,8 @@ export interface BrokerOrder {
   fxRate?: number;
   /** Line already held when it was added (price = the bank's PRU, fees inside it): no cash moved. */
   initial?: boolean;
+  /** Dates of the share splits already counted in this order, or answered « already done » (see splits.ts). */
+  splitsSeen?: string[];
 }
 
 /** A dividend (or coupon) received on a line, paid into its account. */

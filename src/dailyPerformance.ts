@@ -15,9 +15,8 @@ import type { BrokerOrder } from '@/types';
 export type DailyCloses = Map<string, number>; // 'AAAA-MM-JJ' → close
 export interface DailyInput {
   orders: BrokerOrder[];
+  /** Closes in euros (the server converts each one at the rate of its day). */
   closes: Map<string, DailyCloses>;
-  usdTickers: Set<string>;
-  eurusd?: DailyCloses;
 }
 /** `invested`: money put into the lines so far (buys with fees, minus sales; a line already held at its value that day). */
 export interface PerfPoint { date: string; index: number; value: number; invested: number }
@@ -46,16 +45,8 @@ export function dailyPerformance(input: DailyInput): DailyResult {
   if (!orders.length) return empty;
   const tickers = [...new Set(orders.map((o) => o.ticker))];
   const look = new Map(tickers.map((t) => [t, makeLookup(input.closes.get(t))]));
-  const fx = makeLookup(input.eurusd);
   const missing = new Set<string>();
-  const priceEur = (t: string, d: string): number | undefined => {
-    const c = look.get(t)?.(d);
-    if (c === undefined) return undefined;
-    if (!input.usdTickers.has(t)) return c;
-    const r = fx(d);
-    if (!r) { missing.add('EURUSD'); return undefined; }
-    return c / r;
-  };
+  const priceEur = (t: string, d: string): number | undefined => look.get(t)?.(d);
   // Trading days: every day on which one of the lines has a close.
   const days = new Set<string>();
   for (const t of tickers) for (const d of input.closes.get(t)?.keys() ?? []) days.add(d);
@@ -64,6 +55,9 @@ export function dailyPerformance(input: DailyInput): DailyResult {
 
   // 1. Performance since the first order.
   const first = orders[0].date;
+  // An order older than the closes we have (by more than a few days off) comes in at the first known price:
+  // its gain before that day is unknown, and must not show as a jump on the first point.
+  const start = allDays[0] ? new Date(new Date(`${allDays[0]}T12:00:00Z`).getTime() - 7 * 864e5).toISOString().slice(0, 10) : '';
   const perf: PerfPoint[] = [];
   const qty = new Map<string, number>();
   const lastPrice = new Map<string, number>();
@@ -76,7 +70,7 @@ export function dailyPerformance(input: DailyInput): DailyResult {
       qty.set(o.ticker, (qty.get(o.ticker) ?? 0) + sign * o.qty);
       lastPrice.set(o.ticker, o.price);
       // A line already held comes in at its market value: what it gained before is not this period's.
-      if (o.initial) f += o.qty * (priceEur(o.ticker, d) ?? o.price);
+      if (o.initial || o.date < start) f += sign * o.qty * (priceEur(o.ticker, d) ?? o.price);
       else f += o.side === 'buy' ? o.qty * o.price + o.fees + (o.ttf || 0) : -(o.qty * o.price - o.fees);
     }
     let v = 0;
@@ -107,6 +101,32 @@ export function dailyPerformance(input: DailyInput): DailyResult {
     }
   }
   return { perf, atCurrentQty, missing: [...missing], valueFrom, latestLine: latest?.t ?? null };
+}
+
+/** Performance of an index or a share over a year (a % from the year before's last close, or from the first day). */
+export interface YearRow { year: number; pct: number; cumulativePct: number; from: string; partial: boolean; bench: number | null; benchCumul: number | null }
+
+/**
+ * Year by year, read on the daily curve so that both always agree. The first year starts with the first order
+ * (what was paid, fees included); the index is read over the same days.
+ */
+export function yearRows(perf: PerfPoint[], bench: DailyCloses | undefined): YearRow[] {
+  if (!perf.length) return [];
+  const look = makeLookup(bench), first = perf[0].date, base = look(first);
+  const out: YearRow[] = [];
+  let before = 1, benchBefore = base;
+  for (const year of new Set(perf.map((p) => Number(p.date.slice(0, 4))))) {
+    const last = perf.filter((p) => p.date.startsWith(`${year}-`)).at(-1)!;
+    const b = look(last.date), started = Number(first.slice(0, 4)) === year;
+    out.push({
+      year, pct: (last.index / before - 1) * 100, cumulativePct: (last.index - 1) * 100,
+      from: started ? first : `${year}-01-01`, partial: started && first > `${year}-01-08`,
+      bench: b && benchBefore ? (b / benchBefore - 1) * 100 : null, benchCumul: b && base ? (b / base - 1) * 100 : null,
+    });
+    before = last.index;
+    benchBefore = b;
+  }
+  return out;
 }
 
 /** Start of a period ending on `end` ('AAAA-MM-JJ'). */

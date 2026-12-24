@@ -4,7 +4,10 @@ import { dividendLines } from '@/dividendsAuto';
 import { isContractKind } from '@/contracts';
 
 /** Ten years of dividends per line, and what they say: yield, regularity, growth, total return. */
-export type DivResults = Record<string, { currency: string | null; dividends: { date: string; amount: number }[] } | { error: string }>;
+export interface DivHistory { currency: string | null; dividends: { date: string; amount: number }[]; /** Euros for one unit of the listing currency today. */ toEur?: number | null; splits?: { date: string; from: number; to: number }[] }
+export type DivResults = Record<string, DivHistory | { error: string }>;
+/** A year of dividends per share; `special`: the part of it paid once, outside the usual payments. */
+export interface DivYear { year: number; amount: number; special?: number }
 export type Tone = 'ok' | 'mid' | 'warn';
 export interface Tag { label: string; tone: Tone; hint: string }
 export interface LineDividend {
@@ -16,7 +19,7 @@ export interface LineDividend {
   perShare12: number;
   yieldPct: number | null; yocPct: number | null;
   /** Per share, complete years only (oldest first), in the listing currency. */
-  years: { year: number; amount: number }[];
+  years: DivYear[];
   /** Current year so far, per share. */
   thisYear: number;
   noCutYears: number; cutYear: number | null; growthPct: number | null;
@@ -51,31 +54,59 @@ export async function fetchDividendHistory(state: AppState, force = false, today
   return p;
 }
 
+const DAY = 864e5, NEAR = 45;
+/**
+ * Payments made once, on top of the usual ones: the year has more payments than the year before and the year after,
+ * and nothing was paid around the same date (45 days) in either. TotalEnergies’ 1 € of December 2022, for example.
+ * A company moving from 1 to 2 payments a year keeps them the year after: not special. A year that has no complete
+ * year after it is left as it is: too early to tell.
+ */
+export function specialDividends(divs: { date: string; amount: number }[], today = new Date()): Set<string> {
+  const byYear = new Map<number, string[]>();
+  for (const d of divs) { const y = Number(d.date.slice(0, 4)); byYear.set(y, [...(byYear.get(y) ?? []), d.date]); }
+  const out = new Set<string>();
+  const at = (iso: string, shift: number) => Date.UTC(Number(iso.slice(0, 4)) + shift, Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10)));
+  for (const [y, dates] of byYear) {
+    const before = byYear.get(y - 1) ?? [], after = byYear.get(y + 1) ?? [];
+    if (!before.length || !after.length || y + 1 >= today.getFullYear()) continue;
+    const extra = dates.length - Math.max(before.length, after.length);
+    if (extra <= 0) continue;
+    const gap = (d: string) => Math.min(...divs.flatMap((o) => { const s = Number(o.date.slice(0, 4)) - y; return Math.abs(s) <= 2 && s !== 0 ? [Math.abs(at(o.date, -s) - at(d, 0)) / DAY] : []; }));
+    dates.map((d) => ({ d, g: gap(d) })).filter((x) => x.g > NEAR).sort((a, b) => b.g - a.g).slice(0, extra).forEach((x) => out.add(x.d));
+  }
+  return out;
+}
+
 /** Yearly totals per share: complete years only, the current one apart. */
-export function yearTotals(divs: { date: string; amount: number }[], today = new Date()) {
+export function yearTotals(divs: { date: string; amount: number }[], today = new Date()): { years: DivYear[]; thisYear: number } {
   const cur = today.getFullYear();
+  const once = specialDividends(divs, today), special = new Map<number, number>();
+  for (const d of divs) if (once.has(d.date)) { const y = Number(d.date.slice(0, 4)); special.set(y, (special.get(y) ?? 0) + d.amount); }
   const map = new Map<number, number>();
   for (const d of divs) { const y = Number(d.date.slice(0, 4)); map.set(y, (map.get(y) ?? 0) + d.amount); }
   const first = Math.min(...map.keys());
-  const years: { year: number; amount: number }[] = [];
+  const years: DivYear[] = [];
   // Years with no payment between two paying years count as 0 (a dividend skipped).
-  for (let y = Number.isFinite(first) ? first : cur; y < cur; y++) years.push({ year: y, amount: +(map.get(y) ?? 0).toFixed(6) });
+  for (let y = Number.isFinite(first) ? first : cur; y < cur; y++) years.push({ year: y, amount: +(map.get(y) ?? 0).toFixed(6), ...(special.has(y) ? { special: +special.get(y)!.toFixed(6) } : {}) });
   return { years: years.slice(-10), thisYear: map.get(cur) ?? 0 };
 }
 
-/** Years in a row without a lower yearly dividend (a drop of more than 1 % counts), and the last drop. */
-export function regularity(years: { year: number; amount: number }[]): { noCutYears: number; cutYear: number | null } {
+/** The usual dividend of a year, without what was paid once. */
+const usual = (y: DivYear) => y.amount - (y.special ?? 0);
+
+/** Years in a row without a lower yearly dividend (a drop of more than 1 % counts, special payments left out), and the last drop. */
+export function regularity(years: DivYear[]): { noCutYears: number; cutYear: number | null } {
   let n = 0;
   for (let i = years.length - 1; i > 0; i--) {
-    if (years[i].amount < years[i - 1].amount * 0.99) return { noCutYears: n, cutYear: years[i].year };
+    if (usual(years[i]) < usual(years[i - 1]) * 0.99) return { noCutYears: n, cutYear: years[i].year };
     n++;
   }
   return { noCutYears: n, cutYear: null };
 }
 
 /** Yearly growth of the dividend over the last 5 complete years (3 at least). */
-export function growth(years: { year: number; amount: number }[]): number | null {
-  const paid = years.filter((y) => y.amount > 0);
+export function growth(years: DivYear[]): number | null {
+  const paid = years.map((y) => ({ year: y.year, amount: usual(y) })).filter((y) => y.amount > 0);
   if (paid.length < 4) return null;
   const last = paid[paid.length - 1];
   const base = paid[Math.max(0, paid.length - 6)];
@@ -92,6 +123,8 @@ export function tagsFor(l: Pick<LineDividend, 'years' | 'noCutYears' | 'cutYear'
   const paidYears = l.years.filter((y) => y.amount > 0).length;
   if (l.cutYear) out.push({ label: `A baissé en ${l.cutYear}`, tone: 'warn', hint: 'Le dividende de cette année-là était plus bas que celui de l’année d’avant.' });
   else if (paidYears >= 5) out.push({ label: `Régulier : pas de baisse en ${l.noCutYears} ans`, tone: 'ok', hint: 'Chaque année, le dividende a été au moins égal à celui de l’année d’avant.' });
+  const once = [...l.years].reverse().find((y) => y.special);
+  if (once) out.push({ label: `Dividende exceptionnel en ${once.year}`, tone: 'mid', hint: `Versé une seule fois, en plus des dividendes habituels (${once.special!.toFixed(2).replace('.', ',')} par action) : il n’est pas compté pour dire si le dividende monte ou baisse.` });
   if (l.growthPct !== null) {
     if (l.growthPct >= 3) out.push({ label: `En hausse : +${pc(l.growthPct)}/an`, tone: 'ok', hint: 'Hausse moyenne du dividende par action sur les 5 dernières années complètes.' });
     else if (l.growthPct <= -3) out.push({ label: `En baisse : ${pc(l.growthPct)}/an`, tone: 'warn', hint: 'Baisse moyenne du dividende par action sur les 5 dernières années complètes.' });
@@ -127,10 +160,10 @@ export function lineDividends(state: AppState, results: DivResults, today = new 
   return out;
 }
 
-function lineOf(state: AppState, p: ComputedPosition, kind: string, r: { currency: string | null; dividends: { date: string; amount: number }[] }, iso: string, yearAgo: string, today: Date): LineDividend {
+function lineOf(state: AppState, p: ComputedPosition, kind: string, r: DivHistory, iso: string, yearAgo: string, today: Date): LineDividend {
   const env = state.brokerEnvelopes.find((e) => e.id === p.envelopeId)!;
   const h = state.holdings.find((x) => x.ticker === p.ticker && x.envelopeId === p.envelopeId);
-  const toEur = r.currency === 'EUR' ? 1 : r.currency === 'USD' && p.priceCcy && p.price > 0 ? p.price / p.priceCcy : null;
+  const toEur = r.currency === 'EUR' ? 1 : r.currency === 'USD' && p.priceCcy && p.price > 0 ? p.price / p.priceCcy : r.toEur ?? null;
   const last12 = r.dividends.filter((d) => d.date > yearAgo && d.date <= iso).reduce((s, d) => s + d.amount, 0);
   const perShare12 = toEur ? last12 * toEur : 0;
   const { years, thisYear } = yearTotals(r.dividends, today);

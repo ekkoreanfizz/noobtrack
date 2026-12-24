@@ -1,6 +1,7 @@
 
 
 import { toYahooSymbol } from "./stockQuotes";
+import { closesInEur, currencyOf, type DayClose } from "./currency";
 
 interface BenchmarkPoint {
   date: string;
@@ -27,7 +28,8 @@ const RANGE_MAP: Record<string, string> = {
   "max": "max",
 };
 
-const MAX_SERIES = 20;
+// The lines of the portfolio, then the index they are compared to.
+const MAX_SERIES = 60;
 const MAX_CONCURRENT = 6;
 const SYMBOL_RE = /^[A-Za-z0-9^.=:_-]{1,20}$/;
 
@@ -56,6 +58,17 @@ export async function handleBenchmarkHistory(input: unknown): Promise<{ status: 
           .slice(0, MAX_SERIES)
       : [];
 
+    // Series the caller wants in euros (its own lines); an index stays in its own currency.
+    const inEur = new Set<string>(Array.isArray(body?.inEur) ? body.inEur.filter((t: unknown) => typeof t === "string").map((t: string) => t.trim().toUpperCase()) : []);
+    const rates = new Map<string, Promise<DayClose[]>>();
+    const euros = async (s: Series): Promise<DayClose[]> => {
+      const c = currencyOf(s.currency);
+      if (!c) throw new Error("devise inconnue");
+      if (c.code === "EUR") return s.points;
+      if (!rates.has(c.code)) rates.set(c.code, fetchBenchmark(`EUR${c.code}=X`, yahooRange, interval).then((r) => r.points));
+      return closesInEur(s.points, await rates.get(c.code)!, c.per);
+    };
+
     const fetches: { key: string; symbol: string }[] = [];
     for (const p of requestedPresets) {
       const sym = PRESETS[p.toUpperCase()];
@@ -73,7 +86,8 @@ export async function handleBenchmarkHistory(input: unknown): Promise<{ status: 
       const settled = await Promise.all(
         batch.map(async (f) => {
           try {
-            const data = await fetchBenchmark(f.symbol, yahooRange, interval);
+            const series = await fetchBenchmark(f.symbol, yahooRange, interval);
+            const data = inEur.has(f.key) ? await euros(series) : series.points;
             return { key: f.key, data, error: null as string | null };
           } catch (e) {
             return { key: f.key, data: null, error: e instanceof Error ? e.message : String(e) };
@@ -113,13 +127,14 @@ export async function handleBenchmarkHistory(input: unknown): Promise<{ status: 
 }
 
 
+interface Series { currency: string | null; points: DayClose[] }
 const YAHOO_HOSTS = ["query1.finance.yahoo.com", "query2.finance.yahoo.com"];
 
 async function fetchBenchmark(
   symbol: string,
   range: string,
   interval: string,
-): Promise<{ date: string; close: number }[]> {
+): Promise<Series> {
   let lastErr: Error | null = null;
 
   for (const host of YAHOO_HOSTS) {
@@ -168,7 +183,7 @@ async function fetchBenchmark(
         continue;
       }
 
-      return out;
+      return { currency: typeof result.meta?.currency === "string" ? result.meta.currency : null, points: out };
     } catch (e) {
       clearTimeout(timeout);
       lastErr = e instanceof Error ? e : new Error(String(e));

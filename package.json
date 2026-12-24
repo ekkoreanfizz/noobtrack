@@ -1,7 +1,7 @@
 {
   "name": "vite-react-typescript-starter",
   "private": true,
-  "version": "1.9.10",
+  "version": "1.9.11",
   "type": "module",
   "scripts": {
     "dev": "node scripts/copy-ocr.mjs && vite",
@@ -9,6 +9,7 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.node.json",
+    "test": "node scripts/test-logic.mjs",
     "exe": "node scripts/copy-ocr.mjs && vite build && node scripts/make-exe.mjs"
   },
   "dependencies": {
