@@ -1,7 +1,6 @@
 import { CustomBlocks } from '@/components/CustomBlocks';
 import { isContractKind } from '@/contracts';
 import UpcomingDividends from '@/components/portfolio/UpcomingDividends';
-import DividendProjection from '@/components/portfolio/DividendProjection';
 import { useState } from 'react';
 import { FileUp } from 'lucide-react';
 import type { AppState, BrokerEnvelope, Holding } from '@/types';
@@ -30,6 +29,8 @@ import PerformanceCurve from '@/components/PerformanceCurve';
 
 const card = DASH_FRAME;
 export const BREAKDOWN_LABELS: Record<string, string> = { avenir: 'Dividendes à venir', projection: 'Projection des dividendes', secteurs: 'Secteurs', composition: 'Composition', pays: 'Pays', realise: 'Plus-values réalisées', recoupement: 'ETF qui se recoupent', couts: 'Coût de tes ETF', dividendes: 'Dividendes reçus', frais: 'Frais réels', evolution: 'Évolution du contrat', courbe: 'Évolution détaillée' };
+/** Over all the accounts, shown in the tabs Performance, Mon risque and Dividendes instead. */
+export const IN_TABS = ['avenir', 'projection', 'dividendes', 'courbe', 'recoupement'];
 /** Cards hidden by default since 1.9.0 (the band and « À savoir » say the essentials); « Personnaliser » brings them back. */
 export const BREAKDOWN_EXTRAS = ['composition', 'realise', 'recoupement', 'couts', 'dividendes', 'frais', 'courbe'];
 
@@ -88,7 +89,6 @@ export default function Breakdowns({ state, set, view, viewEnv, positions, scope
             <div className="mt-4"><SectorRing items={repSectors} total={expo.total} /></div>
           </DashCard>
             ) },
-            ...(view === 'all' ? [{ id: 'avenir', label: 'Dividendes à venir', node: <UpcomingDividends state={state} compact /> }] : []),
             { id: 'composition', label: 'Composition', node: (
           <section className={`${card} flex flex-col px-5 py-4`}>
             <h2 className="text-[15px] font-semibold text-ink">Composition {view === 'all' ? 'des comptes' : 'du compte'}</h2>
@@ -106,7 +106,6 @@ export default function Breakdowns({ state, set, view, viewEnv, positions, scope
               onAdd={() => setDividendFor()} />
           </section>
             ) },
-            ...(view === 'all' ? [{ id: 'projection', label: 'Projection des dividendes', wide: true, node: <DividendProjection state={state} /> }] : []),
             { id: 'frais', label: 'Frais réels', node: (
           <section className={`${card} px-5 py-4`}>
             <RealFees envs={view === 'all' ? state.brokerEnvelopes : state.brokerEnvelopes.filter((e) => e.id === view)} state={state} positions={positions} cashEur={cashEur} year={new Date().getFullYear()} />
@@ -130,13 +129,12 @@ export default function Breakdowns({ state, set, view, viewEnv, positions, scope
             { id: 'courbe', label: 'Évolution détaillée', wide: true, node: (
             <section className={`${card} px-5 py-4 col-span-full`}>
               {/* Accounts read from statements have their own evolution: left out here. */}
-              <PerformanceCurve title={view === 'all' ? 'Évolution de tes titres' : `Évolution · ${viewEnv?.name ?? ''}`}
+              <PerformanceCurve title={`Évolution · ${viewEnv?.name ?? ''}`}
                 orders={state.brokerOrders.filter((o) => (view === 'all' || o.envelopeId === view) && !fromStatements(state, o.envelopeId))}
                 holdings={state.holdings.filter((h) => (view === 'all' || h.envelopeId === view) && !fromStatements(state, h.envelopeId ?? ''))} />
-              {view === 'all' && state.brokerEnvelopes.some((e) => e.statements?.length) && <p className="mt-1 text-xs text-ink-muted">Sans {state.brokerEnvelopes.filter((e) => e.statements?.length).map((e) => e.name).join(', ')} : leur évolution vient des relevés de l’assureur (voir le compte).</p>}
             </section>
           ) },
-          ]} />
+          ].filter((b) => view !== 'all' || !IN_TABS.includes(b.id))} />
         </div>
   );
 }

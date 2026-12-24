@@ -1,3 +1,6 @@
+import PageTabs from '@/components/PageTabs';
+import InvestTabs, { INVEST_TABS, type InvestTab } from '@/components/portfolio/tabs/InvestTabs';
+import LineSheet from '@/components/portfolio/LineSheet';
 import SplitNotice from '@/components/portfolio/SplitNotice';
 import MissingQuotes from '@/components/MissingQuotes';
 import { offerUndo } from '@/undo';
@@ -23,7 +26,7 @@ import { useOrderForm } from '@/components/portfolio/useOrderForm';
 import OrderPanel from '@/components/portfolio/OrderPanel';
 import AccountView from '@/components/portfolio/AccountView';
 import { CustomBar, CustomButton, CustomProvider, useCustomPage } from '@/components/CustomBlocks';
-import { BREAKDOWN_EXTRAS, BREAKDOWN_LABELS } from '@/components/portfolio/Breakdowns';
+import { BREAKDOWN_EXTRAS, BREAKDOWN_LABELS, IN_TABS } from '@/components/portfolio/Breakdowns';
 import { dayGain, noQuoteText, noQuoteToday } from '@/dayGain';
 import { useDaily } from '@/useDaily';
 import { useLineEdits } from '@/components/portfolio/useLineEdits';
@@ -55,6 +58,8 @@ function sinceText(at: number): string {
 }
 
 const LABELS: Record<string, string> = { ...BREAKDOWN_LABELS };
+/** Over all the accounts, these cards have their own tab. */
+const OVERVIEW_LABELS = Object.fromEntries(Object.entries(LABELS).filter(([id]) => !IN_TABS.includes(id)));
 
 export default function Portfolio({ state, set }: { state: AppState; set: (fn: (p: AppState) => AppState) => void }) {
   // Country under the mouse, on the map or in the list next to it: both light it up.
@@ -73,6 +78,8 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
   const [showCashPrompt, setShowCashPrompt] = useState<{ envelopeId: string; mode: 'deposit' | 'withdraw' } | null>(null);
   const [cashPromptAmount, setCashPromptAmount] = useState('');
   const [selectedEnvId, setSelectedEnvId] = useState<string | null>(null);
+  const [tab, setTab] = useState<InvestTab>('comptes');
+  const [sheetOf, setSheetOf] = useState<ComputedPosition | null>(null);
   const [showManualTicker, setShowManualTicker] = useState(false);
   const selectedEnv = state.brokerEnvelopes.find((e) => e.id === selectedEnvId) ?? null;
 
@@ -211,6 +218,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
 
   // ── Page layout (v2): one tab per account, lines visible, order in a side panel ──
   const view = selectedEnvId ?? 'all';
+  const shownTab = view === 'all' && state.brokerEnvelopes.length ? tab : 'comptes';
   const viewEnv = selectedEnv;
   const quotesAt = lastQuotesAt();
   const envPositionsOf = (envId: string) => positions.filter((p) => p.envelopeId === envId).slice().sort((a, b) => {
@@ -263,18 +271,20 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h1 className="font-display text-[22px] font-semibold text-ink">Investissements</h1>
             <div className="flex flex-wrap items-center gap-2">
-              {positions.length > 0 && (
+              {shownTab === 'comptes' && positions.length > 0 && (
                 <span className="num rounded-full border border-line bg-bg-card px-3 py-1 text-[12.5px] text-ink-muted" title={quotesAt ? `Cours du ${new Date(quotesAt).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}` : 'Les cours de tes lignes n’ont pas encore été lus'}>
                   {refreshing ? 'cours en cours de mise à jour…' : quotesAt ? `cours ${sinceText(quotesAt)}` : 'cours pas encore lus'} · <button onClick={refreshPrices} disabled={refreshing} className="font-semibold text-brand hover:underline disabled:opacity-50" title="Relire les derniers cours de tes lignes"><RefreshCw className={`inline h-3 w-3 ${refreshing ? 'animate-spin' : ''}`} /> actualiser</button>
                 </span>
               )}
               {refreshStatus && (refreshStatus.fail > 0 || refreshStatus.missing.length > 0) && <span className="text-xs text-ink-muted">{refreshStatus.missing.length ? <MissingQuotes names={refreshStatus.missing} /> : `${refreshStatus.fail} cours non lus`}</span>}
-              <CustomButton className="mr-1" />
+              {shownTab === 'comptes' && <CustomButton className="mr-1" />}
+              {state.brokerEnvelopes.length > 0 && shownTab !== 'comptes' && <button onClick={() => setShowAddEnv(true)} className="rounded-full border-[1.5px] border-line-strong/60 bg-bg-card px-4 py-1.5 text-[13px] font-semibold text-ink hover:bg-bg-hover">+ Ajouter un compte</button>}
               <button onClick={() => openOrder(state.brokerEnvelopes[0]?.id ?? '')} disabled={!state.brokerEnvelopes.length} className="btn-primary rounded-full">+ Nouvel ordre</button>
             </div>
           </div>
-          <SplitNotice state={state} set={set} />
-          {state.brokerEnvelopes.length > 0 && (
+          {state.brokerEnvelopes.length > 0 && <PageTabs label="Investissements" tabs={INVEST_TABS} value={shownTab} onChange={setTab} />}
+          {shownTab === 'comptes' && <SplitNotice state={state} set={set} />}
+          {shownTab === 'comptes' && state.brokerEnvelopes.length > 0 && (
             <InvestHero label={`Investissements · ${plural(state.brokerEnvelopes.length, 'compte')}`} total={totals.totalValue} pnl={totals.pnl} pnlPct={totals.pnlPct} invested={totals.stocksCost}
               mix={mixAll} orders={heroOrders} curveLabel="Performance" leftOut={leftOut}
               boxes={<>
@@ -283,7 +293,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
                 <HeroBox label={`Dividendes ${new Date().getFullYear()}`} value={eur0(divYear)} title="Dividendes notés dans l’appli cette année, tous comptes">reçus cette année</HeroBox>
               </>} />
           )}
-          {state.brokerEnvelopes.length > 0 && <EnvelopesCard envs={state.brokerEnvelopes} positionsOf={envPositionsOf} holdingOf={holdingOf} cashEur={cashEur}
+          {shownTab === 'comptes' && state.brokerEnvelopes.length > 0 && <EnvelopesCard envs={state.brokerEnvelopes} positionsOf={envPositionsOf} holdingOf={holdingOf} cashEur={cashEur}
             brokerName={(e) => (e.brokerId ? state.brokerFeeProfiles[e.brokerId]?.name ?? null : null)} onOpen={setSelectedEnvId} onAdd={() => setShowAddEnv(true)} />}
         </>
       )}
@@ -304,10 +314,14 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
         </section>
       )}
 
+      {shownTab !== 'comptes' && <InvestTabs tab={shownTab} state={state} set={set} onTab={setTab} onOpenLine={setSheetOf} onAddDividend={setDividendFor} onImport={setContractImport} />}
+      {sheetOf && <LineSheet state={state} set={set} position={sheetOf} accountName={envOf(sheetOf.envelopeId)?.name ?? ''} onClose={() => setSheetOf(null)}
+        onOrder={(side) => { const p = sheetOf; setSheetOf(null); openOrder(p.envelopeId, side, p); }} />}
+
       {/* Pays, secteurs (et, masquées par défaut, les autres cartes : composition, dividendes, frais…) */}
-      <Breakdowns state={state} set={set} view={view} viewEnv={viewEnv} positions={positions} scopePositions={scopePositions} scopeCash={scopeCash} holdingOf={holdingOf} envOf={envOf}
+      {shownTab === 'comptes' && <><Breakdowns state={state} set={set} view={view} viewEnv={viewEnv} positions={positions} scopePositions={scopePositions} scopeCash={scopeCash} holdingOf={holdingOf} envOf={envOf}
         onAddDividend={() => setDividendFor({ envelopeId: '', ticker: '', name: '' })} onImportStatement={(id) => setContractImport(id)} />
-      <CustomBar labels={LABELS} defaults={BREAKDOWN_EXTRAS} />
+      <CustomBar labels={view === 'all' ? OVERVIEW_LABELS : LABELS} defaults={BREAKDOWN_EXTRAS} /></>}
 
       <Modal open={panel === 'historique'} onClose={() => setPanel(null)} title={view === 'all' ? 'Historique des opérations' : `Historique · ${viewEnv?.name ?? ''}`} maxWidth="max-w-4xl">
         <History orders={scopeOrders} view={view} envelopes={state.brokerEnvelopes} onEdit={openEditOrder} onDelete={deleteOrder} />

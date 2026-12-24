@@ -16,6 +16,7 @@ import { handleCompany } from './company';
 import { handleIsin } from './isin';
 import { handleSectorValues } from './sectorValues';
 import { handleAgenda } from './agenda';
+import { handleCrises } from './crises';
 
 /**
  * Local API served by Vite itself (dev and preview), replacing the former
@@ -37,6 +38,7 @@ import { handleAgenda } from './agenda';
  *   POST /api/isin               { symbols } (code ISIN d’un ticker : registre ESMA, confirmé par Yahoo)
  *   POST /api/secteurs-valeur    { zone }    (PER et prix / valeur comptable des fonds sectoriels, State Street)
  *   POST /api/agenda             { tickers } (dates de résultats, Yahoo ; taux et économie : agenda.json sur GitHub)
+ *   POST /api/crises             { symbols } (baisse pendant les crises de 2008, 2020 et 2022, Yahoo)
  */
 export const ROUTES: Record<string, (body: unknown) => Promise<{ status: number; json: unknown }>> = {
   '/api/stock-quotes': handleStockQuotes,
@@ -57,6 +59,7 @@ export const ROUTES: Record<string, (body: unknown) => Promise<{ status: number;
   '/api/isin': handleIsin,
   '/api/secteurs-valeur': handleSectorValues,
   '/api/agenda': handleAgenda,
+  '/api/crises': handleCrises,
 };
 
 const MAX_BODY = 64 * 1024;
