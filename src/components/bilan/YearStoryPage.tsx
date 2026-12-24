@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Download } from 'lucide-react';
 import type { AppState } from '@/types';
 import { useNetWorthSnapshots, usePortfolioSnapshots } from '@/localSnapshots';
@@ -60,7 +60,7 @@ function Card({ title, rows }: { title: string; rows: Row[] }) {
 }
 
 /** « Mon année »: the year on one page, to keep or print as a PDF. */
-export default function YearStoryPage({ state, year, years, onYear, onBack }: { state: AppState; year: number; years: number[]; onYear: (y: number) => void; onBack: () => void }) {
+export default function YearStoryPage({ state, year, years, onYear, tabs }: { state: AppState; year: number; years: number[]; onYear: (y: number) => void; /** The tabs of « Bilan ». */ tabs: ReactNode }) {
   const today = new Date();
   const snaps = useNetWorthSnapshots(), pf = usePortfolioSnapshots();
   const story = useMemo(() => yearStory(state, snaps, pf, year, today), [state, snaps, pf, year]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -92,9 +92,8 @@ export default function YearStoryPage({ state, year, years, onYear, onBack }: { 
   return (
     <div className="bilan-print mx-auto flex max-w-[1160px] flex-col gap-5">
       <div>
-        <button onClick={onBack} className="no-print text-[13px] font-semibold text-brand hover:underline">‹ Bilan</button>
-        <div className="mt-1 flex flex-wrap items-end justify-between gap-3">
-          <h1 className="font-display text-[30px] sm:text-[34px] font-semibold leading-tight text-ink">Mon année {year}</h1>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <h1 className="font-display text-[22px] font-semibold text-ink">Mon année {year}</h1>
           <div className="no-print flex items-center gap-2.5">
             {years.length > 1 && (
               <select aria-label="Année" value={year} onChange={(e) => onYear(Number(e.target.value))} className="input-base num py-1.5">
@@ -104,6 +103,7 @@ export default function YearStoryPage({ state, year, years, onYear, onBack }: { 
             <button onClick={() => window.print()} className="btn-primary" title="Ouvre l’impression : choisis « Enregistrer au format PDF »"><Download size={15} /> Télécharger en PDF</button>
           </div>
         </div>
+        {tabs}
       </div>
 
       <YearBand endLabel={over ? 'Ton patrimoine au 31 décembre' : 'Ton patrimoine aujourd’hui'} end={b.endNet} change={b.change}

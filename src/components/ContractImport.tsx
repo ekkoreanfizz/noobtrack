@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Check, FileText, AlertTriangle } from 'lucide-react';
 import type { AppState, BrokerEnvelope } from '@/types';
 import { eur, fr } from '@/format';
@@ -42,13 +42,16 @@ async function ocrPdf(file: File, onPage: (n: number, total: number) => void): P
   return pages;
 }
 
-export default function ContractImport({ open, onClose, state, set, envelopeId }: {
+export default function ContractImport({ open, onClose, state, set, envelopeId, first, onDone }: {
   open: boolean;
   onClose: () => void;
   state: AppState;
   set: (fn: (p: AppState) => AppState) => void;
   /** Account to update; chosen in the form when not given. */
   envelopeId?: string;
+  /** Statement read straight away (found in the « releves » folder). */
+  first?: File;
+  onDone?: () => void;
 }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [progress, setProgress] = useState<string | null>(null);
@@ -75,6 +78,8 @@ export default function ContractImport({ open, onClose, state, set, envelopeId }
       setProgress(null);
     }
   };
+
+  useEffect(() => { if (open && first) void load(first); }, [open, first]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const latest = env?.statements?.[env.statements.length - 1];
   const older = !!(st && latest && st.date < latest.date);
@@ -136,7 +141,7 @@ export default function ContractImport({ open, onClose, state, set, envelopeId }
             {typedLines && <p className="rounded-lg bg-warn-bg px-3 py-2 text-xs text-ink">Les lignes saisies à la main sur {env!.name} seront remplacées par celles du relevé. Ensuite, chaque nouveau relevé met le compte à jour (arbitrages compris).</p>}
             <div className="flex justify-end gap-2">
               <button onClick={reset} className="btn-ghost">Autre fichier</button>
-              <button disabled={!st.balanced || !env} onClick={() => { set((p) => applyContractStatement(p, env!.id, st)); close(); }} className="btn-primary disabled:opacity-40">
+              <button disabled={!st.balanced || !env} onClick={() => { set((p) => applyContractStatement(p, env!.id, st)); onDone?.(); close(); }} className="btn-primary disabled:opacity-40">
                 {older ? 'Ajouter à l’historique' : `Mettre à jour ${env?.name ?? 'le compte'}`}
               </button>
             </div>

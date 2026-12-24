@@ -14,6 +14,9 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { exec, spawn } from 'node:child_process';
 import { ROUTES } from './localApi';
+import { cleanPlan, dropPlan, eveningCheck, readPlan, writePlan } from './evening';
+import { listStatements, readStatement } from './statementsFolder';
+import { addTask, notify, removeTask } from './windows/powershell';
 import { applyUpdate, checkUpdate, cleanOldExe } from './update';
 
 const FIRST_PORT = 5173;
@@ -25,6 +28,7 @@ const DIST = [path.join(__dirname, 'dist'), path.join(__dirname, '..', 'dist')].
 const BASE = (process as unknown as { pkg?: unknown }).pkg ? path.dirname(process.execPath) : process.cwd();
 const DATA_DIR = path.join(BASE, 'donnees');
 const DATA_FILE = path.join(DATA_DIR, 'noobtrack.json');
+const STATEMENTS_DIR = path.join(BASE, 'releves');
 const LOG_FILE = path.join(BASE, 'Noobtrack-journal.txt');
 const MAX_API_BODY = 64 * 1024;
 declare const __APP_VERSION__: string;
@@ -153,6 +157,39 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
     } catch (e) {
       return send(res, 400, JSON.stringify({ error: e instanceof Error ? e.message : 'erreur' }));
     }
+  }
+
+  // « Le soir, même appli fermée »: turned on, kept up to date and turned off by the app.
+  if (urlPath === '/api/veille') {
+    const possible = process.platform === 'win32' && !!(process as unknown as { pkg?: unknown }).pkg;
+    if (req.method === 'GET') return send(res, 200, JSON.stringify({ possible, on: !!readPlan(DATA_DIR) }));
+    if (req.method !== 'POST') return send(res, 405, JSON.stringify({ error: 'method not allowed' }));
+    try {
+      const body = JSON.parse(await readBody(req, MAX_API_BODY)) as { action?: string; plan?: unknown };
+      if (body.action === 'couper') { dropPlan(DATA_DIR); if (possible) await removeTask(); return send(res, 200, '{"ok":true,"on":false}'); }
+      if (body.action === 'essai') { if (possible) await notify('Noobitracker peut te prévenir', 'Les notifications du soir s’afficheront ici.'); return send(res, 200, JSON.stringify({ ok: possible })); }
+      const plan = cleanPlan(body.plan), before = readPlan(DATA_DIR);
+      if (!plan) throw new Error('format');
+      // The task is written again when the .exe has moved to another folder.
+      if (possible && before?.exe !== process.execPath) await addTask(process.execPath, BASE);
+      writePlan(DATA_DIR, { ...plan, exe: possible ? process.execPath : undefined, told: before?.told ?? {} });
+      return send(res, 200, '{"ok":true,"on":true}');
+    } catch (e) {
+      log(`alertes du soir : ${e instanceof Error ? e.message : String(e)}`);
+      return send(res, 500, JSON.stringify({ error: 'Windows a refusé' }));
+    }
+  }
+
+  // Statements dropped in the « releves » folder.
+  if (urlPath === '/api/releves') {
+    const name = new URL(req.url ?? '/', URL_APP).searchParams.get('nom');
+    if (req.method === 'GET' && name) { const pdf = readStatement(STATEMENTS_DIR, name); return pdf ? send(res, 200, pdf, 'application/pdf') : send(res, 404, JSON.stringify({ error: 'relevé inconnu' })); }
+    if (req.method === 'GET') return send(res, 200, JSON.stringify({ dossier: STATEMENTS_DIR, releves: listStatements(STATEMENTS_DIR) }));
+    if (req.method !== 'POST') return send(res, 405, JSON.stringify({ error: 'method not allowed' }));
+    // « Ouvrir le dossier »: made if needed, then shown in the file explorer.
+    fs.mkdirSync(STATEMENTS_DIR, { recursive: true });
+    if (process.platform === 'win32') spawn('explorer.exe', [STATEMENTS_DIR], { detached: true, stdio: 'ignore' }).unref();
+    return send(res, 200, JSON.stringify({ ok: true, dossier: STATEMENTS_DIR }));
   }
 
   if (urlPath === '/api/update') {
@@ -330,6 +367,12 @@ function stopWhenClosed() {
 }
 
 async function main() {
+  // Started by Windows in the evening: no window and no server, a look at the prices, then stop.
+  if (process.argv.includes('--veille')) {
+    try { await eveningCheck(DATA_DIR, (m) => (process.platform === 'win32' ? notify(m.title, m.text) : Promise.resolve(console.log(`${m.title} | ${m.text}`))), log); }
+    catch (e) { log(`veille : ${e instanceof Error ? e.message : String(e)}`); }
+    process.exit(0);
+  }
   log(`démarrage de la version ${VERSION} (Node ${process.version}, ${process.platform}, dossier ${BASE})`);
   cleanOldExe();
   // Just updated: the previous version is closing; wait for it to free the address, and let its

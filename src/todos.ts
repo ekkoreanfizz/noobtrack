@@ -12,6 +12,8 @@ export interface Todo {
   detail: string;
   cta: string;
   go: TabId;
+  /** Opens Réglages on « Automatismes ». */
+  auto?: boolean;
 }
 
 const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
@@ -35,8 +37,10 @@ function nextRun(day: number, today: Date): Date {
  * What deserves the user's attention, computed from their data only.
  * Each item says what to do and where.
  */
-export function computeTodos(state: AppState, opts: { ratesToReview: number }, today = new Date()): Todo[] {
+export function computeTodos(state: AppState, opts: { ratesToReview: number; /** Statements waiting in the « releves » folder. */ statements?: number; /** The month whose report is ready (AAAA-MM). */ report?: string | null }, today = new Date()): Todo[] {
   const out: Todo[] = [];
+  if (opts.report) out.push({ id: 'report', kind: 'warn', title: `Ton bilan de ${MONTHS[Number(opts.report.slice(5)) - 1]} est prêt`.replace('de avril', 'd’avril').replace('de août', 'd’août').replace('de octobre', 'd’octobre'), detail: 'À lire, ou à enregistrer en PDF.', cta: 'Voir', go: 'bilan' });
+  if (opts.statements) out.push({ id: 'folder', kind: 'warn', title: opts.statements > 1 ? `${opts.statements} relevés trouvés dans ton dossier` : 'Un relevé trouvé dans ton dossier', detail: 'Vérifie la lecture pour mettre ton contrat à jour.', cta: 'Vérifier', go: 'settings', auto: true });
   if (opts.ratesToReview > 0) {
     out.push({ id: 'rates', kind: 'warn', title: `Taux officiels : ${opts.ratesToReview} mise${opts.ratesToReview > 1 ? 's' : ''} à jour à valider`, detail: 'Livrets, barème ou plafonds : rien ne change sans ton accord.', cta: 'Voir', go: 'settings' });
   }

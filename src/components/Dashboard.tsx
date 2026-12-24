@@ -10,6 +10,7 @@ import { gainThisMonth, trackingStart } from '@/netWorthPeriod';
 import { computePositions } from '@/positions';
 import { stateDifferences, useRates } from '@/rates';
 import FirstSteps from '@/components/FirstSteps';
+import { readyMonth, reportSeen, useAutomations, useStatements } from '@/automations';
 import { computeTodos } from '@/todos';
 import { savedInYear, wealthTotals } from '@/wealth';
 import { lastQuotesAt, refreshAllPrices } from '@/quotes';
@@ -69,7 +70,9 @@ export default function Dashboard({ state, year, set, go, onAction }: {
   const earned = useMemo(() => gainThisMonth(state, pf, today, trackingStart(snaps)), [state, pf, snaps]); // eslint-disable-line react-hooks/exhaustive-deps
   const rates = useRates();
   const ratesToReview = (rates.hasUpdate ? rates.changes.length || 1 : 0) || (stateDifferences(state, rates.applied).length ? 1 : 0);
-  const todos = useMemo(() => computeTodos(state, { ratesToReview }, today), [state, ratesToReview]); // eslint-disable-line react-hooks/exhaustive-deps
+  const auto = useAutomations(), statements = useStatements().files.length;
+  const ready = auto.monthly ? readyMonth(snaps, today) : null, report = ready && !reportSeen(ready) ? ready : null;
+  const todos = useMemo(() => computeTodos(state, { ratesToReview, statements, report }, today), [state, ratesToReview, statements, report]); // eslint-disable-line react-hooks/exhaustive-deps
   const [refreshing, setRefreshing] = useState(false);
   const [refreshMsg, setRefreshMsg] = useState<string | null>(null);
   const [layout, setLayout] = useDashboardLayout();

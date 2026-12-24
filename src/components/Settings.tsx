@@ -9,13 +9,15 @@ import RatesPanel from '@/components/RatesPanel';
 import UpdateCard from '@/components/UpdateCard';
 import SecurityPanel from '@/components/settings/SecurityPanel';
 import TaxParamsPanel from '@/components/settings/TaxParamsPanel';
+import AutomationsPanel from '@/components/settings/AutomationsPanel';
+import { takeAsked } from '@/automations';
 import ThemePanel from '@/components/settings/ThemePanel';
 import { BUDGET_FIXED_EXPENSE_CATEGORIES, BUDGET_VARIABLE_EXPENSE_CATEGORIES } from '@/defaults';
 
 const ENV_KINDS: BrokerEnvelopeKind[] = ['PEA', 'CTO', 'PEA-PME', 'Assurance Vie', 'PER'];
 
-type Tab = 'general' | 'security' | 'look' | 'rates';
-const TABS: { id: Tab; label: string }[] = [{ id: 'general', label: 'Général' }, { id: 'security', label: 'Sécurité' }, { id: 'look', label: 'Apparence' }, { id: 'rates', label: 'Taux et frais' }];
+type Tab = 'general' | 'security' | 'auto' | 'look' | 'rates';
+const TABS: { id: Tab; label: string }[] = [{ id: 'general', label: 'Général' }, { id: 'security', label: 'Sécurité' }, { id: 'auto', label: 'Automatismes' }, { id: 'look', label: 'Apparence' }, { id: 'rates', label: 'Taux et frais' }];
 
 export default function Settings({
   state,
@@ -29,7 +31,7 @@ export default function Settings({
   /** Tab shown first. */
   first?: Tab;
 }) {
-  const [tab, setTab] = useState<Tab>(first);
+  const [tab, setTab] = useState<Tab>(() => (takeAsked() ? 'auto' : first));
   const setTax = (kind: BrokerEnvelopeKind, field: 'flatTax' | 'socialContrib' | 'ttf', value: number) => {
     set((p) => ({
       ...p,
@@ -56,6 +58,7 @@ export default function Settings({
         </div>
       )}
       {tab === 'security' && <SecurityPanel />}
+      {tab === 'auto' && <AutomationsPanel state={state} set={set} />}
       {tab === 'look' && <ThemePanel />}
       {tab === 'rates' && <>
       <BrokersCard state={state} set={set} />

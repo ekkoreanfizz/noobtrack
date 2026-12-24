@@ -60,7 +60,7 @@ export function keepBrief(b: Brief) {
 }
 
 // ── What comes next ──
-export interface BriefRow { id: string; title: string; detail: string; go?: TabId; cta?: string; warn?: boolean }
+export interface BriefRow { id: string; title: string; detail: string; go?: TabId; cta?: string; warn?: boolean; auto?: boolean }
 export interface NextDividend { date: string; name: string; eur: number }
 const CASH_FROM = 500;
 const cap = (s: string) => s.replace(/^./, (c) => c.toUpperCase());
@@ -81,7 +81,7 @@ export function briefRows(state: AppState, todos: Todo[], events: AgendaEvent[],
     .sort((a, b) => Number(!a.tie) - Number(!b.tie) || a.date.localeCompare(b.date)).slice(0, 2).sort((a, b) => a.date.localeCompare(b.date));
   for (const e of soon) rows.push({ id: `${e.date}-${e.name}`, title: cap(inDays(e.date, today)), detail: `${e.kind === 'resultats' ? `Résultats ${e.name}` : e.name}${e.when ? `, ${e.when}` : ''}`, go: 'agenda' });
   if (dividend && Date.parse(dividend.date) - Date.parse(today) <= 21 * 864e5) rows.push({ id: 'dividende', title: `Vers le ${longDay(dividend.date).replace(/^\S+ /, '')}`, detail: `Dividende ${cleanName(dividend.name)}, environ ${eur0(dividend.eur)}`, go: 'investments' });
-  const todo = (t: Todo): BriefRow => ({ id: t.id, title: t.title, detail: t.detail, go: t.go, cta: t.cta, warn: t.kind === 'warn' });
+  const todo = (t: Todo): BriefRow => ({ id: t.id, title: t.title, detail: t.detail, go: t.go, cta: t.cta, warn: t.kind === 'warn', auto: t.auto });
   rows.push(...todos.filter((t) => t.kind === 'warn').map(todo));
   const cash = cashToPlace(state);
   if (cash) rows.push({ id: 'cash', title: 'À placer', detail: `${eur0(cash.eur)} attendent sur ton compte ${cash.name}`, go: 'investments', cta: 'Voir' });

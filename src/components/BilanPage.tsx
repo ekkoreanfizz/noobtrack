@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { ChevronLeft, ChevronRight, Download } from 'lucide-react';
 import type { AppState } from '@/types';
@@ -13,6 +13,8 @@ import { DASH_FRAME } from '@/components/dashboard/DashCard';
 import BilanHero from '@/components/bilan/BilanHero';
 import PostsTable from '@/components/bilan/PostsTable';
 import YearStoryPage from '@/components/bilan/YearStoryPage';
+import PageTabs from '@/components/PageTabs';
+import { markReportSeen, readAutomations, readyMonth } from '@/automations';
 import { usePrinting } from '@/usePrinting';
 import { storyYear } from '@/yearStory';
 
@@ -31,29 +33,33 @@ function useYearView({ state, year: currentYear, stateFor }: Props, year: number
   }, [state, year, currentYear, stateFor]);
 }
 
-/** The page « Bilan », or « Mon année » opened from it. */
+type Tab = 'month' | 'year' | 'story';
+
+/** The page « Bilan » in three tabs: a month, a year, and « Mon année » on one page. */
 export default function BilanPage(props: Props) {
   const { year: currentYear, years = [currentYear] } = props;
-  const [open, setOpen] = useState(false);
+  const [tab, setTab] = useState<Tab>('month');
   const [storyOf, setStoryOf] = useState(() => storyYear(years));
   const view = useYearView(props, storyOf);
-  const toggle = (v: boolean) => { setOpen(v); document.querySelector('main')?.scrollTo?.(0, 0); window.scrollTo(0, 0); };
-  if (open) return <YearStoryPage state={view} year={storyOf} years={years} onYear={setStoryOf} onBack={() => toggle(false)} />;
-  return <Period {...props} story={storyOf} onStory={() => toggle(true)} />;
+  const tabs = <div className="no-print mt-3"><PageTabs label="Bilan" tabs={[{ id: 'month', label: 'Mois' }, { id: 'year', label: 'Année' }, { id: 'story', label: `Mon année ${storyOf}` }]} value={tab} onChange={(t: Tab) => { setTab(t); document.getElementById('main-scroll')?.scrollTo({ top: 0 }); }} /></div>;
+  if (tab === 'story') return <YearStoryPage state={view} year={storyOf} years={years} onYear={setStoryOf} tabs={tabs} />;
+  return <Period {...props} mode={tab} tabs={tabs} />;
 }
 
 /** Bilan of a month or of the year: net worth, money put aside, markets, budget. Printable as a PDF. */
-function Period({ story, onStory, ...props }: Props & { story: number; onStory: () => void }) {
+function Period({ mode, tabs, ...props }: Props & { mode: 'month' | 'year'; tabs: ReactNode }) {
   const { state, year: currentYear, years = [currentYear], stateFor } = props;
-  const [year, setYear] = useState(currentYear);
-  const view = useYearView(props, year);
   const snaps = useNetWorthSnapshots();
+  // The first days of a month, the month just over comes first: its report is ready.
+  const [ready] = useState(() => { const ym = readAutomations().monthly ? readyMonth(snaps) : null; return ym && years.includes(Number(ym.slice(0, 4))) ? ym : null; });
+  useEffect(() => { if (ready) markReportSeen(ready); }, [ready]);
+  const [year, setYear] = useState(ready ? Number(ready.slice(0, 4)) : currentYear);
+  const view = useYearView(props, year);
   const pf = usePortfolioSnapshots();
   const cc = useChartColors();
   const today = new Date();
-  const [mode, setMode] = useState<'month' | 'year'>('month');
   const printing = usePrinting();
-  const [month, setMonth] = useState(year === today.getFullYear() ? today.getMonth() : 11);
+  const [month, setMonth] = useState(ready ? Number(ready.slice(5)) - 1 : year === today.getFullYear() ? today.getMonth() : 11);
   const b = useMemo(() => computeBilan(view, snaps, year, mode === 'month' ? month : null, today, pf), [view, snaps, pf, year, mode, month]); // eslint-disable-line react-hooks/exhaustive-deps
   // The month before, to compare (December of the year before for January).
   const prevYm = month === 0 ? { y: year - 1, m: 11 } : { y: year, m: month - 1 };
@@ -73,21 +79,14 @@ function Period({ story, onStory, ...props }: Props & { story: number; onStory: 
 
   return (
     <div className="bilan-print mx-auto flex max-w-[1160px] flex-col gap-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <div className="text-[13px] text-ink-muted">Ton patrimoine, ce que tu as mis de côté, les marchés et le budget</div>
-          <h1 className="font-display mt-1 text-[30px] sm:text-[34px] font-semibold leading-tight text-ink">Bilan</h1>
+      <div>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="font-display text-[22px] font-semibold text-ink">Bilan</h1>
+          <button onClick={() => window.print()} className="btn-primary no-print py-1.5 text-[13px]" title="Ouvre l’impression : choisis « Enregistrer au format PDF »"><Download size={15} /> Télécharger en PDF</button>
         </div>
-        <div className="no-print flex flex-wrap items-center gap-2">
-          <div role="group" aria-label="Période du bilan" className="flex gap-0.5 rounded-full border-[1.5px] border-line-strong/60 bg-bg-card p-[3px] text-[13px]">
-            {(['month', 'year'] as const).map((m) => (
-              <button key={m} aria-pressed={mode === m} onClick={() => setMode(m)} className={`rounded-full px-3.5 py-1 ${mode === m ? 'bg-brand font-semibold text-white' : 'text-ink-muted hover:text-ink'}`}>{m === 'month' ? 'Mois' : 'Année'}</button>
-            ))}
-          </div>
-          <button onClick={() => window.print()} className="flex items-center gap-1.5 rounded-full border-[1.5px] border-line-strong/60 bg-bg-card px-3.5 py-1.5 text-[13px] font-semibold text-ink hover:bg-bg-hover" title="Ouvre l’impression : choisis « Enregistrer au format PDF »"><Download size={15} /> Télécharger en PDF</button>
-          <button onClick={onStory} className="btn-primary py-1.5 text-[13px]" title="Ton année sur une seule page">Mon année {story}</button>
-        </div>
+        {tabs}
       </div>
+      {ready && mode === 'month' && ready === `${year}-${String(month + 1).padStart(2, '0')}` && <p className="no-print rounded-lg bg-gain/10 px-4 py-2.5 text-[13.5px] text-ink">Ton bilan du mois est prêt : « Télécharger en PDF » pour le garder.</p>}
 
       <BilanHero endNet={b.endNet} change={b.change} period={period} parts={b.parts}
         empty={b.change === null ? (b.partialFrom

@@ -14,7 +14,7 @@ with sync_playwright() as p:
         pg.route('**/api/historique',hist); return pg
     def go(pg):
         pg.locator('aside nav button').filter(has=pg.locator('span:text-is("Bilan")')).click(); pg.wait_for_timeout(600)
-        pg.get_by_role('button',name=re.compile('Mon année')).click(); pg.wait_for_timeout(1200); return norm(pg.inner_text('main'))
+        pg.get_by_role('tab',name=re.compile('Mon année')).click(); pg.wait_for_timeout(1200); return norm(pg.inner_text('main'))
     pg=page('2026-12-24T10:00:00'); y=seed(pg); st=json.loads(pg.evaluate("localStorage.getItem('fin-tracker-v2')")); s=st['years'][y]
     s['brokerEnvelopes'][0]['openedOn']='2023-04-12'; s['brokerEnvelopes'].append({'id':'cto','name':'Compte-titres','kind':'CTO','cash':200})
     for i,n,t,q,px in (('x1','Exemple A','EXA',10,55),('x2','Exemple B','EXB',30,50)):
@@ -33,7 +33,7 @@ with sync_playwright() as p:
     pg.screenshot(path=f'{OUT}/mon_annee.png')
     pg.pdf(path=f'{OUT}/mon_annee.pdf',format='A4'); res['PDF : une page']=open(f'{OUT}/mon_annee.pdf','rb').read().count(b'/Type /Page\n')==1
     pg.set_viewport_size({'width':820,'height':900}); pg.wait_for_timeout(300); res['étroit : rien ne dépasse']=pg.evaluate('document.documentElement.scrollWidth<=innerWidth+1'); pg.set_viewport_size({'width':1440,'height':900})
-    pg.get_by_role('button',name='‹ Bilan').click(); pg.wait_for_timeout(300); res['retour au Bilan']=pg.get_by_role('button',name='Mois',exact=True).count()==1
+    pg.get_by_role('tab',name='Mois').click(); pg.wait_for_timeout(300); res['retour au Bilan']='D’où vient' in norm(pg.inner_text('main'))
     # Historique court : l'appli suit depuis décembre
     load(pg,[x for x in snaps if x['date']>='2026-12-01']); t=go(pg)
     res['court : dit depuis quand']='L’appli suit ton patrimoine depuis le 1er décembre' in t and '2027 sera ta première année complète' in t

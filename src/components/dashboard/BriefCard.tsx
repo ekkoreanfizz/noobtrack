@@ -5,6 +5,7 @@ import type { ComputedPosition } from '@/positions';
 import type { DayQuote } from '@/recap';
 import type { Todo } from '@/todos';
 import { briefRows, buildBrief, dayWord, keepBrief, keptBriefs, longDay, versus, type NextDividend } from '@/brief';
+import { askAutomations } from '@/automations';
 import { useIndices } from '@/useIndices';
 import { useAgenda } from '@/useAgenda';
 import { fetchDividendHistory, lineDividends } from '@/dividendStats';
@@ -79,7 +80,7 @@ export default function BriefCard({ state, positions, daily, todos, go }: { stat
               <li key={r.id} className={`num flex items-center justify-between gap-3 py-2 ${i ? 'border-t-[1.5px] border-line-soft' : ''}`}>
                 <div className="min-w-0"><div className="text-sm font-semibold text-ink">{r.title}</div><div className="text-[13px] text-ink-muted">{r.detail}</div></div>
                 {r.go && (r.cta
-                  ? <button type="button" onClick={() => go(r.go!)} className="shrink-0 rounded-full border-[1.5px] border-line-strong/60 bg-bg-card px-3.5 py-1 text-[12.5px] font-semibold text-ink hover:bg-bg-hover">{r.cta}</button>
+                  ? <button type="button" onClick={() => { if (r.auto) askAutomations(); go(r.go!); }} className="shrink-0 rounded-full border-[1.5px] border-line-strong/60 bg-bg-card px-3.5 py-1 text-[12.5px] font-semibold text-ink hover:bg-bg-hover">{r.cta}</button>
                   : <button type="button" onClick={() => go(r.go!)} className="shrink-0 text-[13px] font-semibold text-brand hover:underline">{r.go === 'agenda' ? 'Agenda ›' : 'Voir ›'}</button>)}
               </li>
             ))}

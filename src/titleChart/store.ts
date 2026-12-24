@@ -1,12 +1,17 @@
 import { store } from '@/store';
 import type { Alert, TitleStore } from '@/titleChart/types';
 import type { Candle } from '@/priceStats';
+import { reachedOn } from '@/titleChart/reached';
+
+export { reachedOn };
 
 /** Lines, alerts and zones changed by hand, per title: kept in this browser under `noobtrack-…`, so in `donnees` and the backup. */
 export const DRAWN_KEY = 'noobtrack-traces';
 type Book = Record<string, TitleStore>;
 
 const readBook = (): Book => { try { const b = JSON.parse(store.getItem(DRAWN_KEY) ?? '{}'); return b && typeof b === 'object' ? b : {}; } catch { return {}; } };
+/** Every title with something drawn on it, by symbol. */
+export const allDrawn = (): Record<string, TitleStore> => readBook();
 export function readDrawn(symbol: string): TitleStore {
   const s = readBook()[symbol];
   return { ...s, droites: s?.droites ?? [], alertes: s?.alertes ?? [] };
@@ -18,10 +23,6 @@ export function writeDrawn(symbol: string, s: TitleStore): void {
   try { store.setItem(DRAWN_KEY, JSON.stringify(b)); } catch { /* full: kept while the window is open */ }
 }
 
-/** The day an alert was reached (its own day aside: only its close counts then), null while it waits. */
-export function reachedOn(a: Alert, daily: Candle[]): string | null {
-  return daily.find((p) => p.date >= a.d && (a.up ? (p.date > a.d ? p.high : p.close) >= a.v : (p.date > a.d ? p.low : p.close) <= a.v))?.date ?? null;
-}
 /** Alerts reached in the last 7 days. */
 export function ringing(symbol: string, daily: Candle[], today = new Date()): { alert: Alert; date: string }[] {
   const from = new Date(today.getTime() - 7 * 864e5).toISOString().slice(0, 10);

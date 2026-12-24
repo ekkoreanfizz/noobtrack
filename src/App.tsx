@@ -57,6 +57,7 @@ import { refreshAllPrices, applyFx, fillMissingExposure } from '@/quotes';
 import { useFx } from '@/fx';
 import { syncCredits } from '@/realEstate';
 import { eur0 } from '@/format';
+import { useEveningSync } from '@/automations';
 
 /**
  * Before going local-only, each signed-in user had their own storage key
@@ -148,6 +149,7 @@ function AppInner() {
   useDailySnapshots(welcome ? defaultYearState(year) : state);
   useAutoQuotes(state, set, !welcome && !multi.demo);
   useFillIsins(state, set, !welcome && !multi.demo);
+  useEveningSync(state);
 
   // Capital still due on property loans: recalculated each month from the loan.
   useEffect(() => {

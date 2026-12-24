@@ -10,7 +10,7 @@ with sync_playwright() as p:
     y=seed(pg)
     pg.get_by_role('button',name='Réglages').first.click(); pg.wait_for_timeout(600)
     tab=lambda n:(pg.get_by_role('tab',name=n).click(),pg.wait_for_timeout(300))
-    res['onglets']=[x.inner_text() for x in pg.get_by_role('tab').all()]==['Général','Sécurité','Apparence','Taux et frais']
+    res['onglets']=[x.inner_text() for x in pg.get_by_role('tab').all()]==['Général','Sécurité','Automatismes','Apparence','Taux et frais']
     res['sauvegarde jamais faite']='Aucune sauvegarde pour l’instant' in norm(pg.inner_text('main'))
     tab('Taux et frais'); t=norm(pg.inner_text('main'))
     res['ordre : courtiers, taux, réglages avancés']=t.index('Courtiers et frais')<t.index('Taux et barèmes')<t.index('Réglages avancés')

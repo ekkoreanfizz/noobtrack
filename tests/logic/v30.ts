@@ -11,6 +11,8 @@ import { briefRows, buildBrief, versus } from '@/brief';
 import { rateOfReturn } from '@/returnRate';
 import { project, retirementOf } from '@/retirement';
 import { estateOf, insuredTax, scaleTax, HEIRS } from '@/estate';
+import { cleanPlan, messagesOf } from '../../server/evening';
+import { readyMonth } from '@/automations';
 
 let ok = 0, ko = 0;
 const eq = (label: string, got: unknown, want: unknown) => { if (JSON.stringify(got) === JSON.stringify(want)) { ok++; console.log(`OK  ${label}`); } else { ko++; console.log(`KO  ${label}\n    attendu ${JSON.stringify(want)}\n    obtenu  ${JSON.stringify(got)}`); } };
@@ -58,5 +60,16 @@ const rich = { ...base, loans: [], savingsAccounts: [{ ...base.savingsAccounts[0
 eq('succession : marié, 2 enfants, moitié à soi', (() => { const x = estateOf({ ...rich, estate: { couple: 'marie', heirs: 'enfant', count: 2, share: 50 } })!; return [x.own, x.spouse, x.perHeir, x.tax]; })(), [200000, 50000, 75000, 0]);
 eq('succession : seul, 1 enfant', Math.round(estateOf({ ...rich, estate: { couple: 'non', heirs: 'enfant', count: 1 } })!.tax), Math.round(scaleTax(300000, HEIRS.enfant.scale)));
 eq('succession : marié sans enfant → pas de calcul', estateOf({ ...rich, estate: { couple: 'marie', heirs: 'frere' } }), null);
+
+// Alertes du soir : dites une seule fois, noms et prix seulement.
+const plan = { ...cleanPlan({ alerts: [{ symbol: 'SGO.PA', name: 'Saint-Gobain', v: 73, up: true, d: '2026-12-01', qty: 40 }, { symbol: 'pas un symbole !', name: 'x', v: 1, up: true, d: '2026-12-01' }], lines: [{ symbol: 'BESI.AS', name: 'BESI' }], move: 5, montant: 12000 })!, told: {} };
+eq('soir : rien de plus que noms, symboles et alertes', plan, { alerts: [{ symbol: 'SGO.PA', name: 'Saint-Gobain', v: 73, up: true, d: '2026-12-01' }], lines: [{ symbol: 'BESI.AS', name: 'BESI' }], move: 5, told: {} });
+const days = { 'SGO.PA': { currency: 'EUR', points: [{ date: '2026-12-22', close: 72, high: 72.5, low: 71 }, { date: '2026-12-24', close: 73.16, high: 73.4, low: 72 }] } };
+const said = messagesOf(plan, days, { 'BESI.AS': -6.24 }, today);
+eq('soir : alerte atteinte et gros mouvement', said.map((m) => [m.title.replace(/\u00a0/g, ' '), m.text.replace(/\u00a0/g, ' ')]), [['Saint-Gobain a atteint ton alerte à 73 €', 'Dernier cours : 73,16 €'], ['BESI perd 6,2 % aujourd’hui', 'Le détail est dans Marché du jour.']]);
+eq('soir : pas deux fois', messagesOf({ ...plan, told: Object.fromEntries(said.map((m) => [m.key, '2026-12-24'])) }, days, { 'BESI.AS': -6.24 }, today), []);
+eq('soir : une vieille alerte ne revient pas', messagesOf(plan, days, {}, new Date(2027, 0, 5)), []);
+eq('soir : fichier abîmé refusé', [cleanPlan(null), cleanPlan({ alerts: 'x' })], [null, null]);
+eq('bilan du mois : prêt les dix premiers jours', [readyMonth([{ date: '2026-12-02' }, { date: '2026-12-30' }], new Date(2027, 0, 1)), readyMonth([{ date: '2026-12-02' }, { date: '2026-12-30' }], new Date(2027, 0, 11)), readyMonth([{ date: '2026-12-30' }], new Date(2027, 0, 1))], ['2026-12', null, null]);
 
 console.log(`\n${ok} OK, ${ko} KO`); if (ko) process.exit(1);
