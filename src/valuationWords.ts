@@ -56,3 +56,17 @@ export function priceVerdict(v: Valuation): Verdict {
   if (v.status === 'none' || !v.position) return { tone: 'none', word: 'Comptes non trouvés', why: 'pas de prix habituel à calculer' };
   return { tone: v.position.state === 'none' ? 'none' : 'info', word: v.position.word, why: v.position.why };
 }
+
+/**
+ * The second reading of a title of « À regarder aujourd’hui »: where its price stands, and the zone of the chart it is in or
+ * touches (2 %) with the usual prices that fall there. Beside the sign, which it never creates, sorts nor colours.
+ */
+export function secondReading(v: Valuation, zones: { lo: number; hi: number }[]): string | null {
+  const p = v.position, price = v.daily.at(-1)?.close;
+  if (v.status !== 'ok' || !p || !price) return null;
+  if (p.state === 'none') return 'pas assez d’années de comptes pour situer le prix';
+  const text = p.state === 'split' ? 'repères partagés sur son prix habituel' : `${p.word[0].toLowerCase()}${p.word.slice(1)}, ${p.why.replace(/, d’après.*/, '')}`, z = zones.find((x) => price >= x.lo * 0.98 && price <= x.hi * 1.02);
+  if (!z) return text;
+  const found = inZone(v.marks.filter((m) => m.on), z.lo, z.hi).map((m) => `${m.name.toLowerCase()} à ${money(m.price, v.ccy)}`);
+  return `${text} · ${price >= z.lo && price <= z.hi ? 'dans' : 'au contact de'} la zone ${money(z.lo, v.ccy)} – ${money(z.hi, v.ccy)}${found.length ? `, où tombe un prix habituel (${found.join(', ')})` : ', sans prix habituel dedans'}`;
+}

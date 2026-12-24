@@ -56,8 +56,8 @@ export default function Analysis({ state, set, page = 'mes' }: { state: AppState
     }).catch(() => undefined);
     return () => { live = false; };
   }, [sig]);
-  const lineTitles = lines.map((l) => ({ symbol: symOf(l), name: l.name, from: 'ligne' as const, open: () => setOpen(l.key) }));
-  const watchTitles = watch.map((w) => ({ symbol: w.symbol, name: w.name, from: 'watchlist' as const, open: () => window.dispatchEvent(new CustomEvent('noobtrack-watch-open', { detail: w.symbol })) }));
+  const lineTitles = lines.map((l) => ({ symbol: symOf(l), name: l.name, from: 'ligne' as const, isin: isinOf(l.ticker), fund: lineKind(state.holdings.find((h) => h.envelopeId === l.envelopeId && h.ticker === l.ticker)) === 'etf', open: () => setOpen(l.key) }));
+  const watchTitles = watch.map((w) => ({ symbol: w.symbol, name: w.name, from: 'watchlist' as const, isin: w.isin, fund: w.type === 'ETF' || w.type === 'Fonds', open: () => window.dispatchEvent(new CustomEvent('noobtrack-watch-open', { detail: w.symbol })) }));
   const hasLines = state.brokerOrders.some((o) => o.ticker !== 'DEPOT' && o.ticker !== 'DCA');
 
   return (

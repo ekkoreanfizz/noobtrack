@@ -1,7 +1,7 @@
 import { afterSplits, per } from '@/company';
 import type { Candle } from '@/priceStats';
 import { growthFor, growthOf, impliedGrowth, marksOf, positionOf, returnAt, startPlan, trendOf, twelveMonths, worthOf, yearlyDividend, type Mark, type ValuationData } from '@/valuation';
-import { inZone, money, priceVerdict, reasons } from '@/valuationWords';
+import { inZone, money, priceVerdict, reasons, secondReading } from '@/valuationWords';
 
 // « Chère ou pas ? » : prix habituels, tendance, simulateur, PER après une division. Chiffres inventés.
 let ok = 0, ko = 0;
@@ -42,5 +42,10 @@ eq('PER après une division : bénéfice compté en actions d’aujourd’hui', 
 eq('prix écrits', [money(166.4, 'EUR'), money(3.456, 'USD'), money(13860, 'GBp').replace(/\s/g, ' ')], ['166\u00a0€', '3,46\u00a0$', '13 860 pence']);
 eq('raisons : bénéfice en hausse, moins que l’État', [reasons(data, P, divs, 90).good.some((x) => x.startsWith('Le bénéfice par action a augmenté de 7,0')), reasons(data, P, divs, 90).care.some((x) => x.includes('moins que l’État'))], [true, true]);
 eq('case Prix : un fonds n’a pas de prix habituel', priceVerdict({ status: 'none', fund: true, data: {}, daily: [], divs: [], marks: [], position: null, ccy: 'EUR' }).word, 'Fonds (ETF)');
+const lu = (close: number, zones: { lo: number; hi: number }[], ...prix: number[]) => { const marks = at(...prix).map((x) => ({ ...x, name: 'Tendance', on: true })); return secondReading({ status: 'ok', data: {}, daily: [{ ...daily[0], close }], divs: [], marks, position: positionOf(close, marks), ccy: 'EUR' }, zones)?.replace(/\u00a0/g, ' '); };
+eq('double lecture : loin des zones', lu(120, [{ lo: 80, hi: 85 }], 90, 100), 'plutôt chère, 20 % au-dessus de son prix habituel');
+eq('double lecture : au contact d’une zone avec un prix habituel', lu(86, [{ lo: 80, hi: 85 }], 84, 100), 'à son prix habituel, tout en bas de sa fourchette habituelle · au contact de la zone 80 € – 85 €, où tombe un prix habituel (tendance à 84 €)');
+eq('double lecture : zone sans prix habituel', lu(82, [{ lo: 80, hi: 85 }], 100, 110)?.split(' · ')[1], 'dans la zone 80 € – 85 €, sans prix habituel dedans');
+eq('double lecture : pas assez de repères', lu(82, [], 100), 'pas assez d’années de comptes pour situer le prix');
 console.log(`Chère ou pas : ${ok} OK, ${ko} KO`);
 if (ko) process.exit(1);

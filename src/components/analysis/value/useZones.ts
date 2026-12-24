@@ -9,6 +9,15 @@ import { longTiles, type Tile } from '@/titleChart/tiles';
 export interface PriceZone { lo: number; hi: number; why: string; tip?: string }
 export interface Zones { list: PriceZone[]; near: { lo: number; hi: number } | null; price: number; ccy: string }
 
+const chartOf = (symbol: string, daily: Candle[], monthly: Candle[]) => titleData({ symbol, unit: '', daily, monthly: monthly.length ? monthly : null, hourly: null });
+/** The first two supports of the chart, as its tiles give them. */
+function supportsOf(symbol: string, d: ReturnType<typeof chartOf>): PriceZone[] {
+  const e = readDrawn(symbol).zones;
+  return longTiles(d, readTitle(d, readSettings().detail, e), edited(e)).filter((t): t is Tile & { band: { lo: number; hi: number } } => !!t.band && t.band.lo > 0).slice(0, 2)
+    .map((t) => ({ ...t.band, why: t.why, tip: t.tip?.replace(/\n?Clique pour masquer[^\n]*/, '') }));
+}
+export const zonesOf = (symbol: string, daily: Candle[], monthly: Candle[]): PriceZone[] => (daily.length ? supportsOf(symbol, chartOf(symbol, daily, monthly)) : []);
+
 /** The first two supports of the chart (the same ones, with what the user moved), and the closest support of the last year when it is higher. */
 export function useZones(symbol: string): Zones | null {
   const [pts, setPts] = useState<{ daily: Candle[]; monthly: Candle[]; ccy: string } | null>(null);
@@ -21,9 +30,7 @@ export function useZones(symbol: string): Zones | null {
   return useMemo(() => {
     if (!pts) return null;
     if (!pts.daily.length) return { list: [], near: null, price: 0, ccy: pts.ccy };
-    const d = titleData({ symbol, unit: '', daily: pts.daily, monthly: pts.monthly.length ? pts.monthly : null, hourly: null }), e = readDrawn(symbol).zones, now = d.last[4];
-    const list = longTiles(d, readTitle(d, readSettings().detail, e), edited(e)).filter((t): t is Tile & { band: { lo: number; hi: number } } => !!t.band && t.band.lo > 0).slice(0, 2)
-      .map((t) => ({ ...t.band, why: t.why, tip: t.tip?.replace(/\n?Clique pour masquer[^\n]*/, '') }));
+    const d = chartOf(symbol, pts.daily, pts.monthly), now = d.last[4], list = supportsOf(symbol, d);
     const s = d.view('j').figs.find((f) => f.id === 'support')?.level;
     return { list, near: s && s.hi <= now * 1.005 && (!list[0] || s.lo > list[0].hi) ? { lo: s.lo, hi: s.hi } : null, price: now, ccy: pts.ccy };
   }, [pts, symbol]);

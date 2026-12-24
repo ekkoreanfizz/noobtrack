@@ -20,7 +20,7 @@ export const knownIsin = (store: Store, symbol: string, now = Date.now()): strin
 const running = new Map<string, Promise<string | null | undefined>>();
 let queue: Promise<unknown> = Promise.resolve();
 /** The code of a ticker; undefined when it could not be read. Requests wait for each other, the register is slow. */
-function lookUp(symbol: string): Promise<string | null | undefined> {
+export function lookUp(symbol: string): Promise<string | null | undefined> {
   const s = symbol.toUpperCase();
   const known = knownIsin(read(), s);
   if (known !== undefined) return Promise.resolve(known);
