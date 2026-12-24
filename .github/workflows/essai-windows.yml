@@ -38,7 +38,17 @@ jobs:
           Get-ScheduledTaskInfo -TaskName 'Noobitracker (alertes du soir)' | Format-List LastRunTime, LastTaskResult
           "--- veille directe"; Start-Process .\Noobtrack.exe -ArgumentList '--veille' -Wait
           "--- fichier"; Get-Content donnees\veille.json
+          $h = (Invoke-WebRequest 'http://localhost:5173/api/historique' -Method Post -Body '{"tickers":["SGO.PA"],"range":"1y"}' -ContentType 'application/json' -UseBasicParsing).Content | ConvertFrom-Json
+          "NOUVELLE: $(($h.results.'SGO.PA'.points | Select-Object -Last 2).date -join ' ')"
           "--- releves"; (Invoke-WebRequest 'http://localhost:5173/api/releves' -Method Post -Body '{}' -ContentType 'application/json' -UseBasicParsing).Content; Set-Content 'releves\essai 1.pdf' 'x'; (Invoke-WebRequest 'http://localhost:5173/api/releves' -UseBasicParsing).Content; (Invoke-WebRequest 'http://localhost:5173/api/releves?nom=essai%201.pdf' -UseBasicParsing).StatusCode
           "--- couper"; try { (Invoke-WebRequest $u -Method Post -Body '{"action":"couper"}' -ContentType 'application/json' -UseBasicParsing).Content } catch { "ECHEC $_" }
           Get-ScheduledTask -TaskName 'Noobitracker*' -ErrorAction SilentlyContinue; Test-Path donnees\veille.json; Test-Path 'HKCU:\Software\Classes\AppUserModelId\Noobitracker'
           "--- journal"; Get-Content Noobtrack-journal.txt
+      - shell: powershell
+        run: |
+          Get-Process Noobtrack -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 2
+          mkdir C:\publiee | Out-Null; cd C:\publiee
+          Invoke-WebRequest 'https://github.com/ekkoreanfizz/noobtrack/releases/download/v1.9.17/Noobtrack.exe' -OutFile Noobtrack.exe -UseBasicParsing
+          Start-Process .\Noobtrack.exe -ArgumentList '--no-open'; Start-Sleep 8
+          $j = (Invoke-WebRequest 'http://localhost:5173/api/historique' -Method Post -Body '{"tickers":["SGO.PA"],"range":"1y"}' -ContentType 'application/json' -UseBasicParsing).Content | ConvertFrom-Json
+          "PUBLIEE: $(($j.results.'SGO.PA'.points | Select-Object -Last 2).date -join ' ')"
