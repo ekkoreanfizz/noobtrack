@@ -24,5 +24,11 @@ export default tseslint.config(
         { allowConstantExport: true },
       ],
     },
+  },
+  {
+    // Personal data are kept encrypted: everything goes through src/store.ts, never straight to the browser's storage.
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/store.ts', 'src/theme.tsx', 'src/uiZoom.ts', 'src/fileStore.ts', 'src/vault/session.ts'],
+    rules: { 'no-restricted-globals': ['error', { name: 'localStorage', message: 'Utiliser store (src/store.ts) : les données sont chiffrées.' }] },
   }
 );

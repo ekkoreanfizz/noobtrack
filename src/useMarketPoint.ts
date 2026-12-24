@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import type { AppState } from '@/types';
-import { CHERON_CHANNEL, fetchFeed, marketPointVideo } from '@/feeds';
+import { CHERON_CHANNEL, marketPointVideo } from '@/feeds';
 import { readTranscript, type Mention, type OwnName } from '@/textTitles';
 import { useLocalStorage } from '@/useLocalStorage';
+import { useLastVideo } from '@/useLastVideo';
 import { useStudied } from '@/useVideoTitles';
 import type { VideoSummary } from '@/useSummaries';
 import type { VideoTitle } from '@/videoTitles';
@@ -12,14 +13,8 @@ const KEY = 'noobtrack-transcriptions';
 
 /** Nicolas Chéron's latest « Point de marché ». His table of contents names no title: they come from a pasted transcript. */
 export function useMarketPoint(state: AppState, own: OwnName[], summaries: VideoSummary[]) {
-  const [video, setVideo] = useState<ReturnType<typeof marketPointVideo> | undefined>(undefined);
-  const [failed, setFailed] = useState(false);
+  const { video, failed, stale } = useLastVideo(CHERON_CHANNEL, marketPointVideo, summaries);
   const [saved, setSaved] = useLocalStorage<Record<string, Mention[]>>(KEY, {});
-  useEffect(() => {
-    let live = true;
-    fetchFeed(CHERON_CHANNEL.url).then((i) => { if (live) setVideo(marketPointVideo(i)); }, () => { if (live) setFailed(true); });
-    return () => { live = false; };
-  }, []);
   const id = video?.videoId ?? '';
   const mentions = saved[id];
   const written = summaries.find((s) => s.id === id)?.titles;
@@ -32,5 +27,5 @@ export function useMarketPoint(state: AppState, own: OwnName[], summaries: Video
     return found.length;
   };
   const forget = () => setSaved((s) => Object.fromEntries(Object.entries(s).filter(([k]) => k !== id)));
-  return { video, failed, pasted: !!mentions, paste, forget, ...studied };
+  return { video, failed, stale, pasted: !!mentions, paste, forget, ...studied };
 }

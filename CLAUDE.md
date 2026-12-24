@@ -2,8 +2,7 @@
 
 Appli française de suivi de patrimoine (React 18 + Vite 5 + TypeScript + Tailwind, recharts, d3-geo).
 Livrée en `Noobtrack.exe` autonome pour Windows (serveur Node empaqueté avec `@yao-pkg/pkg`).
-Utilisateur : Aubin, PC Windows `pcfixeaubin`, appli dans `C:\Users\aubin\Downloads\Noobtrack-Windows\Noobtrack`
-(son dossier `donnees` = ses vraies données, ne jamais y toucher).
+Utilisateur : Aubin, sur un PC Windows (le dossier `donnees` à côté de son exe = ses vraies données, ne jamais y toucher).
 
 ## Façon de travailler avec Aubin
 - Répondre en français, simple, sans jargon. Ne jamais inventer une info : vérifier (web, code) ou demander.
@@ -164,6 +163,18 @@ Utilisateur : Aubin, PC Windows `pcfixeaubin`, appli dans `C:\Users\aubin\Downlo
   `yearLines` : performance de chaque ligne sur l'année (cours du 1er janvier, ou prix payé, ou cours du jour d'ajout si `initial`), achats et ventes compris, sans dividendes ; ligne écartée si le cours est à plus de 40 %
   du prix payé (division, autre devise). « Même rythme » seulement à partir de 3 mois suivis. Jusqu'à fin mars la page s'ouvre sur l'année passée (`storyYear`). Impression : `usePrinting`.
 - 1.9.10 : zoom du menu, `ZoomControl` (en bas de `Sidebar`, à côté de Réglages), 70 à 130 % **du zoom automatique** (`setUserZoom`, clé `noobtrack-zoom`) ; test `tests/e2e/zoom_ui.py [largeur hauteur]`.
+- 1.9.12 : flux YouTube en panne (503 partout, y compris hors de chez Aubin, le 24/12/2026) → `useLastVideo.ts` : dernière vidéo lue (`noobtrack-derniere-video`) ou celle du dernier résumé
+  si elle est plus récente (`lastKnown`), un message, nouvel essai toutes les 5 min. Pour écrire un résumé quand le flux est en panne : lire la page de la chaîne dans le navigateur de l'appli Claude.
+- 1.9.13 : page « Agenda » (`agenda`, `components/Agenda.tsx` + `components/agenda/*`, calcul `agenda.ts`, `useAgenda.ts`) : taux, inflation et emploi = `agenda.json` (racine, dates des calendriers officiels, heures de Paris),
+  lu sur GitHub `main` par `/api/agenda` : pousser ce seul fichier (monter `updated`) met l'appli à jour sans nouvelle version. Dates 2028 à ajouter fin 2027. Son `results` = date lue sur le site d'une entreprise,
+  prioritaire sur Yahoo. Résultats : calendrier Yahoo `calendar-events?tickersFilter=` (sans crumb, 4 mois, estimations écartées), lu 2 fois par jour, clé `noobtrack-agenda`. Géants suivis : `agendaCompanies.ts`.
+  Yahoo n'a jamais de date pour LVMH ni Roche. Tests : `tests/logic/v29.ts`, `tests/e2e/agenda_ui.py`.
+- 1.9.14 : mot de passe obligatoire avec Noobtrack.exe (pas en dev, où il n'y a pas de dossier `donnees`). `src/store.ts` remplace `localStorage` partout (règle eslint) : une fois l'appli ouverte,
+  les valeurs vivent en mémoire et sont écrites chiffrées (`noobitracker-coffre` dans le navigateur, même format dans `donnees/noobtrack.json`, les copies et les sauvegardes). Seuls le thème et le zoom restent lisibles.
+  `src/vault/` : `crypto.ts` (AES-256-GCM, clé de données emballée par mot de passe PBKDF2 600 000, clé de secours, Windows Hello « prf »), `session.ts` (ouverture, verrou, choix des données), `window.ts` (une fenêtre à la fois),
+  `idle.ts`, `copies.ts` (chiffre les anciennes copies via `/api/copies`), `ways.ts`. Écrans `components/vault/*`, ouverts par `Gate` avant que `App` soit chargée. `Réglages` en onglets (`PageTabs`, `SecurityPanel`).
+  Perdre mot de passe ET clé de secours = données perdues. `server/standalone.ts` envoie une règle de sécurité (`PROTECT`) : la page ne contacte que l'appli et le lecteur YouTube → tout nouveau site passe par une API de `server/`.
+  Test : `tests/e2e/coffre_ui.py` (son propre serveur), logique `tests/logic/coffre.ts`. Pas de signature de mise à jour : sa clé serait dans le même compte GitHub, donc sans effet si le compte est volé.
 - Cartes du marché 1.5.0 : `SectorRotation.tsx` + `sectorRotation.ts` (fonds sectoriels iShares STOXX 600 / SPDR via `/api/historique`),
   `Readings.tsx` (Substack) via
   `src/feeds.ts` et `server/feeds.ts` (`/api/flux`, seulement `*.substack.com/feed` et les flux de chaîne YouTube).

@@ -1,7 +1,7 @@
-- Actions cotées en livres, francs suisses, yens… : le cours est maintenant converti en euros. Vodafone s'affichait à 126 € au lieu de 1,51 €, parce que Londres compte en pence
-- Division d'actions et actions gratuites : l'appli les repère dans Investissements et te propose de corriger tes anciens ordres. Rien ne change sans ton clic
-- « Année par année » donne les mêmes chiffres que la courbe au-dessus. La première année était fausse quand tu avais acheté en cours de route
-- Dividende exceptionnel : il ne fait plus passer le dividende de l'année suivante pour une baisse. TotalEnergies n'est plus marqué « Fragile » pour ça
-- « À regarder aujourd'hui » ne montre que ce qui est nouveau à la dernière séance. Le reste est rangé dans « Déjà là les jours d'avant »
-- Si tu ouvres l'appli dans un autre navigateur, ses vieilles données n'écrasent plus les récentes. Si les deux ont changé, elle te demande lesquelles garder
-- Un site ouvert dans un autre onglet ne peut plus lire tes données
+- Mot de passe : l'appli te demande d'en choisir un à la prochaine ouverture. Tes données, leurs copies et tes sauvegardes sont chiffrées : sans lui, les fichiers sont illisibles
+- Note bien la clé de secours qu'elle te donne : elle rouvre l'appli si tu oublies ton mot de passe. Sans l'un ni l'autre, tes données sont perdues
+- Windows Hello : ton visage, ton empreinte ou le code PIN de ton PC à la place du mot de passe, si ton Windows le permet
+- L'appli se verrouille toute seule après 15 minutes sans activité (durée au choix), ou avec le cadenas en haut du menu
+- Réglages est rangé en onglets : Général, Sécurité, Apparence, Taux et frais
+- La page de l'appli ne peut plus contacter d'autre site que le lecteur YouTube
+- Si tu n'avais pas encore la 1.9.13 : nouvelle page « Agenda » dans Investir

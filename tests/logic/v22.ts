@@ -1,3 +1,4 @@
+import { lastKnown, videoOf } from '@/useLastVideo';
 import summaries from '../../resumes.json';
 import type { VideoSummary } from '@/useSummaries';
 import { isCut, readArticle, readTranscript } from '@/textTitles';
@@ -36,5 +37,8 @@ const secs = (t: string) => t.split(':').reduce((a, x) => a * 60 + Number(x), 0)
 const S = summaries as VideoSummary[];
 eq('résumés livrés : minutes justes, rien de vide', S.flatMap((v) => [...v.points, ...(v.titles ?? [])].filter((p) => p.at !== secs(p.time))).length + S.filter((v) => !v.short || !v.points.length || v.id.length !== 11).length, 0);
 eq('titres livrés dans l’ordre', S.every((v) => (v.titles ?? []).every((t, i, a) => !i || t.at > a[i - 1].at)), true);
+const vu = { ...videoOf(S[0]), title: 'Lue', date: `${S[0].date}T10:00:00Z` };
+const PB = S.filter((v) => v.channel === S[0].channel);
+eq('YouTube en panne : dernière vidéo lue, ou résumé plus récent', [lastKnown(vu, PB)?.title, lastKnown({ ...vu, date: '2026-01-01T10:00:00Z' }, PB)?.videoId, lastKnown(undefined, PB)?.chapters.length, lastKnown(undefined, [])], ['Lue', S[0].id, S[0].titles?.length, null]);
 console.log(`1.9.3 : ${ok} OK, ${ko} KO`);
 if (ko) process.exit(1);
