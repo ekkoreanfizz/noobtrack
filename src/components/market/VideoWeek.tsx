@@ -6,11 +6,12 @@ import VideoTitleModal, { fridayPlace } from '@/components/market/VideoTitleModa
 import { feedDate } from '@/feeds';
 import { TIE_FRAME, TieBadge, TIE_WORDS } from '@/components/resources/Tie';
 import { useMine } from '@/useMine';
+import { useSummaries } from '@/useSummaries';
 import { useVideoTitles } from '@/useVideoTitles';
 
 /** In « Marché de la semaine »: the titles studied in the Friday video; a click opens the video at its minute, next to its chart. */
 export default function VideoWeek({ state, set, go }: { state: AppState; set: (fn: (p: AppState) => AppState) => void; go?: (t: TabId) => void }) {
-  const { video, failed, titles } = useVideoTitles(state);
+  const { video, failed, titles } = useVideoTitles(state, useSummaries());
   const { tie } = useMine(state);
   const [open, setOpen] = useState<number | null>(null);
   return (

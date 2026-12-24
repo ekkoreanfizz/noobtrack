@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import { fetchFeed, FRIDAY_CHANNEL, weeklyVideo, type Chapter, type FeedItem } from '@/feeds';
+import { FRIDAY_CHANNEL, weeklyVideo, type Chapter, type FeedItem } from '@/feeds';
 import { fetchCandles, type Candle } from '@/priceStats';
 import { plain, searchTitles, titleLabel, titlesOf, type VideoTitle } from '@/videoTitles';
+import { useLastVideo } from '@/useLastVideo';
+import type { VideoSummary } from '@/useSummaries';
 import type { AppState } from '@/types';
 import { computePositions } from '@/positions';
 import { cleanName } from '@/recap';
@@ -12,16 +14,16 @@ export type FridayVideoItem = FeedItem & { chapters: Chapter[] };
 export const seenKey = (v: FridayVideoItem, t: VideoTitle) => `${v.link}#${t.symbol ?? t.label}`;
 
 /** The latest Friday video, the titles studied in it and their prices (5 years of candles, kept 30 minutes). */
-export function useVideoTitles(state: AppState) {
-  const [video, setVideo] = useState<FridayVideoItem | null | undefined>(undefined);
-  const [failed, setFailed] = useState(false);
-  useEffect(() => {
-    let live = true;
-    fetchFeed(FRIDAY_CHANNEL.url).then((i) => { if (live) setVideo(weeklyVideo(i)); }, () => { if (live) setFailed(true); });
-    return () => { live = false; };
-  }, []);
-  const read = useMemo(() => (video ? titlesOf(video.chapters) : []), [video]);
-  return { video, failed, ...useStudied(state, read) };
+export function useVideoTitles(state: AppState, summaries: VideoSummary[]) {
+  const last = useLastVideo(FRIDAY_CHANNEL, weeklyVideo, summaries);
+  const { video } = last;
+  const read = useMemo(() => {
+    if (!video) return [];
+    // Known by its summary only (YouTube down): the titles come from it, with their symbol.
+    const written = summaries.find((s) => s.id === video.videoId)?.titles;
+    return written?.length !== video.chapters.length ? titlesOf(video.chapters) : written.map(({ label, symbol, at, time }) => ({ label, symbol, at, time }));
+  }, [video, summaries]);
+  return { ...last, ...useStudied(state, read) };
 }
 
 /** Titles read in a video, with their symbol searched when the table has none, their prices and whether the user holds them. */
