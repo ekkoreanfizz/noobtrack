@@ -34,7 +34,7 @@ jobs:
           "--- garder"; try { (Invoke-WebRequest $u -Method Post -Body $plan -ContentType 'application/json' -UseBasicParsing).Content } catch { "ECHEC $_" }
           "--- tache"; Get-ScheduledTask -TaskName 'Noobitracker*' | ForEach-Object { $_.TaskName; $_.Actions | Format-List Execute, Arguments, WorkingDirectory; $_.Settings | Format-List StartWhenAvailable, DisallowStartIfOnBatteries; $_.Principal | Format-List UserId, RunLevel }
           "--- essai"; try { (Invoke-WebRequest $u -Method Post -Body '{"action":"essai"}' -ContentType 'application/json' -UseBasicParsing).Content } catch { "ECHEC $_" }
-          "--- veille par la tache"; Start-ScheduledTask -TaskName 'Noobitracker (alertes du soir)'; Start-Sleep 25
+          "--- veille par la tache"; Start-ScheduledTask -TaskName 'Noobitracker (alertes du soir)'; Start-Sleep 100
           Get-ScheduledTaskInfo -TaskName 'Noobitracker (alertes du soir)' | Format-List LastRunTime, LastTaskResult
           "--- veille directe"; Start-Process .\Noobtrack.exe -ArgumentList '--veille' -Wait
           "--- fichier"; Get-Content donnees\veille.json
