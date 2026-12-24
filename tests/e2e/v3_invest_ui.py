@@ -33,6 +33,7 @@ with sync_playwright() as p:
     t=norm(pg.inner_text('main'))
     res['double-clic France : lignes dans la bulle']=pg.get_by_role('button',name='Fermer').count()>0 and 'CAC 40' in t
     pg.locator('section:has(h2:text-matches("^Pays"))').screenshot(path='out/map_pin.png')
+    pg.get_by_role('button',name='Composition',exact=True).click(); pg.wait_for_timeout(500)  # 1.9.23 : carte repliée
     res['camembert secteurs']=pg.locator('.recharts-pie').count()>=2
     pg.get_by_role('tab',name='Performance').click(); pg.wait_for_timeout(1500); pg.screenshot(path='/tmp/t/perf.png',full_page=True); t=norm(pg.inner_text('main'))
     res['courbe d’évolution affichée']='Évolution' in t and 'Ton compte' in t

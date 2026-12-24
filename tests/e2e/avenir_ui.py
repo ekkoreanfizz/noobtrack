@@ -24,7 +24,7 @@ with sync_playwright() as p:
     pg.get_by_role('tab', name='Transmission').click(); c = pg.get_by_label('Ta situation', exact=True)
     c.get_by_role('button', name='Marié·e').click(); c.get_by_role('button', name='Enfants').click(); c.get_by_role('button', name='2', exact=True).click(); c.get_by_role('button', name='Terminé').click(); pg.wait_for_timeout(300); t = text()
     ck('transmission : calcul affiché', '2 enfants' in t and '100 000 €' in t and 'sans impôt' in t); shot('transmission')
-    pg.get_by_role('tab', name='Projection').click(); pg.wait_for_timeout(500); ck('projection : taux de la retraite', 'à 4 % par an, prix : +2 % par an' in text()); shot('projection')
-    pg.get_by_role('button', name='modifier', exact=True).click(); pg.get_by_label('Rendement / an').fill('5'); pg.wait_for_timeout(300); pg.get_by_role('tab', name='Retraite').click(); pg.wait_for_timeout(300); ck('un taux changé dans Projection change la retraite', '3 · 5 · 7 % par an' in text())
+    pg.get_by_role('tab', name='Retraite').click(); pg.wait_for_timeout(500); ck('projection : taux de la retraite', 'à 4 % par an, prix : +2 % par an' in text()); shot('projection')
+    pg.get_by_role('button', name='modifier', exact=True).click(); pg.get_by_label('Rendement / an').fill('5'); pg.wait_for_timeout(300); pg.wait_for_timeout(300); ck('un taux changé dans la courbe change la retraite', '3 · 5 · 7 % par an' in text())
     pg.reload(); pg.wait_for_timeout(1000); st = json.loads(pg.evaluate("localStorage.getItem('fin-tracker-v2')"))['years'][y]
     ck('gardé', st['retirement']['pension'] == 1750 and st['estate']['count'] == 2); ck('aucune erreur', not err); print(err)

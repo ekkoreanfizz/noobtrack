@@ -1,6 +1,6 @@
 # 1.9.5 : page « Ressources » (vidéo du vendredi, titres analysés, point du mardi, lectures). Données fictives.
 import json,sys,os,datetime,math; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
-from seed import seed
+from seed import seed, page_marche
 from playwright.sync_api import sync_playwright
 res={}; errs=[]; today=datetime.date.today()
 def norm(t): return t.replace('\u202f',' ').replace('\xa0',' ')
@@ -91,7 +91,7 @@ with sync_playwright() as p:
         ar.get_by_role('button',name='Coller l’article').click(); ar.get_by_role('textbox').fill('LVMH\nJe n’aime pas cette valeur en ce moment, je préfère attendre un peu avant de regarder.\nAirbus\nRien de neuf.'); pg.wait_for_timeout(500); at=norm(ar.inner_text())
         res['article payant : collé puis lu']='Je n’aime pas cette valeur' in at and 'Airbus' in at
         res['texte collé non gardé en entier']='Rien de neuf' not in (pg.evaluate("localStorage.getItem('noobtrack-articles-lus')") or '')
-        pg.get_by_role('button',name='Marché de la semaine').first.click(); pg.wait_for_timeout(1500)
+        page_marche(pg,'Semaine'); pg.wait_for_timeout(1500)
         w=pg.get_by_role('region',name='Les titres de la vidéo du vendredi')
         res['semaine : titres sans variation']='LVMH' in w.inner_text() and '%' not in w.inner_text()
         w.get_by_role('button',name='LVMH').click(); pg.wait_for_timeout(500)

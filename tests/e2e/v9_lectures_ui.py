@@ -2,7 +2,7 @@ import re
 # 1.5.0 : « Où va l'argent », « La vidéo du vendredi », « Mes lectures » sur la vue d'ensemble. Données fictives.
 import json, os, datetime, math
 from playwright.sync_api import sync_playwright
-from seed import seed
+from seed import seed, page_marche
 OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'out'); os.makedirs(OUT,exist_ok=True); res={}; errs=[]
 def norm(t): return t.replace('\u202f',' ').replace('\xa0',' ')
 today=datetime.date.today()
@@ -37,8 +37,8 @@ with sync_playwright() as p:
     pg.route('**/api/actus',lambda r: r.fulfill(status=200,content_type='application/json',body='{"news":{}}'))
     seed(pg); pg.wait_for_timeout(1500)
     # 1.6.0 : ces cartes sont dans l’onglet Actualité du marché
-    pg.get_by_role('button',name='Marché du jour').first.click(); pg.wait_for_timeout(1500)
-    pg.get_by_role('button',name='Marché de la semaine').first.click(); pg.wait_for_timeout(2500)  # 1.7.1 : vidéos dans l’onglet Semaine
+    page_marche(pg,'Jour'); pg.wait_for_timeout(1500)
+    page_marche(pg,'Semaine'); pg.wait_for_timeout(2500)  # 1.7.1 : vidéos dans l’onglet Semaine
     # (Onglet Semaine gardé : remplacé par l’entrée « Marché de la semaine » du menu.)
     pg.get_by_role('button',name='Ressources').first.click(); pg.wait_for_timeout(1500)  # 1.9.2 : page Ressources (les titres de la vidéo : ressources_ui.py)
     ft=norm(pg.locator('body').inner_text())

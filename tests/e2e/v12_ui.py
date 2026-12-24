@@ -1,7 +1,7 @@
 # 1.6.2 : « Personnaliser » sur Investissements et le Marché de la semaine (masquer, déplacer, ordre d'origine). Données fictives.
 import json, os
 from playwright.sync_api import sync_playwright
-from seed import seed
+from seed import seed, page_marche
 src=open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'v11_ui.py')).read()
 exec(src.split('with sync_playwright() as p:')[0])
 def heads(pg): return [h.strip() for h in pg.locator('main h2').all_inner_texts()]
@@ -17,9 +17,9 @@ with sync_playwright() as p:
         seed(pg); pg.wait_for_timeout(1500)
         pg.get_by_role('button',name='Investissements').first.click(); pg.wait_for_timeout(2500)
         h0=heads(pg)
-        res['investissements : disposition inchangée hors mode']='Frais réels 2026' in ' '.join(h0) and pg.get_by_role('button',name='Masquer Frais réels').count()==0
+        res['investissements : disposition inchangée hors mode']='Frais' in h0 and pg.get_by_role('button',name='Masquer Frais').count()==0
         pg.get_by_role('button',name='Personnaliser').first.click(); pg.wait_for_timeout(400)
-        res['mode : boutons sur chaque carte']=all(pg.get_by_role('button',name=f'Masquer {x}').count()==1 for x in ['Secteurs','Pays','Composition','Frais réels'])  # refonte : l’historique et les versements sont dans des fenêtres
+        res['mode : boutons sur chaque carte']=all(pg.get_by_role('button',name=f'Masquer {x}').count()==1 for x in ['Secteurs','Pays','Composition','Frais'])  # refonte : l’historique et les versements sont dans des fenêtres
         pg.screenshot(path=f'{OUT}/v12_personnaliser.png')
         def order_ok(h, up):  # True si Secteurs est au-dessus de Pays (déplacé) ; False dans l’ordre d’origine
             si=[i for i,x in enumerate(h) if x.startswith('Secteurs')]; pi=[i for i,x in enumerate(h) if x.startswith('Pays')]
@@ -37,7 +37,7 @@ with sync_playwright() as p:
         pg.get_by_role('button',name='Ordre d’origine').click(); pg.wait_for_timeout(300)
         h=heads(pg); res['ordre d’origine : l’ordre revient']=order_ok(h,False)
         pg.get_by_role('button',name='Terminer').last.click()
-        pg.get_by_role('button',name='Marché du jour').first.click(); pg.wait_for_timeout(1500); pg.get_by_role('button',name='Marché de la semaine').first.click(); pg.wait_for_timeout(2500)  # 1.7.1 : onglet Semaine
+        page_marche(pg,'Jour'); pg.wait_for_timeout(1500); page_marche(pg,'Semaine'); pg.wait_for_timeout(2500)  # 1.7.1 : onglet Semaine
         pg.get_by_role('button',name='Personnaliser').first.click(); pg.wait_for_timeout(300)
         pg.get_by_role('button',name='Masquer Tes lignes depuis lundi').click(); pg.wait_for_timeout(300)
         res['marché : Tes lignes depuis lundi masquée']=pg.get_by_role('region',name='Tes lignes depuis lundi').count()==0 and pg.get_by_role('region',name='La semaine').count()==1

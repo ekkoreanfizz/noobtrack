@@ -2,7 +2,7 @@
 # épargne reliée toute seule, fiscalité, bilan du premier jour. Données fictives.
 import json, os, datetime, math, re
 from playwright.sync_api import sync_playwright
-from seed import seed
+from seed import seed, page_marche
 OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'out'); os.makedirs(OUT,exist_ok=True); res={}; errs=[]
 def norm(t): return t.replace('\u202f',' ').replace('\xa0',' ')
 today=datetime.date.today(); now=datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
@@ -66,7 +66,7 @@ with sync_playwright() as p:
         res['marché : + autres lignes']=more.count()==1
         if more.count(): more.click(); pg.wait_for_timeout(300); res['marché : autres lignes dépliées']='Masquer les autres lignes' in norm(li.inner_text())
         res['marché : lectures le jour, pas de vidéo']=pg.get_by_role('region',name='La vidéo du vendredi').count()==0  # 1.7.1 : vidéos dans l’onglet Semaine
-        pg.get_by_role('button',name='Marché de la semaine').first.click(); pg.wait_for_timeout(1500)
+        page_marche(pg,'Semaine'); pg.wait_for_timeout(1500)
         pg.get_by_role('button',name='Ressources').first.click(); pg.wait_for_timeout(1500)  # 1.9.2 : page Ressources
         res['marché : vidéo et lectures']=pg.get_by_role('tab',name='La vidéo du vendredi').count()==1 and pg.get_by_role('tab',name='Mes lectures').count()==1
         pg.get_by_role('tab',name='Mes lectures').click(); pg.wait_for_timeout(300)  # 1.9.5 : onglet

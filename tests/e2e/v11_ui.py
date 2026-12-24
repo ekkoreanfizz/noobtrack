@@ -1,7 +1,7 @@
 # 1.6.1 : tuiles « en bref » d'Investissements, courbe en euros, résumé de la semaine. Données fictives.
 import json, os, datetime
 from playwright.sync_api import sync_playwright
-from seed import seed
+from seed import seed, page_marche
 OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'out'); os.makedirs(OUT,exist_ok=True); res={}; errs=[]
 def norm(t): return t.replace('\u202f',' ').replace('\xa0',' ')
 today=datetime.date.today(); now=datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
@@ -44,7 +44,7 @@ with sync_playwright() as p:
         res['en-tête : petit lien actualiser']=pg.get_by_role('button',name='actualiser').count()>=1 and pg.get_by_role('button',name='Actualiser les cours').count()==0
         res['bouton Nouvel ordre gardé']=pg.get_by_role('button',name='+ Nouvel ordre').count()==1
         pg.screenshot(path=f'{OUT}/v11_investissements_kpi.png',clip={'x':0,'y':0,'width':1440,'height':520})
-        pg.get_by_role('button',name='Marché du jour').first.click(); pg.wait_for_timeout(1500); pg.get_by_role('button',name='Marché de la semaine').first.click(); pg.wait_for_timeout(2500)  # 1.7.1 : onglet Semaine
+        page_marche(pg,'Jour'); pg.wait_for_timeout(1500); page_marche(pg,'Semaine'); pg.wait_for_timeout(2500)  # 1.7.1 : onglet Semaine
         s=pg.get_by_role('region',name='La semaine'); st=norm(s.inner_text()) if s.count() else ''
         li=pg.get_by_role('region',name='Tes lignes depuis lundi'); lt=norm(li.inner_text()) if li.count() else ''
         if os.environ.get('DUMP'): print(st, '\n=====\n', lt)

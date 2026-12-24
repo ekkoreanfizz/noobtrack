@@ -1,6 +1,6 @@
 # Page « Agenda » : filtres, titres de l'utilisateur, secteurs, Yahoo indisponible. Dates fictives.
 import json,sys,os,datetime,glob; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
-from seed import seed
+from seed import seed, page_marche
 from playwright.sync_api import sync_playwright
 CHROME=next((p for p in ['/usr/bin/google-chrome',*glob.glob('/opt/pw-browsers/chromium-*/chrome-linux*/chrome')] if os.path.exists(p)),None)
 res={}; errs=[]; asked=[]; today=datetime.date.today(); down={'on':False}
@@ -15,7 +15,7 @@ with sync_playwright() as p:
     pg=br.new_page(viewport={'width':1440,'height':1000}); pg.on('pageerror',lambda e: errs.append(str(e)[:300]))
     pg.route('**/api/**',lambda r: js(r,{})); pg.route('**/api/agenda',agenda)
     seed(pg)
-    nav=lambda: (pg.get_by_role('button',name='Agenda',exact=True).first.click(), pg.wait_for_timeout(900))
+    nav=lambda: (page_marche(pg,'Agenda'), pg.wait_for_timeout(900))
     card=lambda n: pg.get_by_role('region',name=n).inner_text()
     nav()
     res['bandeau : prochaine date']='demain' in card('Prochaine grosse date') and 'Taux de la BCE' in card('Prochaine grosse date')

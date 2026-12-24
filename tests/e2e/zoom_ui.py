@@ -5,7 +5,7 @@ from playwright.sync_api import sync_playwright
 W,H=(int(sys.argv[1]),int(sys.argv[2])) if len(sys.argv)>2 else (1440,900)
 OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'out'); os.makedirs(OUT,exist_ok=True)
 errs=[]; res={}
-PAGES=['Vue d’ensemble','Épargne','Investissements','Épargne salariale','Immobilier','Objets de valeur','Marché du jour','Marché de la semaine','Secteurs','Mes titres','Analyser un titre','Ressources','Budget','Fiscalité','Bilan','Réglages']
+PAGES=['Vue d’ensemble','Épargne','Investissements','Épargne salariale','Immobilier','Objets de valeur','Marché','Secteurs','Mes titres','Ressources','Budget','Fiscalité','Bilan','Réglages']
 # Ce qui dépasse à droite de la page (la zone de contenu défile de haut en bas seulement)
 WIDE="""()=>{const m=document.querySelector('main'); let e=m, o=0; while(e){o=Math.max(o,e.scrollWidth-e.clientWidth); e=e.parentElement} return o}"""
 with sync_playwright() as p:

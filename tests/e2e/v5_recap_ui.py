@@ -1,5 +1,5 @@
 import json,sys,os,datetime; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
-from seed import seed
+from seed import seed, page_marche
 from playwright.sync_api import sync_playwright
 def norm(x): return x.replace(' ',' ').replace('\xa0',' ')
 OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'out'); res={}; errs=[]; names=[]
@@ -28,7 +28,7 @@ with sync_playwright() as p:
     pg.route('**/api/stock-quotes',quotes); pg.route('**/api/marche',marche); pg.route('**/api/actus',actus); pg.route('**/api/justetf**',lambda r: r.fulfill(status=404,body=''))
     seed(pg); pg.wait_for_timeout(1500)
     # 1.6.0 : ces cartes sont dans l’onglet Actualité du marché
-    pg.get_by_role('button',name='Marché du jour').first.click(); pg.wait_for_timeout(2500)
+    page_marche(pg,'Jour'); pg.wait_for_timeout(2500)
     band=pg.get_by_role('region',name='La séance'); sec=pg.get_by_role('region',name='Tes lignes aujourd’hui')  # refonte : bandeau + carte des lignes
     t=(band.inner_text()+'\n'+sec.inner_text()).replace('\u202f',' ').replace('\xa0',' ')
     if os.environ.get('DUMP'): print(t); print('=== buttons', [x.inner_text()[:30] for x in pg.locator('main button[aria-pressed]').all()])
@@ -57,7 +57,7 @@ with sync_playwright() as p:
     # Site indisponible
     pg.unroute('**/api/stock-quotes'); pg.unroute('**/api/marche')
     pg.route('**/api/stock-quotes',lambda r: r.fulfill(status=502,body='{}')); pg.route('**/api/marche',lambda r: r.fulfill(status=502,body='{}'))
-    pg.reload(); pg.wait_for_timeout(1200); pg.get_by_role('button',name='Marché du jour').first.click(); pg.wait_for_timeout(2500)  # refonte : relu à l’ouverture
+    pg.reload(); pg.wait_for_timeout(1200); page_marche(pg,'Jour'); pg.wait_for_timeout(2500)  # refonte : relu à l’ouverture
     res['erreur claire si cotations indisponibles']='n’ont pas pu être lus' in pg.inner_text('main')
     res['aucune erreur']=not errs
     for k,v in res.items(): print('OK ' if v else 'KO ', k)

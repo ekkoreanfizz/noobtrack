@@ -33,7 +33,7 @@ const num = (s: string) => { const n = Number(String(s).replace(/\s/g, '').repla
 const clean = (v: string) => Math.min(15, Math.max(0, num(v)));
 
 /** The return and the rise in prices are those of the Retraite tab, and the amounts are in euros of today, as there. */
-export default function Projection({ state, set }: { state: AppState; set: (fn: (p: AppState) => AppState) => void }) {
+export default function Projection({ state, set, title = 'Projection' }: { title?: string; state: AppState; set: (fn: (p: AppState) => AppState) => void }) {
   const startDefault = savedSoFar(state), monthlyDefault = state.retirement?.monthly ?? plannedMonthly(state, new Date().getMonth());
   const colors = useChartColors();
   const [saved, setSaved] = useLocalStorage<{ start?: string; monthly?: string; rate: string; years: number; mode?: 'one' | 'three'; rates?: { low: string; mid: string; high: string }; age?: string; target?: string }>('projection-v1', { rate: '3', years: 20 });
@@ -77,7 +77,7 @@ export default function Projection({ state, set }: { state: AppState; set: (fn: 
   return (
     <div>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-[15px] font-semibold text-ink">Projection</h2>
+        <h2 className="text-[15px] font-semibold text-ink">{title}</h2>
         <div role="radiogroup" aria-label="Affichage" className="flex gap-1 rounded-md bg-bg-hover p-0.5 text-[12.5px]">
           {([['one', 'Un taux'], ['three', '3 scénarios']] as const).map(([k, l]) => (
             <button key={k} role="radio" aria-checked={(saved.mode ?? 'one') === k} onClick={() => setSaved({ ...saved, mode: k })} title={k === 'three' ? 'Comparer un scénario prudent, moyen et favorable' : 'Un seul rendement, avec le détail des intérêts'}

@@ -8,6 +8,7 @@ import type { TabId } from '@/components/Sidebar';
 import WeekSummary from '@/components/market/WeekSummary';
 import WeekBand from '@/components/market/WeekBand';
 import { useWeek } from '@/useWeek';
+import MarketHead from '@/components/market/MarketHead';
 import SessionBand from '@/components/market/SessionBand';
 import Commodities from '@/components/market/Commodities';
 import { DASH_FRAME } from '@/components/dashboard/DashCard';
@@ -16,8 +17,8 @@ import { CustomBar, CustomBlocks, CustomButton, CustomProvider, useCustomPage } 
 const LABELS: Record<string, string> = { seance: 'La séance', semaine: 'Tes lignes depuis lundi', secteurs: 'Secteurs devant et derrière', matieres: 'Matières premières', video: 'Les titres de la vidéo du vendredi' };
 
 /**
- * « Marché du jour » (the session, the indices, the user's lines, the sectors ahead and behind) or, with `week`,
- * « Marché de la semaine » (the last 5 sessions, the sectors of the week, the titles of the Friday video).
+ * Tabs « Jour » and « Semaine » of « Marché »: the day (the session, the indices, the user's lines, the sectors ahead and behind) or, with `week`,
+ * the week (since Monday, the sectors of the week, the titles of the Friday video).
  * The videos and the readings themselves are in « Ressources ».
  * Everything here is read from public sources, no AI.
  */
@@ -39,13 +40,7 @@ function MarketPage({ state, w, set, go }: { state: AppState; set?: (fn: (p: App
   return (
     <CustomProvider value={custom}>
     <div className="mx-auto flex max-w-[1160px] flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="font-display text-[22px] font-semibold text-ink">{week ? 'Marché de la semaine' : 'Marché du jour'}</h1>
-          <p className="text-[13px] text-ink-muted">{week ? 'Ta rétrospective depuis lundi : tes placements, les indices, les matières premières, les secteurs et les titres de la vidéo du vendredi.' : `${today.charAt(0).toUpperCase() + today.slice(1)} · la séance, les indices et les secteurs devant ou derrière (relus toutes les 15 minutes).`}</p>
-        </div>
-        <CustomButton />
-      </div>
+      <MarketHead tab={week ? 'marketWeek' : 'market'} go={go} right={<CustomButton />} sub={week ? 'Ta rétrospective depuis lundi : tes placements, les indices, les matières premières, les secteurs et les titres de la vidéo du vendredi.' : `${today.charAt(0).toUpperCase() + today.slice(1)} · la séance, les indices et les secteurs devant ou derrière (relus toutes les 15 minutes).`} />
       {w ? <WeekBand week={w.week} failed={w.failed} hasLines={w.hasLines} />
         : <SessionBand state={state} picked={picked} onPick={(id) => setPicked((p) => (p === id ? null : id))} />}
       <CustomBlocks blocks={[

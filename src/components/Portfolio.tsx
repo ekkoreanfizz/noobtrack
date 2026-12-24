@@ -27,7 +27,7 @@ import { useOrderForm } from '@/components/portfolio/useOrderForm';
 import OrderPanel from '@/components/portfolio/OrderPanel';
 import AccountView from '@/components/portfolio/AccountView';
 import { CustomBar, CustomButton, CustomProvider, useCustomPage } from '@/components/CustomBlocks';
-import { BREAKDOWN_EXTRAS, BREAKDOWN_LABELS, IN_TABS } from '@/components/portfolio/Breakdowns';
+import { BREAKDOWN_BACK, BREAKDOWN_EXTRAS, BREAKDOWN_LABELS, IN_TABS } from '@/components/portfolio/Breakdowns';
 import { dayGain, noQuoteText, noQuoteToday } from '@/dayGain';
 import { useDaily } from '@/useDaily';
 import { useLineEdits } from '@/components/portfolio/useLineEdits';
@@ -247,7 +247,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
     setShowAddOrderInEnv(true);
   };
 
-  const custom = useCustomPage('noobtrack-invest-layout', BREAKDOWN_EXTRAS);
+  const custom = useCustomPage('noobtrack-invest-layout', BREAKDOWN_EXTRAS, BREAKDOWN_BACK);
   const [panel, setPanel] = useState<'historique' | 'versements' | null>(null);
   const held = positions.filter((p) => p.qty > 0);
   const mixAll = { etf: 0, stock: 0, cash: totals.totalCash };

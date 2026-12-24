@@ -32,3 +32,9 @@ def show_all_dash(pg):
     """1.9.0: the overview hides its extra cards at first (« Personnaliser »): show them all for the tests that use them."""
     pg.evaluate("localStorage.setItem('noobtrack-dashboard-layout', JSON.stringify({order: [], hidden: [], v: 190}))")
     pg.reload(); pg.wait_for_timeout(1200)
+
+
+def page_marche(pg, onglet):
+    """Page « Marché » du menu, puis son onglet : Jour, Semaine ou Agenda (1.9.23)."""
+    pg.locator('aside nav button').filter(has=pg.locator('span:text-is("Marché")')).click()
+    pg.get_by_role('tablist', name='Marché').get_by_role('tab', name=onglet).click()

@@ -5,7 +5,8 @@ import { useState } from 'react';
 import { FileUp } from 'lucide-react';
 import type { AppState, BrokerEnvelope, Holding } from '@/types';
 import type { ComputedPosition } from '@/positions';
-import { eur0 } from '@/format';
+import { eur, eur0, fr } from '@/format';
+import FoldCard from '@/components/FoldCard';
 import { cashEur } from '@/fx';
 import { assetClass } from '@/allocation';
 import { statementDue } from '@/todos';
@@ -23,16 +24,18 @@ import FundCosts, { fundCosts } from '@/components/portfolio/FundCosts';
 import RealizedCard from '@/components/portfolio/RealizedCard';
 import { realizedGains } from '@/realized';
 import { DividendsCard } from '@/components/Dividends';
-import RealFees from '@/components/RealFees';
+import RealFees, { realFees } from '@/components/RealFees';
 import ContractEvolution from '@/components/ContractEvolution';
 import PerformanceCurve from '@/components/PerformanceCurve';
 
 const card = DASH_FRAME;
-export const BREAKDOWN_LABELS: Record<string, string> = { avenir: 'Dividendes à venir', projection: 'Projection des dividendes', secteurs: 'Secteurs', composition: 'Composition', pays: 'Pays', realise: 'Plus-values réalisées', recoupement: 'ETF qui se recoupent', couts: 'Coût de tes ETF', dividendes: 'Dividendes reçus', frais: 'Frais réels', evolution: 'Évolution du contrat', courbe: 'Évolution détaillée' };
+export const BREAKDOWN_LABELS: Record<string, string> = { avenir: 'Dividendes à venir', projection: 'Projection des dividendes', secteurs: 'Secteurs', composition: 'Composition', pays: 'Pays', realise: 'Plus-values réalisées', recoupement: 'ETF qui se recoupent', dividendes: 'Dividendes reçus', frais: 'Frais', evolution: 'Évolution du contrat', courbe: 'Évolution détaillée' };
 /** Over all the accounts, shown in the tabs Performance, Mon risque and Dividendes instead. */
 export const IN_TABS = ['avenir', 'projection', 'dividendes', 'courbe', 'recoupement'];
 /** Cards hidden by default since 1.9.0 (the band and « À savoir » say the essentials); « Personnaliser » brings them back. */
-export const BREAKDOWN_EXTRAS = ['composition', 'realise', 'recoupement', 'couts', 'dividendes', 'frais', 'courbe'];
+export const BREAKDOWN_EXTRAS = ['realise', 'recoupement', 'dividendes', 'courbe'];
+/** Hidden by default from 1.9.0 to 1.9.22, shown again since they take one line. */
+export const BREAKDOWN_BACK = ['composition', 'couts', 'frais'];
 
 /** Below the lines: sectors, composition, countries, dividends, fees, and the performance (or the statements' evolution). */
 export default function Breakdowns({ state, set, view, viewEnv, positions, scopePositions, scopeCash, holdingOf, envOf, onAddDividend, onImportStatement }: {
@@ -64,6 +67,9 @@ export default function Breakdowns({ state, set, view, viewEnv, positions, scope
     ...[...byClass].sort((a, b) => b[1] - a[1]).map(([label, value]) => ({ label, value })),
     { label: 'Liquidités', value: scopeCash, muted: true },
   ].filter((i) => i.value > 0.005);
+  const year = new Date().getFullYear(), feeEnvs = view === 'all' ? state.brokerEnvelopes : state.brokerEnvelopes.filter((e) => e.id === view);
+  const costs = fundCosts(scopePositions, state.holdings), fees = realFees(feeEnvs, state, positions, cashEur, year);
+  const feesText = [`Courtage, taxe et gestion ${year} : ${eur(fees.reduce((s, r) => s + r.paid + r.yearly, 0))}`, ...(costs.avg !== null ? [`dans tes ETF : environ ${eur0(costs.yearly)} par an`] : [])].join(' · ');
   if (!scopePositions.length) return null;
   const scope = view === 'all' ? '(tous comptes)' : `du ${viewEnv?.name ?? 'compte'}`;
   return (
@@ -89,27 +95,27 @@ export default function Breakdowns({ state, set, view, viewEnv, positions, scope
             <div className="mt-4"><SectorRing items={repSectors} total={expo.total} /></div>
           </DashCard>
             ) },
-            { id: 'composition', label: 'Composition', node: (
-          <section className={`${card} flex flex-col px-5 py-4`}>
-            <h2 className="text-[15px] font-semibold text-ink">Composition {view === 'all' ? 'des comptes' : 'du compte'}</h2>
-            <p className="num mt-0.5 text-[13px] text-ink-muted">Sur {eur0(scopeStocks + scopeCash)} · ce que contiennent les lignes (un ETF d’actions compte en actions)</p>
-            {/* Centred in its card and as big as the sectors' ring next to it, so it doesn't look tiny beside it. */}
-            <div className="mt-3 flex flex-1 items-center"><div className="w-full"><Donut items={repComposition} ring={ringFor(repSectors.filter((i) => i.value > 0.005).length)} /></div></div>
-          </section>
+            { id: 'composition', label: 'Composition', wide: true, node: (
+          <FoldCard id="composition" title="Composition" summary={repComposition.map((i) => `${i.label} ${fr((i.value / (scopeStocks + scopeCash)) * 100, 1)}\u00a0%`).join(' · ')}>
+            <p className="num text-[13px] text-ink-muted">Sur {eur0(scopeStocks + scopeCash)} · ce que contiennent les lignes (un ETF d’actions compte en actions)</p>
+            <div className="mt-3 max-w-[620px]"><Donut items={repComposition} ring={ringFor(repSectors.filter((i) => i.value > 0.005).length)} /></div>
+          </FoldCard>
             ) },
             ...(realizedGains(state).lines.some((l) => view === 'all' || l.envelopeId === view) ? [{ id: 'realise', label: 'Plus-values réalisées', node: <section className={`${card} px-5 py-4`}><RealizedCard state={state} envelopeId={view === 'all' ? undefined : view} /></section> }] : []),
             ...(overlapOf(scopePositions, state.holdings).same.length >= 2 ? [{ id: 'recoupement', label: 'ETF qui se recoupent', node: <section className={`${card} px-5 py-4`}><FundOverlap positions={scopePositions} holdings={state.holdings} /></section> }] : []),
-            ...(fundCosts(scopePositions, state.holdings).list.length > 0 ? [{ id: 'couts', label: 'Coût de tes ETF', node: <section className={`${card} px-5 py-4`}><FundCosts positions={scopePositions} holdings={state.holdings} /></section> }] : []),
             { id: 'dividendes', label: 'Dividendes reçus', node: (
           <section className={`${card} px-5 py-4`}>
             <DividendsCard state={state} dividends={(state.dividends ?? []).filter((d) => view === 'all' || d.envelopeId === view)} envOf={envOf} set={set}
               onAdd={() => setDividendFor()} />
           </section>
             ) },
-            { id: 'frais', label: 'Frais réels', node: (
-          <section className={`${card} px-5 py-4`}>
-            <RealFees envs={view === 'all' ? state.brokerEnvelopes : state.brokerEnvelopes.filter((e) => e.id === view)} state={state} positions={positions} cashEur={cashEur} year={new Date().getFullYear()} />
-          </section>
+            { id: 'frais', label: 'Frais', wide: true, node: (
+          <FoldCard id="frais" title="Frais" summary={feesText}>
+            <div className="grid items-start gap-x-8 gap-y-5 [grid-template-columns:repeat(auto-fit,minmax(min(400px,100%),1fr))]">
+              <RealFees envs={feeEnvs} state={state} positions={positions} cashEur={cashEur} year={year} />
+              {costs.list.length > 0 && <FundCosts positions={scopePositions} holdings={state.holdings} />}
+            </div>
+          </FoldCard>
             ) },
             { id: 'evolution', label: 'Évolution du contrat', wide: true, node: (viewEnv?.statements?.length ? (
             <section className={`${card} px-5 py-4 col-span-full`}>

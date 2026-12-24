@@ -10,11 +10,8 @@ import { SortTh, useSort } from '@/components/SortHeader';
  * - yearly: assurance vie / PER management fees (UC rate + managed mode) on the money held today,
  *   broker custody and subscription fees. Fees inside the ETF and funds (TER) are not counted.
  */
-export default function RealFees({ envs, state, positions, cashEur, year }: {
-  envs: BrokerEnvelope[]; state: AppState; positions: ComputedPosition[]; cashEur: (e: BrokerEnvelope) => number; year: number;
-}) {
-  const { sort, toggle, apply } = useSort('frais-reels', { name: 'text', paid: 'number', yearly: 'number' }, null);
-  const all = envs.map((e) => {
+export function realFees(envs: BrokerEnvelope[], state: AppState, positions: ComputedPosition[], cashEur: (e: BrokerEnvelope) => number, year: number) {
+  return envs.map((e) => {
     const orders = state.brokerOrders.filter((o) => o.envelopeId === e.id && o.date.startsWith(String(year)) && o.ticker !== 'DEPOT' && o.ticker !== 'DCA');
     const paid = orders.reduce((s, o) => s + (o.fees || 0) + (o.ttf || 0), 0);
     const held = positions.filter((p) => p.envelopeId === e.id).reduce((s, p) => s + p.value, 0) + cashEur(e);
@@ -31,6 +28,13 @@ export default function RealFees({ envs, state, positions, cashEur, year }: {
     }
     return { e, paid, yearly, how };
   });
+}
+
+export default function RealFees({ envs, state, positions, cashEur, year }: {
+  envs: BrokerEnvelope[]; state: AppState; positions: ComputedPosition[]; cashEur: (e: BrokerEnvelope) => number; year: number;
+}) {
+  const { sort, toggle, apply } = useSort('frais-reels', { name: 'text', paid: 'number', yearly: 'number' }, null);
+  const all = realFees(envs, state, positions, cashEur, year);
   const rows = apply(all, (r, k) => k === 'name' ? r.e.name : k === 'paid' ? r.paid : r.yearly);
   const total = rows.reduce((s, r) => s + r.paid + r.yearly, 0);
   return (

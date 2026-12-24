@@ -204,6 +204,10 @@ Utilisateur : Aubin, sur un PC Windows (le dossier `donnees` à côté de son ex
   Case « Secteur » (`useSectorRead.ts`, 1 mois, toujours neutre) ; `sheetSummary` supprimé. `splitOf`/`most` (`valuation.ts`) : « plutôt chère / bon marché » seulement si la majorité des repères le dit. Semaine = depuis la clôture du vendredi d'avant,
   aussi pour « 1S » de Secteurs (`startOf`). `server/priceHistory.ts` : `missingDays`/`fillDays`, séances absentes des bougies quotidiennes de Yahoo refaites avec les heures. `perGain` (`todos.ts`). `useYearLines.ts` = même calcul par ligne dans Bilan et Mon année.
   `ErrorBoundary` : par carte dans `CustomBlocks` et `DashboardLayout`, par page dans `App`, par onglet dans la fiche. `household.ts` (`readHousehold`). Tests : `tests/logic/v32.ts`.
+- 1.9.23 : « Marché » = onglets Jour / Semaine / Agenda (`market/MarketHead`, les `TabId` `market`, `marketWeek`, `agenda` restent ; `lastMarketTab` = dernier onglet, seulement depuis le menu ; un lien ouvre l'onglet voulu).
+  « Analyser un titre » (`TitleTool`) et la watchlist sont dans `Analysis` (Mes titres), plus de page `discover`. Projection sous Retraite (`curve`). `FoldCard` = carte repliée sur une ligne (clé `noobtrack-cartes-ouvertes`) : Composition et Frais
+  (`RealFees` + `FundCosts`), réaffichées une fois (`BREAKDOWN_BACK`). « À regarder aujourd'hui » : couleur = 5 dernières séances (constat, choix d'Aubin), `approach.ts` = ligne « Position » (à 3 % près) ; remplace la couleur selon z de la 1.9.22.
+  Budget (reste réel en haut, détail replié) : maquette montrée, pas encore décidée ; Aubin importe son relevé tous les mois. Tests : `tests/e2e/leger_ui.py`, `page_marche(pg, onglet)` dans `seed.py`.
 - Lectures 1.5.0 : `Readings.tsx` (Substack) via
   `src/feeds.ts` et `server/feeds.ts` (`/api/flux`, seulement `*.substack.com/feed` et les flux de chaîne YouTube).
   Zone Bourse : leurs CGU interdisent toute reprise, même un lien sans autorisation → ne pas l'utiliser.

@@ -23,11 +23,12 @@ function read(key: string): Layout {
 
 /**
  * `extras`: cards hidden by default (still offered in « Personnaliser »). They are hidden once for an
- * existing layout too (flag `<key>-190`), then the person's choice is kept.
+ * existing layout too (flag `<key>-190`), then the person's choice is kept. `back`: cards that were extras and are not any more, shown again once.
  */
-export function useCustomLayout(key: string, extras: string[] = []) {
+export function useCustomLayout(key: string, extras: string[] = [], back: string[] = []) {
   const [layout, setLayout] = useState<Layout>(() => {
     const l = read(key);
+    if (back.length) try { if (!store.getItem(`${key}-1923`)) { store.setItem(`${key}-1923`, '1'); l.hidden = l.hidden.filter((id) => !back.includes(id)); store.setItem(key, JSON.stringify(l)); } } catch { /* storage unavailable */ }
     if (!extras.length) return l;
     try { if (store.getItem(`${key}-190`)) return l; store.setItem(`${key}-190`, '1'); } catch { /* storage unavailable */ }
     return { ...l, hidden: [...new Set([...l.hidden, ...extras])] };
@@ -117,7 +118,7 @@ export function CustomBar({ labels, defaults = [] }: { labels: Record<string, st
 }
 
 /** Everything a page needs: the stored layout, the edit mode, and the provider value. */
-export function useCustomPage(key: string, extras: string[] = []): Ctx {
-  const c = useCustomLayout(key, extras);
+export function useCustomPage(key: string, extras: string[] = [], back: string[] = []): Ctx {
+  const c = useCustomLayout(key, extras, back);
   return { editing: c.editing, layout: c.layout, setLayout: c.setLayout, toggle: () => c.setEditing((v) => !v) };
 }

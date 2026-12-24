@@ -15,8 +15,8 @@ with sync_playwright() as p:
     pg.route('**/api/stock-quotes', quotes)
     y=seed(pg)
     pg.get_by_role('button',name='Investissements').first.click()
-    # Refonte : la page montre « Tes enveloppes » ; un clic sur une enveloppe ouvre sa vue avec ses lignes.
-    pg.wait_for_function("document.querySelector('main') && document.querySelector('main').innerText.includes('Tes enveloppes')", timeout=10000)
+    # Refonte : la page montre « Tes comptes » ; un clic sur une enveloppe ouvre sa vue avec ses lignes.
+    pg.wait_for_function("document.querySelector('main') && document.querySelector('main').innerText.includes('Tes comptes')", timeout=10000)
     pg.locator('button[title="Ouvrir PEA et ses lignes"]').click()
     pg.wait_for_function("document.querySelector('main').innerText.includes('Lignes du PEA')", timeout=10000); pg.wait_for_timeout(300)
     t=norm(pg.inner_text('main'))
@@ -62,7 +62,7 @@ with sync_playwright() as p:
     res['cash débité']=abs(s['brokerEnvelopes'][0]['cash']-(cash0-862.5-fee if (fee:=next(o['fees'] for o in s['brokerOrders'] if o['ticker']=='AI.PA')) is not None else 0))<0.01
     # tous les comptes
     pg.get_by_role('button',name='‹ Tous les comptes').click(); pg.wait_for_timeout(400)
-    res['vue tous les comptes']='Tes enveloppes' in pg.inner_text('main')
+    res['vue tous les comptes']='Tes comptes' in pg.inner_text('main')
     # retrait
     pg.locator('button[title="Ouvrir PEA et ses lignes"]').click(); pg.wait_for_timeout(600)
     pg.get_by_role('button',name='Retirer').click(); pg.locator('input[inputmode=decimal]').last.fill('100'); pg.get_by_role('button',name='Retirer').last.click(); pg.wait_for_timeout(300)

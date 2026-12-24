@@ -13,7 +13,7 @@ const chip = (v: number) => (v >= 0 ? 'bg-gain/10 text-gain' : 'bg-accent-red/10
 const short = (name: string) => name.replace(/[^A-Za-zÀ-ÿ0-9]/g, '').slice(0, 3).toUpperCase() || '?';
 
 /**
- * « Tes enveloppes » (all accounts): one framed row per account, its share of the total, its supports
+ * « Tes comptes » (all accounts): one framed row per account, its share of the total, its supports
  * (ETF, shares, cash), its value and gain. A click on the row opens the account and its lines.
  */
 export default function EnvelopesCard({ envs, positionsOf, holdingOf, cashEur, brokerName, onOpen, onAdd }: {
@@ -32,10 +32,10 @@ export default function EnvelopesCard({ envs, positionsOf, holdingOf, cashEur, b
   const sums = rows.reduce((s, r) => ({ etf: s.etf + r.mix.etf, stock: s.stock + r.mix.stock, cash: s.cash + r.mix.cash }), { etf: 0, stock: 0, cash: 0 });
   const pnlAll = rows.reduce((s, r) => s + r.pnl, 0);
   return (
-    <DashCard label="Tes enveloppes">
-      <DashTitle title="Tes enveloppes" right={
+    <DashCard label="Tes comptes">
+      <DashTitle title="Tes comptes" right={
         <span className="flex items-center gap-3">
-          <span className="hidden text-[12.5px] text-ink-muted sm:inline">Clique sur une enveloppe pour voir ses lignes</span>
+          <span className="hidden text-[12.5px] text-ink-muted sm:inline">Clique sur un compte pour voir ses lignes</span>
           <button onClick={onAdd} className="rounded-full border-[1.5px] border-dashed border-line-strong px-3 py-1 text-[12.5px] font-semibold text-ink hover:bg-bg-hover">+ Ajouter un compte</button>
         </span>} />
       <div className="mt-3 flex flex-col gap-2.5">

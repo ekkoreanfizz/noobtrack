@@ -20,10 +20,10 @@ const card = `${DASH_FRAME} px-5 py-4 sm:px-6`;
 const pct = (v: number, d = 1) => `${v >= 0 ? '+' : '−'}${fr(Math.abs(v), d)}\u00a0%`;
 
 /**
- * « Mes titres » (what moves today on the lines, a verdict per line) or, with page « outil », « Analyser un titre »
- * (any title's sheet, and the watchlist of the titles studied before buying).
+ * « Mes titres »: any title's sheet by its name (search on top), what moves today, a verdict per line, and the watchlist of the titles
+ * studied before buying.
  */
-export default function Analysis({ state, set, page = 'mes' }: { state: AppState; set: (fn: (p: AppState) => AppState) => void; page?: 'mes' | 'outil' }) {
+export default function Analysis({ state, set }: { state: AppState; set: (fn: (p: AppState) => AppState) => void }) {
   const [results, setResults] = useState<DivResults | null>(null);
   const [status, setStatus] = useState<'loading' | 'error' | 'ok'>('loading');
   const [open, setOpen] = useState<string | null>(null);
@@ -58,21 +58,22 @@ export default function Analysis({ state, set, page = 'mes' }: { state: AppState
   }, [sig]);
   const lineTitles = lines.map((l) => ({ symbol: symOf(l), name: l.name, from: 'ligne' as const, isin: isinOf(l.ticker), fund: lineKind(state.holdings.find((h) => h.envelopeId === l.envelopeId && h.ticker === l.ticker)) === 'etf', open: () => setOpen(l.key) }));
   const watchTitles = watch.map((w) => ({ symbol: w.symbol, name: w.name, from: 'watchlist' as const, isin: w.isin, fund: w.type === 'ETF' || w.type === 'Fonds', open: () => window.dispatchEvent(new CustomEvent('noobtrack-watch-open', { detail: w.symbol })) }));
+  const titles = [...lineTitles, ...watchTitles];
   const hasLines = state.brokerOrders.some((o) => o.ticker !== 'DEPOT' && o.ticker !== 'DCA');
 
   return (
     <div className="mx-auto flex max-w-[1160px] flex-col gap-4">
       <div>
-        <h1 className="font-display text-[22px] font-semibold text-ink">{page === 'mes' ? 'Mes titres' : 'Analyser un titre'}</h1>
-        <p className="text-[13px] text-ink-muted">{page === 'mes' ? 'Ce qui bouge aujourd’hui sur tes lignes et le verdict de chacune : graphique, entreprise, dividende.' : 'La fiche de n’importe quelle action ou ETF, et ta watchlist : les titres que tu étudies avant d’acheter.'}</p>
+        <h1 className="font-display text-[22px] font-semibold text-ink">Mes titres</h1>
+        <p className="text-[13px] text-ink-muted">Ce qui bouge sur tes lignes, le verdict de chacune, et la fiche de n’importe quel titre.</p>
       </div>
-      {page === 'mes' && <div className="flex flex-col gap-4">
+      <TitleTool state={state} set={set} watch={watch} setWatch={setWatch} />
+      {titles.length > 0 && <TodayList titles={titles} />}
         {!hasLines ? (
           <section className={`${card} text-center`}><p className="text-[15px] font-semibold text-ink">Ajoute une première ligne</p>
-            <p className="mt-1 text-[13px] text-ink-muted">Dès que tu as une action ou un ETF dans Investissements, tu verras ici ce qui bouge et le verdict de chaque titre. En attendant, essaie « Analyser un titre ».</p></section>
+            <p className="mt-1 text-[13px] text-ink-muted">Dès que tu as une action ou un ETF dans Investissements, tu verras ici ce qui bouge et le verdict de chaque titre. En attendant, cherche un titre juste au-dessus.</p></section>
         ) : (
           <>
-            {lineTitles.length > 0 && <TodayList titles={lineTitles} />}
             <section className={card} aria-label="Tes titres">
               <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 className="text-[15px] font-semibold text-ink">Tes titres · {lines.length}</h2>
                 <span className="text-xs text-ink-muted">PEA et comptes-titres · clique sur un titre pour sa fiche complète</span></div>
@@ -95,15 +96,7 @@ export default function Analysis({ state, set, page = 'mes' }: { state: AppState
             </section>
           </>
         )}
-      </div>}
-
-      {page === 'outil' && (
-        <>
-          <TitleTool state={state} set={set} watch={watch} setWatch={setWatch} />
-          {watchTitles.length > 0 && <TodayList titles={watchTitles} />}
-          <Watchlist state={state} set={set} items={watch} setItems={setWatch} />
-        </>
-      )}
+      <Watchlist state={state} set={set} items={watch} setItems={setWatch} />
 
       {sheet && <LineSheetModal key={sheet.key} line={sheet} dividend={sheet} state={state} set={set} accountName={envName(sheet.envelopeId)} onClose={() => setOpen(null)} />}
     </div>

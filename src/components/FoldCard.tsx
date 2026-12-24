@@ -1,0 +1,21 @@
+import { useId, type ReactNode } from 'react';
+import { ChevronDown } from 'lucide-react';
+import { useLocalStorage } from '@/useLocalStorage';
+import { DASH_FRAME } from '@/components/dashboard/DashCard';
+
+/** A card kept on one line (its title and what matters most) until it is opened; the choice is kept from one visit to the next. */
+export default function FoldCard({ id, title, summary, children }: { id: string; title: string; summary: ReactNode; children: ReactNode }) {
+  const [open, setOpen] = useLocalStorage<Record<string, boolean>>('noobtrack-cartes-ouvertes', {});
+  const on = !!open[id], body = useId();
+  return (
+    <section className={`${DASH_FRAME} col-span-full`} aria-label={title}>
+      {/* The title is the button; it covers the whole line. */}
+      <div className="relative flex flex-wrap items-baseline gap-x-6 gap-y-1 rounded-2xl px-5 py-4 hover:bg-bg-hover/50">
+        <h2 className="w-[140px] shrink-0 text-[15px] font-semibold text-ink"><button type="button" aria-expanded={on} aria-controls={on ? body : undefined} onClick={() => setOpen((o) => ({ ...o, [id]: !o[id] }))} className="text-left after:absolute after:inset-0 after:rounded-2xl">{title}</button></h2>
+        <span className="num min-w-0 flex-1 text-[13px] text-ink-muted">{summary}</span>
+        <span aria-hidden="true" className="inline-flex shrink-0 items-center gap-1 text-[13px] font-semibold text-brand">{on ? 'Replier' : 'Voir'}<ChevronDown size={14} className={on ? 'rotate-180' : ''} /></span>
+      </div>
+      {on && <div id={body} className="border-t border-line px-5 py-4">{children}</div>}
+    </section>
+  );
+}

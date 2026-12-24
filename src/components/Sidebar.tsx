@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import LogoMark from '@/components/LogoMark';
 import ZoomControl from '@/components/ZoomControl';
-import { LayoutDashboard, PiggyBank, TrendingUp, Building2, Home, Wallet, Calculator, Settings as SettingsIcon, Plus, Menu, X, ArrowUpRight, Euro, Minus, RefreshCw, FileText, Gem, ScanSearch, Newspaper, CalendarClock, CalendarDays, Search, BookOpen, PieChart, Lock, Landmark, Hourglass } from 'lucide-react';
+import { LayoutDashboard, PiggyBank, TrendingUp, Building2, Home, Wallet, Calculator, Settings as SettingsIcon, Plus, Menu, X, ArrowUpRight, Euro, Minus, RefreshCw, FileText, Gem, ScanSearch, Newspaper, BookOpen, PieChart, Lock, Landmark, Hourglass } from 'lucide-react';
 import { headNow, lock } from '@/vault/session';
 import { BACKUP_EVENT, daysSinceBackup, exportBackup, remindDays } from '@/backup';
 
@@ -14,7 +14,6 @@ export type TabId =
   | 'marketWeek'
   | 'agenda'
   | 'sectors'
-  | 'discover'
   | 'resources'
   | 'employeeSavings'
   | 'realestate'
@@ -39,12 +38,9 @@ const LINKS: { id: TabId; label: string; icon: typeof LayoutDashboard; group?: s
   { id: 'realestate', label: 'Immobilier', icon: Home },
   { id: 'credits', label: 'Crédits', icon: Landmark },
   { id: 'valuables', label: 'Objets de valeur', icon: Gem },
-  { id: 'market', label: 'Marché du jour', icon: Newspaper, group: 'Investir' },
-  { id: 'marketWeek', label: 'Marché de la semaine', icon: CalendarDays },
-  { id: 'agenda', label: 'Agenda', icon: CalendarClock },
+  { id: 'market', label: 'Marché', icon: Newspaper, group: 'Investir' },
   { id: 'sectors', label: 'Secteurs', icon: PieChart },
   { id: 'analysis', label: 'Mes titres', icon: ScanSearch },
-  { id: 'discover', label: 'Analyser un titre', icon: Search },
   { id: 'resources', label: 'Ressources', icon: BookOpen },
   { id: 'budget', label: 'Budget', icon: Wallet, group: 'Suivi' },
   { id: 'tax', label: 'Fiscalité', icon: Calculator },
@@ -110,8 +106,12 @@ function groups() {
   return out;
 }
 
+/** The entry lit up: « Marché » for its three tabs. */
+const entryOf = (t: TabId): TabId => (t === 'marketWeek' || t === 'agenda' ? 'market' : t);
+
 /** Desktop: menu on the left, dark like the pages' bands, one frame per group with its title as a band. */
-export default function Sidebar({ tab, setTab, hints }: { tab: TabId; setTab: (t: TabId) => void; hints: Hints }) {
+export default function Sidebar({ tab: shown, setTab, hints }: { tab: TabId; setTab: (t: TabId) => void; hints: Hints }) {
+  const tab = entryOf(shown);
   const link = (l: (typeof LINKS)[number]) => (
     <button key={l.id} onClick={() => setTab(l.id)} aria-current={tab === l.id ? 'page' : undefined}
       className={`flex w-full items-center justify-between gap-2 rounded-[10px] px-3 py-[5px] text-[13.5px] transition ${tab === l.id ? 'bg-[#fdfbf7] font-semibold text-[rgb(var(--band-side))] shadow-[0_2px_0_#2a1c12]' : 'text-white hover:bg-white/10'}`}>
@@ -139,8 +139,9 @@ export default function Sidebar({ tab, setTab, hints }: { tab: TabId; setTab: (t
 }
 
 /** Mobile: top bar and bottom tab bar with the "+" button. */
-export function MobileNav({ tab, setTab, onAction }: { tab: TabId; setTab: (t: TabId) => void; onAction: (a: QuickAction) => void }) {
+export function MobileNav({ tab: shown, setTab, onAction }: { tab: TabId; setTab: (t: TabId) => void; onAction: (a: QuickAction) => void }) {
   const [sheet, setSheet] = useState<'none' | 'add' | 'more'>('none');
+  const tab = entryOf(shown);
   const close = () => setSheet('none');
   const tabs: { id: TabId | 'add' | 'more'; label: string; icon: typeof LayoutDashboard }[] = [
     { id: 'dashboard', label: 'Accueil', icon: LayoutDashboard },

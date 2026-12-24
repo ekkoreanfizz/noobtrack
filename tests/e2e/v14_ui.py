@@ -1,6 +1,6 @@
 # 1.7.0 : menu Investir, figures chartistes, RSI 10 jours, périodes 10 ans / Tout, pastille « à surveiller », lignes repliables. Données fictives.
 import json,sys,os,datetime,math; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
-from seed import seed
+from seed import seed, page_marche
 from playwright.sync_api import sync_playwright
 OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'out'); os.makedirs(OUT,exist_ok=True); res={}; errs=[]
 today=datetime.date.today()
@@ -49,7 +49,7 @@ with sync_playwright() as p:
         seed(pg)
         pg.evaluate("localStorage.setItem('noobtrack-fiche-graphique', JSON.stringify({unit:'j',show:{figures:true}}))"); pg.reload(); pg.wait_for_timeout(1200)
         side=norm(pg.locator('aside').first.inner_text())
-        sl=side.lower(); res['menu : partie Investir']=sl.find('objets de valeur')<sl.find('investir')<sl.find('marché du jour')<sl.find('marché de la semaine')<sl.find('mes titres')<sl.find('analyser un titre')<sl.find('ressources')<sl.find('suivi')<sl.find('budget')
+        sl=side.lower(); res['menu : partie Investir']=sl.find('objets de valeur')<sl.find('investir')<sl.find('marché')<sl.find('secteurs')<sl.find('mes titres')<sl.find('ressources')<sl.find('suivi')<sl.find('budget')
         # Pastille sur Saint-Gobain (près de la résistance ou du support) dans « Tes titres »
         pg.get_by_role('button',name='Mes titres').first.click(); pg.wait_for_timeout(3000)
         tt=pg.get_by_role('region',name='Tes titres')
@@ -72,9 +72,9 @@ with sync_playwright() as p:
         res['Figures coupées']='Ces figures sont des indices' not in norm(dlg.inner_text())
         pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
         # Point de marché du mardi (Nicolas Chéron) dans Actualité du marché
-        pg.get_by_role('button',name='Marché du jour').first.click(); pg.wait_for_timeout(1500)
+        page_marche(pg,'Jour'); pg.wait_for_timeout(1500)
         res['marché : pas de vidéo le jour']=pg.get_by_role('region',name='Le point du mardi').count()==0
-        pg.get_by_role('button',name='Marché de la semaine').first.click(); pg.wait_for_timeout(2500)
+        page_marche(pg,'Semaine'); pg.wait_for_timeout(2500)
         pg.get_by_role('button',name='Ressources').first.click(); pg.wait_for_timeout(1500)  # 1.9.2 : page Ressources
         pg.get_by_role('tab',name='Le point du mardi').click(); pg.wait_for_timeout(500); m=pg.locator('body'); mt=md=norm(m.inner_text())
         res['mardi : carte et vidéo']='Point de marché avec Nicolas Chéron' in mt

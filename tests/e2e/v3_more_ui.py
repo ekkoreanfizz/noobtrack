@@ -32,6 +32,7 @@ with sync_playwright() as p:
     st=json.loads(pg.evaluate("localStorage.getItem('fin-tracker-v2')")); s=st['years'][y]
     res['dividende enregistré']=len(s['dividends'])==1 and s['dividends'][0]['amount']==12.5
     res['liquidités +12,50']=abs(s['brokerEnvelopes'][0]['cash']-(cash0+12.5))<0.01
+    pg.get_by_role('button',name='Frais',exact=True).click(); pg.wait_for_timeout(300)  # 1.9.23 : carte repliée
     t=norm(pg.inner_text('main'))
     res['carte dividendes']='Dividendes reçus' in t and 'Veolia 12,50 €' in t
     res['frais réels']=f'Frais réels {y}' in t and 'Courtage + TTF' in t

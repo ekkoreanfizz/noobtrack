@@ -8,6 +8,7 @@ import { computeTodos, perGain } from '@/todos';
 import { sectorVerdict } from '@/useSectorRead';
 import { placeOf } from '@/components/analysis/PriceNow';
 import { yearLines } from '@/yearStory';
+import { approachOf } from '@/approach';
 import { dayFr } from '@/chartDates';
 
 /** 1.9.22 : des signes et des chiffres qui ne disent que ce qu'ils savent. Données fictives. */
@@ -54,6 +55,14 @@ const line = (f: (i: number) => number) => Array.from({ length: 260 }, (_, i) =>
 eq('au-dessus de tout', placeOf(line((i) => 100 + i)), 'Au-dessus de ses moyennes de 20, 50 et 200 jours.');
 eq('sous tout', placeOf(line((i) => 400 - i)), 'Sous ses moyennes de 20, 50 et 200 jours.');
 eq('mélangé', placeOf(line((i) => (i < 250 ? 100 + i : 260))), 'Au-dessus de sa moyenne de 200 jours, sous celles de 20 et 50 jours.');
+
+// 1.9.23 : la couleur dit le mouvement des 5 dernières séances, « Position » ce dont le cours est proche.
+const near = (f: (i: number) => number) => { const a = approachOf(line(f))!; return [a.way, a.near.map(nb)]; }, wave = (i: number) => 90 + 10 * Math.sin(i / 12);
+eq('monte, au plus haut', near((i) => 100 + i), ['up', ['à son plus haut depuis un an']]);
+eq('baisse, au plus bas', near((i) => 400 - i), ['down', ['à son plus bas depuis un an']]);
+eq('moins de 1 % : ni vert ni rouge', near(() => 100)[0], 'flat');
+eq('descend vers un support', near((i) => (i < 250 ? wave(i) : 85 - (i - 250) * 0.4))[0], 'down');
+eq('trop peu de cours : rien', approachOf(line(() => 100).slice(0, 40)), null);
 
 // Même calcul par ligne partout, achats compris.
 const o = (date: string, qty: number, price: number) => ({ id: date, date, side: 'buy', ticker: 'AAA', name: 'Alpha', envelopeId: 'e', qty, price, fees: 0 }) as unknown as BrokerOrder;

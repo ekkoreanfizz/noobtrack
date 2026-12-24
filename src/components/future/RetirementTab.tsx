@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { AppState, RetirementPlan } from '@/types';
 import { ageNow, assumptions, plannedMonthly, RETIREMENT_DEFAULTS, retirementOf, savedSoFar, SCENARIOS, type ScenarioKey } from '@/retirement';
 import { eur0, fr, plural } from '@/format';
@@ -11,12 +11,14 @@ const Toggle = ({ on, onClick }: { on: boolean; onClick: () => void }) => <butto
 const INFO = <>à lire sur <a href="https://www.info-retraite.fr/portail-info/services/mon-estimation-retraite" target="_blank" rel="noreferrer" className="font-semibold text-brand hover:underline">info-retraite.fr</a>, montant net, en euros d’aujourd’hui</>;
 
 /** Tab « Retraite »: what the pension and the savings would give each month, against what the user wants. */
-export default function RetirementTab({ state, set }: { state: AppState; set: (fn: (p: AppState) => AppState) => void }) {
+export default function RetirementTab({ state, set, curve }: { /** What the savings could become, year after year. */ curve: ReactNode; state: AppState; set: (fn: (p: AppState) => AppState) => void }) {
   const today = new Date();
   const p = state.retirement ?? {};
   const [scenario, setScenario] = useState<ScenarioKey>('mid');
   const r = retirementOf(state, today, scenario);
   const [answers, setAnswers] = useState(!r);
+  // Nothing answered yet when the tab opens: the questions come before the curve (and nothing moves while typing).
+  const [askFirst] = useState(!r);
   const [supposed, setSupposed] = useState(false);
   const save = (patch: Partial<RetirementPlan>) => set((s) => ({ ...s, retirement: { ...s.retirement, ...patch } }));
   const age = ageNow(p, today.getFullYear());
@@ -67,6 +69,7 @@ export default function RetirementTab({ state, set }: { state: AppState; set: (f
           </div>
         )}
       </section>
+      {!askFirst && curve}
       <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2">
         <DashCard label="Tes réponses">
           <DashTitle title="Tes réponses" right={<Toggle on={answers} onClick={() => setAnswers((v) => !v)} />} />
@@ -111,7 +114,8 @@ export default function RetirementTab({ state, set }: { state: AppState; set: (f
           </div>
         </DashCard>
       </div>
-      <p className="text-[12.5px] text-ink-muted">Un ordre de grandeur, pas une promesse : les rendements et la hausse des prix sont des hypothèses que tu peux changer, les mêmes que dans Projection. Avant impôts et frais.</p>
+      {askFirst && curve}
+      <p className="text-[12.5px] text-ink-muted">Un ordre de grandeur, pas une promesse : les rendements et la hausse des prix sont des hypothèses que tu peux changer, les mêmes pour ta retraite et pour la courbe. Avant impôts et frais.</p>
     </>
   );
 }
