@@ -10,8 +10,7 @@ import { peaStatus, taxedAtSale, yearsSince } from '@/envelopeTax';
 import { fr, pct, qty, plural } from '@/format';
 import { breakdown, exposureOf, upgradeLegacyExposure, pieSlices, presetForIsin, INDEX_PRESETS, UNKNOWN } from '@/exposure';
 import { computePositions, orderCashDelta } from '@/positions';
-import { yearlyPerformance, benchmarkYears, cumulate } from '@/performance';
-import { dailyPerformance, periodStart, rebase } from '@/dailyPerformance';
+import { dailyPerformance, periodStart, rebase, yearRows } from '@/dailyPerformance';
 import { contractTradeFee, feesOf } from '@/contracts';
 import { pelRate, pelEnd } from '@/savingsRules';
 import { project } from '@/components/Projection';
@@ -38,7 +37,7 @@ import { previousDayClose, previousDayMissing } from '../../server/stockQuotes';
 import { parseValuablesTable, mergeImport } from '@/import/valuablesImport';
 import { valuablesTotals, isStale, withEstimate, currentValue } from '@/valuables';
 import { wealthTotals } from '@/wealth';
-import { uiZoomFor } from '@/uiZoom';
+import { nextZoom, uiZoomFor } from '@/uiZoom';
 import { axisDate, dayMonth, monthTicks, periodWords } from '@/chartDates';
 let ok = 0, ko = 0;
 const eq = (name: string, got: unknown, want: unknown, tol = 0.01) => {
@@ -190,27 +189,24 @@ eq('camembert : total conservé', ps.reduce((a, s) => a + s.value, 0), totV, 0.0
 }
 
 {
-  // Performance : 10 titres achetés 100 € en janvier 2025 (frais 0), cours fin déc. 2025 = 110, + achat de 10 à 110 en mars 2026, fin 2026 = 121
+  // Année par année, lue sur la courbe : 10 titres à 100 € en janvier 2025, 110 fin 2025, + 10 à 110 en mars 2026, 121 fin 2026
   const o = (id: string, date: string, q: number, p: number, extra = {}) => ({ id, date, side: 'buy' as const, ticker: 'X.PA', name: 'X', qty: q, price: p, envelopeId: 'e', fees: 0, ttf: 0, ...extra });
-  const closes = new Map([['X.PA', new Map([['2025-01', 100], ['2025-06', 105], ['2025-12', 110], ['2026-03', 110], ['2026-11', 121]])]]);
-  const r = yearlyPerformance({ orders: [o('a', '2025-01-10', 10, 100), o('b', '2026-03-05', 10, 110)], closes, usdTickers: new Set(), livePrices: new Map([['X.PA', 121]]), today: new Date('2026-12-09') });
-  eq('perf 2025 = +10 %', r.years[0].pct, 10);
-  eq('perf 2026 = +10 % (versement non compté)', r.years[1].pct, 10);
-  eq('perf cumulée = +21 %', r.years[1].cumulativePct, 21);
-  eq('aucun cours manquant', r.missing.length, 0);
-  // Frais : achat 1 000 € + 10 € de frais, valeur 1 000 € → −0,99 %
-  const rf = yearlyPerformance({ orders: [o('c', '2026-12-01', 10, 100, { fees: 10 })], closes: new Map([['X.PA', new Map([['2026-12', 100]])]]), usdTickers: new Set(), livePrices: new Map([['X.PA', 100]]), today: new Date('2026-12-09') });
-  eq('frais comptés dans la perf', rf.years[0].pct, (1000 - 1010) / 505 * 100);
-  // Ligne déjà détenue à PRU 50, cours 100 : pas de « gain » à l'entrée
-  const ri = yearlyPerformance({ orders: [o('d', '2026-12-01', 10, 50, { initial: true })], closes: new Map([['X.PA', new Map([['2026-12', 100]])]]), usdTickers: new Set(), livePrices: new Map([['X.PA', 100]]), today: new Date('2026-12-09') });
-  eq('ligne reprise : 0 % à l’entrée', ri.years[0].pct, 0);
-  const b = benchmarkYears(new Map([['2024-12', 1000], ['2025-12', 1200], ['2026-12', 1320]]), r.years, r.firstMonth!, new Date('2026-12-09'));
-  eq('indice 2025 = +20 %', b[0]!, 20);
-  eq('indice 2026 = +10 %', b[1]!, 10);
-  eq('indice cumulé = +32 %', cumulate(b)[1]!, 32);
-  // Dollars : cours 110 $ et 1 € = 1,10 $ → 100 €
-  const ru = yearlyPerformance({ orders: [{ ...o('u', '2026-11-02', 1, 100), ticker: 'AAPL' }], closes: new Map([['AAPL', new Map([['2026-11', 110]])]]), usdTickers: new Set(['AAPL']), eurusd: new Map([['2026-11', 1.1]]), livePrices: new Map([['AAPL', 100]]), today: new Date('2026-12-09') });
-  eq('ligne en dollars convertie', ru.years[0].endValue, 100);
+  const c = new Map([['2025-01-10', 100], ['2025-12-31', 110], ['2026-03-05', 110], ['2026-12-09', 121]]);
+  const idx = new Map([['2025-01-10', 1000], ['2025-12-31', 1200], ['2026-12-09', 1320]]);
+  const r = yearRows(dailyPerformance({ orders: [o('a', '2025-01-10', 10, 100), o('b', '2026-03-05', 10, 110)], closes: new Map([['X.PA', c]]) }).perf, idx);
+  eq('année 2025 = +10 %', r[0].pct, 10);
+  eq('année 2026 = +10 % (versement non compté)', r[1].pct, 10);
+  eq('cumulé = +21 %', r[1].cumulativePct, 21);
+  eq('indice par année et cumulé', JSON.stringify([r[0].bench, r[1].bench, r[1].benchCumul].map((x) => Math.round(x!))), JSON.stringify([20, 10, 32]));
+  eq('première année entamée', JSON.stringify([r[0].partial, r[0].from, r[1].partial]), JSON.stringify([true, '2025-01-10', false]));
+  // Un seul achat dans l'année (100,10 €, cours 73,16) : la vraie perte, −26,9 %, pas −30,4 %
+  const s = yearRows(dailyPerformance({ orders: [o('s', '2025-03-10', 10, 100.1)], closes: new Map([['X.PA', new Map([['2025-03-10', 99], ['2025-06-10', 90], ['2026-01-05', 73.16]])]]) }).perf, undefined);
+  eq('un achat en cours d’année : vraie perte', s[1].cumulativePct, (73.16 / 100.1 - 1) * 100);
+  const f = yearRows(dailyPerformance({ orders: [o('c', '2026-12-01', 10, 100, { fees: 10 })], closes: new Map([['X.PA', new Map([['2026-12-01', 100]])]]) }).perf, undefined);
+  eq('frais comptés dans la performance', f[0].pct, (1000 / 1010 - 1) * 100);
+  // Ordre plus vieux que les cours connus : pas de saut au premier point
+  const old = dailyPerformance({ orders: [o('v', '2010-01-10', 10, 20)], closes: new Map([['X.PA', c]]) });
+  eq('achat plus vieux que l’historique : pas de saut', old.perf[0].index, 1);
 }
 {
   eq('projection 0 % : 1 000 + 12 × 100', project(1000, 100, 0, 1)[1].value, 2200);
@@ -492,7 +488,7 @@ void (async () => {
   // Courbe jour par jour : 10 titres à 100 le 1er déc., +10 % le 2, achat de 10 à 110 le 3 (cours inchangé), +10 % le 4
   const o = (id: string, date: string, q: number, p: number, extra = {}) => ({ id, date, side: 'buy' as const, ticker: 'X.PA', name: 'X', qty: q, price: p, envelopeId: 'e', fees: 0, ttf: 0, ...extra });
   const c = new Map([['2026-11-30', 95], ['2026-12-01', 100], ['2026-12-02', 110], ['2026-12-03', 110], ['2026-12-04', 121]]);
-  const r = dailyPerformance({ orders: [o('a', '2026-12-01', 10, 100), o('b', '2026-12-03', 10, 110)], closes: new Map([['X.PA', c]]), usdTickers: new Set() });
+  const r = dailyPerformance({ orders: [o('a', '2026-12-01', 10, 100), o('b', '2026-12-03', 10, 110)], closes: new Map([['X.PA', c]]) });
   eq('courbe : commence au 1er ordre', r.perf[0].date, '2026-12-01');
   eq('courbe : +10 % le 2', (r.perf[1].index - 1) * 100, 10);
   eq('courbe : un achat ne fait pas monter la courbe', (r.perf[2].index - 1) * 100, 10);
@@ -501,15 +497,12 @@ void (async () => {
   eq('valeur à quantités actuelles : 20 × 95 au début de l’historique', r.atCurrentQty[0].value, 1900);
   eq('valeur à quantités actuelles : depuis le 30 nov.', r.valueFrom, '2026-11-30');
   // Vente totale : pas de saut aberrant
-  const rs = dailyPerformance({ orders: [o('a', '2026-12-01', 10, 100), o('s', '2026-12-03', 10, 110, { side: 'sell' })], closes: new Map([['X.PA', c]]), usdTickers: new Set() });
+  const rs = dailyPerformance({ orders: [o('a', '2026-12-01', 10, 100), o('s', '2026-12-03', 10, 110, { side: 'sell' })], closes: new Map([['X.PA', c]]) });
   eq('courbe : vente totale sans saut', (rs.perf[2].index - 1) * 100, 10);
   eq('courbe : rien détenu → pas de valeur à quantités actuelles', rs.atCurrentQty.length, 0);
   // Ligne déjà détenue à PRU 50, cours 100 : pas de « gain » à l’entrée
-  const ri = dailyPerformance({ orders: [o('i', '2026-12-01', 10, 50, { initial: true })], closes: new Map([['X.PA', c]]), usdTickers: new Set() });
+  const ri = dailyPerformance({ orders: [o('i', '2026-12-01', 10, 50, { initial: true })], closes: new Map([['X.PA', c]]) });
   eq('courbe : ligne reprise à 0 % à l’entrée', (ri.perf[0].index - 1) * 100, 0);
-  // Dollars : 110 $ et 1 € = 1,10 $ → 100 €
-  const ru = dailyPerformance({ orders: [{ ...o('u', '2026-12-01', 1, 100), ticker: 'AAPL' }], closes: new Map([['AAPL', new Map([['2026-12-01', 110]])]]), usdTickers: new Set(['AAPL']), eurusd: new Map([['2026-12-01', 1.1]]) });
-  eq('courbe : ligne en dollars convertie', ru.perf[0].value, 100);
   eq('période 6 mois', periodStart('2026-12-16', '6m'), '2026-06-16');
   eq('période depuis janvier', periodStart('2026-12-16', 'ytd'), '2026-01-01');
   eq('indice rebasé', rebase(['2026-12-01', '2026-12-04'], c)[1]!, 21);
@@ -520,6 +513,7 @@ void (async () => {
   eq('zoom : 14 pouces à 150 % (1280 × 667) → 0,8', uiZoomFor(1280, 667), 0.8);
   eq('zoom : fenêtre de référence → 1', uiZoomFor(1440, 900), 1);
   eq('zoom : très grand écran plafonné à 1,4', uiZoomFor(3840, 2000), 1.4);
+  eq('zoom − / + : un cran, puis bloqué au bout', JSON.stringify([nextZoom(100, 1), nextZoom(100, -1), nextZoom(130, 1), nextZoom(70, -1)]), JSON.stringify([110, 90, 130, 70]));
   eq('dates : historique de 2 semaines → jour et mois', axisDate('2026-12-09', '2026-12-23')('2026-12-15'), '15\u00a0déc.');
   eq('dates : 1 an → mois et année', axisDate('2025-12-23', '2026-12-23')('2026-07-01'), 'juil.\u00a026');
   const days = Array.from({ length: 365 }, (_, i) => new Date(Date.UTC(2026, 0, 1) + i * 86400000).toISOString().slice(0, 10));

@@ -38,7 +38,7 @@ let lastAlive = 0;
 
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.wasm': 'application/wasm', '.css': 'text/css; charset=utf-8',
-  '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png',
+  '.json': 'application/json; charset=utf-8', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png',
   '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.txt': 'text/plain; charset=utf-8',
 };
 
@@ -56,20 +56,35 @@ function readBody(req: http.IncomingMessage, max: number): Promise<string> {
   });
 }
 
-function send(res: http.ServerResponse, status: number, body: string | Buffer, type = 'application/json') {
-  res.writeHead(status, { 'Content-Type': type, 'Cache-Control': type.startsWith('text/html') ? 'no-cache' : 'public, max-age=31536000, immutable' });
+/** `keep`: files whose name changes with their content (dist/assets), the only ones the browser may keep for good. */
+function send(res: http.ServerResponse, status: number, body: string | Buffer, type = 'application/json', keep = false) {
+  res.writeHead(status, { 'Content-Type': type, 'Cache-Control': type === 'application/json' ? 'no-store' : keep ? 'public, max-age=31536000, immutable' : 'no-cache' });
   res.end(body);
 }
 
+/**
+ * Only the app's own page may talk to this server. A website can point its name at 127.0.0.1 to read the data from
+ * another tab: its requests then carry its own name in Host (or in Origin), so anything but this computer is refused.
+ */
+const LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i;
+function fromThisComputer(headers: http.IncomingHttpHeaders): boolean {
+  if (!LOCAL.test(headers.host ?? '')) return false;
+  if (!headers.origin) return true;
+  try { return new URL(headers.origin).host === headers.host; } catch { return false; }
+}
+
+/** Time of the last save of the data file (ms), or null: the browser remembers it, to notice a save made elsewhere. */
+const savedAt = () => (fs.existsSync(DATA_FILE) ? Math.round(fs.statSync(DATA_FILE).mtimeMs) : null);
+
 async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
+  if (!fromThisComputer(req.headers)) return send(res, 403, JSON.stringify({ error: 'refusé' }));
   const urlPath = decodeURIComponent((req.url ?? '/').split('?')[0]);
 
   // Data file next to the .exe: written atomically (temp file, then rename), previous copy kept.
   if (urlPath === '/api/donnees') {
-    res.setHeader('Cache-Control', 'no-store');
     if (req.method === 'GET') {
-      if (!fs.existsSync(DATA_FILE)) return send(res, 200, JSON.stringify({ data: null, folder: DATA_DIR }));
-      return send(res, 200, JSON.stringify({ data: JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')), folder: DATA_DIR }));
+      if (!fs.existsSync(DATA_FILE)) return send(res, 200, JSON.stringify({ data: null, folder: DATA_DIR, savedAt: null }));
+      return send(res, 200, JSON.stringify({ data: JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')), folder: DATA_DIR, savedAt: savedAt() }));
     }
     if (req.method === 'PUT') {
       try {
@@ -77,6 +92,16 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
         const parsed = JSON.parse(raw);
         if (!parsed || typeof parsed !== 'object' || typeof parsed.data !== 'object') throw new Error('format');
         fs.mkdirSync(DATA_DIR, { recursive: true });
+        // The data the person did not keep (see DataChoice.tsx): put aside, the main file does not change.
+        if (parsed.apart === true) {
+          fs.mkdirSync(COPIES_DIR, { recursive: true });
+          const name = `noobtrack-non-gardees-${new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-')}.json`;
+          fs.writeFileSync(path.join(COPIES_DIR, name), JSON.stringify(parsed.data));
+          return send(res, 200, JSON.stringify({ ok: true, name }));
+        }
+        // Saved by another browser since this one last did: ask which to keep instead of writing over it.
+        const at = savedAt();
+        if (typeof parsed.vu === 'number' && at !== null && parsed.vu !== at) return send(res, 409, JSON.stringify({ error: 'fichier plus récent', savedAt: at }));
         const tmp = `${DATA_FILE}.tmp`;
         fs.writeFileSync(tmp, JSON.stringify(parsed.data));
         if (fs.existsSync(DATA_FILE)) {
@@ -84,7 +109,7 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
           keepDailyCopy(raw.length);
         }
         fs.renameSync(tmp, DATA_FILE);
-        return send(res, 200, JSON.stringify({ ok: true, at: Date.now() }));
+        return send(res, 200, JSON.stringify({ ok: true, at: savedAt() }));
       } catch (e) {
         return send(res, 400, JSON.stringify({ error: e instanceof Error ? e.message : 'erreur' }));
       }
@@ -93,7 +118,6 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
   }
 
   if (urlPath === '/api/update') {
-    res.setHeader('Cache-Control', 'no-store');
     if (req.method === 'GET') {
       const { url: _u, sha: _s, ...info } = await checkUpdate(VERSION);
       void _u; void _s;
@@ -105,7 +129,6 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
 
   if (urlPath === '/api/alive') {
     lastAlive = Date.now();
-    res.setHeader('Cache-Control', 'no-store');
     return send(res, 200, '{"ok":true}');
   }
 
@@ -124,7 +147,7 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
   // Static files; any other path gives the app (single page).
   const file = path.normalize(path.join(DIST, urlPath));
   if (file.startsWith(DIST) && fs.existsSync(file) && fs.statSync(file).isFile()) {
-    return send(res, 200, fs.readFileSync(file), TYPES[path.extname(file)] ?? 'application/octet-stream');
+    return send(res, 200, fs.readFileSync(file), TYPES[path.extname(file)] ?? 'application/octet-stream', urlPath.startsWith('/assets/'));
   }
   return send(res, 200, fs.readFileSync(path.join(DIST, 'index.html')), TYPES['.html']);
 }

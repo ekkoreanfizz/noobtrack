@@ -44,17 +44,17 @@ async function postQuotes(payload: Record<string, unknown>): Promise<RawQuote[]>
 
 function pickUsable(q: RawQuote | undefined): PriceQuote | null {
   if (!q || typeof q.price !== 'number' || q.price <= 0) return null;
-  // Reject any quote still denominated in USD — the edge function should have
-  // converted it to EUR, but guard against stale cached responses.
-  if (q.currency === 'USD') return null;
+  // The server puts every price in euros; without an exchange rate it leaves the listing currency: no price then,
+  // rather than pence or Swiss francs taken for euros. (An index has no currency, or one the server does not know.)
+  if (q.currency && q.currency !== 'EUR') return null;
   return q;
 }
 
 /**
  * Look up a live price by ticker using a strict European fallback.
  * The edge function probes, in order: `${ticker}.PA`, `${ticker}.AS`, `${ticker}.DE`, `${ticker}`.
- * The first result denominated in EUR is kept; any symbol ending in `.IL` or
- * quoted in USD is rejected. The user's ticker is never overwritten.
+ * The first result in euros (or converted to euros) is kept; any symbol ending in `.IL` is
+ * rejected. The user's ticker is never overwritten.
  */
 export async function fetchPriceByTicker(ticker: string): Promise<PriceQuote | null> {
   const clean = ticker.trim().toUpperCase();

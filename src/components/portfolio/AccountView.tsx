@@ -211,7 +211,7 @@ export default function AccountView(props: AccountProps) {
 
       <InvestHero label={[viewEnv.kind === viewEnv.name ? viewEnv.kind : `${viewEnv.name} (${viewEnv.kind})`, broker, plural(envPositions.length, 'ligne')].filter(Boolean).join(' · ')}
         total={stocks + cashEur(viewEnv)} pnl={pnl} pnlPct={cost ? (pnl / cost) * 100 : 0} invested={cost} mix={mix}
-        orders={heroOrders} holdings={state.holdings.filter((h) => h.envelopeId === viewEnv.id)} curveLabel={`Performance du ${viewEnv.name}`}
+        orders={heroOrders} curveLabel={`Performance du ${viewEnv.name}`}
         boxes={<>
           <HeroBox label="Liquidités à placer" value={money(viewEnv.cash, viewEnv.id, 0)} title="Argent posé sur le compte, pas encore investi">
             <button onClick={() => setShowCashPrompt({ envelopeId: viewEnv.id, mode: 'deposit' })} className="font-semibold text-white underline">Déposer</button>

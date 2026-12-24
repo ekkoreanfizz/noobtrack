@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Area, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { BrokerOrder, Holding } from '@/types';
 import { dailyPerformance, periodStart, rebase, type DailyCloses } from '@/dailyPerformance';
+import { closesRange, fetchLineCloses, tickersOf } from '@/lineCloses';
 import YearlyPerformance, { BENCHMARKS } from '@/components/YearlyPerformance';
 import { useLocalStorage } from '@/useLocalStorage';
 import { useChartColors } from '@/theme';
@@ -34,17 +35,6 @@ const ticksOfEur = (vals: number[]) => niceTicks(Math.min(...vals), Math.max(...
 const stepDecimals = (t: number[]) => (t.length > 1 && Math.abs(t[1] - t[0]) < 1 ? (Math.abs(t[1] - t[0]) < 0.5 ? 2 : 1) : 0);
 const tone = (v: number | null | undefined) => (v === null || v === undefined ? 'text-ink' : v > 0 ? 'text-gain' : v < 0 ? 'text-accent-red' : 'text-ink');
 
-/** Daily closes from /api/benchmark-history rows ({ date, KEY: close }). */
-function toDaily(rows: { date: string; [k: string]: string | number | null }[]): Map<string, DailyCloses> {
-  const out = new Map<string, DailyCloses>();
-  for (const r of rows) for (const [k, v] of Object.entries(r)) {
-    if (k === 'date' || typeof v !== 'number') continue;
-    if (!out.has(k)) out.set(k, new Map());
-    out.get(k)!.set(String(r.date).slice(0, 10), v);
-  }
-  return out;
-}
-
 /**
  * « Évolution » of the securities: either the performance (payments taken out) day by day against an
  * index, or the value in euros of the lines held each day (from the orders noted) with the money put in. The year-by-year table follows from 2 years.
@@ -60,28 +50,22 @@ export default function PerformanceCurve({ orders, holdings, title }: { orders: 
   const [closes, setCloses] = useState<Map<string, DailyCloses> | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const tickers = useMemo(() => [...new Set(orders.filter((o) => o.ticker !== 'DEPOT' && o.ticker !== 'DCA').map((o) => o.ticker.toUpperCase()))], [orders]);
-  const usd = useMemo(() => new Set(holdings.filter((h) => h.currency === 'USD').map((h) => h.ticker.toUpperCase())), [holdings]);
-  const key = [...tickers, bench.symbol.toUpperCase(), usd.size ? 'EURUSD=X' : ''].join(',');
+  const tickers = useMemo(() => tickersOf(orders), [orders]);
+  const range = closesRange(orders);
+  const key = [...tickers, bench.symbol.toUpperCase(), range].join(',');
 
   useEffect(() => {
     if (!tickers.length) return;
     let off = false;
     setError(null);
-    fetch('/api/benchmark-history', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ presets: [], tickers: key.split(',').filter(Boolean), range: '5y', interval: '1d' }),
-    }).then((r) => r.json()).then((j) => {
-      if (off) return;
-      if (!Array.isArray(j?.benchmarks)) throw new Error(j?.error ?? 'réponse inattendue');
-      setCloses(toDaily(j.benchmarks));
-    }).catch((e) => { if (!off) { setError(e instanceof Error ? e.message : 'réseau indisponible'); setCloses(null); } });
+    fetchLineCloses(tickers, bench.symbol.toUpperCase(), range).then((c) => { if (!off) setCloses(c); })
+      .catch((e) => { if (!off) { setError(e instanceof Error ? e.message : 'réseau indisponible'); setCloses(null); } });
     return () => { off = true; };
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const daily = useMemo(() => closes && dailyPerformance({
-    orders: orders.map((o) => ({ ...o, ticker: o.ticker.toUpperCase() })), closes, usdTickers: usd, eurusd: closes.get('EURUSD=X'),
-  }), [closes, orders, usd]);
+    orders: orders.map((o) => ({ ...o, ticker: o.ticker.toUpperCase() })), closes,
+  }), [closes, orders]);
 
   // The periods longer than the history are not offered (except the last one, to see everything).
   const firstDay = daily?.perf[0]?.date;
@@ -98,7 +82,8 @@ export default function PerformanceCurve({ orders, holdings, title }: { orders: 
     const pts = daily.perf.filter((p) => !from || p.date >= from);
     if (pts.length < 2) return null;
     const b = rebase(pts.map((p) => p.date), closes.get(bench.symbol.toUpperCase()));
-    const i0 = pts[0].index;
+    // « Depuis le début » counts from what was paid (fees included), like the year-by-year table.
+    const i0 = from ? pts[0].index : 1;
     const rows = pts.map((p, i) => ({ date: p.date, toi: +((p.index / i0 - 1) * 100).toFixed(2), bench: b[i] === null ? null : +b[i]!.toFixed(2), value: p.value }));
     const last = rows.at(-1)!;
     return { rows, toi: last.toi, bench: last.bench };
@@ -204,8 +189,8 @@ export default function PerformanceCurve({ orders, holdings, title }: { orders: 
           <p className="mt-2 text-xs text-ink-muted">D’après les achats et ventes notés dans l’appli : chaque jour, les lignes que tu avais vraiment ce jour-là, au cours de clôture. La courbe part de ton premier ordre enregistré ; une ligne entrée comme « déjà détenue » compte à sa valeur du jour où tu l’as ajoutée. Espèces non comprises.</p>
         </>
       )}
-      {daily && daily.missing.length > 0 && <p className="mt-1 text-xs text-ink-muted">Historique introuvable pour {daily.missing.map((t) => (t === 'EURUSD' ? 'le cours du dollar' : names.get(t) ?? t)).join(', ')} : compté à son dernier prix d’achat.</p>}
-      {mode === 'perf' && <YearlyPerformance orders={orders} holdings={holdings} bench={bench} />}
+      {daily && daily.missing.length > 0 && <p className="mt-1 text-xs text-ink-muted">Historique introuvable pour {daily.missing.map((t) => names.get(t) ?? t).join(', ')} : compté à son dernier prix d’achat.</p>}
+      {mode === 'perf' && daily && closes && <YearlyPerformance perf={daily.perf} closes={closes.get(bench.symbol.toUpperCase())} label={bench.label} />}
     </div>
   );
 }

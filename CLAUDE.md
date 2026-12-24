@@ -163,7 +163,8 @@ Utilisateur : Aubin, PC Windows `pcfixeaubin`, appli dans `C:\Users\aubin\Downlo
 - 1.9.9 : « Mon année », ouverte depuis Bilan (`bilan/YearStoryPage` + `bilan/YearBand`, calcul `yearStory.ts`), imprimable sur une page. Part de `trackingStart` (jours de saisie écartés).
   `yearLines` : performance de chaque ligne sur l'année (cours du 1er janvier, ou prix payé, ou cours du jour d'ajout si `initial`), achats et ventes compris, sans dividendes ; ligne écartée si le cours est à plus de 40 %
   du prix payé (division, autre devise). « Même rythme » seulement à partir de 3 mois suivis. Jusqu'à fin mars la page s'ouvre sur l'année passée (`storyYear`). Impression : `usePrinting`.
-- 1.9.10 : flux YouTube en panne (503 partout, y compris hors de chez Aubin, le 24/12/2026) → `useLastVideo.ts` : dernière vidéo lue (`noobtrack-derniere-video`) ou celle du dernier résumé
+- 1.9.10 : zoom du menu, `ZoomControl` (en bas de `Sidebar`, à côté de Réglages), 70 à 130 % **du zoom automatique** (`setUserZoom`, clé `noobtrack-zoom`) ; test `tests/e2e/zoom_ui.py [largeur hauteur]`.
+- 1.9.12 : flux YouTube en panne (503 partout, y compris hors de chez Aubin, le 24/12/2026) → `useLastVideo.ts` : dernière vidéo lue (`noobtrack-derniere-video`) ou celle du dernier résumé
   si elle est plus récente (`lastKnown`), un message, nouvel essai toutes les 5 min. Pour écrire un résumé quand le flux est en panne : lire la page de la chaîne dans le navigateur de l'appli Claude.
 - Cartes du marché 1.5.0 : `SectorRotation.tsx` + `sectorRotation.ts` (fonds sectoriels iShares STOXX 600 / SPDR via `/api/historique`),
   `Readings.tsx` (Substack) via

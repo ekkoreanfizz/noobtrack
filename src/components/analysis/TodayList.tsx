@@ -9,15 +9,17 @@ const TONE = { up: ['hausse', 'bg-gain/15 text-gain', 'border-l-gain'], down: ['
 function withAlerts(symbol: string, daily: Candle[], it: TodayItem | null): TodayItem | null {
   const rung = ringing(symbol, daily);
   if (!rung.length) return it;
-  const last = daily[daily.length - 1].date, words = rung.map(({ alert, date }) => `ton alerte à ${nf(alert.v)} a été atteinte ${date === last ? 'à la dernière séance' : `le ${new Date(`${date}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}`}`);
-  return { tone: it?.tone ?? 'watch', reasons: [...words.slice(0, 2), ...(it?.reasons ?? [])].slice(0, 3) };
+  const last = daily[daily.length - 1].date, now = rung.some((r) => r.date === last), words = rung.map(({ alert, date }) => `ton alerte à ${nf(alert.v)} a été atteinte ${date === last ? 'à la dernière séance' : `le ${new Date(`${date}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}`}`);
+  // Reached at the last session: today's news, without the older signs. Reached before: it waits with them.
+  if (now !== !!it?.fresh && it) return now ? { tone: 'watch', reasons: words.slice(0, 2), fresh: true } : it;
+  return { tone: it?.tone ?? 'watch', reasons: [...words.slice(0, 2), ...(it?.reasons ?? [])].slice(0, 3), fresh: now };
 }
 export interface TodayTitle { symbol: string; name: string; from: 'ligne' | 'watchlist'; open: () => void }
 
-/** « À regarder aujourd’hui »: only the titles (lines and watchlist) where something happens, with the reason. */
+/** « À regarder aujourd’hui »: the titles (lines and watchlist) where something new happened at the last session, with the reason; the older signs apart, folded. */
 export default function TodayList({ titles }: { titles: TodayTitle[] }) {
   const [found, setFound] = useState<Record<string, TodayItem | null> | null>(null);
-  const [all, setAll] = useState(false);
+  const [all, setAll] = useState(false), [older, setOlder] = useState(false);
   const sig = [...new Set(titles.map((t) => t.symbol))].sort().join(',');
   useEffect(() => {
     if (!sig) return;
@@ -36,25 +38,31 @@ export default function TodayList({ titles }: { titles: TodayTitle[] }) {
   const hot = uniq.filter((t) => found?.[t.symbol]);
   const order = { down: 0, up: 1, watch: 2 };
   hot.sort((a, b) => order[found![a.symbol]!.tone] - order[found![b.symbol]!.tone]);
+  const fresh = hot.filter((t) => found![t.symbol]!.fresh), standing = hot.filter((t) => !found![t.symbol]!.fresh);
   const calm = uniq.filter((t) => found && !found[t.symbol]);
   if (!titles.length) return null;
+  const row = (t: TodayTitle) => { const it = found![t.symbol]!; return (
+    <li key={t.symbol}><button type="button" onClick={t.open} className={`flex w-full items-center gap-3 rounded-r-xl border-[1.5px] border-l-[4px] border-line bg-bg-hover/50 px-3.5 py-2.5 text-left text-[13.5px] hover:bg-bg-hover ${TONE[it.tone][2]}`} title={`Ouvrir la fiche de ${t.name}`}>
+      <b className="w-[150px] shrink-0 truncate text-ink">{t.name}</b>
+      <span className={`shrink-0 rounded-full px-2 py-0.5 text-[12px] font-semibold ${TONE[it.tone][1]}`}>{TONE[it.tone][0]}</span>
+      <span className="flex-1 text-ink">{it.reasons.join(' · ')}</span>
+      <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11.5px] font-medium ${t.from === 'ligne' ? 'bg-[rgb(var(--band-2))] text-white' : 'border border-line-strong/60 text-ink-muted'}`}>{t.from === 'ligne' ? 'ta ligne' : 'watchlist'}</span>
+    </button></li>
+  ); };
   return (
     <section className="rounded-2xl border-[1.5px] border-line-strong/60 bg-bg-card shadow-[0_2px_0_rgb(var(--line)),0_6px_16px_rgb(43_33_24/0.07)] px-5 py-4 sm:px-6" aria-label="À regarder aujourd’hui">
-      <h2 className="text-[15px] font-semibold text-ink">À regarder aujourd’hui{found && ` · ${hot.length} titre${hot.length > 1 ? 's' : ''} sur ${uniq.length}`}</h2>
-      <p className="text-[12.5px] text-ink-muted">Seulement les titres où il se passe quelque chose aujourd’hui. Clique pour ouvrir la fiche.</p>
-      {!found ? <p className="mt-2 text-[13px] text-ink-muted">Lecture des cours…</p> : !hot.length ? (
-        <p className="mt-2 text-[13px] text-ink">Rien de notable aujourd’hui : aucun titre près d’un grand niveau, aucune cassure ni RSI extrême.</p>
-      ) : (
-        <ul className="mt-3 flex flex-col gap-1.5">
-          {hot.map((t) => { const it = found[t.symbol]!; return (
-            <li key={t.symbol}><button type="button" onClick={t.open} className={`flex w-full items-center gap-3 rounded-r-xl border-[1.5px] border-l-[4px] border-line bg-bg-hover/50 px-3.5 py-2.5 text-left text-[13.5px] hover:bg-bg-hover ${TONE[it.tone][2]}`} title={`Ouvrir la fiche de ${t.name}`}>
-              <b className="w-[150px] shrink-0 truncate text-ink">{t.name}</b>
-              <span className={`shrink-0 rounded-full px-2 py-0.5 text-[12px] font-semibold ${TONE[it.tone][1]}`}>{TONE[it.tone][0]}</span>
-              <span className="flex-1 text-ink">{it.reasons.join(' · ')}</span>
-              <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11.5px] font-medium ${t.from === 'ligne' ? 'bg-[rgb(var(--band-2))] text-white' : 'border border-line-strong/60 text-ink-muted'}`}>{t.from === 'ligne' ? 'ta ligne' : 'watchlist'}</span>
-            </button></li>
-          ); })}
-        </ul>
+      <h2 className="text-[15px] font-semibold text-ink">À regarder aujourd’hui{found && ` · ${fresh.length} titre${fresh.length > 1 ? 's' : ''} sur ${uniq.length}`}</h2>
+      <p className="text-[12.5px] text-ink-muted">Seulement ce qui est nouveau à la dernière séance. Clique pour ouvrir la fiche.</p>
+      {!found ? <p className="mt-2 text-[13px] text-ink-muted">Lecture des cours…</p> : (
+        <>
+          {fresh.length ? <ul className="mt-3 flex flex-col gap-1.5">{fresh.map(row)}</ul> : <p className="mt-2 text-[13px] text-ink">Rien de nouveau : aucune cassure, aucun grand niveau touché, aucun RSI extrême depuis la séance d’avant.</p>}
+          {standing.length > 0 && (
+            <div className="mt-3">
+              <button type="button" aria-expanded={older} onClick={() => setOlder((v) => !v)} className="text-[12.5px] font-semibold text-brand hover:underline">{older ? '▾' : '▸'} Déjà là les jours d’avant · {standing.length} titre{standing.length > 1 ? 's' : ''}</button>
+              {older && <ul className="mt-2 flex flex-col gap-1.5">{standing.map(row)}</ul>}
+            </div>
+          )}
+        </>
       )}
       {found && calm.length > 0 && hot.length > 0 && (
         <p className="mt-2 text-[12.5px] text-ink-muted">{all ? `Rien de notable pour : ${calm.map((t) => t.name).join(', ')}.` : `${calm.length > 1 ? `Les ${calm.length} autres` : 'L’autre'} : rien de notable aujourd’hui · `}

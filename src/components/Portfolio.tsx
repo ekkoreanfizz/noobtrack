@@ -1,3 +1,4 @@
+import SplitNotice from '@/components/portfolio/SplitNotice';
 import MissingQuotes from '@/components/MissingQuotes';
 import { offerUndo } from '@/undo';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -272,9 +273,10 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
               <button onClick={() => openOrder(state.brokerEnvelopes[0]?.id ?? '')} disabled={!state.brokerEnvelopes.length} className="btn-primary rounded-full">+ Nouvel ordre</button>
             </div>
           </div>
+          <SplitNotice state={state} set={set} />
           {state.brokerEnvelopes.length > 0 && (
             <InvestHero label={`Investissements · ${plural(state.brokerEnvelopes.length, 'compte')}`} total={totals.totalValue} pnl={totals.pnl} pnlPct={totals.pnlPct} invested={totals.stocksCost}
-              mix={mixAll} orders={heroOrders} holdings={state.holdings} curveLabel="Performance" leftOut={leftOut}
+              mix={mixAll} orders={heroOrders} curveLabel="Performance" leftOut={leftOut}
               boxes={<>
                 <HeroBox label="Aujourd’hui" value={todayAll ? `${todayAll.eur >= 0 ? '+' : '−'}${eur0(Math.abs(todayAll.eur))}` : '—'} tone={todayAll ? (todayAll.eur >= 0 ? 'up' : 'down') : undefined}
                   title={`Variation depuis la clôture de la veille, sur les lignes qui ont un cours du jour.${noQuoteText(noQuote)}`}>{todayAll ? `${todayAll.pct >= 0 ? '+' : '−'}${fr(Math.abs(todayAll.pct), 2)}\u00a0% ${noQuote.length ? `· ${plural(noQuote.length, 'ligne')} sans cours du jour` : 'sur tes lignes'}` : 'cours pas encore lus'}</HeroBox>

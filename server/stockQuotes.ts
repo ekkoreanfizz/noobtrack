@@ -1,4 +1,5 @@
 import { yahooSymbolsFromJustEtf } from "./justetf";
+import { eurPerUnit } from "./currency";
 
 
 interface QuoteResult {
@@ -111,33 +112,6 @@ export async function handleStockQuotes(input: unknown): Promise<{ status: numbe
 }
 
 
-// EUR/USD rate used to convert USD prices to EUR. The local server is long-lived,
-// so the cached rate expires after 15 minutes instead of being kept forever.
-let cachedEurUsd: number | null = null;
-let cachedEurUsdAt = 0;
-const EURUSD_TTL_MS = 15 * 60 * 1000;
-
-async function getEurUsdRate(): Promise<number | null> {
-  if (cachedEurUsd !== null && Date.now() - cachedEurUsdAt < EURUSD_TTL_MS) return cachedEurUsd;
-  try {
-    const resp = await fetch("https://query1.finance.yahoo.com/v8/finance/chart/EURUSD=X?interval=1d&range=1d", {
-      headers: { "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36" },
-    });
-    if (!resp.ok) return null;
-    const data = await resp.json();
-    const result = data?.chart?.result?.[0];
-    const rate = result?.meta?.regularMarketPrice;
-    if (typeof rate === "number" && rate > 0) {
-      cachedEurUsd = rate;
-      cachedEurUsdAt = Date.now();
-      return rate;
-    }
-  } catch {
-    // fall through
-  }
-  return null;
-}
-
 // Map common exchange prefixes to Yahoo Finance suffixes
 const EXCHANGE_MAP: Record<string, string> = {
   EPA: ".PA",   // Euronext Paris
@@ -223,22 +197,23 @@ async function fetchQuoteByIsin(isin: string, userTicker?: string): Promise<Quot
     let priced = candidateQuotes.filter((q) => typeof q.price === "number" && q.price > 0);
 
     // 2. When the user provided a European ticker, reject non-European listings:
-    //    symbols ending in ".IL" and any USD-denominated quote.
+    //    symbols ending in ".IL" and any quote in dollars.
     if (userTicker) {
       const filtered = priced.filter(
-        (q) => !(q.resolvedSymbol ?? "").toUpperCase().endsWith(".IL") && q.currency !== "USD",
+        (q) => !(q.resolvedSymbol ?? "").toUpperCase().endsWith(".IL") && q.nativeCurrency !== "USD",
       );
       if (filtered.length > 0) priced = filtered;
     }
 
-    // 3. Prefer EUR currency.
+    // 3. Keep what is in euros (listed in euros, or converted).
     const eurQuotes = priced.filter((q) => q.currency === "EUR");
 
     // 4. Among EUR quotes, prefer the one whose resolved symbol starts with
     //    the ticker the user typed (e.g. "EDMU" matches "EDMU.DE").
     if (eurQuotes.length > 0 && userTicker) {
       const hint = userTicker.toUpperCase();
-      const match = eurQuotes.find((q) => (q.resolvedSymbol ?? "").toUpperCase().startsWith(hint));
+      const same = eurQuotes.filter((q) => (q.resolvedSymbol ?? "").toUpperCase().startsWith(hint));
+      const match = same.find((q) => q.nativeCurrency === "EUR") ?? same[0];
       if (match) return match;
     }
 
@@ -383,11 +358,11 @@ export async function fetchChartQuote(yahooSymbol: string, originalTicker?: stri
     const nativePrice = typeof price === "number" ? +price.toFixed(4) : null;
     const nativeCurrency = currency;
 
-    // Convert USD-denominated prices to EUR so the app always works in euros.
-    if (typeof price === "number" && price > 0 && currency === "USD") {
-      const rate = await getEurUsdRate();
-      if (rate && rate > 0) {
-        price = +(price / rate).toFixed(4);
+    // Every other currency (dollars, pence, Swiss francs…) is put in euros, so the app always works in euros.
+    if (typeof price === "number" && price > 0 && currency && currency !== "EUR") {
+      const k = await eurPerUnit(currency);
+      if (k) {
+        price = +(price * k).toFixed(4);
         currency = "EUR";
       }
     }
