@@ -21,6 +21,8 @@ export interface NetWorthSnapshot {
   realEstate: number;
   /** Objets de valeur (kept apart since 1.4.0; before, the total had them without a post). */
   valuables?: number;
+  /** Loans that are not on a property, as a negative amount (since 1.9.17). */
+  loans?: number;
 }
 
 export const PORTFOLIO_SNAPSHOTS_KEY = 'portfolio-snapshots-v1';
@@ -71,22 +73,24 @@ export function recordDailySnapshots(s: AppState) {
   const employeeSavings = employeeTotal(s);
   const realEstate = s.realEstateAssets.reduce((sum, a) => sum + (a.estimatedValue - a.remainingCredit), 0);
   const valuables = valuablesTotals(s).value;
+  const loans = -(s.loans ?? []).reduce((sum, l) => sum + (l.remainingCredit || 0), 0);
   const date = todayLocal();
 
   // Nothing entered yet: do not start the history with a meaningless zero.
-  if (investments === 0 && savings === 0 && employeeSavings === 0 && realEstate === 0 && valuables === 0) return;
+  if (investments === 0 && savings === 0 && employeeSavings === 0 && realEstate === 0 && valuables === 0 && loans === 0) return;
 
   if (investments > 0) {
     upsert<Snapshot>(PORTFOLIO_SNAPSHOTS_KEY, { date, value: round2(investments), cost: round2(cost + brokerCash) });
   }
   upsert<NetWorthSnapshot>(NET_WORTH_SNAPSHOTS_KEY, {
     date,
-    total: round2(savings + investments + employeeSavings + realEstate + valuables),
+    total: round2(savings + investments + employeeSavings + realEstate + valuables + loans),
     savings: round2(savings),
     investments: round2(investments),
     employeeSavings: round2(employeeSavings),
     realEstate: round2(realEstate),
     valuables: round2(valuables),
+    ...(loans ? { loans: round2(loans) } : {}),
   });
 }
 

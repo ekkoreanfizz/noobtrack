@@ -27,6 +27,7 @@ const LOADERS = {
   agenda: () => import('@/components/Agenda'),
   resources: () => import('@/components/Resources'),
   realestate: () => import('@/components/RealEstate'),
+  credits: () => import('@/components/Credits'),
   valuables: () => import('@/components/Valuables'),
   employeeSavings: () => import('@/components/EmployeeSavings'),
   tax: () => import('@/components/TaxSimulator'),
@@ -42,6 +43,7 @@ const Sectors = lazy(LOADERS.sectors);
 const Agenda = lazy(LOADERS.agenda);
 const Resources = lazy(LOADERS.resources);
 const RealEstate = lazy(LOADERS.realestate);
+const Credits = lazy(LOADERS.credits);
 const Valuables = lazy(LOADERS.valuables);
 const EmployeeSavings = lazy(LOADERS.employeeSavings);
 const TaxSimulator = lazy(LOADERS.tax);
@@ -87,7 +89,7 @@ function useDailySnapshots(state: AppState) {
   useEffect(() => {
     const t = setTimeout(() => recordDailySnapshots(stateRef.current), 30_000);
     return () => clearTimeout(t);
-  }, [state.holdings, state.brokerOrders, state.brokerEnvelopes, state.savingsAccounts, state.envelopes, state.realEstateAssets, state.valuables]);
+  }, [state.holdings, state.brokerOrders, state.brokerEnvelopes, state.savingsAccounts, state.envelopes, state.realEstateAssets, state.loans, state.valuables]);
   useEffect(() => {
     recordDailySnapshots(stateRef.current);
   }, []);
@@ -245,7 +247,7 @@ function AppInner() {
           <StorageAlert />
           {tab === 'dashboard' && <Dashboard state={state} year={year} set={set} go={(t) => go(t, true)} onAction={onAction} />}
           <Suspense fallback={<div className="py-20 text-center text-sm text-ink-faint">Chargement…</div>}>
-            {tab === 'savings' && <Savings state={state} set={set} year={year} />}
+            {tab === 'savings' && <Savings state={state} set={set} year={year} go={go} />}
             {tab === 'investments' && <Portfolio state={state} set={set} />}
             {tab === 'analysis' && <Analysis key="mes" state={state} set={set} />}
             {tab === 'discover' && <Analysis key="outil" state={state} set={set} page="outil" />}
@@ -256,6 +258,7 @@ function AppInner() {
             {tab === 'resources' && <Resources state={state} set={set} />}
             {tab === 'employeeSavings' && <EmployeeSavings state={state} set={set} year={year} />}
             {tab === 'realestate' && <RealEstate state={state} set={set} />}
+            {tab === 'credits' && <Credits state={state} set={set} go={go} />}
             {tab === 'valuables' && <Valuables state={state} set={set} />}
             {tab === 'budget' && <Budget state={state} set={set} year={year} />}
             {tab === 'tax' && <TaxSimulator state={state} set={set} go={(t) => go(t, true)} stateFor={stateFor} setYear={setYear} />}

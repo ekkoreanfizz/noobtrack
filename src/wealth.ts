@@ -18,7 +18,9 @@ export function wealthTotals(state: AppState, _year?: number) {
   const realEstateDebt = state.realEstateAssets.reduce((s, a) => s + a.remainingCredit, 0);
   const realEstateNet = realEstateGross - realEstateDebt;
   const valuablesTotal = valuablesTotals(state).value;
-  const netWorth = savingsTotal + pf.totalValue + employeeSavingsTotal + realEstateNet + valuablesTotal;
+  /** Loans that are not on a property: they come off the net worth on their own (those of the properties are in realEstateNet). */
+  const otherDebt = (state.loans ?? []).reduce((s, l) => s + (l.remainingCredit || 0), 0);
+  const netWorth = savingsTotal + pf.totalValue + employeeSavingsTotal + realEstateNet + valuablesTotal - otherDebt;
   const savingsInterest = state.savingsAccounts.reduce((sum, a) => {
     const eff = a.ceiling > 0 ? Math.min(a.balance, a.ceiling) : a.balance;
     return sum + (eff * a.rate) / 100;
@@ -28,7 +30,7 @@ export function wealthTotals(state: AppState, _year?: number) {
   return {
     savingsTotal, investmentsTotal: pf.totalValue, stocksValue: pf.stocksValue, cash: pf.totalCash,
     investPv: pf.pnl, investPvPct: pf.pnlPct, employeeSavingsTotal,
-    realEstateGross, realEstateDebt, realEstateNet, valuablesTotal, netWorth, savingsInterest, ownCost, rentalCashFlow,
+    realEstateGross, realEstateDebt, realEstateNet, valuablesTotal, otherDebt, netWorth, savingsInterest, ownCost, rentalCashFlow,
     hasRental: state.realEstateAssets.some(isRental),
   };
 }

@@ -259,10 +259,10 @@ export default function Budget({ state, set, year }: { state: AppState; set: (fn
 
         <Section title="Dépenses fixes" total={totalFixed} sub="Loyer, crédits, abonnements" onAdd={() => addExpense('fixe')} addLabel="Ajouter une dépense fixe" empty="Aucune dépense fixe.">
           {loans.length > 0 && manualLoanLike && (
-            <p className="border-t border-line py-2 text-xs text-accent-amber">Les crédits immobiliers sont repris de la page Immobilier : vérifie qu’une ligne saisie à la main ne fait pas doublon.</p>
+            <p className="border-t border-line py-2 text-xs text-accent-amber">Tes crédits sont repris de la page Crédits : vérifie qu’une ligne saisie à la main ne fait pas doublon.</p>
           )}
           {fixed.map((e) => e.id.startsWith(LOAN_PREFIX) ? (
-            <Row key={e.id} name={e.name} note="Mensualité + assurance, reprise de la page Immobilier" tag={<span className="text-xs text-ink-muted">Crédits</span>} amount={e.amount} locked />
+            <Row key={e.id} name={e.name} note="Mensualité + assurance, reprise de la page Crédits" tag={<span className="text-xs text-ink-muted">Crédits</span>} amount={e.amount} locked />
           ) : (
             <Row key={e.id} name={e.name} placeholder="Ex. Loyer" amount={e.amount} autoFocus={focusId === e.id}
               tag={<CategorySelect value={e.category} options={getFixedCategories(state.customFixedCategories)} onChange={(v) => setExpense(e.id, { category: v })} onCreate={(name) => set((p) => ({ ...p, customFixedCategories: [...p.customFixedCategories, name] }))} />}

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import type { RealEstateAsset } from '@/types';
+import type { LoanTerms } from '@/types';
 import { loanSchedule } from '@/realEstate';
 import { eur0 } from '@/format';
 
@@ -7,7 +7,7 @@ const MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'aoû
 const monthLabel = (ym: string) => `${MONTHS[Number(ym.slice(5, 7)) - 1]} ${ym.slice(0, 4)}`;
 
 /** The loan's schedule (the capital still due and the share repaid are shown above it, once): payments made, the interest paid and to pay, then year by year (or month by month). */
-export default function LoanSchedule({ asset, today = new Date(), inWindow = false }: { asset: RealEstateAsset; today?: Date; /** Shown in its own window: all the years at once, no title. */ inWindow?: boolean }) {
+export default function LoanSchedule({ asset, today = new Date(), inWindow = false }: { asset: LoanTerms; today?: Date; /** Shown in its own window: all the years at once, no title. */ inWindow?: boolean }) {
   const [open, setOpen] = useState<'none' | 'years' | 'months'>(inWindow ? 'years' : 'none');
   const rows = useMemo(() => loanSchedule(asset), [asset]);
   if (!rows?.length) return null;

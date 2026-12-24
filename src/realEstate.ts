@@ -1,4 +1,4 @@
-import type { AppState, RealEstateAsset } from '@/types';
+import type { AppState, LoanTerms } from '@/types';
 
 /** Months between two dates, counted by calendar month (2022-05 → 2026-12 = 55). */
 export const monthsBetween = (from: string, to: Date): number => {
@@ -23,9 +23,9 @@ function amortize(balance: number, annualRate: number, payment: number, paid: nu
   return b;
 }
 
-export const hasLoan = (a: RealEstateAsset) => (a.loanInitialCapital || 0) > 0 || (a.loanMonthlyPayment || 0) > 0;
-export const loanStartOf = (a: RealEstateAsset): string | undefined => a.loanStart ?? a.purchaseDate?.slice(0, 7) ?? undefined;
-export const paymentOf = (a: RealEstateAsset): number =>
+export const hasLoan = (a: LoanTerms) => (a.loanInitialCapital || 0) > 0 || (a.loanMonthlyPayment || 0) > 0;
+export const loanStartOf = (a: LoanTerms): string | undefined => a.loanStart ?? a.purchaseDate?.slice(0, 7) ?? undefined;
+export const paymentOf = (a: LoanTerms): number =>
   a.loanMonthlyPayment > 0 ? a.loanMonthlyPayment : annuity(a.loanInitialCapital, a.loanRate, a.loanDurationMonths);
 
 /**
@@ -33,7 +33,7 @@ export const paymentOf = (a: RealEstateAsset): number =>
  * (amortization table) if any, else from the start of the loan. Without enough
  * loan data, the value typed by hand is kept.
  */
-export function currentRemaining(a: RealEstateAsset, today = new Date()): number {
+export function currentRemaining(a: LoanTerms, today = new Date()): number {
   if (!hasLoan(a)) return 0;
   const pay = paymentOf(a);
   const start = loanStartOf(a);
@@ -49,7 +49,7 @@ export function currentRemaining(a: RealEstateAsset, today = new Date()): number
 }
 
 /** Month of the last payment (YYYY-MM), when the loan start and duration are known. */
-export function loanEnd(a: RealEstateAsset): string | undefined {
+export function loanEnd(a: LoanTerms): string | undefined {
   const start = loanStartOf(a);
   if (!start || !(a.loanDurationMonths > 0)) return undefined;
   const [y, m] = start.split('-').map(Number);
@@ -75,7 +75,13 @@ export function syncCredits(state: AppState, today = new Date()): AppState {
     if (next !== a) changed = true;
     return next;
   });
-  return changed ? { ...state, realEstateAssets: assets } : state;
+  const loans = state.loans?.map((l) => {
+    const rc = currentRemaining(l, today);
+    if (rc === l.remainingCredit) return l;
+    changed = true;
+    return { ...l, remainingCredit: rc };
+  });
+  return changed ? { ...state, realEstateAssets: assets, ...(loans ? { loans } : {}) } : state;
 }
 
 export interface LoanPayment { month: string; interest: number; principal: number; remaining: number }
@@ -86,7 +92,7 @@ export interface LoanPayment { month: string; interest: number; principal: numbe
  * month k after k months), and it starts again from the correction typed from the amortization table.
  * Undefined without the loan's start, amount and payment.
  */
-export function loanSchedule(a: RealEstateAsset): LoanPayment[] | undefined {
+export function loanSchedule(a: LoanTerms): LoanPayment[] | undefined {
   const start = loanStartOf(a);
   const pay = paymentOf(a);
   if (!hasLoan(a) || !start || !(a.loanInitialCapital > 0) || !(pay > 0)) return undefined;

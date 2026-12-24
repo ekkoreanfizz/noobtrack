@@ -4,6 +4,7 @@ import { Area, AreaChart, ReferenceDot, ResponsiveContainer, Tooltip, XAxis, YAx
 import type { SavingsAccount, SavingsDeposit } from '@/types';
 import { chartTip } from '@/components/ChartTip';
 import { eur0 } from '@/format';
+import { monthsText, type Reserve } from '@/reserve';
 import { biggestMove, paidInYear, savingsCurve, savingsFrom, type SavingsPeriod } from '@/components/savings/savingsHistory';
 
 const PERIODS: { key: SavingsPeriod; label: string; words: string }[] = [
@@ -15,10 +16,12 @@ const signed = (v: number) => `${v > 0.5 ? '+' : v < -0.5 ? '−' : ''}${eur0(Ma
 const box = 'rounded-xl border border-white/15 bg-white/[0.08] px-3.5 py-2.5';
 
 /** Band of the Épargne page: total, yearly interest, rates, split between livrets, put aside this year, room left, and the curve. */
-export default function SavingsHero({ accounts, deposits, interest, year, ratesTip, ratesOk }: {
+export default function SavingsHero({ accounts, deposits, interest, year, ratesTip, ratesOk, reserve }: {
   accounts: SavingsAccount[]; deposits: SavingsDeposit[]; interest: number; year: number;
   /** Rates line (shown on hover) and whether the livrets follow the official rates (null: no regulated livret). */
   ratesTip: string; ratesOk: boolean | null;
+  /** Months of expenses covered (null: no expense in the budget). */
+  reserve: Reserve | null;
 }) {
   const today = new Date().toISOString().slice(0, 10);
   const [period, setPeriod] = useState<SavingsPeriod>('1y');
@@ -52,9 +55,10 @@ export default function SavingsHero({ accounts, deposits, interest, year, ratesT
             </div>
           </>
         )}
-        <div className="num mt-4 grid grid-cols-2 gap-2.5">
+        <div className={`num mt-4 grid gap-2.5 ${reserve ? 'grid-cols-3' : 'grid-cols-2'}`}>
           <div className={box} title="Versements moins retraits de l’année, sans les intérêts"><div className="text-xs text-[#e9dccd]">Versé en {year}</div><div className="mt-0.5 text-[19px] font-semibold">{signed(paidInYear(deposits, year))}</div></div>
           <div className={box} title="Ce que tu peux encore verser avant d’atteindre les plafonds de tes livrets"><div className="text-xs text-[#e9dccd]">Place restante</div><div className="mt-0.5 text-[19px] font-semibold">{hasCeiling ? eur0(room) : 'sans plafond'}</div></div>
+          {reserve && <div className={box} title={`Tes livrets couvriraient ${monthsText(reserve.months)} de dépenses (${eur0(reserve.spend)} par mois d’après le Budget). Ton but : ${reserve.goal} mois.`}><div className="text-xs text-[#e9dccd]">Réserve</div><div className="mt-0.5 text-[19px] font-semibold">{monthsText(reserve.months)}</div></div>}
         </div>
       </div>
       <div className="min-w-0">

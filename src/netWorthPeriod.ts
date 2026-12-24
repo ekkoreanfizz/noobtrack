@@ -7,20 +7,21 @@ import { realizedGains } from '@/realized';
  * and the change split in two: what the investments really earned, and the rest (money added, or
  * accounts and lines typed into the app).
  */
-export type PostKey = 'savings' | 'investments' | 'valuables' | 'realEstate' | 'employeeSavings';
+export type PostKey = 'savings' | 'investments' | 'valuables' | 'realEstate' | 'employeeSavings' | 'loans';
 export const POSTS: { key: PostKey; label: string }[] = [
   { key: 'savings', label: 'Épargne' },
   { key: 'investments', label: 'Investissements' },
   { key: 'valuables', label: 'Objets de valeur' },
   { key: 'realEstate', label: 'Immobilier (net du crédit)' },
   { key: 'employeeSavings', label: 'Épargne salariale' },
+  { key: 'loans', label: 'Autres crédits' },
 ];
 
 /** A post of a day; the objets de valeur of the days recorded before they were kept apart are what the total has more. */
 export function postOf(s: NetWorthSnapshot, k: PostKey): number {
   if (k !== 'valuables') return s[k] || 0;
   if (typeof s.valuables === 'number') return s.valuables;
-  const rest = s.total - (s.savings || 0) - (s.investments || 0) - (s.realEstate || 0) - (s.employeeSavings || 0);
+  const rest = s.total - (s.savings || 0) - (s.investments || 0) - (s.realEstate || 0) - (s.employeeSavings || 0) - (s.loans || 0);
   return Math.abs(rest) < 0.5 ? 0 : rest;
 }
 

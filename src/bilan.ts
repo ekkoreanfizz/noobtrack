@@ -98,6 +98,7 @@ export function computeBilan(state: AppState, snaps: NetWorthSnapshot[], year: n
     if (Math.abs(property - repaid) > 0.5) parts.push({ label: 'Valeur de tes biens immobiliers', value: property - repaid });
     if (Math.abs(post('employeeSavings')) > 0.5) parts.push({ label: 'Épargne salariale', value: post('employeeSavings') });
     if (Math.abs(post('valuables')) > 0.5) parts.push({ label: 'Objets de valeur', value: post('valuables') });
+    if (Math.abs(post('loans')) > 0.5) parts.push({ label: post('loans') > 0 ? 'Autres crédits remboursés' : 'Autres crédits', value: post('loans') });
     const rest = change - parts.reduce((s, p) => s + p.value, 0);
     if (Math.abs(rest) > 0.5) parts.push({ label: 'Saisies et corrections dans l’appli', value: rest });
   }

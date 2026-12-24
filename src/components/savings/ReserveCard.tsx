@@ -1,0 +1,49 @@
+import { useState } from 'react';
+import type { AppState } from '@/types';
+import type { TabId } from '@/components/Sidebar';
+import { monthsText, type Reserve } from '@/reserve';
+import { eur0 } from '@/format';
+import { DashCard, DashTitle } from '@/components/dashboard/DashCard';
+
+const row = 'num flex justify-between gap-3 border-t-[1.5px] border-line-soft py-2.5 text-[14px]';
+
+/** « Ta réserve de sécurité »: the months of expenses covered by the savings accounts, against the user's own goal. */
+export default function ReserveCard({ reserve, set, go }: { reserve: Reserve | null; set: (fn: (p: AppState) => AppState) => void; go: (t: TabId) => void }) {
+  const [edit, setEdit] = useState(false);
+  if (!reserve) {
+    return (
+      <DashCard label="Ta réserve de sécurité">
+        <DashTitle title="Ta réserve de sécurité" />
+        <p className="mt-3 text-sm text-ink-muted">Note tes dépenses dans le Budget : l’appli te dira combien de mois tes livrets peuvent couvrir en cas de coup dur.</p>
+        <button type="button" onClick={() => go('budget')} className="mt-3 self-start text-[13px] font-semibold text-brand hover:underline">Remplir mon Budget ›</button>
+      </DashCard>
+    );
+  }
+  const { months, goal, spend, beyond } = reserve;
+  const top = Math.max(goal * 2, months * 1.1);
+  const at = (m: number) => `${Math.min(100, (m / top) * 100)}%`;
+  return (
+    <DashCard label="Ta réserve de sécurité">
+      <DashTitle title="Ta réserve de sécurité" right={<button type="button" aria-expanded={edit} onClick={() => setEdit((v) => !v)} className="text-[13px] font-semibold text-brand hover:underline">{edit ? 'Fermer' : 'Changer mon but'}</button>} />
+      {edit && (
+        <div role="group" aria-label="Mois de dépenses à garder de côté" className="mt-3 flex flex-wrap items-center gap-1.5 text-[13px]">
+          <span className="mr-1 text-ink-muted">Je veux garder</span>
+          {[3, 4, 6, 9, 12].map((m) => (
+            <button key={m} type="button" aria-pressed={goal === m} onClick={() => { set((p) => ({ ...p, reserveMonths: m })); setEdit(false); }}
+              className={`num rounded-full border-[1.5px] px-3 py-1 ${goal === m ? 'border-brand bg-brand font-semibold text-white' : 'border-line-strong/60 bg-bg-card text-ink hover:bg-bg-hover'}`}>{m} mois</button>
+          ))}
+        </div>
+      )}
+      <p className="mt-3 text-[16px] text-ink">Tes livrets couvrent <b className="num font-semibold">{monthsText(months)}</b> de dépenses.</p>
+      <div className="relative mt-3.5 h-2.5 rounded-full bg-line-soft">
+        <div className={`h-full rounded-full ${beyond >= 0 ? 'bg-accent-teal' : 'bg-accent-amber'}`} style={{ width: at(months) }} />
+        <i aria-hidden="true" className="absolute -bottom-1 -top-1 w-0.5 bg-ink" style={{ left: at(goal) }} />
+      </div>
+      <div className="relative mb-2 mt-1.5 h-4 text-[12.5px] text-ink-muted"><span className="num absolute -translate-x-1/2 whitespace-nowrap" style={{ left: at(goal) }}>ton but : {goal} mois</span></div>
+      <div className={row} title="Dépenses fixes et courantes prévues ce mois-ci, crédits compris, sans l’épargne"><span className="text-ink">Tes dépenses, d’après le Budget</span><b className="font-semibold text-ink">{eur0(spend)} par mois</b></div>
+      {beyond >= 0
+        ? <div className={row}><span className="text-ink">Au-delà de ton but</span><b className="font-semibold text-gain">{eur0(beyond)} que tu pourrais placer</b></div>
+        : <div className={row}><span className="text-ink">Pour atteindre ton but</span><b className="font-semibold text-ink">encore {eur0(-beyond)}</b></div>}
+    </DashCard>
+  );
+}

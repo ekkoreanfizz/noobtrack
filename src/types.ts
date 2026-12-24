@@ -303,6 +303,12 @@ export type RealEstateKind =
   | 'Local commercial'
   | 'Autre';
 
+/** Terms of a loan, on a property or not: the calculations of realEstate.ts read these. */
+export type LoanTerms = Pick<RealEstateAsset, 'loanInitialCapital' | 'loanRate' | 'loanDurationMonths' | 'loanMonthlyPayment' | 'loanMonthlyInsurance' | 'remainingCredit' | 'loanStart' | 'creditCheckpoint'> & { purchaseDate?: string | null };
+export type LoanKind = 'Auto' | 'Travaux' | 'Étudiant' | 'Conso' | 'Autre';
+/** A loan that is not on a property (those stay on the property, see Immobilier). */
+export interface ConsumerLoan extends LoanTerms { id: string; name: string; kind: LoanKind }
+
 export interface RealEstateAsset {
   id: string;
   name: string;
@@ -496,6 +502,10 @@ export interface AppState {
   envelopes: EnvelopeAccount[];
   savingsAccounts: SavingsAccount[];
   realEstateAssets: RealEstateAsset[];
+  /** Loans other than those of the properties (car, works, studies…): page « Crédits ». */
+  loans?: ConsumerLoan[];
+  /** Security reserve wanted, in months of expenses (page Épargne; 6 when missing). */
+  reserveMonths?: number;
   /** Objets de valeur (collections, montres, or physique…), at their estimated value. */
   valuables?: Valuable[];
   savingsMatrix: SavingsMatrix;

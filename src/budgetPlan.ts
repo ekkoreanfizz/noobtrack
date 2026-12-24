@@ -130,11 +130,11 @@ export function linkSaving(state: AppState, id: string, target: string | undefin
 }
 
 export const LOAN_PREFIX = 'loan-';
-/** Property loans (monthly payment + insurance) from Immobilier, as fixed expenses of the budget. */
-export function loanExpenses(state: Pick<AppState, 'realEstateAssets'>): BudgetExpense[] {
-  return (state.realEstateAssets ?? [])
+/** Loans (monthly payment + insurance) from Immobilier and Crédits, as fixed expenses of the budget. */
+export function loanExpenses(state: Pick<AppState, 'realEstateAssets' | 'loans'>): BudgetExpense[] {
+  return [...(state.realEstateAssets ?? []), ...(state.loans ?? [])]
     .filter((a) => (a.loanMonthlyPayment || 0) + (a.loanMonthlyInsurance || 0) > 0 && (a.remainingCredit || 0) > 0)
-    .map((a) => ({ id: `${LOAN_PREFIX}${a.id}`, name: `Crédit ${a.name}`, category: 'Crédits', kind: 'fixe' as const, amount: (a.loanMonthlyPayment || 0) + (a.loanMonthlyInsurance || 0) }));
+    .map((a) => ({ id: `${LOAN_PREFIX}${a.id}`, name: /^(cr[ée]dit|pr[êe]t)\b/i.test(a.name) ? a.name : `Crédit ${a.name}`, category: 'Crédits', kind: 'fixe' as const, amount: (a.loanMonthlyPayment || 0) + (a.loanMonthlyInsurance || 0) }));
 }
 
 const plainName = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();

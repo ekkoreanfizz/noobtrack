@@ -5,8 +5,10 @@ import { Modal, RowMenu } from '@/components/ui';
 import { SAVINGS_PRESETS } from '@/defaults';
 import { appliedRates, livretRate } from '@/rates';
 import { getMonthData, savedInMonth } from '@/budgetPlan';
-import { QUICK_ACTION_EVENT } from '@/components/Sidebar';
+import { QUICK_ACTION_EVENT, type TabId } from '@/components/Sidebar';
 import SavingsHero from '@/components/savings/SavingsHero';
+import ReserveCard from '@/components/savings/ReserveCard';
+import { reserveOf } from '@/reserve';
 import AccountDetail from '@/components/savings/AccountDetail';
 import EditAccountModal, { type EditForm } from '@/components/savings/EditAccountModal';
 import { DASH_FRAME } from '@/components/dashboard/DashCard';
@@ -28,7 +30,7 @@ const interestOf = (a: SavingsAccount) => ((a.ceiling > 0 ? Math.min(a.balance, 
 const REGULATED = ['livretA', 'ldds', 'lep', 'livretJeune'];
 
 
-export default function Savings({ state, set, year }: { state: AppState; set: (fn: (p: AppState) => AppState) => void; year: number }) {
+export default function Savings({ state, set, year, go }: { state: AppState; set: (fn: (p: AppState) => AppState) => void; year: number; go: (t: TabId) => void }) {
   const today = new Date();
   const todayIso = today.toISOString().slice(0, 10);
   const accounts = state.savingsAccounts;
@@ -88,6 +90,8 @@ export default function Savings({ state, set, year }: { state: AppState; set: (f
     const note = left <= 0.005 ? `${MONTHS[month]} : versé` : paid > 0 ? `${MONTHS[month]} : ${eur(paid)} versés, ${eur(left)} à verser` : `${MONTHS[month]} : pas encore versé`;
     return { planned, note, warn: left > 0.005 && year === today.getFullYear() };
   };
+
+  const reserve = reserveOf(state, month);
 
   const withUndo = (label: string, fn: () => void) => {
     const { savingsAccounts, savingsDeposits } = state;
@@ -179,7 +183,7 @@ export default function Savings({ state, set, year }: { state: AppState; set: (f
         </div>
       </div>
 
-      {accounts.length > 0 && <SavingsHero accounts={accounts} deposits={state.savingsDeposits ?? []} interest={interest} year={year}
+      {accounts.length > 0 && <SavingsHero accounts={accounts} deposits={state.savingsDeposits ?? []} interest={interest} year={year} reserve={reserve}
         ratesOk={official.length ? !outdated.length : null} ratesTip={`Taux réglementés : ${ratesLine}`} />}
 
       {official.length > 0 && outdated.length > 0 && (
@@ -242,6 +246,7 @@ export default function Savings({ state, set, year }: { state: AppState; set: (f
               </section>
             );
           })}
+          <div className={`grid ${accounts.length % 2 ? '' : 'md:col-span-2'}`}><ReserveCard reserve={reserve} set={set} go={go} /></div>
         </div>
       )}
 

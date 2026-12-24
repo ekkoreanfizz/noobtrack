@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import LogoMark from '@/components/LogoMark';
 import ZoomControl from '@/components/ZoomControl';
-import { LayoutDashboard, PiggyBank, TrendingUp, Building2, Home, Wallet, Calculator, Settings as SettingsIcon, Plus, Menu, X, ArrowUpRight, Euro, Minus, RefreshCw, FileText, Gem, ScanSearch, Newspaper, CalendarClock, CalendarDays, Search, BookOpen, PieChart, Lock } from 'lucide-react';
+import { LayoutDashboard, PiggyBank, TrendingUp, Building2, Home, Wallet, Calculator, Settings as SettingsIcon, Plus, Menu, X, ArrowUpRight, Euro, Minus, RefreshCw, FileText, Gem, ScanSearch, Newspaper, CalendarClock, CalendarDays, Search, BookOpen, PieChart, Lock, Landmark } from 'lucide-react';
 import { headNow, lock } from '@/vault/session';
 import { BACKUP_EVENT, daysSinceBackup, exportBackup, remindDays } from '@/backup';
 
@@ -18,6 +18,8 @@ export type TabId =
   | 'resources'
   | 'employeeSavings'
   | 'realestate'
+  | 'credits'
+  | 'future'
   | 'valuables'
   | 'budget'
   | 'tax'
@@ -35,6 +37,7 @@ const LINKS: { id: TabId; label: string; icon: typeof LayoutDashboard; group?: s
   { id: 'investments', label: 'Investissements', icon: TrendingUp },
   { id: 'employeeSavings', label: 'Épargne salariale', icon: Building2 },
   { id: 'realestate', label: 'Immobilier', icon: Home },
+  { id: 'credits', label: 'Crédits', icon: Landmark },
   { id: 'valuables', label: 'Objets de valeur', icon: Gem },
   { id: 'market', label: 'Marché du jour', icon: Newspaper, group: 'Investir' },
   { id: 'marketWeek', label: 'Marché de la semaine', icon: CalendarDays },
