@@ -94,9 +94,11 @@ with sync_playwright() as p:
     rc=pg.locator('div:has(> h2:text-is("Plus-values réalisées"))').first; rt=norm(rc.inner_text()) if rc.count() else ''
     res['réalisé : Veolia vendue en partie']='Veolia' in rt and 'vendue en partie' in rt
     if rc.count(): rc.scroll_into_view_if_needed(); rc.screenshot(path=f'{OUT}/realise.png')
+    pg.get_by_role('tab',name='Mon risque').click(); pg.wait_for_timeout(1500)  # onglet Mon risque
     ov=pg.locator('section:has(h2:text("Tes ETF qui se recoupent"))').first
     res['recoupement affiché']=ov.count()==1 and 'États-Unis' in norm(ov.inner_text())
     if ov.count(): ov.scroll_into_view_if_needed(); ov.screenshot(path=f'{OUT}/recoupement.png')
+    pg.get_by_role('tab',name='Mes comptes').click(); pg.wait_for_timeout(800)
     fc=pg.locator('section:has(h2:text("Ce que te coûtent tes ETF"))').first; ft=norm(fc.inner_text()) if fc.count() else ''
     res['frais des ETF : 0,38 %']='0,38 %' in ft and '/ an' in ft
     if fc.count(): fc.screenshot(path=f'{OUT}/frais_etf.png')

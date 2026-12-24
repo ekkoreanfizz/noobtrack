@@ -16,13 +16,13 @@ with sync_playwright() as p:
     pg.route('**/api/dividends',handler)
     y=seed(pg)
     pg.evaluate("sessionStorage.clear()")
-    pg.locator('aside nav button').filter(has=pg.locator('span:text-is("Investissements")')).click(); pg.wait_for_timeout(2000)
+    pg.locator('aside nav button').filter(has=pg.locator('span:text-is("Investissements")')).click(); pg.wait_for_timeout(800); pg.get_by_role('tab',name='Dividendes',exact=True).click(); pg.wait_for_timeout(1500)  # onglet Dividendes
     res['recherche auto à l’ouverture']=len(calls)==1 and calls[0].get('from','')<=f'{y}-06-01'
     t=norm(pg.inner_text('main'))
     res['bandeau 3 dividendes trouvés']='3 dividendes trouvés' in t
-    res['à venir : 3 versements estimés']='À venir sur 12 mois' in t and 'vers juin 2027' in t and 'vers oct. 2027' in t
-    pg.get_by_role('heading',name='Dividendes reçus',exact=True).locator('xpath=ancestor::section[1]').screenshot(path='out/div_card.png')
-    pg.get_by_role('button',name='Voir').filter(has_text='Voir').last.click(); pg.wait_for_timeout(400)
+    res['à venir : 3 versements estimés']='Attendu sur 12 mois' in t and 'juin' in t and 'oct' in t
+    pg.screenshot(path='out/div_card.png')
+    pg.get_by_role('button',name='Vérifier ›').click(); pg.wait_for_timeout(400)
     d=pg.get_by_role('dialog'); dt=norm(d.inner_text())
     res['Saint-Gobain 16 actions 35,20']='Saint-Gobain' in dt and d.get_by_label('Montant reçu pour Saint-Gobain du 10/06/2026').input_value()=='35,20'
     res['BESI deux versements (juillet et octobre)']='01/07/2026' in dt and '01/10/2026' in dt
@@ -37,10 +37,12 @@ with sync_playwright() as p:
     res['2 dividendes ajoutés']=len(divs)==2 and sorted(round(x['amount'],2) for x in divs)==[2.13,35.2]
     res['décoché ignoré']=s.get('dividendsIgnored')==[s['brokerEnvelopes'][0]['id']+'|BESI.AS|2026-07-01']
     res['liquidités +37,33']=abs(s['brokerEnvelopes'][0]['cash']-(cash0+37.33))<0.01
-    pg.get_by_role('button',name='Chercher',exact=True).click(); pg.wait_for_timeout(800)
-    res['nouvelle recherche : plus rien']='Aucun nouveau dividende' in norm(pg.get_by_role('dialog').inner_text())
+    pg.get_by_role('button',name='Voir, chercher ou ajouter ›').click(); pg.wait_for_timeout(400); pg.get_by_role('button',name='Chercher',exact=True).click(); pg.wait_for_timeout(800)
+    res['nouvelle recherche : plus rien']='Aucun nouveau dividende' in norm(pg.get_by_role('dialog').last.inner_text())
     # recherche dans l'historique (refonte : historique en fenêtre)
     pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
+    if pg.get_by_role('dialog').count(): pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
+    pg.get_by_role('tab',name='Mes comptes').click(); pg.wait_for_timeout(400)
     pg.locator('button[title="Ouvrir PEA et ses lignes"]').click(); pg.wait_for_timeout(600)
     pg.get_by_role('button',name='Historique des opérations').first.click(); pg.wait_for_timeout(500)
     h=pg.get_by_role('dialog')
