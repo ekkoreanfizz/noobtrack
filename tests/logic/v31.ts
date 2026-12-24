@@ -8,8 +8,10 @@ import { loanExpenses } from '@/budgetPlan';
 import { monthsText, reserveOf } from '@/reserve';
 import { closedFor, easter, nextClosed } from '@/marketDays';
 import { briefRows, buildBrief, versus } from '@/brief';
-import { rateOfReturn } from '@/returnRate';
-import { project, retirementOf } from '@/retirement';
+import { dividendsOf, rateOfReturn } from '@/returnRate';
+import { dailyPerformance } from '@/dailyPerformance';
+import { project, realRate, retirementOf } from '@/retirement';
+import { project as projection } from '@/components/Projection';
 import { estateOf, insuredTax, scaleTax, HEIRS } from '@/estate';
 import { cleanPlan, messagesOf } from '../../server/evening';
 import { frNumber, zoneDay } from '../../server/zoneDay';
@@ -41,8 +43,19 @@ const daily = new Map([['p|A', { pct: 1, time: t, symbol: 'A' }], ['p|B', { pct:
 const idx = [{ id: 'world', label: '', changePercent: 0.7, price: 1, marketTime: '2026-12-22T21:00:00Z' }, { id: 'stoxx', label: '', changePercent: -0.4, price: 1, marketTime: t }, { id: 'vix', label: '', changePercent: 0, price: 16, marketTime: t }];
 const b = buildBrief(pos, daily, idx)!;
 eq('brief : gain, plus gros mouvement, même jour comparé', [Math.round(b.eur), b.moves[0].name, b.bench?.words, versus(b), b.mood], [-10, 'Beta', 'les actions européennes', 'comme', 'normale']);
+const three = [{ ticker: 'A', envelopeId: 'p', name: 'Alpha', value: 10100, qty: 1 }, { ticker: 'B', envelopeId: 'p', name: 'Beta', value: 98, qty: 1 }, { ticker: 'C', envelopeId: 'p', name: 'Gamma', value: 103, qty: 1 }, { ticker: 'C', envelopeId: 'q', name: 'Gamma', value: 103, qty: 1 }] as never;
+const q = (pct: number, symbol: string) => ({ pct, time: t, symbol });
+eq('brief : d’abord la ligne qui compte le plus en euros, puis celle qui bouge le plus', buildBrief(three, new Map([['p|A', q(1, 'A')], ['p|B', q(-2, 'B')], ['p|C', q(3, 'C')], ['q|C', q(3, 'C')]]), idx)!.moves.map((m) => [m.name, Math.round(m.eur!)]), [['Alpha', 100], ['Gamma', 6]]);
 eq('brief : rien sans cours', buildBrief(pos, new Map(), idx), null);
 eq('brief : lignes', briefRows({ ...base, brokerEnvelopes: [{ id: 'p', name: 'PEA', kind: 'PEA', cash: 1200 }] } as never, [], [], { date: '2026-12-31', name: 'TotalEnergies SE', eur: 12 }, '2026-12-24').map((x) => x.title), ['Aujourd’hui', 'Demain', 'Vers le 31 décembre', 'À placer']);
+// Dividendes dans la courbe : 10 titres à 100 €, le cours perd 5 € le jour où 50 € sont versés → 0 %, pas −5 %.
+const buy = { id: 'o', date: '2026-06-01', side: 'buy' as const, ticker: 'X.PA', name: 'X', qty: 10, price: 100, envelopeId: 'usd', fees: 0, ttf: 0 };
+const cut = new Map([['X.PA', new Map([['2026-06-01', 100], ['2026-06-10', 95], ['2026-06-11', 104.5]])]]);
+const div = (id: string, date: string, extra = {}) => ({ id, date, envelopeId: 'usd', ticker: 'X.PA', name: 'X', amount: 60, ...extra });
+const received = dividendsOf([buy], [{ id: 'usd', currency: 'USD', fxRate: 1.2 }], [div('a', '2026-06-20', { exDate: '2026-06-10' }), div('b', '2026-05-01'), { ...div('c', '2026-06-10'), envelopeId: 'autre' }], true);
+eq('dividendes : en euros, au jour où le cours les perd, sans ceux d’avant l’achat', received, [{ date: '2026-06-10', amount: 50 }]);
+eq('courbe : dividende compris', dailyPerformance({ orders: [buy], closes: cut, dividends: received }).perf.map((x) => Math.round((x.index - 1) * 1000) / 10), [0, 0, 10]);
+eq('courbe : sans dividende', Math.round((dailyPerformance({ orders: [buy], closes: cut }).perf[1].index - 1) * 1000) / 10, -5);
 eq('rendement : 1 an à 10 %', Math.round((rateOfReturn([{ date: '2025-12-24', amount: -1000 }], 1100, '2026-12-24')?.yearly ?? 0) * 10) / 10, 10);
 
 // Retraite : sans rendement réel, une simple division ; sinon le capital s'épuise pile au bout des années.
@@ -52,6 +65,7 @@ const g = project(10000, 0, 10, 4, 2, 25);
 eq('retraite : capital en euros d’aujourd’hui', Math.round(g.capital), Math.round(10000 * (1.04 / 1.02) ** 10));
 let left = g.capital; const rm = (1.04 / 1.02) ** (1 / 12) - 1; for (let i = 0; i < 300; i++) left = left * (1 + rm) - g.fromSavings;
 eq('retraite : épargne épuisée à la fin', Math.abs(left) < 0.01, true);
+eq('projection et retraite : même calcul', Math.round(projection(41213, 500, realRate(4, 2), 29)[29].value), Math.round(project(41213, 500, 29, 4, 2, 25).capital));
 eq('retraite : rien sans la pension', retirementOf({ ...base, retirement: { age: 32, ageYear: 2026, leaveAge: 64 } }, today), null);
 eq('retraite : l’âge suit les années', retirementOf({ ...base, retirement: { age: 32, ageYear: 2025, leaveAge: 64, pension: 0 } }, today)?.years, 31);
 // Succession : barème en ligne directe (service-public.gouv.fr F35794), calculé tranche par tranche.

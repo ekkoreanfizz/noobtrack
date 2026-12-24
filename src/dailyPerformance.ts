@@ -6,7 +6,7 @@ import type { BrokerOrder } from '@/types';
  * 1. Performance (`index`): each trading day, r = (V_end − V_start − F) / base, with F the money put into
  *    the lines that day (purchases with fees, minus sales). A purchase counts from the start of the day
  *    (base = V_start + F), a sale half (base = V_start + F / 2). Days are chained, so a payment never
- *    shows as a gain. Only Yahoo closes are used, the app's live price never mixes in (no false jump
+ *    shows as a gain. A dividend counts as a gain of its day. Only Yahoo closes are used, the app's live price never mixes in (no false jump
  *    on the last point).
  * 2. Value at today's quantities (`atCurrentQty`): today's shares × each day's close. It shows how the
  *    securities moved, not what was really earned. It starts once every line has a close.
@@ -17,6 +17,8 @@ export interface DailyInput {
   orders: BrokerOrder[];
   /** Closes in euros (the server converts each one at the rate of its day). */
   closes: Map<string, DailyCloses>;
+  /** Dividends received, in euros (`dividendsOf`). */
+  dividends?: { date: string; amount: number }[];
 }
 /** `invested`: money put into the lines so far (buys with fees, minus sales; a line already held at its value that day). */
 export interface PerfPoint { date: string; index: number; value: number; invested: number }
@@ -61,7 +63,8 @@ export function dailyPerformance(input: DailyInput): DailyResult {
   const perf: PerfPoint[] = [];
   const qty = new Map<string, number>();
   const lastPrice = new Map<string, number>();
-  let vPrev = 0, idx = 1, i = 0, invested = 0;
+  const paid = [...(input.dividends ?? [])].sort((a, b) => a.date.localeCompare(b.date));
+  let vPrev = 0, idx = 1, i = 0, k = 0, invested = 0;
   for (const d of allDays.filter((x) => x >= first.slice(0, 10))) {
     let f = 0;
     while (i < orders.length && orders[i].date.slice(0, 10) <= d) {
@@ -75,9 +78,11 @@ export function dailyPerformance(input: DailyInput): DailyResult {
     }
     let v = 0;
     for (const [t, q] of qty) if (q > 1e-9) v += q * (priceEur(t, d) ?? lastPrice.get(t) ?? 0);
+    let received = 0;
+    while (k < paid.length && paid[k].date <= d) received += paid[k++].amount;
     invested += f;
     const base = f >= 0 ? vPrev + f : vPrev + f / 2;
-    const r = base > 1e-6 ? (v - vPrev - f) / base : 0;
+    const r = base > 1e-6 ? (v + received - vPrev - f) / base : 0;
     idx *= 1 + r;
     perf.push({ date: d, index: idx, value: v, invested });
     vPrev = v;

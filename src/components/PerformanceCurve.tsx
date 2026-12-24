@@ -1,10 +1,11 @@
 import { chartTip } from '@/components/ChartTip';
 import { useEffect, useMemo, useState } from 'react';
 import { Area, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import type { BrokerOrder, Holding } from '@/types';
+import type { BrokerEnvelope, BrokerOrder, DividendPayment, Holding } from '@/types';
 import { dailyPerformance, periodStart, rebase, type DailyCloses } from '@/dailyPerformance';
 import { closesRange, fetchLineCloses, tickersOf } from '@/lineCloses';
 import YearlyPerformance, { BENCHMARKS } from '@/components/YearlyPerformance';
+import { dividendsOf } from '@/returnRate';
 import { useLocalStorage } from '@/useLocalStorage';
 import { useChartColors } from '@/theme';
 import TickerSearch from '@/components/TickerSearch';
@@ -36,16 +37,18 @@ const stepDecimals = (t: number[]) => (t.length > 1 && Math.abs(t[1] - t[0]) < 1
 const tone = (v: number | null | undefined) => (v === null || v === undefined ? 'text-ink' : v > 0 ? 'text-gain' : v < 0 ? 'text-accent-red' : 'text-ink');
 
 /**
- * « Évolution » of the securities: either the performance (payments taken out) day by day against an
+ * « Évolution » of the securities: either the performance (payments taken out, dividends in) day by day against an
  * index, or the value in euros of the lines held each day (from the orders noted) with the money put in. The year-by-year table follows from 2 years.
  */
-export default function PerformanceCurve({ orders, holdings, title }: { orders: BrokerOrder[]; holdings: Holding[]; title: string }) {
+export default function PerformanceCurve({ orders, holdings, title, envelopes, dividends }: { orders: BrokerOrder[]; holdings: Holding[]; title: string; envelopes: BrokerEnvelope[]; dividends: DividendPayment[] | undefined }) {
   const colors = useChartColors();
   // One object (this hook keeps objects, not bare strings): the view and the period chosen in each view.
   const [view, setView] = useLocalStorage<{ mode: Mode; perf: PeriodKey; value: PeriodKey }>('perf-curve', { mode: 'perf', perf: 'all', value: '1y' });
   const mode: Mode = view.mode === 'value' ? 'value' : 'perf';
   const setMode = (m: Mode) => setView({ ...view, mode: m });
-  const [bench, setBench] = useLocalStorage<{ symbol: string; label: string }>('perf-benchmark', { symbol: BENCHMARKS[0].symbol, label: BENCHMARKS[0].label });
+  const [savedBench, setBench] = useLocalStorage<{ symbol: string; label: string }>('perf-benchmark', { symbol: BENCHMARKS[0].symbol, label: BENCHMARKS[0].label });
+  // An index chosen before 1.9.19 becomes the fund that follows it.
+  const bench = BENCHMARKS.find((b) => b.old === savedBench.symbol) ?? savedBench;
   const [picking, setPicking] = useState(false);
   const [closes, setCloses] = useState<Map<string, DailyCloses> | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -65,7 +68,8 @@ export default function PerformanceCurve({ orders, holdings, title }: { orders: 
 
   const daily = useMemo(() => closes && dailyPerformance({
     orders: orders.map((o) => ({ ...o, ticker: o.ticker.toUpperCase() })), closes,
-  }), [closes, orders]);
+    dividends: dividendsOf(orders, envelopes, dividends, true),
+  }), [closes, orders, envelopes, dividends]);
 
   // The periods longer than the history are not offered (except the last one, to see everything).
   const firstDay = daily?.perf[0]?.date;
@@ -110,7 +114,7 @@ export default function PerformanceCurve({ orders, holdings, title }: { orders: 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-[15px] font-semibold text-ink">{title}</h2>
         <div className="flex gap-1 text-[13px]" role="radiogroup" aria-label="Afficher">
-          {([['perf', 'Performance en %', 'Ta performance, versements retirés, comparée à un indice'], ['value', 'Valeur en €', 'La valeur de tes titres en euros jour après jour, avec l’argent que tu y as mis']] as const).map(([m, l, t]) => (
+          {([['perf', 'Performance en %', 'Ta performance, versements retirés et dividendes compris, comparée à un indice'], ['value', 'Valeur en €', 'La valeur de tes titres en euros jour après jour, avec l’argent que tu y as mis']] as const).map(([m, l, t]) => (
             <button key={m} role="radio" aria-checked={mode === m} title={t} onClick={() => setMode(m)} className={`rounded-md px-2.5 py-1 ${mode === m ? 'bg-bg-hover font-medium text-ink' : 'text-ink-muted hover:text-ink'}`}>{l}</button>
           ))}
         </div>
@@ -163,7 +167,7 @@ export default function PerformanceCurve({ orders, holdings, title }: { orders: 
               </ResponsiveContainer>
             </div>
             <div className="mt-1 flex gap-4 text-xs text-ink-muted"><span><span className="mr-1 inline-block h-0.5 w-3 align-middle" style={{ background: colors.brand }} />Ton compte</span><span><span className="mr-1 inline-block w-3 border-t border-dashed align-middle" style={{ borderColor: colors.second }} />{bench.label}</span></div>
-            <p className="mt-2 text-xs text-ink-muted">Versements retirés du calcul · frais inclus · hors dividendes. {preset ? `${preset.label} : ${preset.note}.` : `${bench.label} : cours de Yahoo Finance, hors dividendes.`} La courbe part de ton premier ordre enregistré.</p>
+            <p className="mt-2 text-xs text-ink-muted">Versements retirés du calcul · frais inclus · dividendes notés dans l’appli compris. {preset ? `${preset.label} : l’ETF ${preset.fund}, en euros, qui réinvestit ses dividendes.` : `${bench.label} : cours de Yahoo Finance, dans sa devise, sans ses dividendes.`}{perfView.bench === null ? ` Pas de cours de ${bench.label} au début de cette période : choisis une durée plus courte pour comparer.` : ''} La courbe part de ton premier ordre enregistré.</p>
           </>
         )
       ) : !valueView ? (
@@ -186,7 +190,7 @@ export default function PerformanceCurve({ orders, holdings, title }: { orders: 
             </ResponsiveContainer>
           </div>
           <div className="mt-1 flex gap-4 text-xs text-ink-muted"><span><span className="mr-1 inline-block h-0.5 w-3 align-middle" style={{ background: colors.brand }} />Valeur de tes titres</span><span><span className="mr-1 inline-block w-3 border-t border-dashed align-middle" style={{ borderColor: colors.second }} />Argent investi (achats moins ventes)</span></div>
-          <p className="mt-2 text-xs text-ink-muted">D’après les achats et ventes notés dans l’appli : chaque jour, les lignes que tu avais vraiment ce jour-là, au cours de clôture. La courbe part de ton premier ordre enregistré ; une ligne entrée comme « déjà détenue » compte à sa valeur du jour où tu l’as ajoutée. Espèces non comprises.</p>
+          <p className="mt-2 text-xs text-ink-muted">D’après les achats et ventes notés dans l’appli : chaque jour, les lignes que tu avais vraiment ce jour-là, au cours de clôture. La courbe part de ton premier ordre enregistré ; une ligne entrée comme « déjà détenue » compte à sa valeur du jour où tu l’as ajoutée. Espèces et dividendes non compris.</p>
         </>
       )}
       {daily && daily.missing.length > 0 && <p className="mt-1 text-xs text-ink-muted">Historique introuvable pour {daily.missing.map((t) => names.get(t) ?? t).join(', ')} : compté à son dernier prix d’achat.</p>}

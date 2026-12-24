@@ -1,6 +1,8 @@
 import { chartTip } from '@/components/ChartTip';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import type { AppState } from '@/types';
+import { assumptions, plannedMonthly, realRate, savedSoFar } from '@/retirement';
 import { eur0, fr } from '@/format';
 import { useChartColors } from '@/theme';
 import { useLocalStorage } from '@/useLocalStorage';
@@ -25,32 +27,48 @@ export function project(start: number, monthly: number, ratePct: number, years: 
   return out;
 }
 
+const plain = (v: number) => String(+v.toFixed(2)).replace('.', ',');
 const num = (s: string) => { const n = Number(String(s).replace(/\s/g, '').replace(',', '.')); return Number.isFinite(n) ? n : 0; };
 
-export default function Projection({ startDefault, monthlyDefault }: { startDefault: number; monthlyDefault: number }) {
+/** The return and the rise in prices are those of the Retraite tab, and the amounts are in euros of today, as there. */
+export default function Projection({ state, set }: { state: AppState; set: (fn: (p: AppState) => AppState) => void }) {
+  const startDefault = savedSoFar(state), monthlyDefault = state.retirement?.monthly ?? plannedMonthly(state, new Date().getMonth());
   const colors = useChartColors();
   const [saved, setSaved] = useLocalStorage<{ start?: string; monthly?: string; rate: string; years: number; mode?: 'one' | 'three'; rates?: ScenarioRates; age?: string; target?: string }>('projection-v1', { rate: '3', years: 20 });
   const [edit, setEdit] = useState(false);
   const start = saved.start !== undefined ? num(saved.start) : startDefault;
   const monthly = saved.monthly !== undefined ? num(saved.monthly) : monthlyDefault;
-  const rate = num(saved.rate);
+  const { rate, inflation } = assumptions(state), real = realRate(rate, inflation);
+  const [typed, setTyped] = useState<{ rate?: string; inflation?: string }>({});
+  const assume = (k: 'rate' | 'inflation', v: string) => {
+    setTyped((t) => ({ ...t, [k]: v }));
+    set((s) => ({ ...s, retirement: { ...s.retirement, [k]: v.trim() === '' ? undefined : Math.min(15, Math.max(0, num(v))) } }));
+  };
+  // A return chosen here before 1.9.19, when this card had its own, becomes the shared one.
+  useEffect(() => {
+    if (saved.rate === '3') return;
+    const old = Math.min(15, Math.max(0, num(saved.rate)));
+    if (state.retirement?.rate === undefined) set((s) => ({ ...s, retirement: { ...s.retirement, rate: old } }));
+    setSaved({ ...saved, rate: '3' });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const three = saved.mode === 'three';
   // With an age, the horizon can be "until 60": the years left are worked out from it.
   const age = saved.age && num(saved.age) > 0 && num(saved.age) < 100 ? Math.round(num(saved.age)) : null;
   const target = age !== null && saved.target && num(saved.target) > age ? Math.min(100, Math.round(num(saved.target))) : null;
   const years = target !== null && age !== null ? target - age : saved.years;
-  const data = useMemo(() => project(start, monthly, rate, years), [start, monthly, rate, years]);
+  const data = useMemo(() => project(start, monthly, real, years), [start, monthly, real, years]);
   const last = data[data.length - 1];
   const split = (d: (typeof data)[number]) => {
     const gains = Math.max(0, d.value - d.paid);
     const simple = Math.min(gains, d.simple);
     return { simple, compound: gains - simple };
   };
-  const rows = data.map((d) => ({ an: age !== null ? `${age + d.year} ans` : d.year === 0 ? 'Auj.' : `${d.year} an${d.year > 1 ? 's' : ''}`, verse: Math.round(d.paid), interets: Math.round(split(d).simple), composes: Math.round(split(d).compound) }));
+  const rows = data.map((d) => ({ an: age !== null ? `${age + d.year} ans` : d.year === 0 ? 'Auj.' : `${d.year} an${d.year > 1 ? 's' : ''}`, verse: Math.round(Math.min(d.paid, d.value)), interets: Math.round(split(d).simple), composes: Math.round(split(d).compound) }));
   const lastSplit = split(last);
-  const field = (k: 'start' | 'monthly' | 'rate', label: string, value: string, unit: string) => (
+  const field = (label: string, value: string, unit: string, onChange: (v: string) => void) => (
     <label className="block"><span className="mb-1 block text-xs text-ink-muted">{label}</span>
-      <div className="relative"><input inputMode="decimal" value={value} onChange={(e) => setSaved({ ...saved, [k]: e.target.value })} className="input-base num w-full pr-10 text-right" />
+      <div className="relative"><input inputMode="decimal" value={value} onChange={(e) => onChange(e.target.value)} className="input-base num w-full pr-10 text-right" />
         <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-ink-muted">{unit}</span></div></label>
   );
   return (
@@ -71,26 +89,27 @@ export default function Projection({ startDefault, monthlyDefault }: { startDefa
         </div>
       </div>
       <p className="num mt-1 text-[13px] text-ink-muted">
-        {eur0(start)} aujourd’hui + {eur0(monthly)} par mois{three ? '' : `, à ${String(+rate.toFixed(2)).replace('.', ',')} % par an`}{target !== null ? `, jusqu’à ${target} ans (${years} ans)` : ''}{' '}
+        {eur0(start)} aujourd’hui + {eur0(monthly)} par mois{three ? '' : `, à ${plain(rate)}\u00a0% par an`}{`, prix\u00a0: +${plain(inflation)}\u00a0% par an`}{target !== null ? `, jusqu’à ${target} ans (${years} ans)` : ''}{' '}
         <button onClick={() => setEdit((v) => !v)} className="font-semibold text-brand hover:underline">{edit ? 'fermer' : 'modifier'}</button>
       </p>
       {edit && (
         <div className="mt-2 grid grid-cols-3 gap-2">
-          {field('start', 'Départ', saved.start ?? String(Math.round(startDefault)), '€')}
-          {field('monthly', 'Par mois', saved.monthly ?? String(Math.round(monthlyDefault)), '€')}
-          {three ? <span /> : field('rate', 'Rendement / an', saved.rate, '%')}
+          {field('Départ', saved.start ?? String(Math.round(startDefault)), '€', (v) => setSaved({ ...saved, start: v }))}
+          {field('Par mois', saved.monthly ?? String(Math.round(monthlyDefault)), '€', (v) => setSaved({ ...saved, monthly: v }))}
+          {three ? <span /> : field('Rendement / an', typed.rate ?? plain(rate), '%', (v) => assume('rate', v))}
+          {field('Hausse des prix / an', typed.inflation ?? plain(inflation), '%', (v) => assume('inflation', v))}
           <label className="block" title="Facultatif : pour lire la courbe en âges et choisir un âge cible"><span className="mb-1 block text-xs text-ink-muted">Ton âge (facultatif)</span>
             <input inputMode="numeric" value={saved.age ?? ''} onChange={(e) => setSaved({ ...saved, age: e.target.value.replace(/\D/g, '').slice(0, 2) })} placeholder="—" className="input-base num w-full text-right" /></label>
           <label className="block" title="L’horizon va jusqu’à cet âge"><span className="mb-1 block text-xs text-ink-muted">Jusqu’à quel âge</span>
             <input inputMode="numeric" disabled={age === null} value={saved.target ?? ''} onChange={(e) => setSaved({ ...saved, target: e.target.value.replace(/\D/g, '').slice(0, 3) })} placeholder={age === null ? 'âge d’abord' : '60'} className="input-base num w-full text-right disabled:opacity-50" /></label>
-          <span />
+          <p className="col-span-3 text-xs text-ink-muted">Le rendement et la hausse des prix sont les mêmes que dans l’onglet Retraite d’Avenir.</p>
           {(saved.start !== undefined || saved.monthly !== undefined) && (
             <button onClick={() => setSaved({ ...saved, start: undefined, monthly: undefined })} className="col-span-3 text-left text-xs font-semibold text-brand hover:underline">Reprendre mes chiffres actuels (comptes et budget)</button>
           )}
         </div>
       )}
       {three ? (
-        <ProjectionScenarios start={start} monthly={monthly} years={years} age={age}
+        <ProjectionScenarios start={start} monthly={monthly} years={years} age={age} inflation={inflation}
           rates={saved.rates ?? DEFAULT_RATES} setRate={(k, v) => setSaved({ ...saved, rates: { ...(saved.rates ?? DEFAULT_RATES), [k]: v } })} />
       ) : (<>
       <div className="num mt-3 flex flex-wrap gap-x-6 gap-y-1">
@@ -125,7 +144,7 @@ export default function Projection({ startDefault, monthlyDefault }: { startDefa
         <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-gain/60" />Intérêts composés : les intérêts que rapportent tes intérêts</span>
       </div>
       </>)}
-      <p className="mt-1 text-xs text-ink-muted">Simulation à rendement constant, avant impôts et inflation : les marchés ne montent pas en ligne droite. Le rendement est une hypothèse, à régler toi-même.</p>
+      <p className="mt-1 text-xs text-ink-muted">En euros d’aujourd’hui : la hausse des prix est retirée, et tes versements la suivent. Rendement constant, avant impôts : les marchés ne montent pas en ligne droite. Ce sont des hypothèses, à régler toi-même.</p>
     </div>
   );
 }

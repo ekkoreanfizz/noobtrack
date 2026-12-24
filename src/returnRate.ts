@@ -1,4 +1,4 @@
-import type { AppState, BrokerOrder, DividendPayment } from '@/types';
+import type { AppState, BrokerEnvelope, BrokerOrder, DividendPayment } from '@/types';
 
 /**
  * « Rendement par an, tout compris »: the yearly rate at which every euro put into the lines (purchases with their fees)
@@ -10,25 +10,40 @@ const isCash = (o: BrokerOrder) => o.ticker === 'DEPOT' || o.ticker === 'DCA';
 const YEAR = 365.25, DAY = 864e5;
 
 /**
+ * Dividends in euros of the lines bought in `orders` (one received before the line was noted is left out).
+ * `ex`: dated on the day the share price lost it, when it is known, instead of the day noted.
+ */
+export function dividendsOf(orders: BrokerOrder[], envelopes: Pick<BrokerEnvelope, 'id' | 'currency' | 'fxRate'>[], dividends: DividendPayment[] | undefined, ex = false): Flow[] {
+  const since = new Map<string, string>(), out: Flow[] = [];
+  for (const o of orders) {
+    if (isCash(o) || !(o.qty > 0) || o.side !== 'buy') continue;
+    const date = o.date.slice(0, 10), key = `${o.envelopeId}|${o.ticker}`;
+    if (!since.has(key) || date < since.get(key)!) since.set(key, date);
+  }
+  for (const d of dividends ?? []) {
+    const from = since.get(`${d.envelopeId}|${d.ticker}`), e = envelopes.find((x) => x.id === d.envelopeId);
+    const date = ((ex && d.exDate) || d.date).slice(0, 10);
+    if (from && date >= from) out.push({ date, amount: d.amount / (e?.currency === 'USD' && e.fxRate ? e.fxRate : 1) });
+  }
+  return out;
+}
+
+/**
  * Money in (−) and out (+) of the lines, in euros. A line already held when it was typed in counts at its price of that
  * day (`priceOn`): what it earned before has no known date. Null when that price is unknown.
  */
 export function flowsOf(state: Pick<AppState, 'brokerOrders' | 'brokerEnvelopes'> & { dividends?: DividendPayment[] }, priceOn: (ticker: string, day: string) => number | undefined): Flow[] | null {
-  const out: Flow[] = [], since = new Map<string, string>();
+  const out: Flow[] = [];
   for (const o of state.brokerOrders) {
     if (isCash(o) || !(o.qty > 0)) continue;
-    const date = o.date.slice(0, 10), key = `${o.envelopeId}|${o.ticker}`;
-    if (o.side === 'buy' && (!since.has(key) || date < since.get(key)!)) since.set(key, date);
+    const date = o.date.slice(0, 10);
     if (o.initial) {
       const p = priceOn(o.ticker, date);
       if (!p) return null;
       out.push({ date, amount: -o.qty * p });
     } else out.push({ date, amount: o.side === 'buy' ? -(o.qty * o.price + o.fees + (o.ttf || 0)) : o.qty * o.price - o.fees });
   }
-  for (const d of state.dividends ?? []) {
-    const from = since.get(`${d.envelopeId}|${d.ticker}`), e = state.brokerEnvelopes.find((x) => x.id === d.envelopeId);
-    if (from && d.date >= from) out.push({ date: d.date.slice(0, 10), amount: d.amount / (e?.currency === 'USD' && e.fxRate ? e.fxRate : 1) });
-  }
+  out.push(...dividendsOf(state.brokerOrders, state.brokerEnvelopes, state.dividends));
   return out.sort((a, b) => a.date.localeCompare(b.date));
 }
 

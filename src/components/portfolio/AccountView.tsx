@@ -16,6 +16,7 @@ import { contractPreset, contractSummary, feesOf, isContractKind, OTHER_CONTRACT
 import { peaStatus, taxedAtSale, yearsSince } from '@/envelopeTax';
 import { fromStatements } from '@/contractApply';
 import { lineKind } from '@/exposureLines';
+import { dividendsOf } from '@/returnRate';
 import { DashCard, DashTitle } from '@/components/dashboard/DashCard';
 import InvestHero, { HeroBox } from '@/components/portfolio/InvestHero';
 import AccountFacts from '@/components/portfolio/AccountFacts';
@@ -211,7 +212,7 @@ export default function AccountView(props: AccountProps) {
 
       <InvestHero label={[viewEnv.kind === viewEnv.name ? viewEnv.kind : `${viewEnv.name} (${viewEnv.kind})`, broker, plural(envPositions.length, 'ligne')].filter(Boolean).join(' · ')}
         total={stocks + cashEur(viewEnv)} pnl={pnl} pnlPct={cost ? (pnl / cost) * 100 : 0} invested={cost} mix={mix}
-        orders={heroOrders} curveLabel={`Performance du ${viewEnv.name}`}
+        orders={heroOrders} dividends={dividendsOf(heroOrders, [viewEnv], state.dividends, true)} curveLabel={`Performance du ${viewEnv.name}`}
         boxes={<>
           <HeroBox label="Liquidités à placer" value={money(viewEnv.cash, viewEnv.id, 0)} title="Argent posé sur le compte, pas encore investi">
             <button onClick={() => setShowCashPrompt({ envelopeId: viewEnv.id, mode: 'deposit' })} className="font-semibold text-white underline">Déposer</button>

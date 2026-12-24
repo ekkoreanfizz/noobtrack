@@ -129,7 +129,7 @@ export default function Breakdowns({ state, set, view, viewEnv, positions, scope
             { id: 'courbe', label: 'Évolution détaillée', wide: true, node: (
             <section className={`${card} px-5 py-4 col-span-full`}>
               {/* Accounts read from statements have their own evolution: left out here. */}
-              <PerformanceCurve title={`Évolution · ${viewEnv?.name ?? ''}`}
+              <PerformanceCurve title={`Évolution · ${viewEnv?.name ?? ''}`} envelopes={state.brokerEnvelopes} dividends={state.dividends}
                 orders={state.brokerOrders.filter((o) => (view === 'all' || o.envelopeId === view) && !fromStatements(state, o.envelopeId))}
                 holdings={state.holdings.filter((h) => (view === 'all' || h.envelopeId === view) && !fromStatements(state, h.envelopeId ?? ''))} />
             </section>

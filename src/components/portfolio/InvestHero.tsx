@@ -5,6 +5,7 @@ import { Area, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis }
 import type { BrokerOrder } from '@/types';
 import { chartTip } from '@/components/ChartTip';
 import { eur0, fr } from '@/format';
+import type { Flow } from '@/returnRate';
 import { useHeroPerf } from '@/components/portfolio/useHeroPerf';
 
 const WORDS: Record<CurvePeriod, string> = { '1w': 'sur 7 jours', '1m': 'sur 1 mois', '6m': 'sur 6 mois', '1y': 'sur 1 an', all: '' };
@@ -31,14 +32,14 @@ export function HeroBox({ label, value, tone, children, title }: { label: string
  * Investissements' band (all accounts or one): the value, the unrealized gain, ETF / shares / cash in one bar,
  * two boxes, and the performance curve against the MSCI World.
  */
-export default function InvestHero({ label, total, pnl, pnlPct, invested, mix, boxes, orders, curveLabel, leftOut = [] }: {
+export default function InvestHero({ label, total, pnl, pnlPct, invested, mix, boxes, orders, dividends, curveLabel, leftOut = [] }: {
   label: string; total: number; pnl: number; pnlPct: number; invested: number; mix: Mix; boxes: ReactNode;
-  orders: BrokerOrder[]; curveLabel: string;
+  orders: BrokerOrder[]; /** In euros. */ dividends: Flow[]; curveLabel: string;
   /** Names of the accounts that the curve does not follow. */
   leftOut?: string[];
 }) {
   const [asked, setPeriod] = useState<CurvePeriod>('1y');
-  const perf = useHeroPerf(orders, asked);
+  const perf = useHeroPerf(orders, asked, dividends);
   const sum = mix.etf + mix.stock + mix.cash;
   const parts = ([['etf', 'ETF'], ['stock', 'Actions'], ['cash', 'À placer']] as const).filter(([k]) => mix[k] > 0.5);
   const start = perf?.rows[0]?.date ?? '';
@@ -73,7 +74,7 @@ export default function InvestHero({ label, total, pnl, pnlPct, invested, mix, b
       </div>
       <div className="flex min-w-0 flex-col">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="num text-[13px] text-[#e9dccd]" title={`Ta performance, versements retirés (un achat n’est pas un gain), comparée au MSCI World (ETF Amundi CW8, en euros).`}>
+          <span className="num text-[13px] text-[#e9dccd]" title={`Ta performance, versements retirés (un achat n’est pas un gain) et dividendes notés compris, comparée au MSCI World (ETF Amundi CW8, en euros, qui réinvestit ses dividendes).`}>
             {curveLabel} {words}{perf && <> · <b className="font-semibold text-white">{pct(perf.toi)}</b>{perf.world !== null && <> · MSCI World {pct(perf.world)}</>}</>}
           </span>
           <PeriodButtons value={perf?.period ?? asked} onChange={setPeriod} first={perf?.first ?? ''} last={perf?.last ?? ''} />

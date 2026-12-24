@@ -5,6 +5,11 @@ import { wealthTotals } from '@/wealth';
 /** Page « Avenir », tab Retraite: a simple projection, everything in euros of today. */
 export const RETIREMENT_DEFAULTS = { rate: 4, inflation: 2, drawYears: 25 };
 
+/** The two assumptions shared by Retraite and Projection. */
+export const assumptions = (state: AppState) => ({ rate: state.retirement?.rate ?? RETIREMENT_DEFAULTS.rate, inflation: state.retirement?.inflation ?? RETIREMENT_DEFAULTS.inflation });
+/** Yearly return once the rise in prices is taken out, in %. */
+export const realRate = (ratePct: number, inflationPct: number) => ((1 + ratePct / 100) / (1 + inflationPct / 100) - 1) * 100;
+
 export interface Retirement {
   years: number; age: number; leaveAge: number;
   pension: number; wanted: number;
@@ -23,7 +28,7 @@ export const plannedMonthly = (state: AppState, month: number) => (getMonthData(
  * It is then spent in equal monthly amounts until it is empty.
  */
 export function project(start: number, monthly: number, years: number, ratePct: number, inflationPct: number, drawYears: number) {
-  const r = Math.pow((1 + ratePct / 100) / (1 + inflationPct / 100), 1 / 12) - 1;
+  const r = Math.pow(1 + realRate(ratePct, inflationPct) / 100, 1 / 12) - 1;
   const n = Math.max(0, Math.round(years * 12)), m = Math.max(1, Math.round(drawYears * 12));
   const grow = Math.pow(1 + r, n);
   const capital = start * grow + monthly * (Math.abs(r) < 1e-9 ? n : (grow - 1) / r);
@@ -35,7 +40,7 @@ export function project(start: number, monthly: number, years: number, ratePct: 
 export function retirementOf(state: AppState, today = new Date()): Retirement | null {
   const p = state.retirement, age = ageNow(p, today.getFullYear());
   if (!p || !age || !p.leaveAge || p.pension === undefined || p.leaveAge < age) return null;
-  const rate = p.rate ?? RETIREMENT_DEFAULTS.rate, inflation = p.inflation ?? RETIREMENT_DEFAULTS.inflation, drawYears = p.drawYears ?? RETIREMENT_DEFAULTS.drawYears;
+  const { rate, inflation } = assumptions(state), drawYears = p.drawYears ?? RETIREMENT_DEFAULTS.drawYears;
   const start = savedSoFar(state), monthly = p.monthly ?? plannedMonthly(state, today.getMonth()), years = p.leaveAge - age;
   const { capital, fromSavings } = project(start, monthly, years, rate, inflation, drawYears);
   return { years, age, leaveAge: p.leaveAge, pension: p.pension, wanted: p.wanted ?? 0, start, monthly, rate, inflation, drawYears, capital, fromSavings, total: p.pension + fromSavings };

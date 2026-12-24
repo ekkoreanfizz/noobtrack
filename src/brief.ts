@@ -5,9 +5,9 @@ import { cashEur } from '@/fx';
 import { isContractKind } from '@/contracts';
 import { inDays, isoOf, type AgendaEvent } from '@/agenda';
 import { halfDay, nextClosed } from '@/marketDays';
-import { cleanName, keyOf, moodOf, type DayQuote, type MarketIndex } from '@/recap';
+import { cleanName, moodOf, type DayQuote, type MarketIndex } from '@/recap';
 import type { ComputedPosition } from '@/positions';
-import { dayGain } from '@/dayGain';
+import { dayGain, gainByName } from '@/dayGain';
 import { eur0 } from '@/format';
 import { store } from '@/store';
 
@@ -18,7 +18,8 @@ export interface Brief {
   eur: number; pct: number;
   /** What it is compared with, on the same day only. */
   bench: { words: string; pct: number } | null;
-  moves: { name: string; pct: number }[];
+  /** The line that weighed the most in euros, then the one that moved the most in % (`eur` missing in the briefs kept before 1.9.19). */
+  moves: { name: string; pct: number; eur?: number }[];
   mood: string | null;
 }
 
@@ -34,10 +35,11 @@ export function buildBrief(positions: ComputedPosition[], daily: Map<string, Day
     const i = indices?.find((x) => x.id === id);
     if (!bench && i && typeof i.changePercent === 'number' && i.marketTime && isoOf(new Date(i.marketTime)) === day) bench = { words, pct: i.changePercent };
   }
-  // The same share held in two accounts is one move.
-  const seen = new Map<string, number>();
-  for (const p of positions) { const d = daily!.get(keyOf(p)); if (d && p.value > 0) seen.set(cleanName(p.name), d.pct); }
-  const moves = [...seen].map(([name, pct]) => ({ name, pct })).sort((a, b) => Math.abs(b.pct) - Math.abs(a.pct)).slice(0, 2);
+  // First the line that weighed the most in euros, then the one that moved the most among the others.
+  const all = gainByName(positions, daily!);
+  const top = [...all].sort((a, b) => Math.abs(b.eur) - Math.abs(a.eur))[0];
+  const swing = all.filter((m) => m !== top).sort((a, b) => Math.abs(b.pct) - Math.abs(a.pct))[0];
+  const moves = [top, swing].filter((m) => m !== undefined);
   return { day, eur: gain.eur, pct: gain.pct, bench, moves, mood: moodOf(indices?.find((i) => i.id === 'vix')?.price ?? null)?.label ?? null };
 }
 

@@ -88,7 +88,7 @@ export default function PerformanceTab({ state: all, onImport, onDividends }: { 
       )}
       {(positions.length > 0 || !contracts.length) && (
         <DashCard label="Évolution de tes titres">
-          <PerformanceCurve title="Évolution de tes titres" orders={state.brokerOrders} holdings={state.holdings} />
+          <PerformanceCurve title="Évolution de tes titres" orders={state.brokerOrders} holdings={state.holdings} envelopes={state.brokerEnvelopes} dividends={state.dividends} />
           {contracts.length > 0 && <p className="mt-1 text-xs text-ink-muted">Sans {contracts.map((e) => e.name).join(', ')} : {contracts.length > 1 ? 'leur évolution vient' : 'son évolution vient'} des relevés de l’assureur. Choisis le compte en haut pour la voir.</p>}
         </DashCard>
       )}

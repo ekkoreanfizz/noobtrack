@@ -17,6 +17,7 @@ import EnvelopesCard from '@/components/portfolio/EnvelopesCard';
 import InvestHero, { HeroBox } from '@/components/portfolio/InvestHero';
 import { DASH_FRAME } from '@/components/dashboard/DashCard';
 import { lineKind } from '@/exposureLines';
+import { dividendsOf } from '@/returnRate';
 import { fromStatements } from '@/contractApply';
 import History from '@/components/portfolio/History';
 import Breakdowns from '@/components/portfolio/Breakdowns';
@@ -286,7 +287,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
           {shownTab === 'comptes' && <SplitNotice state={state} set={set} />}
           {shownTab === 'comptes' && state.brokerEnvelopes.length > 0 && (
             <InvestHero label={`Investissements · ${plural(state.brokerEnvelopes.length, 'compte')}`} total={totals.totalValue} pnl={totals.pnl} pnlPct={totals.pnlPct} invested={totals.stocksCost}
-              mix={mixAll} orders={heroOrders} curveLabel="Performance" leftOut={leftOut}
+              mix={mixAll} orders={heroOrders} dividends={dividendsOf(heroOrders, state.brokerEnvelopes, state.dividends, true)} curveLabel="Performance" leftOut={leftOut}
               boxes={<>
                 <HeroBox label="Aujourd’hui" value={todayAll ? `${todayAll.eur >= 0 ? '+' : '−'}${eur0(Math.abs(todayAll.eur))}` : '—'} tone={todayAll ? (todayAll.eur >= 0 ? 'up' : 'down') : undefined}
                   title={`Variation depuis la clôture de la veille, sur les lignes qui ont un cours du jour.${noQuoteText(noQuote)}`}>{todayAll ? `${todayAll.pct >= 0 ? '+' : '−'}${fr(Math.abs(todayAll.pct), 2)}\u00a0% ${noQuote.length ? `· ${plural(noQuote.length, 'ligne')} sans cours du jour` : 'sur tes lignes'}` : 'cours pas encore lus'}</HeroBox>

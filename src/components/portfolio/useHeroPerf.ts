@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { BrokerOrder } from '@/types';
+import type { Flow } from '@/returnRate';
 import { openPeriod, type CurvePeriod } from '@/chartDates';
 import { dailyPerformance, periodStart, rebase, type DailyCloses } from '@/dailyPerformance';
 import { closesRange, fetchLineCloses, tickersOf } from '@/lineCloses';
@@ -9,10 +10,10 @@ export const WORLD = 'CW8.PA';
 export interface HeroRow { date: string; toi: number; world: number | null }
 
 /**
- * The band's curve: the performance of the lines (payments taken out, like « Évolution ») against the MSCI World
+ * The band's curve: the performance of the lines (payments taken out, dividends in, like « Évolution ») against the MSCI World
  * (Amundi CW8 ETF, in euros), over the period chosen (« Tout » while the history is shorter than it). Null while loading or with less than 2 days.
  */
-export function useHeroPerf(orders: BrokerOrder[], asked: CurvePeriod) {
+export function useHeroPerf(orders: BrokerOrder[], asked: CurvePeriod, dividends?: Flow[]) {
   const [closes, setCloses] = useState<Map<string, DailyCloses> | null>(null);
   const tickers = useMemo(() => tickersOf(orders), [orders]);
   const range = closesRange(orders);
@@ -26,7 +27,7 @@ export function useHeroPerf(orders: BrokerOrder[], asked: CurvePeriod) {
 
   return useMemo(() => {
     if (!closes) return null;
-    const daily = dailyPerformance({ orders: orders.map((o) => ({ ...o, ticker: o.ticker.toUpperCase() })), closes });
+    const daily = dailyPerformance({ orders: orders.map((o) => ({ ...o, ticker: o.ticker.toUpperCase() })), closes, dividends });
     const last = daily.perf.at(-1)?.date;
     if (!last) return null;
     const first = daily.perf[0].date;
@@ -38,5 +39,5 @@ export function useHeroPerf(orders: BrokerOrder[], asked: CurvePeriod) {
     const i0 = from ? pts[0].index : 1;
     const rows: HeroRow[] = pts.map((p, i) => ({ date: p.date, toi: +((p.index / i0 - 1) * 100).toFixed(2), world: w[i] === null ? null : +w[i]!.toFixed(2) }));
     return { rows, first, last, period, toi: rows.at(-1)!.toi, world: rows.at(-1)!.world };
-  }, [closes, orders, asked]);
+  }, [closes, orders, asked, dividends]);
 }

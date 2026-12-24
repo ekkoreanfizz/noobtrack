@@ -3,6 +3,7 @@ import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YA
 import { eur0, fr } from '@/format';
 import { useChartColors } from '@/theme';
 import { chartTip } from '@/components/ChartTip';
+import { realRate } from '@/retirement';
 import { project } from '@/components/Projection';
 
 export const SCENARIOS = [
@@ -15,11 +16,11 @@ export const DEFAULT_RATES: ScenarioRates = { low: '3', mid: '6', high: '9' };
 const num = (s: string) => { const n = Number(String(s).replace(/\s/g, '').replace(',', '.')); return Number.isFinite(n) ? n : 0; };
 
 /** Three rates side by side: the same start and payments, a careful, a middle and a hopeful return. */
-export default function ProjectionScenarios({ start, monthly, years, rates, setRate, age }: {
-  start: number; monthly: number; years: number; rates: ScenarioRates; setRate: (k: keyof ScenarioRates, v: string) => void; age: number | null;
+export default function ProjectionScenarios({ start, monthly, years, rates, setRate, age, inflation }: {
+  start: number; monthly: number; years: number; rates: ScenarioRates; setRate: (k: keyof ScenarioRates, v: string) => void; age: number | null; inflation: number;
 }) {
   const colors = useChartColors();
-  const runs = useMemo(() => SCENARIOS.map((s) => project(start, monthly, num(rates[s.key]), years)), [start, monthly, rates, years]);
+  const runs = useMemo(() => SCENARIOS.map((s) => project(start, monthly, realRate(num(rates[s.key]), inflation), years)), [start, monthly, rates, years, inflation]);
   const label = (y: number) => (age !== null ? `${age + y} ans` : y === 0 ? 'Auj.' : `${y} an${y > 1 ? 's' : ''}`);
   const rows = runs[0].map((d, i) => ({ an: label(d.year), verse: Math.round(d.paid), low: Math.round(runs[0][i].value), mid: Math.round(runs[1][i].value), high: Math.round(runs[2][i].value) }));
   const paid = runs[0][runs[0].length - 1].paid;

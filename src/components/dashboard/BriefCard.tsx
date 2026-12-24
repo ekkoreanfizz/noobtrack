@@ -11,10 +11,11 @@ import { useAgenda } from '@/useAgenda';
 import { fetchDividendHistory, lineDividends } from '@/dividendStats';
 import { upcomingDividends } from '@/dividendsAuto';
 import { noQuoteText, noQuoteToday } from '@/dayGain';
-import { eur0, fr } from '@/format';
+import { eur, eur0, fr } from '@/format';
 import { DashCard, DashTitle } from '@/components/dashboard/DashCard';
 
 const pct = (v: number) => `${v >= 0 ? '+' : '−'}${fr(Math.abs(v), 2)}\u00a0%`;
+const signedEur = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v) < 10 ? eur(Math.abs(v), 2) : eur0(Math.abs(v))}`;
 const tone = (v: number) => (v > 0 ? 'text-gain' : v < 0 ? 'text-accent-red' : 'text-ink');
 const tile = 'num min-w-0 rounded-xl border-[1.5px] border-line bg-bg-hover/60 px-3.5 py-2.5';
 const SHOWN = 4;
@@ -36,7 +37,7 @@ function useNextDividend(state: AppState): NextDividend | null {
   return next;
 }
 
-/** « Ton brief »: the last session in one sentence, the two biggest moves and the mood; beside it, what comes next and what is to be done. */
+/** « Ton brief »: the last session in one sentence, the line that weighed the most, the one that moved the most and the mood; beside it, what comes next and what is to be done. */
 export default function BriefCard({ state, positions, daily, todos, go }: { state: AppState; positions: ComputedPosition[]; daily: Map<string, DayQuote> | null; todos: Todo[]; go: (t: TabId) => void }) {
   const indices = useIndices();
   const { events, today } = useAgenda(state);
@@ -64,7 +65,13 @@ export default function BriefCard({ state, positions, daily, todos, go }: { stat
                 {dayWord(b.day, past ? b.day : today).replace('Aujourd’hui', past ? 'Ce jour-là' : 'Aujourd’hui')}, tes titres ont {b.eur >= 0 ? 'gagné' : 'perdu'} <b className={`font-semibold ${tone(b.eur)}`}>{eur0(Math.abs(b.eur))}</b> ({pct(b.pct)}){vs ? `, ${vs} ${b.bench!.words} (${pct(b.bench!.pct)})` : ''}.
               </p>
               <div className="mt-3 grid grid-cols-3 gap-2.5">
-                {b.moves.map((m) => <div key={m.name} className={tile} title={`${m.name} : une de tes lignes qui ont le plus bougé`}><div className="truncate text-[12.5px] text-ink-muted">{m.name}</div><div className={`mt-0.5 text-[17px] font-semibold ${tone(m.pct)}`}>{pct(m.pct)}</div></div>)}
+                {b.moves.map((m, i) => (
+                  <div key={m.name} className={tile} title={m.eur === undefined ? `${m.name} : une de tes lignes qui ont le plus bougé` : i === 0 ? `${m.name} : la ligne qui a le plus compté dans ta journée, en euros` : `${m.name} : la ligne qui a le plus bougé en %, parmi les autres`}>
+                    <div className="truncate text-[12.5px] text-ink-muted">{m.name}</div>
+                    <div className={`mt-0.5 text-[17px] font-semibold ${tone(m.pct)}`}>{m.eur === undefined ? pct(m.pct) : signedEur(m.eur)}</div>
+                    {m.eur !== undefined && <div className="text-[12px] text-ink-muted">{pct(m.pct)} · {i === 0 ? 'a le plus compté' : 'a le plus bougé'}</div>}
+                  </div>
+                ))}
                 {b.mood && <div className={tile} title="Ambiance du marché américain, d’après l’indice de peur VIX"><div className="text-[12.5px] text-ink-muted">Ambiance</div><div className="mt-0.5 text-[17px] font-semibold text-ink">{b.mood.replace(/^./, (c) => c.toUpperCase())}</div></div>}
               </div>
               {!past && <button type="button" onClick={() => go('market')} className="mt-3 text-[13px] font-semibold text-brand hover:underline">Le marché du jour ›</button>}

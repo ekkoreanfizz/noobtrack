@@ -187,8 +187,7 @@ export default function Dashboard({ state, year, set, go, onAction }: {
         ) },
         { id: 'projection', label: 'Projection', node: (
         <Card>
-          <Projection startDefault={totals.investmentsTotal + totals.savingsTotal}
-            monthlyDefault={(getMonthData(state, new Date().getMonth()).budgetSavings ?? []).reduce((s, x) => s + (x.amount || 0), 0)} />
+          <Projection state={state} set={set} />
         </Card>
         ) },
         ...(positions.length > 0 ? [{ id: 'expo', label: 'Secteurs · Pays', node: (

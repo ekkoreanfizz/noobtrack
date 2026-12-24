@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { AppState, RetirementPlan } from '@/types';
-import { ageNow, plannedMonthly, RETIREMENT_DEFAULTS, retirementOf, savedSoFar } from '@/retirement';
+import { ageNow, assumptions, plannedMonthly, RETIREMENT_DEFAULTS, retirementOf, savedSoFar } from '@/retirement';
 import { eur0, fr, plural } from '@/format';
 import { BAND_CLASS } from '@/components/market/SessionBand';
 import { DashCard, DashTitle } from '@/components/dashboard/DashCard';
@@ -21,7 +21,7 @@ export default function RetirementTab({ state, set }: { state: AppState; set: (f
   const gap = r && r.wanted > 0 ? r.total - r.wanted : null;
   const top = r ? Math.max(r.total, r.wanted, 1) : 1;
   const monthly = p.monthly ?? plannedMonthly(state, today.getMonth());
-  const rate = p.rate ?? RETIREMENT_DEFAULTS.rate, inflation = p.inflation ?? RETIREMENT_DEFAULTS.inflation, draw = p.drawYears ?? RETIREMENT_DEFAULTS.drawYears;
+  const { rate, inflation } = assumptions(state), draw = p.drawYears ?? RETIREMENT_DEFAULTS.drawYears;
   return (
     <>
       <section aria-label="À la retraite" className={`${BAND_CLASS} grid gap-7 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]`}>

@@ -1,13 +1,16 @@
 import { yearRows, type DailyCloses, type PerfPoint } from '@/dailyPerformance';
 import { fr } from '@/format';
 
-/** Yahoo symbols of the comparison indices (prices in their own currency, dividends not included). */
-export const BENCHMARKS = [
-  { symbol: 'CW8.PA', label: 'MSCI World', note: 'via l’ETF Amundi MSCI World (CW8), en euros' },
-  { symbol: '^GSPC', label: 'S&P 500', note: 'indice en dollars, hors dividendes' },
-  { symbol: '^FCHI', label: 'CAC 40', note: 'indice hors dividendes' },
-  { symbol: '^STOXX50E', label: 'Euro Stoxx 50', note: 'indice hors dividendes' },
-  { symbol: '^NDX', label: 'Nasdaq 100', note: 'indice en dollars, hors dividendes' },
+/**
+ * What the performance is compared with: funds in euros that reinvest the dividends, so that both sides count them
+ * (an index itself leaves them out, and the American ones are in dollars). `old`: the index offered before 1.9.19.
+ */
+export const BENCHMARKS: { symbol: string; label: string; fund: string; old?: string }[] = [
+  { symbol: 'CW8.PA', label: 'MSCI World', fund: 'Amundi MSCI World (CW8)' },
+  { symbol: '500.PA', label: 'S&P 500', fund: 'Amundi S&P 500 (500)', old: '^GSPC' },
+  { symbol: 'CACC.PA', label: 'CAC 40', fund: 'Amundi CAC 40 Acc (CACC)', old: '^FCHI' },
+  { symbol: 'C50.PA', label: 'Euro Stoxx 50', fund: 'Amundi Euro Stoxx 50 (C50)', old: '^STOXX50E' },
+  { symbol: 'PUST.PA', label: 'Nasdaq 100', fund: 'Amundi PEA Nasdaq-100 (PUST)', old: '^NDX' },
 ];
 
 const pctS = (v: number | null) => (v === null || !Number.isFinite(v) ? '—' : `${v > 0 ? '+' : v < 0 ? '−' : ''}${fr(Math.abs(v), 1)}\u00a0%`);

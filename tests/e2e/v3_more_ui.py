@@ -10,9 +10,9 @@ with sync_playwright() as p:
     pg.route('**/api/benchmark-history', hist)
     y=seed(pg); show_all_dash(pg)  # 1.9.0 : la projection fait partie des cartes masquées au départ
     t=norm(pg.inner_text('main'))
-    res['projection sur l’accueil']='Projection' in t and 'Dans 20 ans' in t and 'par mois, à 3 % par an' in t
+    res['projection sur l’accueil']='Projection' in t and 'Dans 20 ans' in t and 'par mois, à 4 % par an, prix : +2 % par an' in t
     pg.get_by_role('button',name='modifier',exact=True).first.click(); pg.wait_for_timeout(200)
-    pg.get_by_label('Rendement / an').fill('0'); pg.get_by_label('Par mois').fill('100'); pg.get_by_label('Départ').fill('1000'); pg.wait_for_timeout(300)
+    pg.get_by_label('Rendement / an').fill('0'); pg.get_by_label('Hausse des prix / an').first.fill('0'); pg.get_by_label('Par mois').fill('100'); pg.get_by_label('Départ').fill('1000'); pg.wait_for_timeout(300)
     t=norm(pg.inner_text('main'))
     res['projection 0 % : 1 000 + 240×100 = 25 000']='25 000 €' in t
     h=pg.evaluate("document.getElementById('main-scroll').scrollHeight"); pg.set_viewport_size({'width':1440,'height':h+20}); pg.wait_for_timeout(500)

@@ -19,6 +19,18 @@ export function dayGain(positions: Pick<ComputedPosition, 'ticker' | 'envelopeId
   return count ? { eur, pct: start > 0 ? (eur / start) * 100 : 0, count } : null;
 }
 
+/** Euros won or lost today by each share or fund (the same one held in two accounts is counted once). */
+export function gainByName(positions: Pick<ComputedPosition, 'ticker' | 'envelopeId' | 'value' | 'name'>[], daily: Map<string, DayQuote>): { name: string; pct: number; eur: number }[] {
+  const out = new Map<string, { name: string; pct: number; eur: number }>();
+  for (const p of positions) {
+    const d = daily.get(keyOf(p));
+    if (!d || !(p.value > 0)) continue;
+    const name = cleanName(p.name), eur = p.value - p.value / (1 + d.pct / 100);
+    out.set(name, { name, pct: d.pct, eur: (out.get(name)?.eur ?? 0) + eur });
+  }
+  return [...out.values()];
+}
+
 /** Names of the lines left out of today's change (no price of the day: unlisted fund, price typed by hand, quote not found). */
 export function noQuoteToday(positions: Pick<ComputedPosition, 'ticker' | 'envelopeId' | 'value' | 'name'>[], daily: Map<string, DayQuote> | null): string[] {
   return daily ? positions.filter((p) => p.value > 0 && !daily.has(keyOf(p))).map((p) => cleanName(p.name)) : [];
