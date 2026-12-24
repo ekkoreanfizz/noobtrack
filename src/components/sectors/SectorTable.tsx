@@ -88,7 +88,7 @@ export default function SectorTable({ view, period, picked, shares, values, subs
                   return (
                     <tr key={s.sub.name} className="border-t border-line-soft">
                       <td className="whitespace-nowrap py-1.5 pl-9 text-ink" title={s.sub.label}>{s.sub.name}</td>
-                      <td className={`whitespace-nowrap ${m && m.move !== 'stable' ? 'text-ink' : 'text-ink-muted'}`}>{m ? MOVE_LABEL[m.move] : 'Trop récent'}</td>
+                      <td className={`whitespace-nowrap ${m?.move && m.move !== 'stable' ? 'text-ink' : 'text-ink-muted'}`}>{m?.move ? MOVE_LABEL[m.move] : 'Trop récent'}</td>
                       {SECTOR_PERIODS.map((p) => {
                         const v = s.gaps[p.id]?.gap;
                         return <td key={p.id} className={`whitespace-nowrap px-2.5 text-right ${p.id === period.id ? `${on} font-semibold` : ''} ${v === undefined ? 'text-ink-faint' : tone(v)}`}>{v === undefined ? '—' : signed(v)}</td>;

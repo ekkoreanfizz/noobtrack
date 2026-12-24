@@ -47,6 +47,12 @@ export function sectorGap(pts: Candle[], market: Candle[], p: PeriodDef): Sector
   return { gap: now, before, move };
 }
 
+/** The gap alone, for a fund too young to have the period before. */
+export function gapOnly(pts: Candle[], market: Candle[], p: PeriodDef): number | null {
+  const last = market[market.length - 1]?.date;
+  return last ? gap(pts, market, back(last, p.days), last) : null;
+}
+
 /** Sector and market in % since the start of the period, on the market's days. */
 export function sectorCurve(pts: Candle[], market: Candle[], days: number): { date: string; sector: number; market: number }[] {
   const last = market[market.length - 1]?.date;
