@@ -3,6 +3,7 @@ import path from 'node:path';
 import { reachedOn } from '../src/titleChart/reached';
 import { handlePriceHistory } from './priceHistory';
 import { handleStockQuotes } from './stockQuotes';
+import { frNumber } from './zoneDay';
 
 /**
  * « Le soir, même appli fermée »: Windows starts `Noobtrack.exe --veille` once a day. It cannot open the encrypted data;
@@ -45,7 +46,7 @@ export const dropPlan = (dir: string) => fs.rmSync(file(dir), { force: true });
 
 export interface Message { key: string; title: string; text: string }
 type Day = { date: string; close: number; high: number; low: number };
-const price = (v: number, currency: string | null) => `${v.toLocaleString('fr-FR', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}\u00a0${currency === 'USD' ? '$' : currency === 'EUR' || !currency ? '€' : currency}`;
+const price = (v: number, currency: string | null) => `${frNumber(v)}\u00a0${currency === 'USD' ? '$' : currency === 'EUR' || !currency ? '€' : currency}`;
 const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 /** What is worth telling today, and has not been told: alerts reached in the last 4 days (a week-end, a PC turned off), big moves of the day. */
@@ -59,7 +60,7 @@ export function messagesOf(p: EveningPlan, days: Record<string, { currency: stri
   if (p.move) for (const l of p.lines) {
     const pct = moves[l.symbol], key = `${l.symbol}|bouge|${day}`;
     if (typeof pct !== 'number' || Math.abs(pct) < p.move || p.told[key]) continue;
-    out.push({ key, title: `${l.name} ${pct > 0 ? 'gagne' : 'perd'} ${Math.abs(pct).toLocaleString('fr-FR', { maximumFractionDigits: 1 })}\u00a0% aujourd’hui`, text: 'Le détail est dans Marché du jour.' });
+    out.push({ key, title: `${l.name} ${pct > 0 ? 'gagne' : 'perd'} ${frNumber(Math.abs(pct), 1)}\u00a0% aujourd’hui`, text: 'Le détail est dans Marché du jour.' });
   }
   return out;
 }
