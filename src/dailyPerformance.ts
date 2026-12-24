@@ -130,9 +130,10 @@ export function yearRows(perf: PerfPoint[], bench: DailyCloses | undefined): Yea
 }
 
 /** Start of a period ending on `end` ('AAAA-MM-JJ'). */
-export function periodStart(end: string, key: '1m' | '3m' | '6m' | 'ytd' | '1y' | '3y' | 'all'): string | null {
+export function periodStart(end: string, key: '1w' | '1m' | '3m' | '6m' | 'ytd' | '1y' | '3y' | 'all'): string | null {
   if (key === 'all') return null;
   if (key === 'ytd') return `${end.slice(0, 4)}-01-01`;
+  if (key === '1w') return new Date(Date.parse(`${end}T12:00:00Z`) - 7 * 864e5).toISOString().slice(0, 10);
   const months = { '1m': 1, '3m': 3, '6m': 6, '1y': 12, '3y': 36 }[key];
   const d = new Date(`${end}T12:00:00Z`);
   d.setUTCMonth(d.getUTCMonth() - months);

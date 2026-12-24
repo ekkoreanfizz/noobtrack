@@ -6,5 +6,8 @@
 - Réglages est rangé en onglets : Général, Sécurité, Apparence, Taux et frais
 - La page de l'appli ne peut plus contacter d'autre site que le lecteur YouTube
 - « À regarder aujourd'hui » : une alerte de prix atteinte ces 7 derniers jours reste bien visible. Elle pouvait être cachée par un signe plus récent
-- Si tu n'avais pas encore la 1.9.14 : plus gros mouvements et « Tout le détail » dans Secteurs
-- Si tu n'avais pas encore la 1.9.13 : nouvelle page « Agenda » dans Investir
+- Si tu n'avais pas encore la 1.9.15 : faux cours d'un fonds de PER ou d'assurance vie corrigés, durée « 1 sem. » sur les courbes
+- Si tu n'avais pas encore la 1.9.14 : page Secteurs plus détaillée (onglet « Tout le détail ») et cartes courtes dans Marché du jour et de la semaine
+- Si tu n'avais pas encore la 1.9.13 : nouvelle page « Agenda » dans Investir (décisions sur les taux, inflation, emploi, résultats des grandes entreprises)
+- Si tu n'avais pas encore la 1.9.12 : Ressources garde la dernière vidéo connue quand YouTube est en panne
+- Si tu n'avais pas encore la 1.9.11 : cours toujours convertis en euros, divisions d'actions repérées, « Année par année » corrigé, dividendes exceptionnels mieux comptés, et données récentes protégées

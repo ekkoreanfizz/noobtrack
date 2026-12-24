@@ -1,4 +1,4 @@
-import { isManual, plausible } from '@/insurerQuotes';
+import { believableDay, isManual, plausible } from '@/insurerQuotes';
 import type { AppState, Holding } from '@/types';
 import type { ComputedPosition } from '@/positions';
 import { computePositions } from '@/positions';
@@ -46,7 +46,7 @@ export async function fetchDaily(state: AppState): Promise<Map<string, DayQuote>
   for (const p of eur) {
     const q = qm.get(p.ticker);
     const h = holdingOf(p);
-    if (q && typeof q.changePercent === 'number' && (!h || typeof q.price !== 'number' || plausible(h, q.price))) out.set(keyOf(p), { pct: q.changePercent, time: q.marketTime ?? null, symbol: q.resolvedSymbol ?? null });
+    if (q && typeof q.changePercent === 'number' && (!h || typeof q.price !== 'number' || plausible(state, h, q.price)) && believableDay(h, q.changePercent)) out.set(keyOf(p), { pct: q.changePercent, time: q.marketTime ?? null, symbol: q.resolvedSymbol ?? null });
   }
   for (const p of us) {
     const q = nm.get(p.ticker.toUpperCase());

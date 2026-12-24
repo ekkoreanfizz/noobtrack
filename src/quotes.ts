@@ -46,7 +46,7 @@ export async function refreshAllPrices(state: AppState, set: (fn: (p: AppState) 
   for (const p of eurPos) {
     const q = quoteMap.get(p.ticker);
     const h = holdingAt(p);
-    if (q && typeof q.price === 'number' && q.price > 0 && (!h || plausible(h, q.price))) ok++; else { fail++; missing.push(`${p.name} (${p.ticker})`); }
+    if (q && typeof q.price === 'number' && q.price > 0 && (!h || plausible(state, h, q.price))) ok++; else { fail++; missing.push(`${p.name} (${p.ticker})`); }
   }
   for (const p of usdPos) {
     if (nativeMap.get(p.ticker)?.currency === 'USD') ok++; else { fail++; missing.push(`${p.name} (${p.ticker})`); }
@@ -61,7 +61,7 @@ export async function refreshAllPrices(state: AppState, set: (fn: (p: AppState) 
         return usdHoldingAt(next, fx);
       }
       const q = quoteMap.get(h.ticker);
-      if (!q || typeof q.price !== 'number' || q.price <= 0 || !plausible(h, q.price)) return h;
+      if (!q || typeof q.price !== 'number' || q.price <= 0 || !plausible(s, h, q.price)) return h;
       // An insurer's support keeps the statement's name (the exchange's name is another share class's).
       return { ...h, price: q.price, name: isAutoQuoted(s, h) ? h.name : q.name || h.name };
     }),

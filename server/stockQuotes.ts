@@ -150,6 +150,9 @@ async function fetchQuote(task: LookupTask): Promise<QuoteResult> {
   return await fetchQuoteByTicker(task.value);
 }
 
+// Funds that Yahoo's search only knows by a wrong listing: their main one, checked on Yahoo.
+const KNOWN_LISTING: Record<string, string> = { IE00BHZPJ908: "EDMU.DE" };
+
 // Look up a symbol by ISIN using Yahoo Finance search, then fetch the chart quote.
 // The same ISIN can be listed on multiple exchanges in different currencies;
 // we fetch quotes for all candidates and prefer the EUR-denominated one.
@@ -171,12 +174,14 @@ async function fetchQuoteByIsin(isin: string, userTicker?: string): Promise<Quot
     const searchData = await searchResp.json();
     const quotes: Array<{ symbol?: string; quoteType?: string; exchange?: string; shortname?: string; longname?: string }> = searchData?.quotes ?? [];
 
-    // Keep only EQUITY and ETF types with a symbol
-    const candidates = quotes.filter((q) => (q.quoteType === "EQUITY" || q.quoteType === "ETF") && q.symbol);
+    // Keep only EQUITY and ETF types with a symbol. London's international book (".IL") is left out: Yahoo leaves
+    // its price unchanged for weeks (0ACQ.IL stayed at 7.45 € for a fund worth 12.37 €).
+    const candidates = quotes.filter((q) => (q.quoteType === "EQUITY" || q.quoteType === "ETF") && q.symbol && !q.symbol.toUpperCase().endsWith(".IL"));
     if (candidates.length === 0) {
       // Yahoo's search doesn't know every ISIN (e.g. some iShares share classes): justETF lists
       // where the fund is quoted in euros (EDMU on Xetra → EDMU.DE); ask Yahoo for those symbols.
-      for (const sym of (await yahooSymbolsFromJustEtf(isinUpper)).slice(0, 4)) {
+      const known = KNOWN_LISTING[isinUpper];
+      for (const sym of known ? [known] : (await yahooSymbolsFromJustEtf(isinUpper)).slice(0, 4)) {
         const q = await fetchChartQuote(sym);
         if (typeof q.price === "number" && q.price > 0 && q.currency === "EUR") return { ...q, isin: isinUpper, resolvedSymbol: sym };
       }
@@ -197,10 +202,10 @@ async function fetchQuoteByIsin(isin: string, userTicker?: string): Promise<Quot
     let priced = candidateQuotes.filter((q) => typeof q.price === "number" && q.price > 0);
 
     // 2. When the user provided a European ticker, reject non-European listings:
-    //    symbols ending in ".IL" and any quote in dollars.
+    //    any quote in dollars.
     if (userTicker) {
       const filtered = priced.filter(
-        (q) => !(q.resolvedSymbol ?? "").toUpperCase().endsWith(".IL") && q.nativeCurrency !== "USD",
+        (q) => q.nativeCurrency !== "USD",
       );
       if (filtered.length > 0) priced = filtered;
     }

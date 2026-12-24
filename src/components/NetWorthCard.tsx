@@ -6,6 +6,7 @@ import { usePortfolioSnapshots } from '@/localSnapshots';
 import { chartTip } from '@/components/ChartTip';
 import { useChartColors } from '@/theme';
 import { eur0, fr } from '@/format';
+import { dayMs, msDay, timeAxis } from '@/chartDates';
 import { at, investGain, periodFrom, postOf, POSTS, showPct, type PeriodKey } from '@/netWorthPeriod';
 
 const PERIODS: { key: PeriodKey; label: string; title: string }[] = [
@@ -15,7 +16,6 @@ const PERIODS: { key: PeriodKey; label: string; title: string }[] = [
 ];
 const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 const longDate = (iso: string) => { const [y, m, d] = iso.split('-').map(Number); return `${d === 1 ? '1ᵉʳ' : d} ${MONTHS[m - 1]}${y === new Date().getFullYear() ? '' : ` ${y}`}`; };
-const short = (iso: string) => iso.split('-').reverse().slice(0, 2).join('/');
 const fmtDate = (iso: string) => iso.split('-').reverse().join('/');
 const signed = (v: number) => `${v > 0.5 ? '+' : v < -0.5 ? '−' : ''}${eur0(Math.abs(v))}`;
 const tone = (v: number) => (v > 0.5 ? 'text-gain' : v < -0.5 ? 'text-accent-red' : 'text-ink');
@@ -56,7 +56,7 @@ export default function NetWorthCard({ state, snaps, netWorth }: { state: AppSta
   const rows = POSTS.map((p) => ({ ...p, a: postOf(a, p.key), b: postOf(b, p.key) })).filter((r) => Math.abs(r.a) >= 0.5 || Math.abs(r.b) >= 0.5);
   const hidden = POSTS.length - rows.length;
   const pct = showPct(first, a.date) && a.total ? (change / Math.abs(a.total)) * 100 : null;
-  const curve = snaps.filter((s) => s.date >= a.date && s.date <= b.date).map((s) => ({ date: s.date, value: s.total }));
+  const curve = snaps.filter((s) => s.date >= a.date && s.date <= b.date).map((s) => ({ date: s.date, t: dayMs(s.date), value: s.total }));
   const tile = 'rounded-lg bg-bg-hover px-4 py-2.5';
   return (
     <section className={card} aria-label="Évolution du patrimoine">
@@ -90,9 +90,9 @@ export default function NetWorthCard({ state, snaps, netWorth }: { state: AppSta
             <AreaChart data={curve} margin={{ top: 5, right: 8, left: 0, bottom: 0 }}>
               <defs><linearGradient id="nwFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={cc.brand} stopOpacity={0.22} /><stop offset="100%" stopColor={cc.brand} stopOpacity={0} /></linearGradient></defs>
               <CartesianGrid stroke={cc.grid} vertical={false} />
-              <XAxis dataKey="date" tick={{ fill: cc.muted, fontSize: 11 }} tickFormatter={short} minTickGap={40} axisLine={false} tickLine={false} />
+              <XAxis {...timeAxis(curve[0].date, curve[curve.length - 1].date)} tick={{ fill: cc.muted, fontSize: 11 }} minTickGap={24} axisLine={false} tickLine={false} />
               <YAxis tick={{ fill: cc.muted, fontSize: 11 }} tickFormatter={(v: number) => `${fr(v / 1000, dec)}\u00a0k€`} domain={['auto', 'auto']} width={56} axisLine={false} tickLine={false} />
-              <Tooltip content={chartTip({ title: (d) => fmtDate(String(d)), value: (v) => eur0(v), name: () => 'Patrimoine net' })} />
+              <Tooltip content={chartTip({ title: (d) => fmtDate(msDay(Number(d))), value: (v) => eur0(v), name: () => 'Patrimoine net' })} />
               <Area type="monotone" dataKey="value" stroke={cc.brand} strokeWidth={2} fill="url(#nwFill)" dot={false} />
             </AreaChart>
           </ResponsiveContainer>

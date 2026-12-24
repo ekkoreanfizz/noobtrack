@@ -41,9 +41,9 @@ with sync_playwright() as p:
     pg.evaluate("([a,b,c])=>{localStorage.setItem('fin-tracker-v2',a);localStorage.setItem('networth-snapshots-v1',b);localStorage.setItem('portfolio-snapshots-v1',c)}",[json.dumps(st),json.dumps(nw),json.dumps(pf)])
     pg.reload(); pg.wait_for_timeout(2500)
     j=lambda iso:str(int(iso[8:])); hero=pg.get_by_role('region',name='Patrimoine net'); t=norm(hero.inner_text()); print(t)
-    evo=t.split('Évolution')[1].split('€')[0]; n=int(''.join(c for c in evo.split('·')[1] if c.isdigit()))
+    evo=t.split('Évolution')[1].split('\n')[0]
     res['patrimoine : courbe depuis la fin de la saisie']=f'depuis le {j(D(9))} ' in 'depuis'+evo.split('depuis')[1]
-    res['patrimoine : la saisie n’est pas une hausse']=n<600
+    res['patrimoine : même montant écrit une seule fois']='€' not in evo
     pill=int(''.join(c for c in t.split('▲')[1].split('€')[0] if c.isdigit()))
     res['patrimoine : plus-value d’avant la saisie pas comptée']=pill<600
     hero.screenshot(path=f'{OUT}/v24_patrimoine.png')
@@ -53,8 +53,15 @@ with sync_playwright() as p:
     res['invest : points de départ expliqués']='part de tes prix d’achat' in t
     res['invest : une seule ligne sans cours']='1 ligne sans cours du jour' in t
     hero.screenshot(path=f'{OUT}/v24_invest.png')
-    grey=[pg.get_by_role('button',name=n,exact=True).is_disabled() for n in ('1 mois','6 mois','1 an','Tout')]
-    res['durées trop longues grisées, Tout actif']=grey==[True,True,True,False]
+    grp=lambda r:[b.inner_text() for b in r.get_by_role('group',name='Période').get_by_role('button').all()]
+    res['durées trop longues absentes, date d’ouverture écrite']=grp(hero)==['1 sem.','Tout'] and '« 1 mois » à partir du' in t
+    pg.get_by_role('button',name='Vue d’ensemble').first.click(); pg.wait_for_timeout(1500); hero=pg.get_by_role('region',name='Patrimoine net')
+    path=lambda: hero.locator('path.recharts-area-curve').get_attribute('d'); full=path()
+    hero.get_by_role('button',name='1 sem.').click(); pg.wait_for_timeout(500)
+    res['1 semaine change la courbe']=path()!=full and 'sur 7 jours' in norm(hero.inner_text())
+    ticks=[b['x']+b['width']/2 for b in (x.bounding_box() for x in hero.locator('svg text').all())]; print('dates :',ticks)
+    gaps=[b-a for a,b in zip(ticks,ticks[1:])]; res['dates régulières sous la courbe']=len(ticks)>=3 and max(gaps)-min(gaps)<8  # la dernière date est un peu rentrée pour tenir
+    hero.screenshot(path=f'{OUT}/v24_semaine.png')
     br.close()
 for k,v in res.items(): print('OK ' if v else 'KO ',k)
 print('erreurs:',errs[:5])

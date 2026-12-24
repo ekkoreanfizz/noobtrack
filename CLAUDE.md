@@ -173,10 +173,12 @@ Utilisateur : Aubin, sur un PC Windows (le dossier `donnees` à côté de son ex
   lu sur GitHub `main` par `/api/agenda` : pousser ce seul fichier (monter `updated`) met l'appli à jour sans nouvelle version. Dates 2028 à ajouter fin 2027. Son `results` = date lue sur le site d'une entreprise,
   prioritaire sur Yahoo. Résultats : calendrier Yahoo `calendar-events?tickersFilter=` (sans crumb, 4 mois, estimations écartées), lu 2 fois par jour, clé `noobtrack-agenda`. Géants suivis : `agendaCompanies.ts`.
   Yahoo n'a jamais de date pour LVMH ni Roche. Tests : `tests/logic/v29.ts`, `tests/e2e/agenda_ui.py`.
-- 1.9.15 : mot de passe obligatoire avec Noobtrack.exe (pas en dev, où il n'y a pas de dossier `donnees`). `src/store.ts` remplace `localStorage` partout (règle eslint) : une fois l'appli ouverte,
+- 1.9.15 : cours des fonds d'un PER/AV : cotations `.IL` jamais prises (Yahoo les laisse figées des semaines), `KNOWN_LISTING` (`server/stockQuotes.ts`), repère `statementPrice` (relevé) même si la ligne a été modifiée
+  (`manualPrice` effacé), `believableDay` (ETF : plus de 20 % dans la journée = faux). Courbes : `timeAxis` + `t: dayMs(date)` (jours à leur vraie distance), durée `1w`, `PeriodButtons` n'affiche que les durées ouvertes.
+- 1.9.16 : mot de passe obligatoire avec Noobtrack.exe (pas en dev, où il n'y a pas de dossier `donnees`). `src/store.ts` remplace `localStorage` partout (règle eslint) : une fois l'appli ouverte,
   les valeurs vivent en mémoire et sont écrites chiffrées (`noobitracker-coffre` dans le navigateur, même format dans `donnees/noobtrack.json`, les copies et les sauvegardes). Seuls le thème et le zoom restent lisibles.
   `src/vault/` : `crypto.ts` (AES-256-GCM, clé de données emballée par mot de passe PBKDF2 600 000, clé de secours, Windows Hello « prf »), `session.ts` (ouverture, verrou, choix des données), `window.ts` (une fenêtre à la fois),
-  `idle.ts`, `copies.ts` (chiffre les anciennes copies via `/api/copies`), `ways.ts`. Écrans `components/vault/*`, ouverts par `Gate` avant que `App` soit chargée. `Réglages` en onglets (`PageTabs`, `SecurityPanel`).
+  `idle.ts`, `copies.ts` (chiffre les anciennes copies via `/api/copies`), `ways.ts`, `remember.ts` (propose au navigateur d'enregistrer le mot de passe). Écrans `components/vault/*`, ouverts par `Gate` avant que `App` soit chargée. `Réglages` en onglets (`PageTabs`, `SecurityPanel`).
   Perdre mot de passe ET clé de secours = données perdues. `server/standalone.ts` envoie une règle de sécurité (`PROTECT`) : la page ne contacte que l'appli et le lecteur YouTube → tout nouveau site passe par une API de `server/`.
   Test : `tests/e2e/coffre_ui.py` (son propre serveur), logique `tests/logic/coffre.ts`. Pas de signature de mise à jour : sa clé serait dans le même compte GitHub, donc sans effet si le compte est volé.
 - Lectures 1.5.0 : `Readings.tsx` (Substack) via
