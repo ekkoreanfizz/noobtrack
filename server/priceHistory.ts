@@ -1,4 +1,5 @@
 import { toYahooSymbol } from './stockQuotes';
+import { zoneDay } from './zoneDay';
 
 /**
  * POST /api/historique { tickers: string[], range?: '1y' | '2y' | '5y' | '10y' | 'max' | 'heures' | 'jours' }
@@ -22,7 +23,7 @@ export function parseCandles(data: unknown, monthly = false): { currency: string
   const ts: number[] = result?.timestamp ?? [];
   const q = result?.indicators?.quote?.[0] ?? {};
   // The day at the exchange: Yahoo dates a month from its first day at midnight there, summer time included.
-  const day = new Intl.DateTimeFormat('en-CA', { timeZone: result?.meta?.exchangeTimezoneName || 'UTC', year: 'numeric', month: '2-digit', day: '2-digit' });
+  const day = zoneDay(result?.meta?.exchangeTimezoneName || 'UTC');
   const points: Candle[] = [];
   for (let i = 0; i < ts.length; i++) {
     const c = q.close?.[i];
@@ -31,7 +32,7 @@ export function parseCandles(data: unknown, monthly = false): { currency: string
     const h = typeof q.high?.[i] === 'number' && q.high[i] > 0 ? q.high[i] : c;
     const l = typeof q.low?.[i] === 'number' && q.low[i] > 0 ? q.low[i] : c;
     const v = typeof q.volume?.[i] === 'number' && q.volume[i] > 0 ? q.volume[i] : null;
-    const date = day.format(ts[i] * 1000);
+    const date = day(ts[i] * 1000);
     const point = { date, open: +o.toFixed(4), close: +c.toFixed(4), high: +h.toFixed(4), low: +l.toFixed(4), volume: v };
     const prev = points[points.length - 1];
     if (monthly && prev && prev.date.slice(0, 7) === date.slice(0, 7)) {
@@ -43,7 +44,7 @@ export function parseCandles(data: unknown, monthly = false): { currency: string
   }
   // Yahoo often leaves the last session without a close, while its live price is there: that session is kept.
   const { regularMarketPrice: live, regularMarketTime: time } = result?.meta ?? {};
-  const last = points[points.length - 1], today = typeof time === 'number' ? day.format(time * 1000) : '';
+  const last = points[points.length - 1], today = typeof time === 'number' ? day(time * 1000) : '';
   if (!monthly && last && typeof live === 'number' && live > 0 && today > last.date) points.push({ date: today, open: +live.toFixed(4), close: +live.toFixed(4), high: +live.toFixed(4), low: +live.toFixed(4), volume: null });
   return { currency: typeof result?.meta?.currency === 'string' ? result.meta.currency : null, points };
 }
@@ -53,13 +54,13 @@ export function parseHours(data: unknown): { currency: string | null; points: Ca
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const result = (data as any)?.chart?.result?.[0];
   const ts: number[] = result?.timestamp ?? [], q = result?.indicators?.quote?.[0] ?? {};
-  const hour = new Intl.DateTimeFormat('sv-SE', { timeZone: result?.meta?.exchangeTimezoneName || 'UTC', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' });
+  const hour = zoneDay(result?.meta?.exchangeTimezoneName || 'UTC', true);
   const points: Candle[] = [];
   for (let i = 0; i < ts.length; i++) {
     const v = [q.open?.[i], q.high?.[i], q.low?.[i], q.close?.[i]];
     if (!v.every((x) => typeof x === 'number' && x > 0)) continue;
     const [open, high, low, close] = v.map((x: number) => +x.toFixed(4)), volume = q.volume?.[i] || null;
-    const date = `${hour.format(ts[i] * 1000).replace(' ', 'T').slice(0, 13)}:00`, prev = points[points.length - 1];
+    const date = hour(ts[i] * 1000), prev = points[points.length - 1];
     if (prev?.date === date) points[points.length - 1] = { ...prev, close, high: Math.max(prev.high, high), low: Math.min(prev.low, low), volume: (prev.volume ?? 0) + (volume ?? 0) || null };
     else points.push({ date, open, high: Math.max(open, high, close), low: Math.min(open, low, close), close, volume });
   }

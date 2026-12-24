@@ -1,5 +1,6 @@
 import { yahooSymbolsFromJustEtf } from "./justetf";
 import { eurPerUnit } from "./currency";
+import { zoneDay } from "./zoneDay";
 
 
 interface QuoteResult {
@@ -276,14 +277,14 @@ async function fetchQuoteByTicker(ticker: string): Promise<QuoteResult> {
   return lastProbe ?? (await fetchChartQuote(base, ticker));
 }
 
+const dayAt = (tz?: string) => { try { const f = zoneDay(tz || "UTC"); return (t: number) => f(t * 1000); } catch { return (t: number) => new Date(t * 1000).toISOString().slice(0, 10); } };
 /**
  * Close of the session before the last price. The chart covers 5 days, so `chartPreviousClose` is the close
  * before those 5 days: the daily change is taken from the last close of an earlier day than the price.
  */
 export function previousDayClose(meta: { regularMarketTime?: number; previousClose?: number; chartPreviousClose?: number; exchangeTimezoneName?: string }, timestamps: number[], closes: (number | null)[]): number | null {
   if (typeof meta.previousClose === "number") return meta.previousClose;
-  const tz = meta.exchangeTimezoneName || "UTC";
-  const day = (t: number) => { try { return new Date(t * 1000).toLocaleDateString("en-CA", { timeZone: tz }); } catch { return new Date(t * 1000).toISOString().slice(0, 10); } };
+  const day = dayAt(meta.exchangeTimezoneName);
   const last = meta.regularMarketTime ?? timestamps[timestamps.length - 1];
   if (typeof last !== "number") return meta.chartPreviousClose ?? null;
   const today = day(last);
@@ -301,8 +302,7 @@ export function previousDayClose(meta: { regularMarketTime?: number; previousClo
  */
 export function previousDayMissing(meta: { regularMarketTime?: number; previousClose?: number; exchangeTimezoneName?: string }, timestamps: number[], closes: (number | null)[]): boolean {
   if (typeof meta.previousClose === "number") return false;
-  const tz = meta.exchangeTimezoneName || "UTC";
-  const day = (t: number) => { try { return new Date(t * 1000).toLocaleDateString("en-CA", { timeZone: tz }); } catch { return new Date(t * 1000).toISOString().slice(0, 10); } };
+  const day = dayAt(meta.exchangeTimezoneName);
   const last = meta.regularMarketTime ?? timestamps[timestamps.length - 1];
   if (typeof last !== "number") return false;
   const today = day(last);

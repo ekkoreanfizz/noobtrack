@@ -12,6 +12,7 @@ import { rateOfReturn } from '@/returnRate';
 import { project, retirementOf } from '@/retirement';
 import { estateOf, insuredTax, scaleTax, HEIRS } from '@/estate';
 import { cleanPlan, messagesOf } from '../../server/evening';
+import { frNumber, zoneDay } from '../../server/zoneDay';
 import { readyMonth } from '@/automations';
 
 let ok = 0, ko = 0;
@@ -70,6 +71,8 @@ eq('soir : alerte atteinte et gros mouvement', said.map((m) => [m.title.replace(
 eq('soir : pas deux fois', messagesOf({ ...plan, told: Object.fromEntries(said.map((m) => [m.key, '2026-12-24'])) }, days, { 'BESI.AS': -6.24 }, today), []);
 eq('soir : une vieille alerte ne revient pas', messagesOf(plan, days, {}, new Date(2027, 0, 5)), []);
 eq('soir : fichier abîmé refusé', [cleanPlan(null), cleanPlan({ alerts: 'x' })], [null, null]);
+eq('jour de la place, sans dépendre des langues de Node (l’exe n’a que l’anglais)', [zoneDay('Europe/Paris')(Date.UTC(2027, 0, 3, 23, 30)), zoneDay('America/New_York')(Date.UTC(2027, 0, 4, 3)), zoneDay('Europe/Paris', true)(Date.UTC(2026, 11, 24, 8, 30)), zoneDay('Europe/Paris', true)(Date.UTC(2026, 11, 23, 23, 5))], ['2027-01-04', '2027-01-03', '2026-12-24T09:00', '2026-12-24T00:00']);
+eq('nombres du soir', [frNumber(1234.5), frNumber(73), frNumber(0.126), frNumber(6.24, 1)], ['1\u202f234,5', '73', '0,13', '6,2']);
 eq('bilan du mois : prêt les dix premiers jours', [readyMonth([{ date: '2026-12-02' }, { date: '2026-12-30' }], new Date(2027, 0, 1)), readyMonth([{ date: '2026-12-02' }, { date: '2026-12-30' }], new Date(2027, 0, 11)), readyMonth([{ date: '2026-12-30' }], new Date(2027, 0, 1))], ['2026-12', null, null]);
 
 console.log(`\n${ok} OK, ${ko} KO`); if (ko) process.exit(1);
