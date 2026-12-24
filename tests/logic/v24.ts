@@ -1,5 +1,10 @@
 import { gainThisMonth, investGain, trackingStart } from '@/netWorthPeriod';
-import { openPeriod, opensOn } from '@/chartDates';
+import { dayMs, msDay, openPeriod, opensOn, timeAxis } from '@/chartDates';
+import { believableDay, isManual, plausible } from '@/insurerQuotes';
+import { fetchDaily } from '@/recap';
+import { refreshAllPrices } from '@/quotes';
+import { handleStockQuotes } from '../../server/stockQuotes';
+import type { AppState, Holding } from '@/types';
 import { dayGain, noQuoteText, noQuoteToday } from '@/dayGain';
 import { fetchPricesBatch } from '@/services/priceService';
 import type { BrokerOrder } from '@/types';
@@ -36,6 +41,41 @@ eq('durée : fin de mois', opensOn('1m', '2027-01-31'), '2027-02-28');
 eq('durée : historique trop court → Tout', openPeriod('1y', '2026-12-09', '2026-12-23'), 'all');
 eq('durée : assez long → gardée', openPeriod('1m', '2026-12-09', '2027-01-09'), '1m');
 
+eq('durée : 1 semaine s’ouvre 7 jours après', [opensOn('1w', '2026-12-28'), openPeriod('1w', '2026-12-14', '2026-12-24')], ['2027-01-04', '1w']);
+const short = timeAxis('2026-12-14', '2026-12-24');
+eq('axe : dates à égale distance, dernier jour compris', short.ticks.map(msDay), ['2026-12-14', '2026-12-16', '2026-12-18', '2026-12-20', '2026-12-22', '2026-12-24']);
+eq('axe : borné à la courbe', short.domain, [dayMs('2026-12-14'), dayMs('2026-12-24')]);
+eq('axe : au-delà de 3 mois, le 1er du mois', timeAxis('2026-01-10', '2026-06-05').ticks.map(msDay), ['2026-02-01', '2026-03-01', '2026-04-01', '2026-05-01', '2026-06-01']);
+
+// ETF d'un PER dont la ligne a été modifiée à la main (plus de manualPrice) : le relevé sert encore de repère.
+const ETF_ISIN = 'IE00BFNM3G45';
+const etf = { id: 'h1', name: 'ETF EXEMPLE', ticker: ETF_ISIN, type: 'ETF', envelopeId: 'per', qty: 100, pru: 10, price: 12, manualPrice: null } as unknown as Holding;
+const fund = { ...etf, id: 'h2', name: 'FONDS EXEMPLE', ticker: 'UC-FONDS-EXEMPLE', type: 'Fonds' } as Holding;
+const per = {
+  brokerEnvelopes: [{ id: 'per', name: 'PER', kind: 'PER', cash: 0, statements: [{ date: '2026-12-01', paidIn: 1000, value: 2200, lines: [{ name: 'ETF EXEMPLE', isin: ETF_ISIN, units: 100, value: 1200 }, { name: 'FONDS EXEMPLE', units: 10, value: 1000 }], payments: [], balanced: true, sumLines: 2200 }] }],
+  holdings: [etf], brokerOrders: [{ id: 'o', envelopeId: 'per', ticker: ETF_ISIN, name: 'ETF EXEMPLE', side: 'buy', qty: 100, price: 10, fees: 0, ttf: 0, date: '2026-12-01', initial: true }],
+} as unknown as AppState;
+eq('cours : loin du relevé refusé, même ligne modifiée', [plausible(per, etf, 7.4), plausible(per, etf, 12.3)], [false, true]);
+eq('cours : fonds du relevé jamais cherché en Bourse', isManual(per, fund), true);
+eq('jour : +66 % sur un ETF refusé, sur une action gardé', [believableDay(etf, 66), believableDay({ ...etf, type: 'Action' } as Holding, 66), believableDay(etf, -6)], [false, true, true]);
+
+async function badQuote() {
+  const real = globalThis.fetch, log = console.log; console.log = () => {};
+  const store = new Map<string, string>();
+  (globalThis as unknown as { localStorage: unknown }).localStorage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => store.set(k, v) };
+  const reply = (price: number, pct: number) => { globalThis.fetch = (async () => new Response(JSON.stringify({ quotes: [{ ticker: 'X.DE', isin: ETF_ISIN, price, currency: 'EUR', changePercent: pct }] }))) as typeof fetch; };
+  let s = per; const set = (fn: (p: AppState) => AppState) => { s = fn(s); };
+  reply(7.4, 0); const r = await refreshAllPrices(per, set); const kept = s.holdings[0].price;
+  reply(12.3, 66); const day = await fetchDaily(per); await refreshAllPrices(per, set); const good = s.holdings[0].price;
+  // Yahoo ne connaît que la cotation figée de Londres : aucun cours plutôt qu'un faux.
+  globalThis.fetch = (async (u: unknown) => (String(u).includes('/search') ? new Response(JSON.stringify({ quotes: [{ symbol: '0XXX.IL', quoteType: 'ETF' }] })) : String(u).includes('justetf') ? new Response('', { status: 404 }) : new Response(JSON.stringify({ chart: { result: [{ meta: { symbol: '0XXX.IL', currency: 'EUR', regularMarketPrice: 7.4 }, timestamp: [], indicators: { quote: [{}] } }] } })))) as typeof fetch;
+  const server = await handleStockQuotes({ isins: [ETF_ISIN], isinTickers: [ETF_ISIN] });
+  globalThis.fetch = real; console.log = log;
+  eq('actualiser : faux cours ignoré, ancien gardé, ligne signalée', [kept, r.fail], [12, 1]);
+  eq('actualiser : bon cours pris, fausse hausse du jour écartée', [good, day.size], [12.3, 0]);
+  eq('serveur : cotation figée de Londres refusée', (server.json as { quotes: { price: number | null }[] }).quotes[0].price, null);
+}
+
 /** The server answers an ISIN with the symbol it found. */
 async function isinCheck() {
   const real = globalThis.fetch, log = console.log;
@@ -48,4 +88,4 @@ async function isinCheck() {
   eq('cours : autre monnaie refusée', m.has('IE00BFNM3G45'), false);
   eq('cours : ligne connue par son symbole', m.get('AI.PA')?.price, 170);
 }
-void (async () => { await isinCheck(); console.log(`v24 : ${ok} OK, ${ko} KO`); if (ko) process.exitCode = 1; })();
+void (async () => { await isinCheck(); await badQuote(); console.log(`v24 : ${ok} OK, ${ko} KO`); if (ko) process.exitCode = 1; })();

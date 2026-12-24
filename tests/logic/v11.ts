@@ -57,6 +57,6 @@ ps = setStatementPru(ps, 'per', 'IE00BFNM3G45', null);
 eq('PER : PRU effacé → estimé', Math.round(posOf(ps, 'IE00BFNM3G45').pnlPct), 33);
 const etf = ps.holdings.find((h) => h.ticker === 'IE00BFNM3G45')!, prive = ps.holdings.find((h) => h.ticker !== 'IE00BFNM3G45')!;
 eq('PER : ETF avec ISIN suivi en Bourse, fonds non coté non', [isAutoQuoted(ps, etf), isManual(ps, etf), isAutoQuoted(ps, prive), isManual(ps, prive)], [true, false, false, true]);
-eq('PER : cours trop loin du relevé refusé', [plausible(etf, 11), plausible(etf, 20)], [true, false]);
+eq('PER : cours trop loin du relevé refusé', [plausible(ps, etf, 11), plausible(ps, etf, 20)], [true, false]);
 console.log(`v11 : ${ok} OK, ${ko} KO`);
 if (ko) process.exitCode = 1;

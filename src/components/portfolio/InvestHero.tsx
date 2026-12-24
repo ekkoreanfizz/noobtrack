@@ -1,5 +1,5 @@
 import PeriodButtons from '@/components/PeriodButtons';
-import { axisDate, dayMonth, monthTicks, type CurvePeriod } from '@/chartDates';
+import { dayMonth, dayMs, msDay, timeAxis, type CurvePeriod } from '@/chartDates';
 import { useState, type ReactNode } from 'react';
 import { Area, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { BrokerOrder } from '@/types';
@@ -7,7 +7,7 @@ import { chartTip } from '@/components/ChartTip';
 import { eur0, fr } from '@/format';
 import { useHeroPerf } from '@/components/portfolio/useHeroPerf';
 
-const WORDS: Record<CurvePeriod, string> = { '1m': 'sur 1 mois', '6m': 'sur 6 mois', '1y': 'sur 1 an', all: '' };
+const WORDS: Record<CurvePeriod, string> = { '1w': 'sur 7 jours', '1m': 'sur 1 mois', '6m': 'sur 6 mois', '1y': 'sur 1 an', all: '' };
 /** ETF, shares, cash: light enough to read on the dark band (same as the overview's band). */
 export const MIX_COLORS = { etf: '#8fc1d6', stock: '#c4cf8f', cash: '#e8d5c0' };
 const fmtDate = (iso: string) => iso.split('-').reverse().join('/');
@@ -44,7 +44,8 @@ export default function InvestHero({ label, total, pnl, pnlPct, invested, mix, b
   const start = perf?.rows[0]?.date ?? '';
   const words = perf ? (perf.period === 'all' ? `depuis le ${dayMonth(start)}` : WORDS[perf.period]) : '';
   const sinceFirst = !!perf && start === perf.first;
-  const tick = axisDate(start, perf?.rows.at(-1)?.date ?? '');
+  const rows = perf?.rows.map((r) => ({ ...r, t: dayMs(r.date) })) ?? [];
+  const axis = perf ? timeAxis(start, perf.rows.at(-1)!.date) : null;
   return (
     <section aria-label={label} className="grid gap-6 rounded-2xl border-[1.5px] border-[rgb(var(--band-1))] bg-[linear-gradient(135deg,rgb(var(--band-1))_0%,rgb(var(--band-2))_60%,rgb(var(--band-3))_100%)] px-6 py-6 text-white shadow-[0_3px_0_rgb(var(--band-0)),0_8px_20px_rgb(43_33_24/0.13)] sm:px-7 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
       <div className="min-w-0">
@@ -81,11 +82,11 @@ export default function InvestHero({ label, total, pnl, pnlPct, invested, mix, b
           <>
             <div className="mt-2 h-[200px]">
               <ResponsiveContainer width="100%" height="100%">
-                <ComposedChart data={perf.rows} margin={{ top: 8, right: 18, left: 0, bottom: 0 }}>
+                <ComposedChart data={rows} margin={{ top: 8, right: 18, left: 0, bottom: 0 }}>
                   <defs><linearGradient id="investFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#fff" stopOpacity={0.25} /><stop offset="100%" stopColor="#fff" stopOpacity={0} /></linearGradient></defs>
-                  <XAxis dataKey="date" ticks={monthTicks(perf.rows.map((r) => r.date))} tick={{ fill: '#e0cfbd', fontSize: 11 }} tickFormatter={tick} minTickGap={50} axisLine={false} tickLine={false} />
+                  <XAxis {...axis} tick={{ fill: '#e0cfbd', fontSize: 11 }} minTickGap={24} axisLine={false} tickLine={false} />
                   <YAxis hide domain={['auto', 'auto']} />
-                  <Tooltip content={chartTip({ title: (d) => fmtDate(String(d)), value: (v) => pct(v, 2), name: (k) => (k === 'toi' ? 'Toi' : 'MSCI World') })} />
+                  <Tooltip content={chartTip({ title: (d) => fmtDate(msDay(Number(d))), value: (v) => pct(v, 2), name: (k) => (k === 'toi' ? 'Toi' : 'MSCI World') })} />
                   <Area type="monotone" dataKey="toi" stroke="#fff" strokeWidth={2.2} fill="url(#investFill)" dot={false} isAnimationActive={false} />
                   <Line type="monotone" dataKey="world" stroke="#e9c9a8" strokeWidth={1.6} strokeDasharray="5 4" dot={false} isAnimationActive={false} connectNulls />
                 </ComposedChart>

@@ -174,6 +174,8 @@ Utilisateur : Aubin, PC Windows `pcfixeaubin`, appli dans `C:\Users\aubin\Downlo
   lu sur GitHub `main` par `/api/agenda` : pousser ce seul fichier (monter `updated`) met l'appli à jour sans nouvelle version. Dates 2028 à ajouter fin 2027. Son `results` = date lue sur le site d'une entreprise,
   prioritaire sur Yahoo. Résultats : calendrier Yahoo `calendar-events?tickersFilter=` (sans crumb, 4 mois, estimations écartées), lu 2 fois par jour, clé `noobtrack-agenda`. Géants suivis : `agendaCompanies.ts`.
   Yahoo n'a jamais de date pour LVMH ni Roche. Tests : `tests/logic/v29.ts`, `tests/e2e/agenda_ui.py`.
+- 1.9.15 : cours des fonds d'un PER/AV : cotations `.IL` jamais prises (Yahoo les laisse figées des semaines), `KNOWN_LISTING` (`server/stockQuotes.ts`), repère `statementPrice` (relevé) même si la ligne a été modifiée
+  (`manualPrice` effacé), `believableDay` (ETF : plus de 20 % dans la journée = faux). Courbes : `timeAxis` + `t: dayMs(date)` (jours à leur vraie distance), durée `1w`, `PeriodButtons` n'affiche que les durées ouvertes.
 - Lectures 1.5.0 : `Readings.tsx` (Substack) via
   `src/feeds.ts` et `server/feeds.ts` (`/api/flux`, seulement `*.substack.com/feed` et les flux de chaîne YouTube).
   Zone Bourse : leurs CGU interdisent toute reprise, même un lien sans autorisation → ne pas l'utiliser.
