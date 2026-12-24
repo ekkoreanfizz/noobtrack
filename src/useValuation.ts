@@ -39,6 +39,15 @@ export interface Valuation {
 }
 const EMPTY: Valuation = { status: 'loading', data: {}, daily: [], divs: [], marks: [], position: null, ccy: 'EUR' };
 
+/** Reads a title once: its accounts, its closes and its dividends, then where the price stands. */
+export async function readPrice(symbol: string, isin?: string): Promise<Valuation> {
+  const [{ at, data }, { currency, points }, divs] = await Promise.all([readValuation(symbol, isin), readDaily(symbol), readDividends(symbol)]);
+  const ccy = currency ?? data.currency ?? 'EUR', base = { at, data, daily: points, divs, ccy };
+  if (!data.years?.length || data.currency !== currency) return { ...EMPTY, ...base, status: 'none', reason: data.reason ?? 'Les comptes et le cours ne sont pas dans la même monnaie.' };
+  const marks = marksOf(data, points, divs);
+  return { ...base, status: 'ok', marks, position: positionOf(points.at(-1)!.close, marks.filter((m) => m.on)) };
+}
+
 /** Is the share dear or not? `wait`: its ISIN is still looked for. */
 export function useValuation(symbol: string, isin: string | undefined, wait: boolean, fund: boolean): Valuation {
   const [v, setV] = useState<Valuation>(EMPTY);
@@ -47,13 +56,7 @@ export function useValuation(symbol: string, isin: string | undefined, wait: boo
     setV(EMPTY);
     if (wait) return;
     let live = true;
-    Promise.all([readValuation(symbol, isin), readDaily(symbol), readDividends(symbol)]).then(([{ at, data }, { currency, points }, divs]) => {
-      if (!live) return;
-      const ccy = currency ?? data.currency ?? 'EUR', base = { at, data, daily: points, divs, ccy };
-      if (!data.years?.length || data.currency !== currency) { setV({ ...EMPTY, ...base, status: 'none', reason: data.reason ?? 'Les comptes et le cours ne sont pas dans la même monnaie.' }); return; }
-      const marks = marksOf(data, points, divs);
-      setV({ ...base, status: 'ok', marks, position: positionOf(points.at(-1)!.close, marks.filter((m) => m.on)) });
-    }).catch((e: unknown) => { if (live) setV({ ...EMPTY, status: 'error', reason: e instanceof Error ? e.message : 'réseau indisponible' }); });
+    readPrice(symbol, isin).then((x) => { if (live) setV(x); }).catch((e: unknown) => { if (live) setV({ ...EMPTY, status: 'error', reason: e instanceof Error ? e.message : 'réseau indisponible' }); });
     return () => { live = false; };
   }, [symbol, isin, wait, fund]);
   return v;

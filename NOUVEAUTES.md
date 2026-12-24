@@ -1,10 +1,5 @@
-- Investissements en onglets : Performance (rendement par an, tout compris), Mon risque (pire baisse, crises passées, ce qui pèse le plus) et Dividendes, pour tous tes comptes ou un seul
-- « Ton brief » sur la Vue d'ensemble : ta journée en une phrase, puis ce qui arrive et ce qu'il reste à faire
-- Nouvelle page « Crédits » : auto, travaux, étudiant, avec la date de fin ; ils sont retirés de ton patrimoine net et comptés dans ton Budget. Dans Épargne, « Ta réserve de sécurité » en mois de dépenses
-- Nouvelle page « Avenir » : ta retraite, ce que tu transmettrais et la projection de ton épargne
-- Bilan en onglets (Mois, Année, Mon année), avec un rappel quand le bilan du mois est prêt
-- Réglages › Automatismes : une notification le soir, même appli fermée, si une alerte de prix est atteinte ou si une ligne bouge beaucoup ; un dossier « releves » où déposer tes PDF d'assurance vie et de PER
-- Corrigé : dans Noobtrack.exe, les dates de l'historique des cours étaient écrites à l'américaine, ce qui pouvait fausser des calculs et des courbes
+- « À regarder aujourd'hui » : sous le signe de chaque action, une ligne « Prix » dit où en est le cours face à son prix habituel, et s'il est dans une zone du graphique où tombe un prix habituel. Une information : elle ne change ni les signes, ni leur ordre
+- Si tu n'avais pas encore la 1.9.18 : pages « Crédits » et « Avenir », « Ton brief » sur la Vue d'ensemble, Investissements et Bilan en onglets, Réglages › Automatismes, dates des cours corrigées
 - Si tu n'avais pas encore la 1.9.17 : onglet « Chère ou pas ? » dans la fiche d'un titre
 - Si tu n'avais pas encore la 1.9.16 : mot de passe obligatoire, données chiffrées et clé de secours à noter (sans mot de passe ni clé, tes données sont perdues), Réglages rangé en onglets
 - Si tu n'avais pas encore la 1.9.15 : faux cours d'un fonds de PER ou d'assurance vie corrigés, durée « 1 sem. » sur les courbes
