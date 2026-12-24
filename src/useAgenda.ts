@@ -20,8 +20,8 @@ export function useAgenda(state: AppState) {
   const mine = useMine(state);
   const [watch] = useLocalStorage<WatchItem[]>(WATCH_KEY, []);
   const followed = useMemo(() => {
-    const line = new Map(state.holdings.map((h) => [h.ticker.toUpperCase(), h]));
-    const funds = new Set(watch.filter((w) => w.type && w.type !== 'Action').map((w) => w.symbol.toUpperCase()));
+    const line = new Map(state.holdings.filter((h) => h.ticker).map((h) => [h.ticker.toUpperCase(), h]));
+    const funds = new Set(watch.filter((w) => w.symbol && w.type && w.type !== 'Action').map((w) => w.symbol.toUpperCase()));
     return followedOf([
       ...[...mine.held].filter(([t]) => line.get(t)?.type === 'Action').map(([ticker, name]) => ({ ticker, name, sector: line.get(ticker)?.sector, tie: 'mine' as const })),
       ...[...mine.followed].filter(([t]) => !funds.has(t) && !mine.held.has(t)).map(([ticker, name]) => ({ ticker, name, tie: 'watch' as const })),

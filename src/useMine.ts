@@ -13,7 +13,7 @@ export function useMine(state: AppState) {
   const [watch, setWatch] = useLocalStorage<WatchItem[]>(WATCH_KEY, []);
   return useMemo(() => {
     const held = new Map(computePositions(state).filter((p) => p.qty > 0).map((p) => [p.ticker.toUpperCase(), cleanName(p.name)]));
-    const followed = new Map(watch.map((w) => [w.symbol.toUpperCase(), w.name]));
+    const followed = new Map(watch.filter((w) => w.symbol).map((w) => [w.symbol.toUpperCase(), w.name]));
     const own: OwnName[] = [...followed, ...held].filter(([symbol]) => symbol).map(([symbol, name]) => ({ symbol, name }));
     const tie = (symbol: string | null): Tie => (!symbol ? null : held.has(symbol.toUpperCase()) ? 'mine' : followed.has(symbol.toUpperCase()) ? 'watch' : null);
     const nameOf = (symbol: string) => held.get(symbol.toUpperCase()) ?? followed.get(symbol.toUpperCase());
