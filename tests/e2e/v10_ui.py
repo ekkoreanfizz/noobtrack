@@ -52,12 +52,12 @@ with sync_playwright() as p:
         res['accueil : plus de « Nouvel ordre »']=pg.get_by_role('button',name='+ Nouvel ordre').count()==0
         res['accueil : petit lien actualiser']=pg.get_by_role('button',name='actualiser',exact=True).count()==1 and pg.get_by_role('button',name='Actualiser les cours').count()==0
         res['accueil : plus de « depuis le … » avec l’argent versé']=not re.search(r'depuis le \d+ \w+\s*$',t.split('\n')[3] if len(t.split('\n'))>3 else '')
-        ms=pg.get_by_role('region',name='Aujourd’hui'); mt=norm(ms.inner_text()) if ms.count() else ''
-        res['accueil 1.9.0 : carte Aujourd’hui (tes titres, ligne du jour, ambiance)']='Tes titres' in mt and 'La ligne du jour' in mt and 'Ambiance' in mt and '€' in mt.split('Tes titres')[1].split('La ligne')[0]
+        ms=pg.get_by_role('region',name='Ton brief'); mt=norm(ms.inner_text()) if ms.count() else ''
+        res['accueil 1.9.0 : brief (tes titres, plus gros mouvements, ambiance)']='tes titres ont' in mt and 'Ambiance' in mt and '€' in mt.split('tes titres ont')[1].split('Ambiance')[0]
         res['accueil : récap, secteurs et lectures partis']=pg.get_by_role('region',name='Récap du jour').count()==0 and pg.get_by_role('region',name='Mes lectures').count()==0
         ms.screenshot(path=f'{OUT}/v10_marche_accueil.png'); pg.screenshot(path=f'{OUT}/v10_accueil.png')
         # Onglet Actualité du marché
-        ms.get_by_role('button',name='Le marché ›').click(); pg.wait_for_timeout(2000)
+        ms.get_by_role('button',name='Le marché du jour ›').click(); pg.wait_for_timeout(2000)
         t=main()
         res['marché : onglet ouvert']=pg.get_by_role('region',name='La séance').count()==1
         se=norm(pg.get_by_role('region',name='La séance').inner_text()); li=pg.get_by_role('region',name='Tes lignes aujourd’hui')  # refonte : bandeau + carte des lignes

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import LogoMark from '@/components/LogoMark';
 import ZoomControl from '@/components/ZoomControl';
-import { LayoutDashboard, PiggyBank, TrendingUp, Building2, Home, Wallet, Calculator, Settings as SettingsIcon, Plus, Menu, X, ArrowUpRight, Euro, Minus, RefreshCw, FileText, Gem, ScanSearch, Newspaper, CalendarClock, CalendarDays, Search, BookOpen, PieChart, Lock, Landmark } from 'lucide-react';
+import { LayoutDashboard, PiggyBank, TrendingUp, Building2, Home, Wallet, Calculator, Settings as SettingsIcon, Plus, Menu, X, ArrowUpRight, Euro, Minus, RefreshCw, FileText, Gem, ScanSearch, Newspaper, CalendarClock, CalendarDays, Search, BookOpen, PieChart, Lock, Landmark, Hourglass } from 'lucide-react';
 import { headNow, lock } from '@/vault/session';
 import { BACKUP_EVENT, daysSinceBackup, exportBackup, remindDays } from '@/backup';
 
@@ -48,6 +48,7 @@ const LINKS: { id: TabId; label: string; icon: typeof LayoutDashboard; group?: s
   { id: 'resources', label: 'Ressources', icon: BookOpen },
   { id: 'budget', label: 'Budget', icon: Wallet, group: 'Suivi' },
   { id: 'tax', label: 'Fiscalité', icon: Calculator },
+  { id: 'future', label: 'Avenir', icon: Hourglass },
   { id: 'bilan', label: 'Bilan', icon: FileText },
   { id: 'settings', label: 'Réglages', icon: SettingsIcon },
 ];

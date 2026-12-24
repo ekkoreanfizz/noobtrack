@@ -1,0 +1,42 @@
+import type { AppState, RetirementPlan } from '@/types';
+import { getMonthData } from '@/budgetPlan';
+import { wealthTotals } from '@/wealth';
+
+/** Page « Avenir », tab Retraite: a simple projection, everything in euros of today. */
+export const RETIREMENT_DEFAULTS = { rate: 4, inflation: 2, drawYears: 25 };
+
+export interface Retirement {
+  years: number; age: number; leaveAge: number;
+  pension: number; wanted: number;
+  start: number; monthly: number; rate: number; inflation: number; drawYears: number;
+  /** Savings on the day of leaving, and what they give each month over `drawYears`. */
+  capital: number; fromSavings: number; total: number;
+}
+
+export const ageNow = (p: RetirementPlan | undefined, year: number) => (p?.age ? p.age + (year - (p.ageYear ?? year)) : undefined);
+/** What is already put aside: savings accounts, investments and employee savings (not the home, nor the objects). */
+export function savedSoFar(state: AppState) { const t = wealthTotals(state); return t.savingsTotal + t.investmentsTotal + t.employeeSavingsTotal; }
+export const plannedMonthly = (state: AppState, month: number) => (getMonthData(state, month).budgetSavings ?? []).reduce((s, x) => s + (x.amount || 0), 0);
+
+/**
+ * `capital` grows at the yearly return less the rise in prices; the monthly payments follow the prices.
+ * It is then spent in equal monthly amounts until it is empty.
+ */
+export function project(start: number, monthly: number, years: number, ratePct: number, inflationPct: number, drawYears: number) {
+  const r = Math.pow((1 + ratePct / 100) / (1 + inflationPct / 100), 1 / 12) - 1;
+  const n = Math.max(0, Math.round(years * 12)), m = Math.max(1, Math.round(drawYears * 12));
+  const grow = Math.pow(1 + r, n);
+  const capital = start * grow + monthly * (Math.abs(r) < 1e-9 ? n : (grow - 1) / r);
+  const fromSavings = Math.abs(r) < 1e-9 ? capital / m : (capital * r) / (1 - Math.pow(1 + r, -m));
+  return { capital, fromSavings };
+}
+
+/** Null while the age, the leaving age or the pension is missing: nothing is made up. */
+export function retirementOf(state: AppState, today = new Date()): Retirement | null {
+  const p = state.retirement, age = ageNow(p, today.getFullYear());
+  if (!p || !age || !p.leaveAge || p.pension === undefined || p.leaveAge < age) return null;
+  const rate = p.rate ?? RETIREMENT_DEFAULTS.rate, inflation = p.inflation ?? RETIREMENT_DEFAULTS.inflation, drawYears = p.drawYears ?? RETIREMENT_DEFAULTS.drawYears;
+  const start = savedSoFar(state), monthly = p.monthly ?? plannedMonthly(state, today.getMonth()), years = p.leaveAge - age;
+  const { capital, fromSavings } = project(start, monthly, years, rate, inflation, drawYears);
+  return { years, age, leaveAge: p.leaveAge, pension: p.pension, wanted: p.wanted ?? 0, start, monthly, rate, inflation, drawYears, capital, fromSavings, total: p.pension + fromSavings };
+}

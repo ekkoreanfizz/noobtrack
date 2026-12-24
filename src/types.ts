@@ -498,6 +498,28 @@ export interface Valuable {
   estimates: { date: string; value: number }[];
 }
 
+/** Page « Avenir », tab Retraite: the user's answers and hypotheses. Euros of today, per month. */
+export interface RetirementPlan {
+  age?: number;
+  /** Year `age` was typed, so that it follows the years. */
+  ageYear?: number;
+  leaveAge?: number; pension?: number; wanted?: number;
+  /** Put aside per month (missing: the savings planned in the budget). */
+  monthly?: number;
+  rate?: number; inflation?: number; drawYears?: number;
+}
+/** Page « Avenir », tab Transmission. */
+export interface EstatePlan {
+  heirs?: 'enfant' | 'frere' | 'neveu' | 'autre'; count?: number;
+  couple?: 'non' | 'marie' | 'pacse';
+  /** The children are all of the couple. */
+  common?: boolean;
+  /** Share of the net worth that is the user's (%), the rest belongs to the partner. */
+  share?: number;
+  /** Who receives the life insurance and the PER. */
+  insured?: 'conjoint' | 'heritiers';
+}
+
 export interface AppState {
   envelopes: EnvelopeAccount[];
   savingsAccounts: SavingsAccount[];
@@ -506,6 +528,8 @@ export interface AppState {
   loans?: ConsumerLoan[];
   /** Security reserve wanted, in months of expenses (page Épargne; 6 when missing). */
   reserveMonths?: number;
+  retirement?: RetirementPlan;
+  estate?: EstatePlan;
   /** Objets de valeur (collections, montres, or physique…), at their estimated value. */
   valuables?: Valuable[];
   savingsMatrix: SavingsMatrix;

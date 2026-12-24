@@ -18,7 +18,7 @@ with sync_playwright() as p:
     res['épargne ≈ 197 €']='197 €' in t
     res['coût immo 950 €']='950 € / mois' in t
     res['menu montants']='95 287 €' in t and '12 442 €' in t
-    pg.get_by_role('button',name='Tout voir ›').click(); pg.wait_for_timeout(200); t=norm(pg.inner_text('body'))
+    pg.get_by_role('button',name='Tout voir').click(); pg.wait_for_timeout(200); t=norm(pg.inner_text('body'))
     res['à faire : CW8 à compléter']='à compléter' in t or 'secteur ou pays' in t
     res['à faire : versement 28']='Prochain le 28' in t
     res['à faire : date PEA']='date d’ouverture' in t

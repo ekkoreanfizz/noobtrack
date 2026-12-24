@@ -28,6 +28,7 @@ const LOADERS = {
   resources: () => import('@/components/Resources'),
   realestate: () => import('@/components/RealEstate'),
   credits: () => import('@/components/Credits'),
+  future: () => import('@/components/Future'),
   valuables: () => import('@/components/Valuables'),
   employeeSavings: () => import('@/components/EmployeeSavings'),
   tax: () => import('@/components/TaxSimulator'),
@@ -44,6 +45,7 @@ const Agenda = lazy(LOADERS.agenda);
 const Resources = lazy(LOADERS.resources);
 const RealEstate = lazy(LOADERS.realestate);
 const Credits = lazy(LOADERS.credits);
+const Future = lazy(LOADERS.future);
 const Valuables = lazy(LOADERS.valuables);
 const EmployeeSavings = lazy(LOADERS.employeeSavings);
 const TaxSimulator = lazy(LOADERS.tax);
@@ -263,6 +265,7 @@ function AppInner() {
             {tab === 'budget' && <Budget state={state} set={set} year={year} />}
             {tab === 'tax' && <TaxSimulator state={state} set={set} go={(t) => go(t, true)} stateFor={stateFor} setYear={setYear} />}
             {tab === 'settings' && <Settings key={ratesFirst ? 'taux' : 'reglages'} state={state} set={set} year={year} first={ratesFirst ? 'rates' : 'general'} />}
+            {tab === 'future' && <Future state={state} set={set} />}
             {tab === 'bilan' && <BilanPage state={state} year={year} years={Object.keys(multi.years).map(Number)} stateFor={stateFor} />}
           </Suspense>
         </div>

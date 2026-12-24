@@ -18,12 +18,10 @@ import Donut from '@/components/Donut';
 import { countryItems, exposurePositions, outside, sectorItems } from '@/exposureLines';
 import Projection from '@/components/Projection';
 import ObjectiveCard from '@/components/ObjectiveCard';
-import { dayGain, noQuoteToday } from '@/dayGain';
 import { useDaily } from '@/useDaily';
 import MoveAlert from '@/components/MoveAlert';
 import DashHero from '@/components/dashboard/DashHero';
-import TodayCard, { lineOfDay } from '@/components/dashboard/TodayCard';
-import TodoCard from '@/components/dashboard/TodoCard';
+import BriefCard from '@/components/dashboard/BriefCard';
 import { DASH_FRAME, DashCard } from '@/components/dashboard/DashCard';
 import DashboardBlocks, { useDashboardLayout } from '@/components/DashboardLayout';
 import { realizedGains } from '@/realized';
@@ -85,7 +83,6 @@ export default function Dashboard({ state, year, set, go, onAction }: {
   const sectors = useMemo(() => sectorItems(expo.kept, state.holdings), [expo, state.holdings]);
   const countries = useMemo(() => countryItems(expo.kept, state.holdings), [expo, state.holdings]);
   const daily = useDaily(state);
-  const dayNow = useMemo(() => dayGain(positions, daily), [positions, daily]);
   const top = [...positions].sort((a, b) => b.value - a.value).slice(0, 5);
   const envName = (id: string) => state.brokerEnvelopes.find((e) => e.id === id)?.name ?? '—';
 
@@ -169,10 +166,7 @@ export default function Dashboard({ state, year, set, go, onAction }: {
           values={{ annee: savedInYear(state, year).total + (state.objective?.before?.year === year ? state.objective.before.amount : 0), epargne: totals.savingsTotal, 'epargne-placements': totals.savingsTotal + totals.investmentsTotal, patrimoine: totals.netWorth }} />
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <TodayCard ready={daily !== null} mine={dayNow} missing={noQuoteToday(positions, daily)} line={positions.length ? lineOfDay(positions, daily) : null} go={go} />
-        <TodoCard todos={todos} go={go} />
-      </div>
+      <BriefCard state={state} positions={positions} daily={daily} todos={todos} go={go} />
 
       {/* Cards in the order chosen by the user (Personnaliser), some maybe hidden */}
       <DashboardBlocks layout={layout} setLayout={setLayout} editing={editing} onEdit={() => setEditing(true)} onDone={() => setEditing(false)} blocks={[
