@@ -95,8 +95,8 @@ export default function DividendProjection({ state }: { state: AppState }) {
             );
           })}
         </div>
-        <div className="min-h-[190px]">
-          <ResponsiveContainer width="100%" height="100%">
+        <div className="flex min-h-[190px] flex-col">
+          <div className="min-h-0 flex-1"><ResponsiveContainer width="100%" height="100%">
             <AreaChart data={curve} margin={{ top: 10, right: 18, left: 0, bottom: 0 }}>
               <XAxis dataKey="year" tick={{ fontSize: 11 }} ticks={[start, start + 10, start + 20, start + 30]} axisLine={false} tickLine={false} />
               <YAxis tick={{ fontSize: 11 }} width={58} axisLine={false} tickLine={false} tickFormatter={(v: number) => `${eur0(v)}`} />
@@ -114,7 +114,7 @@ export default function DividendProjection({ state }: { state: AppState }) {
               <Area dataKey="mois" name="Par mois" type="monotone" stroke="#1f7a45" fill="#1f7a45" fillOpacity={0.12} strokeWidth={2} isAnimationActive={false} />
               {HORIZONS.map((n) => <ReferenceDot key={n} x={start + n} y={at(n).mois} r={4} fill="#1f7a45" stroke="white" />)}
             </AreaChart>
-          </ResponsiveContainer>
+          </ResponsiveContainer></div>
           <p className="mt-1 text-center text-[11.5px] text-ink-muted">Dividendes par mois · passe la souris sur une année pour le détail</p>
         </div>
       </div>

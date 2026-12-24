@@ -19,8 +19,10 @@ export interface Post { label: string; value: number }
  * The overview's band: net worth, what the investments earned this month, the split in one bar,
  * and the curve of the recorded days (1 month / 6 months / 1 year / all).
  */
-export default function DashHero({ netWorth, earned, posts, snaps }: {
+export default function DashHero({ netWorth, debt = 0, earned, posts, snaps }: {
   netWorth: number;
+  /** Loans that are not on a property, taken off the net worth. */
+  debt?: number;
   earned: { gain: number; label: string } | null;
   posts: Post[];
   snaps: NetWorthSnapshot[];
@@ -63,6 +65,7 @@ export default function DashHero({ netWorth, earned, posts, snaps }: {
                   <span style={{ color: POST_COLORS[i % POST_COLORS.length] }}>●</span> {p.label}{'\u00a0'}{fr((p.value / total) * 100, 0)}{'\u00a0'}%
                 </span>
               ))}
+              {debt > 0.5 && <span className="whitespace-nowrap" title="Tes crédits hors immobilier, retirés de ton patrimoine net (page Crédits)">Crédits −{eur0(debt)}</span>}
             </div>
           </>
         )}

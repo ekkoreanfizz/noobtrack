@@ -44,7 +44,7 @@ export default function Credits({ state, set, go }: { state: AppState; set: (fn:
     return (
       <DashCard key={l.id} label={l.name}>
         <DashTitle title={l.name} right={(
-          <span className="flex items-center gap-1.5">
+          <span className="flex min-h-8 items-center gap-1.5">
             <span className="rounded-full bg-warn-bg px-2.5 py-0.5 text-xs font-semibold text-accent-amber">{l.badge}</span>
             {l.own && <RowMenu label={`Plus d’actions pour ${l.name}`} items={[{ label: 'Modifier', onClick: () => setForm({ loan: l.own! }) }, { label: 'Supprimer le crédit', danger: true, onClick: () => remove(l.own!) }]} />}
           </span>
