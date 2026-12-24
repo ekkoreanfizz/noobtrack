@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import { altman, debtYears, marginOf, per, perHistory, piotroski, sharesOf } from '@/company';
+import { afterSplits, altman, debtYears, marginOf, per, perHistory, piotroski, sharesOf } from '@/company';
 import { companyPoints } from '@/companyPoints';
 import { useCompany } from '@/useCompany';
 import { fetchCandles, type Candle } from '@/priceStats';
+import type { DivResults } from '@/dividendStats';
 import { fr } from '@/format';
 import CompanyDetails from '@/components/analysis/CompanyDetails';
 
@@ -19,7 +20,14 @@ export default function CompanySheet({ isin, searching = false, symbol, price }:
     fetchCandles([symbol], undefined, '10y').then((r) => { const x = r[symbol]; if (live && x && 'points' in x) setCandles({ ccy: x.currency, pts: x.points }); }).catch(() => undefined);
     return () => { live = false; };
   }, [symbol]);
-  const years = useMemo(() => data?.years ?? [], [data]);
+  const [splits, setSplits] = useState<{ date: string; from: number; to: number }[]>([]);
+  useEffect(() => {
+    let live = true; setSplits([]);
+    fetch('/api/dividends', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tickers: [symbol], from: `${new Date().getFullYear() - 10}-01-01` }) })
+      .then((r) => r.json()).then((j: { results?: DivResults }) => { const x = j.results?.[symbol]; if (live && x && 'splits' in x) setSplits(x.splits ?? []); }).catch(() => undefined);
+    return () => { live = false; };
+  }, [symbol]);
+  const years = useMemo(() => afterSplits(data?.years ?? [], splits), [data, splits]);
   const last = years.at(-1), prev = years.at(-2);
   const ccy = data?.currency ?? 'EUR';
   // PER only when the shares are listed in the currency of the accounts.

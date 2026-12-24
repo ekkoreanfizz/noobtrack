@@ -6,6 +6,8 @@ import type { Candle } from '@/priceStats';
  */
 export interface YearFigures {
   end: string;
+  /** Year end of the report the profit per share comes from (a later report counts it again after a split). */
+  epsFrom?: string;
   revenue?: number; grossProfit?: number; opIncome?: number; netIncome?: number; profit?: number;
   assets?: number; equity?: number; currentAssets?: number; currentLiabilities?: number; liabilities?: number; noncurrentLiabilities?: number;
   cash?: number; cfo?: number; eps?: number; debtLong?: number; debtShort?: number; leaseLong?: number; leaseShort?: number; retained?: number; da?: number;
@@ -59,6 +61,19 @@ export function altman(y: YearFigures, marketCap: number | undefined): number | 
   if (![y.assets, y.currentAssets, y.currentLiabilities, y.retained, y.opIncome, y.revenue, tl, marketCap].every(n) || !y.assets) return undefined;
   const ta = y.assets!;
   return 1.2 * (y.currentAssets! - y.currentLiabilities!) / ta + 1.4 * y.retained! / ta + 3.3 * y.opIncome! / ta + 0.6 * marketCap! / tl! + y.revenue! / ta;
+}
+
+/**
+ * The profits per share counted in today's shares, as the prices of Yahoo are: a split or free shares after the report
+ * (published about 75 days after the year end) divide them.
+ */
+export function afterSplits(years: YearFigures[], splits: { date: string; from: number; to: number }[]): YearFigures[] {
+  return years.map((y) => {
+    if (!n(y.eps)) return y;
+    const out = new Date(Date.parse(`${y.epsFrom ?? y.end}T12:00:00Z`) + 75 * 864e5).toISOString().slice(0, 10);
+    const k = splits.filter((s) => s.date > out && s.from > 0 && s.to > 0).reduce((p, s) => (p * s.to) / s.from, 1);
+    return k === 1 ? y : { ...y, eps: y.eps / k };
+  });
 }
 
 /** PER of each year: mean close of the financial year ÷ that year’s profit per share (both in the listing currency). */

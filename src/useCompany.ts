@@ -14,7 +14,9 @@ export function useCompany(isin: string | undefined): { data: CompanyData | null
   useEffect(() => {
     if (!isin) { setState({ data: null, error: null, loading: false, at: null }); return; }
     const hit = read()[isin];
-    if (hit && !force && Date.now() - hit.at < MAX_AGE) { setState({ data: hit.data, error: null, loading: false, at: hit.at }); return; }
+    // Answers read before 1.9.17 do not say which report a profit per share comes from: read again.
+    const old = hit?.data.years?.some((y) => y.eps !== undefined && !y.epsFrom);
+    if (hit && !old && !force && Date.now() - hit.at < MAX_AGE) { setState({ data: hit.data, error: null, loading: false, at: hit.at }); return; }
     let live = true;
     setState((s) => ({ ...s, loading: true, error: null }));
     fetch('/api/entreprise', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ isin }) })

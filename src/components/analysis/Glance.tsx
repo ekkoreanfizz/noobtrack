@@ -6,13 +6,15 @@ import { useCompany } from '@/useCompany';
 import type { LineDividend } from '@/dividendStats';
 import { chartVerdict, companyVerdict, dividendVerdict, sheetSummary, type Tone, type Verdict } from '@/glance';
 import type { SheetTab } from '@/components/analysis/SheetTabs';
+import { priceVerdict } from '@/valuationWords';
+import type { Valuation } from '@/useValuation';
 import Help, { VerdictLegend } from '@/components/analysis/Help';
 import { HELP } from '@/helpTexts';
 
-const DOT: Record<Tone, string> = { good: 'bg-gain', mid: 'bg-accent-amber', bad: 'bg-accent-red', none: 'bg-line-strong' };
+const DOT: Record<Tone, string> = { info: 'bg-brand', good: 'bg-gain', mid: 'bg-accent-amber', bad: 'bg-accent-red', none: 'bg-line-strong' };
 
-/** « En un coup d’œil »: the sheet in three sentences, then the chart, the company and the dividend in one word each; a click opens the tab. */
-export default function Glance({ symbol, isin, searching = false, fund = false, dividend, onTab }: { symbol: string; isin?: string; searching?: boolean; fund?: boolean; dividend: LineDividend | null; onTab: (t: SheetTab) => void }) {
+/** « En un coup d’œil »: the sheet in three sentences, then the chart, the company, the price and the dividend in one word each; a click opens the tab. */
+export default function Glance({ symbol, isin, searching = false, fund = false, dividend, valuation, onTab }: { symbol: string; isin?: string; searching?: boolean; fund?: boolean; dividend: LineDividend | null; valuation: Valuation; onTab: (t: SheetTab) => void }) {
   const [pts, setPts] = useState<Candle[] | null>(null);
   useEffect(() => {
     let live = true;
@@ -45,6 +47,7 @@ export default function Glance({ symbol, isin, searching = false, fund = false, 
       <div className="flex flex-wrap gap-2">
         {box('Graphique', chart, 'risque', HELP.glanceChart)}
         {box('Entreprise', company, 'entreprise', HELP.glanceCompany, fund)}
+        {box('Prix', priceVerdict(valuation), 'prix', HELP.glancePrice)}
         {box('Dividende', div, 'dividende', HELP.glanceDividend, !dividend)}
       </div>
       <VerdictLegend className="mt-1.5" />

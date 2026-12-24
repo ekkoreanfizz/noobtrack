@@ -10,13 +10,14 @@ import PriceChart from '@/components/analysis/PriceChart';
 import RsiCard from '@/components/analysis/RsiCard';
 import { dayLabel, pctS, RISK_CLS, toneOf } from '@/components/analysis/fmt';
 import { recordGap } from '@/chartPatterns';
+import type { Valuation } from '@/useValuation';
 import Help from '@/components/analysis/Help';
 import { HELP } from '@/helpTexts';
 
 const tile = 'rounded-xl border border-line bg-bg-card px-4 py-3';
 
 /** « Cours et risque » of a line: 52 weeks, risk, the same money in an ETF World, mood (RSI 10 days), chart with its figures, technical reading, peers. */
-export default function RiskSheet({ line, state, set, peerStore }: { line: LineDividend; state: AppState; set: (fn: (p: AppState) => AppState) => void; peerStore?: PeerStore }) {
+export default function RiskSheet({ line, state, set, peerStore, valuation }: { line: LineDividend; state: AppState; set: (fn: (p: AppState) => AppState) => void; peerStore?: PeerStore; valuation?: Valuation }) {
   const [pts, setPts] = useState<Candle[] | null>(null);
   const [err, setErr] = useState(false);
   const [world, setWorld] = useState<{ date: string; close: number }[] | null>(null);
@@ -59,7 +60,7 @@ export default function RiskSheet({ line, state, set, peerStore }: { line: LineD
       {!pts && !err && <p className="text-[13px] text-ink-muted">Lecture de l’historique des cours…</p>}
       {pts && (
         <div className="flex flex-col gap-3">
-          <PriceChart pts={pts} symbol={symbol} ccyNote={ccyNote} unit={line.toEur === 1 ? '\u00a0€' : ''} orders={mine} avg={line.qty > 0 && line.toEur ? line.avgCost / line.toEur : null}>
+          <PriceChart valuation={valuation} pts={pts} symbol={symbol} ccyNote={ccyNote} unit={line.toEur === 1 ? '\u00a0€' : ''} orders={mine} avg={line.qty > 0 && line.toEur ? line.avgCost / line.toEur : null}>
             {reading ? <TechReading r={reading} /> : <p className="mt-3 border-t border-line pt-3 text-[13px] text-ink-muted">Pas de gros mouvement ces 6 derniers mois (au moins 3 % en une séance et deux fois le mouvement habituel) : pas de lecture technique à faire.</p>}
           </PriceChart>
           <div className="num grid gap-3 sm:grid-cols-3">
