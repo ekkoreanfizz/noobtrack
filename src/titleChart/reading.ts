@@ -1,7 +1,7 @@
 import type { TitleData } from '@/titleChart/data';
 import type { LineItem, Reading, Slant, Zone, ZoneEdits, ZoneItem } from '@/titleChart/types';
 import type { VideoDrawing } from '@/titleChart/videoZones';
-import { broken, channelTop, contacts, lastHigh, lastLow, lastTops, middle, onLine, pastOf, tall } from '@/titleChart/zones';
+import { broken, channelTop, contacts, isAbove, lastHigh, lastLow, lastTops, middle, onLine, pastOf, tall } from '@/titleChart/zones';
 
 /*
  * What the long-term chart shows: the zones of the author's last video when he drew the title, else the computed ones,
@@ -21,14 +21,15 @@ export function autoZones(d: TitleData, detail: Detail): Zone[] {
   const m = d.rows('m'), { now, t } = nowOf(d), v = d.video, read = d.read();
   const five: Zone[] = d.five().map((z, i) => ({ ...z, id: `c${i}`, src: 'c' }));
   const free = (l: Zone[]): Loose => (z) => l.every((h) => z.lo > h.hi || z.hi < h.lo);
-  const under = (l: Zone[]) => l.filter((z) => middle(z) < now).sort((a, b) => b.hi - a.hi);
+  const under = (l: Zone[]) => l.filter((z) => z.lo <= now).sort((a, b) => b.hi - a.hi);
   /* The band of the lows today: a computed zone it crosses adds nothing as a first support. */
   const low = v?.line ? onLine({ from: { date: v.line[0], price: v.line[1] }, perMonth: v.line[2] }, t) : (() => { const l = read.find((x) => x.role === 'tendance')?.line; return l ? onLine(l, t) : 0; })();
   const ok: Loose = (z) => !broken(m, z) && !(low > z.lo * 0.98 && low < z.hi * 1.02);
   const his: Zone[] = v ? v.zones.map(([lo, hi], i) => ({ lo, hi, id: `v${i}`, src: 'v' })) : [];
   const nearest = (z: { lo: number; hi: number }) => [...five].sort((a, b) => Math.abs(middle(a) - middle(z)) - Math.abs(middle(b) - middle(z)))[0];
+  const floors = d.floors().map((z, i): Zone => ({ ...z, id: `s${i}`, src: 'c' }));
   let l: Zone[] = detail === 'Complet' ? [...his, ...five.filter((z) => free(his)(z) && ok(z))].slice(0, MAX)
-    : v ? his : [...d.floors().map((z, i): Zone => ({ ...z, id: `s${i}`, src: 'c' })), ...read.flatMap((x) => (x.zone ? [nearest(x.zone)] : [])).filter((z, i, a) => z && a.indexOf(z) === i && middle(z) >= now)].filter((z) => !broken(m, z));
+    : v ? his : [...floors, ...read.flatMap((x) => (x.zone ? [nearest(x.zone)] : [])).filter((z, i, a) => z && a.indexOf(z) === i && z.lo > now && free(floors)(z))].filter((z) => !broken(m, z));
   /* A first support far below his own is no help today: the closest one is shown too, in place of the lowest when there are already three. */
   const close = under(five).find((z) => free(l)(z) && ok(z) && (z.lo > low || low > now)), first = under(l)[0];
   if ((v || detail === 'Complet') && close && (!first || (first.hi < now * 0.88 && close.hi > first.hi))) {
@@ -38,7 +39,7 @@ export function autoZones(d: TitleData, detail: Detail): Zone[] {
   for (const z of [lastLow(d.calm(), now), lastTops(m, now)]) if (z && free(l)(z)) l = [...l, z];
   /* Nothing, or a single ceiling, above the price: the last big top is the next thing it will meet. */
   const high = lastHigh(m, now);
-  if (high && free(l)(high) && l.filter((z) => middle(z) > now).length < 2) {
+  if (high && free(l)(high) && l.filter((z) => z.lo > now).length < 2) {
     /* Where the top of the channel passes today, it already says it. */
     const { lid } = slants(d), top = lid ? onLine(lid, t) : 0;
     if (!(top > high.lo * 0.98 && top < high.hi * 1.02)) l = [...l, high];
@@ -90,9 +91,8 @@ export function readTitle(d: TitleData, detail: Detail, e: ZoneEdits = noEdits()
   if (m.length < 12) return { zones: [], lines: [], lid: null };
   const { now } = nowOf(d), { lines, lid } = slants(d);
   const all = shownZones(d, detail, e).map((z): Omit<ZoneItem, 'role'> => {
-    const past = pastOf(m, z), pts = contacts(middle(z) < now ? d.calm() : m, z), first = pts[0]?.date ?? m.slice(-300).find((x) => x[2] >= z.lo && x[3] <= z.hi)?.[0] ?? m[Math.max(0, m.length - 60)][0];
-    /* The price came from below and is still inside: the zone is what it has to get through, not what holds it. */
-    return { past, above: middle(z) > now || (past.fromBelow && now >= z.lo && now <= z.hi), zone: { ...z, pts, first } };
+    const past = pastOf(m, z), above = isAbove(z, now, past.fromBelow), pts = contacts(above ? m : d.calm(), z), first = pts[0]?.date ?? m.slice(-300).find((x) => x[2] >= z.lo && x[3] <= z.hi)?.[0] ?? m[Math.max(0, m.length - 60)][0];
+    return { past, above, zone: { ...z, pts, first } };
   });
   const floors = all.filter((x) => !x.above).sort((a, b) => b.zone.hi - a.zone.hi).map((x, i): ZoneItem => ({ ...x, role: i ? 'secours' : 'arrivee' }));
   const lids = all.filter((x) => x.above).sort((a, b) => a.zone.lo - b.zone.lo).map((x, i): ZoneItem => ({ ...x, role: i ? 'apres' : 'obstacle' }));

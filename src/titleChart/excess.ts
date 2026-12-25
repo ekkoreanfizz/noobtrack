@@ -38,7 +38,8 @@ export function offExcess<T extends Band>(z: T, m: Row[], calm: Row[], now: numb
   /* An old top turned support holds the zone by itself, whatever the wick did: he leaves it there. */
   if (calm.some((x, i) => i > 0 && i < calm.length - 1 && x[2] >= z.lo && x[2] <= z.hi && calm.slice(Math.max(0, i - TOP), i + TOP + 1).every((y) => y[2] <= x[2]))) return z;
   const wide = z.hi - z.lo, lo = Math.min(Math.min(...turns), z.hi - wide * 0.35);
-  return { ...z, lo, hi: Math.max(z.hi, lo + wide * 0.8) };
+  /* The price is inside: moved over it, the zone would stop being the support it is in. */
+  return lo > now ? z : { ...z, lo, hi: Math.max(z.hi, lo + wide * 0.8) };
 }
 
 /** The zones of a chart, off the excesses. */

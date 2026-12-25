@@ -15,6 +15,9 @@ export const onLine = (l: Pick<Slant, 'from' | 'perMonth'>, t: number) => l.from
 /** From the lowest to the highest price of the last 25 years. */
 export const tall = (m: Row[]) => { const p = m.slice(-LOOK); return Math.max(...p.map((x) => x[2])) - Math.min(...p.map((x) => x[3])); };
 
+/** On which side of the price a zone lies. The price inside: what holds it when it came from above, what it has to get through when it came from below. */
+export const isAbove = (z: Band, now: number, fromBelow: boolean) => z.lo > now || (z.hi >= now && fromBelow);
+
 /** The visits of the price to a zone (2 % around it): a refusal counts when the price then moves 5 % away within a year. */
 export function pastOf(m: Row[], z: Band): Past {
   const p = m.slice(-LOOK), n = p.length, lo = z.lo * 0.98, hi = z.hi * 1.02;
