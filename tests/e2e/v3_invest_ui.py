@@ -36,10 +36,10 @@ with sync_playwright() as p:
     pg.get_by_role('button',name='Composition',exact=True).click(); pg.wait_for_timeout(500)  # 1.9.23 : carte repliée
     res['camembert secteurs']=pg.locator('.recharts-pie').count()>=2
     pg.get_by_role('tab',name='Performance').click(); pg.wait_for_timeout(1500); pg.screenshot(path='/tmp/t/perf.png',full_page=True); t=norm(pg.inner_text('main'))
-    res['courbe d’évolution affichée']='Évolution' in t and 'Ton compte' in t
-    pg.get_by_role('radio',name='CAC 40').click(); pg.wait_for_timeout(1200)
+    res['courbe d’évolution affichée']='Évolution' in t and 'Toi' in t
+    pg.get_by_label('Comparer à').select_option(label='CAC 40'); pg.wait_for_timeout(1200)
     t=norm(pg.inner_text('main'))
-    res['comparaison CAC 40']=pg.get_by_role('radio',name='CAC 40').get_attribute('aria-checked')=='true'
+    res['comparaison CAC 40']=pg.get_by_label('Comparer à').evaluate('e=>e.selectedOptions[0].textContent')=='CAC 40'
     print('DBG',[l for l in t.split('\n') if '2026' in l][:4])
     h=pg.evaluate("document.getElementById('main-scroll').scrollHeight"); pg.set_viewport_size({'width':1440,'height':h+20}); pg.wait_for_timeout(700)
     pg.screenshot(path=f'{OUT}/invest_full.png')

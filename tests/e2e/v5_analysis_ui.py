@@ -25,16 +25,20 @@ with sync_playwright() as p:
     pg.get_by_role('button',name='Investissements').first.click(); pg.wait_for_timeout(700); pg.get_by_role('tab',name='Dividendes',exact=True).click(); pg.wait_for_timeout(1500)
     pr=pg.get_by_role('region',name='Projection des dividendes'); pr.scroll_into_view_if_needed(); pt=norm(pr.inner_text())
     # 1.9.1 : « Combien tes dividendes peuvent te rapporter par mois ? »
-    res['projection : question et 10/20/30 ans']='Combien tes dividendes peuvent te rapporter par mois' in pt and all(f'Dans {n} ans' in pt for n in (10,20,30)) and 'Versé en plus' in pt and 'Valeur des lignes' in pt
-    def tile(n): return norm(pr.locator('div.rounded-xl',has_text=f'Dans {n} ans').first.inner_text())
-    t100=tile(10); res['projection : 100 € par mois → 12 000 € versés en 10 ans']='12 000 €' in t100
+    res['projection : trois rendements']=all(x in pt for x in ('Prudent','Moyen','Favorable','par an'))
+    def far(n): pr.get_by_label('Nombre d’années').fill(str(n)); pg.wait_for_timeout(200)
+    def box(): return norm(pr.locator('div.rounded-xl',has_text='tes dividendes te rapporteraient').first.inner_text())
+    def euros(): return [int(re.sub(r'\D','',x)) for x in re.findall(r'\n([\d ]+) €(?=\n)',box())]
+    pr.get_by_label('Montant ajouté chaque mois').fill('100'); far(10)
+    res['projection : 100 € par mois → 12 000 € ajoutés en 10 ans']='12 000 €' in box()
+    v=euros(); res['projection : favorable > moyen > prudent']=len(v)==3 and v[0]>v[1]>v[2]
     pr.get_by_label('Montant ajouté chaque mois').fill('250'); pg.wait_for_timeout(300)
-    res['projection : montant libre 250 € → 30 000 € versés']='30 000 €' in tile(10)
+    res['projection : montant libre 250 € → 30 000 € ajoutés']='30 000 €' in box()
     pr.get_by_role('button',name='Détail par titre ›').click(); pg.wait_for_timeout(200)
     res['projection : détail par titre avec total']='Total' in norm(pr.inner_text()) and pr.locator('table tbody tr').count()>=2
-    pr.get_by_role('button',name=re.compile('^Hypothèses')).click(); pg.wait_for_timeout(200)
-    before=tile(30); pr.get_by_role('switch').click(); pg.wait_for_timeout(200)
-    res['projection : réinvestir non change le résultat']='Réinvestir les dividendes : non' in pr.inner_text() and tile(30)!=before
+    pr.get_by_role('button',name=re.compile('^Ce sont des hypothèses')).click(); pg.wait_for_timeout(200)
+    far(30); before=box(); pr.get_by_role('switch').click(); pg.wait_for_timeout(200)
+    res['projection : réinvestir non change le résultat']='Réinvestir les dividendes : non' in pr.inner_text() and box()!=before
     pg.evaluate("localStorage.removeItem('projection-dividendes-v2')")
     pr.screenshot(path=os.path.join(OUT,'analyse_projection.png'))
     pg.get_by_role('tab',name='Mes comptes').click(); pg.wait_for_timeout(400)

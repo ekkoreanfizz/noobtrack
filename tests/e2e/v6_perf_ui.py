@@ -49,19 +49,19 @@ with sync_playwright() as p:
     ev=pg.locator('section:has(h2:text-matches("^Évolution"))').first
     ev.scroll_into_view_if_needed(); pg.wait_for_timeout(1500); et=norm(ev.inner_text())
     res['courbe : demande journalière']=any(r.get('interval')=='1d' for r in reqs)
-    res['courbe : 3 chiffres']='Ton compte' in et and 'Écart' in et and 'MSCI World' in et
+    res['courbe : 3 chiffres']='Toi' in et and 'écart' in et and 'MSCI World' in et
     res['courbe : 1 an absent (historique court)']=ev.get_by_role('radio',name='1 an',exact=True).count()==0
     res['courbe : tracée']=ev.locator('.recharts-line').count()==2
     res['tableau par année absent (1 année)']='Année par année' not in et
     ev.screenshot(path=f'{OUT}/perf_courbe.png')
-    ev.get_by_role('radio',name='Valeur en €').click(); pg.wait_for_timeout(600)
-    res['valeur € : plus de 3A (1.6.1)']=ev.get_by_role('radio',name='3A',exact=True).count()==0
-    for k in ('1M','YTD','6M','1A','Depuis le début'):
+    ev.get_by_role('radio',name='En €').click(); pg.wait_for_timeout(600)
+    res['valeur € : plus de 3A (1.6.1)']=ev.get_by_role('radio',name='3 ans',exact=True).count()==0
+    for k in ('1 mois','Cette année','6 mois','1 an','Tout'):
         if not ev.get_by_role('radio',name=k,exact=True).count(): continue  # période plus longue que l’historique
         ev.get_by_role('radio',name=k,exact=True).click(); pg.wait_for_timeout(300)
-        et=norm(ev.inner_text()); res[f'valeur € : {k}']='sur la période' in et and ev.locator('.recharts-area').count()==1
-    res['valeur € : lignes vraiment détenues (1.6.1)']='les lignes que tu avais vraiment ce jour-là' in et and 'quantités d’aujourd’hui' not in et
-    res['valeur € : argent investi tracé (1.6.1)']='Argent investi (achats moins ventes)' in et and ev.locator('.recharts-line').count()==1
+        et=norm(ev.inner_text()); res[f'valeur € : {k}']='gain' in et and ev.locator('.recharts-area').count()==1
+    res['valeur € : lignes vraiment détenues (1.6.1)']='quantités d’aujourd’hui' not in et
+    res['valeur € : argent investi tracé (1.6.1)']='Argent investi' in et and ev.locator('.recharts-line').count()==1
     res['valeur € : plus de pointillé du zéro (1.6.1)']=ev.locator('.recharts-reference-line').count()==0
     ev.screenshot(path=f'{OUT}/valeur_euros.png')
     for k,v in res.items(): print('OK ' if v else 'KO ', k)

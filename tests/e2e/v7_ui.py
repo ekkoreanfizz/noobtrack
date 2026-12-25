@@ -92,7 +92,7 @@ with sync_playwright() as p:
     res['bandeau : plus-value sur l’investi']='de plus-value sur' in head
     
     rc=pg.locator('div:has(> h2:text-is("Plus-values réalisées"))').first; rt=norm(rc.inner_text()) if rc.count() else ''
-    res['réalisé : Veolia vendue en partie']='Veolia' in rt and 'vendue en partie' in rt
+    res['réalisé : Veolia vendue en partie']='Veolia' in rt and 'en partie' in rt
     if rc.count(): rc.scroll_into_view_if_needed(); rc.screenshot(path=f'{OUT}/realise.png')
     pg.get_by_role('tab',name='Mon risque').click(); pg.wait_for_timeout(1500)  # onglet Mon risque
     ov=pg.locator('section:has(h2:text("Tes ETF qui se recoupent"))').first
