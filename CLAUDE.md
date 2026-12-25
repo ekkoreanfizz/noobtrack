@@ -207,10 +207,15 @@ Utilisateur : Aubin, sur un PC Windows (le dossier `donnees` à côté de son ex
 - 1.9.23 : « Marché » = onglets Jour / Semaine / Agenda (`market/MarketHead`, les `TabId` `market`, `marketWeek`, `agenda` restent ; `lastMarketTab` = dernier onglet, seulement depuis le menu ; un lien ouvre l'onglet voulu).
   « Analyser un titre » (`TitleTool`) et la watchlist sont dans `Analysis` (Mes titres), plus de page `discover`. Projection sous Retraite (`curve`). `FoldCard` = carte repliée sur une ligne (clé `noobtrack-cartes-ouvertes`) : Composition et Frais
   (`RealFees` + `FundCosts`), réaffichées une fois (`BREAKDOWN_BACK`). « À regarder aujourd'hui » : couleur = 5 dernières séances (constat, choix d'Aubin), `approach.ts` = ligne « Position » (à 3 % près) ; remplace la couleur selon z de la 1.9.22.
-  Budget (reste réel en haut, détail replié) : maquette montrée, pas encore décidée ; Aubin importe son relevé tous les mois. Tests : `tests/e2e/leger_ui.py`, `page_marche(pg, onglet)` dans `seed.py`.
+  Tests : `tests/e2e/leger_ui.py`, `page_marche(pg, onglet)` dans `seed.py`.
 - 1.9.24 : « Personnaliser » = colonne à côté de la page (`CustomPanel` : lignes à glisser, interrupteurs, Annuler, Ordre d'origine), même composant `CustomCards` pour Vue d'ensemble, Marché et Mes comptes ;
   `html[data-perso]` réserve la place. Mouvements dans `src/motion.ts` (rien si Windows est réglé sans animations), entrée de page `.page-in`, `FoldCard` déplié en hauteur.
   Budget : flèches d'une année à l'autre (`stateFor`, `setYear`), le mois importé s'ouvre après l'import. Tests : `tests/e2e/{perso,budget_janvier}_ui.py`.
+  Budget réel : `budgetReal.ts` (`realMonth`, `lastImported` = mois ouvert par défaut, car Aubin importe une fois le mois terminé), `budget/RealHero` (pas de « resté » sans revenu lu ; virement reçu inconnu
+  → « C'est un revenu ? »), `MonthBars`, `PlanRows`, le reste en `FoldCard`. Virement reçu nommé salaire/paie/rémunération = Revenu (`statementImport.ts`).
+  Animations (~¼ s, rien d'autre) : fermeture douce `useSoftExit.ts` (copie figée de l'élément ; `Modal`, `Toast`, `SideSheet`), marque qui glisse `slidingMark.ts` (un seul écouteur, lancé dans `App`), `Unfold`,
+  `Loading` (formes grises, à la place des « Lecture… » dans les cartes), `Amount` (ancien → nouveau montant ; jamais depuis zéro). Pas de courbe redessinée ni d'effet au défilement.
+  Tests : `tests/logic/v33.ts`, `tests/e2e/anim_ui.py`, `show_all_invest(pg)` (`seed.py`) affiche les cartes d'Investissements masquées au départ.
 - Lectures 1.5.0 : `Readings.tsx` (Substack) via
   `src/feeds.ts` et `server/feeds.ts` (`/api/flux`, seulement `*.substack.com/feed` et les flux de chaîne YouTube).
   Zone Bourse : leurs CGU interdisent toute reprise, même un lien sans autorisation → ne pas l'utiliser.

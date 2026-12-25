@@ -1,3 +1,4 @@
+import Unfold from '@/components/Unfold';
 import { Fragment, useCallback, useRef, useState } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { Cell, Pie, PieChart, ResponsiveContainer } from 'recharts';
@@ -96,14 +97,14 @@ export default function Donut({ items, total, ring: forced }: { items: RepItem[]
                 {!narrow && <span className="text-ink-muted">{eur0(d.value)}</span>}
                 <span className="w-12 text-right text-ink">{fr((d.value / sum) * 100, 1)}&nbsp;%</span>
               </li>
-              {pin === d.label && d.lines?.length ? <li><LinesBlock label={d.label} lines={d.lines} note={d.note} onClose={() => setPin(null)} /></li> : null}
-              {isOpen && kids.map((c) => (
+              {d.lines?.length ? <li><Unfold open={pin === d.label}><LinesBlock label={d.label} lines={d.lines} note={d.note} onClose={() => setPin(null)} /></Unfold></li> : null}
+              {kids && <li><Unfold open={isOpen}><ul>{kids.map((c) => (
                 <li key={`${d.label}-${c.label}`} onMouseEnter={() => setHover(i)} className={`-mx-1.5 ml-1 flex items-center gap-2 border-l border-line py-0.5 pl-4 pr-1.5 text-[12px] ${hover !== null && hover !== i ? 'opacity-60' : ''}`}>
                   <span className="min-w-0 flex-1 truncate text-ink-muted" title={c.label}>{c.label}</span>
                   <span className="text-ink-muted">{eur0(c.value)}</span>
                   <span className="w-12 text-right text-ink-muted">{fr((c.value / sum) * 100, 1)}&nbsp;%</span>
                 </li>
-              ))}
+              ))}</ul></Unfold></li>}
             </Fragment>
           );
         })}

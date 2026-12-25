@@ -10,13 +10,12 @@ const dateFr = (iso: string) => iso.split('-').reverse().join('/');
 const norm = (c: string) => c.replace(/^Autre (Fixe|Variable)$/, 'Autre');
 
 /** Planned vs real for one month: real = imported operations, by category (refunds count back). */
-export default function RealVsPlanned({ state, set, ym, planned, plannedIncome, onImport }: {
+export default function RealVsPlanned({ state, set, ym, planned, onImport }: {
   state: AppState;
   set: (fn: (p: AppState) => AppState) => void;
   /** Month shown, AAAA-MM. */
   ym: string;
   planned: BudgetExpense[];
-  plannedIncome: number;
   onImport: () => void;
 }) {
   const [showOps, setShowOps] = useState(false);
@@ -41,9 +40,7 @@ export default function RealVsPlanned({ state, set, ym, planned, plannedIncome, 
     .filter((x) => x.p > 0.005 || Math.abs(x.r) > 0.005)
     .sort((a, b) => (a.c === UNSORTED ? 1 : b.c === UNSORTED ? -1 : b.r - a.r));
   const maxReal = Math.max(1, ...rows.map((x) => x.r));
-  const realOut = [...real.values()].reduce((s, v) => s + v, 0);
-  const planOut = [...plan.values()].reduce((s, v) => s + v, 0);
-  const realIn = ops.filter((o) => o.category === INCOME).reduce((s, o) => s + o.amount, 0);
+  const name = new Date(`${ym}-15T12:00:00`).toLocaleDateString('fr-FR', { month: 'long' });
 
   const setCat = (o: RealOp, category: string) => set((p) => ({
     ...p,
@@ -55,20 +52,17 @@ export default function RealVsPlanned({ state, set, ym, planned, plannedIncome, 
   return (
     <div>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-[15px] font-semibold text-ink">Prévu / réel</h2>
+        <h2 className="text-[15px] font-semibold text-ink">{ops.length ? `Tes dépenses ${/^[aeiou]/.test(name) ? 'd’' : 'de '}${name}` : 'Tes vraies dépenses'}</h2>
         <button onClick={onImport} className="text-[13px] font-semibold text-brand hover:underline">Importer un relevé</button>
       </div>
       {!ops.length ? (
         <p className="mt-2 text-[13px] text-ink-muted">Importe le relevé PDF de ton compte courant pour comparer tes vraies dépenses du mois à ce que tu avais prévu.</p>
       ) : (
         <>
-          <div className="num mt-2 grid grid-cols-2 gap-3 text-[13px] sm:grid-cols-3">
-            <div><div className="text-xs text-ink-muted">Dépensé</div><div className={`text-[17px] font-semibold ${planOut > 0 && realOut > planOut ? 'text-accent-red' : 'text-ink'}`}>{eur(realOut)}</div><div className="text-xs text-ink-muted">prévu {eur(planOut)}</div></div>
-            <div><div className="text-xs text-ink-muted">Entrées (revenus)</div><div className="text-[17px] font-semibold text-ink">{eur(realIn)}</div><div className="text-xs text-ink-muted">prévu {eur(plannedIncome)}</div></div>
-          </div>
           <div className="mt-3 space-y-0.5">
             {rows.map((x) => {
-              const over = x.p > 0 && x.r > x.p + 0.005;
+              // A few cents over is not a budget overrun.
+              const over = x.p > 0 && x.r > x.p + 1;
               // Planned: share of the budget used. Not planned: size next to the biggest spending.
               const pct = x.p > 0 ? Math.min(100, Math.max(0, (x.r / x.p) * 100)) : Math.max(0, (x.r / maxReal) * 100);
               return (

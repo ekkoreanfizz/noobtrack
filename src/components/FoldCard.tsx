@@ -17,7 +17,7 @@ export default function FoldCard({ id, title, summary, children }: { id: string;
     <section className={`${DASH_FRAME} col-span-full`} aria-label={title}>
       {/* The title is the button; it covers the whole line. */}
       <div className="relative flex flex-wrap items-baseline gap-x-6 gap-y-1 rounded-2xl px-5 py-4 hover:bg-bg-hover/50">
-        <h2 className="w-[140px] shrink-0 text-[15px] font-semibold text-ink"><button type="button" aria-expanded={on} aria-controls={on ? body : undefined} onClick={flip} className="text-left after:absolute after:inset-0 after:rounded-2xl">{title}</button></h2>
+        <h2 className="w-[190px] shrink-0 text-[15px] font-semibold text-ink"><button type="button" aria-expanded={on} aria-controls={on ? body : undefined} onClick={flip} className="text-left after:absolute after:inset-0 after:rounded-2xl">{title}</button></h2>
         <span className="num min-w-0 flex-1 text-[13px] text-ink-muted">{summary}</span>
         <span aria-hidden="true" className="inline-flex shrink-0 items-center gap-1 text-[13px] font-semibold text-brand">{on ? 'Replier' : 'Voir'}<ChevronDown size={14} className={`transition-transform ${on ? 'rotate-180' : ''}`} /></span>
       </div>

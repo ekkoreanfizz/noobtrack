@@ -1,3 +1,4 @@
+import Unfold from '@/components/Unfold';
 import { useMemo, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import type { AppState } from '@/types';
@@ -23,11 +24,18 @@ function reason({ kind, sub }: SubscriptionAlert): { text: string; tip: string }
   return { text: `revient vers le ${day(sub.next!)}`, tip: 'Date estimée d’après tes anciens paiements.' };
 }
 
+/** The card on one line: cost per month, then what deserves a look. */
+export function subscriptionsText(state: AppState): string {
+  const { monthly, yearly, alerts } = reviewSubscriptions(state);
+  return [yearly > 0 ? `${eur0(monthly)} par mois en moyenne` : 'aucun repéré pour l’instant', ...(alerts.length ? [`${alertTitle(alerts[0])}${alerts.length > 1 ? `, ${alerts.length - 1} autre${alerts.length > 2 ? 's points' : ' point'} à regarder` : ''}`] : [])].join(' · ');
+}
+
 /** Payments that come back in the imported statements: the cost and the main alert, then one list on demand. */
-export default function Subscriptions({ state, set }: { state: AppState; set: (fn: (p: AppState) => AppState) => void }) {
+export default function Subscriptions({ state, set, inFold = false }: { state: AppState; set: (fn: (p: AppState) => AppState) => void; /** Inside a folded card, which already has the title and the cost: the detail only. */ inFold?: boolean }) {
   const ops = state.realOps ?? [];
   const review = useMemo(() => reviewSubscriptions(state), [state.realOps, state.subscriptionMarks, state.subscriptionSeen]); // eslint-disable-line react-hooks/exhaustive-deps
-  const [detail, setDetail] = useState(false);
+  const [opened, setDetail] = useState(false);
+  const detail = opened || inFold;
   const [paid, setPaid] = useState<string | null>(null);
   if (!ops.length) return null;
   const { alerts, active, stopped, hidden } = review;
@@ -47,14 +55,14 @@ export default function Subscriptions({ state, set }: { state: AppState; set: (f
 
   return (
     <div className="num">
-      <div className="flex items-center justify-between gap-2">
+      {!inFold && <div className="flex items-center justify-between gap-2">
         <h2 className="text-[15px] font-semibold text-ink">Abonnements</h2>
         {hasDetail && (
           <button onClick={() => setDetail((v) => !v)} aria-expanded={detail} className="flex items-center gap-1 text-[13px] font-semibold text-brand hover:underline">
             {detail ? 'Réduire' : 'Voir le détail'}<ChevronDown className={`h-4 w-4 transition ${detail ? 'rotate-180' : ''}`} />
           </button>
         )}
-      </div>
+      </div>}
       {review.yearly > 0 ? (
         <div className="mt-1.5 flex flex-wrap items-baseline gap-x-2.5" title="Les paiements de tous les 3 mois, 6 mois ou 1 an sont répartis sur l’année">
           <span className="font-display text-[28px] font-semibold leading-tight text-ink">{eur0(review.monthly)}</span>
@@ -70,8 +78,7 @@ export default function Subscriptions({ state, set }: { state: AppState; set: (f
         </p>
       )}
 
-      {detail && (
-        <>
+      <Unfold open={detail}>
           <ul className="mt-3.5">
             {rows.map((s) => {
               const a = alertOf(s), why = a && reason(a), cancel = marks[s.key]?.status === 'cancel';
@@ -91,12 +98,12 @@ export default function Subscriptions({ state, set }: { state: AppState; set: (f
                       { label: 'Pas un abonnement', onClick: () => mark(s.key, 'not') },
                     ]} />
                   </div>
-                  {paid === s.key && (
+                  <Unfold open={paid === s.key}>
                     <div className="flex flex-wrap gap-x-4 gap-y-1 pb-1 pt-0.5 text-[12.5px] text-ink-muted">
                       {[...s.ops].reverse().slice(0, 12).map((o) => <span key={o.id} className="whitespace-nowrap">{dayYear(o.date)} : {eur(-o.amount)}</span>)}
                       {s.ops.length > 12 && <span>et {s.ops.length - 12} avant</span>}
                     </div>
-                  )}
+                  </Unfold>
                 </li>
               );
             })}
@@ -107,8 +114,7 @@ export default function Subscriptions({ state, set }: { state: AppState; set: (f
               {hidden.length > 0 && <p>{hidden.length} ligne{hidden.length > 1 ? 's' : ''} retirée{hidden.length > 1 ? 's' : ''} par toi. <button onClick={showAll} className="font-semibold text-brand hover:underline">Remettre</button></p>}
             </div>
           )}
-        </>
-      )}
+      </Unfold>
     </div>
   );
 }

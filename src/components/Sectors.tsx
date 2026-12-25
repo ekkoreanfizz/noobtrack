@@ -1,3 +1,4 @@
+import Loading from '@/components/Loading';
 import { useMemo, useState } from 'react';
 import type { AppState } from '@/types';
 import { computePositions } from '@/positions';
@@ -73,7 +74,7 @@ export default function Sectors({ state }: { state: AppState }) {
       </div>
 
       {failed && <p className="rounded-lg bg-warn-bg px-4 py-3 text-[13px] text-ink">Les cours des secteurs n’ont pas pu être lus (connexion ou Yahoo Finance indisponible). Réessaie plus tard.</p>}
-      {!failed && !view && <p className={`${DASH_FRAME} px-6 py-8 text-[13px] text-ink-muted`}>Lecture des cours des secteurs…</p>}
+      {!failed && !view && <Loading text="Lecture des cours des secteurs…" className={`${DASH_FRAME} px-6 py-7`} rows={5} />}
       {view && detail && <AllSectors view={view} subs={subs} period={period} picked={sub} onPick={setSub} />}
       {view && line && !detail && (
         <>

@@ -1,12 +1,9 @@
-import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import type { ReactNode } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { chartTip } from '@/components/ChartTip';
+import MonthBars from '@/components/budget/MonthBars';
 import { eur0, fr } from '@/format';
 import type { MonthTotals } from '@/budgetYear';
 
-const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
-const SHORT = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+export const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 const PARTS = [
   { key: 'fixed', label: 'Fixes', color: '#e3b5d3' },
   { key: 'courantes', label: 'Courantes', color: '#f0c674' },
@@ -16,33 +13,41 @@ const PARTS = [
 const box = 'rounded-xl border border-white/15 bg-white/[0.08] px-3.5 py-2.5';
 const arrow = 'grid h-7 w-7 place-items-center rounded-full bg-white/10 text-white hover:bg-white/20 disabled:opacity-30';
 
+export const BAND = 'grid gap-6 rounded-2xl border-[1.5px] border-[rgb(var(--band-1))] bg-[linear-gradient(135deg,rgb(var(--band-1))_0%,rgb(var(--band-2))_60%,rgb(var(--band-3))_100%)] px-6 py-6 text-white shadow-[0_3px_0_rgb(var(--band-0)),0_8px_20px_rgb(43_33_24/0.13)] sm:px-7 lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)]';
+
+/** ‹ Novembre 2026 › */
+export function MonthNav({ year, month, onMonth, canBack, canNext }: { year: number; month: number; onMonth: (m: number) => void; canBack: boolean; canNext: boolean }) {
+  return (
+    <div className="flex items-center gap-2 text-[13px] text-[#e9dccd]">
+      <button type="button" onClick={() => onMonth(month - 1)} disabled={!canBack} aria-label="Mois précédent" className={arrow}><ChevronLeft className="h-4 w-4" /></button>
+      <span className="min-w-[118px] text-center font-semibold text-white">{MONTHS[month].charAt(0).toUpperCase() + MONTHS[month].slice(1)} {year}</span>
+      <button type="button" onClick={() => onMonth(month + 1)} disabled={!canNext} aria-label="Mois suivant" className={arrow}><ChevronRight className="h-4 w-4" /></button>
+    </div>
+  );
+}
+
 /** Band of the Budget page: what is left of the month, how the income is split, and the free money month by month. */
-export default function BudgetHero({ year, month, totals, year12, editType, paid, scheduled, onMonth, canBack, canNext, right }: {
+export default function BudgetHero({ year, month, totals, year12, editType, paid, scheduled, onMonth, canBack, canNext }: {
   year: number; month: number; totals: MonthTotals; year12: MonthTotals[]; editType: boolean;
   /** Savings already paid in and scheduled this month (accounts linked to the lines). */
-  paid: number; scheduled: number; onMonth: (m: number) => void; canBack: boolean; canNext: boolean; right?: ReactNode;
+  paid: number; scheduled: number; onMonth: (m: number) => void; canBack: boolean; canNext: boolean;
 }) {
   const { income, fixed, courantes, savings, reste } = totals;
   const rate = income > 0 ? (savings / income) * 100 : 0;
   const spent = fixed + courantes;
   const split = income > 0 ? PARTS.map((p) => ({ ...p, value: Math.max(0, totals[p.key]) })).filter((p) => p.value > 0) : [];
   const splitTotal = split.reduce((s, p) => s + p.value, 0);
-  const bars = year12.map((t) => ({ label: SHORT[t.month], value: Math.round(t.reste), month: t.month }));
   const yearReste = year12.reduce((s, t) => s + t.reste, 0);
 
   return (
-    <section aria-label="Budget du mois" className="grid gap-6 rounded-2xl border-[1.5px] border-[rgb(var(--band-1))] bg-[linear-gradient(135deg,rgb(var(--band-1))_0%,rgb(var(--band-2))_60%,rgb(var(--band-3))_100%)] px-6 py-6 text-white shadow-[0_3px_0_rgb(var(--band-0)),0_8px_20px_rgb(43_33_24/0.13)] sm:px-7 lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)]">
+    <section aria-label="Budget du mois" className={BAND}>
       <div className="min-w-0">
         {editType ? (
           <div className="text-[13px] text-[#e9dccd]">Budget type · utilisé par les mois sans montants à eux</div>
         ) : (
-          <div className="flex items-center gap-2 text-[13px] text-[#e9dccd]">
-            <button type="button" onClick={() => onMonth(month - 1)} disabled={!canBack} aria-label="Mois précédent" className={arrow}><ChevronLeft className="h-4 w-4" /></button>
-            <span className="min-w-[118px] text-center font-semibold text-white">{MONTHS[month].charAt(0).toUpperCase() + MONTHS[month].slice(1)} {year}</span>
-            <button type="button" onClick={() => onMonth(month + 1)} disabled={!canNext} aria-label="Mois suivant" className={arrow}><ChevronRight className="h-4 w-4" /></button>
-          </div>
+          <MonthNav year={year} month={month} onMonth={onMonth} canBack={canBack} canNext={canNext} />
         )}
-        <div className="mt-3 text-[13px] text-[#e9dccd]">{reste >= 0 ? 'Reste libre ce mois' : 'Il manque ce mois'}</div>
+        <div className="mt-3 text-[13px] text-[#e9dccd]">{reste >= 0 ? 'Reste libre prévu ce mois' : 'Il manque, d’après tes montants prévus'}</div>
         <div className={`font-display num mt-0.5 text-[40px] font-semibold leading-tight tracking-tight sm:text-[50px] ${reste < 0 ? 'text-[#ffc4b8]' : ''}`}>{reste < 0 ? '−' : ''}{eur0(Math.abs(reste))}</div>
         <div className="num mt-1.5 flex flex-wrap gap-1.5 text-[12.5px]">
           {income > 0 && <span className="rounded-full bg-white/15 px-2.5 py-0.5 font-semibold text-[#c9f0d6]" title="Épargne prévue divisée par les revenus du mois">taux d’épargne {fr(rate, 1)}{'\u00a0'}%</span>}
@@ -68,22 +73,11 @@ export default function BudgetHero({ year, month, totals, year12, editType, paid
           </div>
         </div>
       </div>
-      {right ?? <div className="min-w-0">
+      <div className="min-w-0">
         <div className="num text-[13px] text-[#e9dccd]">Reste libre prévu, mois par mois · <b className="font-semibold text-white">{eur0(yearReste)}</b> sur l’année</div>
-        <div className="mt-2 h-[270px]">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={bars} margin={{ top: 10, right: 4, left: 4, bottom: 0 }}>
-              <XAxis dataKey="label" tick={{ fill: '#e0cfbd', fontSize: 11 }} axisLine={false} tickLine={false} interval={0} />
-              <YAxis hide />
-              <Tooltip cursor={{ fill: 'rgba(255,255,255,0.08)' }} content={chartTip({ title: (l) => String(l), value: (v) => eur0(v), name: () => 'Reste libre' })} />
-              <Bar dataKey="value" radius={[4, 4, 0, 0]} isAnimationActive={false}>
-                {bars.map((b) => <Cell key={b.month} onClick={() => !editType && onMonth(b.month)} className={editType ? '' : 'cursor-pointer'} fill={b.value < 0 ? '#ffb4a3' : !editType && b.month === month ? '#ffffff' : 'rgba(255,255,255,0.35)'} />)}
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
+        <div className="mt-2"><MonthBars band height={270} months={year12.map((t) => ({ month: t.month, value: t.reste }))} current={editType ? undefined : month} onMonth={editType ? undefined : onMonth} /></div>
         <p className="mt-1 text-[12px] text-[#e0cfbd]">Clique sur un mois pour l’ouvrir. Une prime versée une fois par an fait monter son mois.</p>
-      </div>}
+      </div>
     </section>
   );
 }

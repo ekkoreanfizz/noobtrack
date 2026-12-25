@@ -1,3 +1,4 @@
+import Loading from '@/components/Loading';
 import type { Week } from '@/weekSummary';
 import { DASH_FRAME } from '@/components/dashboard/DashCard';
 import { eur, fr } from '@/format';
@@ -16,7 +17,7 @@ export default function WeekSummary({ week, failed, hasLines, reading }: { week:
       <p className="mt-0.5 text-[13px] text-ink-muted">De la meilleure à la moins bonne, dernier cours contre la clôture du vendredi d’avant.</p>
       {!hasLines ? <p className="mt-3 text-[13px] text-ink-muted">Ajoute tes actions et tes ETF dans Investissements pour voir ici celles qui ont le plus bougé.</p>
         : failed ? <p className="mt-3 rounded-lg bg-warn-bg px-3 py-2 text-[13px] text-ink">Les cours de la semaine n’ont pas pu être lus (connexion ou Yahoo Finance indisponible). Réessaie plus tard.</p>
-        : !week || reading ? <p className="mt-3 text-[13px] text-ink-muted">Lecture des cours de la semaine…</p>
+        : !week || reading ? <Loading text="Lecture des cours de la semaine…" className="mt-3" />
         : !lines.length ? <p className="mt-3 text-[13px] text-ink-muted">Pas assez de cours pour tes lignes cette semaine.</p> : (
           <ul className="mt-2 divide-y divide-line">
             {lines.map((l) => (

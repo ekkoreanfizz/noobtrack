@@ -1,3 +1,4 @@
+import Amount from '@/components/Amount';
 import { useState } from 'react';
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { NetWorthSnapshot } from '@/localSnapshots';
@@ -48,7 +49,7 @@ export default function DashHero({ netWorth, debt = 0, earned, posts, snaps }: {
     <section aria-label="Patrimoine net" className="grid gap-6 rounded-2xl border-[1.5px] border-[rgb(var(--band-1))] bg-[linear-gradient(135deg,rgb(var(--band-1))_0%,rgb(var(--band-2))_60%,rgb(var(--band-3))_100%)] px-6 py-6 text-white shadow-[0_3px_0_rgb(var(--band-0)),0_8px_20px_rgb(43_33_24/0.13)] sm:px-7 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
       <div className="min-w-0">
         <div className="text-[13px] text-[#e9dccd]">Patrimoine net</div>
-        <div className="font-display num mt-1 text-[40px] font-semibold leading-tight tracking-tight sm:text-[50px]">{eur0(netWorth)}</div>
+        <div className="font-display num mt-1 text-[40px] font-semibold leading-tight tracking-tight sm:text-[50px]"><Amount value={netWorth} /></div>
         {earned && (
           <div className="num mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px]"
             title="Ce que tes placements ont rapporté (hausse ou baisse des cours, ventes, dividendes). L’argent que tu as versé n’est pas compté : ce n’est pas un gain.">

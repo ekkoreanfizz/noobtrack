@@ -1,3 +1,4 @@
+import Unfold from '@/components/Unfold';
 import { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import type { TwoLines } from '@/recapText';
@@ -24,14 +25,14 @@ export default function RecapRow({ t, right }: { t: TwoLines; right?: React.Reac
           <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline">
             {open ? 'Masquer' : 'Voir'} {t.articles.length > 1 ? `les ${t.articles.length} articles` : 'l’article'} <ChevronDown size={12} className={open ? 'rotate-180' : ''} />
           </button>
-          {open && (
+          <Unfold open={open}>
             <ul className="mt-1 space-y-0.5">
               {t.articles.map((a) => (
                 <li key={a.link}><a href={a.link} target="_blank" rel="noreferrer" title="Ouvrir l’article" className="block truncate text-[12px] text-ink-muted hover:text-ink hover:underline">
                   « {a.title} » <span className="text-ink-faint">· {a.publisher} · {ago(a.time)}</span></a></li>
               ))}
             </ul>
-          )}
+          </Unfold>
         </>
       )}
     </div>

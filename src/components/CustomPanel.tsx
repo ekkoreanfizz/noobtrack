@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { GripVertical, X } from 'lucide-react';
 import { calm } from '@/motion';
+import { useSoftExit } from '@/useSoftExit';
 import { currentUiZoom } from '@/uiZoom';
 
 export interface PanelCard { id: string; label: string; on: boolean }
@@ -18,7 +19,7 @@ export default function CustomPanel({ cards, onOrder, onToggle, onFind, onReset,
 }) {
   const [drag, setDrag] = useState<Drag | null>(null);
   const start = useRef<{ y: number; id: string; from: number; row: number } | null>(null);
-  const panel = useRef<HTMLElement>(null), moved = useRef(false);
+  const panel = useSoftExit<HTMLElement>(), moved = useRef(false);
   const ids = cards.map((c) => c.id);
 
   // The page makes room for the column.

@@ -1,3 +1,4 @@
+import Unfold from '@/components/Unfold';
 import { useState } from 'react';
 import { toPct } from '@/components/portfolio/orders';
 import type { AppState, BrokerEnvelope, Holding, OrderSide } from '@/types';
@@ -127,7 +128,7 @@ export default function AccountView(props: AccountProps) {
         </div>
       </div>
 
-      {showFees && (
+      <Unfold open={showFees}>
         <DashCard label="Réglages du compte">
           <DashTitle title="Réglages du compte" right={<button onClick={() => setShowFees(false)} className="text-[12.5px] text-ink-muted hover:text-ink">Fermer</button>} />
           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2.5 text-sm">
@@ -208,7 +209,7 @@ export default function AccountView(props: AccountProps) {
             <button onClick={() => setEnvToDelete(viewEnv)} className="font-semibold text-accent-red hover:underline">Supprimer le compte</button>
           </div>
         </DashCard>
-      )}
+      </Unfold>
 
       <InvestHero label={[viewEnv.kind === viewEnv.name ? viewEnv.kind : `${viewEnv.name} (${viewEnv.kind})`, broker, plural(envPositions.length, 'ligne')].filter(Boolean).join(' · ')}
         total={stocks + cashEur(viewEnv)} pnl={pnl} pnlPct={cost ? (pnl / cost) * 100 : 0} invested={cost} mix={mix}

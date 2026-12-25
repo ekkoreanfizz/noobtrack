@@ -1,23 +1,19 @@
 import { currentUiZoom } from '@/uiZoom';
+import { useSoftExit } from '@/useSoftExit';
 import { useEffect, useRef, useState, type InputHTMLAttributes, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 
-export function Modal({
-  open,
-  onClose,
-  title,
-  children,
-  maxWidth = 'max-w-lg',
-}: {
-  open: boolean;
-  onClose: () => void;
-  title: string;
-  children: ReactNode;
-  maxWidth?: string;
-}) {
+type ModalProps = { onClose: () => void; title: string; children: ReactNode; maxWidth?: string };
+
+export function Modal({ open, ...rest }: ModalProps & { open: boolean }) {
+  return open ? <ModalBox {...rest} /> : null;
+}
+
+/** Mounted only while the window is open, so that it can also leave softly. */
+function ModalBox({ onClose, title, children, maxWidth = 'max-w-lg' }: ModalProps) {
+  const box = useSoftExit<HTMLDivElement>();
   useEffect(() => {
-    if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);
     document.body.style.overflow = 'hidden';
@@ -25,12 +21,10 @@ export function Modal({
       window.removeEventListener('keydown', onKey);
       document.body.style.overflow = '';
     };
-  }, [open, onClose]);
-
-  if (!open) return null;
+  }, [onClose]);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div ref={box} className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-ink/40 backdrop-blur-sm animate-[fadeIn_0.15s_ease-out]" onClick={onClose} />
       <div role="dialog" aria-modal="true" aria-label={title} className={`relative w-full ${maxWidth} max-h-[calc(90vh/var(--ui-zoom,1))] overflow-y-auto rounded-2xl border-[1.5px] border-[rgb(var(--band-1))] bg-bg-panel shadow-[0_3px_0_rgb(var(--band-0)),0_16px_40px_rgb(43_33_24/0.25)] animate-[scaleIn_0.15s_ease-out]`}>
         <header className="sticky top-0 z-10 flex items-center justify-between bg-[linear-gradient(135deg,rgb(var(--band-1))_0%,rgb(var(--band-2))_100%)] px-5 py-3.5 text-white">

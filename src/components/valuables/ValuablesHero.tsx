@@ -1,3 +1,4 @@
+import Amount from '@/components/Amount';
 import type { Valuable } from '@/types';
 import { eur0, fr } from '@/format';
 import { currentValue, isStale, paidTotal, qty, VALUABLE_CATEGORIES, valuablesTotals } from '@/valuables';
@@ -25,7 +26,7 @@ export default function ValuablesHero({ list, onCategory }: { list: Valuable[]; 
     <section aria-label="Objets de valeur" className="grid gap-6 rounded-2xl border-[1.5px] border-[rgb(var(--band-1))] bg-[linear-gradient(135deg,rgb(var(--band-1))_0%,rgb(var(--band-2))_60%,rgb(var(--band-3))_100%)] px-6 py-6 text-white shadow-[0_3px_0_rgb(var(--band-0)),0_8px_20px_rgb(43_33_24/0.13)] sm:px-7 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
       <div className="min-w-0">
         <div className="text-[13px] text-[#e9dccd]">Objets de valeur · {t.items} objet{t.items > 1 ? 's' : ''}{t.items !== list.length ? ` sur ${list.length} lignes` : ''}</div>
-        <div className="font-display num mt-1 text-[40px] font-semibold leading-tight tracking-tight sm:text-[50px]">{eur0(t.value)}</div>
+        <div className="font-display num mt-1 text-[40px] font-semibold leading-tight tracking-tight sm:text-[50px]"><Amount value={t.value} /></div>
         <div className="num mt-1.5 flex flex-wrap gap-1.5 text-[12.5px]">
           {t.gainPct !== null && <span className={`rounded-full bg-white/15 px-2.5 py-0.5 font-semibold ${t.gain >= 0 ? 'text-[#c9f0d6]' : 'text-[#ffc9c2]'}`} title="Sur les objets dont le prix payé est connu">{pct(t.gainPct)} depuis l’achat</span>}
           {stale > 0 ? <span className="rounded-full bg-[#ffd8a8]/25 px-2.5 py-0.5 font-semibold text-[#ffe2bf]" title="Estimations de plus de 6 mois">{stale} estimation{stale > 1 ? 's' : ''} à mettre à jour</span>

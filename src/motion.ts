@@ -35,11 +35,47 @@ export function vanish(els: Element[], done: () => void): () => void {
   return () => { for (const a of all) { a.onfinish = null; a.cancel(); } };
 }
 
-/** Opens (or closes) a block in height; `done` once it is over. Nothing is cut off outside the movement. */
-export function unfold(el: HTMLElement, open: boolean, done?: () => void): void {
-  if (calm()) { done?.(); return; }
+/** Opens (or closes) a block in height; `done` once it is over. Nothing is cut off outside the movement. The returned function stops it. */
+export function unfold(el: HTMLElement, open: boolean, done?: () => void): () => void {
+  if (calm()) { done?.(); return () => {}; }
   const full = { height: `${el.offsetHeight}px`, opacity: 1 }, none = { height: '0px', opacity: 0, paddingTop: '0px', paddingBottom: '0px' };
   el.style.overflow = 'hidden';
-  const a = el.animate(open ? [none, full] : [full, none], { duration: open ? 260 : 200, easing: EASE, fill: open ? 'none' : 'forwards' });
+  const a = el.animate(open ? [none, full] : [full, none], { duration: open ? 240 : 160, easing: EASE, fill: open ? 'none' : 'forwards' });
   a.onfinish = () => { el.style.overflow = ''; done?.(); };
+  return () => { a.onfinish = null; a.cancel(); el.style.overflow = ''; };
+}
+
+/** A picture of `el` as it is now: typed text, drawings and scrolling included, nothing in it answers any more. */
+function pictureOf(el: HTMLElement): HTMLElement {
+  const copy = el.cloneNode(true) as HTMLElement;
+  const pairs = <T extends Element>(sel: string) => [...el.querySelectorAll<T>(sel)].map((x, i) => [x, copy.querySelectorAll<T>(sel)[i]] as const);
+  for (const [a, b] of pairs<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>('input:not([type=file]), textarea, select')) b.value = a.value;
+  for (const [a, b] of pairs<HTMLCanvasElement>('canvas')) if (a.width && a.height) b.getContext('2d')?.drawImage(a, 0, 0);
+  for (const f of copy.querySelectorAll('iframe')) f.removeAttribute('src');
+  for (const x of [copy, ...copy.querySelectorAll('[role], [aria-label]')]) { x.removeAttribute('role'); x.removeAttribute('aria-label'); }
+  copy.setAttribute('aria-hidden', 'true');
+  copy.inert = true;
+  copy.style.pointerEvents = 'none';
+  return copy;
+}
+
+/**
+ * Lets a window or a message go softly: React takes it away at once, a picture of it fades out in its place.
+ * To call as the component goes (cleanup of a layout effect), while it is still on the page.
+ */
+export function leaveSoftly(el: HTMLElement | null, slide = 10): void {
+  if (!el || calm()) return;
+  const inner = el.querySelector<HTMLElement>('[role=dialog]'), top = inner?.scrollTop ?? 0;
+  const copy = pictureOf(el);
+  queueMicrotask(() => {
+    if (el.isConnected) return; // still there (React's double call in development)
+    document.body.appendChild(copy);
+    for (const x of [copy, ...copy.querySelectorAll<HTMLElement>('*')]) x.style.animation = 'none';
+    const box = inner ? copy.lastElementChild as HTMLElement : copy;
+    if (inner) box.scrollTop = top;
+    const base = getComputedStyle(box).transform.replace('none', '');
+    if (inner) copy.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: 'ease-in', fill: 'forwards' });
+    box.animate([{ opacity: 1, transform: base || 'none' }, { opacity: 0, transform: `translateY(${slide}px) ${base}` }], { duration: 160, easing: 'ease-in', fill: 'forwards' })
+      .onfinish = () => copy.remove();
+  });
 }

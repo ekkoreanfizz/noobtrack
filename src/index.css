@@ -190,6 +190,21 @@
   to { opacity: 1; transform: none; }
 }
 .page-in { animation: pageIn 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); }
+/* A message at the bottom of the window. `translate` leaves alone the `transform` that centres it. */
+@keyframes toastIn { from { opacity: 0; translate: 0 16px; } to { opacity: 1; translate: 0 0; } }
+.toast-in { animation: toastIn 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); }
+@keyframes sheetIn { from { transform: translateX(48px); opacity: 0; } to { transform: none; opacity: 1; } }
+.side-sheet > :first-child { animation: fadeIn 0.18s ease-out; }
+.side-sheet > :last-child { animation: sheetIn 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); }
+/* An amount that has just changed: a short glow, green up and red down. */
+@keyframes amountUp { 0%, 40% { color: var(--glow-up); } }
+@keyframes amountDown { 0%, 40% { color: var(--glow-down); } }
+.amount-up { animation: amountUp 0.9s ease-out; }
+.amount-down { animation: amountDown 0.9s ease-out; }
+:root { --glow-up: #a8efc0; --glow-down: #ffb4a3; }
+/* A card being read: its shape in grey. */
+@keyframes waiting { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+.waiting { animation: waiting 1.4s ease-in-out infinite; }
 /* « Personnaliser » is open: the page leaves room for its column. */
 @media (min-width: 1024px) { html[data-perso] #main-scroll { padding-right: 316px; } html[data-perso] .perso-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; } }

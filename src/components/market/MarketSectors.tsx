@@ -1,3 +1,4 @@
+import Loading from '@/components/Loading';
 import type { TabId } from '@/components/Sidebar';
 import type { Zone } from '@/sectorRotation';
 import { SECTOR_FUNDS } from '@/sectorFunds';
@@ -12,7 +13,8 @@ function ZoneMoves({ zone, week, moves, failed, go }: { zone: Zone; week: boolea
   const label = SECTOR_FUNDS[zone].label;
   // « Secteurs » has no « today »: it opens on its shortest period.
   const open = (key = '') => { openSectors(zone, '1S', key); go?.('sectors'); };
-  if (!moves) return <p className="text-[13px] text-ink-muted">{label} : {failed ? 'cours non lus (connexion ou Yahoo Finance indisponible). Réessaie plus tard.' : 'lecture des cours…'}</p>;
+  if (!moves && !failed) return <Loading text={`${label} : lecture des cours…`} rows={4} />;
+  if (!moves) return <p className="text-[13px] text-ink-muted">{label} : cours non lus (connexion ou Yahoo Finance indisponible). Réessaie plus tard.</p>;
   const { big, rows } = moves, first = big[0], last = big[big.length - 1];
   const shown = rows && [...rows.filter((r) => r.gap > 0).slice(0, 3), ...rows.filter((r) => r.gap < 0).slice(-3)];
   return (
@@ -22,7 +24,7 @@ function ZoneMoves({ zone, week, moves, failed, go }: { zone: Zone; week: boolea
         <span className="text-xs text-ink-muted">{week ? `depuis lundi ${dayMonth(moves.date)}` : `séance du ${dayMonth(moves.date)}`}</span>
       </div>
       {first && last && <p className="num my-2 px-2 text-[13px] text-ink">Grand secteur en tête : <b className="font-semibold">{first.name} {signed(first.gap)}</b>. En queue : <b className="font-semibold">{last.name} {signed(last.gap)}</b>.</p>}
-      {!shown ? <p className="px-2 py-2 text-[13px] text-ink-muted">Lecture du détail…</p> : <SubBars rows={shown} max={Math.max(1, ...shown.map((r) => Math.abs(r.gap)))} onPick={open} />}
+      {!shown ? <Loading text="Lecture du détail…" className="px-2 py-2" /> : <SubBars rows={shown} max={Math.max(1, ...shown.map((r) => Math.abs(r.gap)))} onPick={open} />}
       <button type="button" onClick={() => open()} className="mt-2 px-2 text-[12.5px] font-semibold text-brand hover:underline">Voir tous les secteurs ›</button>
     </section>
   );

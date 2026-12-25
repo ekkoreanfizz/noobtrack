@@ -1,3 +1,4 @@
+import Loading from '@/components/Loading';
 import { useEffect, useState } from 'react';
 import PriceChart from '@/components/analysis/PriceChart';
 import LineSheetModal from '@/components/analysis/LineSheetModal';
@@ -43,7 +44,7 @@ export default function TitleChart({ symbol, name, tie, plain = false, onFollow,
         </div>}
       </div>
       {!symbol ? <p className="rounded-lg bg-warn-bg px-3 py-2 text-[13px] text-ink">Le cours de ce titre n’a pas été trouvé sur Yahoo Finance.</p>
-        : !ready ? <p className="py-6 text-[13px] text-ink-muted">Lecture du cours…</p>
+        : !ready ? <Loading text="Lecture du cours…" className="py-6" />
         : ready.pts ? <PriceChart key={symbol} pts={ready.pts} symbol={symbol} ccyNote={plain || ready.currency === 'EUR' ? '' : ' (devise de cotation)'} unit={unit} />
         : <p className="rounded-lg bg-warn-bg px-3 py-2 text-[13px] text-ink">Le cours n’a pas pu être lu.</p>}
       {sheet !== null && symbol && <LineSheetModal line={asLine({ symbol, name, type: 'Action', added: '' }, sheet)} dividend={null} state={state} set={set} accountName="Analyse" subtitle={`${symbol} · cours ${eur(sheet)}`} onClose={() => setSheet(null)} />}

@@ -1,8 +1,9 @@
-- Menu plus court : une seule page « Marché » avec les onglets Jour, Semaine et Agenda, rouverte sur le dernier onglet utilisé
-- « Analyser un titre » et ta watchlist sont dans « Mes titres », avec la recherche en haut
-- À regarder aujourd'hui : vert ou rouge selon le mouvement des 5 dernières séances, et une ligne « Position » (près d'un support, d'une résistance, du plus haut ou du plus bas depuis un an)
-- Avenir : la courbe de ton épargne année par année est sous ta retraite
-- Investissements : Composition et Frais tiennent sur une ligne, un clic ouvre le détail et l'appli retient ton choix
+- Budget : la page s'ouvre sur ton dernier mois importé, avec ce qu'il t'est vraiment resté et tes dépenses par catégorie ; le reste tient sur des lignes à déplier
+- Un salaire reçu par virement compte comme un revenu ; pour les autres virements reçus, l'appli te demande
+- Le relevé de décembre se lit bien en janvier : des flèches passent d'une année à l'autre
+- « Personnaliser » : une colonne à côté de la page, avec des lignes à glisser, des interrupteurs et « Annuler »
+- Animations courtes : fenêtres, onglets, détails, chargements, montants qui changent (aucune si tu les as coupées dans Windows)
+- Si tu n'avais pas encore la 1.9.23 : menu plus court (Marché en onglets, « Analyser un titre » dans Mes titres), ligne « Position » dans « À regarder aujourd'hui », Composition et Frais repliés
 - Si tu n'avais pas encore la 1.9.22 : résultat des signes affiché, case « Secteur », semaine comptée depuis lundi partout, alerte PER seulement si elle baisse ton impôt, une carte en panne ne bloque plus l'appli
 - Si tu n'avais pas encore la 1.9.21 : hauts de canal et derniers sommets mieux tracés sur les graphiques, épaisseur des tracés réglable
 - Si tu n'avais pas encore la 1.9.20 : Avenir en trois scénarios, « Rembourser en avance ou placer ? » dans Crédits, dividendes comptés dans ta performance

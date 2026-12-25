@@ -1,3 +1,4 @@
+import SideSheet from '@/components/SideSheet';
 import type { RefObject } from 'react';
 import { ArrowDownToLine, ArrowUpFromLine, X } from 'lucide-react';
 import type { AppState, BrokerEnvelope } from '@/types';
@@ -65,7 +66,7 @@ export default function OrderPanel(props: PanelProps) {
         const profile = brokerId ? state.brokerFeeProfiles[brokerId] : undefined;
         const close = () => { setShowAddOrderInEnv(false); setOrderError(null); };
         return (
-          <div className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true" aria-label="Nouvel ordre">
+          <SideSheet label="Nouvel ordre">
             <button aria-label="Fermer" onClick={close} className="absolute inset-0 bg-ink/35" />
             <div ref={orderModalRef} className="relative flex h-full w-full max-w-[480px] flex-col overflow-y-auto border-l border-line bg-bg-card shadow-2xl">
               <div className="sticky top-0 z-10 flex items-center justify-between border-b border-line bg-bg-card/95 px-6 py-4 backdrop-blur">
@@ -236,7 +237,7 @@ export default function OrderPanel(props: PanelProps) {
                 </div>
               </div>
             </div>
-          </div>
+          </SideSheet>
         );
       })()}
 

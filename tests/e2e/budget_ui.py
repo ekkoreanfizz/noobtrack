@@ -27,7 +27,7 @@ with sync_playwright() as p:
     pg.get_by_role('button',name='Retour à décembre').click(); pg.wait_for_timeout(300)
     t=norm(pg.inner_text('main'))
     res['bandeau dépenses 1 710 €']='1 710 €' in t
-    res['reste libre 790 €']='Reste libre ce mois' in t and '790 €' in t
+    res['reste libre 790 €']='Reste libre prévu ce mois' in t and '790 €' in t
     res['note PEA : 200 € programmés le 28 · 100 € à compléter']=bool(re.search(r'200,00 € programmés le 28/\d\d · 100,00 € à compléter', t))
     res['note Livret A : pas encore versé']='Pas encore versé ce mois' in t
     res['taux d’épargne 16,7 %']='16,7 %' in t

@@ -34,6 +34,13 @@ def show_all_dash(pg):
     pg.reload(); pg.wait_for_timeout(1200)
 
 
+def show_all_invest(pg):
+    """Cartes d'Investissements masquées au départ (réalisé, recoupement, dividendes, courbe) : les afficher toutes."""
+    pg.evaluate("""() => { localStorage.setItem('noobtrack-invest-layout', JSON.stringify({ order: [], hidden: [] }));
+      for (const v of ['190', '1923']) localStorage.setItem('noobtrack-invest-layout-' + v, '1'); }""")
+    pg.reload(); pg.wait_for_timeout(1200)
+
+
 def page_marche(pg, onglet):
     """Page « Marché » du menu, puis son onglet : Jour, Semaine ou Agenda (1.9.23)."""
     pg.locator('aside nav button').filter(has=pg.locator('span:text-is("Marché")')).click()

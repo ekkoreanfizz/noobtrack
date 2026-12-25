@@ -1,5 +1,5 @@
 import json,sys,os,datetime,math,random; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
-from seed import seed, H
+from seed import seed, H, show_all_invest
 from playwright.sync_api import sync_playwright
 OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'out'); res={}; errs=[]; reqs=[]
 def norm(t): return t.replace(' ',' ').replace('\xa0',' ')
@@ -34,7 +34,7 @@ with sync_playwright() as p:
     pg.route('**/api/benchmark-history',hist); pg.route('**/api/stock-quotes',quotes)
     for u in ('dividends','marche','actus'): pg.route(f'**/api/{u}',lambda r: r.fulfill(status=200,content_type='application/json',body='{"results":{},"indices":[],"news":{}}'))
     pg.route('**/api/justetf**',lambda r: r.fulfill(status=404,body=''))
-    seed(pg)
+    seed(pg); show_all_invest(pg)
     pg.get_by_role('button',name='Investissements').first.click(); pg.wait_for_timeout(2000)
     pg.locator('button[title="Ouvrir PEA et ses lignes"]').click(); pg.wait_for_timeout(800)  # refonte : vue d’un compte
     pg.wait_for_timeout(1500)

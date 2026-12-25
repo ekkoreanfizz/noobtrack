@@ -59,6 +59,8 @@ import { refreshAllPrices, applyFx, fillMissingExposure } from '@/quotes';
 import { useFx } from '@/fx';
 import { syncCredits } from '@/realEstate';
 import { eur0 } from '@/format';
+import { startSlidingMarks } from '@/slidingMark';
+import Loading from '@/components/Loading';
 import { useEveningSync } from '@/automations';
 
 /**
@@ -111,6 +113,7 @@ const isFirstRun = (() => {
 
 function AppInner() {
   useUiZoom();
+  useEffect(startSlidingMarks, []);
   const [multi, setMulti] = useLocalStorage<MultiYearState>(MAIN_STATE_KEY, defaultMultiYearState);
   const { appearance } = useTheme();
   const [tab, setTab] = useState<TabId>(() => appearance.startPage as TabId);
@@ -254,7 +257,7 @@ function AppInner() {
           <UpdateBanner />
           <StorageAlert />
           <ErrorBoundary what="Cette page" on={tab}>
-          <Suspense fallback={<div className="py-20 text-center text-sm text-ink-faint">Chargement…</div>}>
+          <Suspense fallback={<Loading text="Chargement…" page />}>
             <div key={tab} className="page-in">
             {tab === 'dashboard' && <Dashboard state={state} year={year} set={set} go={(t) => go(t, true)} onAction={onAction} />}
             {tab === 'savings' && <Savings state={state} set={set} year={year} go={go} />}

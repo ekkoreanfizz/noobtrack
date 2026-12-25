@@ -1,3 +1,4 @@
+import Loading from '@/components/Loading';
 import { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import type { AppState } from '@/types';
@@ -115,7 +116,7 @@ export default function Peers({ line, own, symbol, state, set, store }: {
               ))}
             </tbody>
           </table>
-          {!rows && <p className="py-2 text-[13px] text-ink-muted">Lecture des cours…</p>}
+          {!rows && <Loading text="Lecture des cours…" className="py-2" />}
         </div>
       )}
       <p className="mt-2 text-[11.5px] text-ink-faint">Cours et dividendes de Yahoo Finance{peers.some((p) => p.suggested) ? ' ; concurrents « suggérés » : entreprises du même secteur que Yahoo Finance rapproche de ta ligne' : ''}. Le PER, les marges et la dette viendront plus tard (chiffres officiels des entreprises).</p>

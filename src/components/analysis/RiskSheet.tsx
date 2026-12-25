@@ -1,3 +1,4 @@
+import Loading from '@/components/Loading';
 import { useEffect, useMemo, useState } from 'react';
 import type { AppState } from '@/types';
 import type { LineDividend } from '@/dividendStats';
@@ -58,7 +59,7 @@ export default function RiskSheet({ line, state, set, peerStore, valuation }: { 
   return (
     <>
       {err && <p className="rounded-lg bg-warn-bg px-3 py-2 text-[13px] text-ink">L’historique des cours n’a pas pu être lu (connexion ou Yahoo Finance indisponible).</p>}
-      {!pts && !err && <p className="text-[13px] text-ink-muted">Lecture de l’historique des cours…</p>}
+      {!pts && !err && <Loading text="Lecture de l’historique des cours…" />}
       {pts && (
         <div className="flex flex-col gap-3">
           <PriceChart valuation={valuation} pts={pts} symbol={symbol} ccyNote={ccyNote} unit={line.toEur === 1 ? '\u00a0€' : ''} orders={mine} avg={line.qty > 0 && line.toEur ? line.avgCost / line.toEur : null}>

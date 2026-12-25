@@ -1,3 +1,4 @@
+import Loading from '@/components/Loading';
 import { useEffect, useMemo, useState } from 'react';
 import { Check, SlidersHorizontal } from 'lucide-react';
 import { DASH_FRAME } from '@/components/dashboard/DashCard';
@@ -75,7 +76,7 @@ export default function Commodities({ week = false }: { week?: boolean }) {
               </div>
             </div>
           )}
-      {items === null ? <p className="mt-3 text-[13px] text-ink-muted">Lecture des cours…</p>
+      {items === null ? <Loading text="Lecture des cours…" className="mt-3" />
         : !items.length ? <p className="mt-3 text-[13px] text-ink-muted">Cours indisponibles pour le moment.</p>
         : !list.length ? <p className="mt-3 text-[13px] text-ink-muted">Aucune matière choisie : clique sur « Choisir » pour en ajouter.</p>
         : (

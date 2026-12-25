@@ -143,10 +143,11 @@ export const merchantKey = (label: string) => label.toUpperCase().replace(/[^A-Z
 
 export function proposeCategory(op: StatementOp, learned: Record<string, string> = {}): string {
   const k = merchantKey(op.label);
-  if (learned[k]) return learned[k];
+  // A payee known as an income can also be paid: money going out is never an income.
+  if (learned[k] && !(learned[k] === INCOME && op.amount < 0)) return learned[k];
   const up = op.label.toUpperCase();
   for (const [re, cat] of RULES) if (re.test(up)) return cat;
-  if (op.kind === 'virement') return TRANSFER;
+  if (op.kind === 'virement') return op.amount > 0 && /\bSALAIRES?\b|\bPAIE\b|\bPAYE\b|REMUNERATION/.test(`${up} ${op.raw.toUpperCase()}`) ? INCOME : TRANSFER;
   return UNSORTED;
 }
 

@@ -1,5 +1,5 @@
 import json,sys,os,datetime,math,random; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
-from seed import seed, H, show_all_dash
+from seed import seed, H, show_all_dash, show_all_invest
 from playwright.sync_api import sync_playwright
 # Version 1.4.0 : cours et risque, concurrents, alerte, renfort, ETF qui se recoupent et leurs frais,
 # plus-values réalisées, carte Évolution du patrimoine, performance dans le bilan. Données fictives.
@@ -76,7 +76,7 @@ with sync_playwright() as p:
     al.get_by_role('button',name='Masquer l’alerte pour aujourd’hui').click(); pg.reload(); pg.wait_for_timeout(2500)
     res['alerte : masquée jusqu’à demain']=pg.get_by_role('status').filter(has_text='depuis hier').count()==0
     # Carte Évolution du patrimoine (dans « Personnaliser » depuis 1.9.0)
-    show_all_dash(pg)
+    show_all_dash(pg); show_all_invest(pg)
     ev=pg.get_by_role('region',name='Évolution du patrimoine'); ev.scroll_into_view_if_needed(); pg.wait_for_timeout(800); et=norm(ev.inner_text())
     res['patrimoine : objets de valeur']='Objets de valeur' in et
     res['patrimoine : boutons de période']=all(ev.get_by_role('button',name=k,exact=True).count()==1 for k in ('1 sem.','1 mois','6 mois','1 an','Tout'))

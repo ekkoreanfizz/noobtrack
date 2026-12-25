@@ -1,0 +1,54 @@
+import type { AppState, RealOp } from '@/types';
+import { getMonthData, savedInMonth } from '@/budgetPlan';
+import { INCOME, TRANSFER, merchantKey } from '@/statementImport';
+
+/** What a month was really like: income and expenses of the imported statement, money paid into the accounts linked to the budget. */
+export interface RealMonth {
+  /** AAAA-MM. */
+  ym: string; income: number; spent: number; saved: number;
+  /** Income − expenses − money paid in. */
+  left: number;
+  /** Net of the transfers left out of the statement: neither income nor expense. */
+  transfers: number;
+  /** The largest transfer received and left out: maybe a salary. */
+  received: RealOp | null;
+  ops: number;
+  /** Planned savings lines not linked to an account: what was paid in for them is not known. */
+  unlinked: string[];
+}
+
+export const ymOf = (year: number, month: number) => `${year}-${String(month + 1).padStart(2, '0')}`;
+
+/** Null without a statement for that month. */
+export function realMonth(state: AppState, year: number, month: number, today = new Date()): RealMonth | null {
+  const ym = ymOf(year, month);
+  const ops = (state.realOps ?? []).filter((o) => o.date.startsWith(ym));
+  if (!ops.length) return null;
+  const sum = (keep: (c: string) => boolean) => ops.reduce((s, o) => (keep(o.category) ? s + o.amount : s), 0);
+  const income = sum((c) => c === INCOME);
+  // Refunds count back.
+  const spent = -sum((c) => c !== INCOME && c !== TRANSFER);
+  // Two lines can feed the same account: counted once.
+  const lines = (getMonthData(state, month).budgetSavings ?? []).filter((s) => s.amount > 0 || s.target);
+  const known = (t?: string) => savedInMonth(state, t, year, month, today) !== null;
+  const targets = [...new Set(lines.map((s) => s.target).filter(Boolean))];
+  const paid = targets.map((t) => savedInMonth(state, t, year, month, today)).filter((p) => p !== null);
+  const saved = paid.reduce((s, p) => s + p.paid, 0);
+  return { ym, income, spent, saved, left: income - spent - saved, transfers: sum((c) => c === TRANSFER), received: ops.filter((o) => o.category === TRANSFER && o.amount > 0).sort((a, b) => b.amount - a.amount)[0] ?? null, ops: ops.length, unlinked: lines.filter((s) => !known(s.target)).map((s) => s.name || 'une ligne sans nom') };
+}
+
+/** The month the page opens on: the last finished month with a statement (it is imported once the month is over), else the last one with a statement. */
+export function lastImported(state: Pick<AppState, 'realOps'>, today = new Date()): { year: number; month: number } | null {
+  const now = ymOf(today.getFullYear(), today.getMonth());
+  const all = [...new Set((state.realOps ?? []).map((o) => o.date.slice(0, 7)))].filter((ym) => ym <= now).sort();
+  const ym = all.filter((x) => x < now).pop() ?? all.pop();
+  return ym ? { year: Number(ym.slice(0, 4)), month: Number(ym.slice(5)) - 1 } : null;
+}
+
+/** « C’est un revenu »: every transfer received from that payee counts as income, and the next statements too. */
+export function countAsIncome(state: AppState, op: RealOp): AppState {
+  const key = merchantKey(op.label);
+  return { ...state,
+    realOps: (state.realOps ?? []).map((o) => (o.amount > 0 && o.category === TRANSFER && merchantKey(o.label) === key ? { ...o, category: INCOME } : o)),
+    merchantRules: { ...(state.merchantRules ?? {}), [key]: INCOME } };
+}

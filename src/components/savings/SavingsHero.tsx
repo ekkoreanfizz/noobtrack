@@ -1,3 +1,4 @@
+import Amount from '@/components/Amount';
 import { axisDate, monthTicks } from '@/chartDates';
 import { useMemo, useState } from 'react';
 import { Area, AreaChart, ReferenceDot, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
@@ -40,7 +41,7 @@ export default function SavingsHero({ accounts, deposits, interest, year, ratesT
     <section aria-label="Épargne disponible" className="grid gap-6 rounded-2xl border-[1.5px] border-[rgb(var(--band-1))] bg-[linear-gradient(135deg,rgb(var(--band-1))_0%,rgb(var(--band-2))_60%,rgb(var(--band-3))_100%)] px-6 py-6 text-white shadow-[0_3px_0_rgb(var(--band-0)),0_8px_20px_rgb(43_33_24/0.13)] sm:px-7 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
       <div className="min-w-0">
         <div className="text-[13px] text-[#e9dccd]">Épargne disponible · {accounts.length} livret{accounts.length > 1 ? 's' : ''}</div>
-        <div className="font-display num mt-1 text-[40px] font-semibold leading-tight tracking-tight sm:text-[50px]">{eur0(total)}</div>
+        <div className="font-display num mt-1 text-[40px] font-semibold leading-tight tracking-tight sm:text-[50px]"><Amount value={total} /></div>
         <div className="num mt-1.5 flex flex-wrap gap-1.5 text-[12.5px]">
           <span className="rounded-full bg-white/15 px-2.5 py-0.5 font-semibold text-[#c9f0d6]" title="Au taux actuel de chaque livret, sur le solde d’aujourd’hui. Les livrets réglementés versent leurs intérêts au 31 décembre.">≈ +{eur0(interest)} d’intérêts par an</span>
           {ratesOk !== null && <span className={`rounded-full px-2.5 py-0.5 ${ratesOk ? 'bg-white/10 text-[#f1e6da]' : 'bg-[#ffd8a8]/25 font-semibold text-[#ffe2bf]'}`} title={ratesTip}>{ratesOk ? 'taux à jour' : 'taux à mettre à jour'}</span>}

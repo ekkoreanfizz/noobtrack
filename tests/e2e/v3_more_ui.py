@@ -1,5 +1,5 @@
 import json,sys,os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
-from seed import seed, H, show_all_dash
+from seed import seed, H, show_all_dash, show_all_invest
 from playwright.sync_api import sync_playwright
 OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'out'); res={}; errs=[]
 def norm(t): return t.replace(' ',' ').replace('\xa0',' ')
@@ -8,7 +8,7 @@ with sync_playwright() as p:
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
     pg=b.new_page(viewport={'width':1440,'height':900}); pg.on('pageerror',lambda e: errs.append(str(e)[:300]))
     pg.route('**/api/benchmark-history', hist)
-    y=seed(pg); show_all_dash(pg)  # 1.9.0 : la projection fait partie des cartes masquées au départ
+    y=seed(pg); show_all_dash(pg); show_all_invest(pg)  # 1.9.0 : la projection fait partie des cartes masquées au départ
     t=norm(pg.inner_text('main'))
     res['projection sur l’accueil']='Projection' in t and 'Dans 20 ans' in t and 'par mois, à 4 % par an, prix : +2 % par an' in t
     pg.get_by_role('button',name='modifier',exact=True).first.click(); pg.wait_for_timeout(200)

@@ -27,9 +27,10 @@ with sync_playwright() as p:
     txt=lambda: norm(card.inner_text())
     menu=lambda n,x: (card.get_by_role('button',name='Actions pour '+n).click(),pg.get_by_text(x,exact=True).last.click(),pg.wait_for_timeout(250))
     t=txt()
-    res['fermée : coût et alerte seulement']='66 €' in t and '792 € par an' in t and 'STREAMFLIX a augmenté' in t and '1 autre point à regarder' in t and 'BOX INTERNET' not in t
+    res['fermée : coût et alerte seulement']='66 € par mois' in t and 'STREAMFLIX a augmenté' in t and '1 autre point à regarder' in t and 'BOX INTERNET' not in t
     card.screenshot(path=f'{OUT}/abonnements.png')
-    card.get_by_role('button',name='Voir le détail').click(); pg.wait_for_timeout(200); t=txt()
+    card.get_by_role('button',name='Abonnements',exact=True).click(); pg.wait_for_timeout(500); t=txt()
+    res['coût par an']='792 € par an' in t
     res['hausse']='a augmenté de 2,50 €' in t
     res['nouveau']='nouveau depuis le 14' in t and 'à confirmer' in t
     res['à regarder en premier']=t.index('STREAMFLIX')<t.index('CLOUD PHOTO')<t.index('BOX INTERNET')
@@ -42,16 +43,17 @@ with sync_playwright() as p:
     menu('JEUX EN LIGNE','À résilier'); res['à résilier']='à résilier' in txt() and 'encore prélevé' not in txt()
     pg.wait_for_timeout(700)
     st=json.loads(pg.evaluate(f"localStorage.getItem('{key}')")); s=st['years'][y]; res['marque enregistrée']=s['subscriptionMarks'].get('JEUX EN LIGNE',{}).get('status')=='cancel'
+    pg.evaluate("localStorage.removeItem('noobtrack-cartes-ouvertes')")
     s['subscriptionMarks']['JEUX EN LIGNE']['on']=ym(2,20); s['subscriptionSeen']=[]
     pg.evaluate("(v)=>localStorage.setItem('fin-tracker-v2',v)",json.dumps(st)); pg.reload(); pg.wait_for_timeout(1300)
     pg.get_by_role('button',name='Budget').first.click(); pg.wait_for_timeout(900)
     res['encore prélevé']='JEUX EN LIGNE est encore prélevé' in txt() and '2 autres points' in txt()
     card.screenshot(path=f'{OUT}/abonnements_ferme.png')
-    card.get_by_role('button',name='Voir le détail').click(); pg.wait_for_timeout(200)
+    card.get_by_role('button',name='Abonnements',exact=True).click(); pg.wait_for_timeout(500)
     card.screenshot(path=f'{OUT}/abonnements_detail.png')
     card.get_by_role('button',name='JEUX EN LIGNE',exact=True).click(); pg.wait_for_timeout(200); res['paiements']=txt().count(' : 4,99 €')==8
     menu('JEUX EN LIGNE','Je le garde'); res['je le garde']='encore prélevé' not in txt()
-    card.get_by_role('button',name='Réduire').click(); pg.wait_for_timeout(200); res['réduire']='BOX INTERNET' not in txt()
+    card.get_by_role('button',name='Abonnements',exact=True).click(); pg.wait_for_timeout(500); res['réduire']='BOX INTERNET' not in txt()
     b.close()
 for k,v in res.items(): print('OK' if v else 'KO',k)
 print('erreurs :',errs or 'aucune')

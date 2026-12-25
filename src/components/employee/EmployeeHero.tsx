@@ -1,3 +1,4 @@
+import Amount from '@/components/Amount';
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { EmployeeMove, EmployeePlan } from '@/types';
 import { chartTip } from '@/components/ChartTip';
@@ -42,7 +43,7 @@ export default function EmployeeHero({ plans, moves, year, onFill }: { plans: Em
     <section aria-label="Épargne salariale" className="grid gap-6 rounded-2xl border-[1.5px] border-[rgb(var(--band-1))] bg-[linear-gradient(135deg,rgb(var(--band-1))_0%,rgb(var(--band-2))_60%,rgb(var(--band-3))_100%)] px-6 py-6 text-white shadow-[0_3px_0_rgb(var(--band-0)),0_8px_20px_rgb(43_33_24/0.13)] sm:px-7 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
       <div className="min-w-0">
         <div className="text-[13px] text-[#e9dccd]">Épargne salariale · {plans.length} plan{plans.length > 1 ? 's' : ''}</div>
-        <div className="font-display num mt-1 text-[40px] font-semibold leading-tight tracking-tight sm:text-[50px]">{eur0(total)}</div>
+        <div className="font-display num mt-1 text-[40px] font-semibold leading-tight tracking-tight sm:text-[50px]"><Amount value={total} /></div>
         <div className="num mt-1.5 flex flex-wrap gap-1.5 text-[12.5px]">
           {fromCompany > 0.5 && <span className="rounded-full bg-white/15 px-2.5 py-0.5 font-semibold text-[#c9f0d6]" title="Abondement, intéressement et participation reçus cette année">+{eur0(fromCompany)} de ton entreprise</span>}
           {oldest && <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[#f1e6da]" title="Les montants viennent de tes relevés : l’appli ne se connecte pas à ton gestionnaire">relevé du {dateFr(oldest)}</span>}

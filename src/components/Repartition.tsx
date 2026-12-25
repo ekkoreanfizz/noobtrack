@@ -1,3 +1,4 @@
+import Unfold from '@/components/Unfold';
 import { Fragment, useState } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { eur0, fr } from '@/format';
@@ -58,7 +59,7 @@ export default function Repartition({ items, total, hover, onHover, hint, color 
         <span className={`text-right whitespace-nowrap ${sub ? 'text-[13px] text-ink-muted' : 'text-ink'}`}>{eur0(it.value)}</span>
         <span className={`text-right text-ink-muted whitespace-nowrap ${sub ? 'text-[13px]' : ''}`}>{fr(pct, 1)}&nbsp;%</span>
       </div>
-      {linesOpen && <LinesBlock label={it.label} lines={it.lines!} note={it.note} onClose={() => setPin(null)} />}
+      {!!it.lines?.length && !kids && <Unfold open={linesOpen}><LinesBlock label={it.label} lines={it.lines} note={it.note} onClose={() => setPin(null)} /></Unfold>}
       </Fragment>
     );
   };
@@ -67,7 +68,7 @@ export default function Repartition({ items, total, hover, onHover, hint, color 
       {items.map((it) => (
         <Fragment key={it.label}>
           {row(it, false)}
-          {it.children?.length && open.includes(it.label) ? <div className="mb-1 ml-1 max-h-[244px] overflow-y-auto overflow-x-hidden border-l border-line pr-1">{it.children.map((c) => row(c, true))}</div> : null}
+          {it.children?.length ? <Unfold open={open.includes(it.label)}><div className="mb-1 ml-1 max-h-[244px] overflow-y-auto overflow-x-hidden border-l border-line pr-1">{it.children.map((c) => row(c, true))}</div></Unfold> : null}
         </Fragment>
       ))}
       {hint && items.some((i) => i.lines?.length || i.children?.some((c) => c.lines?.length)) && <p className="mt-1 text-[11px] text-ink-faint">{hint}</p>}

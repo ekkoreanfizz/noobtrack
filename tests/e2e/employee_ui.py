@@ -18,7 +18,7 @@ with sync_playwright() as p:
     # ajouter un PEE
     pg.get_by_role('button',name='+ Ajouter un plan').click(); pg.wait_for_timeout(200)
     pg.get_by_label('Nom').fill('PEE Groupe'); pg.get_by_label('Gestionnaire').fill('Amundi'); pg.get_by_label('Solde du relevé (€)').fill('9 300'); pg.get_by_label('Dont disponible (€)').fill('4200')
-    pg.get_by_role('button',name='Ajouter le plan').click(); pg.wait_for_timeout(300)
+    pg.get_by_role('button',name='Ajouter le plan').click(); pg.wait_for_timeout(800)
     t=norm(pg.inner_text('main'))
     res['PEE ajouté']='PEE Groupe' in t and 'chez Amundi' in t and '4 200 € disponibles' in t
     res['total 14 300 €']='14 300 €' in t

@@ -1,3 +1,4 @@
+import Loading from '@/components/Loading';
 import { useMemo } from 'react';
 import type { AppState } from '@/types';
 import { computePositions } from '@/positions';
@@ -33,7 +34,7 @@ export default function BilanInvest({ state, from, to, gain, startValue, dividen
         <div className={tile} title="Gains des ventes faites sur la période"><div className="text-xs text-ink-muted">Plus-values réalisées</div><div className={`text-[18px] font-semibold ${tone(realized)}`}>{signed(realized)}</div></div>
         <div className={tile}><div className="text-xs text-ink-muted">Dividendes</div><div className="text-[18px] font-semibold text-ink">{eur0(dividends)}</div>{fees > 0.5 && <div className="text-xs text-ink-muted">frais d’ordres : {eur0(fees)}</div>}</div>
       </div>
-      {moves === null ? <p className="mt-3 text-[13px] text-ink-muted">Lecture des cours de la période…</p> : moves.length > 0 && (
+      {moves === null ? <Loading text="Lecture des cours de la période…" className="mt-3" /> : moves.length > 0 && (
         <div className="mt-3 grid gap-4 sm:grid-cols-2">
           {[{ t: 'En hausse', l: best }, { t: 'En baisse', l: worst }].filter((g) => g.l.length).map((g) => (
             <div key={g.t}><div className="text-xs text-ink-muted">{g.t}</div>

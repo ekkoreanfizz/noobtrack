@@ -1,3 +1,4 @@
+import Loading from '@/components/Loading';
 import { useState, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 import { DASH_FRAME } from '@/components/dashboard/DashCard';
@@ -57,7 +58,7 @@ export default function Readings({ articles, mine, picked, onPick, onTitle, chil
       )}
 
       {!authors.length && <p className="mt-3 px-1 text-[13px] text-ink-muted">Tu ne suis aucun auteur. Ajoute un Substack pour voir ses derniers articles ici.</p>}
-      {authors.length > 0 && !posts && <p className="mt-3 px-1 text-[13px] text-ink-muted">Lecture des articles…</p>}
+      {authors.length > 0 && !posts && <Loading text="Lecture des articles…" className="mt-3 px-1" />}
       {errors.length > 0 && <p className="mt-3 rounded-lg bg-warn-bg px-3 py-2 text-[13px] text-ink">Articles de {errors.join(', ')} pas lus pour l’instant (connexion ou site indisponible).</p>}
       {posts && posts.length === 0 && !errors.length && authors.length > 0 && <p className="mt-3 px-1 text-[13px] text-ink-muted">Aucun article pour l’instant.</p>}
 

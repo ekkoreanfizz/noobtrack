@@ -1,3 +1,5 @@
+import Loading from '@/components/Loading';
+import Unfold from '@/components/Unfold';
 import { useEffect, useState } from 'react';
 import { fetchCandles, type Candle } from '@/priceStats';
 import { todayOf, type TodayItem } from '@/today';
@@ -73,13 +75,13 @@ export default function TodayList({ titles }: { titles: TodayTitle[] }) {
     <section className="rounded-2xl border-[1.5px] border-line-strong/60 bg-bg-card shadow-[0_2px_0_rgb(var(--line)),0_6px_16px_rgb(43_33_24/0.07)] px-5 py-4 sm:px-6" aria-label="À regarder aujourd’hui">
       <h2 className="text-[15px] font-semibold text-ink">À regarder aujourd’hui{found && ` · ${fresh.length} titre${fresh.length > 1 ? 's' : ''} sur ${uniq.length}`}</h2>
       <p className="text-[12.5px] text-ink-muted">Seulement ce qui est nouveau à la dernière séance. Vert ou rouge : le cours a monté ou baissé sur 5 séances. Clique pour ouvrir la fiche.</p>
-      {!found ? <p className="mt-2 text-[13px] text-ink-muted">Lecture des cours…</p> : (
+      {!found ? <Loading text="Lecture des cours…" className="mt-2" /> : (
         <>
           {fresh.length ? <ul className="mt-3 flex flex-col gap-1.5">{fresh.map(row)}</ul> : <p className="mt-2 text-[13px] text-ink">Rien de nouveau : aucune cassure, aucun grand niveau touché, aucun RSI extrême depuis la séance d’avant.</p>}
           {standing.length > 0 && (
             <div className="mt-3">
               <button type="button" aria-expanded={older} onClick={() => setOlder((v) => !v)} className="text-[12.5px] font-semibold text-brand hover:underline">{older ? '▾' : '▸'} Déjà là les jours d’avant · {standing.length} titre{standing.length > 1 ? 's' : ''}</button>
-              {older && <ul className="mt-2 flex flex-col gap-1.5">{standing.map(row)}</ul>}
+              <Unfold open={older}><ul className="flex flex-col gap-1.5 pt-2">{standing.map(row)}</ul></Unfold>
             </div>
           )}
         </>

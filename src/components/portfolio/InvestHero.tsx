@@ -1,3 +1,4 @@
+import Amount from '@/components/Amount';
 import PeriodButtons from '@/components/PeriodButtons';
 import { dayMonth, dayMs, msDay, timeAxis, type CurvePeriod } from '@/chartDates';
 import { useState, type ReactNode } from 'react';
@@ -51,7 +52,7 @@ export default function InvestHero({ label, total, pnl, pnlPct, invested, mix, b
     <section aria-label={label} className="grid gap-6 rounded-2xl border-[1.5px] border-[rgb(var(--band-1))] bg-[linear-gradient(135deg,rgb(var(--band-1))_0%,rgb(var(--band-2))_60%,rgb(var(--band-3))_100%)] px-6 py-6 text-white shadow-[0_3px_0_rgb(var(--band-0)),0_8px_20px_rgb(43_33_24/0.13)] sm:px-7 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
       <div className="min-w-0">
         <div className="text-[13px] text-[#e9dccd]">{label}</div>
-        <div className="font-display num mt-1 text-[40px] font-semibold leading-tight tracking-tight sm:text-[50px]">{eur0(total)}</div>
+        <div className="font-display num mt-1 text-[40px] font-semibold leading-tight tracking-tight sm:text-[50px]"><Amount value={total} /></div>
         {invested > 0 && (
           <div className="num mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px]" title="Ce que tes lignes gagnent (ou perdent) par rapport à leur prix d’achat, frais compris. Pas encore encaissé.">
             <span className={`rounded-full bg-white/15 px-2.5 py-0.5 font-semibold ${pnl >= 0 ? 'text-[#c9f0d6]' : 'text-[#ffc9c2]'}`}>{pnl >= 0 ? '▲' : '▼'} {signed(pnl)} · {pct(pnlPct)}</span>

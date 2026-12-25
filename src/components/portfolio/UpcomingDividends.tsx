@@ -1,3 +1,4 @@
+import Loading from '@/components/Loading';
 import { useEffect, useMemo, useState } from 'react';
 import { Bar, BarChart, Cell, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { AppState } from '@/types';
@@ -51,7 +52,7 @@ export default function UpcomingDividends({ state, envelopeId }: { state: AppSta
       <h2 className="text-[15px] font-semibold text-ink">Tes dividendes des 12 prochains mois</h2>
       <p className="mt-0.5 text-[13px] text-ink-muted">Estimés : les versements de l’an dernier reconduits, {envelopeId || state.brokerEnvelopes.length === 1 ? 'avec tes actions d’aujourd’hui sur ce compte.' : 'avec tes actions d’aujourd’hui, tous comptes (PEA et comptes-titres).'}</p>
       {failed ? <p className="mt-3 rounded-lg bg-warn-bg px-3 py-2 text-[13px] text-ink">L’historique des dividendes n’a pas pu être lu (connexion ou Yahoo Finance indisponible). Réessaie plus tard.</p>
-        : !results ? <p className="mt-3 text-[13px] text-ink-muted">Lecture de l’historique des dividendes…</p>
+        : !results ? <Loading text="Lecture de l’historique des dividendes…" className="mt-3" />
         : total <= 0 ? <p className="mt-3 text-[13px] text-ink-muted">Aucun dividende attendu sur tes lignes : tes ETF sont peut-être capitalisants (ils réinvestissent eux-mêmes).</p> : (
           <div className="mt-3 grid gap-5 md:grid-cols-[minmax(0,260px)_minmax(0,1fr)]">
             <div className="num grid content-start gap-2.5">

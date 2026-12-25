@@ -1,3 +1,5 @@
+import Loading from '@/components/Loading';
+import Unfold from '@/components/Unfold';
 import { store } from '@/store';
 import { useEffect, useMemo, useState } from 'react';
 import { ChevronDown, RefreshCw } from 'lucide-react';
@@ -131,6 +133,7 @@ export default function DailyRecap({ state, page = false, bare = false, pickedIn
       {!hidden && (
         <>
           {error && !busy && <p className="mt-3 text-[13px] text-ink-muted">Les cours n’ont pas pu être lus (connexion ou site de cotation indisponible). <button onClick={() => void load(true)} className="font-semibold text-brand hover:underline">Réessayer</button></p>}
+          {bare && !data && busy && <><h2 className="border-b-[1.5px] border-line pb-2 text-[15px] font-semibold text-ink">Tes lignes aujourd’hui</h2><Loading text="Lecture des cours…" className="mt-3" /></>}
           {data && (
             <>
               {bare ? null : !mood && !chips.length ? (
@@ -165,7 +168,7 @@ export default function DailyRecap({ state, page = false, bare = false, pickedIn
                 if (!i) return null;
                 return (
                   <div className={`${bare ? 'mb-3' : 'mt-2'} rounded-lg bg-bg-hover px-4 py-3`}>
-                    {n === 'loading' || !n ? <p className="text-[13px] text-ink-muted">Lecture des articles du jour…</p> : <RecapRow t={indexTwo(i, data.indices, n, cutoff)} />}
+                    {n === 'loading' || !n ? <Loading text="Lecture des articles du jour…" /> : <RecapRow t={indexTwo(i, data.indices, n, cutoff)} />}
                   </div>
                 );
               })()}
@@ -181,12 +184,12 @@ export default function DailyRecap({ state, page = false, bare = false, pickedIn
                   {rest.length > 0 && (
                     <>
                       <button type="button" onClick={() => setMore((m) => !m)} aria-expanded={more} className="mt-1 text-xs font-semibold text-ink-muted hover:text-ink">{more ? 'Masquer les autres lignes' : `+ ${rest.length} autre${rest.length > 1 ? 's' : ''} ligne${rest.length > 1 ? 's' : ''}`}</button>
-                      {more && rest.map((l) => (
+                      <Unfold open={more}>{rest.map((l) => (
                         <div key={l.key} className="flex items-baseline justify-between gap-3 border-t border-line-soft py-2 text-[13px]">
                           <span className="min-w-0 truncate text-ink" title={l.why}>{l.name}{l.tag ? <span className="text-ink-muted"> · {TAG_LABEL[l.tag]}</span> : null}</span>
                           <span className={`num whitespace-nowrap font-semibold ${tone(l.pct)}`}>{pct(l.pct)} · {signed(l.dayEur)}</span>
                         </div>
-                      ))}
+                      ))}</Unfold>
                     </>
                   )}
                 </div>

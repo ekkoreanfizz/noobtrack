@@ -1,3 +1,4 @@
+import Loading from '@/components/Loading';
 import { useState } from 'react';
 import type { AppState } from '@/types';
 import type { TabId } from '@/components/Sidebar';
@@ -24,7 +25,7 @@ export default function VideoWeek({ state, set, go }: { state: AppState; set: (f
         {go && <button type="button" onClick={() => go('resources')} className="text-[13px] font-semibold text-brand hover:underline">Tout voir dans Ressources ›</button>}
       </div>
       {failed ? <p className="mt-3 rounded-lg bg-warn-bg px-3 py-2 text-[13px] text-ink">La chaîne n’a pas pu être lue (connexion ou YouTube indisponible). Réessaie plus tard.</p>
-        : video === undefined ? <p className="mt-3 text-[13px] text-ink-muted">Lecture de la dernière vidéo…</p>
+        : video === undefined ? <Loading text="Lecture de la dernière vidéo…" className="mt-3" />
         : !titles.length ? <p className="mt-3 text-[13px] text-ink-muted">Aucun titre dans le sommaire de la dernière vidéo.</p> : (
           <div className="mt-3 flex flex-wrap gap-1.5">
             {titles.map((t, i) => {

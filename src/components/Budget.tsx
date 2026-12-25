@@ -1,13 +1,17 @@
-import Subscriptions from '@/components/Subscriptions';
+import Subscriptions, { subscriptionsText } from '@/components/Subscriptions';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Lock } from 'lucide-react';
 import type { AppState, BudgetExpense, BudgetSaving, ExpenseKind, IncomeSource } from '@/types';
 import { eur, eur0, fr, uid } from '@/format';
 import { getFixedCategories, getVariableCategories } from '@/defaults';
-import { RowMenu } from '@/components/ui';
 import { DASH_FRAME } from '@/components/dashboard/DashCard';
 import BudgetHero from '@/components/budget/BudgetHero';
+import RealHero from '@/components/budget/RealHero';
+import MonthBars from '@/components/budget/MonthBars';
+import { CategorySelect, Row, Section, selectCls } from '@/components/budget/PlanRows';
+import Toast from '@/components/Toast';
+import FoldCard from '@/components/FoldCard';
 import { yearTotals } from '@/budgetYear';
+import { countAsIncome, lastImported, realMonth, type RealMonth } from '@/budgetReal';
 import { QUICK_ACTION_EVENT } from '@/components/Sidebar';
 import BudgetFlow, { type FlowGroup } from '@/components/BudgetFlow';
 import StatementImport from '@/components/StatementImport';
@@ -31,14 +35,16 @@ export default function Budget({ state: current, set, year, stateFor, setYear }:
 }) {
   const now = new Date();
   const lastYear = year ?? now.getFullYear();
-  const [thisYear, setThisYear] = useState(lastYear);
+  // Opens on the last month with a statement: that is where the real figures are.
+  const [start] = useState(() => { const m = lastImported(current, now); return m && (m.year === lastYear || (setYear && stateFor?.(m.year))) ? m : null; });
+  const [thisYear, setThisYear] = useState(start?.year ?? lastYear);
   const past = thisYear !== lastYear ? stateFor?.(thisYear) : undefined;
   // A past year keeps its own planned amounts; accounts and statements are always the ones of today.
   const state = useMemo<AppState>(() => (past ? { ...current, budgetMonths: past.budgetMonths, incomeSources: past.incomeSources, budgetExpenses: past.budgetExpenses, budgetSavings: past.budgetSavings } : current), [current, past]);
   const setPlan = (fn: (p: AppState) => AppState) => (past && setYear ? setYear(thisYear, fn) : set(fn));
   const canOpen = (y: number) => y === lastYear || !!(setYear && stateFor?.(y));
   const [importing, setImporting] = useState(false);
-  const [monthIdx, setMonthIdx] = useState(thisYear === now.getFullYear() ? now.getMonth() : 0);
+  const [monthIdx, setMonthIdx] = useState(start?.month ?? (thisYear === now.getFullYear() ? now.getMonth() : 0));
   const [editType, setEditType] = useState(false);
   /** Month `m` of the year shown; -1 is December of the year before, 12 January of the next one. */
   const openMonth = (m: number, y = thisYear) => {
@@ -49,6 +55,8 @@ export default function Budget({ state: current, set, year, stateFor, setYear }:
   };
   const [undo, setUndo] = useState<Undo>(null);
   const [focusId, setFocusId] = useState<string | null>(null);
+  /** « Ajouter une dépense » asked while another month was open: written once the current month is shown. */
+  const [adding, setAdding] = useState(false);
   const undoTimer = useRef<number>();
 
   const isCustom = !!state.budgetMonths?.[monthIdx];
@@ -105,10 +113,12 @@ export default function Budget({ state: current, set, year, stateFor, setYear }:
   };
   useEffect(() => () => window.clearTimeout(undoTimer.current), []);
   useEffect(() => {
-    const on = (e: Event) => { if ((e as CustomEvent).detail === 'expense') { e.preventDefault(); addExpense('courante'); } };
+    const on = (e: Event) => { if ((e as CustomEvent).detail === 'expense') { e.preventDefault(); if (lastYear === now.getFullYear() && (thisYear !== lastYear || monthIdx !== now.getMonth())) { openMonth(now.getMonth(), lastYear); setAdding(true); } else addExpense('courante'); } };
     window.addEventListener(QUICK_ACTION_EVENT, on);
     return () => window.removeEventListener(QUICK_ACTION_EVENT, on);
   });
+
+  useEffect(() => { if (adding) { setAdding(false); addExpense('courante'); } }, [adding]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const num = (raw: string) => (raw === '' ? 0 : Math.max(0, Number(raw.replace(',', '.')) || 0));
   const addIncome = () => { const id = uid(); setFocusId(id); write((d) => ({ ...d, incomeSources: [...d.incomeSources, { id, name: '', amount: 0 }] })); };
@@ -145,6 +155,16 @@ export default function Budget({ state: current, set, year, stateFor, setYear }:
   const monthName = cap(MONTHS[monthIdx]);
   const card = DASH_FRAME;
   const year12 = useMemo(() => yearTotals(state), [state]);
+  // With a statement, the month shows what really happened; the planned amounts fold up below.
+  const real = useMemo(() => (editType ? null : realMonth(state, thisYear, monthIdx)), [state, thisYear, monthIdx, editType]);
+  const before = useMemo(() => {
+    const out: RealMonth[] = [];
+    for (let m = monthIdx - 1; m >= 0 && out.length < 2; m--) { const r = realMonth(state, thisYear, m); if (r && r.income > 0) out.push(r); }
+    return out;
+  }, [state, thisYear, monthIdx]);
+  const months = useMemo(() => year12.map((t) => { const r = realMonth(state, thisYear, t.month); return { month: t.month, value: r && r.income > 0 ? r.left : t.reste, real: !!r && r.income > 0 }; }), [state, thisYear, year12]);
+  // A line being added is never hidden in a folded card.
+  const folded = !!real && !focusId;
   // Flow diagram: incomes of the month, then each block, then (detailed view) each category.
   const [flowView, setFlowView] = useLocalStorage<'global' | 'detailed'>('budget-flow-view', 'detailed');
   const byCategory = (list: BudgetExpense[]) => {
@@ -180,68 +200,30 @@ export default function Budget({ state: current, set, year, stateFor, setYear }:
     return { text: `${parts.join(' · ')} · ${eur(left)} à compléter` };
   };
 
-  return (
-    <div className="mx-auto flex max-w-[1160px] flex-col gap-5">
-      {editType ? (
-        <div>
-          <h1 className="font-display text-[30px] sm:text-[34px] font-semibold leading-tight text-ink">Ton budget type</h1>
-          <p className="mt-1.5 text-[13px] text-ink-muted">
-            Utilisé par les mois qui n’ont pas leurs propres montants ({monthsOnType} mois sur 12 en {thisYear}). Chaque changement s’applique à tous ces mois.{' '}
-            <button onClick={() => setEditType(false)} className="font-semibold text-brand hover:underline">Retour à {MONTHS[monthIdx]}</button>
-          </p>
-        </div>
-      ) : (
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <div className="text-[13px] text-ink-muted">Budget mensuel</div>
-            <h1 className="font-display mt-1 text-[30px] sm:text-[34px] font-semibold leading-tight text-ink">Budget</h1>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {isCustom && <button onClick={resetMonth} className="rounded-full border-[1.5px] border-line-strong/60 bg-bg-card px-3.5 py-1.5 text-[13px] font-semibold text-ink hover:bg-bg-hover" title={`${monthName} reprend les montants du budget type`}>Revenir au budget type</button>}
-            <button onClick={() => setEditType(true)} className="rounded-full bg-brand px-3.5 py-1.5 text-[13px] font-semibold text-white hover:opacity-90" title="Le budget type sert à tous les mois qui n’ont pas leurs propres montants">Modifier le budget type</button>
-          </div>
-        </div>
-      )}
-
-      <BudgetHero year={thisYear} month={monthIdx} editType={editType} onMonth={openMonth} canBack={monthIdx > 0 || canOpen(thisYear - 1)} canNext={monthIdx < 11 || canOpen(thisYear + 1)}
-        totals={{ month: monthIdx, income: totalIncome, fixed: totalFixed, courantes: totalCourantes, savings: totalSavings, reste, custom: isCustom }}
-        year12={editType ? Array.from({ length: 12 }, (_, m) => ({ month: m, income: totalIncome, fixed: totalFixed, courantes: totalCourantes, savings: totalSavings, reste, custom: false })) : year12}
-        paid={paidTotal} scheduled={scheduledTotal} />
-      {!editType && <p className="-mt-2 text-[12.5px] text-ink-muted">{isCustom ? `${monthName} a ses propres montants.` : `Une modification ici ne change que ${MONTHS[monthIdx]} ; le budget type reste le même.`}</p>}
-
-      {!editType && (
-        <section className={`${card} px-5 py-4`}>
-          <RealVsPlanned state={state} set={set} ym={`${thisYear}-${String(monthIdx + 1).padStart(2, '0')}`} planned={[...fixed, ...courantes]} plannedIncome={totalIncome} onImport={() => setImporting(true)} />
-        </section>
-      )}
-      {!editType && (state.realOps ?? []).length > 0 && (
-        <section className={`${card} px-5 py-4`}>
-          <Subscriptions state={state} set={set} />
-        </section>
-      )}
-      <StatementImport open={importing} onClose={() => setImporting(false)} onSaved={(ym) => openMonth(Number(ym.slice(5)) - 1, Number(ym.slice(0, 4)))} state={state} set={set} />
-
-      {/* Où va l'argent */}
-      <section className={`${card} px-5 py-4`}>
+  const ownAmounts = isCustom ? `${monthName} a ses propres montants.` : `Une modification ici ne change que ${MONTHS[monthIdx]} ; le budget type reste le même.`;
+  // Où va l'argent
+  const flow = (
+    <>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="text-[15px] font-semibold text-ink">{totalIncome > 0 ? `Où vont tes ${eur0(totalIncome)}` : 'Où va ton argent'}</h2>
-            {totalIncome > 0 && <span className="num text-[13px] text-ink-muted">taux d’épargne prévu : {fr(savingRate, 1)}&nbsp;%</span>}
-          </div>
-          <div role="radiogroup" aria-label="Vue du flux" className="hidden gap-1 sm:flex rounded-lg bg-bg-hover p-1 text-[13px]">
-            {([['global', 'Vue globale'], ['detailed', 'Vue détaillée']] as const).map(([v, l]) => (
-              <button key={v} role="radio" aria-checked={flowView === v} onClick={() => setFlowView(v)}
-                className={`rounded-md px-2.5 py-1 ${flowView === v ? 'bg-bg-card font-semibold text-ink shadow-sm' : 'text-ink-muted hover:text-ink'}`}>{l}</button>
-            ))}
-          </div>
+        <div>
+          <h2 className="text-[15px] font-semibold text-ink">{totalIncome > 0 ? `Où vont tes ${eur0(totalIncome)}` : 'Où va ton argent'}</h2>
+          {totalIncome > 0 && <span className="num text-[13px] text-ink-muted">taux d’épargne prévu : {fr(savingRate, 1)}&nbsp;%</span>}
         </div>
-        {reste < 0 && <p className="mt-2 rounded-lg bg-accent-red/10 px-3 py-2 text-[13px] text-accent-red">Il manque {eur(-reste)} : les dépenses et l’épargne prévues dépassent les revenus de ce mois.</p>}
-        <div className="mt-2">
-          <BudgetFlow incomes={flowIncomes} groups={flowGroups} detailed={flowView === 'detailed'} />
+        <div role="radiogroup" aria-label="Vue du flux" className="hidden gap-1 sm:flex rounded-lg bg-bg-hover p-1 text-[13px]">
+          {([['global', 'Vue globale'], ['detailed', 'Vue détaillée']] as const).map(([v, l]) => (
+            <button key={v} role="radio" aria-checked={flowView === v} onClick={() => setFlowView(v)}
+              className={`rounded-md px-2.5 py-1 ${flowView === v ? 'bg-bg-card font-semibold text-ink shadow-sm' : 'text-ink-muted hover:text-ink'}`}>{l}</button>
+          ))}
         </div>
-      </section>
-
-      {/* Les quatre blocs */}
+      </div>
+      {reste < 0 && <p className="mt-2 rounded-lg bg-accent-red/10 px-3 py-2 text-[13px] text-accent-red">Il manque {eur(-reste)} : les dépenses et l’épargne prévues dépassent les revenus de ce mois.</p>}
+      <div className="mt-2">
+        <BudgetFlow incomes={flowIncomes} groups={flowGroups} detailed={flowView === 'detailed'} />
+      </div>
+    </>
+  );
+  // Les quatre blocs
+  const blocks = (
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Section title="Revenus" total={totalIncome} sub="Net versé, après impôt à la source. Les loyers viennent de l’Immobilier" onAdd={addIncome} addLabel="Ajouter un revenu" empty="Aucun revenu pour l’instant.">
           {manualRentLike && <p className="border-t border-line py-2 text-xs text-accent-amber">Les loyers sont repris de la page Immobilier : vérifie qu’une ligne saisie à la main ne fait pas doublon.</p>}
@@ -322,96 +304,75 @@ export default function Budget({ state: current, set, year, stateFor, setYear }:
           })}
         </Section>
       </div>
+  );
+
+  return (
+    <div className="mx-auto flex max-w-[1160px] flex-col gap-5">
+      {editType ? (
+        <div>
+          <h1 className="font-display text-[30px] sm:text-[34px] font-semibold leading-tight text-ink">Ton budget type</h1>
+          <p className="mt-1.5 text-[13px] text-ink-muted">
+            Utilisé par les mois qui n’ont pas leurs propres montants ({monthsOnType} mois sur 12 en {thisYear}). Chaque changement s’applique à tous ces mois.{' '}
+            <button onClick={() => setEditType(false)} className="font-semibold text-brand hover:underline">Retour à {MONTHS[monthIdx]}</button>
+          </p>
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <div className="text-[13px] text-ink-muted">Budget mensuel</div>
+            <h1 className="font-display mt-1 text-[30px] sm:text-[34px] font-semibold leading-tight text-ink">Budget</h1>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {isCustom && <button onClick={resetMonth} className="rounded-full border-[1.5px] border-line-strong/60 bg-bg-card px-3.5 py-1.5 text-[13px] font-semibold text-ink hover:bg-bg-hover" title={`${monthName} reprend les montants du budget type`}>Revenir au budget type</button>}
+            <button onClick={() => setEditType(true)} className="rounded-full bg-brand px-3.5 py-1.5 text-[13px] font-semibold text-white hover:opacity-90" title="Le budget type sert à tous les mois qui n’ont pas leurs propres montants">Modifier le budget type</button>
+          </div>
+        </div>
+      )}
+
+      {real ? <RealHero real={real} plan={{ month: monthIdx, income: totalIncome, fixed: totalFixed, courantes: totalCourantes, savings: totalSavings, reste, custom: isCustom }} before={before} onIncome={(op) => set((p) => countAsIncome(p, op))}
+        year={thisYear} month={monthIdx} onMonth={openMonth} canBack={monthIdx > 0 || canOpen(thisYear - 1)} canNext={monthIdx < 11 || canOpen(thisYear + 1)} /> : (
+      <BudgetHero year={thisYear} month={monthIdx} editType={editType} onMonth={openMonth} canBack={monthIdx > 0 || canOpen(thisYear - 1)} canNext={monthIdx < 11 || canOpen(thisYear + 1)}
+        totals={{ month: monthIdx, income: totalIncome, fixed: totalFixed, courantes: totalCourantes, savings: totalSavings, reste, custom: isCustom }}
+        year12={editType ? Array.from({ length: 12 }, (_, m) => ({ month: m, income: totalIncome, fixed: totalFixed, courantes: totalCourantes, savings: totalSavings, reste, custom: false })) : year12}
+        paid={paidTotal} scheduled={scheduledTotal} />
+      )}
+      {!editType && !folded && <p className="-mt-2 text-[12.5px] text-ink-muted">{ownAmounts}</p>}
+
+      {!editType && (
+        <section className={`${card} px-5 py-4`}>
+          <RealVsPlanned state={state} set={set} ym={`${thisYear}-${String(monthIdx + 1).padStart(2, '0')}`} planned={[...fixed, ...courantes]} onImport={() => setImporting(true)} />
+        </section>
+      )}
+      {folded ? (
+        <FoldCard id="budget-abonnements" title="Abonnements" summary={subscriptionsText(state)}><Subscriptions state={state} set={set} inFold /></FoldCard>
+      ) : !editType && (state.realOps ?? []).length > 0 && (
+        <section className={`${card} px-5 py-4`}>
+          <Subscriptions state={state} set={set} />
+        </section>
+      )}
+      <StatementImport open={importing} onClose={() => setImporting(false)} onSaved={(ym) => openMonth(Number(ym.slice(5)) - 1, Number(ym.slice(0, 4)))} state={state} set={set} />
+
+      {folded ? (
+        <>
+          <FoldCard id="budget-flux" title="Où vont tes revenus" summary={totalIncome > 0 ? `budget prévu : ${eur0(totalIncome)} par mois, ${fr(savingRate, 1)}\u00a0% épargnés` : 'aucun revenu prévu'}>{flow}</FoldCard>
+          <FoldCard id="budget-prevus" title="Mes montants prévus" summary={`Revenus ${eur0(totalIncome)} · fixes ${eur0(totalFixed)} · courantes ${eur0(totalCourantes)} · épargne ${eur0(totalSavings)}`}>
+            <p className="mb-3 text-[12.5px] text-ink-muted">{ownAmounts}</p>
+            {blocks}
+          </FoldCard>
+          <FoldCard id="budget-mois" title="Mois par mois" summary={[...(real!.income > 0 ? [real!] : []), ...before].map((r) => `${MONTHS[Number(r.ym.slice(5)) - 1]} ${eur0(r.left)}`).join(' · ') || 'réel et prévu, sur l’année'}>
+            <p className="text-[12.5px] text-ink-muted">Ce qu’il t’est resté les mois importés ; en plus clair, ce qui est prévu les autres mois. Clique sur un mois pour l’ouvrir.</p>
+            <MonthBars months={months} onMonth={openMonth} height={210} />
+          </FoldCard>
+        </>
+      ) : <><section className={`${card} px-5 py-4`}>{flow}</section>{blocks}</>}
 
       {undo && (
-        <div role="status" className="num fixed inset-x-4 bottom-24 z-50 flex items-center justify-between gap-4 rounded-lg bg-ink px-4 py-3 text-sm text-bg-base shadow-xl md:inset-x-auto md:bottom-7 md:left-1/2 md:-translate-x-1/2">
+        <Toast className="num inset-x-4 bottom-24 z-50 flex items-center justify-between gap-4 rounded-lg bg-ink px-4 py-3 text-sm text-bg-base shadow-xl md:inset-x-auto md:bottom-7 md:left-1/2 md:-translate-x-1/2">
           {undo.label}
           <button onClick={() => { undo.restore(); setUndo(null); }} className="font-semibold text-[#E9C9A8] hover:underline">Annuler</button>
-        </div>
+        </Toast>
       )}
     </div>
   );
 }
 
-function Section({ title, total, sub, onAdd, addLabel, empty, children }: { title: string; total: number; sub: string; onAdd: () => void; addLabel: string; empty: string; children: React.ReactNode }) {
-  const hasRows = Array.isArray(children) ? children.flat().some(Boolean) : !!children;
-  return (
-    <section className={`${DASH_FRAME} px-5 py-4`}>
-      <div className="flex items-baseline justify-between gap-2 border-b border-line pb-2">
-        <h2 className="text-[15px] font-semibold text-ink">{title}</h2>
-        <span className="num font-semibold text-ink">{eur(total)}</span>
-      </div>
-      <p className="mt-0.5 mb-2 text-[12.5px] text-ink-muted">{sub}</p>
-      {hasRows ? children : <p className="border-t border-line py-3 text-sm text-ink-faint">{empty}</p>}
-      <button onClick={onAdd} className="mt-2.5 text-[13px] font-semibold text-brand hover:underline" aria-label={addLabel}>+ Ajouter</button>
-    </section>
-  );
-}
-
-const NEW_CATEGORY = '__new__';
-
-/** Category of an expense, with "+ Nouvelle catégorie…" to create one in place (kept for every month). */
-function CategorySelect({ value, options, onChange, onCreate }: { value: string; options: string[]; onChange: (v: string) => void; onCreate: (name: string) => void }) {
-  const [draft, setDraft] = useState<string | null>(null);
-  const list = options.includes(value) ? options : [value, ...options];
-  if (draft !== null) {
-    const save = () => {
-      const name = draft.trim();
-      if (name) {
-        const same = options.find((o) => o.toLowerCase() === name.toLowerCase());
-        if (!same) onCreate(name);
-        onChange(same ?? name);
-      }
-      setDraft(null);
-    };
-    return (
-      <input autoFocus aria-label="Nouvelle catégorie" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Nom de la catégorie" maxLength={30}
-        onKeyDown={(e) => { if (e.key === 'Enter') save(); if (e.key === 'Escape') setDraft(null); }} onBlur={save}
-        className="w-[140px] rounded-md border border-line bg-bg-input px-1.5 py-1 text-xs text-ink" />
-    );
-  }
-  return (
-    <select aria-label="Catégorie" value={value} onChange={(e) => (e.target.value === NEW_CATEGORY ? setDraft('') : onChange(e.target.value))} className="max-w-[140px] rounded-md border border-line bg-bg-input px-1.5 py-1 text-xs text-ink-muted">
-      {list.map((c) => <option key={c} value={c}>{c.replace(/^Autre (Fixe|Variable)$/, 'Autre')}</option>)}
-      <option value={NEW_CATEGORY}>+ Nouvelle catégorie…</option>
-    </select>
-  );
-}
-
-const selectCls = 'max-w-[150px] rounded-md border border-line bg-bg-input px-1.5 py-1 text-xs text-ink-muted';
-
-function Row({ name, placeholder, amount, note, warn, tag, locked, autoFocus, onName, onAmount, menu, unit = '€' }: {
-  name: string; placeholder?: string; amount: number; note?: string; warn?: boolean; tag?: React.ReactNode; locked?: boolean; autoFocus?: boolean; unit?: string;
-  onName?: (v: string) => void; onAmount?: (v: string) => void; menu?: { label: string; onClick: () => void; danger?: boolean }[];
-}) {
-  // Amount typed as text so that "12,5" works; saved as a number on each change.
-  const [draft, setDraft] = useState(amount ? String(amount).replace('.', ',') : '');
-  useEffect(() => {
-    setDraft((d) => (Number(d.replace(',', '.')) === amount ? d : amount ? String(amount).replace('.', ',') : ''));
-  }, [amount]);
-  return (
-    <div className="num grid grid-cols-[minmax(0,1fr)_116px_28px] items-center gap-x-2.5 gap-y-1 border-t border-line py-2 sm:grid-cols-[minmax(0,1fr)_auto_116px_28px] lg:grid-cols-[minmax(0,1fr)_116px_28px] xl:grid-cols-[minmax(0,1fr)_auto_116px_28px]">
-      <div className="min-w-0">
-        {locked ? <div className="truncate px-1 font-medium text-ink">{name}</div> : (
-          <input value={name} onChange={(e) => onName?.(e.target.value)} placeholder={placeholder} autoFocus={autoFocus} aria-label="Nom"
-            className="w-full truncate rounded-md border border-transparent bg-transparent px-1 py-0.5 font-medium text-ink hover:border-line focus:border-line focus:bg-bg-input focus:outline-none" />
-        )}
-        {note && <div className={`px-1 text-xs leading-snug ${warn ? 'text-accent-amber' : 'text-ink-muted'}`}>{note}</div>}
-      </div>
-      {/* Phone, and two narrow columns (1024–1280 px): the tag goes under the name; otherwise its own column. */}
-      <div className={`col-start-1 row-start-2 px-1 sm:col-start-auto sm:row-start-auto sm:px-0 lg:col-start-1 lg:row-start-2 lg:px-1 xl:col-start-auto xl:row-start-auto xl:px-0 ${tag ? '' : 'hidden sm:block lg:hidden xl:block'}`}>{tag}</div>
-      {locked ? (
-        <span className="rounded-md bg-line-soft px-2.5 py-1.5 text-right text-ink">{eur(amount)}</span>
-      ) : (
-        <div className="relative">
-          <input inputMode="decimal" value={draft} aria-label={`Montant ${name || ''}`.trim()} placeholder="0"
-            onChange={(e) => { const v = e.target.value.replace(/[^\d.,]/g, ''); setDraft(v); onAmount?.(v); }}
-            className={`w-full rounded-md border border-line bg-bg-input py-1.5 pl-2 text-right text-ink focus:border-brand focus:outline-none ${unit.length > 1 ? 'pr-12' : 'pr-6'}`} />
-          <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-ink-muted">{unit}</span>
-        </div>
-      )}
-      {locked ? <span className="grid place-items-center text-ink-muted" title="Modifiable dans la page Immobilier"><Lock className="h-3.5 w-3.5" /></span>
-        : menu ? <RowMenu label={`Plus d’actions pour ${name || 'cette ligne'}`} items={menu} /> : <span />}
-    </div>
-  );
-}

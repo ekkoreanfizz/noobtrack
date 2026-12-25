@@ -1,3 +1,5 @@
+import Loading from '@/components/Loading';
+import Unfold from '@/components/Unfold';
 import { useEffect, useMemo, useState } from 'react';
 import type { AppState } from '@/types';
 import type { TabId } from '@/components/Sidebar';
@@ -52,6 +54,14 @@ export default function BriefCard({ state, positions, daily, todos, go }: { stat
   const rows = briefRows(state, todos, events, dividend, today);
   const vs = b && versus(b);
   const missing = noQuoteToday(positions, daily);
+  const item = (r: (typeof rows)[number], line: boolean) => (
+    <li key={r.id} className={`num flex items-center justify-between gap-3 py-2 ${line ? 'border-t-[1.5px] border-line-soft' : ''}`}>
+      <div className="min-w-0"><div className="text-sm font-semibold text-ink">{r.title}</div><div className="text-[13px] text-ink-muted">{r.detail}</div></div>
+      {r.go && (r.cta
+        ? <button type="button" onClick={() => { if (r.auto) askAutomations(); go(r.go!); }} className="shrink-0 rounded-full border-[1.5px] border-line-strong/60 bg-bg-card px-3.5 py-1 text-[12.5px] font-semibold text-ink hover:bg-bg-hover">{r.cta}</button>
+        : <button type="button" onClick={() => go(r.go!)} className="shrink-0 text-[13px] font-semibold text-brand hover:underline">{r.go === 'agenda' ? 'Agenda ›' : 'Voir ›'}</button>)}
+    </li>
+  );
   return (
     <DashCard label="Ton brief">
       <DashTitle title={`Ton brief · ${longDay(past && b ? b.day : today)}`} right={before && (
@@ -76,22 +86,14 @@ export default function BriefCard({ state, positions, daily, todos, go }: { stat
               </div>
               {!past && <button type="button" onClick={() => go('market')} className="mt-3 text-[13px] font-semibold text-brand hover:underline">Le marché du jour ›</button>}
             </>
-          ) : <p className="text-sm text-ink-muted">{!positions.length ? 'Ajoute tes titres dans Investissements : tu verras ici ce qu’ils ont fait à chaque séance.' : daily === null ? 'Lecture des cours…' : 'Aucun cours lu pour l’instant : réessaie avec « actualiser ».'}</p>}
+          ) : <div className="text-sm text-ink-muted">{!positions.length ? 'Ajoute tes titres dans Investissements : tu verras ici ce qu’ils ont fait à chaque séance.' : daily === null ? <Loading text="Lecture des cours…" /> : 'Aucun cours lu pour l’instant : réessaie avec « actualiser ».'}</div>}
         </div>
         <div>
           <div className="mb-1 flex items-baseline justify-between gap-2"><h3 className="text-[13px] font-semibold text-ink-muted">À venir et à faire</h3>
             {rows.length > SHOWN && <button type="button" aria-expanded={all} onClick={() => setAll((v) => !v)} className="text-[13px] font-semibold text-brand hover:underline">{all ? 'Réduire' : `Tout voir (${rows.length}) ›`}</button>}</div>
           {rows.length === 0 && <p className="text-sm text-ink-muted">Rien de prévu et rien d’urgent.</p>}
-          <ul>
-            {(all ? rows : rows.slice(0, SHOWN)).map((r, i) => (
-              <li key={r.id} className={`num flex items-center justify-between gap-3 py-2 ${i ? 'border-t-[1.5px] border-line-soft' : ''}`}>
-                <div className="min-w-0"><div className="text-sm font-semibold text-ink">{r.title}</div><div className="text-[13px] text-ink-muted">{r.detail}</div></div>
-                {r.go && (r.cta
-                  ? <button type="button" onClick={() => { if (r.auto) askAutomations(); go(r.go!); }} className="shrink-0 rounded-full border-[1.5px] border-line-strong/60 bg-bg-card px-3.5 py-1 text-[12.5px] font-semibold text-ink hover:bg-bg-hover">{r.cta}</button>
-                  : <button type="button" onClick={() => go(r.go!)} className="shrink-0 text-[13px] font-semibold text-brand hover:underline">{r.go === 'agenda' ? 'Agenda ›' : 'Voir ›'}</button>)}
-              </li>
-            ))}
-          </ul>
+          <ul>{rows.slice(0, SHOWN).map((r, i) => item(r, i > 0))}</ul>
+          <Unfold open={all && rows.length > SHOWN}><ul>{rows.slice(SHOWN).map((r) => item(r, true))}</ul></Unfold>
         </div>
       </div>
     </DashCard>
