@@ -243,6 +243,7 @@ export default function AccountView(props: AccountProps) {
               holdingOf={holdingOf} dayOf={dayOf} openOrder={openOrder} openSheet={setSheetOf} openEditPosition={openEditPosition}
               setPositionToDelete={setPositionToDelete} setDividendFor={setDividendFor} reorder={(f, t) => reorderPosition(viewEnv.id, f, t)} />
             {sheetOf && <LineSheet state={state} set={set} position={sheetOf} accountName={viewEnv.name} onClose={() => setSheetOf(null)}
+              list={{ items: shown.map((p) => ({ id: p.ticker, name: cleanName(p.name) })), at: sheetOf.ticker, go: (id) => setSheetOf(shown.find((p) => p.ticker === id) ?? null) }}
               onOrder={(side) => { const p = sheetOf; setSheetOf(null); openOrder(viewEnv.id, side, p); }} />}
             {viewEnv.statements?.length && envPositions.some((p) => !holdingOf(p)?.pruSaisi) ? (
               <p className="mt-2 text-xs text-ink-muted">« PRU estimé » : le relevé de l’assureur ne donne le total versé que pour tout le contrat ({eur(cost)}), réparti ici entre les supports selon leur valeur, d’où le même +/− % sur ces lignes. Pour la vraie plus-value d’une ligne, saisis son PRU (menu « … » → Saisir le PRU) : ton appli BoursoBank l’affiche sous le cours. Les ETF cotés suivent leur cours en Bourse ; les autres supports gardent la valeur du relevé.</p>

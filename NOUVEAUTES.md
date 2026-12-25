@@ -7,6 +7,14 @@
 - Épargne : tu notes un versement directement sur la carte du livret, les anciens versements sont dans « Mouvements », et tu vois combien tu verses en moyenne par mois
 - Investissements : une échelle en % et la légende en haut de la courbe. « + Nouvel ordre » est maintenant dans chaque compte
 - Les montants ne sortent plus de leur case
+- Fiche d'un titre : flèches ‹ › (ou celles du clavier) pour passer au titre suivant en gardant le même onglet, et « Agrandir » pour voir le graphique sur tout l'écran
+- Mes titres : tes alertes de prix en une liste, une seule recherche en haut de la page, et un avertissement si les notifications du soir sont coupées
+- Menu de gauche : patrimoine, crédits et reste du budget en plus. Pour cacher les montants : Réglages › Apparence › « Montants dans le menu »
+- Après un ordre : « Achat noté » avec « Annuler ». Si la taxe d'achat n'a pas pu être calculée, l'appli te le dit
+- Budget : si tes dépenses et ton épargne prévues dépassent tes revenus, l'appli dit « pas tenable » et de combien baisser l'épargne
+- Bilan : le mois affiche « Reste libre » ou « Il manque », et les loyers comptent dans les revenus
+- Restaurer une sauvegarde remet tout comme ce jour-là, sans mélange avec les données d'aujourd'hui
+- « À surveiller » dit maintenant pourquoi (par exemple « Résultats jeudi »), et l'appli n'invente plus de cause quand un titre bouge sans article trouvé
 - Si tu n'avais pas encore la 1.9.30 : haut de la fiche d'un titre allégé, un avis par onglet, tendances dites en durées
 - Si tu n'avais pas encore la 1.9.29 : des rendements plus prudents dans « Prix ». L'appli ne suppose plus que l'action se revendra plus cher, par rapport à son bénéfice, qu'à ton achat, et limite au départ la croissance du bénéfice à 8 % par an
 - Si tu n'avais pas encore la 1.9.28 : onglet « Trouver une entreprise » dans Mes titres (environ 1 350 entreprises notées), l'actualité du jour et la tendance des grands indices dans Marché › Jour

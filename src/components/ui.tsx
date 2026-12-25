@@ -4,14 +4,14 @@ import { useEffect, useRef, useState, type InputHTMLAttributes, type ReactNode }
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 
-type ModalProps = { onClose: () => void; title: string; children: ReactNode; maxWidth?: string };
+type ModalProps = { onClose: () => void; title: string; children: ReactNode; maxWidth?: string; right?: ReactNode };
 
 export function Modal({ open, ...rest }: ModalProps & { open: boolean }) {
   return open ? <ModalBox {...rest} /> : null;
 }
 
 /** Mounted only while the window is open, so that it can also leave softly. */
-function ModalBox({ onClose, title, children, maxWidth = 'max-w-lg' }: ModalProps) {
+function ModalBox({ onClose, title, children, maxWidth = 'max-w-lg', right }: ModalProps) {
   const box = useSoftExit<HTMLDivElement>();
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -27,11 +27,13 @@ function ModalBox({ onClose, title, children, maxWidth = 'max-w-lg' }: ModalProp
     <div ref={box} className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-ink/40 backdrop-blur-sm animate-[fadeIn_0.15s_ease-out]" onClick={onClose} />
       <div role="dialog" aria-modal="true" aria-label={title} className={`relative w-full ${maxWidth} max-h-[calc(90vh/var(--ui-zoom,1))] overflow-y-auto rounded-2xl border-[1.5px] border-[rgb(var(--band-1))] bg-bg-panel shadow-[0_3px_0_rgb(var(--band-0)),0_16px_40px_rgb(43_33_24/0.25)] animate-[scaleIn_0.15s_ease-out]`}>
-        <header className="sticky top-0 z-10 flex items-center justify-between bg-[linear-gradient(135deg,rgb(var(--band-1))_0%,rgb(var(--band-2))_100%)] px-5 py-3.5 text-white">
+        <header className="sticky top-0 z-10 flex items-center justify-between gap-3 bg-[linear-gradient(135deg,rgb(var(--band-1))_0%,rgb(var(--band-2))_100%)] px-5 py-3.5 text-white">
           <h2 className="text-[15px] font-semibold">{title}</h2>
-          <button onClick={onClose} aria-label="Fermer" className="grid h-7 w-7 place-items-center rounded-full bg-white/10 text-white transition hover:bg-white/20">
-            <X className="h-4 w-4" />
-          </button>
+          <div className="flex shrink-0 items-center gap-4">{right}
+            <button onClick={onClose} aria-label="Fermer" className="grid h-7 w-7 place-items-center rounded-full bg-white/10 text-white transition hover:bg-white/20">
+              <X className="h-4 w-4" />
+            </button>
+          </div>
         </header>
         <div className="p-5">{children}</div>
       </div>
