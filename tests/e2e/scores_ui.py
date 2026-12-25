@@ -37,7 +37,7 @@ with sync_playwright() as p:
     find(); f=card('Trouver une entreprise'); rows=lambda: f.get_by_role('listitem').count()
     res['liste']=rows()==25; shot('trouver'); res['trouver : pas de débordement']=not side()
     f.get_by_role('button',name='de plus sur').click(); res['voir plus']=rows()>25
-    f.get_by_role('button',name='Pépites possibles').click(); res['pépites']='Ressemblance' in f.inner_text() and '10 sur 100 au hasard' in f.inner_text(); shot('pepites')
+    f.get_by_role('button',name='Pépites possibles').click(); res['pépites']='Potentiel : ' in f.inner_text() and 'pas encore flambé' in f.inner_text(); shot('pepites')
     f.get_by_role('button',name='Pépites possibles').click()
     f.get_by_label('Chercher une entreprise').fill('zzzz'); res['aucun résultat : dit']='Aucune entreprise notée' in f.inner_text()
     f.get_by_label('Chercher une entreprise').fill('saint-gobain'); res['recherche']=rows()==1

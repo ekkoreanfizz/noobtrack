@@ -5,7 +5,7 @@ export interface CompanyScore {
   symbol: string; name: string; country: string; sector: string;
   /** Out of 100. Null when the accounts do not allow it. */
   global: number; long: number | null; short: number | null; basics: number | null; growth: number | null; price: number | null;
-  /** Likeness with the shares that ended among the best 10 % (US only). */
+  /** Rank among the US shares that have not soared yet (sales, profit, buybacks, accounts). Null for the others. */
   potential: number | null;
   verdict: string; good: string[]; bad: string[]; check: string[]; why: Source[];
 }
@@ -58,7 +58,7 @@ export const SCORE_HELP: Record<ScoreKey, string> = {
   growth: 'Rythme des ventes et du bénéfice sur les dernières années.',
   price: 'Le cours face au bénéfice et au cash d’aujourd’hui. « Chère ou pas ? » compare l’action à son propre passé : les deux peuvent dire autre chose.',
 };
-/** From this likeness on, a US share is listed among « Pépites possibles ». */
+/** The best 10 % of them are listed in « Pépites possibles »: the share the test on the past was made on. */
 export const GEM = 90;
 
 export const toneOf = (v: number | null): 'good' | 'mid' | 'bad' | 'none' => (v === null ? 'none' : v >= 67 ? 'good' : v >= 34 ? 'mid' : 'bad');

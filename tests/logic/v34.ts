@@ -16,7 +16,7 @@ const f: Filter = { text: '', country: '', sector: '', sort: 'global', gems: fal
 const ids = (p: Partial<Filter>) => findCompanies(s.list, { ...f, ...p }).map((c) => c.symbol).join();
 ok('recherche : sans accent, plusieurs mots', ids({ text: 'electro france' }) === 'AAA.PA' && ids({ text: 'electro états' }) === '');
 ok('tri : la meilleure d’abord, sans note en dernier', ids({}) === 'BBB,CCC,AAA.PA' && ids({ sort: 'long' }) === 'CCC,AAA.PA,BBB');
-ok('pépites : par ressemblance', ids({ gems: true }) === 'CCC,BBB');
+ok('pépites : par potentiel', ids({ gems: true }) === 'CCC,BBB');
 ok('filtres : pays et secteur', ids({ country: 'France' }) === 'AAA.PA' && ids({ sector: 'Santé', country: 'États-Unis' }) === '');
 ok('couleurs : 67 et 34', [67, 66, 34, 33, null].map(toneOf).join() === 'good,mid,mid,bad,none');
 const n = parseDayNews({ v: 1, date: '2026-12-24', titre: 'T', resume: 'R', jour: [['A', 'b', 'S', 'https://a.fr'], ['A', 'b', 'S', 'http://a.fr']], fond: [], indices: [['CAC 40', 'France', 1, 0, -1], ['X', 'Y', 2, 0, 0]] })!;
