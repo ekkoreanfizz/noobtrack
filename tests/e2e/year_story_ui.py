@@ -11,6 +11,8 @@ with sync_playwright() as p:
         def hist(route):
             t=json.loads(route.request.post_data)['tickers']
             route.fulfill(json={'results':{s:{'points':[{'date':d,'close':c,'open':c,'high':c,'low':c,'volume':1} for d,c in (('2026-01-02',50),('2026-06-01',50),('2026-12-20',61))]} if s.startswith(('EXA','EXB')) else {'error':'x'} for s in t}})
+        # Un cours fixe pour la plus grosse ligne : le patrimoine du jour suit alors l'historique inventé plus bas, sans dépendre du vrai cours.
+        pg.route('**/api/stock-quotes',lambda r: r.fulfill(json={'quotes':[{'ticker':t,'price':717.2,'changePercent':0,'marketTime':now+'Z','currency':'EUR','resolvedSymbol':t} for t in json.loads(r.request.post_data).get('tickers',[]) if t=='CW8.PA']}))
         pg.route('**/api/historique',hist); return pg
     def go(pg):
         pg.locator('aside nav button').filter(has=pg.locator('span:text-is("Bilan")')).click(); pg.wait_for_timeout(600)
