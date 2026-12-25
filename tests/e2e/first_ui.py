@@ -34,7 +34,7 @@ with sync_playwright() as p:
     pg.get_by_role('button',name='Annuler').last.click(); pg.get_by_role('button',name='Vue d’ensemble').first.click(); pg.wait_for_timeout(300)
     # étape 3 : budget
     pg.get_by_role('button',name='Faire mon budget').click(); pg.wait_for_timeout(400)
-    res['budget ouvert']='Budget mensuel' in norm(pg.inner_text('main'))
+    res['budget ouvert']=pg.locator('main h1').inner_text()=='Budget'
     # + mobile : dépense
     pg.set_viewport_size({'width':390,'height':844}); pg.wait_for_timeout(300)
     pg.get_by_role('button',name='Ajouter',exact=True).last.click(); pg.wait_for_timeout(300)

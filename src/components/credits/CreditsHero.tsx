@@ -19,11 +19,11 @@ export default function CreditsHero({ loans, income, today }: { loans: LoanView[
   const span = last ? Math.max(1, monthNo(last) - now) : 1;
   const share = income > 0 ? (monthly / income) * 100 : null;
   return (
-    <section aria-label="Tes crédits" className={`${BAND_CLASS} grid gap-7 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)]`}>
-      <div className="min-w-0">
+    <section aria-label="Tes crédits" className={`${BAND_CLASS} page-band grid gap-7 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)]`}>
+      <div className="flex min-w-0 flex-col">
         <div className="text-[13px] text-[#e9dccd]">Il te reste à rembourser · {loans.length} crédit{loans.length > 1 ? 's' : ''}</div>
         <div className="font-display num mt-1 text-[40px] font-semibold leading-tight tracking-tight sm:text-[50px]">{eur0(due)}</div>
-        <div className="num amount-boxes mt-4 gap-2.5">
+        <div className="num amount-boxes band-foot mt-4 gap-2.5">
           <div className={box} title="Total des mensualités de tes crédits en cours">
             <div className="text-xs text-[#e9dccd]">Par mois</div><div className="mt-0.5 text-[19px] font-semibold">{eur0(monthly)}</div>
             <div className="text-xs text-[#e9dccd]">{insured ? 'assurance comprise' : 'sans assurance notée'}</div>
@@ -34,11 +34,11 @@ export default function CreditsHero({ loans, income, today }: { loans: LoanView[
           </div>
         </div>
       </div>
-      <div className="min-w-0">
+      <div className="flex min-w-0 flex-col">
         <div className="text-[13px] text-[#e9dccd]">Quand seras-tu libéré ?</div>
         {last ? (
-          <>
-            <ul className="mt-3 flex flex-col gap-3.5">
+          <div className="my-auto pt-3">
+            <ul className="flex flex-col gap-3.5">
               {dated.map((l) => {
                 const w = Math.max(2, ((monthNo(l.end!) - now) / span) * 100);
                 return (
@@ -50,7 +50,7 @@ export default function CreditsHero({ loans, income, today }: { loans: LoanView[
               })}
             </ul>
             <div className="mt-2 flex justify-between text-xs text-[#e9dccd]"><span>aujourd’hui</span><span>{monthYear(last)}</span></div>
-          </>
+          </div>
         ) : null}
         {dated.length < loans.length && <p className="mt-3 text-[13px] text-[#e9dccd]">{loans.filter((l) => !l.end).map((l) => l.name).join(', ')} : complète la mensualité et la durée pour connaître la fin.</p>}
       </div>

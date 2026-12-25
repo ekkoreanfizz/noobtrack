@@ -31,7 +31,7 @@ export default function TaxReturnPage({ state, year, years, onYear, prof, save, 
       <div>
         <button onClick={onBack} className="text-[13px] font-semibold text-brand hover:underline">‹ Fiscalité</button>
         <div className="mt-1 flex flex-wrap items-end justify-between gap-3">
-          <h1 className="font-display text-[30px] sm:text-[34px] font-semibold leading-tight text-ink">Préparer ma déclaration</h1>
+          <h1 className="font-display text-[22px] font-semibold text-ink">Préparer ma déclaration</h1>
           {years.length > 1 && (
             <div role="radiogroup" aria-label="Revenus déclarés" className="num flex gap-1 rounded-lg bg-bg-hover p-1">
               {years.map((y) => <button key={y} role="radio" aria-checked={y === year} onClick={() => onYear(y)} className={`rounded-md px-3 py-1.5 text-[13px] ${y === year ? 'bg-bg-card font-semibold text-ink shadow-sm' : 'text-ink-muted hover:text-ink'}`}>Revenus {y}</button>)}

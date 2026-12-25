@@ -63,8 +63,8 @@ export default function InvestHero({ label, total, pnl, pnlPct, invested, mix, b
   const gapNote = perf && sinceFirst && invested > 0 && Math.abs(pnlPct - perf.toi) >= 2
     ? `\nLa courbe part du ${dayMonth(start)} (premier ordre noté), la plus-value de ${pct(pnlPct)} part de tes prix d’achat.` : '';
   return (
-    <section aria-label={label} className="grid gap-6 rounded-2xl border-[1.5px] border-[rgb(var(--band-1))] bg-[linear-gradient(135deg,rgb(var(--band-1))_0%,rgb(var(--band-2))_60%,rgb(var(--band-3))_100%)] px-6 py-6 text-white shadow-[0_3px_0_rgb(var(--band-0)),0_8px_20px_rgb(43_33_24/0.13)] sm:px-7 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
-      <div className="min-w-0">
+    <section aria-label={label} className="page-band grid gap-6 rounded-2xl border-[1.5px] border-[rgb(var(--band-1))] bg-[linear-gradient(135deg,rgb(var(--band-1))_0%,rgb(var(--band-2))_60%,rgb(var(--band-3))_100%)] px-6 py-6 text-white shadow-[0_3px_0_rgb(var(--band-0)),0_8px_20px_rgb(43_33_24/0.13)] sm:px-7 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
+      <div className="flex min-w-0 flex-col">
         <div className="text-[13px] text-[#e9dccd]">{label}</div>
         <div className="font-display num mt-1 text-[40px] font-semibold leading-tight tracking-tight sm:text-[50px]"><Amount value={total} /></div>
         {invested > 0 && (
@@ -85,7 +85,7 @@ export default function InvestHero({ label, total, pnl, pnlPct, invested, mix, b
             </div>
           </>
         )}
-        <div className="mt-4 grid grid-cols-2 gap-2.5">{boxes}</div>
+        <div className="band-foot mt-4 grid grid-cols-2 gap-2.5">{boxes}</div>
       </div>
       <div className="flex min-w-0 flex-col">
         <div className="flex flex-wrap items-center justify-between gap-2">

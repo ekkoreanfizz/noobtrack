@@ -42,8 +42,8 @@ export default function RealEstateHero({ assets, today = new Date() }: { assets:
   const netShare = gross > 0 ? Math.max(0, Math.min(1, net / gross)) : 0;
 
   return (
-    <section aria-label="Immobilier" className="grid gap-6 rounded-2xl border-[1.5px] border-[rgb(var(--band-1))] bg-[linear-gradient(135deg,rgb(var(--band-1))_0%,rgb(var(--band-2))_60%,rgb(var(--band-3))_100%)] px-6 py-6 text-white shadow-[0_3px_0_rgb(var(--band-0)),0_8px_20px_rgb(43_33_24/0.13)] sm:px-7 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
-      <div className="min-w-0">
+    <section aria-label="Immobilier" className="page-band grid gap-6 rounded-2xl border-[1.5px] border-[rgb(var(--band-1))] bg-[linear-gradient(135deg,rgb(var(--band-1))_0%,rgb(var(--band-2))_60%,rgb(var(--band-3))_100%)] px-6 py-6 text-white shadow-[0_3px_0_rgb(var(--band-0)),0_8px_20px_rgb(43_33_24/0.13)] sm:px-7 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
+      <div className="flex min-w-0 flex-col">
         <div className="text-[13px] text-[#e9dccd]">Immobilier · {assets.length} bien{assets.length > 1 ? 's' : ''} · {debt > 0 ? 'net du crédit' : 'sans crédit'}</div>
         <div className="font-display num mt-1 text-[40px] font-semibold leading-tight tracking-tight sm:text-[50px]"><Amount value={net} /></div>
         <div className="num mt-1.5 flex flex-wrap gap-1.5 text-[12.5px]">
@@ -61,7 +61,7 @@ export default function RealEstateHero({ assets, today = new Date() }: { assets:
             </div>
           </>
         )}
-        <div className="num amount-boxes mt-4 gap-2.5">
+        <div className="num amount-boxes band-foot mt-4 gap-2.5">
           <div className={box} title="Prix auquel tes biens se vendraient, d’après tes estimations"><div className="text-xs text-[#e9dccd]">Valeur estimée</div><div className="mt-0.5 text-[19px] font-semibold">{eur0(gross)}</div></div>
           <div className={box} title="Capital restant dû, recalculé chaque mois à partir du crédit"><div className="text-xs text-[#e9dccd]">Reste à rembourser</div><div className="mt-0.5 text-[19px] font-semibold">{eur0(debt)}</div></div>
         </div>

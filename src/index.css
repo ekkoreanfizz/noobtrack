@@ -233,6 +233,16 @@
       grid-template-columns: minmax(0, 1fr) 380px;
       align-items: center;
       gap: 2rem;
+  /* The coloured band on top of every page: the same height from one page to the next, its boxes or its bar resting at the bottom. */
+  @media screen and (min-width: 1024px) {
+    .page-band {
+      min-height: 22.75rem;
+    }
+    .page-band .band-foot {
+      margin-top: auto;
+    }
+    .page-band :has(+ .band-foot) {
+      margin-bottom: 1rem;
     }
   }
 

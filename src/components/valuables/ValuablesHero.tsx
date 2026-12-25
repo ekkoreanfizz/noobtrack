@@ -23,8 +23,8 @@ export default function ValuablesHero({ list, onCategory }: { list: Valuable[]; 
   const best = [...list].filter((v) => v.purchasePrice > 0).sort((a, b) => (currentValue(b) - paidTotal(b)) - (currentValue(a) - paidTotal(a)))[0];
 
   return (
-    <section aria-label="Objets de valeur" className="grid gap-6 rounded-2xl border-[1.5px] border-[rgb(var(--band-1))] bg-[linear-gradient(135deg,rgb(var(--band-1))_0%,rgb(var(--band-2))_60%,rgb(var(--band-3))_100%)] px-6 py-6 text-white shadow-[0_3px_0_rgb(var(--band-0)),0_8px_20px_rgb(43_33_24/0.13)] sm:px-7 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
-      <div className="min-w-0">
+    <section aria-label="Objets de valeur" className="page-band grid gap-6 rounded-2xl border-[1.5px] border-[rgb(var(--band-1))] bg-[linear-gradient(135deg,rgb(var(--band-1))_0%,rgb(var(--band-2))_60%,rgb(var(--band-3))_100%)] px-6 py-6 text-white shadow-[0_3px_0_rgb(var(--band-0)),0_8px_20px_rgb(43_33_24/0.13)] sm:px-7 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
+      <div className="flex min-w-0 flex-col">
         <div className="text-[13px] text-[#e9dccd]">Objets de valeur · {t.items} objet{t.items > 1 ? 's' : ''}{t.items !== list.length ? ` sur ${list.length} lignes` : ''}</div>
         <div className="font-display num mt-1 text-[40px] font-semibold leading-tight tracking-tight sm:text-[50px]"><Amount value={t.value} /></div>
         <div className="num mt-1.5 flex flex-wrap gap-1.5 text-[12.5px]">
@@ -39,7 +39,7 @@ export default function ValuablesHero({ list, onCategory }: { list: Valuable[]; 
             </div>
           </>
         )}
-        <div className="num amount-boxes mt-4 gap-2.5">
+        <div className="num amount-boxes band-foot mt-4 gap-2.5">
           <div className={box} title="Les objets sans prix payé comptent pour 0"><div className="text-xs text-[#e9dccd]">Payé</div><div className="mt-0.5 text-[19px] font-semibold">{eur0(t.paid)}</div></div>
           <div className={box} title="Valeur estimée moins prix payé, sur les objets dont le prix est connu"><div className="text-xs text-[#e9dccd]">Plus-value estimée</div><div className="mt-0.5 text-[19px] font-semibold">{t.gainPct === null ? '—' : signed(t.gain)}</div></div>
         </div>
