@@ -1,5 +1,5 @@
 # 1.8.1 : « À regarder aujourd'hui », « En un coup d'œil », Simple / Complet. Données fictives.
-import json,sys,os,datetime,math; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+import json,re,sys,os,datetime,math; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from seed import seed
 from playwright.sync_api import sync_playwright
 OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'out'); os.makedirs(OUT,exist_ok=True); res={}; errs=[]
@@ -54,8 +54,11 @@ with sync_playwright() as p:
         pg.reload(); pg.wait_for_timeout(1500)
         pg.get_by_role('button',name='Mes titres').first.click(); pg.wait_for_timeout(3500)
         td=pg.get_by_role('region',name='À regarder aujourd’hui'); t=norm(td.inner_text())
-        res['liste du jour : Saint-Gobain']='Saint-Gobain' in t and 'RSI 10 j' in t
-        res['liste du jour : tri, baisse et hausse avant « à surveiller »']=t.find('Saint-Gobain')>t.find('BESI')
+        # Depuis la 1.9.22, un signe déjà là la veille est replié ; depuis la 1.9.23, le plus gros mouvement sur 5 séances vient d'abord.
+        res['liste du jour : rien de nouveau, dit clairement']='Rien de nouveau' in t and 'Saint-Gobain' not in t
+        td.get_by_role('button',name='Déjà là les jours d’avant').click(); td.get_by_role('button').filter(has_text='Saint-Gobain').wait_for(); pg.wait_for_timeout(400); t=norm(td.inner_text())
+        res['jours d’avant : Saint-Gobain et son signe']='RSI 10 j' in t
+        moves=[float(x.replace(',','.')) for x in re.findall(r'[▲▼=] [+−-]?([0-9]+,[0-9]+) %',t)]; res['jours d’avant : les plus gros mouvements d’abord']=len(moves)==8 and moves==sorted(moves,reverse=True)
         td.screenshot(path=f'{OUT}/v17_today.png')
         td.get_by_role('button').filter(has_text='Saint-Gobain').click(); pg.wait_for_timeout(2500)
         dlg=pg.get_by_role('dialog'); g=dlg.get_by_role('group',name='En un coup d’œil'); gt=norm(g.inner_text())

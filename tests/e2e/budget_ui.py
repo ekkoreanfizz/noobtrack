@@ -8,7 +8,7 @@ with sync_playwright() as p:
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
     pg=b.new_page(viewport={'width':1440,'height':900}); pg.on('pageerror',lambda e: errs.append(str(e)[:300]))
     y=seed(pg)
-    pg.get_by_role('button',name='Budget').first.click(); pg.wait_for_timeout(700)
+    pg.get_by_role('button',name='Budget').first.click(); pg.locator('main').get_by_text('Crédit Appartement').first.wait_for(); pg.wait_for_timeout(300)
     t=norm(pg.inner_text('main'))
     res['mois courant + budget type']=f'Décembre {y}' in t and 'suit le budget type' in t
     res['crédit repris (829,87 €)']='Crédit Appartement' in t and '829,87 €' in t

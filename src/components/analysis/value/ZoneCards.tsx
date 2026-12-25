@@ -1,5 +1,5 @@
 import { useReducer, type ReactNode } from 'react';
-import { returnAt, worthOf, type Mark, type Plan, type Position } from '@/valuation';
+import { returnAt, soldAt, worthOf, type Mark, type Plan, type Position } from '@/valuation';
 import { inZone, money } from '@/valuationWords';
 import { readDrawn, writeDrawn } from '@/titleChart/store';
 import { Seg } from '@/components/analysis/chart/Seg';
@@ -29,15 +29,15 @@ function AlertButton({ symbol, at, ccy, price }: { symbol: string; at: number; c
 }
 
 /** The two zones under the price, each read twice (chart, then usual prices), and the usual price with a margin of safety. */
-export default function ZoneCards({ symbol, price, ccy, zones, on, pos, eps, plan, margin, onMargin, onHot }: {
-  symbol: string; price: number; ccy: string; zones: PriceZone[]; on: Mark[]; pos: Position | null; eps: number | null; plan: Plan | null; margin: Margin; onMargin: (m: Margin) => void; onHot: (i: number | null) => void;
+export default function ZoneCards({ symbol, price, ccy, zones, on, pos, eps, plan, own, margin, onMargin, onHot }: {
+  symbol: string; price: number; ccy: string; zones: PriceZone[]; on: Mark[]; pos: Position | null; eps: number | null; plan: Plan | null; /** The user's own settings: kept as they are. */ own: boolean; margin: Margin; onMargin: (m: Margin) => void; onHot: (i: number | null) => void;
 }) {
   const m = (x: number) => money(x, ccy), has = !!pos && pos.state !== 'none', target = eps && plan ? worthOf(eps, plan) : null;
   const row = (name: string, x: ReactNode) => <div className="flex justify-between gap-4"><dt className="text-ink-muted">{name}</dt><dd className="text-right text-ink">{x}</dd></div>;
   return (
     <section className="grid gap-3 lg:grid-cols-3" aria-label="Zones de prix">
       {zones.map((z, i) => {
-        const found = inZone(on, z.lo, z.hi), goal = target !== null && target >= z.lo && target <= z.hi, above = has && z.lo > pos.hi, mid = (z.lo + z.hi) / 2, y = eps && plan ? returnAt(eps, plan, mid) : null, flat = eps && plan ? returnAt(eps, { ...plan, growth: 0 }, mid) : null;
+        const found = inZone(on, z.lo, z.hi), goal = target !== null && target >= z.lo && target <= z.hi, above = has && z.lo > pos.hi, mid = (z.lo + z.hi) / 2, here = eps && plan ? { ...plan, exit: own ? plan.exit : soldAt(plan.exit, mid / eps) } : null, y = eps && here ? returnAt(eps, here, mid) : null, flat = eps && here ? returnAt(eps, { ...here, growth: 0 }, mid) : null;
         const tag = above ? 'au-dessus du prix habituel' : found.length || goal ? 'graphique + valorisation' : 'graphique seul';
         return (
           <div key={i} className={card} onMouseEnter={() => onHot(i)} onMouseLeave={() => onHot(null)}>
@@ -50,10 +50,10 @@ export default function ZoneCards({ symbol, price, ccy, zones, on, pos, eps, pla
             </dl>
             {y !== null && (
               <div className="mb-3.5 flex flex-col gap-1 border-t border-line pt-2.5 text-[13.5px]">
-                <div className="text-ink-muted">Si tu achètes ici et gardes {plan!.years} ans<Help text="En achetant au milieu de la zone, avec les réglages de l’onglet « Simuler mon objectif ». Si le bénéfice baisse ou si l’action se revend moins cher, tu peux perdre de l’argent." /></div>
+                <div className="text-ink-muted">Si tu achètes ici et gardes {plan!.years} ans<Help text="En achetant au milieu de la zone, avec les réglages de l’onglet « Simuler mon objectif ». Tant que tu n’y changes rien, on ne compte jamais sur une revente plus chère que ton achat. Si le bénéfice baisse ou si l’action se revend moins cher, tu peux perdre de l’argent." /></div>
                 {plan!.growth > 0 && flat !== null && <div className="flex justify-between gap-4 text-ink"><span>bénéfice qui ne bouge plus</span><b>{yearly(flat)}</b></div>}
                 <div className="flex justify-between gap-4 text-ink"><span>{plan!.growth > 0 ? `bénéfice qui monte de ${plan!.growth.toLocaleString('fr-FR')}\u00a0% par an` : 'bénéfice qui ne bouge plus'}</span><b>{yearly(y)}</b></div>
-                <div className="text-[12.5px] text-ink-muted">et une revente à {plan!.exit.toLocaleString('fr-FR')} fois le bénéfice. Ce n’est pas une prévision.</div>
+                <div className="text-[12.5px] text-ink-muted">et une revente à {here!.exit.toLocaleString('fr-FR')} fois le bénéfice. Ce n’est pas une prévision.</div>
               </div>
             )}
             <AlertButton symbol={symbol} at={z.hi} ccy={ccy} price={price} />

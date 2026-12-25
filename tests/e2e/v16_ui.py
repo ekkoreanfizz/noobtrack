@@ -46,7 +46,7 @@ with sync_playwright() as p:
     for u in ['marche','actus','benchmark-history','concurrents']: pg.route(f'**/api/{u}**',lambda r: r.fulfill(status=200,content_type='application/json',body='{}'))
     def ent(route):
         b=json.loads(route.request.post_data or '{}'); calls.append(b.get('isin'))
-        Y=lambda y,k:{'end':f'{y}-12-31','revenue':40e9*k,'opIncome':4e9*k,'netIncome':2.6e9*k,'cfo':4.4e9*k,'eps':5.2*k,'da':1.8e9,'assets':60e9,'equity':25e9,'currentAssets':20e9,'currentLiabilities':17e9*(1.02-0.01*(k>1)),'debtLong':10e9/k,'debtShort':3e9,'cash':5e9}
+        Y=lambda y,k:{'end':f'{y}-12-31','revenue':40e9*k,'opIncome':4e9*k,'netIncome':2.6e9*k,'cfo':4.4e9*k,'eps':5.2*k,'epsFrom':f'{y}-12-31','da':1.8e9,'assets':60e9,'equity':25e9,'currentAssets':20e9,'currentLiabilities':17e9*(1.02-0.01*(k>1)),'debtLong':10e9/k,'debtShort':3e9,'cash':5e9}
         years=[Y(2020+i,1.05**i) for i in range(5)]
         route.fulfill(status=200,content_type='application/json',body=json.dumps({'lei':'TESTLEI','name':'EXEMPLE SA','currency':'EUR','years':years,'reports':[{'end':y['end'],'url':'https://filings.xbrl.org/exemple/'+y['end']} for y in years[1:]]}))
     calls=[]

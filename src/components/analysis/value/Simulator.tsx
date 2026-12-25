@@ -15,7 +15,7 @@ export default function Simulator({ data, eps, plan, onPlan, usualPer, price, cc
     <div className="num grid gap-7 lg:grid-cols-[1.15fr_1fr]">
       <div>{slide('goal', 'Rendement visé par an', 4, 15, 0.5, '%')}{slide('growth', 'Croissance du bénéfice par an', 0, 25, 0.1, '%', hint)}
         <details><summary className="cursor-pointer py-1.5 text-[13.5px] font-semibold text-brand">Plus de réglages : revente, durée, dividende</summary><div className="pt-1.5">
-          {slide('exit', 'PER à la revente', 5, 60, 0.5, '', usualPer ? `son niveau habituel : ${f(usualPer, 1)}${usualPer > MAX_EXIT ? `, plafonné à ${MAX_EXIT} au départ` : ''}` : '')}{slide('years', 'Durée', 3, 10, 1, 'ans')}{slide('payout', 'Part du bénéfice versée en dividende', 0, 100, 1, '%')}</div></details>
+          {slide('exit', 'PER à la revente', 5, 60, 0.5, '', [usualPer ? `habituel : ${f(usualPer, 1)}` : '', `aujourd’hui : ${f(price / eps, 1)}`, 'au départ, le plus bas des deux' + (Math.min(usualPer ?? Infinity, price / eps) > MAX_EXIT ? `, plafonné à ${MAX_EXIT}` : '')].filter(Boolean).join(', '))}{slide('years', 'Durée', 3, 10, 1, 'ans')}{slide('payout', 'Part du bénéfice versée en dividende', 0, 100, 1, '%')}</div></details>
       </div>
       <div className="self-start rounded-xl bg-bg-hover/70 px-[18px] py-4 text-[13.5px] text-ink">
         <div className="text-[13px] text-ink-muted">Prix pour atteindre ce rendement</div>

@@ -36,7 +36,9 @@ near('rendement à ce prix = l’objectif', returnAt(5, plan, w), 10, 1e-6); nea
 near('croissance supposée : 2,5 % pour une rente à 10 %', impliedGrowth(1, 10, 1.025 / 0.075), 2.5, 1e-6);
 eq('croissance supposée : rien sans argent disponible', impliedGrowth(-1, 10, 50), null);
 near('croissance passée', growthOf(data, 'eps')?.pct, 7, 1e-6);
-eq('simulateur : départ prudent', startPlan({ years: [{ end: '2020-12-31', eps: 1 }, { end: '2025-12-31', eps: 10 }] }, 54, 10, 2), { goal: 10, growth: 12, exit: 30, years: 5, payout: 20 });
+const fast: ValuationData = { years: [{ end: '2020-12-31', eps: 1 }, { end: '2025-12-31', eps: 10 }] };
+eq('simulateur : départ prudent, croissance et revente plafonnées', startPlan(fast, 54, 60, 10, 2), { goal: 10, growth: 8, exit: 30, years: 5, payout: 20 });
+eq('simulateur : jamais une revente plus chère qu’aujourd’hui, ni que d’habitude', [startPlan(fast, 26, 17, 10, 2).exit, startPlan(fast, 17, 26, 10, 2).exit], [17, 17]);
 const y = [{ end: '2022-12-31', epsFrom: '2024-12-31', eps: 11 }, { end: '2025-12-31', epsFrom: '2025-12-31', eps: 11 }], s = [{ date: '2023-06-01', from: 1, to: 2 }, { date: '2026-06-10', from: 10, to: 11 }];
 eq('PER après une division : bénéfice compté en actions d’aujourd’hui', afterSplits(y, s).map((x) => +x.eps!.toFixed(6)), [10, 10]); near('PER corrigé', per(200, afterSplits(y, s)[1]), 20, 1e-9);
 eq('prix écrits', [money(166.4, 'EUR'), money(3.456, 'USD'), money(13860, 'GBp').replace(/\s/g, ' ')], ['166\u00a0€', '3,46\u00a0$', '13 860 pence']);

@@ -1,4 +1,4 @@
-import json,sys,os,datetime,math; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+import json,re,sys,os,datetime,math; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from seed import seed
 from playwright.sync_api import sync_playwright
 # « Chère ou pas ? » : bandeau, zones, alerte, repères, simulateur, case Prix, ligne Valorisation. Cours et comptes fictifs.
@@ -33,6 +33,7 @@ with sync_playwright() as p:
     res['bandeau : mot et cours']='75,08 €' in norm(band.inner_text()) and 'repères' in norm(band.inner_text())
     res['une information, pas un signal']='Une information, pas un signal.' in txt()
     zones=dlg.get_by_role('region',name='Zones de prix'); res['zones et marge']='Zone 1' in zones.inner_text() and 'Avec une marge de sécurité' in zones.inner_text()
+    res['zones : jamais une revente plus chère que l’achat']=norm(zones.inner_text()).count('et une revente à')>=1 and all(float(x.replace(',','.'))<=75.08/years[-1]['eps'] for x in re.findall(r'et une revente à ([0-9,]+) fois',norm(zones.inner_text())))
     z=zones.get_by_role('button',name='Créer une alerte').first; z.click(); a=json.loads(pg.evaluate("localStorage.getItem('noobtrack-traces')"))[T]['alertes']; res['alerte créée, à la baisse']=len(a)==1 and a[0]['up'] is False and a[0]['v']<75.08
     zones.get_by_role('button',name='Alerte à').first.click(); res['alerte retirée']=T not in json.loads(pg.evaluate("localStorage.getItem('noobtrack-traces')"))
     n=norm(dlg.get_by_role('heading',name='repère').first.inner_text()); dlg.get_by_role('switch',name='Compter : Dividende').click(); res['repère coupé : tout se recalcule']=norm(dlg.get_by_role('heading',name='repère').first.inner_text())!=n and ('la dit' in n or 'la disent' in n) and 'd’après 4 repères' in norm(band.inner_text())

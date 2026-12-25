@@ -208,9 +208,14 @@ export function steadyGrowth(data: ValuationData, f: Field): { pct: number; from
   const mean = (l: ValueYear[]) => l.reduce((s, y) => s + y[f]!, 0) / 3, a = mean(ys.slice(0, 3)), b = mean(ys.slice(-3)), y = (x: ValueYear) => x.end.slice(0, 4);
   return a > 0 && b > 0 ? { pct: ((b / a) ** (1 / n) - 1) * 100, from: `${y(ys[0])}-${y(ys[2])}`, to: `${y(ys[ys.length - 3])}-${y(ys[ys.length - 1])}` } : null;
 }
-/** Where the simulator starts, out of caution never above 12 % of growth a year nor a PER of 30 at the sale. */
-export const MAX_GROWTH = 12, MAX_EXIT = 30;
-export function startPlan(data: ValuationData, per: number, eps: number, div: number): Plan {
+/**
+ * Where the simulator starts, out of caution. Growth: the past one, at most 8 % a year (on 100 large companies, those that had grown
+ * 12 to 20 % a year for five years then grew 5 to 9 %). Sale: never dearer than today nor than usual, at a PER of 30 at most.
+ */
+export const MAX_GROWTH = 8, MAX_EXIT = 30;
+/** The PER at the sale, rounded down to the half: never above the one paid. */
+export const soldAt = (usual: number, paid: number) => Math.floor(Math.min(MAX_EXIT, Math.max(5, Math.min(usual, paid))) * 2) / 2;
+export function startPlan(data: ValuationData, usual: number, now: number, eps: number, div: number): Plan {
   const g = growthOf(data, 'eps')?.pct ?? 5;
-  return { goal: 10, growth: Math.round(Math.max(0, Math.min(MAX_GROWTH, g)) * 10) / 10, exit: Math.round(Math.min(MAX_EXIT, Math.max(5, per)) * 2) / 2, years: 5, payout: Math.round(Math.max(0, Math.min(100, (div / eps) * 100))) };
+  return { goal: 10, growth: Math.round(Math.max(0, Math.min(MAX_GROWTH, g)) * 10) / 10, exit: soldAt(usual, now), years: 5, payout: Math.round(Math.max(0, Math.min(100, (div / eps) * 100))) };
 }

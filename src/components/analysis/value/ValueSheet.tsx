@@ -22,14 +22,14 @@ export default function ValueSheet({ v, symbol, name, peers }: { v: Valuation; s
   const isOn = (m: Mark) => picked[m.key] ?? m.on, on = marks.filter(isOn), ok = v.status === 'ok', price = v.daily.at(-1)?.close ?? zones.price, ccy = ok ? v.ccy : zones.ccy;
   if (!price) return <p className="rounded-xl border border-line bg-bg-card px-4 py-3 text-[13.5px] text-ink">{v.reason}</p>;
   const pos = ok ? positionOf(price, on) : null, now = ok ? twelveMonths(v.data, 'eps')(Date.now()) : undefined, eps = now && now > 0 ? now : null, usual = marks.find((m) => m.key === 'per'), div = marks.find((m) => m.key === 'div');
-  const start = eps ? startPlan(v.data, usual?.usual ?? price / eps, eps, div ? (div.now / 100) * price : 0) : null, plan = mine ?? start, known = !!mine || !!growthOf(v.data, 'eps');
+  const start = eps ? startPlan(v.data, usual?.usual ?? price / eps, price / eps, eps, div ? (div.now / 100) * price : 0) : null, plan = mine ?? start, known = !!mine || !!growthOf(v.data, 'eps');
   const tabs: { id: Tab; label: string }[] = [{ id: 'from', label: 'D’où vient ce prix ?' }, { id: 'why', label: pos?.state === 'high' ? 'Pourquoi si chère ?' : 'Pourquoi ce prix ?' }, { id: 'goal', label: 'Simuler mon objectif' }];
   const last = v.data.years?.at(-1)?.end.slice(0, 4), year12 = v.data.ttm?.eps !== undefined;
   return (
     <div className="flex flex-col gap-3.5">
       <ValueBand price={price} ccy={ccy} pos={pos} on={on} reason={v.reason} zones={zones} hot={hot} />
       {ok && <p className="px-0.5 text-[14px] text-ink-muted"><b className="text-ink">Une information, pas un signal.</b> « Chère » ne veut pas dire « à éviter », « bon marché » ne veut pas dire « à acheter ».</p>}
-      <ZoneCards symbol={symbol} price={price} ccy={ccy} zones={zones.list} on={on} pos={pos} eps={eps} plan={known ? plan : null} margin={margin} onMargin={setMargin} onHot={setHot} />
+      <ZoneCards symbol={symbol} price={price} ccy={ccy} zones={zones.list} on={on} pos={pos} eps={eps} plan={known ? plan : null} own={!!mine} margin={margin} onMargin={setMargin} onHot={setHot} />
       {ok && <section className="rounded-2xl border-[1.5px] border-line-strong/60 bg-bg-card shadow-[0_2px_0_rgb(var(--line))]">
         <div role="tablist" aria-label="Le détail du prix" className="flex flex-wrap gap-0.5 border-b-[1.5px] border-line px-3">{tabs.map((t) => <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)} className={`-mb-[1.5px] border-b-[3px] px-3.5 pb-2.5 pt-3 text-[14px] font-semibold ${tab === t.id ? 'border-brand text-brand' : 'border-transparent text-ink-muted hover:text-ink'}`}>{t.label}</button>)}</div>
         <div className="px-5 pb-5 pt-4">

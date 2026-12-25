@@ -17,8 +17,8 @@ with sync_playwright() as p:
     res['premiers pas affichés']='Premiers pas' in t and '4 étapes · environ 10 minutes' in t
     pg.screenshot(path=f'{OUT}/premiers_pas.png')
     # étape 1 : livret
-    pg.get_by_role('button',name='Ajouter un livret').click(); pg.wait_for_timeout(500)
-    res['formulaire livret ouvert']=pg.get_by_role('button',name='Ajouter le livret').count()==1
+    pg.get_by_role('button',name='Ajouter un livret').click(); f=pg.get_by_role('button',name='Ajouter le livret'); f.first.wait_for()
+    res['formulaire livret ouvert']=f.count()==1
     pg.get_by_label('Solde actuel (€)').fill('5000'); pg.get_by_role('button',name='Ajouter le livret').click(); pg.wait_for_timeout(300)
     pg.get_by_role('button',name='Vue d’ensemble').first.click(); pg.wait_for_timeout(400)
     t=norm(pg.inner_text('main'))

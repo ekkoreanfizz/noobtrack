@@ -16,7 +16,9 @@ Utilisateur : Aubin, sur un PC Windows (le dossier `donnees` à côté de son ex
 - Vérif rapide : `npx tsc -p tsconfig.app.json --noEmit && npx eslint src server --quiet`
   (écrire les espaces insécables en `\u00a0`, pas en caractère littéral).
 - Tests logiques : `npx esbuild tests/logic/run.ts --bundle --platform=node --tsconfig=tsconfig.app.json --outfile=/tmp/run.js && node /tmp/run.js`
-- Tests navigateur (Playwright Python, serveur dev lancé) : `python3 tests/e2e/<page>_ui.py` → lignes `OK`/`KO`.
+- Tests navigateur (Playwright Python, `pip install playwright pillow`) : `python3 tests/e2e/run.py [--part 1/3] [nom…]` lance l'appli sur le port 5173 et tous les tests (environ 15 min, ou les noms donnés), sans Internet et
+  toujours au 25/12/2026 (`TEST_DATE` pour un autre jour) ; un test en échec est relancé une fois, seul. `release.yml` les lance avant chaque sortie : un échec bloque la publication. Un seul test, serveur dev lancé : `python3 tests/e2e/<page>_ui.py`.
+  Un nouveau test écrit des lignes `OK`/`KO` et attend un élément (`wait_for`) plutôt qu'une durée.
   `tests/e2e/seed.py` remplit des données d'exemple (fictives).
 - Exe : `npm run exe` → `release/Noobtrack.exe` (sans console, sous-système GUI patché dans `scripts/make-exe.mjs`).
 
@@ -230,6 +232,8 @@ Utilisateur : Aubin, sur un PC Windows (le dossier `donnees` à côté de son ex
   Seulement nos notes, nos phrases et les liens des sources : jamais les chiffres de Yahoo ou de CompaniesMarketCap. Lecture et recherche `scores.ts`, `useScores.ts` (1 h) ; `market/DayNewsCard.tsx` (Marché du jour), `scores/CompanyFinder` (onglet
   « Trouver une entreprise » de Mes titres), `scores/ScoreCard` (haut de la fiche). « L’analyse » = 5 parties écrites à la main par la tâche du soir pour quelques entreprises (`Analysis`, dernière colonne). Pas de « pépites » dans l’appli : test trop faible, choix d'Aubin. `useTitleSheet` = fiche d'un titre non détenu ;
   `fetchPricesBatch({ exact: true })` = symbole Yahoo pris tel quel (« EL » = Estée Lauder, pas EssilorLuxottica). Tests : `tests/logic/v34.ts`, `tests/e2e/scores_ui.py`.
+- « Chère ou pas ? », départ du simulateur plus prudent : `startPlan` (croissance passée, 8 % par an au plus ; `soldAt` = PER de revente jamais au-dessus du PER payé ni du PER habituel, 30 au plus), aussi pour chaque zone tant que
+  l'utilisateur n'a rien réglé (`own`). Raison : sur 100 grandes entreprises, celles dont le bénéfice avait monté de 12 à 20 % par an pendant 5 ans ont ensuite fait 5 à 9 % ; ces calculs ne prédisent presque pas le rendement réel.
 - Lectures 1.5.0 : `Readings.tsx` (Substack) via
   `src/feeds.ts` et `server/feeds.ts` (`/api/flux`, seulement `*.substack.com/feed` et les flux de chaîne YouTube).
   Zone Bourse : leurs CGU interdisent toute reprise, même un lien sans autorisation → ne pas l'utiliser.

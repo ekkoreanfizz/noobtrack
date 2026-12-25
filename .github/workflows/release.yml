@@ -1,6 +1,6 @@
 # Publishes a new Noobtrack.exe when the version in package.json changes on main: builds it, writes
 # its SHA-256 in the release notes (the app checks the download against it), attaches the .exe.
-# The types, the code rules and the logic tests must pass first.
+# The types, the code rules, the logic tests and the screen tests must pass first.
 # NOUVEAUTES.md holds the "what's new" shown in the app. Nothing happens if that version is out already.
 name: Publier une version
 
@@ -14,7 +14,50 @@ permissions:
   contents: write
 
 jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      nouvelle: ${{ steps.v.outputs.nouvelle }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V="$(node -p "require('./package.json').version")"
+          if gh release view "v$V" >/dev/null 2>&1; then echo "v$V est déjà publiée"; else echo "nouvelle=1" >> "$GITHUB_OUTPUT"; fi
+  # The screens, in a real browser and without a network (tests/e2e/run.py), in three parts at the same time.
+  ecran:
+    needs: version
+    if: needs.version.outputs.nouvelle == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        partie: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Tests d’écran
+        env:
+          CHROME: /usr/bin/google-chrome
+        run: |
+          python3 -m venv /tmp/py
+          /tmp/py/bin/pip install --quiet playwright==1.66.1 pillow
+          /tmp/py/bin/python tests/e2e/run.py --part ${{ matrix.partie }}/3
   release:
+    needs: [version, ecran]
     runs-on: ubuntu-latest
     steps:
       # The tools are named by their exact content, not by a version name that could be moved to something else.

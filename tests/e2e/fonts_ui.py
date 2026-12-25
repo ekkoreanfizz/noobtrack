@@ -3,6 +3,7 @@ from seed import seed
 from playwright.sync_api import sync_playwright
 from PIL import Image
 OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'out'); errs=[]
+NEED={'moderne':['Inter Variable'],'sobre':['Inter Variable'],'editorial':['Fraunces Variable'],'douce':['Manrope Variable'],'lisible':['Atkinson Hyperlegible']}
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
     pg=b.new_page(viewport={'width':1440,'height':900}); pg.on('pageerror',lambda e: errs.append(str(e)[:200]))
@@ -13,7 +14,7 @@ with sync_playwright() as p:
         pg.reload(); pg.wait_for_timeout(1500)
         pg.evaluate("document.fonts.ready")
         loaded=pg.evaluate("[...document.fonts].filter(x=>x.status==='loaded').map(x=>x.family)")
-        print(f, sorted(set(loaded)))
+        print('OK ' if set(NEED[f])<=set(loaded) else 'KO ', f, sorted(set(loaded)))
         path=f'{OUT}/font_{f}.png'; pg.screenshot(path=path, clip={'x':240,'y':0,'width':1200,'height':560}); shots.append(path)
     ims=[Image.open(s) for s in shots]
     W=ims[0].width//2; H=ims[0].height//2
@@ -24,4 +25,4 @@ with sync_playwright() as p:
     pg.get_by_role('button',name='Réglages').first.click(); pg.get_by_role('tab',name='Apparence').click(); pg.wait_for_timeout(300)
     pg.get_by_text('Police',exact=True).scroll_into_view_if_needed(); pg.wait_for_timeout(300)
     pg.screenshot(path=f'{OUT}/reglage_police.png')
-print('erreurs:',errs)
+print('KO ' if errs else 'OK ','aucune erreur de page',errs)
