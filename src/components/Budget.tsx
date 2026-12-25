@@ -1,3 +1,4 @@
+import DebitChecks, { debitChecksText } from '@/components/DebitChecks';
 import Subscriptions, { subscriptionsText } from '@/components/Subscriptions';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { AppState, BudgetExpense, BudgetSaving, ExpenseKind, IncomeSource } from '@/types';
@@ -342,6 +343,9 @@ export default function Budget({ state: current, set, year, stateFor, setYear }:
         <section className={`${card} px-5 py-4`}>
           <RealVsPlanned state={state} set={set} ym={`${thisYear}-${String(monthIdx + 1).padStart(2, '0')}`} planned={[...fixed, ...courantes]} onImport={() => setImporting(true)} />
         </section>
+      )}
+      {!editType && (state.realOps ?? []).length > 0 && (
+        <FoldCard id="budget-a-verifier" title="Prélèvements à vérifier" summary={debitChecksText(state)}><DebitChecks state={state} set={set} /></FoldCard>
       )}
       {folded ? (
         <FoldCard id="budget-abonnements" title="Abonnements" summary={subscriptionsText(state)}><Subscriptions state={state} set={set} inFold /></FoldCard>

@@ -37,18 +37,26 @@ const PERIODS: [months: number, slack: number][] = [[1, 7], [2, 9], [3, 10], [6,
 const CONTRACTS = new Set(['Abonnements', 'Internet/Tél', 'Assurances', 'Énergie', 'Transport (abonnement)']);
 /** Shops where one goes often: a similar amount two months in a row means nothing. */
 const EVERYDAY = new Set(['Courses', 'Alimentation', 'Restaurants', 'Carburant', 'Shopping', 'Santé']);
-const TAXES = new Set(['Impôts', 'Cotisations']);
+export const TAXES = new Set(['Impôts', 'Cotisations']);
 
 const DAY = 86_400_000;
 const at = (iso: string) => Date.parse(`${iso}T12:00:00Z`);
-const daysBetween = (a: string, b: string) => Math.round((at(b) - at(a)) / DAY);
+export const daysBetween = (a: string, b: string) => Math.round((at(b) - at(a)) / DAY);
 export function addMonths(iso: string, n: number): string {
   const [y, m, d] = iso.split('-').map(Number);
   const last = new Date(Date.UTC(y, m + n, 0)).getUTCDate();
   return new Date(Date.UTC(y, m - 1 + n, Math.min(d, last), 12)).toISOString().slice(0, 10);
 }
-const cents = (o: RealOp) => Math.round(-o.amount * 100);
-const isDebit = (o: RealOp) => /^PRLV\b/i.test(o.raw.trim());
+export const cents = (o: RealOp) => Math.round(-o.amount * 100);
+export const isDebit = (o: RealOp) => /^PRLV\b/i.test(o.raw.trim());
+
+/** An amount far above what this payee took over the 12 months before: at least the double and 30 € more, after 4 payments.
+ *  Gives the highest amount seen before, in cents. Told by « Prélèvements à vérifier » (debitChecks.ts), not as a price rise. */
+export function unusualJump(list: RealOp[], o: RealOp): number | null {
+  const before = list.filter((x) => x.date < o.date && daysBetween(x.date, o.date) <= 366);
+  const top = Math.max(0, ...before.map(cents));
+  return before.length >= 4 && cents(o) >= 2 * top && cents(o) - top >= 3000 ? top : null;
+}
 
 /** Longest run of payments, ending with the last one, spaced by `every` months. Months without a statement are forgiven. */
 function runOf(ops: RealOp[], every: number, slack: number, covered: Set<string>): RealOp[] {
@@ -176,8 +184,10 @@ export function reviewSubscriptions(state: Pick<AppState, 'realOps' | 'subscript
     const days = sub.next ? daysBetween(now, sub.next) : -1;
     const options: (SubscriptionAlert | false | undefined)[] = [
       sub.changed && sub.changed.steady && sub.changed.to > sub.changed.from && daysBetween(sub.changed.date, end) <= 62
+        && !sub.ops.some((o) => o.date === sub.changed!.date && unusualJump(sub.ops, o) !== null)
         && { id: `price:${sub.key}:${sub.changed.date}`, kind: 'price', sub },
-      sub.fresh && { id: `new:${sub.key}`, kind: 'new', sub },
+      // A single debit from an unknown payee: told by « Prélèvements à vérifier » (debitChecks.ts).
+      sub.fresh && !(sub.every === null && isDebit(sub.ops[0])) && { id: `new:${sub.key}`, kind: 'new', sub },
       (sub.every ?? 0) >= 6 && days >= 0 && days <= 30 && { id: `next:${sub.key}:${sub.next}`, kind: 'next', sub, days },
     ];
     const a = options.find((x): x is SubscriptionAlert => !!x && !seen.has(x.id));

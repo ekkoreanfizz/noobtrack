@@ -9,6 +9,7 @@ import { perCapFor } from '@/taxReview';
 import { computeIncomeTax } from '@/tax';
 import { readHousehold } from '@/household';
 import { alertTitle, reviewSubscriptions } from '@/subscriptions';
+import { checkTitle, reviewDebits } from '@/debitChecks';
 
 export interface Todo {
   id: string;
@@ -85,6 +86,12 @@ export function computeTodos(state: AppState, opts: { ratesToReview: number; /**
     if (lastOp.slice(0, 7) < prevYm) {
       out.push({ id: 'bank-statement', kind: 'info', title: `Relevé de compte de ${MONTHS[prev.getMonth()]} à importer`, detail: 'Pour comparer tes vraies dépenses au budget et repérer tes abonnements.', cta: 'Importer', go: 'budget' });
     }
+  }
+
+  // Payments that stand out in the latest statements: taken twice, unknown, unusual amount.
+  const { checks } = reviewDebits(state);
+  if (checks.length) {
+    out.push({ id: 'debits', kind: 'warn', title: checks.length === 1 ? checkTitle(checks[0]) : `${checks.length} prélèvements ou paiements à vérifier`, detail: checks.length === 1 ? 'À vérifier dans la page Budget.' : `${checks.slice(0, 3).map((c) => c.label).join(', ')}${checks.length > 3 ? '…' : '.'}`, cta: 'Vérifier', go: 'budget' });
   }
 
   // Subscriptions: a price rise, a new one, a yearly one coming back, one to cancel still charged.

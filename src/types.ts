@@ -564,6 +564,8 @@ export interface AppState {
   subscriptionMarks?: Record<string, import('@/subscriptions').SubscriptionMark>;
   /** Alerts on subscriptions already read. */
   subscriptionSeen?: string[];
+  /** Payments to check that the user called normal (see debitChecks.ts). */
+  debitsSeen?: string[];
   taxParams: TaxParams;
   taxProfile?: TaxProfile;
   employeePlans?: EmployeePlan[];
