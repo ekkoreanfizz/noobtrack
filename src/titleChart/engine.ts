@@ -3,7 +3,8 @@ import type { Level } from '@/chartPatterns';
 import { currentUiZoom } from '@/uiZoom';
 import { DAY, future, isoOf, msOf, scaleOf, timeOf } from '@/titleChart/axis';
 import { candleSigns, outcome, PATTERNS, type Sign } from '@/titleChart/candles';
-import { isLong, type Average, type TitleData } from '@/titleChart/data';
+import type { Whose } from '@/titleChart/compare';
+import { aloneData, isLong, type Average, type TitleData } from '@/titleChart/data';
 import { DrawnPainter } from '@/titleChart/paintDrawn';
 import { ZonePainter, type ChannelShape } from '@/titleChart/paintZones';
 import { MEANS, penColor, type Palette } from '@/titleChart/palette';
@@ -29,7 +30,7 @@ export class TitleEngine {
   price!: Series;
   /** Every place on the time axis, today's candles then the future, in milliseconds. */
   axis: number[] = [];
-  zones: DrawnZone[] = []; bands: DrawnBand[] = []; channel: ChannelShape | null = null;
+  zones: DrawnZone[] = []; bands: DrawnBand[] = []; /** What the app draws alone, in dashes. */ ghosts: Reading | null = null; whose: Whose = 'Tino'; channel: ChannelShape | null = null;
   reading: Reading = { zones: [], lines: [], lid: null };
   tiles: Tile[] = [];
   off = new Set<string>();
@@ -157,13 +158,14 @@ export class TitleEngine {
   draw() {
     const { chart, c, d, set, store } = this, { show } = set, long = this.long, view = d.view(this.unit), on = (k: string) => !this.off.has(k);
     this.lines.forEach((s) => chart.removeSeries(s)); this.tags.forEach((t) => this.price.removePriceLine(t)); this.lines = []; this.tags = []; this.later = new Map();
-    this.reading = readTitle(d, set.detail, store.zones);
+    const alone = long && this.drawn && this.whose !== 'Tino' ? this.own() : null, only = !!alone && this.whose === 'Appli';
+    this.reading = only ? alone : readTitle(d, set.detail, store.zones); this.ghosts = alone && only ? { ...alone, zones: alone.zones.filter((z) => on(z.zone.id)), lines: alone.lines.filter((l) => on(l.role === 'tendance' ? 'bas' : 'haut')) } : alone;
     const tag = (price: number, color: string, o: Partial<Parameters<Series['createPriceLine']>[0]> = {}) => this.tags.push(this.price.createPriceLine({ price, color, lineWidth: 1, axisLabelVisible: true, title: '', ...o }));
     if (long) {
-      this.zones = this.reading.zones.filter((z) => on(z.zone.id)).map(({ above, zone: z }) => ({ id: z.id, lo: z.lo, hi: z.hi, first: z.first, color: above ? 'r' : 's' }));
-      this.bands = this.reading.lines.filter((l) => on(l.role === 'tendance' ? 'bas' : 'haut')).map(({ role, line }) => ({ ...line, id: role, color: role === 'tendance' ? 's' : 'r' }));
+      this.zones = (only ? [] : this.reading.zones).filter((z) => on(z.zone.id)).map(({ above, zone: z }) => ({ id: z.id, lo: z.lo, hi: z.hi, first: z.first, color: above ? 'r' : 's' }));
+      this.bands = (only ? [] : this.reading.lines).filter((l) => on(l.role === 'tendance' ? 'bas' : 'haut')).map(({ role, line }) => ({ ...line, id: role, color: role === 'tendance' ? 's' : 'r' }));
       for (const l of this.bands) if (!l.brokenAt) this.ahead.forEach((x) => { const v = onLine(l, msOf(x)); if (v > 0) this.note(msOf(x), l.color === 's' ? 'Bande du bas' : 'Bande du haut', v); });
-      this.tiles = longTiles(d, this.reading, edited(store.zones));
+      this.tiles = only ? longTiles(this.alone!, this.reading, false) : longTiles(d, this.reading, edited(store.zones));
       const c0 = this.shape(), t = c0 && channelTile(d, this.unit); if (t) this.tiles = [...this.tiles, t];
       this.channel = c0 && on('tend') ? this.channelShape(c0) : null;
     } else {
@@ -226,8 +228,13 @@ export class TitleEngine {
   toggle(k: ShowKey) { this.change({ show: { ...this.set.show, [k]: !this.set.show[k] } }); if (k === 'traces') this.sel = null; this.draw(); this.emit(); }
   /** A click on a tile: hides or shows what it names, on this title only. */
   toggleTile(key: string) { if (this.off.has(key)) this.off.delete(key); else this.off.add(key); this.draw(); this.emit(); }
+  /** Whether a video drew this title: there is then something to compare. */
+  get drawn() { return !!this.d.video || !!this.d.band; }
+  private alone: TitleData | null = null;
+  own(): Reading { return readTitle((this.alone ??= aloneData(this.d)), this.set.detail); }
+  setWhose(w: Whose) { this.whose = w; this.zsel = null; if (this.tool === 'zone') this.tool = null; this.draw(); this.emit(); }
   /** The hours arrive after the rest. */
-  setData(d: TitleData) { this.d = d; }
+  setData(d: TitleData) { this.d = d; this.alone = null; }
 
   /* ---- Drawings: every change can be undone. ---- */
   remember(before = JSON.stringify(this.store)) { this.past.push(before); if (this.past.length > 50) this.past.shift(); }
@@ -250,7 +257,7 @@ export class TitleEngine {
     else return;
     this.save();
   }
-  addZone(lo: number, hi: number) { this.remember(); const m = this.edits(), id = `m${Math.max(-1, ...m.add.map((z) => +z.id.slice(1))) + 1}`; m.add.push({ id, lo: 0, hi: 0 }); this.setZone(id, lo, hi); this.off.delete(id); this.sel = null; this.zsel = id; this.save(); }
+  addZone(lo: number, hi: number) { if (this.whose === 'Appli') this.whose = 'Les deux'; this.remember(); const m = this.edits(), id = `m${Math.max(-1, ...m.add.map((z) => +z.id.slice(1))) + 1}`; m.add.push({ id, lo: 0, hi: 0 }); this.setZone(id, lo, hi); this.off.delete(id); this.sel = null; this.zsel = id; this.save(); }
   /** A zone as thick as the ones the app draws, around a price. */
   zoneAround(v: number) { const p = this.d.rows('m').slice(-300), h = Math.min(Math.max(0.055 * (Math.max(...p.map((x) => x[2])) - Math.min(...p.map((x) => x[3]))), 0.06 * v), 0.3 * v) / 2; this.addZone(v - h, v + h); }
   resetZones() { this.remember(); delete this.store.zones; this.zsel = null; this.save(); }

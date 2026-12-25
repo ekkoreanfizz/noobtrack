@@ -16,8 +16,11 @@ import { Seg } from '@/components/analysis/chart/Seg';
 import ChartRail, { TOOLS } from '@/components/analysis/chart/ChartRail';
 import ChartTiles from '@/components/analysis/chart/ChartTiles';
 import FigureCards from '@/components/analysis/chart/FigureCards';
+import GapTable from '@/components/analysis/chart/GapTable';
+import type { Whose } from '@/titleChart/compare';
 
 const RAIL = 46;
+const WHOSE: Record<Whose, string> = { Tino: 'Ce que Tino a dessiné dans sa vidéo', Appli: 'Ce que l’appli trace seule, sans la vidéo', 'Les deux': 'Tino en couleur, l’appli en pointillés, et l’écart sous le graphique' };
 const toggle = (on: boolean) => `num inline-flex items-center gap-1.5 rounded-[9px] border px-3 py-1.5 text-[13px] text-ink ${on ? '' : 'border-line hover:bg-bg-hover'}`;
 
 /** The chart of a title: candles of an hour to a month, the zones that hold the price, and the user's own drawings. */
@@ -64,7 +67,7 @@ export default function TitleChart({ symbol, daily, monthly, unit, ccyNote, orde
         <div className="num flex flex-wrap items-baseline gap-x-3"><b className="text-[22px] font-semibold text-ink">{nf(data.last[4])}{unit}</b><span className="text-[12.5px] text-ink-muted">{ccyNote.trim()}</span>
           {e?.perf && <><strong className={`text-[15px] font-semibold ${e.perf.pct >= 0 ? 'text-gain' : 'text-accent-red'}`}>{pc(e.perf.pct)}</strong><span className="text-[13px] text-ink-muted">{e.perf.words}</span></>}</div>
         {e?.long && <div className="flex flex-wrap items-center gap-2.5 text-[12.5px] text-ink-muted">
-          <span>{video ? <>Tracés du Podcast de la Bourse, {video.video ? <a className="font-semibold text-ink underline underline-offset-2" target="_blank" rel="noreferrer" href={`https://www.youtube.com/watch?v=${video.video}${video.at ? `&t=${video.at}s` : ''}`}>vidéo du {day(video.date)}</a> : `vidéo de ${day(video.date, { month: 'long', year: 'numeric' })}`}</> : 'Tracés calculés par l’appli'}</span>
+          <span>{video && e.whose !== 'Appli' ? <>Tracés du Podcast de la Bourse, {video.video ? <a className="font-semibold text-ink underline underline-offset-2" target="_blank" rel="noreferrer" href={`https://www.youtube.com/watch?v=${video.video}${video.at ? `&t=${video.at}s` : ''}`}>vidéo du {day(video.date)}</a> : `vidéo de ${day(video.date, { month: 'long', year: 'numeric' })}`}</> : 'Tracés calculés par l’appli'}</span>
           {edited(e.store.zones) && <button type="button" onClick={() => e.resetZones()} className="rounded-lg border border-line px-2.5 py-0.5 font-semibold text-brand hover:bg-bg-hover">Annuler mes changements</button>}
         </div>}
       </div>
@@ -73,8 +76,9 @@ export default function TitleChart({ symbol, daily, monthly, unit, ccyNote, orde
         <span>Bougie</span>
         <Seg label="Durée d’une bougie" value={hourly === 'wait' && wantsHours ? 'h' : e?.unit ?? 'm'} items={UNITS} onPick={pick} disabled={(u) => (u === 'h' ? hourly === 'none' : u === 'm' && !data.units.includes('m'))}
           titles={(u) => (u === 'h' && hourly === 'none' ? 'Yahoo Finance n’a pas les heures de ce titre' : `Une bougie = 1 ${unitOf(u).word}. Ouvre sur ${unitOf(u).start}${u === 'h' ? ' (Yahoo donne environ 3 ans d’heures)' : ''}`)} />
-        {e?.long && <><span className="ml-1.5">Zones</span><Seg label="Nombre de zones" value={e.set.detail} items={[{ id: 'Facile', label: 'Facile' }, { id: 'Complet', label: 'Complet' }]} onPick={(v) => e.setDetail(v)}
-          titles={(n) => (n === 'Facile' ? (video ? 'Les zones de la vidéo, plus le support et la résistance les plus proches s’il en manque' : 'Les 3 supports les plus utiles, et la résistance la plus proche') : video ? 'Les zones de la vidéo, et celles du calcul en plus' : 'Jusqu’à 5 zones : plus de repères, mais les dernières sont moins sûres')} /></>}
+        {e?.long && <span className="flex items-center gap-2 sm:ml-1.5">Zones<Seg label="Nombre de zones" value={e.set.detail} items={[{ id: 'Facile', label: 'Facile' }, { id: 'Complet', label: 'Complet' }]} onPick={(v) => e.setDetail(v)}
+          titles={(n) => (n === 'Facile' ? (video ? 'Les zones de la vidéo, plus le support et la résistance les plus proches s’il en manque' : 'Les 3 supports les plus utiles, et la résistance la plus proche') : video ? 'Les zones de la vidéo, et celles du calcul en plus' : 'Jusqu’à 5 zones : plus de repères, mais les dernières sont moins sûres')} /></span>}
+        {e?.long && e.drawn && <span className="flex items-center gap-2 sm:ml-1.5">Tracés<Seg label="Tracés à montrer" value={e.whose} items={(Object.keys(WHOSE) as Whose[]).map((id) => ({ id, label: id }))} onPick={(w) => e.setWhose(w)} titles={(w) => WHOSE[w]} /></span>}
         {hourly === 'wait' && wantsHours && <span role="status">Lecture des heures…</span>}
         <span className="flex-1" />
         {e && <div role="group" aria-label="Moyennes du cours" className="flex gap-1">
@@ -104,9 +108,10 @@ export default function TitleChart({ symbol, daily, monthly, unit, ccyNote, orde
         <div className="absolute inset-y-0 left-[46px] right-0"><div ref={box} data-chart-box className="h-full w-full" style={{ zoom: 1 / zoom }} /></div>
       </div>
       <div className="mt-2 flex flex-wrap justify-between gap-x-4 gap-y-0.5 text-[12.5px] text-ink-muted">
-        <span>une bougie = 1 {e ? unitOf(e.unit).word : 'mois'} · bleu : ce qui soutient · rouge : ce qui freine</span>
+        <span>une bougie = 1 {e ? unitOf(e.unit).word : 'mois'} · bleu : ce qui soutient · rouge : ce qui freine{e?.ghosts ? ' · pointillés : l’appli seule' : ''}</span>
         <span>Clic droit : alerte ou droite à ce prix · Molette : voir plus ou moins de temps · Glisser : se déplacer</span>
       </div>
+      {e?.ghosts && e.whose === 'Les deux' && <GapTable e={e} />}
       {e?.set.show.figures && <FigureCards e={e} daily={daily} />}
       <p className="mt-2 text-[11.5px] text-ink-faint">Cours Yahoo Finance, non ajustés des dividendes.{video && ` Zones de la vidéo relevées à l’œil (${day(video.date, MY)}) : prix approchés.`} Graphique : <a className="underline" href="https://www.tradingview.com/" target="_blank" rel="noreferrer">Lightweight Charts™ de TradingView</a>. Des repères, ni avis ni conseil.</p>
     </div>

@@ -26,7 +26,8 @@ function longest(p: Candle[]): LongChannel | null {
 }
 
 /** Everything the chart of a title reads, each part worked out only when it is first asked for. */
-export function titleData({ symbol, unit: eu, daily, monthly, hourly }: ChartInput) {
+export function titleData(input: ChartInput) {
+  const { symbol, unit: eu, daily, monthly, hourly, alone } = input;
   const months = cleanMonths(monthly ?? []), weeks = once(() => toWeekly(daily));
   const candles: Record<Unit, () => Candle[]> = { j: () => daily, s: weeks, m: () => months, h: () => hourly ?? [] };
   const rows = perUnit((u) => candles[u]().map(row));
@@ -44,11 +45,13 @@ export function titleData({ symbol, unit: eu, daily, monthly, hourly }: ChartInp
   const last = row(daily[daily.length - 1]);
   /** The zones a hand would draw, best first; `under`: only those below a price. */
   const drawn = (max: number, under?: number) => calmZones(pickZones(months, max, 0, under).map(({ lo, hi }) => ({ lo, hi })), rows('m').slice(-300), calm().slice(-300), last[4]);
-  const video: VideoDrawing | null = months.length ? standing(videoOf(symbol), months) : null;
+  const video: VideoDrawing | null = months.length && !alone ? standing(videoOf(symbol), months) : null;
   /** His band under the lows, which can come from an older video than his zones. */
-  const band: VideoBand | null = months.length ? bandOf(symbol, months) : null;
-  return { symbol, eu, units, rows, average, view, channel, video, band, last, read: once((): Drawing[] => reading(months)), calm, floors: once(() => drawn(3, last[4])), five: once(() => drawn(5)) };
+  const band: VideoBand | null = months.length && !alone ? bandOf(symbol, months) : null;
+  return { input, symbol, eu, units, rows, average, view, channel, video, band, last, read: once((): Drawing[] => reading(months)), calm, floors: once(() => drawn(3, last[4])), five: once(() => drawn(5)) };
 }
 export type TitleData = ReturnType<typeof titleData>;
+/** The same title read without the videos: what the app draws alone. */
+export const aloneData = (d: TitleData) => titleData({ ...d.input, alone: true });
 /** Months and weeks read the long term; days and hours the levels of the moment. */
 export const isLong = (u: Unit) => u === 's' || u === 'm';

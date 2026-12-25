@@ -55,6 +55,16 @@ export class ZonePainter implements ISeriesPrimitive<Time> {
     }
     for (const z of zones) { const x0 = this.left(z.first), a = Y(z.hi); x.fillStyle = `rgba(${c.fill[z.color]},.4)`; x.fillRect(x0, a, w - x0, Math.max(Y(z.lo) - a, 3)); }
     if (channel) for (const [l, k] of [[channel.hi, 'r'], [channel.lo, 's']] as const) { trace(x, this.curve(l)); x.strokeStyle = c[k]; x.lineWidth = 2; x.stroke(); }
+    this.dashes(x, w);
+  }
+  /** What the app draws alone, beside the video: outlines in dashes, that the mouse cannot take. */
+  private dashes(x: Pen, w: number) {
+    const { ghosts, c, Y } = this.e;
+    if (!ghosts) return;
+    x.save(); x.strokeStyle = c.text; x.lineWidth = 1.5; x.setLineDash([6, 4]);
+    for (const { zone: z } of ghosts.zones) { const x0 = this.left(z.first), a = Y(z.hi); x.strokeRect(x0, a, w - x0 + 9, Math.max(Y(z.lo) - a, 3)); }
+    for (const { line } of ghosts.lines) { trace(x, this.path(line, 0)); x.stroke(); }
+    x.restore();
   }
   private curve([v0, v1]: readonly [number, number]): Point[] {
     const { a, b, log } = this.e.channel!, out: Point[] = [];
@@ -72,7 +82,7 @@ export class ZonePainter implements ISeriesPrimitive<Time> {
   }
 
   private words(x: Pen, w: number) {
-    const { c, bands, zones, channel, zsel, long, X, Y } = this.e, font = getComputedStyle(document.body).fontFamily, put = (s: string, px: number, py: number, color: string) => { x.strokeStyle = c.halo; x.lineWidth = 4; x.strokeText(s, px, py); x.fillStyle = color; x.fillText(s, px, py); };
+    const { c, bands, channel, zsel, long, X, Y, ghosts, whose } = this.e, zones = whose === 'Appli' && ghosts ? ghosts.zones.map(({ above, zone: z }) => ({ id: null, lo: z.lo, hi: z.hi, first: z.first, color: above ? 'r' as const : 's' as const })) : this.e.zones, font = getComputedStyle(document.body).fontFamily, put = (s: string, px: number, py: number, color: string) => { x.strokeStyle = c.halo; x.lineWidth = 4; x.strokeText(s, px, py); x.fillStyle = color; x.fillText(s, px, py); };
     x.font = `600 ${this.e.px(12)}px ${font}`; x.lineJoin = 'round';
     for (const l of bands) for (const q of l.touches) { const p = this.spot(q); if (!p || p[0] < 0 || p[0] > w) continue; x.beginPath(); x.arc(p[0], p[1], 3.5, 0, 7); x.fillStyle = c.bg; x.fill(); x.strokeStyle = c[l.color]; x.lineWidth = 2; x.stroke(); }
     const written: number[] = [], line = this.e.px(15);
