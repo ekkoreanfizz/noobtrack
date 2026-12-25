@@ -49,7 +49,7 @@ const three = [{ ticker: 'A', envelopeId: 'p', name: 'Alpha', value: 10100, qty:
 const q = (pct: number, symbol: string) => ({ pct, time: t, symbol });
 eq('brief : d’abord la ligne qui compte le plus en euros, puis celle qui bouge le plus', buildBrief(three, new Map([['p|A', q(1, 'A')], ['p|B', q(-2, 'B')], ['p|C', q(3, 'C')], ['q|C', q(3, 'C')]]), idx)!.moves.map((m) => [m.name, Math.round(m.eur!)]), [['Alpha', 100], ['Gamma', 6]]);
 eq('brief : rien sans cours', buildBrief(pos, new Map(), idx), null);
-eq('brief : lignes', briefRows({ ...base, brokerEnvelopes: [{ id: 'p', name: 'PEA', kind: 'PEA', cash: 1200 }] } as never, [], [], { date: '2026-12-31', name: 'TotalEnergies SE', eur: 12 }, '2026-12-24').map((x) => x.title), ['Aujourd’hui', 'Demain', 'Vers le 31 décembre', 'À placer']);
+eq('brief : lignes', briefRows({ ...base, brokerEnvelopes: [{ id: 'p', name: 'PEA', kind: 'PEA', cash: 1200 }] } as never, [], [], { date: '2026-12-31', name: 'TotalEnergies SE', eur: 12 }, '2026-12-24').map((x) => x.title), ['Aujourd’hui', 'Demain', 'Vers le 31 décembre', 'Liquidités']);
 // Dividendes dans la courbe : 10 titres à 100 €, le cours perd 5 € le jour où 50 € sont versés → 0 %, pas −5 %.
 const buy = { id: 'o', date: '2026-06-01', side: 'buy' as const, ticker: 'X.PA', name: 'X', qty: 10, price: 100, envelopeId: 'usd', fees: 0, ttf: 0 };
 const cut = new Map([['X.PA', new Map([['2026-06-01', 100], ['2026-06-10', 95], ['2026-06-11', 104.5]])]]);

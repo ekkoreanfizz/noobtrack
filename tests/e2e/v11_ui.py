@@ -40,7 +40,7 @@ with sync_playwright() as p:
         t=norm(pg.inner_text('main'))
         res['investissements : bandeau']=all(x in t for x in ['de plus-value sur','investis','Aujourd’hui','Dividendes '])
         res['bandeau : du jour sur tes lignes']='sur tes lignes' in t
-        res['bandeau : liquidités à placer']='À placer' in t
+        res['bandeau : liquidités à placer']='Liquidités' in t
         res['en-tête : petit lien actualiser']=pg.get_by_role('button',name='actualiser').count()>=1 and pg.get_by_role('button',name='Actualiser les cours').count()==0
         res['page générale : plus de « Nouvel ordre »']=pg.get_by_role('button',name='+ Nouvel ordre').count()==0  # un ordre se note dans un compte
         pg.screenshot(path=f'{OUT}/v11_investissements_kpi.png',clip={'x':0,'y':0,'width':1440,'height':520})

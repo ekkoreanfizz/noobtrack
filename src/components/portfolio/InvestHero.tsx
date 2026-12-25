@@ -23,7 +23,7 @@ const Mark = ({ color, dashed }: { color: string; dashed?: boolean }) => (
 
 export interface Mix { etf: number; stock: number; cash: number }
 
-/** A small framed box on the band (« Aujourd’hui », « Liquidités à placer »…). */
+/** A small framed box on the band (« Aujourd’hui », « Dividendes »…). */
 export function HeroBox({ label, value, tone, children, title }: { label: string; value: string; tone?: 'up' | 'down'; children?: ReactNode; title?: string }) {
   return (
     <div className="rounded-xl border border-white/15 bg-white/[0.08] px-3.5 py-2.5" title={title}>
@@ -47,7 +47,7 @@ export default function InvestHero({ label, total, pnl, pnlPct, invested, mix, b
   const [asked, setPeriod] = useState<CurvePeriod>('1y');
   const perf = useHeroPerf(orders, asked, dividends);
   const sum = mix.etf + mix.stock + mix.cash;
-  const parts = ([['etf', 'ETF'], ['stock', 'Actions'], ['cash', 'À placer']] as const).filter(([k]) => mix[k] > 0.5);
+  const parts = ([['etf', 'ETF'], ['stock', 'Actions'], ['cash', 'Liquidités']] as const).filter(([k]) => mix[k] > 0.5);
   const start = perf?.rows[0]?.date ?? '';
   const words = perf ? (perf.period === 'all' ? `depuis le ${dayMonth(start)}` : WORDS[perf.period]) : '';
   const sinceFirst = !!perf && start === perf.first;

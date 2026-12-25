@@ -215,7 +215,7 @@ export default function AccountView(props: AccountProps) {
         total={stocks + cashEur(viewEnv)} pnl={pnl} pnlPct={cost ? (pnl / cost) * 100 : 0} invested={cost} mix={mix}
         orders={heroOrders} dividends={dividendsOf(heroOrders, [viewEnv], state.dividends, true)} curveLabel={`Performance du ${viewEnv.name}`}
         boxes={<>
-          <HeroBox label="Liquidités à placer" value={money(viewEnv.cash, viewEnv.id, 0)} title="Argent posé sur le compte, pas encore investi">
+          <HeroBox label="Liquidités" value={money(viewEnv.cash, viewEnv.id, 0)} title="Argent posé sur le compte, pas encore investi">
             <button onClick={() => setShowCashPrompt({ envelopeId: viewEnv.id, mode: 'deposit' })} className="font-semibold text-white underline">Déposer</button>
             {' · '}<button onClick={() => setShowCashPrompt({ envelopeId: viewEnv.id, mode: 'withdraw' })} disabled={viewEnv.cash <= 0} className="font-semibold text-white underline disabled:opacity-40">Retirer</button>
           </HeroBox>

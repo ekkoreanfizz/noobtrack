@@ -86,7 +86,7 @@ export function briefRows(state: AppState, todos: Todo[], events: AgendaEvent[],
   const todo = (t: Todo): BriefRow => ({ id: t.id, title: t.title, detail: t.detail, go: t.go, cta: t.cta, warn: t.kind === 'warn', auto: t.auto });
   rows.push(...todos.filter((t) => t.kind === 'warn').map(todo));
   const cash = cashToPlace(state);
-  if (cash) rows.push({ id: 'cash', title: 'À placer', detail: `${eur0(cash.eur)} attendent sur ton compte ${cash.name}`, go: 'investments', cta: 'Voir' });
+  if (cash) rows.push({ id: 'cash', title: 'Liquidités', detail: `${eur0(cash.eur)} attendent sur ton compte ${cash.name}`, go: 'investments', cta: 'Voir' });
   rows.push(...todos.filter((t) => t.kind !== 'warn').map(todo));
   return rows;
 }

@@ -9,11 +9,11 @@ import { eur0, fr, plural } from '@/format';
 export const SUPPORT_COLORS = { etf: '#24566f', stock: '#76804c', cash: '#d9ccb8' };
 /** Same columns for the accounts and the total: everything lines up. */
 const GRID = 'grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 px-4 md:grid-cols-[minmax(0,250px)_minmax(60px,150px)_minmax(150px,1fr)_minmax(128px,auto)_20px]';
-const LABELS = { etf: 'ETF', stock: 'Actions', cash: 'À placer' } as const;
+const LABELS = { etf: 'ETF', stock: 'Actions', cash: 'Liquidités' } as const;
 const signed = (v: number) => `${v >= 0 ? '+' : '−'}${eur0(Math.abs(v))}`;
 const tone = (v: number) => (v >= 0 ? 'text-gain' : 'text-accent-red');
-/** « +630 € · +8,7 % »: the gain, then what it is compared with the price paid. */
-const gainText = (pnl: number, cost: number) => `${signed(pnl)}${cost > 0 ? ` · ${pnl >= 0 ? '+' : '−'}${fr(Math.abs((pnl / cost) * 100), 1)}\u00a0%` : ''}`;
+/** « +630 € (+8,7 %) »: the gain, then what it is compared with the price paid. */
+const gainText = (pnl: number, cost: number) => `${signed(pnl)}${cost > 0 ? ` (${pnl >= 0 ? '+' : '−'}${fr(Math.abs((pnl / cost) * 100), 1)}\u00a0%)` : ''}`;
 const GAIN_TIP = 'Plus-value en cours : ce que valent tes lignes, moins ce que tu les as payées';
 const short = (name: string) => name.replace(/[^A-Za-zÀ-ÿ0-9]/g, '').slice(0, 3).toUpperCase() || '?';
 
@@ -65,7 +65,7 @@ export default function EnvelopesCard({ envs, positionsOf, holdingOf, cashEur, o
               </span>
               <span className="col-span-3 row-start-2 min-w-0 md:col-span-1 md:row-start-auto">
                 <span className="flex h-2 gap-0.5 overflow-hidden rounded-full">{parts.map((k) => <i key={k} style={{ width: `${(mix[k] / total) * 100}%`, background: SUPPORT_COLORS[k] }} />)}</span>
-                <span className="num mt-1 flex flex-wrap gap-x-3 text-[11.5px] text-ink-muted">{parts.map((k) => <span key={k} className="whitespace-nowrap"><span style={{ color: SUPPORT_COLORS[k] }}>●</span> {LABELS[k]}&nbsp;{fr((mix[k] / total) * 100, 0)}&nbsp;%</span>)}</span>
+                <span className="num mt-1 flex flex-wrap gap-x-4 text-[12.5px] text-ink-muted">{parts.map((k) => <span key={k} className="whitespace-nowrap"><span style={{ color: SUPPORT_COLORS[k] }}>●</span> {LABELS[k]} <b className="font-semibold text-ink">{eur0(mix[k])}</b></span>)}</span>
               </span>
               <span className="text-right">
                 <span className="font-display num block text-[17px] font-semibold text-ink">{eur0(total)}</span>
