@@ -28,10 +28,10 @@ export function autoZones(d: TitleData, detail: Detail): Zone[] {
   const his: Zone[] = v ? v.zones.map(([lo, hi], i) => ({ lo, hi, id: `v${i}`, src: 'v' })) : [];
   const nearest = (z: { lo: number; hi: number }) => [...five].sort((a, b) => Math.abs(middle(a) - middle(z)) - Math.abs(middle(b) - middle(z)))[0];
   let l: Zone[] = detail === 'Complet' ? [...his, ...five.filter((z) => free(his)(z) && ok(z))].slice(0, MAX)
-    : v ? his : read.flatMap((x) => (x.zone ? [nearest(x.zone)] : [])).filter((z, i, a) => z && a.indexOf(z) === i && !broken(m, z));
-  /* A first support far below is no help today: the closest one is shown too, in place of the lowest when there are already three. */
+    : v ? his : [...d.floors().map((z, i): Zone => ({ ...z, id: `s${i}`, src: 'c' })), ...read.flatMap((x) => (x.zone ? [nearest(x.zone)] : [])).filter((z, i, a) => z && a.indexOf(z) === i && middle(z) >= now)].filter((z) => !broken(m, z));
+  /* A first support far below his own is no help today: the closest one is shown too, in place of the lowest when there are already three. */
   const close = under(five).find((z) => free(l)(z) && ok(z) && (z.lo > low || low > now)), first = under(l)[0];
-  if (close && (!first || (first.hi < now * 0.88 && close.hi > first.hi))) {
+  if ((v || detail === 'Complet') && close && (!first || (first.hi < now * 0.88 && close.hi > first.hi))) {
     const lowest = under(l).pop();
     l = [...(l.length > 2 && detail !== 'Complet' ? l.filter((z) => z.src === 'v' || z !== lowest) : l), close];
   }

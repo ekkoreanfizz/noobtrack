@@ -1,8 +1,6 @@
-- Budget : la page s'ouvre sur ton dernier mois importé, avec ce qu'il t'est vraiment resté et tes dépenses par catégorie ; le reste tient sur des lignes à déplier
-- Un salaire reçu par virement compte comme un revenu ; pour les autres virements reçus, l'appli te demande
-- Le relevé de décembre se lit bien en janvier : des flèches passent d'une année à l'autre
-- « Personnaliser » : une colonne à côté de la page, avec des lignes à glisser, des interrupteurs et « Annuler »
-- Animations courtes : fenêtres, onglets, détails, chargements, montants qui changent (aucune si tu les as coupées dans Windows)
+- Graphiques : les zones de Tino s'affichent pour 47 actions de plus (vidéos publiques du 16 octobre au 18 décembre), avec la date de la vidéo
+- Graphiques des autres actions : zones calculées plus proches de celles que Tino trace
+- Si tu n'avais pas encore la 1.9.24 : Budget autour du dernier mois importé, « Personnaliser » à côté de la page, animations courtes
 - Si tu n'avais pas encore la 1.9.23 : menu plus court (Marché en onglets, « Analyser un titre » dans Mes titres), ligne « Position » dans « À regarder aujourd'hui », Composition et Frais repliés
 - Si tu n'avais pas encore la 1.9.22 : résultat des signes affiché, case « Secteur », semaine comptée depuis lundi partout, alerte PER seulement si elle baisse ton impôt, une carte en panne ne bloque plus l'appli
 - Si tu n'avais pas encore la 1.9.21 : hauts de canal et derniers sommets mieux tracés sur les graphiques, épaisseur des tracés réglable

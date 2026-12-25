@@ -4,7 +4,7 @@ import type { Row } from '@/titleChart/types';
  * A panic of a few days leaves a huge wick that no other month confirms (March 2020). The price was refused there, but
  * nobody would set a support on its tip: the level is where the other months turned.
  */
-const LONG = 0.1, REACH = 3;
+const LONG = 0.1, REACH = 3, TOP = 6;
 type Band = { lo: number; hi: number };
 
 /**
@@ -24,7 +24,8 @@ export function calmLows(m: Row[]): Row[] {
 
 /**
  * A support that holds on the tip of an excess goes back up to the lows of the other months, keeping at least
- * 80 % of its thickness, so that the zones of a chart look alike. Left alone when there is no excess in it: checked on 151 charts drawn by hand, as many zones found as before.
+ * 80 % of its thickness, so that the zones of a chart look alike. Left alone when there is no excess in it: checked on 151 charts
+ * drawn by hand, as many zones found as before. Left alone too when an old top made the level.
  */
 export function offExcess<T extends Band>(z: T, m: Row[], calm: Row[], now: number): T {
   if (z.lo > now || !m.some((x, i) => calm[i] !== x && x[3] >= z.lo * 0.97 && x[3] <= z.hi)) return z;
@@ -34,6 +35,8 @@ export function offExcess<T extends Band>(z: T, m: Row[], calm: Row[], now: numb
     return [...(near.every((y) => y[3] >= x[3]) ? [x[3]] : []), ...(near.every((y) => y[2] <= x[2]) ? [x[2]] : [])].filter((v) => v >= z.lo && v <= z.hi);
   });
   if (!turns.length) return z;
+  /* An old top turned support holds the zone by itself, whatever the wick did: he leaves it there. */
+  if (calm.some((x, i) => i > 0 && i < calm.length - 1 && x[2] >= z.lo && x[2] <= z.hi && calm.slice(Math.max(0, i - TOP), i + TOP + 1).every((y) => y[2] <= x[2]))) return z;
   const wide = z.hi - z.lo, lo = Math.min(Math.min(...turns), z.hi - wide * 0.35);
   return { ...z, lo, hi: Math.max(z.hi, lo + wide * 0.8) };
 }

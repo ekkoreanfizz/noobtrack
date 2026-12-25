@@ -80,5 +80,8 @@ const row = (i: number, o: number, h: number, l: number, c: number, v = 100): Ro
   const quiet = calmLows(panic); eq('mèche d’excès : coupée au plus bas des autres mois', [quiet[20][3], quiet[15][3]], [53, 50]);
   eq('support posé sur une mèche d’excès : remonté sur les autres creux', offExcess({ lo: 43, hi: 51 }, panic, quiet, 57), { lo: 48.2, hi: 54.6 });
   eq('support sans excès : inchangé', offExcess({ lo: 49, hi: 52 }, panic, quiet, 57), { lo: 49, hi: 52 });
+  const old = panic.map((x, i) => (i > 0 && i < 14 ? [x[0], 46, i === 7 ? 48 : 47, 45, 46, 1] as Row : x));
+  eq('mèche d’excès sur un ancien sommet : zone laissée en place', offExcess({ lo: 43, hi: 51 }, old, calmLows(old), 57), { lo: 43, hi: 51 });
+  eq('titre sans vidéo : le plus haut support vient des zones calculées sous le cours', d.floors().every((z) => (z.lo + z.hi) / 2 < d.last[4]), true);
   console.log(`graphique : ${ok} OK, ${ko} KO`); if (ko) process.exit(1);
 })();

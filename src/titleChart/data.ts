@@ -41,8 +41,11 @@ export function titleData({ symbol, unit: eu, daily, monthly, hourly }: ChartInp
   });
   const channels = new Map<Unit, LongChannel | null>();
   const channel = (u: Unit) => { if (!channels.has(u)) channels.set(u, isLong(u) ? longest(span(u)) : null); return channels.get(u)!; };
+  const last = row(daily[daily.length - 1]);
+  /** The zones a hand would draw, best first; `under`: only those below a price. */
+  const drawn = (max: number, under?: number) => calmZones(pickZones(months, max, 0, under).map(({ lo, hi }) => ({ lo, hi })), rows('m').slice(-300), calm().slice(-300), last[4]);
   const video: VideoDrawing | null = months.length ? videoOf(symbol) : null;
-  return { symbol, eu, units, rows, average, view, channel, video, last: row(daily[daily.length - 1]), read: once((): Drawing[] => reading(months)), calm, five: once(() => { const m = rows('m').slice(-300), c = calm().slice(-300); return calmZones(pickZones(months, 5, 0).map(({ lo, hi }) => ({ lo, hi })), m, c, daily[daily.length - 1].close); }) };
+  return { symbol, eu, units, rows, average, view, channel, video, last, read: once((): Drawing[] => reading(months)), calm, floors: once(() => drawn(3, last[4])), five: once(() => drawn(5)) };
 }
 export type TitleData = ReturnType<typeof titleData>;
 /** Months and weeks read the long term; days and hours the levels of the moment. */

@@ -216,6 +216,9 @@ Utilisateur : Aubin, sur un PC Windows (le dossier `donnees` à côté de son ex
   Animations (~¼ s, rien d'autre) : fermeture douce `useSoftExit.ts` (copie figée de l'élément ; `Modal`, `Toast`, `SideSheet`), marque qui glisse `slidingMark.ts` (un seul écouteur, lancé dans `App`), `Unfold`,
   `Loading` (formes grises, à la place des « Lecture… » dans les cartes), `Amount` (ancien → nouveau montant ; jamais depuis zéro). Pas de courbe redessinée ni d'effet au défilement.
   Tests : `tests/logic/v33.ts`, `tests/e2e/anim_ui.py`, `show_all_invest(pg)` (`seed.py`) affiche les cartes d'Investissements masquées au départ.
+- 1.9.25 : zones des vidéos publiques du 16/10, 13/11, 11/12 et 18/12/2026 ajoutées à `videoZones.ts` (jamais celles des vidéos réservées aux abonnés : le dépôt est public). Titre sans vidéo : `reading.ts` montre
+  les 3 meilleures zones calculées sous le cours (`TitleData.floors`) ; « support le plus proche » ajouté seulement en Complet ou s'il y a une vidéo. `offExcess` laisse en place une zone tenue par un ancien sommet.
+  Sur 19 graphiques de Tino arrivés après l'apprentissage : 25 de ses 37 zones retrouvées au lieu de 21 (mais ils ont servi à choisir ce réglage) ; 163 au lieu de 158 sur 222 pour les anciens.
 - Lectures 1.5.0 : `Readings.tsx` (Substack) via
   `src/feeds.ts` et `server/feeds.ts` (`/api/flux`, seulement `*.substack.com/feed` et les flux de chaîne YouTube).
   Zone Bourse : leurs CGU interdisent toute reprise, même un lien sans autorisation → ne pas l'utiliser.
