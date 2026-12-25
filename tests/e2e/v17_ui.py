@@ -61,9 +61,9 @@ with sync_playwright() as p:
         moves=[float(x.replace(',','.')) for x in re.findall(r'[▲▼=] [+−-]?([0-9]+,[0-9]+) %',t)]; res['jours d’avant : les plus gros mouvements d’abord']=len(moves)==8 and moves==sorted(moves,reverse=True)
         td.screenshot(path=f'{OUT}/v17_today.png')
         td.get_by_role('button').filter(has_text='Saint-Gobain').click(); pg.wait_for_timeout(2500)
-        dlg=pg.get_by_role('dialog'); g=dlg.get_by_role('group',name='En un coup d’œil'); gt=norm(g.inner_text())
+        dlg=pg.get_by_role('dialog'); g=dlg.get_by_role('tablist',name='La fiche'); gt=norm(g.inner_text())
         res['clic : fiche ouverte']=dlg.count()==1
-        res['coup d’œil : 3 pastilles']=all(x in gt for x in ['Graphique','Entreprise','Dividende'])
+        res['onglets avec leur avis']=all(x in gt for x in ['Cours','Entreprise','Prix','Dividende'])
         res['figures masquées au départ']='Épaule-tête-épaule' not in norm(dlg.inner_text())
         dlg.get_by_role('button',name='Figures').click(); pg.wait_for_timeout(500)
         res['Figures : affichées en un clic']='Épaule-tête-épaule' in norm(dlg.inner_text())
@@ -73,9 +73,9 @@ with sync_playwright() as p:
         dlg=pg.get_by_role('dialog'); dlg.locator('.title-chart canvas').first.wait_for(timeout=15000); pg.wait_for_timeout(500); d=norm(dlg.inner_text())
         res['support historique sur une moyenne']='Rebondit sur sa MM200 jours' in d
         dlg.screenshot(path=f'{OUT}/v18_mm.png')
-        g=dlg.get_by_role('group',name='En un coup d’œil')
-        g.get_by_role('button').filter(has_text='Entreprise').click(); pg.wait_for_timeout(800)
-        res['pastille : ouvre son onglet']=dlg.get_by_role('tab',name='Entreprise').get_attribute('aria-selected')=='true'
+        g=dlg.get_by_role('tablist',name='La fiche')
+        g.get_by_role('tab',name='Entreprise').click(); pg.wait_for_timeout(800)
+        res['onglet Entreprise ouvert']=dlg.get_by_role('tab',name='Entreprise').get_attribute('aria-selected')=='true'
     except Exception as e:
         errs.append('exception '+str(e)[:400])
     res['aucune erreur de page']=not errs

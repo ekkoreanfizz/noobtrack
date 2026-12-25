@@ -60,16 +60,21 @@ export function parseDayNews(json: unknown): DayNews | null {
 }
 
 export type ScoreKey = 'global' | 'long' | 'short' | 'basics' | 'growth' | 'price';
-export const SCORE_NAMES: Record<ScoreKey, string> = { global: 'Générale', long: 'Long terme', short: 'Court terme', basics: 'Fondamentaux', growth: 'Croissance', price: 'Prix face aux gains' };
+export const SCORE_NAMES: Record<ScoreKey, string> = { global: 'Générale', long: 'Long terme', short: 'Élan du mois', basics: 'Fondamentaux', growth: 'Croissance', price: 'Prix face aux gains' };
 export const SCORE_HELP: Record<ScoreKey, string> = {
   global: 'Note sur 100 : fondamentaux 40 %, croissance 20 %, prix 20 %, graphique 20 %. Moins de 8 points d’écart entre deux entreprises ne veut rien dire.',
   long: 'La qualité et le prix de l’entreprise, sans regarder le graphique : fondamentaux pour la moitié, croissance et prix pour un quart chacun.',
   short: 'L’élan du cours et le risque de secousse dans le mois. Il ne dit pas si l’action va monter.',
   basics: 'Bénéfice en vrai cash, dette, nombre d’actions et marge. Pour une banque ou un assureur : ce qu’elle gagne sur l’argent des actionnaires.',
   growth: 'Rythme des ventes et du bénéfice sur les dernières années.',
-  price: 'Le cours face au bénéfice et au cash d’aujourd’hui. « Chère ou pas ? » compare l’action à son propre passé : les deux peuvent dire autre chose.',
+  price: 'Le cours face au bénéfice et au cash d’aujourd’hui. L’onglet « Prix » compare l’action à son propre passé : les deux peuvent dire autre chose.',
 };
 export const toneOf = (v: number | null): 'good' | 'mid' | 'bad' | 'none' => (v === null ? 'none' : v >= 67 ? 'good' : v >= 34 ? 'mid' : 'bad');
+/** The sentence on top of a sheet: the company only. Its price and its chart have their own tabs. */
+export const shortVerdict = (v: string) => `${v.replace(/\.$/, '').split(/, |\. | et (?=prix|cours)/).filter((x) => !/^(prix|cours|donc|C['’]est|son cash)/.test(x)).join(', ')}.`;
+/** What is about the price or the chart is left to their tabs. */
+const ELSEWHERE = /\bprix\b|\bcours\b|se paie|L['’]action (bouge|est plutôt calme)/i;
+export const companyPhrases = (c: CompanyScore) => ({ good: c.good.filter((t) => !ELSEWHERE.test(t)), bad: c.bad.filter((t) => !ELSEWHERE.test(t)) });
 const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 export interface Filter { text: string; country: string; sector: string; sort: ScoreKey }

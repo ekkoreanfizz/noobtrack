@@ -12,7 +12,7 @@ import Simulator from '@/components/analysis/value/Simulator';
 type Tab = 'from' | 'why' | 'goal';
 const SOURCES = { yahoo: 'Yahoo Finance', sec: 'comptes officiels déposés à la SEC (États-Unis)', esef: 'rapports annuels officiels européens', cmc: 'CompaniesMarketCap' };
 
-/** « Chère ou pas ? »: the price against what the share usually costs, the zones where to look again, and why. Informs, never a signal. */
+/** « Prix »: the price against what the share usually costs, the zones where to look again, and why. Informs, never a signal. */
 export default function ValueSheet({ v, symbol, name, peers }: { v: Valuation; symbol: string; name: string; peers: { ticker: string; name: string }[] }) {
   const zones = useZones(symbol), found = usePeerPers(symbol, peers, v.status === 'ok');
   const [picked, setPicked] = useState<Partial<Record<MarkKey, boolean>>>({}), [margin, setMargin] = useState<Margin>('10'), [mine, setMine] = useState<Plan | null>(null), [tab, setTab] = useState<Tab>('from'), [hot, setHot] = useState<number | null>(null);
@@ -42,7 +42,7 @@ export default function ValueSheet({ v, symbol, name, peers }: { v: Valuation; s
         {ok && <><p>Comptes : {(v.data.sources ?? []).map((s) => SOURCES[s]).join(', ')}{v.at ? `, lus le ${new Date(v.at).toLocaleDateString('fr-FR')}` : ''}. {year12 ? 'Bénéfice : 12 derniers mois publiés.' : `Bénéfice : année ${last}, car Yahoo Finance ne donne pas les 12 derniers mois de ce titre.`} Quand deux sources ne disent pas la même chose, les comptes officiels passent d’abord.</p>
           <p>Prix habituel : pour chaque repère, le milieu (la médiane) des ratios de chaque jour sur 10 ans, multiplié par le chiffre d’aujourd’hui. Entre deux comptes annuels, les 12 mois sont estimés par la moyenne des deux années. Un repère est compté s’il a au moins 8 ans de chiffres.{isBank(v.data) ? ' Banque ou assurance : la valeur comptable remplace la trésorerie.' : ''}</p>
           <p>« Pas chère » : parmi le quart des jours les moins chers de ces 10 ans. « Chère » : parmi le quart les plus chers. Taux de l’État américain : Yahoo Finance.</p></>}
-        <p>Zones 1 et 2 : les deux premiers soutiens du graphique de l’onglet « Cours et risque », avec tes changements. Cours : Yahoo Finance, non ajustés des dividendes. Règles fixes, sans IA. Ni avis, ni conseil.</p></div></details>
+        <p>Zones 1 et 2 : les deux premiers soutiens du graphique de l’onglet « Cours », avec tes changements. Cours : Yahoo Finance, non ajustés des dividendes. Règles fixes, sans IA. Ni avis, ni conseil.</p></div></details>
     </div>
   );
 }

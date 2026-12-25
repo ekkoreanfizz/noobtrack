@@ -27,9 +27,9 @@ with sync_playwright() as p:
     def ouvre(nom):
         pg.get_by_role('button',name='Mes titres').first.click(); pg.wait_for_timeout(1000); pg.locator(f'button[title^="Ouvrir la fiche de {nom}"]').first.click(); pg.locator('.title-chart canvas').first.wait_for(timeout=15000); pg.wait_for_timeout(700)
     ouvre('Saint-Gobain'); dlg=pg.get_by_role('dialog'); txt=lambda: norm(dlg.inner_text())
-    coup=norm(dlg.get_by_role('group',name='En un coup d’œil').inner_text()); res['case Prix']='Prix' in coup and 'prix habituel' in coup
+    coup=norm(dlg.get_by_role('tablist',name='La fiche').inner_text()); res['onglet Prix : son avis']='Prix' in coup and 'prix habituel' in coup
     tuiles=norm(dlg.get_by_role('group',name='Repères du graphique').inner_text()); res['tuile : une seule ligne Valorisation']=tuiles.count('Valorisation :')==1
-    dlg.get_by_role('tab',name='Chère ou pas ?').click(); band=dlg.get_by_role('region',name='Chère ou pas ?'); band.wait_for()
+    dlg.get_by_role('tablist',name='La fiche').get_by_role('tab',name='Prix').click(); band=dlg.get_by_role('region',name='Chère ou pas ?'); band.wait_for()
     res['bandeau : mot et cours']='75,08 €' in norm(band.inner_text()) and 'repères' in norm(band.inner_text())
     res['une information, pas un signal']='Une information, pas un signal.' in txt()
     zones=dlg.get_by_role('region',name='Zones de prix'); res['zones et marge']='Zone 1' in zones.inner_text() and 'Avec une marge de sécurité' in zones.inner_text()
@@ -45,7 +45,7 @@ with sync_playwright() as p:
     except Exception: pass
     res['pourquoi : bénéfice et taux']='a augmenté de 5,0 % par an' in txt() and '4,2 %' in txt()
     dlg.get_by_role('tab',name='Simuler mon objectif').click(); p0=txt(); dlg.get_by_label('Rendement visé par an').fill('5'); pg.wait_for_timeout(200); res['simulateur : le prix change']=txt()!=p0 and 'Prix pour atteindre ce rendement' in txt()
-    dlg.get_by_role('button',name='Terminé').click(); ouvre('Amundi MSCI World'); dlg.get_by_role('tab',name='Chère ou pas ?').click(); pg.wait_for_timeout(800)
+    dlg.get_by_role('button',name='Terminé').click(); ouvre('Amundi MSCI World'); dlg.get_by_role('tablist',name='La fiche').get_by_role('tab',name='Prix').click(); pg.wait_for_timeout(800)
     res['ETF : pas de prix habituel, zones du graphique']='Pas de prix habituel' in txt() and 'graphique + valorisation' not in txt() and 'D’où vient ce prix' not in txt()
     pg.evaluate("([t,d])=>localStorage.setItem('noobtrack-traces',JSON.stringify({[t]:{droites:[],alertes:[{v:75,up:true,d}]}}))",[T,daily[-3]['date']]); pg.reload(); pg.wait_for_timeout(1200); pg.get_by_role('button',name='Mes titres').first.click(); jour=pg.get_by_role('region',name='À regarder aujourd’hui')
     l=jour.get_by_role('button').filter(has_text='Saint-Gobain'); l.filter(has_text='prix habituel').wait_for(); res['à regarder aujourd’hui : le signe puis le prix']='ton alerte' in norm(l.inner_text()) and 'Prix :' in l.inner_text()

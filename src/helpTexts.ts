@@ -6,10 +6,10 @@ export const HELP = {
   sinceBuy: 'Ta ligne comparée au même argent placé aux mêmes dates dans un ETF MSCI World (Amundi, CW8), au cours de clôture de chaque jour d’achat ou de vente.',
   perf: 'Variation du cours de clôture sur 1 an (252 séances) et sur 5 ans (1 260 séances), hors dividendes.',
   rsi: 'RSI 10 jours (Relative Strength Index) : de 0 à 100, il compare l’ampleur des hausses et des baisses des 10 dernières séances. Sous 30 = survendu (le titre a beaucoup baissé en peu de temps), au-dessus de 70 = suracheté. Ce n’est pas un signal d’achat ou de vente à lui seul.',
-  trends: 'Pour chaque horizon, la moyenne mobile des 20, 50 ou 200 dernières séances. Haussière : le cours est au-dessus de sa moyenne et la moyenne monte. Baissière : le cours est en dessous et la moyenne baisse. Sinon : neutre.',
-  glanceChart: 'Synthèse des tendances court, moyen et long terme (20, 50 et 200 séances) et du signal le plus marquant du jour.',
+  trends: 'Pour chaque durée, la moyenne mobile des 20, 50 ou 200 dernières séances (jours de bourse), soit environ 1 mois, 2 mois et demi et 10 mois. Haussière : le cours est au-dessus de sa moyenne et la moyenne monte. Baissière : le cours est en dessous et la moyenne baisse. Sinon : neutre.',
+  glanceChart: 'Synthèse des tendances sur 1 mois, 2 mois et demi et 10 mois (20, 50 et 200 séances) et du signal le plus marquant du jour.',
   glanceCompany: 'Score de Piotroski (9 critères de rentabilité, de dette et d’efficacité, d’après les comptes officiels) et dette nette exprimée en années d’EBITDA (résultat d’exploitation + amortissements) : le temps qu’il faudrait pour la rembourser.',
   glancePrice: 'Le cours d’aujourd’hui face au prix auquel l’action s’échange d’habitude, sur 10 ans, d’après son bénéfice, sa trésorerie, son dividende et sa tendance. Une information, pas un signal : « chère » ne veut pas dire « à éviter », « bon marché » ne veut pas dire « à acheter ».',
-  glanceSector: 'Le fonds du secteur face à celui de tout le marché, sur 1 mois. Un secteur en forme ne dit rien de l’action elle-même : c’est une information, pas un signal.',
+  glanceScore: 'D’après la note de l’entreprise : bénéfice en vrai cash, dette, nombre d’actions et marge.',
   glanceDividend: 'Rendement : dividendes versés sur 12 mois ÷ cours. Régularité : nombre d’années sans baisse du dividende sur 10 ans.',
 } as const;

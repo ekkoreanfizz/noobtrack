@@ -50,10 +50,10 @@ export function trendLines(pts: Candle[]): TrendLine[] {
   return out;
 }
 
-/** Short (20 days), medium (50) and long (200) trend: price above a rising average = up, under a falling one = down. */
+/** Trend over 20, 50 and 200 sessions (about 1 month, 2 and a half, 10): price above a rising average = up, under a falling one = down. */
 export function trends(daily: Candle[]): Trend[] {
   const last = daily[daily.length - 1]?.close ?? null;
-  return ([['Court terme', 20], ['Moyen terme', 50], ['Long terme', 200]] as const).map(([label, n]) => {
+  return ([['1 mois', 20], ['2 mois et demi', 50], ['10 mois', 200]] as const).map(([label, n]) => {
     const m = sma(daily, n);
     const now = m[m.length - 1] ?? null;
     const before = m[m.length - 1 - Math.max(5, Math.round(n / 4))] ?? null;

@@ -97,7 +97,7 @@ export default function Watchlist({ state, set, items, setItems }: {
         <>
           <div className="mt-3 grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr))]">
             {rows.map((r) => (
-              <TitleCard key={r.w.symbol} name={r.w.name} sub={`${r.w.symbol}${r.w.type ? ` · ${r.w.type}` : ''} · suivi depuis le ${r.w.added.split('-').reverse().join('/')}`}
+              <TitleCard key={r.w.symbol} symbol={r.w.symbol} name={r.w.name} sub={`${r.w.symbol}${r.w.type ? ` · ${r.w.type}` : ''} · suivi depuis le ${r.w.added.split('-').reverse().join('/')}`}
                 day={r.day} pts={candles[r.w.symbol]} isin={r.w.isin} fund={r.w.type === 'ETF' || r.w.type === 'Fonds'} yieldPct={r.yieldPct} badge={<WatchBadge signals={r.signals} />}
                 stats={[
                   { label: 'Cours', value: r.price ? eur(r.price) : '…', hint: 'Dans la devise du titre' },

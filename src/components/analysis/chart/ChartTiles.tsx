@@ -19,7 +19,7 @@ export default function ChartTiles({ tiles, off, onToggle, c, valuation }: { til
             <span className="flex w-full items-center justify-between gap-2 whitespace-nowrap text-[12.5px] text-ink-muted"><span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 shrink-0 rounded-[3px]" style={{ background: dot(t) }} />{t.name}</span><b className={`text-[13.5px] font-semibold ${hidden ? 'text-ink-muted' : 'text-ink'}`}>{t.gap}</b></span>
             <span className="flex w-full items-baseline justify-between gap-2"><b className={`whitespace-nowrap text-[15px] ${hidden ? 'font-normal text-ink-muted' : 'font-semibold text-ink'}`}>{t.value}</b><span className="whitespace-nowrap text-[12px] text-ink-muted">{hidden ? 'masqué' : t.note}</span></span>
             <span className={`mt-0.5 ${t === first ? 'line-clamp-1' : 'line-clamp-3'} shrink-0 text-[12.5px] leading-snug text-ink-muted`}>{t.why}</span>
-            {t === first && <span className="mt-1 line-clamp-2 border-t border-line pt-1 text-[12.5px] leading-snug text-ink" title="Le prix habituel d’un repère de l’onglet « Chère ou pas ? » tombe-t-il dans cette zone ?">Valorisation : {priced(t.band!)}</span>}
+            {t === first && <span className="mt-1 line-clamp-2 border-t border-line pt-1 text-[12.5px] leading-snug text-ink" title="Le prix habituel d’un repère de l’onglet « Prix » tombe-t-il dans cette zone ?">Valorisation : {priced(t.band!)}</span>}
           </button>
         );
       })}

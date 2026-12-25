@@ -1,5 +1,9 @@
-- « Chère ou pas ? » : des rendements plus prudents. L'appli ne suppose plus que l'action se revendra plus cher, par rapport à son bénéfice, qu'à ton achat, et limite au départ la croissance du bénéfice à 8 % par an. Tu peux toujours changer ces réglages dans « Simuler mon objectif »
-- Si tu n'avais pas encore la 1.9.28 : notes des entreprises et « Trouver une entreprise », actualité du jour dans Marché
+- Fiche d'un titre plus légère : en haut, seulement la note et une phrase. Les onglets « Cours », « Entreprise », « Prix » et « Dividende » donnent chacun leur avis en un mot, et le graphique vient juste dessous
+- Le pour, le contre et la date à surveiller sont dans l'onglet « Entreprise », une seule fois. « Chère ou pas ? » s'appelle maintenant « Prix » : c'est le seul avis sur le prix
+- Tendances dites en durées : 1 mois, 2 mois et demi et 10 mois, à la place de court, moyen et long terme. Dans la note, « Court terme » devient « Élan du mois »
+- Titres américains : le graphique affiche bien des dollars, et non des euros
+- Si tu n'avais pas encore la 1.9.29 : des rendements plus prudents dans « Prix ». L'appli ne suppose plus que l'action se revendra plus cher, par rapport à son bénéfice, qu'à ton achat, et limite au départ la croissance du bénéfice à 8 % par an
+- Si tu n'avais pas encore la 1.9.28 : onglet « Trouver une entreprise » dans Mes titres (environ 1 350 entreprises notées), l'actualité du jour et la tendance des grands indices dans Marché › Jour
 - Si tu n'avais pas encore la 1.9.27 : carte « Prélèvements à vérifier » dans Budget
 - Si tu n'avais pas encore la 1.9.26 : tracés de Tino ou de l'appli au choix, boutons « Volume » et « RSI », retours sur les moyennes 100 et 200 semaines
 - Si tu n'avais pas encore la 1.9.25 : zones de Tino pour 47 actions de plus, « Vue par Tino le … » en haut de la fiche

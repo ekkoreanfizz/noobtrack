@@ -20,7 +20,7 @@ const tile = 'rounded-xl border border-line bg-bg-card px-4 py-3';
 
 /** « Cours et risque » of a line: 52 weeks, risk, the same money in an ETF World, mood (RSI 10 days), chart with its figures, technical reading, peers. */
 export default function RiskSheet({ line, state, set, peerStore, valuation }: { line: LineDividend; state: AppState; set: (fn: (p: AppState) => AppState) => void; peerStore?: PeerStore; valuation?: Valuation }) {
-  const [pts, setPts] = useState<Candle[] | null>(null);
+  const [pts, setPts] = useState<Candle[] | null>(null), [ccy, setCcy] = useState<string | null>(null);
   const [err, setErr] = useState(false);
   const [world, setWorld] = useState<{ date: string; close: number }[] | null>(null);
   const orders = useMemo(() => state.brokerOrders.filter((o) => o.ticker === line.ticker && o.envelopeId === line.envelopeId && (o.side === 'buy' || o.side === 'sell')), [state.brokerOrders, line.ticker, line.envelopeId]);
@@ -30,7 +30,7 @@ export default function RiskSheet({ line, state, set, peerStore, valuation }: { 
 
   useEffect(() => {
     let live = true;
-    fetchCandles([symbol], undefined, '10y').then((r) => { const x = r[symbol]; if (!live) return; if (x && 'points' in x && x.points.length) setPts(x.points); else setErr(true); }).catch(() => live && setErr(true));
+    fetchCandles([symbol], undefined, '10y').then((r) => { const x = r[symbol]; if (!live) return; if (x && 'points' in x && x.points.length) { setPts(x.points); setCcy(x.currency); } else setErr(true); }).catch(() => live && setErr(true));
     if (first) {
       const years = (Date.now() - new Date(`${first}T12:00:00`).getTime()) / (365.25 * 864e5);
       const range = years < 0.9 ? '1y' : years < 1.9 ? '2y' : years < 4.9 ? '5y' : 'max';
@@ -54,7 +54,8 @@ export default function RiskSheet({ line, state, set, peerStore, valuation }: { 
   const reading = pts && last ? readingAt(pts, last.index) : null;
   /* The chart is in the currency of the price: orders in euros are brought to it. */
   const mine = orders.map((o) => ({ date: o.date, n: o.side === 'buy' ? o.qty : -o.qty, px: line.toEur === 1 ? o.price : o.priceCcy ?? (o.fxRate ? o.price * o.fxRate : line.toEur ? o.price / line.toEur : 0) })).filter((o) => o.px > 0);
-  const ccyNote = line.toEur === 1 ? '' : ' (devise de cotation)';
+  /* The candles are in the currency of the listing, whatever the line says (a title that is not held has its price in euros). */
+  const foreign = ccy ? ccy !== 'EUR' : line.toEur !== 1, ccyNote = foreign ? ' (devise de cotation)' : '', unit = !foreign ? '\u00a0€' : ccy === 'USD' ? '\u00a0$' : '';
 
   return (
     <>
@@ -62,7 +63,7 @@ export default function RiskSheet({ line, state, set, peerStore, valuation }: { 
       {!pts && !err && <Loading text="Lecture de l’historique des cours…" />}
       {pts && (
         <div className="flex flex-col gap-3">
-          <PriceChart valuation={valuation} pts={pts} symbol={symbol} ccyNote={ccyNote} unit={line.toEur === 1 ? '\u00a0€' : ''} orders={mine} avg={line.qty > 0 && line.toEur ? line.avgCost / line.toEur : null}>
+          <PriceChart trendsBelow valuation={valuation} pts={pts} symbol={symbol} ccyNote={ccyNote} unit={unit} orders={mine} avg={line.qty > 0 && line.toEur ? line.avgCost / line.toEur : null}>
             {reading && last && pts.length - 1 - last.index < 5 ? <TechReading r={reading} /> : <PriceNow pts={pts} move={last ?? null} />}
           </PriceChart>
           <div className="num grid gap-3 sm:grid-cols-3">

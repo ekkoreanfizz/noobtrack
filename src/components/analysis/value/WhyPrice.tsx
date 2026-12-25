@@ -10,7 +10,7 @@ function Bars({ items }: { items: { label: string; v: number; soft?: boolean }[]
   return <>{items.map((x) => <div key={x.label} className="mt-2.5"><div className="text-[13px] text-ink">{x.label}</div><div className="mt-0.5 flex items-center gap-3"><div className="flex-1"><i className={`block h-[15px] rounded ${x.soft ? 'bg-line-strong' : 'bg-brand'}`} style={{ width: `${Math.max(1, (x.v / top) * 100)}%` }} /></div><b className="w-[62px] text-right text-[14px] text-ink">{p1(x.v)}</b></div></div>)}</>;
 }
 
-/** What can explain the price and what calls for caution, the growth it takes for granted, a risk-free rate, and every ratio. */
+/** What its accounts did over the years (for and against the company is in « Entreprise »), the growth it takes for granted, a risk-free rate, and every ratio. */
 export default function WhyPrice({ v, marks, name, plan, eps, price }: { v: Valuation; marks: Mark[]; name: string; plan: Plan | null; eps: number | null; price: number }) {
   const rate = useStateRate(), { data } = v, { good, care } = reasons(data, price, v.divs, rate), bank = isBank(data), fcf = threeYears(data, 'fcf')(Date.now()), goal = plan?.goal ?? 10;
   const implied = !bank && fcf ? impliedGrowth(fcf, goal, price) : null, real = steadyGrowth(data, 'fcf'), of = (k: Mark['key']) => marks.find((m) => m.key === k), last = data.balance?.at(-1), net = bank ? null : netNet(last, data.accounts ?? '');
@@ -21,7 +21,7 @@ export default function WhyPrice({ v, marks, name, plan, eps, price }: { v: Valu
   ];
   return (
     <div className="num">
-      <div className="grid gap-7 lg:grid-cols-2">{list('Ce qui peut l’expliquer', good, 'Rien de net dans ses comptes.')}{list('Ce qui invite à la prudence', care, 'Rien de net dans ses comptes.')}</div>
+      {list('Ses chiffres sur plusieurs années', [...good, ...care], 'Rien de net dans ses comptes.')}
       <div className="mt-4 grid gap-9 border-t border-line pt-4 lg:grid-cols-2">
         <div><h4 className="text-[15px] font-semibold text-ink">La croissance que le cours suppose<Help text="On part du cours et on cherche la croissance de l’argent disponible qu’il faudrait pendant 10 ans, puis 2,5 % par an (calcul appelé « reverse DCF »)." /></h4>
           {implied !== null ? <><p className="text-[13px] text-ink-muted">Ce qu’il faudrait à l’argent disponible pour que tu gagnes {goal.toLocaleString('fr-FR')}{'\u00a0'}% par an.</p>

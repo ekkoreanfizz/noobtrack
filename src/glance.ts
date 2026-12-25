@@ -2,6 +2,7 @@ import type { Trend } from '@/chartTrends';
 import { debtYears, piotroski, type YearFigures } from '@/company';
 import type { LineDividend } from '@/dividendStats';
 import { fr } from '@/format';
+import { toneOf, type CompanyScore } from '@/scores';
 
 /** The sheet « at a glance »: one word and one reason for the chart, the company and the dividend (fixed rules, no advice). */
 /** `info`: neither good nor bad (the price: dear is not « to avoid »). */
@@ -11,11 +12,11 @@ export interface Verdict { tone: Tone; word: string; why: string }
 export function chartVerdict(tr: Trend[], signals: string[]): Verdict {
   if (!tr.length) return { tone: 'none', word: 'Pas assez de cours', why: 'il faut au moins quelques mois de cours' };
   const up = tr.filter((t) => t.state === 'haussière').length, down = tr.filter((t) => t.state === 'baissière').length;
-  const words = tr.map((t) => `${t.label.split(' ')[0].toLowerCase()} ${t.state === 'haussière' ? '↗' : t.state === 'baissière' ? '↘' : '→'}`).join(', ');
+  const words = tr.map((t) => `${t.label} ${t.state === 'haussière' ? '↗' : t.state === 'baissière' ? '↘' : '→'}`).join(', ');
   const extra = signals[0] ? ` · ${signals[0]}` : '';
-  if (up - down >= 2) return { tone: 'good', word: 'Bien orienté', why: `tendances ${words}${extra}` };
-  if (down - up >= 2) return { tone: 'bad', word: 'Fragile', why: `tendances ${words}${extra}` };
-  return { tone: 'mid', word: 'Mitigé', why: `tendances ${words}${extra}` };
+  if (up - down >= 2) return { tone: 'good', word: 'Bien orienté', why: `tendance sur ${words}${extra}` };
+  if (down - up >= 2) return { tone: 'bad', word: 'Fragile', why: `tendance sur ${words}${extra}` };
+  return { tone: 'mid', word: 'Mitigé', why: `tendance sur ${words}${extra}` };
 }
 
 export function companyVerdict(years: YearFigures[] | undefined, state: 'searching' | 'noisin' | 'loading' | 'error' | 'ok'): Verdict {
@@ -32,6 +33,13 @@ export function companyVerdict(years: YearFigures[] | undefined, state: 'searchi
   if (ratio < 0.45 || (dy !== undefined && dy > 4)) return { tone: 'bad', word: 'Fragile', why };
   if (ratio >= 0.7 && (dy === undefined || dy <= 4)) return { tone: 'good', word: 'Solide', why };
   return { tone: 'mid', word: 'Moyenne', why };
+}
+
+/** The company from its score, when it has one: the word agrees with the sentence on top of the sheet. */
+export function scoreVerdict(c: CompanyScore | null): Verdict | null {
+  const tone = toneOf(c?.basics ?? null);
+  if (!c || tone === 'none') return null;
+  return { tone, word: tone === 'good' ? 'Solide' : tone === 'mid' ? 'Moyenne' : 'Fragile', why: `fondamentaux ${c.basics} sur 100${c.growth === null ? '' : `, croissance ${c.growth} sur 100`}` };
 }
 
 export function dividendVerdict(d: LineDividend | null): Verdict {

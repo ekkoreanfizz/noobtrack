@@ -1,4 +1,4 @@
-# Notes des entreprises et actualité du soir : Marché › Jour, Mes titres › Trouver une entreprise, haut de la fiche. Notes fictives, ou vrais fichiers : NOTES=dossier.
+# Notes des entreprises et actualité du soir : Marché › Jour, Mes titres › Trouver une entreprise, la fiche. Notes fictives, ou vrais fichiers : NOTES=dossier.
 # Captures : CAPTURES=dossier.
 import json,sys,os,glob; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from seed import seed, page_marche
@@ -41,10 +41,13 @@ with sync_playwright() as p:
     f.get_by_label('Chercher une entreprise').fill('haffner' if N else 'saint-gobain'); res['recherche']=rows()==1
     f.get_by_role('listitem').first.get_by_role('button').click(); pg.wait_for_timeout(1500)
     res['cours demandé au symbole exact']=('ALHAF.PA' if N else 'SGO.PA') in (asked[-1].get('nativeTickers') or [])
-    n=card('Note de l’entreprise'); res['fiche : la note']=n.count()==1 and 'Long terme' in n.inner_text()
-    res['fiche : l’analyse, ouverte d’office']=all(t in n.inner_text() for t in ('Ce qui peut l’aider','Ce qui doit alerter','À surveiller','Relue le 25 décembre 2026')); shot('analyse')
-    n.get_by_role('button',name='Pourquoi cette note').click(); res['fiche : points forts']=any(t in n.inner_text() for t in ('Points forts','Points faibles')); shot('fiche')
-    n.get_by_role('button',name='Pourquoi ça bouge').click(); res['fiche : causes']='Causes probables' in n.inner_text()
+    n=card('Note de l’entreprise'); res['fiche : la note et une phrase']=n.count()==1 and 'Fondamentaux solides' in n.inner_text() and 'prix' not in n.inner_text()
+    tl=pg.get_by_role('tablist',name='La fiche'); res['fiche : un avis par onglet']=all(x in tl.inner_text() for x in ('Cours','Entreprise','Prix')) and (bool(N) or 'Solide' in tl.inner_text())
+    e=card('Pour et contre'); res['pour et contre : pas en haut de la fiche']=e.count()==0; shot('fiche')
+    tl.get_by_role('tab',name='Entreprise').click(); pg.wait_for_timeout(500)
+    res['Entreprise : pour, contre, à surveiller']=all(t in e.inner_text() for t in ('Pour','Contre','À surveiller','Relue le 25 décembre 2026')); shot('entreprise')
+    e.get_by_role('button',name='Comment la note est faite').click(); res['la note : ses parties']='Élan du mois' in e.inner_text() and 'Court terme' not in e.inner_text()
+    e.get_by_role('button',name='Pourquoi ça bouge').click(); res['fiche : causes']='Causes probables' in e.inner_text()
     pg.get_by_role('button',name='Terminé').click(); pg.wait_for_timeout(500)
     pg.set_viewport_size({'width':900,'height':900}); pg.wait_for_timeout(400); res['petite largeur : pas de débordement']=not side(); shot('trouver-900')
     pg.set_viewport_size({'width':1440,'height':1000}); down['on']=True; pg.reload(); pg.wait_for_timeout(1500); find()

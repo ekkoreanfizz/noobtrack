@@ -234,6 +234,9 @@ Utilisateur : Aubin, sur un PC Windows (le dossier `donnees` à côté de son ex
   `fetchPricesBatch({ exact: true })` = symbole Yahoo pris tel quel (« EL » = Estée Lauder, pas EssilorLuxottica). Tests : `tests/logic/v34.ts`, `tests/e2e/scores_ui.py`.
 - 1.9.29 : « Chère ou pas ? », départ du simulateur plus prudent : `startPlan` (croissance passée, 8 % par an au plus ; `soldAt` = PER de revente jamais au-dessus du PER payé ni du PER habituel, 30 au plus), aussi pour chaque zone tant que
   l'utilisateur n'a rien réglé (`own`). Raison : sur 100 grandes entreprises, celles dont le bénéfice avait monté de 12 à 20 % par an pendant 5 ans ont ensuite fait 5 à 9 % ; ces calculs ne prédisent presque pas le rendement réel.
+- 1.9.30 : fiche allégée (demande d'Aubin : rien en double, rien de chargé en haut). En haut : `ScoreLine` (note et `shortVerdict`, sans prix ni graphique) puis `SheetTabs`, chaque onglet portant son avis (`useGlance.ts`, remplace la carte `Glance`).
+  Un seul avis par sujet : le prix = onglet « Prix » (`ValueSheet`, ex-« Chère ou pas ? »), l'entreprise = `scoreVerdict` (sinon `companyVerdict`), aussi sur `TitleCard`. Un seul pour / contre : `ScoreCard` en haut d'« Entreprise » ; `CompanySheet scored` et `WhyPrice` ne donnent
+  que des chiffres, sans pour ni contre. `PriceChart trendsBelow` = tendances sous le graphique, en durées (1 mois, 2 mois et demi, 10 mois). Case « Secteur » et `useSectorRead` supprimés. Devise du graphique = celle des bougies, pas `line.toEur`.
 - Lectures 1.5.0 : `Readings.tsx` (Substack) via
   `src/feeds.ts` et `server/feeds.ts` (`/api/flux`, seulement `*.substack.com/feed` et les flux de chaîne YouTube).
   Zone Bourse : leurs CGU interdisent toute reprise, même un lien sans autorisation → ne pas l'utiliser.

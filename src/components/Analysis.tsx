@@ -92,7 +92,7 @@ export default function Analysis({ state, set }: { state: AppState; set: (fn: (p
               ) : (
                 <div className="mt-3 grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr))]">
                   {lines.map((l) => (
-                    <TitleCard key={l.key} name={l.name} sub={`${envName(l.envelopeId)} · ${l.ticker}`} day={dayOf(l.key)} pts={candles[symOf(l)]} isin={isinOf(l.ticker)} fund={lineKind(state.holdings.find((h) => h.envelopeId === l.envelopeId && h.ticker === l.ticker)) === 'etf'} dividend={l}
+                    <TitleCard key={l.key} symbol={daily?.get(l.key)?.symbol ?? (l.ticker.includes('.') ? l.ticker : undefined)} name={l.name} sub={`${envName(l.envelopeId)} · ${l.ticker}`} day={dayOf(l.key)} pts={candles[symOf(l)]} isin={isinOf(l.ticker)} fund={lineKind(state.holdings.find((h) => h.envelopeId === l.envelopeId && h.ticker === l.ticker)) === 'etf'} dividend={l}
                       badge={<WatchBadge signals={signals[symOf(l)]} />} onOpen={() => setOpen(l.key)}
                       stats={[
                         { label: 'Montant', value: eur(l.value, 0) },

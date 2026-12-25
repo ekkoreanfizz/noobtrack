@@ -83,7 +83,7 @@ with sync_playwright() as p:
         pg.locator('button[title="Ouvrir PEA et ses lignes"]').click(); pg.wait_for_timeout(800)  # refonte : vue d’un compte
         pg.get_by_text('Saint-Gobain',exact=True).first.click(); pg.wait_for_timeout(1500)
         dlg=pg.get_by_role('dialog'); dt=norm(dlg.inner_text()) if dlg.count() else ''
-        res['ligne : fiche Cours et risque']='Saint-Gobain' in dt and pg.get_by_role('tab',name='Cours et risque').get_attribute('aria-selected')=='true'
+        res['ligne : fiche ouverte sur Cours']='Saint-Gobain' in dt and pg.get_by_role('tab',name='Cours').get_attribute('aria-selected')=='true'
         res['ligne : concurrent suggéré']='Compagnie Exemple' in dt and 'suggéré' in dt and set(peers_reqs)=={'SGO.PA'}
         if not res['ligne : concurrent suggéré']: print('DEBUG', peers_reqs, dt[-600:])
         dlg.get_by_role('button',name='1S',exact=True).click(); pg.wait_for_timeout(500)  # 1.9.8 : nouveau graphique

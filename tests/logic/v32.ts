@@ -5,7 +5,6 @@ import { fillDays, missingDays } from '../../server/priceHistory';
 import { proofOf, SHARES } from '@/titleChart/backtest';
 import { positionOf, splitOf, type Mark } from '@/valuation';
 import { computeTodos, perGain } from '@/todos';
-import { sectorVerdict } from '@/useSectorRead';
 import { placeOf } from '@/components/analysis/PriceNow';
 import { yearLines } from '@/yearStory';
 import { approachOf } from '@/approach';
@@ -46,9 +45,6 @@ eq('tranche à 30 % : 1 000 € font environ 300 € de moins', [g.pay, Math.rou
 const todos = (s: AppState) => computeTodos(s, { ratesToReview: 0, today: new Date(2026, 11, 24) } as never).filter((t) => t.id === 'per').map((t) => t.kind);
 eq('alerte seulement si utile', [todos(st(50000)), todos(st(12000)), todos(st(0))], [['warn'], [], []]);
 
-// Secteur : une information neutre.
-const v = sectorVerdict('Industrie', 'europe', { gap: 1.24, before: 0, move: 'ahead' } as never);
-eq('secteur : jamais vert ni rouge', [v.tone, v.word, nb(v.why)], ['info', 'Devant le marché', 'Industrie en Europe : +1,2 points sur 1 mois']);
 
 // Cours et moyennes.
 const line = (f: (i: number) => number) => Array.from({ length: 260 }, (_, i) => c(new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10), f(i)));

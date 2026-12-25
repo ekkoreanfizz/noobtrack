@@ -5,7 +5,8 @@ import type { LineDividend } from '@/dividendStats';
 import { trends } from '@/chartTrends';
 import { watchSignals } from '@/chartPatterns';
 import { useCompany } from '@/useCompany';
-import { chartVerdict, companyVerdict, dividendVerdict, type Tone, type Verdict } from '@/glance';
+import { chartVerdict, companyVerdict, dividendVerdict, scoreVerdict, type Tone, type Verdict } from '@/glance';
+import { useScore } from '@/components/scores/ScoreCard';
 import { fr } from '@/format';
 
 const DOT: Record<Tone, string> = { info: 'bg-brand', good: 'bg-gain', mid: 'bg-accent-amber', bad: 'bg-accent-red', none: 'bg-line-strong' };
@@ -18,16 +19,17 @@ export interface Stat { label: string; value: string; tone?: number; hint?: stri
  * One title (a line or a watchlist title) as a card: its name, its day, two or three figures, and
  * the three verdicts « en un coup d’œil » (chart, company, dividend). A click opens its sheet.
  */
-export default function TitleCard({ name, sub, day, stats, pts, isin, fund = false, dividend, yieldPct, badge, onOpen, onRemove }: {
-  name: string; sub: string; day: number | null; stats: Stat[]; pts: Candle[] | undefined; isin?: string;
+export default function TitleCard({ name, sub, symbol, day, stats, pts, isin, fund = false, dividend, yieldPct, badge, onOpen, onRemove }: {
+  name: string; sub: string; /** Its exact Yahoo symbol, when known: its score. */ symbol?: string; day: number | null; stats: Stat[]; pts: Candle[] | undefined; isin?: string;
   /** An ETF or a fund: no company accounts to read. */
   fund?: boolean;
   /** The line with its dividend history (a line); for a watchlist title, the yield alone. */
   dividend?: LineDividend | null; yieldPct?: number | null; badge?: ReactNode; onOpen: () => void; onRemove?: () => void;
 }) {
+  const score = useScore(!fund && symbol ? symbol : null);
   const co = useCompany(fund ? undefined : isin);
   const chart: Verdict = pts ? chartVerdict(trends(pts), watchSignals(pts)) : { tone: 'none', word: 'Lecture…', why: 'lecture des cours' };
-  const company: Verdict = fund ? { tone: 'none', word: 'Fonds (ETF)', why: 'un fonds regroupe plusieurs entreprises : pas de comptes à lire' } : companyVerdict(co.data?.years, !isin ? 'noisin' : co.loading && !co.data ? 'loading' : co.error && !co.data ? 'error' : 'ok');
+  const company: Verdict = fund ? { tone: 'none', word: 'Fonds (ETF)', why: 'un fonds regroupe plusieurs entreprises : pas de comptes à lire' } : scoreVerdict(score) ?? companyVerdict(co.data?.years, !isin ? 'noisin' : co.loading && !co.data ? 'loading' : co.error && !co.data ? 'error' : 'ok');
   const div: Verdict = dividend !== undefined ? dividendVerdict(dividend)
     : yieldPct ? { tone: 'mid', word: `${fr(yieldPct, 1)}\u00a0% par an`, why: 'dividendes des 12 derniers mois ÷ cours' } : { tone: 'none', word: 'Pas de dividende', why: 'rien versé sur 12 mois' };
   const verdicts: [string, Verdict][] = [['Graphique', chart], ['Entreprise', company], ['Dividende', div]];

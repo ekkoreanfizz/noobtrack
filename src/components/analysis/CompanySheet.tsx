@@ -12,7 +12,7 @@ const TAG = { good: 'bg-gain/15 text-gain', mid: 'bg-bg-hover text-ink-muted', b
 type Tone = keyof typeof TAG;
 
 /** « Entreprise »: what the official annual reports say about the company (European companies with an ISIN). */
-export default function CompanySheet({ isin, searching = false, symbol, price }: { isin?: string; searching?: boolean; symbol: string; price: number }) {
+export default function CompanySheet({ isin, searching = false, symbol, price, scored = false }: { isin?: string; searching?: boolean; symbol: string; price: number; /** Its score is shown above, with what is for and against: here, the figures only. */ scored?: boolean }) {
   const { data, error, loading, at, reload } = useCompany(isin);
   const [candles, setCandles] = useState<{ ccy: string | null; pts: Candle[] } | null>(null);
   useEffect(() => {
@@ -47,8 +47,6 @@ export default function CompanySheet({ isin, searching = false, symbol, price }:
   if (error && !data) return <div className={`${tile} text-[13.5px] text-ink`}>Les comptes n’ont pas pu être lus ({error}). <button type="button" onClick={reload} className="font-semibold text-brand hover:underline">Réessayer</button></div>;
   if (!last) return <p className={`${tile} text-[13.5px] text-ink`}>{data?.reason ?? 'Pas de chiffres trouvés.'} Les comptes officiels au format européen ne concernent que les sociétés cotées dans l’Union européenne, depuis les rapports 2020 ou 2021 (les sociétés américaines viendront plus tard).</p>;
 
-  const perTone: Tone | null = perNow !== undefined && perAvg !== undefined ? (perNow < perAvg * 0.9 ? 'good' : perNow > perAvg * 1.1 ? 'bad' : 'mid') : null;
-  const perWord = perTone === 'good' ? 'moins chère que d’habitude' : perTone === 'bad' ? 'plus chère que d’habitude' : perTone ? 'à son prix habituel' : null;
   const dTone: Tone | null = dy === undefined ? null : dy < 2 ? 'good' : dy <= 4 ? 'mid' : 'bad';
   const pTone: Tone | null = pio && pio.out >= 6 ? (pio.score / pio.out >= 0.7 ? 'good' : pio.score / pio.out >= 0.45 ? 'mid' : 'bad') : null;
   const zTone: Tone | null = z === undefined ? null : z > 2.99 ? 'good' : z >= 1.81 ? 'mid' : 'bad';
@@ -56,20 +54,18 @@ export default function CompanySheet({ isin, searching = false, symbol, price }:
   const brief = [
     pTone && `une entreprise ${pTone === 'good' ? 'solide' : pTone === 'mid' ? 'moyennement solide' : 'fragile'} (note ${pio!.score} sur ${pio!.out})`,
     dTone && (dy === 0 ? 'sans dette nette' : dTone === 'good' ? 'peu endettée' : dTone === 'mid' ? 'moyennement endettée' : 'très endettée'),
-    perWord && `dont l’action est ${perWord} (PER de ${fr(perNow!, 1)} contre ${fr(perAvg!, 1)} en moyenne sur ${perPast.length} ans)`,
   ].filter(Boolean);
   const Tag = ({ t, children }: { t: Tone | null; children: string }) => (t ? <span className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[12px] font-semibold ${TAG[t]}`}>{children}</span> : null);
   const lastYear = last.end.slice(0, 4);
 
   return (
     <div className="space-y-3">
-      {brief.length > 0 && <p className="rounded-xl bg-bg-hover/70 px-4 py-3 text-[14px] text-ink"><b>En bref :</b> {brief.join(', ')}.</p>}
+      {!scored && brief.length > 0 && <p className="rounded-xl bg-bg-hover/70 px-4 py-3 text-[14px] text-ink"><b>En bref :</b> {brief.join(', ')}.</p>}
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <div className={tile} title="PER = cours ÷ bénéfice par action de la dernière année publiée. Plus il est bas, moins l’action est chère par rapport à ce que gagne l’entreprise.">
           <div className="text-xs text-ink-muted">Prix de l’action · PER</div>
           <div className="num text-[26px] font-semibold text-ink">{perNow !== undefined ? fr(perNow, 1) : '—'}</div>
           <div className="text-xs text-ink-muted">{perNow === undefined ? (!sameCcy ? 'cours et comptes dans deux monnaies différentes' : 'pas de bénéfice par action positif') : perAvg !== undefined ? `sa moyenne sur ${perPast.length} ans : ${fr(perAvg, 1)}` : `bénéfice ${lastYear}`}</div>
-          {perWord && <Tag t={perTone}>{perWord}</Tag>}
         </div>
         <div className={tile} title="Dette nette (emprunts et loyers dus, moins la trésorerie) ÷ bénéfice d’exploitation avant amortissements de la dernière année.">
           <div className="text-xs text-ink-muted">Dette</div>
@@ -81,7 +77,7 @@ export default function CompanySheet({ isin, searching = false, symbol, price }:
           <div className="text-xs text-ink-muted">Solidité · score de Piotroski</div>
           <div className="num text-[26px] font-semibold text-ink">{pio ? `${pio.score} / ${pio.out}` : '—'}</div>
           <div className="text-xs text-ink-muted">{pio ? `${pio.out} tests simples sur les comptes ${prev!.end.slice(0, 4)} et ${lastYear}` : 'il faut deux années de comptes'}</div>
-          <Tag t={pTone}>{pTone === 'good' ? 'solide' : pTone === 'mid' ? 'moyenne' : 'fragile'}</Tag>
+          <Tag t={scored ? null : pTone}>{pTone === 'good' ? 'solide' : pTone === 'mid' ? 'moyenne' : 'fragile'}</Tag>
         </div>
         <div className={tile} title="Score d’Altman (1968) : au-dessus de 3 = zone sûre, sous 1,8 = zone de risque. Pensé pour les entreprises industrielles, pas pour les banques ni les assurances.">
           <div className="text-xs text-ink-muted">Risque de faillite · score d’Altman</div>
@@ -92,10 +88,13 @@ export default function CompanySheet({ isin, searching = false, symbol, price }:
       </div>
       <div className="grid gap-3 lg:grid-cols-2">
         <div className={tile}>
-          <h3 className="text-[15px] font-semibold text-ink">Points forts</h3>
-          {pts.strong.length ? <ul className="mt-1 list-disc space-y-0.5 pl-5 text-[13.5px] text-ink">{pts.strong.map((s) => <li key={s}>{s}</li>)}</ul> : <p className="mt-1 text-[13px] text-ink-muted">Rien de marquant dans les chiffres publiés.</p>}
-          <h3 className="mt-3 text-[15px] font-semibold text-ink">Points faibles</h3>
-          {pts.weak.length ? <ul className="mt-1 list-disc space-y-0.5 pl-5 text-[13.5px] text-ink">{pts.weak.map((s) => <li key={s}>{s}</li>)}</ul> : <p className="mt-1 text-[13px] text-ink-muted">Rien de marquant dans les chiffres publiés.</p>}
+          {scored ? <>
+            <h3 className="text-[15px] font-semibold text-ink">Dans ses comptes annuels</h3>
+            {pts.strong.length + pts.weak.length ? <ul className="mt-1 list-disc space-y-0.5 pl-5 text-[13.5px] text-ink">{[...pts.strong, ...pts.weak].map((s) => <li key={s}>{s}</li>)}</ul> : <p className="mt-1 text-[13px] text-ink-muted">Rien de marquant dans les chiffres publiés.</p>}
+          </> : ([['Pour', pts.strong], ['Contre', pts.weak]] as const).map(([title, l]) => (
+            <div key={title} className="mb-3"><h3 className="text-[15px] font-semibold text-ink">{title}</h3>
+              {l.length ? <ul className="mt-1 list-disc space-y-0.5 pl-5 text-[13.5px] text-ink">{l.map((s) => <li key={s}>{s}</li>)}</ul> : <p className="mt-1 text-[13px] text-ink-muted">Rien de marquant dans les chiffres publiés.</p>}</div>
+          ))}
           {m !== undefined && <p className="mt-3 text-[12.5px] text-ink-muted">Marge d’exploitation {lastYear} : {fr(m * 100, 1)}{'\u00a0'}% des ventes.</p>}
           <p className="mt-2 text-[11.5px] text-ink-faint">Phrases écrites par des règles fixes à partir des comptes, pas par une IA.</p>
         </div>

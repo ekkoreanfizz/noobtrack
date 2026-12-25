@@ -115,7 +115,7 @@ with sync_playwright() as p:
     # Analyse des titres : cours et risque
     pg.get_by_role('button',name='Mes titres').first.click(); pg.wait_for_timeout(2500)
     pg.locator('button[title^="Ouvrir la fiche de Saint-Gobain"]').first.click(); pg.wait_for_timeout(1500)
-    pg.get_by_role('dialog').get_by_role('tab',name='Cours et risque').click(); pg.wait_for_timeout(2500)
+    pg.get_by_role('dialog').get_by_role('tab',name='Cours').click(); pg.wait_for_timeout(2500)
     dlg=pg.get_by_role('dialog'); dt=norm(dlg.inner_text())
     res['cours : 52 semaines']='Sur 52 semaines' in dt and 'plus haut' in dt
     res['cours : risque']=any(k in dt for k in ('Calme','Agitée','Très agitée')) and 'Pire baisse sur 1 an' in dt
@@ -133,7 +133,7 @@ with sync_playwright() as p:
     pg.evaluate("(v)=>localStorage.setItem('fin-tracker-v2',v)", json.dumps(st)); pg.reload(); pg.wait_for_timeout(2500)
     pg.get_by_role('button',name='Mes titres').first.click(); pg.wait_for_timeout(2500)
     pg.locator('button[title^="Ouvrir la fiche de Saint-Gobain"]').first.click(); pg.wait_for_timeout(500)
-    pg.get_by_role('dialog').get_by_role('tab',name='Cours et risque').click(); pg.wait_for_timeout(3000)
+    pg.get_by_role('dialog').get_by_role('tab',name='Cours').click(); pg.wait_for_timeout(3000)
     dlg=pg.get_by_role('dialog'); dt=norm(dlg.inner_text())
     res['concurrents : tableau']='Vinci' in dt and 'Holcim' in dt and 'ta ligne' in dt
     dlg.locator('div.max-h-\\[90vh\\], [role=dialog] > div').first.screenshot(path=f'{OUT}/cours_risque.png') if False else dlg.screenshot(path=f'{OUT}/cours_risque.png')
