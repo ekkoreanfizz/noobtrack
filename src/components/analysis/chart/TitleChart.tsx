@@ -94,7 +94,9 @@ export default function TitleChart({ symbol, daily, monthly, unit, ccyNote, orde
               title={no ? `Il faut ${n} bougies pour la calculer, ce titre en a ${e.rows.length}` : `Moyenne des ${n} dernières bougies (1 bougie = 1 ${word})`}><i className="h-0.5 w-3.5" style={{ background: MEANS[n] }} />M{n}</button>
           ); })}
         </div>}
-        {e && <button type="button" aria-pressed={e.set.show.rsi} onClick={() => e.toggleRsi()} className={toggle(e.set.show.rsi)} style={e.set.show.rsi ? { borderColor: c.f, background: `${c.f}18` } : undefined}
+        {e && <button type="button" aria-pressed={e.set.show.volume} onClick={() => e.toggleUnder('volume')} className={toggle(e.set.show.volume)} style={e.set.show.volume ? { borderColor: c.text, background: `${c.text}18` } : undefined}
+          title={`${e.set.show.volume ? 'Masquer' : 'Afficher'} le volume sous le graphique : combien d’actions ont été échangées pendant chaque bougie`}><i className="h-2.5 w-2 opacity-60" style={{ background: c.text }} />Volume</button>}
+        {e && <button type="button" aria-pressed={e.set.show.rsi} onClick={() => e.toggleUnder('rsi')} className={toggle(e.set.show.rsi)} style={e.set.show.rsi ? { borderColor: c.f, background: `${c.f}18` } : undefined}
           title={`${e.set.show.rsi ? 'Masquer' : 'Afficher'} le RSI sous le graphique : l’élan du cours sur 10 bougies, de 0 à 100. Sous 30, il a beaucoup baissé ; au-dessus de 70, beaucoup monté`}><i className="h-0.5 w-3.5" style={{ background: c.f }} />RSI</button>}
         {e?.free && <button type="button" onClick={() => e.home()} title={`Revenir à la vue de départ : ${unitOf(e.unit).start}`} className="rounded-[9px] border border-brand px-3 py-1.5 text-[13px] font-semibold text-brand hover:bg-bg-hover">↺ Vue de départ</button>}
         {e && <button type="button" aria-pressed={e.set.show.figures} onClick={() => e.toggle('figures')} className={toggle(e.set.show.figures)} style={e.set.show.figures ? { borderColor: c.f, background: `${c.f}18` } : undefined}
@@ -118,7 +120,7 @@ export default function TitleChart({ symbol, daily, monthly, unit, ccyNote, orde
         <div className="absolute inset-y-0 left-[46px] right-0"><div ref={box} data-chart-box className="h-full w-full" style={{ zoom: 1 / zoom }} /></div>
       </div>
       <div className="mt-2 flex flex-wrap justify-between gap-x-4 gap-y-0.5 text-[12.5px] text-ink-muted">
-        <span>une bougie = 1 {e ? unitOf(e.unit).word : 'mois'} · bleu : ce qui soutient · rouge : ce qui freine · barres grises : volume{e?.ghosts ? ' · pointillés : l’appli seule' : ''}</span>
+        <span>une bougie = 1 {e ? unitOf(e.unit).word : 'mois'} · bleu : ce qui soutient · rouge : ce qui freine{e?.set.show.volume ? ' · barres grises : volume' : ''}{e?.ghosts ? ' · pointillés : l’appli seule' : ''}</span>
         <span>Clic droit : alerte ou droite à ce prix · Molette : voir plus ou moins de temps · Glisser : se déplacer</span>
       </div>
       {e?.ghosts && <GapTable e={e} />}

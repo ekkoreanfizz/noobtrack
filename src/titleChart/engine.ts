@@ -125,7 +125,7 @@ export class TitleEngine {
     this.ahead = future(this.unit, rows[rows.length - 1][0]); this.axis = [...rows.map((r) => msOf(r[0])), ...this.ahead.map(msOf)];
     this.volume = chart.addSeries(HistogramSeries, { priceScaleId: 'v', priceLineVisible: false, lastValueVisible: false });
     chart.priceScale('v').applyOptions({ scaleMargins: { top: 0.86, bottom: 0 } });
-    this.volume.setData(rows.map((r) => ({ time: timeOf(r[0]), value: r[5], color: c.vol })));
+    this.volume.setData(!set.show.volume ? [] : rows.map((r) => ({ time: timeOf(r[0]), value: r[5], color: c.vol })));
     this.ghost = chart.addSeries(LineSeries, { ...quiet, color: 'transparent' });
     this.ghost.setData(this.ahead.map((x) => ({ time: timeOf(x), value: this.now })));
     const mark = { priceFormat, priceLineVisible: false, lastValueVisible: false, autoscaleInfoProvider: this.fit };
@@ -138,7 +138,7 @@ export class TitleEngine {
       s.setData(rows.flatMap((r, i) => (v[i] === null ? [] : [{ time: timeOf(r[0]), value: v[i]! }]))); this.means.push(s);
     }
     if (set.show.rsi) this.mood = addRsi(chart, c, rows, this.moods, { h: 'heures', j: 'jours', s: 'semaines', m: 'mois' }[this.unit], (n) => this.px(n));
-    chart.priceScale('right').applyOptions({ autoScale: true, mode: PriceScaleMode.Normal });
+    chart.priceScale('right').applyOptions({ autoScale: true, mode: PriceScaleMode.Normal, scaleMargins: { top: 0.09, bottom: set.show.volume ? 0.2 : 0.06 } });
     this.signs = candleSigns(rows); this.draw();
   }
 
@@ -229,8 +229,9 @@ export class TitleEngine {
   lacks(n: Average) { return this.rows.length < n; }
   toggleMean(n: Average) { const { means } = this.set; this.keep(() => this.change({ means: means.includes(n) ? means.filter((x) => x !== n) : [...means, n] })); }
   setDetail(detail: Settings['detail']) { this.change({ detail }); this.zsel = null; this.draw(); this.emit(); }
-  toggleRsi() { this.keep(() => this.change({ show: { ...this.set.show, rsi: !this.set.show.rsi } })); }
-  toggle(k: Exclude<ShowKey, 'rsi'>) { this.change({ show: { ...this.set.show, [k]: !this.set.show[k] } }); if (k === 'traces') this.sel = null; this.draw(); this.emit(); }
+  /** What sits under the candles: the chart is laid out again, on the same dates. */
+  toggleUnder(k: 'volume' | 'rsi') { this.keep(() => this.change({ show: { ...this.set.show, [k]: !this.set.show[k] } })); }
+  toggle(k: Exclude<ShowKey, 'volume' | 'rsi'>) { this.change({ show: { ...this.set.show, [k]: !this.set.show[k] } }); if (k === 'traces') this.sel = null; this.draw(); this.emit(); }
   /** A click on a tile: hides or shows what it names, on this title only. */
   toggleTile(key: string) { if (this.off.has(key)) this.off.delete(key); else this.off.add(key); this.draw(); this.emit(); }
   /** Whether a video drew this title: there is then something to compare. */
@@ -300,7 +301,7 @@ export class TitleEngine {
     const p = i ? (r[4] / rows[i - 1][4] - 1) * 100 : null, mood = this.moods[i];
     return [
       { text: when + (i === rows.length - 1 && this.long ? ' (en cours)' : '') }, { text: nf(r[4]) + d.eu }, ...(p === null ? [] : [{ text: pc(p, 2), tone: p >= 0 ? 'up' : 'down' } as Said]),
-      ...(r[5] ? [{ text: `Volume ${compact(r[5])}`, tone: 'plain' } as Said] : []), ...(this.set.show.rsi && mood !== null ? [{ text: `RSI ${Math.round(mood)}, ${rsiWord(mood)}`, tone: 'plain' } as Said] : []),
+      ...(r[5] && this.set.show.volume ? [{ text: `Volume ${compact(r[5])}`, tone: 'plain' } as Said] : []), ...(this.set.show.rsi && mood !== null ? [{ text: `RSI ${Math.round(mood)}, ${rsiWord(mood)}`, tone: 'plain' } as Said] : []),
       ...(this.set.show.figures ? this.signs.filter((x) => x.i === i).map((x): Said => ({ text: PATTERNS[x.kind].name, tone: 'f' })) : []),
       ...(this.ordersAt.get(iso) ?? []).map((o): Said => ({ text: `${o.n > 0 ? 'Achat' : 'Vente'} de ${Math.abs(o.n).toLocaleString('fr-FR')} à ${nf(o.px)}${d.eu} le ${day(o.date)}`, tone: 'moi' })),
     ];

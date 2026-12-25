@@ -5,7 +5,7 @@
 - « Bas du canal » : la vraie droite de Tino pour 13 actions de plus (LVMH, L'Oréal, Safran, Michelin…), avec la date de sa vidéo
 - Une zone ou une droite de Tino que le cours a cassée depuis sa vidéo n'est plus affichée
 - Actions analysées par Tino : un petit choix au-dessus du graphique pour voir ses tracés, ceux de l'appli ou comparer les deux. Ton choix est gardé
-- Graphique : le RSI s'affiche en petit sous le volume, et se masque d'un clic
+- Graphique : boutons « Volume » et « RSI » pour les afficher ou les masquer sous le cours. Ton choix est gardé
 - Sur téléphone, les réglages du graphique sont rangés dans « Options »
 - Si tu n'avais pas encore la 1.9.25 : zones de Tino pour 47 actions de plus, « Vue par Tino le … » en haut de la fiche
 - Si tu n'avais pas encore la 1.9.24 : Budget autour du dernier mois importé, « Personnaliser » à côté de la page, animations courtes
