@@ -48,7 +48,7 @@ eq('Yahoo pas lu : rien n’est dit « sans date »', buildAgenda(off, null, own
 eq('filtres', [filterAgenda(a.events, 'eco').length, filterAgenda(a.events, 'resultats').length, filterAgenda(a.events, 'miens').length], [2, 4, 1]);
 eq('semaines', byWeek(a.events).map((w) => [w.monday, w.days.length]), [['2027-01-11', 2], ['2027-01-18', 1], ['2027-01-25', 1]]);
 eq('lundi d’un dimanche', mondayOf('2027-01-17'), '2027-01-11');
-eq('secteurs : le premier à publier d’abord', bySector(a.events, a.undated).slice(0, 2).map((s) => s.sector), ['Finance', 'Santé']);
+eq('secteurs : le premier à publier d’abord', bySector(a.events).slice(0, 2).map((s) => s.sector), ['Finance', 'Santé']);
 eq('délais', [inDays('2027-01-13', '2027-01-13'), inDays('2027-01-14', '2027-01-13'), inDays('2027-04-13', '2027-01-13')], ['aujourd’hui', 'demain', 'dans 90 jours']);
 console.log(`Agenda : ${ok} OK, ${ko} KO`);
 if (ko) process.exit(1);
