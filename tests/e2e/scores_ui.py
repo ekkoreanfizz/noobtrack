@@ -8,8 +8,8 @@ N=os.environ.get('NOTES'); C=os.environ.get('CAPTURES'); res={}; errs=[]; down={
 asked=[]
 def js(r,b): r.fulfill(status=200,content_type='application/json',body=json.dumps(b))
 P=['Fondamentaux solides.','Les ventes montent.','La dette est lourde.']
-T=[['SGO.PA','Saint-Gobain','France','Industrie',61,70,40,72,55,64,None,0,[1],[2],[],[['Hausse après les ventes.','Journal','https://exemple.fr/a']]],['ACME','Acme','États-Unis','Technologie',88,90,80,95,85,70,97,0,[1],[],[],[]]]
-T+=[[f'T{i}',f'Société {i}','Japon','Finance',50-i,50,50,50,50,50,None,0,[],[],[],[]] for i in range(40)]
+T=[['SGO.PA','Saint-Gobain','France','Industrie',61,70,40,72,55,64,0,[1],[2],[],[['Hausse après les ventes.','Journal','https://exemple.fr/a']],['2026-12-25','Des vitres.',[['Un plus.','Journal','https://exemple.fr/a']],[['Un moins.','Journal','https://exemple.fr/a']],['2027-02-18','Ses résultats.']]],['ACME','Acme','États-Unis','Technologie',88,90,80,95,85,70,0,[1],[],[],[]]]
+T+=[[f'T{i}',f'Société {i}','Japon','Finance',50-i,50,50,50,50,50,0,[],[],[],[]] for i in range(40)]
 S=json.load(open(N+'/scores.json')) if N else {'v':1,'date':'2026-12-24','phrases':P,'titres':T}
 A=json.load(open(N+'/actualite.json')) if N else {'v':1,'date':'2026-12-24','titre':'Titre du jour','resume':'Résumé.','jour':[['Première nouvelle','Texte.','Journal','https://exemple.fr/b']],'fond':[['Taux','Texte.','Journal','https://exemple.fr/c']],'indices':[['CAC 40','France',1,1,0],['KOSPI','Corée du Sud',1,0,-1]]}
 with sync_playwright() as p:
@@ -37,14 +37,13 @@ with sync_playwright() as p:
     find(); f=card('Trouver une entreprise'); rows=lambda: f.get_by_role('listitem').count()
     res['liste']=rows()==25; shot('trouver'); res['trouver : pas de débordement']=not side()
     f.get_by_role('button',name='de plus sur').click(); res['voir plus']=rows()>25
-    f.get_by_role('button',name='Pépites possibles').click(); res['pépites']='Potentiel : ' in f.inner_text() and 'pas encore flambé' in f.inner_text(); shot('pepites')
-    f.get_by_role('button',name='Pépites possibles').click()
     f.get_by_label('Chercher une entreprise').fill('zzzz'); res['aucun résultat : dit']='Aucune entreprise notée' in f.inner_text()
-    f.get_by_label('Chercher une entreprise').fill('saint-gobain'); res['recherche']=rows()==1
+    f.get_by_label('Chercher une entreprise').fill('haffner' if N else 'saint-gobain'); res['recherche']=rows()==1
     f.get_by_role('listitem').first.get_by_role('button').click(); pg.wait_for_timeout(1500)
-    res['cours demandé au symbole exact']='SGO.PA' in (asked[-1].get('nativeTickers') or [])
+    res['cours demandé au symbole exact']=('ALHAF.PA' if N else 'SGO.PA') in (asked[-1].get('nativeTickers') or [])
     n=card('Note de l’entreprise'); res['fiche : la note']=n.count()==1 and 'Long terme' in n.inner_text()
-    n.get_by_role('button',name='Pourquoi cette note').click(); res['fiche : points forts']='Points forts' in n.inner_text(); shot('fiche')
+    res['fiche : l’analyse, ouverte d’office']=all(t in n.inner_text() for t in ('Ce qui peut l’aider','Ce qui doit alerter','À surveiller','Relue le 25 décembre 2026')); shot('analyse')
+    n.get_by_role('button',name='Pourquoi cette note').click(); res['fiche : points forts']=any(t in n.inner_text() for t in ('Points forts','Points faibles')); shot('fiche')
     n.get_by_role('button',name='Pourquoi ça bouge').click(); res['fiche : causes']='Causes probables' in n.inner_text()
     pg.get_by_role('button',name='Terminé').click(); pg.wait_for_timeout(500)
     pg.set_viewport_size({'width':900,'height':900}); pg.wait_for_timeout(400); res['petite largeur : pas de débordement']=not side(); shot('trouver-900')

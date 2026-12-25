@@ -24,3 +24,14 @@ export function ScoreBar({ company, k }: { company: CompanyScore; k: ScoreKey })
     </div>
   );
 }
+
+/** A score alone, on a light background of its colour. */
+export function ScoreChip({ company, k, className = '' }: { company: CompanyScore; k: ScoreKey; className?: string }) {
+  const v = company[k], c = COLOR[toneOf(v)];
+  return (
+    <span className={`block text-center ${className}`} title={SCORE_HELP[k]}>
+      <span className="block text-xs text-ink-muted">{SCORE_NAMES[k]}</span>
+      <span className="num mt-1 inline-block min-w-[44px] rounded-full px-2.5 py-0.5 text-sm font-semibold" style={{ color: v === null ? 'rgb(var(--ink-muted))' : `rgb(var(${c}))`, background: `rgb(var(${c}) / 0.12)` }}>{v ?? '–'}</span>
+    </span>
+  );
+}

@@ -1,5 +1,7 @@
-- Budget : nouvelle carte « Prélèvements à vérifier ». Elle regarde tes derniers relevés importés et signale un montant pris deux fois, un premier prélèvement d'un nom jamais vu, un montant bien plus haut que d'habitude ou un gros paiement chez un inconnu
-- « C'est normal » retire une ligne de la carte, et un rappel s'affiche dans « À faire » tant qu'il en reste
+- Mes titres › « Trouver une entreprise » : environ 1 350 grandes entreprises du monde notées sur 100, avec une note long terme et une note court terme. La note décrit l'entreprise aujourd'hui, elle ne prédit pas son cours
+- En haut de la fiche d'une action : sa note, pourquoi elle a cette note et pourquoi son cours bouge. Pour quelques entreprises, « L'analyse » dit ce qui peut l'aider, ce qui doit alerter et la date à surveiller
+- Marché › Jour : l'actualité du jour avec ses sources, et la tendance des grands indices. Notes et actualité sont mises à jour le soir, sans nouvelle version
+- Si tu n'avais pas encore la 1.9.27 : carte « Prélèvements à vérifier » dans Budget
 - Si tu n'avais pas encore la 1.9.26 : tracés de Tino ou de l'appli au choix, boutons « Volume » et « RSI », retours sur les moyennes 100 et 200 semaines
 - Si tu n'avais pas encore la 1.9.25 : zones de Tino pour 47 actions de plus, « Vue par Tino le … » en haut de la fiche
 - Si tu n'avais pas encore la 1.9.24 : Budget autour du dernier mois importé, « Personnaliser » à côté de la page, animations courtes
