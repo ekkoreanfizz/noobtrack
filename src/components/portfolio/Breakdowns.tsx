@@ -82,7 +82,7 @@ export default function Breakdowns({ state, set, view, viewEnv, positions, scope
             ...(view !== 'all' && viewEnv && !isContractKind(viewEnv.kind) ? [{ id: 'avenir', label: 'Dividendes à venir', width: 'full' as const, node: <UpcomingDividends state={state} envelopeId={view} /> }] : []),
             { id: 'pays', label: 'Pays', width: 'full' as const, node: (
           <DashCard label="Pays" className="col-span-full">
-            <DashTitle title={`Pays · où sont tes entreprises ${scope}`} right={<span className="num hidden text-[12.5px] text-ink-muted sm:inline">sur {eur0(expo.total)} de titres{of} ({outside(expo.apart)})</span>} />
+            <DashTitle title={`Pays · où sont tes entreprises ${scope}`} right={<span className="num wide-only text-[12.5px] text-ink-muted">sur {eur0(expo.total)} de titres{of} ({outside(expo.apart)})</span>} />
             <div className="map-and-list mt-4">
               <ExposureMap positions={expo.kept} holdings={state.holdings} hover={countryHover} onHover={setCountryHover} />
               <div>
@@ -94,7 +94,7 @@ export default function Breakdowns({ state, set, view, viewEnv, positions, scope
             ) },
             { id: 'secteurs', label: 'Secteurs', width: 'full' as const, node: (
           <DashCard label="Secteurs" className="col-span-full">
-            <DashTitle title={`Secteurs ${scope}`} right={<span className="flex items-center gap-4"><span className="num hidden text-[12.5px] text-ink-muted sm:inline">sur {eur0(expo.total)} de titres{of}{kind === 'stock' ? '' : ' · ETF selon leur indice'}</span>
+            <DashTitle title={`Secteurs ${scope}`} right={<span className="flex items-center gap-4"><span className="num wide-only text-[12.5px] text-ink-muted">sur {eur0(expo.total)} de titres{of}{kind === 'stock' ? '' : ' · ETF selon leur indice'}</span>
               {amounts.stock > 0 && kind !== 'etf' && <button type="button" role="switch" aria-checked={sub.on} onClick={() => setSub({ on: !sub.on })} title="Le détail existe pour tes actions. Les ETF publient leurs grands secteurs, pas leurs sous-secteurs." className={`shrink-0 rounded-full border-[1.5px] px-3 py-1 text-[12.5px] font-semibold ${sub.on ? 'border-brand bg-brand text-on-brand' : 'border-line-strong/60 text-ink hover:bg-bg-hover'}`}>Sous-secteurs</button>}</span>} />
             <div className="mt-4"><SectorRing items={repSectors} total={expo.total} inside={sub.on && kind !== 'etf' && amounts.stock > 0 ? subSectorsOf(expo.kept, state.holdings) : undefined} /></div>
           </DashCard>

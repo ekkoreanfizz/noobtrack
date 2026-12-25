@@ -10,16 +10,22 @@ export const INDUSTRIES: Record<string, string> = {
   'Specialty Industrial Machinery': 'Machines et équipements', 'Electrical Equipment & Parts': 'Équipement électrique',
 };
 
-/** Each sector's content: its shares by sub-sector, then what comes from the funds (they only publish their big sectors). */
-export function subSectorsOf(positions: ComputedPosition[], holdings: Holding[]) {
-  const out = new Map<string, Map<string, { value: number; muted?: boolean }>>();
+/** One sub-sector of a sector: its value, and the shares behind it. */
+export interface SubSector { label: string; value: number; names: string[] }
+
+/** Each sector that holds shares: its sub-sectors, the biggest first. What the funds add is left out: they only publish their big sectors. */
+export function subSectorsOf(positions: ComputedPosition[], holdings: Holding[]): Map<string, SubSector[]> {
+  const out = new Map<string, Map<string, SubSector>>();
   for (const p of positions) {
-    const h = holdings.find((x) => x.ticker === p.ticker && x.envelopeId === p.envelopeId), fund = isFund(h);
-    const label = fund ? 'Par tes ETF, non détaillé' : INDUSTRIES[h?.industry ?? ''] ?? 'Autre activité';
+    const h = holdings.find((x) => x.ticker === p.ticker && x.envelopeId === p.envelopeId);
+    if (isFund(h)) continue;
+    const label = INDUSTRIES[h?.industry ?? ''] ?? 'Autre activité', name = h?.name ?? p.name;
     for (const [sector, pct] of Object.entries(exposureOf(h).sectors)) {
-      const m = out.get(sector) ?? new Map(); out.set(sector, m);
-      m.set(label, { value: (m.get(label)?.value ?? 0) + (p.value * pct) / 100, muted: fund });
+      const m = out.get(sector) ?? new Map<string, SubSector>(), x = m.get(label) ?? { label, value: 0, names: [] };
+      x.value += (p.value * pct) / 100;
+      if (!x.names.includes(name)) x.names.push(name);
+      m.set(label, x); out.set(sector, m);
     }
   }
-  return new Map([...out].filter(([k, m]) => k !== UNKNOWN && [...m.values()].some((x) => !x.muted)).map(([k, m]) => [k, [...m].map(([label, x]) => ({ label, ...x })).filter((x) => x.value > 0.005).sort((a, b) => Number(a.muted ?? false) - Number(b.muted ?? false) || b.value - a.value)]));
+  return new Map([...out].filter(([k]) => k !== UNKNOWN).map(([k, m]) => [k, [...m.values()].filter((x) => x.value > 0.005).sort((a, b) => b.value - a.value)]));
 }

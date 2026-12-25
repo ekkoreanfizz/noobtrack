@@ -181,6 +181,10 @@
       flex: 1;
     }
   }
+  /* A side note in a card's title: only where the card is wide enough. */
+  .wide-only {
+    display: none;
+  }
   .ring-and-list {
     @apply grid grid-cols-1 items-center gap-6;
   }
@@ -199,6 +203,9 @@
     }
   }
   @container (min-width: 720px) {
+    .wide-only {
+      display: inline;
+    }
     .ring-and-list {
       column-gap: 2.25rem;
     }
