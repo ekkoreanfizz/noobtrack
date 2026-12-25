@@ -37,7 +37,7 @@ function zoneWhy({ zone: z, past: h, above }: ZoneItem): string {
 
 /** Tiles of the long-term reading: the resistances, then what lies under the price from the nearest to the farthest. */
 export function longTiles(d: TitleData, r: Reading, changed: boolean): Tile[] {
-  const now = d.last[4], t = Date.parse(d.last[0]), mixed = !!d.video || changed;
+  const now = d.last[4], t = Date.parse(d.last[0]), mixed = !!d.video || !!d.band || changed;
   const topOf = (x: ZoneItem | LineItem) => ('zone' in x ? x.zone.hi : onLine(x.line, t));
   const below = [...r.zones.filter((z) => !z.above), ...r.lines.filter((l) => l.role === 'tendance')].sort((a, b) => topOf(b) - topOf(a));
   const rank = (x: ZoneItem | LineItem) => { const i = below.indexOf(x); return i ? `${i + 1}e soutien` : '1er soutien'; };
@@ -53,8 +53,8 @@ export function longTiles(d: TitleData, r: Reading, changed: boolean): Tile[] {
     const l = x.line, v = onLine(l, t), g = (v / now - 1) * 100, low = x.role === 'tendance', on = years(l.touches), base = { key: lineKey(x.role), color: low ? 's' : 'r' } as const;
     const note = mixed && !l.brokenAt ? FROM[l.moi ? 'm' : l.vid ? 'v' : 'c'] : '', gap = Math.abs(v - now) <= l.thick / 2 ? 'au contact' : pc(g), value = `${np(v)}${d.eu}`;
     if (low) {
-      const what = l.channel ? 'Bas du canal' : 'Bande de tendance';
-      return { ...base, band: { lo: v - l.thick / 2, hi: v + l.thick / 2 }, name: rank(x), value, gap, note, why: l.moi ? `${what}, réglé par toi${on ? ` · contacts ${on}` : ''}` : `${what} ${l.perMonth > 0 ? 'haussière' : 'baissière'} · creux ${on}`.replace('canal haussière', 'canal haussier').replace('canal baissière', 'canal baissier'),
+      const what = l.channel ? 'Bas du canal' : 'Bande de tendance', older = l.vid && d.band && d.band.date !== d.video?.date ? ` · vidéo du ${day(d.band.date)}` : '';
+      return { ...base, band: { lo: v - l.thick / 2, hi: v + l.thick / 2 }, name: rank(x), value, gap, note, why: l.moi ? `${what}, réglé par toi${on ? ` · contacts ${on}` : ''}` : `${what} ${l.perMonth > 0 ? 'haussière' : 'baissière'} · creux ${on}`.replace('canal haussière', 'canal haussier').replace('canal baissière', 'canal baissier') + older,
         tip: `Bande posée sous les grands creux : zone d’achat tant que les mois clôturent au-dessus.${l.channel ? '' : '\nPas de haut de canal : il faut deux refus séparés : le cours touche le haut, redescend dans la moitié basse, puis est rejeté une 2e fois au même endroit, 18 mois plus tard ou plus.'}\nClique pour masquer ou afficher.` };
     }
     if (l.brokenAt) return { ...base, name: 'Couvercle franchi', value: day(l.brokenAt, MY), gap: '', note, why: `Droite des sommets ${on} : elle ne bloque plus`, tip: 'Clique pour masquer ou afficher ce tracé.' };

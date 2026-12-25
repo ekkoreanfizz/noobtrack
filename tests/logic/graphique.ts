@@ -12,7 +12,7 @@ import { reachedOn } from '@/titleChart/store';
 import { span } from '@/titleChart/text';
 import { longTiles, shortTiles } from '@/titleChart/tiles';
 import type { Figure, Row, Slant } from '@/titleChart/types';
-import { standing, videoOf } from '@/titleChart/videoZones';
+import { bandOf, standing, videoOf } from '@/titleChart/videoZones';
 import { channelTop, lastHigh, broken, brokenSince, lastLow, pastOf, refusals } from '@/titleChart/zones';
 
 // Graphique d'un titre : zones, bande, canal, tracés à la main, alertes, bougies à l'heure. Cours inventés.
@@ -63,6 +63,8 @@ const row = (i: number, o: number, h: number, l: number, c: number, v = 100): Ro
   eq('à la main : zone ajoutée, haut supprimé, bande inclinée', [mine.zones.some((x) => x.zone.id === 'm0' && x.zone.src === 'm'), mine.lines.length, mine.lines[0].line.perMonth, edited(e), edited(noEdits())], [true, 1, 0.5, true, false]);
   const lu = { date: '2025-12-12', zones: [[50, 60], [20, 25], [90, 95]] as [number, number][] }, mois = (...c: number[]) => c.map((close, i) => ({ date: `2026-0${i}-01`.replace('2026-00', '2025-12'), close }));
   eq('vidéo : un support cassé depuis s\'efface, un plafond reste', [standing(lu, mois(80, 48))?.zones.length, standing(lu, mois(80, 40, 70))?.zones, standing({ ...lu, zones: [[50, 60]] }, mois(80, 40)), standing(null, [])], [3, [[20, 25], [90, 95]], null, null]);
+  const mc = (close: number) => [{ date: '2026-02-01', close: 100 }, { date: '2026-06-01', close }];
+  eq('vidéo : bande de Tino, sa date, effacée si un mois clôture dessous', [bandOf('MC.PA', mc(400))?.date, bandOf('MC.PA', mc(200)), bandOf('SU.PA', mc(400))?.date, bandOf('RMS.PA', mc(400))], ['2026-02-13', null, '2026-12-18', null]);
   eq('vidéo : le titre dessiné, sinon rien', [videoOf('SU.PA')?.date, videoOf('ZZZ.PA')], ['2026-12-18', null]);
 
   eq('alerte : atteinte par le plus haut du lendemain', reachedOn({ v: 10, up: true, d: '2026-01-01' }, [{ date: '2026-01-01', close: 9, high: 11, low: 8, volume: 1 }, { date: '2026-01-02', close: 9, high: 10, low: 8, volume: 1 }]), '2026-01-02');

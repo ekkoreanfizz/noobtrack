@@ -4,7 +4,7 @@ import { longChannel, type LongChannel } from '@/chartTrends';
 import { cleanMonths, reading, type Drawing } from '@/longTerm';
 import { sma, type Candle } from '@/priceStats';
 import type { ChartInput, Figure, Row, Unit } from '@/titleChart/types';
-import { standing, videoOf, type VideoDrawing } from '@/titleChart/videoZones';
+import { bandOf, standing, videoOf, type VideoBand, type VideoDrawing } from '@/titleChart/videoZones';
 import { calmLows, calmZones } from '@/titleChart/excess';
 import { pickZones } from '@/zonePick';
 
@@ -45,7 +45,9 @@ export function titleData({ symbol, unit: eu, daily, monthly, hourly }: ChartInp
   /** The zones a hand would draw, best first; `under`: only those below a price. */
   const drawn = (max: number, under?: number) => calmZones(pickZones(months, max, 0, under).map(({ lo, hi }) => ({ lo, hi })), rows('m').slice(-300), calm().slice(-300), last[4]);
   const video: VideoDrawing | null = months.length ? standing(videoOf(symbol), months) : null;
-  return { symbol, eu, units, rows, average, view, channel, video, last, read: once((): Drawing[] => reading(months)), calm, floors: once(() => drawn(3, last[4])), five: once(() => drawn(5)) };
+  /** His band under the lows, which can come from an older video than his zones. */
+  const band: VideoBand | null = months.length ? bandOf(symbol, months) : null;
+  return { symbol, eu, units, rows, average, view, channel, video, band, last, read: once((): Drawing[] => reading(months)), calm, floors: once(() => drawn(3, last[4])), five: once(() => drawn(5)) };
 }
 export type TitleData = ReturnType<typeof titleData>;
 /** Months and weeks read the long term; days and hours the levels of the moment. */

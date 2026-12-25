@@ -1,6 +1,6 @@
 import type { TitleData } from '@/titleChart/data';
 import type { LineItem, Reading, Slant, Zone, ZoneEdits, ZoneItem } from '@/titleChart/types';
-import type { VideoDrawing } from '@/titleChart/videoZones';
+import type { VideoBand } from '@/titleChart/videoZones';
 import { broken, channelTop, contacts, isAbove, lastHigh, lastLow, lastTops, middle, onLine, pastOf, tall } from '@/titleChart/zones';
 
 /*
@@ -23,7 +23,7 @@ export function autoZones(d: TitleData, detail: Detail): Zone[] {
   const free = (l: Zone[]): Loose => (z) => l.every((h) => z.lo > h.hi || z.hi < h.lo);
   const under = (l: Zone[]) => l.filter((z) => z.lo <= now).sort((a, b) => b.hi - a.hi);
   /* The band of the lows today: a computed zone it crosses adds nothing as a first support. */
-  const low = v?.line ? onLine({ from: { date: v.line[0], price: v.line[1] }, perMonth: v.line[2] }, t) : (() => { const l = read.find((x) => x.role === 'tendance')?.line; return l ? onLine(l, t) : 0; })();
+  const low = d.band ? onLine({ from: { date: d.band.line[0], price: d.band.line[1] }, perMonth: d.band.line[2] }, t) : (() => { const l = read.find((x) => x.role === 'tendance')?.line; return l ? onLine(l, t) : 0; })();
   const ok: Loose = (z) => !broken(m, z) && !(low > z.lo * 0.98 && low < z.hi * 1.02);
   const his: Zone[] = v ? v.zones.map(([lo, hi], i) => ({ lo, hi, id: `v${i}`, src: 'v' })) : [];
   const nearest = (z: { lo: number; hi: number }) => [...five].sort((a, b) => Math.abs(middle(a) - middle(z)) - Math.abs(middle(b) - middle(z)))[0];
@@ -56,8 +56,7 @@ export function shownZones(d: TitleData, detail: Detail, e: ZoneEdits = noEdits(
 }
 
 /** The lines read in the video, with the wicks of their contacts. */
-function videoLines(d: TitleData, v: VideoDrawing): LineItem[] {
-  if (!v.line) return [];
+function videoLines(d: TitleData, v: VideoBand): LineItem[] {
   const m = d.rows('m'), thick = tall(m) * 0.03, [date, price, perMonth, held] = v.line;
   const line = (kind: Slant['kind'], from: number, months: string[]): Slant => ({
     kind, from: { date, price: from }, perMonth, thick, brokenAt: null, vid: true, channel: v.up ? { up: v.up[0] } : null,
@@ -68,10 +67,10 @@ function videoLines(d: TitleData, v: VideoDrawing): LineItem[] {
 
 /** The slanted bands: under the lows, and over the tops where they were truly refused. */
 function slants(d: TitleData): { lines: LineItem[]; lid: Slant | null } {
-  const { now, t } = nowOf(d), his = d.video ? videoLines(d, d.video) : [];
+  const { now, t } = nowOf(d), his = d.band ? videoLines(d, d.band) : [];
   const read: LineItem[] = his.length ? his : d.read().flatMap((x) => (x.line ? [{ role: x.role, line: { ...x.line, channel: x.line.channel ?? null } }] : []));
   const base = read.find((x) => x.role === 'tendance')?.line, others = read.filter((x) => x.role !== 'couvercle');
-  const top = base && base.perMonth > 0 && !(his.length && d.video?.up) ? channelTop(d.rows('m'), base) : null;
+  const top = base && base.perMonth > 0 && !(his.length && d.band?.up) ? channelTop(d.rows('m'), base) : null;
   let lines = read;
   if (base && top) {
     /* A lid left far below says nothing of today: it is not drawn. */

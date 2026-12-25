@@ -2,7 +2,8 @@
 - Graphiques : quand le cours est déjà dans un support, l'appli le voit et l'affiche en premier (avant, elle ne montrait que ceux d'en dessous)
 - Graphiques : une zone part des mois qui l'ont formée (LVMH : 2019), pas de son dernier contact
 - Zones de Tino pour 19 actions de plus (L'Oréal, Alphabet, Publicis, Novo Nordisk, TSMC, Arkema…)
-- Une zone de Tino que le cours a cassée depuis sa vidéo n'est plus affichée
+- « Bas du canal » : la vraie droite de Tino pour 13 actions de plus (LVMH, L'Oréal, Safran, Michelin…), avec la date de sa vidéo
+- Une zone ou une droite de Tino que le cours a cassée depuis sa vidéo n'est plus affichée
 - Si tu n'avais pas encore la 1.9.25 : zones de Tino pour 47 actions de plus, « Vue par Tino le … » en haut de la fiche
 - Si tu n'avais pas encore la 1.9.24 : Budget autour du dernier mois importé, « Personnaliser » à côté de la page, animations courtes
 - Si tu n'avais pas encore la 1.9.23 : menu plus court (Marché en onglets, « Analyser un titre » dans Mes titres), ligne « Position » dans « À regarder aujourd'hui », Composition et Frais repliés

@@ -3,7 +3,9 @@
  * approximate. Monthly drawings only, the most recent video of each title. `line`: the band under the lows
  * [month, price, a month's slope, contacts]; `up`: how far above it its parallel over the tops was drawn, and its contacts.
  */
-export interface VideoDrawing { date: string; video?: string; at?: number; zones: [number, number][]; line?: [string, number, number, string[]]; up?: [number, string[]] }
+/** [month, price, a month's slope, contacts] */
+type Line = [string, number, number, string[]];
+export interface VideoDrawing { date: string; video?: string; at?: number; zones: [number, number][]; line?: Line; up?: [number, string[]] }
 
 const FULL: Record<string, VideoDrawing> = {
   'SU.PA': { date: '2026-12-18', video: 'cgTc-SoyquE', at: 2095, zones: [[205.5, 214.2], [159.4, 175.3], [106.4, 123.3]], line: ['2020-03-01', 60.3, 1.81, ['2020-03', '2022-09', '2023-10', '2025-04']], up: [85, ['2022-01', '2024-06']] },
@@ -93,6 +95,23 @@ const ZONES: Record<string, Record<string, [number, number][]>> = {
 /** Videos whose address is known. */
 const VIDEOS: Record<string, string> = { '2026-12-18': 'cgTc-SoyquE', '2026-12-11': 'FpTKAw9UK74', '2026-12-04': 'ohwM66fLgMI', '2026-11-20': 'HMxWcYQqg3Q', '2026-11-13': 'KtpcwpkvnsE', '2026-11-06': 'ZsSb2fExAyg', '2026-10-30': 'dMwpdPCBtdg', '2026-10-23': 'U2Ze6er8tyc', '2026-10-16': '6AxOm0ifvWI', '2026-10-09': '0LA6516XoP4', '2026-02-13': '1xXLM7FnIoo', '2025-10-31': 'UDNFumsEqdE' };
 
+/** The bands under the lows in the video of 13 February 2026 (approximate prices). Hermès is left out, broken in March 2026. */
+const BANDS: Record<string, { at: number; line: Line }> = {
+  'ML.PA': { at: 760, line: ['2009-03-01', 6.59, 0.0862, ['2009-03', '2011-09', '2020-03', '2022-09']] },
+  'CAP.PA': { at: 872, line: ['2012-06-01', 26.3, 0.283, ['2012-06', '2020-03']] },
+  'BVI.PA': { at: 1040, line: ['2009-03-01', 6.79, 0.0668, ['2009-03', '2020-03']] },
+  'MC.PA': { at: 1258, line: ['2009-03-01', 39.5, 1.06, ['2009-03', '2016-06']] },
+  'AC.PA': { at: 1406, line: ['2008-11-01', 15.9, 0.031, ['2008-11', '2011-11', '2020-10', '2022-09']] },
+  'OR.PA': { at: 1591, line: ['2009-03-01', 44.5, 0.809, ['2009-03', '2011-09']] },
+  'EL.PA': { at: 1702, line: ['2020-03-01', 87.3, 0.463, ['2020-03']] },
+  'BN.PA': { at: 1776, line: ['2009-03-01', 30.4, 0.103, ['2009-03', '2020-10', '2022-10']] },
+  'ENX.PA': { at: 1813, line: ['2016-11-01', 31.3, 0.399, ['2016-11', '2018-12', '2022-09', '2023-08']] },
+  'ERF.PA': { at: 2072, line: ['2018-12-01', 29.2, 0.272, ['2018-12', '2023-10', '2024-11', '2025-04']] },
+  'LR.PA': { at: 2294, line: ['2008-11-01', 10.9, 0.262, ['2008-11', '2020-03']] },
+  'SAF.PA': { at: 2405, line: ['2009-03-01', 10.4, 0.331, ['2009-03', '2020-03']] },
+  'FGR.PA': { at: 2442, line: ['2011-12-01', 16.7, 0.292, ['2011-12', '2020-03']] },
+};
+
 /** The drawing of a title in the most recent video that shows it, null when none does. */
 export function videoOf(symbol: string): VideoDrawing | null {
   if (FULL[symbol]) return FULL[symbol];
@@ -109,4 +128,13 @@ export function standing(v: VideoDrawing | null, months: { date: string; close: 
   const drawn = months.filter((m) => m.date.slice(0, 7) <= v.date.slice(0, 7)).pop(), since = months.filter((m) => m.date.slice(0, 7) > v.date.slice(0, 7));
   const zones = v.zones.filter(([lo]) => !drawn || drawn.close < lo || since.every((m) => m.close >= lo * 0.95));
   return zones.length === v.zones.length ? v : zones.length ? { ...v, zones } : null;
+}
+
+/** The band under the lows drawn in a video: the one of the last drawing, else the last one known. Null once a month has closed below it by 5%. */
+export interface VideoBand { date: string; video?: string; at?: number; line: Line; up?: VideoDrawing['up'] }
+export function bandOf(symbol: string, months: { date: string; close: number }[]): VideoBand | null {
+  const v = videoOf(symbol), b: VideoBand | null = v?.line ? { ...v, line: v.line } : BANDS[symbol] ? { date: '2026-02-13', video: VIDEOS['2026-02-13'], ...BANDS[symbol] } : null;
+  if (!b) return null;
+  const month = (d: string) => +d.slice(0, 4) * 12 + +d.slice(5, 7), [from, price, slope] = b.line;
+  return months.some((m) => m.date.slice(0, 7) > b.date.slice(0, 7) && m.close < (price + slope * (month(m.date) - month(from))) * 0.95) ? null : b;
 }

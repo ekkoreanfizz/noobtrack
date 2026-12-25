@@ -16,7 +16,7 @@ function supportsOf(symbol: string, d: ReturnType<typeof chartOf>): PriceZone[] 
   const all = longTiles(d, readTitle(d, readSettings().detail, e), edited(e)).filter((t): t is Tile & { band: { lo: number; hi: number } } => !!t.band && t.band.lo > 0), his = all.filter((t) => t.note === 'vidéo' && /^v\d/.test(t.key ?? ''));
   /* A zone set by hand stays in its place: the order of the chart is then kept as it is. */
   const two = (edited(e) ? all : [...his, ...all.filter((t) => !his.includes(t))]).slice(0, 2).sort((a, b) => b.band.hi - a.band.hi);
-  return two.map((t) => ({ ...t.band, why: t.why, tip: t.tip?.replace(/\n?Clique pour masquer[^\n]*/, ''), from: t.note === 'à toi' ? 'toi' : his.includes(t) ? 'tino' : 'calcul', date: d.video?.date }));
+  return two.map((t) => ({ ...t.band, why: t.why, tip: t.tip?.replace(/\n?Clique pour masquer[^\n]*/, ''), from: t.note === 'à toi' ? 'toi' : t.note === 'vidéo' ? 'tino' : 'calcul', date: (t.key === 'bas' ? d.band : d.video)?.date }));
 }
 export const zonesOf = (symbol: string, daily: Candle[], monthly: Candle[]): PriceZone[] => (daily.length ? supportsOf(symbol, chartOf(symbol, daily, monthly)) : []);
 
