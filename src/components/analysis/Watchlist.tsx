@@ -9,7 +9,6 @@ import { watchStats, type WatchItem } from '@/watchlist';
 import TickerSearch from '@/components/TickerSearch';
 import LineSheetModal from '@/components/analysis/LineSheetModal';
 import TitleCard from '@/components/analysis/TitleCard';
-import { VerdictLegend } from '@/components/analysis/Help';
 import { DASH_FRAME } from '@/components/dashboard/DashCard';
 import { useIsins } from '@/useIsins';
 import { eur, fr } from '@/format';
@@ -108,7 +107,7 @@ export default function Watchlist({ state, set, items, setItems }: {
                 onOpen={() => r.price && setOpen(r.w.symbol)} onRemove={() => setItems(items.filter((i) => i.symbol !== r.w.symbol))} />
             ))}
           </div>
-          <VerdictLegend className="mt-2" />
+          <p className="mt-2 text-[11.5px] text-ink-faint">Règles fixes, ni avis ni conseil.</p>
           <p className="mt-1 text-[11.5px] text-ink-faint">Cours Yahoo Finance, relus à l’ouverture de la page.</p>
         </>
       )}

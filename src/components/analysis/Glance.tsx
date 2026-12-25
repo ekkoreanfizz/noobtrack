@@ -8,7 +8,7 @@ import { chartVerdict, companyVerdict, dividendVerdict, type Tone, type Verdict 
 import type { SheetTab } from '@/components/analysis/SheetTabs';
 import { priceVerdict } from '@/valuationWords';
 import type { Valuation } from '@/useValuation';
-import Help, { VerdictLegend } from '@/components/analysis/Help';
+import Help from '@/components/analysis/Help';
 import { HELP } from '@/helpTexts';
 
 const DOT: Record<Tone, string> = { info: 'bg-brand', good: 'bg-gain', mid: 'bg-accent-amber', bad: 'bg-accent-red', none: 'bg-line-strong' };
@@ -51,7 +51,6 @@ export default function Glance({ symbol, isin, searching = false, fund = false, 
           </div>
         )}
       </div>
-      <VerdictLegend info className="mt-1.5" />
     </div>
   );
 }
