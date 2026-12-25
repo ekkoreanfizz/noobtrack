@@ -1,6 +1,7 @@
 import type { AppState, BrokerOrder, Snapshot } from '@/types';
 import type { NetWorthSnapshot } from '@/localSnapshots';
 import { realizedGains } from '@/realized';
+import { dividendEur } from '@/returnRate';
 
 /**
  * « Évolution du patrimoine » between two recorded days: post by post (objets de valeur included),
@@ -44,7 +45,7 @@ export function periodFrom(key: PeriodKey, last: string, first: string): string 
  * plus the gains of the sales and the dividends noted in between. Added up day by day, so that a day when lines were
  * typed in (with the gain they already had) can be left out. Deposits count for nothing.
  */
-export function investGain(state: Pick<AppState, 'brokerOrders' | 'dividends'>, pf: Snapshot[], from: string, to: string): number | null {
+export function investGain(state: Pick<AppState, 'brokerOrders' | 'dividends'> & Partial<Pick<AppState, 'brokerEnvelopes'>>, pf: Snapshot[], from: string, to: string): number | null {
   const a = at(pf, from), b = at(pf, to);
   if (!a || !b || a.date >= b.date) return null;
   const upTo = (d: string) => realizedGains({ brokerOrders: state.brokerOrders.filter((o) => o.date <= d) }).total;
@@ -56,7 +57,7 @@ export function investGain(state: Pick<AppState, 'brokerOrders' | 'dividends'>, 
     const sold = upTo(n.date);
     const realized = sold - soldBefore;
     soldBefore = sold;
-    const divs = (state.dividends ?? []).filter((d) => inside(d.date)).reduce((s, d) => s + d.amount, 0);
+    const divs = (state.dividends ?? []).filter((d) => inside(d.date)).reduce((s, d) => s + dividendEur(d, state.brokerEnvelopes), 0);
     const gain = (n.value - n.cost) - (p.value - p.cost) + realized + divs;
     const paidIn = state.brokerOrders.filter((o) => isCash(o) && !o.initial && inside(o.date)).reduce((s, o) => s + cashIn(o), 0);
     // Cost that no sale, dividend or noted deposit explains: money put in by hand, or lines typed into the app.
@@ -109,7 +110,7 @@ export const showPct = (first: string, from: string) => (new Date(from).getTime(
  * money put in left out. From the last day recorded before the month, or the first day of the history
  * (`notBefore`: the day the accounts were all typed in, see `trackingStart`).
  */
-export function gainThisMonth(state: Pick<AppState, 'brokerOrders' | 'dividends'>, pf: Snapshot[], today = new Date(), notBefore = ''): { gain: number; since: string } | null {
+export function gainThisMonth(state: Pick<AppState, 'brokerOrders' | 'dividends'> & Partial<Pick<AppState, 'brokerEnvelopes'>>, pf: Snapshot[], today = new Date(), notBefore = ''): { gain: number; since: string } | null {
   if (!pf.length) return null;
   const monthStart = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-01`;
   const before = pf.filter((s) => s.date < monthStart).at(-1);

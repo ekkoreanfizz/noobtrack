@@ -68,6 +68,10 @@ eq('année : taux d’épargne sur les mois suivis seulement', y.savingRate, 0.1
 eq('année : suivi depuis décembre', y.savedFrom, '2026-12-01');
 eq('année : un relevé et onze mois prévus', y.spent, 700 + 11 * 500);
 eq('année : relevés comptés', `${y.statementMonths}/${y.budgetMonths}`, '1/12');
+const back = computeBilan({ ...B, realOps: [...B.realOps!, { id: 'r', date: '2026-11-20', amount: 200, category: 'Courses', label: 'remboursement' }] } as unknown as AppState, [], 2026, 10, day(2026, 12, 23));
+eq('mois : un remboursement vient en moins', [back.spent, back.topSpend[0][1]].join(), '500,500');
+const usd = { ...B, brokerEnvelopes: [{ id: 'us', name: 'CTO', kind: 'CTO', cash: 0, currency: 'USD', fxRate: 1.25 }, { id: 'eu', name: 'PEA', kind: 'PEA', cash: 0 }], dividends: [{ id: '1', envelopeId: 'us', ticker: 'KO', amount: 125, date: '2026-12-15' }, { id: '2', envelopeId: 'eu', ticker: 'AI.PA', amount: 10, date: '2026-12-15' }] } as unknown as AppState;
+eq('dividende en dollars : compté en euros', computeBilan(usd, [], 2026, 11, day(2026, 12, 23)).dividends, 110);
 const val = (l: string) => y.parts.find((p) => p.label === l)?.value;
 eq('écart : intérêts', val('Intérêts des livrets'), 40);
 eq('écart : épargne salariale', val('Épargne salariale'), 150);

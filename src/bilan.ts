@@ -1,6 +1,7 @@
 import type { AppState, Snapshot } from '@/types';
 import { investGain, postOf, POSTS, type PostKey } from '@/netWorthPeriod';
 import type { NetWorthSnapshot } from '@/localSnapshots';
+import { dividendEur } from '@/returnRate';
 import { getMonthData, incomeForMonth, loanExpenses } from '@/budgetPlan';
 import { loanSchedule } from '@/realEstate';
 import { TRANSFER, INCOME } from '@/statementImport';
@@ -73,7 +74,7 @@ export function computeBilan(state: AppState, snaps: NetWorthSnapshot[], year: n
   // Noted afterwards: the balance already had them, so they don't explain a change of the net worth.
   const savingsMoved = savingsMoves.filter((d) => !d.interest && !d.inBalance).reduce((s, d) => s + d.amount, 0);
   const interest = savingsMoves.filter((d) => d.interest && !d.inBalance).reduce((s, d) => s + d.amount, 0);
-  const dividends = (state.dividends ?? []).filter((d) => inPeriod(d.date, start, to)).reduce((s, d) => s + d.amount, 0);
+  const dividends = (state.dividends ?? []).filter((d) => inPeriod(d.date, start, to)).reduce((s, d) => s + dividendEur(d, state.brokerEnvelopes), 0);
   const fees = state.brokerOrders.filter((o) => !o.initial && inPeriod(o.date, from, to)).reduce((s, o) => s + (o.fees || 0), 0);
   const ymFrom = start.slice(0, 7), ymTo = to.slice(0, 7);
   let loanPrincipal = 0;
@@ -107,7 +108,7 @@ export function computeBilan(state: AppState, snaps: NetWorthSnapshot[], year: n
   const months = month === null ? Array.from({ length: 12 }, (_, m) => m).filter((m) => `${year}-${String(m + 1).padStart(2, '0')}` <= todayIso.slice(0, 7)) : [month];
   let income = 0, spentPlanned = 0, spent = 0, statementMonths = 0;
   const incomeOf = (m: number) => (getMonthData(state, m).incomeSources ?? []).reduce((s, i) => s + incomeForMonth(i, m), 0);
-  const ops = (state.realOps ?? []).filter((o) => inPeriod(o.date, from, to) && o.amount < 0 && o.category !== TRANSFER && o.category !== INCOME);
+  const ops = (state.realOps ?? []).filter((o) => inPeriod(o.date, from, to) && o.category !== TRANSFER && o.category !== INCOME);
   const byCat = new Map<string, number>();
   const add = (cat: string, v: number) => { spent += v; byCat.set(cat, (byCat.get(cat) ?? 0) + v); };
   // The property loans are fixed expenses of the budget too (taken from Immobilier, as on the Budget page).
@@ -119,11 +120,12 @@ export function computeBilan(state: AppState, snaps: NetWorthSnapshot[], year: n
     spentPlanned += planned.reduce((s, e) => s + (e.amount || 0), 0);
     // Month by month: the statement if there is one, else what was planned (a year with one statement is not one month of expenses).
     const real = ops.filter((o) => o.date.startsWith(`${year}-${String(m + 1).padStart(2, '0')}`));
-    if (real.length) { statementMonths++; for (const o of real) add(o.category, -o.amount); }
+    // Refunds count back, as on the Budget page.
+    if (real.some((o) => o.amount < 0)) { statementMonths++; for (const o of real) add(o.category, -o.amount); }
     else for (const e of planned) add(e.category, e.amount || 0);
   }
   const spentFromStatements = statementMonths > 0;
-  const topSpend = [...byCat].sort((x, y) => y[1] - x[1]).slice(0, 3);
+  const topSpend = [...byCat].filter(([, v]) => v > 0.5).sort((x, y) => y[1] - x[1]).slice(0, 3);
 
   // Money put aside: from the first month the app knows, and compared with the income of those same months only.
   const firstDay = snaps.reduce<string | null>((m, s) => (m === null || s.date < m ? s.date : m), null);

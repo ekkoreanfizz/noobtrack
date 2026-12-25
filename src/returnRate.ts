@@ -9,6 +9,12 @@ export interface Flow { date: string; amount: number }
 const isCash = (o: BrokerOrder) => o.ticker === 'DEPOT' || o.ticker === 'DCA';
 const YEAR = 365.25, DAY = 864e5;
 
+/** A dividend in euros: it is noted in the currency of its account. */
+export function dividendEur(d: DividendPayment, envelopes: Pick<BrokerEnvelope, 'id' | 'currency' | 'fxRate'>[] | undefined): number {
+  const e = envelopes?.find((x) => x.id === d.envelopeId);
+  return d.amount / (e?.currency === 'USD' && e.fxRate ? e.fxRate : 1);
+}
+
 /**
  * Dividends in euros of the lines bought in `orders` (one received before the line was noted is left out).
  * `ex`: dated on the day the share price lost it, when it is known, instead of the day noted.
@@ -21,9 +27,9 @@ export function dividendsOf(orders: BrokerOrder[], envelopes: Pick<BrokerEnvelop
     if (!since.has(key) || date < since.get(key)!) since.set(key, date);
   }
   for (const d of dividends ?? []) {
-    const from = since.get(`${d.envelopeId}|${d.ticker}`), e = envelopes.find((x) => x.id === d.envelopeId);
+    const from = since.get(`${d.envelopeId}|${d.ticker}`);
     const date = ((ex && d.exDate) || d.date).slice(0, 10);
-    if (from && date >= from) out.push({ date, amount: d.amount / (e?.currency === 'USD' && e.fxRate ? e.fxRate : 1) });
+    if (from && date >= from) out.push({ date, amount: dividendEur(d, envelopes) });
   }
   return out;
 }

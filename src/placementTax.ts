@@ -2,6 +2,7 @@ import type { AppState, BrokerEnvelope } from '@/types';
 import type { Rates } from '@/rates';
 import { computePositions } from '@/positions';
 import { realizedGains } from '@/realized';
+import { dividendEur } from '@/returnRate';
 import { yearsSince } from '@/envelopeTax';
 
 export interface PlacementTaxRow {
@@ -38,7 +39,7 @@ export function placementTax(state: Pick<AppState, 'brokerEnvelopes' | 'brokerOr
     const latent = mine.reduce((s, p) => s + p.pnl, 0);
     if (!mine.length) continue;
     const inside = everSold.filter((l) => l.envelopeId === e.id).reduce((s, l) => s + l.gain, 0)
-      + (state.dividends ?? []).filter((d) => d.envelopeId === e.id).reduce((s, d) => s + d.amount, 0);
+      + (state.dividends ?? []).filter((d) => d.envelopeId === e.id).reduce((s, d) => s + dividendEur(d, state.brokerEnvelopes), 0);
     const age = yearsSince(e.openedOn, today);
     const base = { id: e.id, name: e.name, kind: e.kind };
     const at = (gain: number, rate: number) => Math.max(0, gain) * (rate / 100);

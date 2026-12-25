@@ -240,6 +240,7 @@ Utilisateur : Aubin, sur un PC Windows (le dossier `donnees` à côté de son ex
 - 1.9.31 : fiabilité. `investGain` garde toute variation, même forte, tant que rien n'a été saisi (`isMarket` : versements notés déduits, une ligne saisie ne peut pas faire perdre plus que son coût) ; `trackingStart(rows, pf)` ne prend plus une chute des marchés pour une saisie.
   Fichier de données illisible : `GET /api/donnees` répond `probleme: 'abime' | 'bloque'`, `prepare()` donne `damaged` / `blocked`, `vault/DamagedScreen.tsx` propose les copies lisibles (`goodCopies`, `takeBack`). Le fichier abîmé part dans `copies/*.abime` et n'écrase jamais une bonne copie ;
   écriture vidée sur le disque avant d'être renommée (`writeWhole`). Trois échecs d'enregistrement de suite : `fileMirror.failing`, bandeau `StorageAlert`. Mise à jour : `download` abandonne si la connexion coupe ou se tait 30 s, bouton « Réessayer ».
+  Chiffres : le Bilan déduit les remboursements des dépenses ; un dividende est noté dans la devise de son compte, toujours passer par `dividendEur` (`returnRate.ts`) pour l'additionner ; la projection des dividendes est en euros d'aujourd'hui (`realRate`, hausse des prix d'Avenir), les ajouts la suivent.
 - Lectures 1.5.0 : `Readings.tsx` (Substack) via
   `src/feeds.ts` et `server/feeds.ts` (`/api/flux`, seulement `*.substack.com/feed` et les flux de chaîne YouTube).
   Zone Bourse : leurs CGU interdisent toute reprise, même un lien sans autorisation → ne pas l'utiliser.

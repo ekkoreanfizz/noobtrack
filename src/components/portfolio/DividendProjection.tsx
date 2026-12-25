@@ -4,6 +4,7 @@ import { Area, AreaChart, ReferenceDot, ResponsiveContainer, Tooltip, XAxis, YAx
 import type { AppState } from '@/types';
 import { fetchDividendHistory, lineDividends, type DivResults } from '@/dividendStats';
 import { projectDividends } from '@/dividendProjection';
+import { assumptions, realRate } from '@/retirement';
 import { DASH_FRAME } from '@/components/dashboard/DashCard';
 import { eur0 } from '@/format';
 
@@ -33,7 +34,9 @@ export default function DividendProjection({ state }: { state: AppState }) {
   const paying = useMemo(() => (results ? lineDividends(state, results).filter((l) => l.perShare12 > 0) : []), [state, results]);
   const monthly = num(text);
   const start = new Date().getFullYear();
-  const res = useMemo(() => projectDividends(paying, { saving: monthly * 12, sharePct: 100, divGrowth: s.divGrowth, priceGrowth: s.priceGrowth, years: 30, reinvest: s.reinvest }, start), [paying, monthly, s.divGrowth, s.priceGrowth, s.reinvest, start]);
+  // In today's euros, as in Avenir: the rise of prices is taken off, and the money added follows it.
+  const { inflation } = assumptions(state);
+  const res = useMemo(() => projectDividends(paying, { saving: monthly * 12, sharePct: 100, divGrowth: realRate(s.divGrowth, inflation), priceGrowth: realRate(s.priceGrowth, inflation), years: 30, reinvest: s.reinvest }, start), [paying, monthly, inflation, s.divGrowth, s.priceGrowth, s.reinvest, start]);
   const yearTotal = (r?: Record<string, number>) => (r ? Object.entries(r).filter(([k]) => k !== 'year').reduce((s, [, v]) => s + v, 0) : 0);
   const today = res.today;
   const value0 = paying.reduce((s, l) => s + l.qty * l.price, 0);
@@ -115,7 +118,7 @@ export default function DividendProjection({ state }: { state: AppState }) {
               {HORIZONS.map((n) => <ReferenceDot key={n} x={start + n} y={at(n).mois} r={4} fill="#1f7a45" stroke="white" />)}
             </AreaChart>
           </ResponsiveContainer></div>
-          <p className="mt-1 text-center text-[11.5px] text-ink-muted">Dividendes par mois · passe la souris sur une année pour le détail</p>
+          <p className="mt-1 text-center text-[11.5px] text-ink-muted">Dividendes par mois, en euros d’aujourd’hui · passe la souris sur une année pour le détail</p>
         </div>
       </div>
 
@@ -149,7 +152,8 @@ export default function DividendProjection({ state }: { state: AppState }) {
           </div>
           <ul className="mt-3 list-disc pl-5 text-[13px] text-ink-muted">
             <li>L’ajout du mois est réparti entre ces lignes selon leur poids. Les ETF qui ne versent rien ne comptent pas.</li>
-            <li>Montants avant impôt (sauf les dividendes réinvestis hors PEA, nets de flat tax), en euros de l’époque, sans l’inflation.</li>
+            <li>Montants avant impôt (sauf les dividendes réinvestis hors PEA, nets de flat tax).</li>
+            <li>En euros d’aujourd’hui : la hausse des prix ({String(inflation).replace('.', ',')}{'\u00a0'}% par an, réglable dans Avenir) est retirée, et ton ajout du mois la suit.</li>
             <li>Un dividende peut baisser ou être supprimé : c’est une simulation, pas une promesse.</li>
           </ul>
         </div>
