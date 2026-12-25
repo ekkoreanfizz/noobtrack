@@ -28,14 +28,14 @@ export function savingsCurve(accounts: SavingsAccount[], deposits: SavingsDeposi
   return days.map((date) => ({ date, value: Math.round(at(date) * 100) / 100 }));
 }
 
-/** The biggest move of the period (at least 500 €), to point at the jump it makes on the curve. */
-export function biggestMove(deposits: SavingsDeposit[], from: string, today: string) {
-  let best: SavingsDeposit | null = null;
-  for (const d of deposits) {
-    if (d.date <= from || d.date > today || d.interest) continue;
-    if (!best || Math.abs(d.amount) > Math.abs(best.amount)) best = d;
-  }
-  return best && Math.abs(best.amount) >= 500 ? best : null;
+/** Put aside per month over the period (deposits minus withdrawals, interest left out), from its first move on. Null with less than 2 months. */
+export function paidPerMonth(deposits: SavingsDeposit[], from: string, today: string): number | null {
+  const paid = deposits.filter((d) => !d.interest && d.date > from && d.date <= today);
+  if (!paid.length) return null;
+  // Moves older than the period: the whole period counts, even if nothing was paid at its start.
+  const start = deposits.some((d) => !d.interest && d.date <= from) ? from : paid.reduce((m, d) => (d.date < m ? d.date : m), today);
+  const months = (Date.parse(today) - Date.parse(start)) / 864e5 / 30.44;
+  return months < 2 ? null : paid.reduce((s, d) => s + d.amount, 0) / months;
 }
 
 /** Put aside in the year (deposits minus withdrawals, interest left out). */

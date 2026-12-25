@@ -14,6 +14,7 @@ import EditAccountModal, { type EditForm } from '@/components/savings/EditAccoun
 import { DASH_FRAME } from '@/components/dashboard/DashCard';
 import { PiggyBank } from 'lucide-react';
 import MoveModal, { type MoveForm } from '@/components/savings/MoveModal';
+import QuickMove from '@/components/savings/QuickMove';
 import { isStateSet, LIVRET_JEUNE_CEILING, PEL_CEILING, pelRate } from '@/savingsRules';
 
 const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
@@ -38,6 +39,7 @@ export default function Savings({ state, set, year, go }: { state: AppState; set
   const [edit, setEdit] = useState<EditForm | null>(null);
   const [editError, setEditError] = useState<string | null>(null);
   const [toDelete, setToDelete] = useState<SavingsAccount | null>(null);
+  const [focusKey, setFocusKey] = useState(0);
   const [detail, setDetail] = useState<string | null>(null);
   const [undo, setUndo] = useState<{ label: string; restore: () => void } | null>(null);
   const undoTimer = useRef<number>();
@@ -47,7 +49,7 @@ export default function Savings({ state, set, year, go }: { state: AppState; set
     const on = (e: Event) => {
       const a = (e as CustomEvent).detail;
       if (a === 'addSavings' || (a === 'deposit' && !state.savingsAccounts.length)) openAdd();
-      else if (a === 'deposit') openMove(state.savingsAccounts[0].id, 'in');
+      else if (a === 'deposit') setFocusKey((k) => k + 1);
       else return;
       e.preventDefault(); // handled: the app stops sending it
     };
@@ -92,6 +94,8 @@ export default function Savings({ state, set, year, go }: { state: AppState; set
   };
 
   const reserve = reserveOf(state, month);
+  /** Livret that takes the cursor when a payment is asked from elsewhere: the first one with room left. */
+  const payTo = (accounts.find((a) => !(a.ceiling > 0) || a.balance < a.ceiling) ?? accounts[0])?.id;
 
   const withUndo = (label: string, fn: () => void) => {
     const { savingsAccounts, savingsDeposits } = state;
@@ -102,7 +106,9 @@ export default function Savings({ state, set, year, go }: { state: AppState; set
   };
 
   // ── Versement / retrait ──
-  const openMove = (accountId: string, side: 'in' | 'out') => setMove({ accountId, side, amount: '', date: todayIso, inBalance: false });
+  /** The window, for what is not done every day: interest received, or a move from before the app (already in the balance). */
+  const openMove = (accountId: string, side: 'in' | 'interest') => setMove({ accountId, side, amount: '', date: side === 'in' ? '' : todayIso, inBalance: side === 'in' });
+  const quickMove = (a: SavingsAccount) => (amount: number, date: string) => withUndo(`${eur(Math.abs(amount))} ${amount > 0 ? 'versés sur' : 'retirés de'} ${a.name}`, () => saveMove({ id: uid(), date, accountId: a.id, amount }, amount));
   const saveMove = (dep: SavingsDeposit, delta: number) => {
     set((p) => ({
       ...p,
@@ -170,17 +176,12 @@ export default function Savings({ state, set, year, go }: { state: AppState; set
   const editingOfficial = edit?.presetKey && isStateSet(edit.presetKey) ? livretRate(rates, edit.presetKey) : undefined;
 
   const card = DASH_FRAME;
-  const btn = 'rounded-full border-[1.5px] border-line-strong/60 bg-bg-card px-4 py-1.5 text-[13px] font-semibold text-ink hover:bg-bg-hover disabled:opacity-40';
 
   return (
     <div className="mx-auto flex max-w-[1160px] flex-col gap-4">
       {/* En-tête */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-display text-[22px] font-semibold text-ink">Épargne</h1>
-        <div className="flex flex-wrap gap-2">
-          <button onClick={openAdd} className="rounded-full border-[1.5px] border-line-strong/60 bg-bg-card px-4 py-1.5 text-[13px] font-semibold text-ink hover:bg-bg-hover">+ Ajouter un livret</button>
-          <button onClick={() => accounts[0] && openMove(accounts[0].id, 'in')} disabled={!accounts.length} className="btn-primary rounded-full py-1.5 text-[13px]">+ Versement</button>
-        </div>
       </div>
 
       {accounts.length > 0 && <SavingsHero accounts={accounts} deposits={state.savingsDeposits ?? []} interest={interest} year={year} reserve={reserve}
@@ -200,6 +201,11 @@ export default function Savings({ state, set, year, go }: { state: AppState; set
           <button onClick={openAdd} className="btn-primary mt-4">+ Ajouter un livret</button>
         </section>
       ) : (
+        <>
+        <div className="mt-1 flex items-center justify-between gap-3">
+          <h2 className="text-[15px] font-semibold text-ink">Tes livrets</h2>
+          <button onClick={openAdd} className="rounded-full border-[1.5px] border-dashed border-line-strong/60 px-3.5 py-1 text-[12.5px] font-semibold text-ink hover:bg-bg-hover">+ Ajouter un livret</button>
+        </div>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {accounts.map((a) => {
             const fill = a.ceiling > 0 ? Math.min(100, (a.balance / a.ceiling) * 100) : 0;
@@ -213,11 +219,12 @@ export default function Savings({ state, set, year, go }: { state: AppState; set
                     <span aria-hidden="true" className="grid h-[30px] w-[30px] shrink-0 place-items-center rounded-lg bg-[#eef0e3] text-accent-teal"><PiggyBank size={15} /></span>
                     <div>
                     <h2 className="text-base font-semibold text-ink">{a.name}</h2>
-                    <div className="num text-[13px] text-ink-muted">{pct(a.rate)} %{regulated ? ' net · réglementé' : a.presetKey === 'pel' ? ` brut${a.openedOn ? ` · ouvert le ${dateFr(a.openedOn)}` : ''}` : ''}</div>
+                    <div className="num text-[13px] text-ink-muted">{pct(a.rate)} %{regulated ? ' net · réglementé' : a.presetKey === 'pel' ? ` brut${a.openedOn ? ` · ouvert le ${dateFr(a.openedOn)}` : ''}` : ''}{interestOf(a) >= 0.5 && <span title="Au taux d’aujourd’hui, sur le solde d’aujourd’hui"> · <span className="text-gain">≈ +{eur0(interestOf(a))} par an</span></span>}</div>
                     </div>
                   </div>
                   <RowMenu label={`Plus d’actions pour ${a.name}`} items={[
                     { label: 'Modifier (nom, taux, plafond, solde)', onClick: () => openEdit(a) },
+                    { label: 'Noter les intérêts reçus', onClick: () => openMove(a.id, 'interest') },
                     { label: 'Supprimer le livret', danger: true, onClick: () => setToDelete(a) },
                   ]} />
                 </div>
@@ -230,27 +237,20 @@ export default function Savings({ state, set, year, go }: { state: AppState; set
                     </div>
                   </>
                 ) : <div className="mt-2 text-[12.5px] text-ink-muted">Sans plafond</div>}
-                <div className="num mt-3.5 grid grid-cols-2 gap-2.5 text-[13px]">
-                  <div className="rounded-xl border-[1.5px] border-line bg-bg-hover/60 px-3 py-2.5"><div className="text-ink-muted">Intérêts par an</div><div className="font-display text-[17px] font-semibold text-gain">≈ +{eur0(interestOf(a))}</div></div>
-                  <div className="rounded-xl border-[1.5px] border-line bg-bg-hover/60 px-3 py-2.5">
-                    <div className="text-ink-muted">Prévu au budget</div>
-                    <div className={plan ? 'font-display text-[17px] font-semibold text-ink' : 'pt-0.5 text-ink-muted'}>{plan ? `${eur0(plan.planned)} / mois` : 'rien de prévu'}</div>
-                    {plan && <div className={`text-xs ${plan.warn ? 'text-accent-amber' : 'text-ink-muted'}`}>{plan.note}</div>}
-                  </div>
-                </div>
-                <div className="mt-3.5 flex flex-wrap items-center gap-2">
-                  <button onClick={() => openMove(a.id, 'in')} className="btn-primary rounded-full py-1.5 text-[13px]">Verser</button>
-                  <button onClick={() => openMove(a.id, 'out')} disabled={a.balance <= 0} className={btn}>Retirer</button>
-                  <button onClick={() => setDetail(a.id)} className="ml-auto text-[13px] font-semibold text-brand hover:underline">Mouvements et années ›</button>
+                {plan && <p className={`num mt-3 text-[13px] ${plan.warn ? 'text-accent-amber' : 'text-ink-muted'}`} title="D’après la ligne de ton Budget reliée à ce livret">{eur0(plan.planned)} prévus par mois · {plan.note}</p>}
+                <div className="mt-3.5 flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
+                  <QuickMove account={a} todayIso={todayIso} focusKey={a.id === payTo ? focusKey : 0} onMove={quickMove(a)} />
+                  <button onClick={() => setDetail(a.id)} className="py-1.5 text-[13px] font-semibold text-brand hover:underline">Mouvements ›</button>
                 </div>
               </section>
             );
           })}
           <div className={`grid ${accounts.length % 2 ? '' : 'md:col-span-2'}`}><ReserveCard reserve={reserve} set={set} go={go} /></div>
         </div>
+        </>
       )}
 
-      <AccountDetail account={accounts.find((a) => a.id === detail) ?? null} deposits={state.savingsDeposits ?? []} onClose={() => setDetail(null)}
+      <AccountDetail account={accounts.find((a) => a.id === detail) ?? null} deposits={state.savingsDeposits ?? []} onClose={() => setDetail(null)} onPast={(id) => { setDetail(null); openMove(id, 'in'); }}
         actions={{ setInBalance, setInterest, delMove }} />
 
       {/* Versement / retrait */}
