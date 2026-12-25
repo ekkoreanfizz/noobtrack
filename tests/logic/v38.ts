@@ -1,3 +1,4 @@
+import { wholePercents } from '@/format';
 import { linesOf } from '@/components/CustomCards';
 import { widthsOf } from '@/components/DashboardLayout';
 import { FUNDS_BLOCK, industryFr, subSectorItems } from '@/industries';
@@ -23,5 +24,7 @@ const items = subSectorItems([pos('A', 100), pos('B', 50), pos('C', 300), pos('E
   { A: 'Luxury Goods', B: 'Luxury Goods', C: 'Banks—Regional' });
 eq('sous-secteurs : du plus gros au plus petit, les fonds à la fin', items.map((i) => [i.label, i.value]), [['Banques', 300], ['Luxe', 150], [FUNDS_BLOCK, 500]]);
 eq('sous-secteurs : les titres de chacun', items[1].note, 'Nom A, Nom B');
+eq('pourcentages entiers : toujours 100 au total', wholePercents([7291, 7930, 1560]), [44, 47, 9]);
+eq('pourcentages : rien à répartir', wholePercents([0, 0]), [0, 0]);
 console.log(`1.9.31 investissements : ${ok} OK, ${ko} KO`);
 if (ko) process.exit(1);

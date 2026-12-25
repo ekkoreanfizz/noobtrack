@@ -344,3 +344,10 @@
 .title-chart[data-cursor='outil'] [data-chart-box] * { cursor: crosshair !important; }
 .title-chart[data-cursor='prise'] [data-chart-box] * { cursor: grab !important; }
 .title-chart[data-cursor='bord'] [data-chart-box] * { cursor: ns-resize !important; }
+
+/* A bar that says what it holds: each piece shows its name and percentage, then the percentage alone, then nothing, as it gets narrower. */
+.bar-piece { container-type: inline-size; display: grid; place-items: center; min-width: 3px; overflow: hidden; white-space: nowrap; }
+.bar-pct { display: none; }
+@container (min-width: 38px) { .bar-pct { display: inline; } }
+.bar-name { display: none; }
+@container (min-width: 112px) { .bar-name { display: inline; } }

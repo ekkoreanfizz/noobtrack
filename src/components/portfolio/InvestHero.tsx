@@ -5,7 +5,7 @@ import { useState, type ReactNode } from 'react';
 import { Area, CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { BrokerOrder } from '@/types';
 import { chartTip } from '@/components/ChartTip';
-import { eur0, fr, niceTicks } from '@/format';
+import { wholePercents, eur0, fr, niceTicks } from '@/format';
 import type { Flow } from '@/returnRate';
 import { useHeroPerf } from '@/components/portfolio/useHeroPerf';
 
@@ -48,6 +48,7 @@ export default function InvestHero({ label, total, pnl, pnlPct, invested, mix, b
   const perf = useHeroPerf(orders, asked, dividends);
   const sum = mix.etf + mix.stock + mix.cash;
   const parts = ([['stock', 'Actions'], ['etf', 'ETF'], ['cash', 'Liquidités']] as const).filter(([k]) => mix[k] > 0.5);
+  const pcts = wholePercents(parts.map(([k]) => mix[k]));
   const start = perf?.rows[0]?.date ?? '';
   const words = perf ? (perf.period === 'all' ? `depuis le ${dayMonth(start)}` : WORDS[perf.period]) : '';
   const sinceFirst = !!perf && start === perf.first;
@@ -74,12 +75,12 @@ export default function InvestHero({ label, total, pnl, pnlPct, invested, mix, b
         )}
         {sum > 0 && (
           <>
-            <div className="mt-5 flex h-2.5 gap-0.5 overflow-hidden rounded-full" role="img" aria-label={parts.map(([k, l]) => `${l} ${fr((mix[k] / sum) * 100, 0)} %`).join(', ')}>
+            <div className="mt-5 flex h-2.5 gap-0.5 overflow-hidden rounded-full" role="img" aria-label={parts.map(([, l], i) => `${l} ${pcts[i]}\u00a0%`).join(', ')}>
               {parts.map(([k]) => <i key={k} style={{ width: `${(mix[k] / sum) * 100}%`, background: MIX_COLORS[k] }} />)}
             </div>
             <div className="num mt-2.5 flex flex-wrap gap-x-3.5 gap-y-1 text-[12.5px] text-[#e9dccd]">
-              {parts.map(([k, l]) => (
-                <span key={k} className="whitespace-nowrap" title={`${l} : ${eur0(mix[k])}`}><span style={{ color: MIX_COLORS[k] }}>●</span> {l}{'\u00a0'}{fr((mix[k] / sum) * 100, 0)}{'\u00a0'}%</span>
+              {parts.map(([k, l], i) => (
+                <span key={k} className="whitespace-nowrap" title={`${l} : ${eur0(mix[k])}`}><span style={{ color: MIX_COLORS[k] }}>●</span> {l}{'\u00a0'}{pcts[i]}{'\u00a0'}%</span>
               ))}
             </div>
           </>

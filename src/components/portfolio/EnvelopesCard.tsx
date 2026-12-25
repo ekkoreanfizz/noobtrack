@@ -3,23 +3,20 @@ import type { BrokerEnvelope, Holding } from '@/types';
 import type { ComputedPosition } from '@/positions';
 import { DashCard, DashTitle } from '@/components/dashboard/DashCard';
 import { lineKind } from '@/exposureLines';
-import { eur0, fr, plural } from '@/format';
+import { eur0, fr, wholePercents } from '@/format';
 
 /** ETF, shares, cash on the light cards (the band uses lighter shades of the same). */
 export const SUPPORT_COLORS = { etf: '#24566f', stock: '#76804c', cash: '#d9ccb8' };
-/** Same columns for the accounts and the total: everything lines up. */
-const GRID = 'grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 px-4 md:grid-cols-[minmax(0,250px)_minmax(60px,150px)_minmax(150px,1fr)_minmax(128px,auto)_20px]';
-const LABELS = { etf: 'ETF', stock: 'Actions', cash: 'Liquidités' } as const;
+const KINDS = [{ key: 'stock', label: 'Actions', ink: '#fff' }, { key: 'etf', label: 'ETF', ink: '#fff' }, { key: 'cash', label: 'Liquidités', ink: '#4a3b2c' }] as const;
 const signed = (v: number) => `${v >= 0 ? '+' : '−'}${eur0(Math.abs(v))}`;
-const tone = (v: number) => (v >= 0 ? 'text-gain' : 'text-accent-red');
+const chip = (v: number) => (v >= 0 ? 'bg-gain/10 text-gain' : 'bg-accent-red/10 text-accent-red');
 /** « +630 € (+8,7 %) »: the gain, then what it is compared with the price paid. */
 const gainText = (pnl: number, cost: number) => `${signed(pnl)}${cost > 0 ? ` (${pnl >= 0 ? '+' : '−'}${fr(Math.abs((pnl / cost) * 100), 1)}\u00a0%)` : ''}`;
-const GAIN_TIP = 'Plus-value en cours : ce que valent tes lignes, moins ce que tu les as payées';
 const short = (name: string) => name.replace(/[^A-Za-zÀ-ÿ0-9]/g, '').slice(0, 3).toUpperCase() || '?';
 
 /**
- * « Tes comptes » (all accounts): one framed row per account, its share of the total, its supports
- * (ETF, shares, cash), its value and gain. A click on the row opens the account and its lines.
+ * « Tes comptes » (all accounts): one framed row per account, with one bar (shares, ETF, cash), its value and gain.
+ * No total row: the band above already gives it. A click on the row opens the account and its lines.
  */
 export default function EnvelopesCard({ envs, positionsOf, holdingOf, cashEur, onOpen, onAdd }: {
   envs: BrokerEnvelope[]; positionsOf: (id: string) => ComputedPosition[]; holdingOf: (p: ComputedPosition) => Holding | undefined;
@@ -34,57 +31,45 @@ export default function EnvelopesCard({ envs, positionsOf, holdingOf, cashEur, o
     const cost = ps.reduce((s, p) => s + p.cost, 0);
     return { e, ps, mix, pnl, cost, total: mix.etf + mix.stock + mix.cash };
   }).sort((a, b) => b.total - a.total);
-  const all = rows.reduce((s, r) => s + r.total, 0);
-  const sums = rows.reduce((s, r) => ({ etf: s.etf + r.mix.etf, stock: s.stock + r.mix.stock, cash: s.cash + r.mix.cash }), { etf: 0, stock: 0, cash: 0 });
-  const pnlAll = rows.reduce((s, r) => s + r.pnl, 0), costAll = rows.reduce((s, r) => s + r.cost, 0);
-  const kinds = (['stock', 'etf', 'cash'] as const).filter((k) => sums[k] > 0.5);
+  // The names are written in the bars where they fit: the colours are explained once, beside the title, for the narrow pieces.
+  const kinds = KINDS.filter(({ key }) => rows.some((r) => r.mix[key] > 0.5));
   return (
     <DashCard label="Tes comptes">
       <DashTitle title="Tes comptes" right={
-        <span className="flex items-center gap-3">
-          <span className="hidden text-[12.5px] text-ink-muted sm:inline">Clique sur un compte pour voir ses lignes</span>
+        <span className="flex flex-wrap items-center justify-end gap-x-4 gap-y-1">
+          {kinds.map((k) => <span key={k.key} className="hidden items-center gap-1.5 text-[12.5px] text-ink-muted sm:flex"><i className="h-2.5 w-2.5 rounded-full" style={{ background: SUPPORT_COLORS[k.key] }} />{k.label}</span>)}
           <button onClick={onAdd} className="rounded-full border-[1.5px] border-dashed border-line-strong px-3 py-1 text-[12.5px] font-semibold text-ink hover:bg-bg-hover">+ Ajouter un compte</button>
         </span>} />
       <div className="mt-3 flex flex-col gap-2.5">
         {rows.map(({ e, ps, mix, pnl, cost, total }) => {
-          const parts = (['stock', 'etf', 'cash'] as const).filter((k) => mix[k] > 0.5);
-          const share = all > 0 ? (total / all) * 100 : 0;
+          const parts = KINDS.filter((k) => mix[k.key] > 0.5);
+          const pcts = wholePercents(parts.map((k) => mix[k.key]));
           return (
             <button key={e.id} onClick={() => onOpen(e.id)} title={`Ouvrir ${e.name} et ses lignes`}
-              className={`${GRID} rounded-xl border-[1.5px] border-line bg-bg-base/40 py-3 text-left hover:border-line-strong hover:bg-bg-hover/50`}>
+              className="grid w-full grid-cols-[minmax(0,1fr)_auto_20px] items-center gap-x-5 gap-y-2.5 rounded-xl border-[1.5px] border-line bg-bg-base/40 px-4 py-3 text-left hover:border-line-strong hover:bg-bg-hover/50 md:grid-cols-[minmax(0,250px)_minmax(150px,1fr)_168px_20px]">
               <span className="flex min-w-0 items-center gap-3">
                 <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand text-[12px] font-bold text-white">{short(e.kind === 'CTO' ? 'CTO' : e.name)}</span>
-                <span className="min-w-0 truncate text-[15px] font-semibold text-ink">{e.name}{e.currency === 'USD' && <span className="font-normal text-ink-muted"> · en dollars</span>}</span>
+                <span className="min-w-0">
+                  <span className="block truncate text-[15px] font-semibold leading-5 text-ink">{e.name}</span>
+                  {e.currency === 'USD' && <span className="block text-[12.5px] text-ink-muted">en dollars</span>}
+                </span>
               </span>
-              <span className="hidden md:block">
-                <span className="num block text-[12.5px] leading-5 text-ink-muted">Part du total · <b className="text-ink">{fr(share, 0)}&nbsp;%</b></span>
-                <span className="mt-1.5 block h-2 overflow-hidden rounded-full bg-line-soft"><span className="block h-full rounded-full bg-brand" style={{ width: `${share}%` }} /></span>
-              </span>
-              <span className="col-span-3 row-start-2 min-w-0 md:col-span-1 md:row-start-auto">
-                <span className="num flex flex-wrap gap-x-4 text-[12.5px] leading-5 text-ink-muted">{parts.map((k) => <span key={k} className="whitespace-nowrap"><span style={{ color: SUPPORT_COLORS[k] }}>●</span> {LABELS[k]} <b className="font-semibold text-ink">{eur0(mix[k])}</b></span>)}</span>
-                <span className="mt-1.5 flex h-2 gap-0.5 overflow-hidden rounded-full">{parts.map((k) => <i key={k} style={{ width: `${(mix[k] / total) * 100}%`, background: SUPPORT_COLORS[k] }} />)}</span>
+              <span className="num order-last col-span-3 flex h-[26px] gap-0.5 overflow-hidden rounded-lg text-[12.5px] font-semibold md:order-none md:col-span-1">
+                {parts.map((k, n) => (
+                  <span key={k.key} title={`${k.label} : ${eur0(mix[k.key])} (${pcts[n]}\u00a0%)`} className="bar-piece" style={{ flex: `${mix[k.key]} 1 0`, background: SUPPORT_COLORS[k.key], color: k.ink }}>
+                    <span className="bar-pct"><span className="bar-name">{k.label} </span>{pcts[n]}{'\u00a0'}%</span>
+                  </span>
+                ))}
               </span>
               <span className="text-right">
                 <span className="font-display num block text-[17px] font-semibold leading-6 text-ink">{eur0(total)}</span>
-                {ps.length > 0 && <span title={GAIN_TIP} className={`num mt-0.5 block whitespace-nowrap text-[12.5px] font-semibold ${tone(pnl)}`}>{gainText(pnl, cost)}</span>}
+                {ps.length > 0 && <span title="Plus-value en cours : ce que valent tes lignes, moins ce que tu les as payées" className={`num mt-0.5 inline-block whitespace-nowrap rounded-full px-2 py-px text-[12.5px] font-semibold ${chip(pnl)}`}>{gainText(pnl, cost)}</span>}
               </span>
               <ChevronRight className="h-5 w-5 text-brand" aria-hidden />
             </button>
           );
         })}
       </div>
-      {rows.length > 1 && (
-        <div className={`${GRID} num mt-3 border-t-[1.5px] border-line pt-3`}>
-          <span className="text-[14.5px] font-semibold text-ink">Total</span>
-          <span className="hidden text-[12.5px] text-ink-muted md:block">{plural(rows.length, 'compte')}</span>
-          <span className="col-span-3 row-start-2 flex flex-wrap gap-x-4 text-[12.5px] text-ink-muted md:col-span-1 md:row-start-auto">{kinds.map((k) => <span key={k} className="whitespace-nowrap"><span style={{ color: SUPPORT_COLORS[k] }}>●</span> {LABELS[k]} <b className="font-semibold text-ink">{eur0(sums[k])}</b></span>)}</span>
-          <span className="text-right">
-            <span className="font-display block text-[17px] font-semibold text-ink">{eur0(all)}</span>
-            <span title={GAIN_TIP} className={`mt-0.5 block whitespace-nowrap text-[12.5px] font-semibold ${tone(pnlAll)}`}>{gainText(pnlAll, costAll)}</span>
-          </span>
-          <span />
-        </div>
-      )}
     </DashCard>
   );
 }

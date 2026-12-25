@@ -62,3 +62,15 @@ export function niceTicks(min: number, max: number, count = 5): number[] {
   for (let v = lo; v <= hi + step / 2; v += step) out.push(+v.toFixed(10));
   return out;
 }
+
+/** Whole percentages of a list of amounts, which always add up to 100 (the largest remainders are rounded up). */
+export function wholePercents(values: number[]): number[] {
+  const sum = values.reduce((a, b) => a + Math.max(0, b), 0);
+  if (sum <= 0) return values.map(() => 0);
+  const raw = values.map((v) => (Math.max(0, v) / sum) * 100);
+  const out = raw.map(Math.floor);
+  const order = raw.map((v, i) => ({ i, rest: v - out[i] })).sort((a, b) => b.rest - a.rest);
+  const missing = 100 - out.reduce((a, b) => a + b, 0);
+  for (let n = 0; n < missing; n++) out[order[n].i]++;
+  return out;
+}
