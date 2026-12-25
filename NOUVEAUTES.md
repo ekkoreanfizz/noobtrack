@@ -1,7 +1,12 @@
-- Fiche d'un titre plus légère : en haut, seulement la note et une phrase. Les onglets « Cours », « Entreprise », « Prix » et « Dividende » donnent chacun leur avis en un mot, et le graphique vient juste dessous
-- Le pour, le contre et la date à surveiller sont dans l'onglet « Entreprise », une seule fois. « Chère ou pas ? » s'appelle maintenant « Prix » : c'est le seul avis sur le prix
-- Tendances dites en durées : 1 mois, 2 mois et demi et 10 mois, à la place de court, moyen et long terme. Dans la note, « Court terme » devient « Élan du mois »
-- Titres américains : le graphique affiche bien des dollars, et non des euros
+- Une forte baisse ou une forte hausse de la Bourse compte maintenant dans la Vue d'ensemble et le Bilan, même le premier mois
+- Fichier de données abîmé : l'appli te prévient et te propose de reprendre une copie, au lieu de s'ouvrir comme si de rien n'était. Elle te prévient aussi si elle n'arrive plus à enregistrer
+- Mise à jour coupée : un message et un bouton « Réessayer », à partir de la prochaine mise à jour
+- Bilan : les remboursements viennent en moins de tes dépenses, et les dividendes d'un compte en dollars sont comptés en euros
+- Projection des dividendes en euros d'aujourd'hui : les montants sont plus bas qu'avant, mais plus réalistes
+- Épargne : tu notes un versement directement sur la carte du livret, les anciens versements sont dans « Mouvements », et tu vois combien tu verses en moyenne par mois
+- Investissements : une échelle en % et la légende en haut de la courbe. « + Nouvel ordre » est maintenant dans chaque compte
+- Les montants ne sortent plus de leur case
+- Si tu n'avais pas encore la 1.9.30 : haut de la fiche d'un titre allégé, un avis par onglet, tendances dites en durées
 - Si tu n'avais pas encore la 1.9.29 : des rendements plus prudents dans « Prix ». L'appli ne suppose plus que l'action se revendra plus cher, par rapport à son bénéfice, qu'à ton achat, et limite au départ la croissance du bénéfice à 8 % par an
 - Si tu n'avais pas encore la 1.9.28 : onglet « Trouver une entreprise » dans Mes titres (environ 1 350 entreprises notées), l'actualité du jour et la tendance des grands indices dans Marché › Jour
 - Si tu n'avais pas encore la 1.9.27 : carte « Prélèvements à vérifier » dans Budget
