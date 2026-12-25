@@ -48,8 +48,8 @@ export default function DashHero({ netWorth, debt = 0, earned, posts, snaps, pf 
   const twice = change !== null && !!earned && Math.abs(change - earned.gain) < 1;
 
   return (
-    <section aria-label="Patrimoine net" className="grid gap-6 rounded-2xl border-[1.5px] border-[rgb(var(--band-1))] bg-[linear-gradient(135deg,rgb(var(--band-1))_0%,rgb(var(--band-2))_60%,rgb(var(--band-3))_100%)] px-6 py-6 text-white shadow-[0_3px_0_rgb(var(--band-0)),0_8px_20px_rgb(43_33_24/0.13)] sm:px-7 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
-      <div className="min-w-0">
+    <section aria-label="Patrimoine net" className="page-band grid gap-6 rounded-2xl border-[1.5px] border-[rgb(var(--band-1))] bg-[linear-gradient(135deg,rgb(var(--band-1))_0%,rgb(var(--band-2))_60%,rgb(var(--band-3))_100%)] px-6 py-6 text-white shadow-[0_3px_0_rgb(var(--band-0)),0_8px_20px_rgb(43_33_24/0.13)] sm:px-7 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
+      <div className="flex min-w-0 flex-col">
         <div className="text-[13px] text-[#e9dccd]">Patrimoine net</div>
         <div className="font-display num mt-1 text-[40px] font-semibold leading-tight tracking-tight sm:text-[50px]"><Amount value={netWorth} /></div>
         {earned && (
@@ -61,7 +61,7 @@ export default function DashHero({ netWorth, debt = 0, earned, posts, snaps, pf 
         )}
         {total > 0 && (
           <>
-            <div className="mt-5 flex h-2.5 gap-0.5 overflow-hidden rounded-full" role="img" aria-label={`Répartition : ${posts.map((p) => `${p.label} ${fr((p.value / total) * 100, 0)} %`).join(', ')}`}>
+            <div className="band-foot mt-5 flex h-2.5 gap-0.5 overflow-hidden rounded-full" role="img" aria-label={`Répartition : ${posts.map((p) => `${p.label} ${fr((p.value / total) * 100, 0)} %`).join(', ')}`}>
               {posts.map((p, i) => <i key={p.label} style={{ width: `${(p.value / total) * 100}%`, background: POST_COLORS[i % POST_COLORS.length] }} />)}
             </div>
             <div className="num mt-2.5 flex flex-wrap gap-x-3.5 gap-y-1 text-[12.5px] text-[#e9dccd]">
@@ -75,7 +75,7 @@ export default function DashHero({ netWorth, debt = 0, earned, posts, snaps, pf 
           </>
         )}
       </div>
-      <div className="min-w-0">
+      <div className="flex min-w-0 flex-col">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="num text-[13px] text-[#e9dccd]" title="Différence de patrimoine entre le premier et le dernier jour de la courbe. Elle compte aussi l’argent versé : ce n’est pas un gain (le gain est dans la pastille « hors versements »). Les premiers jours, où tu as saisi tes comptes, ne sont pas comptés.">Évolution {words}{change !== null && !twice && <> · <b className="font-semibold text-white">{signed(change)}</b>, versements compris</>}</span>
           {snaps.length >= 2 && (
@@ -83,7 +83,7 @@ export default function DashHero({ netWorth, debt = 0, earned, posts, snaps, pf 
           )}
         </div>
         {curve.length >= 2 ? (
-          <div className="mt-2 h-[190px]">
+          <div className="mt-2 min-h-[190px] flex-1">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={curve} margin={{ top: 8, right: 18, left: 0, bottom: 0 }}>
                 <defs><linearGradient id="heroFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#fff" stopOpacity={0.28} /><stop offset="100%" stopColor="#fff" stopOpacity={0} /></linearGradient></defs>

@@ -156,6 +156,19 @@
     white-space: nowrap;
   }
 
+  /* The coloured band on top of every page: the same height from one page to the next, its boxes or its bar resting at the bottom. */
+  @media screen and (min-width: 1024px) {
+    .page-band {
+      min-height: 22.75rem;
+    }
+    .page-band .band-foot {
+      margin-top: auto;
+    }
+    .page-band :has(+ .band-foot) {
+      margin-bottom: 1rem;
+    }
+  }
+
   .input-base {
     @apply bg-bg-input border-[1.5px] border-line rounded-xl px-3 py-2 text-sm text-ink
       placeholder:text-ink-faint outline-none transition

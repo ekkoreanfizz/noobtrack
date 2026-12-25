@@ -318,7 +318,7 @@ export default function Budget({ state: current, set, year, stateFor, setYear }:
     <div className="mx-auto flex max-w-[1160px] flex-col gap-5">
       {editType ? (
         <div>
-          <h1 className="font-display text-[30px] sm:text-[34px] font-semibold leading-tight text-ink">Ton budget type</h1>
+          <h1 className="font-display text-[22px] font-semibold text-ink">Ton budget type</h1>
           <p className="mt-1.5 text-[13px] text-ink-muted">
             Utilisé par les mois qui n’ont pas leurs propres montants ({monthsOnType} mois sur 12 en {thisYear}). Chaque changement s’applique à tous ces mois.{' '}
             <button onClick={() => setEditType(false)} className="font-semibold text-brand hover:underline">Retour à {MONTHS[monthIdx]}</button>
@@ -327,8 +327,7 @@ export default function Budget({ state: current, set, year, stateFor, setYear }:
       ) : (
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <div className="text-[13px] text-ink-muted">Budget mensuel</div>
-            <h1 className="font-display mt-1 text-[30px] sm:text-[34px] font-semibold leading-tight text-ink">Budget</h1>
+            <h1 className="font-display text-[22px] font-semibold text-ink">Budget</h1>
           </div>
           <div className="flex flex-wrap gap-2">
             {isCustom && <button onClick={resetMonth} className="rounded-full border-[1.5px] border-line-strong/60 bg-bg-card px-3.5 py-1.5 text-[13px] font-semibold text-ink hover:bg-bg-hover" title={`${monthName} reprend les montants du budget type`}>Revenir au budget type</button>}

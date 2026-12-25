@@ -98,8 +98,7 @@ function Simulator({ state, set, go, onReturn }: Props & { onReturn: () => void 
     <div className="mx-auto flex max-w-[1160px] flex-col gap-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <div className="text-[13px] text-ink-muted">Ton impôt sur les revenus de {year}, à payer en {year + 1}</div>
-          <h1 className="font-display mt-1 text-[30px] sm:text-[34px] font-semibold leading-tight text-ink">Fiscalité</h1>
+          <h1 className="font-display text-[22px] font-semibold text-ink">Fiscalité</h1>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
         <button onClick={() => go?.('settings')} className="inline-flex items-center gap-2 rounded-full border border-line bg-bg-card px-3 py-2 text-[13px] text-ink hover:bg-bg-hover"

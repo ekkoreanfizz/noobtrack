@@ -13,7 +13,7 @@ const PARTS = [
 const box = 'rounded-xl border border-white/15 bg-white/[0.08] px-3.5 py-2.5';
 const arrow = 'grid h-7 w-7 place-items-center rounded-full bg-white/10 text-white hover:bg-white/20 disabled:opacity-30';
 
-export const BAND = 'grid gap-6 rounded-2xl border-[1.5px] border-[rgb(var(--band-1))] bg-[linear-gradient(135deg,rgb(var(--band-1))_0%,rgb(var(--band-2))_60%,rgb(var(--band-3))_100%)] px-6 py-6 text-white shadow-[0_3px_0_rgb(var(--band-0)),0_8px_20px_rgb(43_33_24/0.13)] sm:px-7 lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)]';
+export const BAND = 'page-band grid gap-6 rounded-2xl border-[1.5px] border-[rgb(var(--band-1))] bg-[linear-gradient(135deg,rgb(var(--band-1))_0%,rgb(var(--band-2))_60%,rgb(var(--band-3))_100%)] px-6 py-6 text-white shadow-[0_3px_0_rgb(var(--band-0)),0_8px_20px_rgb(43_33_24/0.13)] sm:px-7 lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)]';
 
 /** ‹ Novembre 2026 › */
 export function MonthNav({ year, month, onMonth, canBack, canNext }: { year: number; month: number; onMonth: (m: number) => void; canBack: boolean; canNext: boolean }) {
@@ -41,7 +41,7 @@ export default function BudgetHero({ year, month, totals, year12, editType, paid
 
   return (
     <section aria-label="Budget du mois" className={BAND}>
-      <div className="min-w-0">
+      <div className="flex min-w-0 flex-col">
         {editType ? (
           <div className="text-[13px] text-[#e9dccd]">Budget type · utilisé par les mois sans montants à eux</div>
         ) : (
@@ -54,7 +54,6 @@ export default function BudgetHero({ year, month, totals, year12, editType, paid
           {income > 0 && reste >= 0 && <span className="rounded-full bg-white/15 px-2.5 py-0.5 font-semibold text-[#c9f0d6]" title="Épargne prévue divisée par les revenus du mois">taux d’épargne {fr(rate, 1)}{'\u00a0'}%</span>}
           {!editType && <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[#f1e6da]" title="Un mois suit le budget type tant que tu ne modifies pas ses montants">{totals.custom ? 'montants propres à ce mois' : 'suit le budget type'}</span>}
         </div>
-        {lowerSavings(totals) && <p className="num mt-3 text-[13px] text-[#ffe0b0]">{lowerSavings(totals)}</p>}
         {splitTotal > 0 && (
           <>
             <div className="mt-5 flex h-2.5 gap-0.5 overflow-hidden rounded-full" title="Part de tes revenus du mois">
@@ -65,7 +64,7 @@ export default function BudgetHero({ year, month, totals, year12, editType, paid
             </div>
           </>
         )}
-        <div className="num amount-boxes mt-4 gap-2">
+        <div className="num amount-boxes band-foot mt-4 gap-2">
           <div className={box} title="Net versé du mois, loyers de l’Immobilier compris"><div className="text-xs text-[#e9dccd]">Revenus</div><div className="mt-0.5 text-[17px] font-semibold">{eur0(income)}</div><div className="text-[11.5px] text-[#e9dccd]">ce mois</div></div>
           <div className={box} title={`${eur0(fixed)} de dépenses fixes et ${eur0(courantes)} de dépenses courantes`}><div className="text-xs text-[#e9dccd]">Dépenses</div><div className="mt-0.5 text-[17px] font-semibold">{eur0(spent)}</div><div className="text-[11.5px] text-[#e9dccd]">{eur0(fixed)} fixes</div></div>
           <div className={box} title={editType ? 'Épargne prévue chaque mois' : `Prévu : ${eur0(savings)}. Versé : ${eur0(paid)}${scheduled > 0 ? `, programmé : ${eur0(scheduled)}` : ''}`}>
@@ -75,10 +74,10 @@ export default function BudgetHero({ year, month, totals, year12, editType, paid
           </div>
         </div>
       </div>
-      <div className="min-w-0">
+      <div className="flex min-w-0 flex-col">
         <div className="num text-[13px] text-[#e9dccd]">Reste libre prévu, mois par mois · <b className="font-semibold text-white">{eur0(yearReste)}</b> sur l’année</div>
-        <div className="mt-2"><MonthBars band height={270} months={year12.map((t) => ({ month: t.month, value: t.reste }))} current={editType ? undefined : month} onMonth={editType ? undefined : onMonth} /></div>
-        <p className="mt-1 text-[12px] text-[#e0cfbd]">Clique sur un mois pour l’ouvrir. Une prime versée une fois par an fait monter son mois.</p>
+        <div className="mt-2 min-h-[200px] flex-1"><MonthBars band height="100%" months={year12.map((t) => ({ month: t.month, value: t.reste }))} current={editType ? undefined : month} onMonth={editType ? undefined : onMonth} /></div>
+        {lowerSavings(totals) ? <p className="num mt-1 text-[13px] text-[#ffe0b0]">{lowerSavings(totals)}</p> : <p className="mt-1 text-[12px] text-[#e0cfbd]">Clique sur un mois pour l’ouvrir. Une prime versée une fois par an fait monter son mois.</p>}
       </div>
     </section>
   );

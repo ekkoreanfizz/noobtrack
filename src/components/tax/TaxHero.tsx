@@ -20,9 +20,9 @@ export default function TaxHero({ year, income, final, without, saved, tmi, with
   const range = (b: BracketDetail) => (b.to ? `de ${eur0(b.from * bracketParts)} à ${eur0(b.to * bracketParts)}` : `au-delà de ${eur0(b.from * bracketParts)}`);
 
   return (
-    <section aria-label="Impôt estimé" className="grid gap-6 rounded-2xl border-[1.5px] border-[rgb(var(--band-1))] bg-[linear-gradient(135deg,rgb(var(--band-1))_0%,rgb(var(--band-2))_60%,rgb(var(--band-3))_100%)] px-6 py-6 text-white shadow-[0_3px_0_rgb(var(--band-0)),0_8px_20px_rgb(43_33_24/0.13)] sm:px-7 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
-      <div className="min-w-0">
-        <div className="text-[13px] text-[#e9dccd]">Impôt sur le revenu estimé · revenus {year}</div>
+    <section aria-label="Impôt estimé" className="page-band grid gap-6 rounded-2xl border-[1.5px] border-[rgb(var(--band-1))] bg-[linear-gradient(135deg,rgb(var(--band-1))_0%,rgb(var(--band-2))_60%,rgb(var(--band-3))_100%)] px-6 py-6 text-white shadow-[0_3px_0_rgb(var(--band-0)),0_8px_20px_rgb(43_33_24/0.13)] sm:px-7 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
+      <div className="flex min-w-0 flex-col">
+        <div className="text-[13px] text-[#e9dccd]">Impôt estimé · revenus {year}, à payer en {year + 1}</div>
         {income > 0 ? (
           <>
             <div className="font-display num mt-1 text-[40px] font-semibold leading-tight tracking-tight sm:text-[50px]">{eur0(final)}</div>
@@ -53,9 +53,9 @@ export default function TaxHero({ year, income, final, without, saved, tmi, with
           <p className="mt-3 max-w-xs text-[14px] text-[#f1e6da]">Indique ton revenu net imposable dans « Ton foyer » : l’impôt, ta tranche et la revue se calculent tout de suite.</p>
         )}
       </div>
-      <div className="min-w-0">
+      <div className="flex min-w-0 flex-col">
         <div className="text-[13px] text-[#e9dccd]">Ton revenu tranche par tranche · après abattement{abattement}, avant PER</div>
-        <div className="num mt-3 flex flex-col gap-2">
+        <div className="num mt-3 flex flex-1 flex-col justify-evenly gap-2">
           {rows.map((b) => {
             const on = b.taxable > 0.5;
             const top = on && b.rate === tmi;
