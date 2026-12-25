@@ -1,3 +1,4 @@
+import { contacts, openContacts } from '@/maSupports';
 import { parseHours } from '../../server/priceHistory';
 import { longChannel } from '@/chartTrends';
 import type { Candle } from '@/priceStats';
@@ -71,6 +72,11 @@ const row = (i: number, o: number, h: number, l: number, c: number, v = 100): Ro
   eq('comparer : loin de Tino, la zone de l’appli est en plus', gaps(drawn, { ...alone, zones: alone.zones.map((q) => ({ ...q, zone: { ...q.zone, lo: 20, hi: 22 } })) }, 'Facile').map((g) => g.gap).slice(-2), ['pas trouvé', 'Tino ne l’a pas']);
   const g = (name: string, look: Gap['look']): Gap => ({ name, look, tino: '', appli: '', gap: '' });
   eq('comparer : en une phrase', [inShort([g('Support 1', 'proche'), g('Support 2', 'différent'), g('Support 3', 'en plus')]), inShort([g('Support 1', 'proche'), g('Support 2', 'en plus')]), inShort([g('Support 1', 'en plus')])], ['L’appli est d’accord avec Tino sur le support 1, pas sur le reste.', 'L’appli et Tino disent la même chose.', 'Tino n’a pas de support sous le cours : rien à comparer.']);
+  /* 130 weeks up, a fall to the 100-week average, then `end` : what follows it. */
+  const weekly = (end: number[]) => [...Array.from({ length: 130 }, (_, i) => 100 + i), ...end].map((close, i): Candle => ({ date: new Date(Date.UTC(2020, 0, 3 + i * 7)).toISOString().slice(0, 10), open: close, high: close, low: close, close, volume: 1 }));
+  eq('moyenne 100 semaines : contact encore ouvert', openContacts(weekly([182, 185])).map((x) => [x.n, x.ago, Math.round(x.since * 10) / 10, x.end]), [[100, 1, 1.6, null]]);
+  eq('moyenne 100 semaines : rebond, puis cassure', [contacts(weekly([182, 190, 205]), 100).map((x) => x.end), contacts(weekly([182, 170, 160]), 100).map((x) => x.end), openContacts(weekly([182, 190, 205]))], [['rebond'], ['cassée'], []]);
+  eq('moyenne 100 semaines : revenir par en dessous n’est pas un contact', contacts(weekly([170, 160, 165, 183, 182]), 100).length, 0);
   eq('RSI : 10 bougies avant la première valeur, entre 0 et 100', [d.mood('m').findIndex((v) => v !== null), d.mood('m').every((v) => v === null || (v >= 0 && v <= 100))], [10, true]);
   eq('l’appli seule : ni zones ni bande de la vidéo', [aloneData(drawn).video, aloneData(drawn).band], [null, null]);
   eq('vidéo : le titre dessiné, sinon rien', [videoOf('SU.PA')?.date, videoOf('ZZZ.PA')], ['2026-12-18', null]);

@@ -11,7 +11,7 @@ const DARK: Palette = {
 };
 export const paletteOf = (dark: boolean) => (dark ? DARK : LIGHT);
 /** Colours of the averages: none of those already used by zones, figures and orders. */
-export const MEANS = { 10: '#D6408A', 30: '#5560C9', 200: '#B7791F' };
+export const MEANS = { 10: '#D6408A', 30: '#5560C9', 100: '#0E7C9B', 200: '#B7791F' };
 /** Colours offered for a drawing. */
 export const PENS: [string, string][] = [['#7A3E9D', 'Violet'], ['#1F5FA8', 'Bleu'], ['#D32F2F', 'Rouge'], ['#1E7A4C', 'Vert'], ['#2B2118', 'Noir']];
 /** A black pen turns white on the dark chart. */

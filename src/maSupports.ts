@@ -57,7 +57,24 @@ export function maSupports(daily: Candle[], monthly?: Candle[]): MaSupport[] {
   const out: MaSupport[] = [];
   const add = (id: string, label: string, short: string, r: ReturnType<typeof bounces>) => { if (r) out.push({ id, label, short, ...r }); };
   add('mm50m', 'moyenne 50 mois (MM50 mensuelle)', 'MM50 mensuelle', bounces(monthly && monthly.length > daily.length / 21 ? monthly : toMonthly(daily), 50, 0.2, 12, 3, 6, { hi: 1.05, lo: 0.9, useLow: true }));
-  add('mm200w', 'moyenne 200 semaines (MM200 hebdo)', 'MM200 semaines', bounces(toWeekly(daily), 200, 0.08, 20));
   add('mm200d', 'moyenne 200 jours', 'MM200 jours', bounces(daily, 200, 0.06, 60, 5));
   return out;
 }
+
+/** 116 large shares, 20 years, a weekly close within 3 % of the average after 10 weeks above it: +10 % before −10 %, and from any week above the average. */
+export const WEEK_WORTH = { 100: [66, 59], 200: [66, 58] } as const;
+export interface Contact { n: 100 | 200; date: string; ago: number; since: number; avgNow: number; /** What came first: +10 %, −10 %, or nothing yet. */ end: 'rebond' | 'cassée' | null }
+/** Every time the price came down to its 100 or 200-week average, by the rule of the test. */
+export function contacts(daily: Candle[], n: 100 | 200): Contact[] {
+  const w = toWeekly(daily), c = w.map((p) => p.close), m = smaOf(c, n), out: Contact[] = [], last = c.length - 1;
+  for (let i = n + 10; i < c.length; i++) {
+    const a = m[i]!;
+    if (!(c.slice(i - 10, i).every((x, k) => x > m[i - 10 + k]!) && c[i - 1] > m[i - 1]! * 1.03 && c[i] >= a * 0.97 && c[i] <= a * 1.03)) continue;
+    const j = c.findIndex((x, k) => k > i && Math.abs(x / c[i] - 1) >= 0.1), end = j < 0 ? null : c[j] > c[i] ? 'rebond' as const : 'cassée' as const;
+    out.push({ n, date: w[i].date, ago: last - i, since: (c[last] / c[i] - 1) * 100, avgNow: m[last]!, end });
+    i = j < 0 ? last : j;
+  }
+  return out;
+}
+/** The contacts still open today, at most 8 weeks old. */
+export const openContacts = (daily: Candle[]) => ([100, 200] as const).flatMap((n) => contacts(daily, n).slice(-1)).filter((x) => !x.end && x.ago <= 8);

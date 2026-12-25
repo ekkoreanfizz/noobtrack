@@ -6,6 +6,8 @@
 - Une zone ou une droite de Tino que le cours a cassée depuis sa vidéo n'est plus affichée
 - Actions analysées par Tino : un petit choix au-dessus du graphique pour voir ses tracés, ceux de l'appli ou comparer les deux. Ton choix est gardé
 - Graphique : boutons « Volume » et « RSI » pour les afficher ou les masquer sous le cours. Ton choix est gardé
+- « À regarder aujourd'hui » et graphique en semaines : l'appli repère quand une action redescend sur sa moyenne 100 ou 200 semaines, marque les contacts passés (rebond ou cassée) et dit ce que vaut ce signe
+- Une action qui revient par en dessous sur sa moyenne 200 semaines n'est plus annoncée comme un rebond
 - Sur téléphone, les réglages du graphique sont rangés dans « Options »
 - Si tu n'avais pas encore la 1.9.25 : zones de Tino pour 47 actions de plus, « Vue par Tino le … » en haut de la fiche
 - Si tu n'avais pas encore la 1.9.24 : Budget autour du dernier mois importé, « Personnaliser » à côté de la page, animations courtes

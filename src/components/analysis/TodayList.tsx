@@ -7,6 +7,7 @@ import { approachOf, type Approach } from '@/approach';
 import { pctS } from '@/components/analysis/fmt';
 import { proofOf, SHARES } from '@/titleChart/backtest';
 import { ringing } from '@/titleChart/store';
+import { WEEK_WORTH } from '@/maSupports';
 import { usePriceReads } from '@/usePriceReads';
 import { nf } from '@/titleChart/text';
 
@@ -24,6 +25,8 @@ function withAlerts(symbol: string, daily: Candle[], it: TodayItem | null): Toda
 }
 /** What each sign that says up or down was worth in the test of the figures (never tested on ETFs). */
 function proofs(it: TodayItem, fund?: boolean): string[] {
+  const n = fund ? null : it.reasons.map((r) => /M(100|200) en semaines/.exec(r)?.[1]).find(Boolean), v = n && WEEK_WORTH[+n as 100 | 200];
+  if (v) return [`gagne 10\u00a0% avant d’en perdre 10 : ${v[0]} fois sur 100, contre ${v[1]} une semaine quelconque. Un petit plus, pas une garantie.`];
   if (!it.tests.length) return [];
   if (fund) return ['jamais testé sur les ETF, son résultat n’est pas connu.'];
   const says = (n: string | null) => (n && SHARES[n] ? `signe de ${SHARES[n][0] > 0 ? 'hausse' : 'baisse'}, ` : '');
@@ -90,7 +93,7 @@ export default function TodayList({ titles }: { titles: TodayTitle[] }) {
         <p className="mt-2 text-[12.5px] text-ink-muted">{all ? `Rien de notable pour : ${calm.map((t) => t.name).join(', ')}.` : `${calm.length > 1 ? `Les ${calm.length} autres` : 'L’autre'} : rien de notable aujourd’hui · `}
           {!all && <button type="button" onClick={() => setAll(true)} className="underline hover:text-ink">voir lesquels</button>}</p>
       )}
-      <p className="mt-1 text-[11px] text-ink-faint">Repéré par des règles fixes sur les cours de clôture. « Ce que vaut ce signe » : essai sur 57 grandes actions françaises pendant 10 ans, cours 20 séances plus tard. La ligne « Prix » est une information : elle ne change ni les signes, ni leur ordre, ni leur couleur. Ni avis, ni conseil.</p>
+      <p className="mt-1 text-[11px] text-ink-faint">Repéré par des règles fixes sur les cours de clôture. « Ce que vaut ce signe » : essai sur 57 grandes actions françaises pendant 10 ans, cours 20 séances plus tard (moyennes en semaines : 116 grandes actions pendant 20 ans). La ligne « Prix » est une information : elle ne change ni les signes, ni leur ordre, ni leur couleur. Ni avis, ni conseil.</p>
     </section>
   );
 }

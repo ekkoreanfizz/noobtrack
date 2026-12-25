@@ -4,14 +4,14 @@ import { trendLines, type TrendLine } from '@/chartTrends';
 import { fr } from '@/format';
 import { dayLabel } from '@/components/analysis/fmt';
 import { buildShapeFigures } from '@/components/analysis/shapeFigures';
-import { maSupports } from '@/maSupports';
+import { contacts, maSupports, openContacts, WEEK_WORTH } from '@/maSupports';
 
 /** One figure of the chart: its chip, its card (what it means, what to watch, the rule) and its colour. */
 /** `group`: what the « Afficher » menu shows or hides (zones, tendance, canal, figures, moyennes). */
 export interface Seg { x1: string; y1: number; x2: string; y2: number }
 /** Drawing of the other figures: `box` = a rectangle (dates and prices), `segs` = straight segments, `hline` = a level, `dots` = marked points. */
 export interface Drawing { box?: { x1: string; x2: string; y1: number; y2: number }; boxes?: { x1: string; y1: number; y2: number }[]; segs?: Seg[]; hline?: number; dots?: { date: string; close: number }[] }
-export interface Figure { id: string; group: 'zones' | 'tendance' | 'canal' | 'figures' | 'croisement' | 'consolidation' | 'signaux'; draw?: Drawing; chip: string; title: string; state: string; body: string; rule: string; color: string; level?: Level; channel?: Channel; double?: Double; cross?: Cross; line?: TrendLine; minor?: boolean; ma?: 'm200' | 'm200w' | 'm50m' }
+export interface Figure { id: string; group: 'zones' | 'tendance' | 'canal' | 'figures' | 'croisement' | 'consolidation' | 'signaux'; draw?: Drawing; chip: string; title: string; state: string; body: string; rule: string; color: string; level?: Level; channel?: Channel; double?: Double; cross?: Cross; line?: TrendLine; minor?: boolean; ma?: 'm200' | 'm100w' | 'm200w' | 'm50m' }
 
 export const FIG_COLORS = { resistance: 'rgb(var(--fig-resistance))', support: 'rgb(var(--fig-support))', channel: 'rgb(var(--gain))', double: 'rgb(var(--accent-amber))', cross: 'rgb(var(--accent-violet))' };
 const p2 = (x: number) => fr(x, 2);
@@ -58,13 +58,22 @@ export function buildFigures(pts: Candle[], daily: Candle[] | null, unit: string
       rule: `Droite tracée depuis le ${sup ? 'plus bas' : 'plus haut'} de la période vers un ${sup ? 'creux' : 'sommet'} plus récent, sans qu’aucun autre ${sup ? 'creux ne passe dessous' : 'sommet ne passe dessus'} (pente de ${l.slopePct >= 0 ? '+' : '−'}${fr(Math.abs(l.slopePct), 0)}\u00a0% par an).`,
     });
   }
+  for (const x of daily ? openContacts(daily) : []) {
+    const past = contacts(daily!, x.n).filter((q) => q.end), ok = past.filter((q) => q.end === 'rebond').length, v = WEEK_WORTH[x.n], since = daily![Math.min((x.n + 10) * 5, daily!.length - 1)].date.slice(0, 4);
+    out.push({
+      id: `w${x.n}`, group: 'tendance', color: FIG_COLORS.support, ma: x.n === 100 ? 'm100w' : 'm200w', chip: `Contact avec sa M${x.n} en semaines`, title: `Contact avec sa M${x.n}`,
+      state: x.ago ? `il y a ${x.ago} semaine${x.ago > 1 ? 's' : ''}` : 'cette semaine',
+      body: `Le cours est redescendu sur sa moyenne ${x.n} semaines. Depuis, il a fait ${x.since >= 0 ? '+' : '−'}${fr(Math.abs(x.since), 1)}\u00a0%. ${past.length ? `Sur ce titre : ${ok} rebond${ok > 1 ? 's' : ''} sur ${past.length} contact${past.length > 1 ? 's' : ''} depuis ${since}.` : `Premier contact depuis ${since} sur ce titre.`} Sur 116 grandes actions en 20 ans : ${v[0]} rebonds sur 100, contre ${v[1]} en partant d’une semaine quelconque. Un petit plus, pas une garantie.`,
+      rule: 'Contact = après 10 semaines au-dessus, la semaine clôture à moins de 3 % de la moyenne. Rebond = le cours gagne 10 % avant d’en perdre 10.',
+    });
+  }
   for (const a of daily ? maSupports(daily, monthly) : []) {
     const near = Math.abs(a.gapPct) <= 4 || a.touchNow;
     out.push({
-      id: a.id, group: 'tendance', color: FIG_COLORS.support, ma: a.id === 'mm50m' ? 'm50m' : a.id === 'mm200w' ? 'm200w' : 'm200',
+      id: a.id, group: 'tendance', color: FIG_COLORS.support, ma: a.id === 'mm50m' ? 'm50m' : 'm200',
       chip: `Rebondit sur sa ${a.short} (${a.bounces} fois)`, title: `Support historique : sa ${a.label}`,
       state: a.touchNow ? (a.id === 'mm50m' ? 'touchée ce mois-ci' : 'touchée en ce moment') : near ? 'le cours en est proche' : `cours ${a.gapPct >= 0 ? '+' : '−'}${fr(Math.abs(a.gapPct), 1)}\u00a0%`,
-      body: `Depuis ${month(a.first)}, le cours est revenu ${a.bounces} fois sur sa ${a.label} et en est reparti à la hausse (dernière fois : ${month(a.last)})${a.breaks ? `, et l’a cassée ${a.breaks} fois` : ''}. Elle passe aujourd’hui vers ${p2(a.avgNow)}${unit}, le cours est ${fr(Math.abs(a.gapPct), 1)}\u00a0% ${a.gapPct >= 0 ? 'au-dessus' : 'en dessous'}.${a.touchNow && a.id === 'mm50m' ? ' Le plus bas de ce mois est venu la toucher.' : ''}${near ? ' Il en est proche : c’est souvent là que les acheteurs reviennent, et la casser nettement serait un signe de faiblesse.' : ''}`,
+      body: `Depuis ${month(a.first)}, le cours est revenu ${a.bounces} fois sur sa ${a.label} et en est reparti à la hausse (dernière fois : ${month(a.last)})${a.breaks ? `, et l’a cassée ${a.breaks} fois` : ''}. Elle passe aujourd’hui vers ${p2(a.avgNow)}${unit}, le cours est ${fr(Math.abs(a.gapPct), 1)}\u00a0% ${a.gapPct >= 0 ? 'au-dessus' : 'en dessous'}.${a.touchNow && a.id === 'mm50m' ? ' Le plus bas de ce mois est venu la toucher.' : ''}${near ? ' Il en est proche.' : ''}`,
       rule: a.id === 'mm50m' ? `Rebond = après au moins 6 mois au-dessus, le plus bas du mois vient à moins de 5 % de la moyenne (clôture au plus 10 % dessous), puis le cours repart d’au moins 20 % en 12 mois ; gardé dès 3 rebonds, au moins 3 fois plus que les cassures. Calculé sur ${monthly ? 'tout l’historique' : '10 ans de cours'}.` : 'Rebond = le cours arrive d’au-dessus à moins de 3 % de la moyenne puis repart d’au moins 8 % (6 % pour la 200 jours) sans clôturer plus de 3 % dessous ; gardé dès 3 rebonds (5 pour la 200 jours), au moins 3 fois plus que les cassures. Calculé sur 10 ans de cours.',
     });
   }

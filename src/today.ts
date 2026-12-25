@@ -2,7 +2,7 @@ import type { Candle } from '@/priceStats';
 import { doubles, watchSignals } from '@/chartPatterns';
 import { consolidation, flag, headShoulders, triangle } from '@/chartShapes';
 import { fr } from '@/format';
-import { maSupports } from '@/maSupports';
+import { maSupports, openContacts } from '@/maSupports';
 
 /**
  * « À regarder aujourd’hui »: why a title deserves a look, read on its daily closes (the last year), by fixed rules.
@@ -12,7 +12,7 @@ export interface TodayItem { tone: 'up' | 'down' | 'watch'; reasons: string[]; /
 interface Sign { tone: TodayItem['tone']; text: string; /** Its name in the test of the figures. */ test?: string }
 
 /** What a sign is, whatever its figures of the day: « proche d’un support (12,30) » the day after is the same sign. */
-const kind = (s: Sign) => s.tone + s.text.replace(/\([^)]*\)/g, '').replace(/ à \d+ :/, '').replace(/consolidation .*/, 'consolidation').replace(/^volume .*?×/, 'volume').replace(/a rebondi \d+ fois/, '').replace(/^(touche|proche de) sa/, 'sa');
+const kind = (s: Sign) => s.tone + s.text.replace(/\([^)]*\)/g, '').replace(/ à \d+ :/, '').replace(/consolidation .*/, 'consolidation').replace(/^volume .*?×/, 'volume').replace(/a rebondi \d+ fois/, '').replace(/^(touche|proche de) sa/, 'sa').replace(/^(est redescendu|redescend) (sur sa M\d+ en semaines).*/, '$2');
 
 /** Every sign standing at the last close of the series, new or not. */
 function signsOf(daily: Candle[], monthly?: Candle[]): Sign[] {
@@ -37,6 +37,7 @@ function signsOf(daily: Candle[], monthly?: Candle[]): Sign[] {
     else watch.push(s);
   }
   for (const a of maSupports(daily, monthly)) if (Math.abs(a.gapPct) <= 4 || a.touchNow) watch.push(`${a.touchNow ? 'touche' : 'proche de'} sa ${a.short}, sur laquelle il a rebondi ${a.bounces} fois`);
+  for (const x of openContacts(daily)) watch.push(x.ago ? `est redescendu sur sa M${x.n} en semaines il y a ${x.ago} semaine${x.ago > 1 ? 's' : ''}, ${x.since >= 0 ? '+' : '−'}${fr(Math.abs(x.since), 1)}\u00a0% depuis` : `redescend sur sa M${x.n} en semaines${new Date(daily[daily.length - 1].date).getUTCDay() < 5 ? ', à confirmer vendredi soir' : ''}`);
   return [...up.map((text) => ({ tone: 'up' as const, text, test: names.get(text) })), ...down.map((text) => ({ tone: 'down' as const, text, test: names.get(text) })), ...watch.map((text) => ({ tone: 'watch' as const, text }))];
 }
 

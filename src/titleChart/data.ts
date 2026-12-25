@@ -12,7 +12,7 @@ import { pickZones } from '@/zonePick';
 /** What the chart opens on for a unit: the first candle in sight and the figures of that stretch. */
 export interface View { from: string; figs: Figure[] }
 /** Averages of the last candles, whatever a candle stands for, as on other charts. */
-export const AVERAGES = [10, 30, 200] as const;
+export const AVERAGES = [10, 30, 100, 200] as const;
 export type Average = (typeof AVERAGES)[number];
 
 /** The highest and the lowest always hold the open and the close, whatever Yahoo sends. */

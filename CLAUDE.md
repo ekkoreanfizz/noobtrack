@@ -220,6 +220,9 @@ Utilisateur : Aubin, sur un PC Windows (le dossier `donnees` à côté de son ex
   les 3 meilleures zones calculées sous le cours (`TitleData.floors`) ; « support le plus proche » ajouté seulement en Complet ou s'il y a une vidéo. `offExcess` laisse en place une zone tenue par un ancien sommet.
   « Vue par Tino le … » dans la fiche : `titleChart/lastSeen.ts` (vidéos publiques et `resumes.json`, rien après 2 mois ; choix d'Aubin : discret, pas de carte ni de critères). `useZones` : zones de la vidéo d'abord.
   Sur 19 graphiques de Tino arrivés après l'apprentissage : 25 de ses 37 zones retrouvées au lieu de 21 (mais ils ont servi à choisir ce réglage) ; 163 au lieu de 158 sur 222 pour les anciens.
+- 1.9.26 : `titleChart/compare.ts` (`Whose` dans les réglages du graphique : tracés de Tino, de l'appli, ou les deux ; `aloneData` = le titre lu sans les vidéos), `rsiPane.ts` (RSI 10 dans une 2e bande de
+  Lightweight Charts, éteint au départ), boutons Volume et RSI. `BANDS` de `videoZones.ts` = droites de Tino ; un support cassé de 5 % en clôture mensuelle depuis la vidéo disparaît (`standing`).
+  `maSupports.ts` → `contacts` / `openContacts` : retour sur la M100 ou la M200 en semaines après 10 semaines au-dessus (116 actions, 20 ans : 66 % de rebonds contre 59 et 58 ; M10, M30 et M50 : pas mieux que le hasard, non ajoutées).
 - Lectures 1.5.0 : `Readings.tsx` (Substack) via
   `src/feeds.ts` et `server/feeds.ts` (`/api/flux`, seulement `*.substack.com/feed` et les flux de chaîne YouTube).
   Zone Bourse : leurs CGU interdisent toute reprise, même un lien sans autorisation → ne pas l'utiliser.

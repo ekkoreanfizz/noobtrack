@@ -7,6 +7,7 @@ import type { Whose } from '@/titleChart/compare';
 import { aloneData, isLong, type Average, type TitleData } from '@/titleChart/data';
 import { DrawnPainter } from '@/titleChart/paintDrawn';
 import { ZonePainter, type ChannelShape } from '@/titleChart/paintZones';
+import { contacts } from '@/maSupports';
 import { MEANS, penColor, type Palette } from '@/titleChart/palette';
 import { edited, readTitle } from '@/titleChart/reading';
 import { addRsi, rsiWord } from '@/titleChart/rsiPane';
@@ -211,6 +212,7 @@ export class TitleEngine {
     this.recentSigns = this.signs.filter((x) => x.i >= rows.length - limit && outcome(rows, x) !== 'annulé').slice(-2).reverse();
     const out: SeriesMarker<Time>[] = [], named = new Set(this.recentSigns.map((x) => x.i));
     if (show.figures) for (const x of this.signs.slice(-60)) out.push({ time: timeOf(rows[x.i][0]), position: PATTERNS[x.kind].dir > 0 ? 'belowBar' : 'aboveBar', shape: 'circle', color: c.f, text: named.has(x.i) ? PATTERNS[x.kind].name : '', size: 0.7 });
+    if (show.figures && unit === 's') for (const n of [100, 200] as const) if (this.set.means.includes(n)) for (const x of contacts(this.d.input.daily, n)) { const k = rows.findIndex((r) => r[0] >= x.date); if (k >= 0) out.push({ time: timeOf(rows[k][0]), position: 'belowBar', shape: 'arrowUp', color: MEANS[n], text: x.end ?? 'contact', size: 1.2 }); }
     this.ordersAt = new Map();
     if (show.moi) for (const o of this.orders.list) {
       if (unit === 'h' && o.date < rows[0][0].slice(0, 10)) continue;
