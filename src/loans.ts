@@ -1,5 +1,5 @@
 import type { AppState, ConsumerLoan, LoanTerms } from '@/types';
-import { currentRemaining, hasLoan, loanEnd, loanSchedule, paymentOf } from '@/realEstate';
+import { ROUNDING, borrowedOf, currentRemaining, hasLoan, loanEnd, loanSchedule, paymentOf } from '@/realEstate';
 import { getMonthData, incomeForYear, rentIncomes } from '@/budgetPlan';
 
 /** Page « Crédits »: the loans of the properties (typed in Immobilier) and the others, side by side. */
@@ -28,8 +28,8 @@ export function lastPayment(l: LoanTerms, today = new Date()): string | undefine
   let due = currentRemaining(l, today);
   if (!(pay > 0) || !(due > 0) || pay <= due * r) return undefined;
   let n = 0;
-  // As in the schedule, a rounding left over of less than 1 € goes with the last payment.
-  while (due >= 1 && n < 600) { due -= pay - due * r; n++; }
+  // As in the schedule, a small rounding left over goes with the last payment.
+  while (due >= ROUNDING && n < 600) { due -= pay - due * r; n++; }
   return ymAfter(today, n);
 }
 
@@ -38,7 +38,7 @@ function viewOf(l: LoanTerms, today: Date) {
   return {
     due, monthly: paymentOf(l) + (l.loanMonthlyInsurance || 0), insurance: l.loanMonthlyInsurance || 0, rate: l.loanRate || 0,
     end: lastPayment(l, today), terms: l,
-    repaid: l.loanInitialCapital > 0 ? Math.max(0, Math.min(1, (l.loanInitialCapital - due) / l.loanInitialCapital)) : null,
+    repaid: borrowedOf(l) > 0 ? Math.max(0, Math.min(1, (borrowedOf(l) - due) / borrowedOf(l))) : null,
   };
 }
 

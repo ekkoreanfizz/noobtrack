@@ -51,7 +51,7 @@ export default function EmployeeHero({ plans, moves, year, onFill }: { plans: Em
         {total > 0 && (
           <>
             <div className="mt-5 flex h-2.5 gap-0.5 overflow-hidden rounded-full">
-              {plans.filter((p) => p.balance > 0).map((p, i) => <i key={p.id} style={{ width: `${(p.balance / total) * 100}%`, background: PLAN_COLORS[i % PLAN_COLORS.length] }} />)}
+              {plans.filter((p) => p.balance > 0).map((p, i) => <i key={p.id} className="transition-[width] duration-500" style={{ width: `${(p.balance / total) * 100}%`, background: PLAN_COLORS[i % PLAN_COLORS.length] }} />)}
             </div>
             <div className="num mt-2.5 flex flex-wrap gap-x-3.5 gap-y-1 text-[12.5px] text-[#e9dccd]">
               {plans.filter((p) => p.balance > 0).map((p, i) => <span key={p.id} className="whitespace-nowrap"><span style={{ color: PLAN_COLORS[i % PLAN_COLORS.length] }}>●</span> {p.name}{'\u00a0'}{Math.round((p.balance / total) * 100)}{'\u00a0'}%</span>)}

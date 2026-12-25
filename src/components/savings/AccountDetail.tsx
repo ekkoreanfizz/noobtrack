@@ -1,3 +1,4 @@
+import GlideBox from '@/components/GlideBox';
 import { useState } from 'react';
 import { ArrowDownLeft, ArrowUpRight } from 'lucide-react';
 import type { SavingsAccount, SavingsDeposit } from '@/types';
@@ -36,10 +37,10 @@ export default function AccountDetail({ account, deposits, actions, onClose, onP
               {moves.length > 8 && <button onClick={() => setAll((v) => !v)} className="text-[13px] font-semibold text-brand hover:underline">{all ? 'Réduire' : `Tout afficher (${moves.length}) ›`}</button>}
               </span>
             </div>
-            {moves.length === 0 ? <p className="mt-3 text-sm text-ink-faint">Aucun versement ni retrait noté sur ce livret.</p> : shown.map((d) => {
+            {moves.length === 0 ? <p className="mt-3 text-sm text-ink-faint">Aucun versement ni retrait noté sur ce livret.</p> : <GlideBox order={`${all}${shown.map((d) => d.id).join()}`}>{shown.map((d) => {
               const pos = d.amount >= 0;
               return (
-                <div key={d.id} className="num grid grid-cols-[30px_minmax(0,1fr)_auto_28px] items-center gap-3 border-b border-line-soft py-2.5 text-sm">
+                <div key={d.id} data-glide={d.id} className="num grid grid-cols-[30px_minmax(0,1fr)_auto_28px] items-center gap-3 border-b border-line-soft py-2.5 text-sm">
                   <span aria-hidden="true" className={`grid h-[30px] w-[30px] place-items-center rounded-lg ${pos ? 'bg-gain/10 text-gain' : 'bg-accent-red/10 text-accent-red'}`}>{pos ? <ArrowDownLeft size={15} /> : <ArrowUpRight size={15} />}</span>
                   <div className="min-w-0">
                     <div className="font-semibold text-ink">{d.interest ? 'Intérêts' : pos ? 'Versement' : 'Retrait'}{d.inBalance && <span className="ml-2 text-xs font-normal text-ink-muted" title="Noté après coup : déjà compris dans le solde, il ne l’a pas changé">déjà dans le solde</span>}</div>
@@ -54,7 +55,7 @@ export default function AccountDetail({ account, deposits, actions, onClose, onP
                   ]} />
                 </div>
               );
-            })}
+            })}</GlideBox>}
           </section>
           <SavingsYears accounts={[account]} deposits={deposits.filter((d) => d.accountId === account.id)} />
         </div>

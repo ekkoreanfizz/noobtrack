@@ -53,7 +53,7 @@ export default function AllocationCard({ state, set }: { state: AppState; set: (
               <div key={c} className="contents">
                 <span className="truncate text-ink" title={c}>{c}</span>
                 <div className="relative h-2.5 rounded-full bg-line-soft">
-                  <div className="h-2.5 rounded-full" style={{ width: `${Math.min(100, pct)}%`, background: color(i, c) }} />
+                  <div className="h-2.5 rounded-full transition-[width] duration-500" style={{ width: `${Math.min(100, pct)}%`, background: color(i, c) }} />
                   {!edit && t > 0 && <div title={`Cible : ${fr(t, 0)} %`} className="absolute -top-1 h-[18px] w-0.5 rounded bg-ink" style={{ left: `calc(${Math.min(100, t)}% - 1px)` }} />}
                 </div>
                 {edit ? (

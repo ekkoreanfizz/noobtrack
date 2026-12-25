@@ -23,6 +23,9 @@ function amortize(balance: number, annualRate: number, payment: number, paid: nu
   return b;
 }
 
+/** A payment typed to the cent leaves up to 4 € after 25 or 30 years: that goes with the last payment, not a month more. */
+export const ROUNDING = 5;
+
 export const hasLoan = (a: LoanTerms) => (a.loanInitialCapital || 0) > 0 || (a.loanMonthlyPayment || 0) > 0;
 export const loanStartOf = (a: LoanTerms): string | undefined => a.loanStart ?? a.purchaseDate?.slice(0, 7) ?? undefined;
 export const paymentOf = (a: LoanTerms): number =>
@@ -48,15 +51,19 @@ export function currentRemaining(a: LoanTerms, today = new Date()): number {
   return a.remainingCredit || 0;
 }
 
-/** Month of the last payment (YYYY-MM): from the schedule (which follows a corrected capital), else from the loan start and duration. */
+/** Amount borrowed at the very start, before any change of loan. */
+export const borrowedOf = (a: LoanTerms): number => a.pastLoans?.[0]?.loanInitialCapital || a.loanInitialCapital || 0;
+export const addMonths = (ym: string, n: number): string => {
+  const t = Number(ym.slice(0, 4)) * 12 + Number(ym.slice(5, 7)) - 1 + n;
+  return `${Math.floor(t / 12)}-${String((t % 12) + 1).padStart(2, '0')}`;
+};
+
+/** Month of the last payment (YYYY-MM): the schedule's when there is one, else from the start and the length. */
 export function loanEnd(a: LoanTerms): string | undefined {
   const last = loanSchedule(a)?.at(-1);
   if (last && last.remaining <= 0.005) return last.month;
   const start = loanStartOf(a);
-  if (!start || !(a.loanDurationMonths > 0)) return undefined;
-  const [y, m] = start.split('-').map(Number);
-  const t = y * 12 + (m - 1) + a.loanDurationMonths;
-  return `${Math.floor(t / 12)}-${String((t % 12) + 1).padStart(2, '0')}`;
+  return start && a.loanDurationMonths > 0 ? addMonths(start, a.loanDurationMonths) : undefined;
 }
 
 /**
@@ -92,9 +99,16 @@ export interface LoanPayment { month: string; interest: number; principal: numbe
  * Month-by-month schedule of the loan, from the first payment to the last: interest, capital repaid
  * and capital still due after the payment. The same calculation as `currentRemaining` (payment of
  * month k after k months), and it starts again from the correction typed from the amortization table.
- * Undefined without the loan's start, amount and payment.
+ * Undefined without the loan's start, amount and payment. After a change of loan, the payments made
+ * on the former one come first, up to the month of the change.
  */
 export function loanSchedule(a: LoanTerms): LoanPayment[] | undefined {
+  const rows = rowsOf(a);
+  if (!rows || !a.pastLoans?.length) return rows;
+  return [...a.pastLoans.flatMap((p, i) => (rowsOf({ ...p, remainingCredit: 0 }) ?? []).filter((r) => r.month <= p.until && (i === 0 || r.month > a.pastLoans![i - 1].until))), ...rows];
+}
+
+function rowsOf(a: LoanTerms): LoanPayment[] | undefined {
   const start = loanStartOf(a);
   const pay = paymentOf(a);
   if (!hasLoan(a) || !start || !(a.loanInitialCapital > 0) || !(pay > 0)) return undefined;
@@ -110,8 +124,8 @@ export function loanSchedule(a: LoanTerms): LoanPayment[] | undefined {
   let b = cp && fix === 0 ? cp.value : a.loanInitialCapital;
   for (let k = 1; k <= max && b > 0.005; k++) {
     const interest = b * r;
-    // The last payment takes the rounding left over (under 1 €), as the bank does.
-    let principal = b - (pay - interest) < 1 ? b : pay - interest;
+    // The last payment takes the rounding left over (see ROUNDING), as the bank does.
+    let principal = b - (pay - interest) < ROUNDING ? b : pay - interest;
     if (principal <= 0) return undefined; // payment below the interest: the schedule would never end
     if (cp && k === fix) principal = Math.max(0, b - cp.value);
     b = cp && k === fix ? cp.value : Math.max(0, b - principal);

@@ -2,6 +2,7 @@ import type { Valuable } from '@/types';
 import type { Cell } from '@/import/xlsxRead';
 import { uid } from '@/format';
 import { withEstimate } from '@/valuables';
+import { categoryOf, guessShelf } from '@/shelves';
 
 /** One line read from a table of objects (prices per item). */
 export interface ImportLine { name: string; quantity: number; price: number; oldValue: number | null; value: number; note?: string }
@@ -69,7 +70,7 @@ export function mergeImport(list: Valuable[], lines: ImportLine[], valueDate: st
   const key = (s: string) => norm(s).replace(/\s+/g, ' ');
   for (const l of lines) {
     const i = out.findIndex((v) => key(v.name) === key(l.name));
-    let v: Valuable = i >= 0 ? { ...out[i] } : { id: uid(), name: l.name, category: 'Collection', purchasePrice: 0, estimates: [] };
+    let v: Valuable = i >= 0 ? { ...out[i] } : { id: uid(), name: l.name, category: categoryOf(guessShelf(l.name)) ?? 'Collection', purchasePrice: 0, estimates: [] };
     v.quantity = l.quantity;
     if (l.price > 0) v.purchasePrice = l.price;
     if (l.note) v.note = l.note;

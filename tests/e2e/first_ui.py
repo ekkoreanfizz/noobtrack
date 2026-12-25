@@ -24,13 +24,13 @@ with sync_playwright() as p:
     t=norm(pg.inner_text('main'))
     res['étape 1 faite']='Fait · 1 livret ajouté' in t and '1 sur 4 faites' in t
     # étape 2 : compte
-    pg.get_by_role('button',name='Ajouter un compte').click(); pg.wait_for_timeout(500)
-    res['formulaire compte ouvert']=pg.get_by_role('button',name='Créer le compte').count()==1
+    pg.get_by_role('button',name='Ajouter un compte').click(); f=pg.get_by_role('button',name='Créer le compte'); f.first.wait_for()
+    res['formulaire compte ouvert']=f.count()==1
     pg.get_by_label('Nom').fill('PEA'); pg.get_by_role('button',name='Créer le compte').click(); pg.wait_for_timeout(300)
     pg.get_by_role('button',name='Vue d’ensemble').first.click(); pg.wait_for_timeout(300)
     # étape 4 : bien
-    pg.get_by_role('button',name='Ajouter un bien').click(); pg.wait_for_timeout(500)
-    res['formulaire bien ouvert']=pg.get_by_role('button',name='Ajouter le bien').count()==1
+    pg.get_by_role('button',name='Ajouter un bien').click(); f=pg.get_by_role('dialog').get_by_role('button',name='Investissement locatif'); f.first.wait_for()
+    res['formulaire bien ouvert']=f.count()==1
     pg.get_by_role('button',name='Annuler').last.click(); pg.get_by_role('button',name='Vue d’ensemble').first.click(); pg.wait_for_timeout(300)
     # étape 3 : budget
     pg.get_by_role('button',name='Faire mon budget').click(); pg.wait_for_timeout(400)

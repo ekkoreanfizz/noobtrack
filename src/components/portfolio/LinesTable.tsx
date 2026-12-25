@@ -1,3 +1,4 @@
+import GlideBox from '@/components/GlideBox';
 import { useState } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { SUPPORT_COLORS } from '@/components/portfolio/EnvelopesCard';
@@ -58,6 +59,7 @@ export default function LinesTable({ state, env, shown, stocks, sort, toggle, dr
   const usdEnv = env.currency === 'USD';
   return (
     <>
+    <GlideBox order={shown.map((p) => p.ticker).join()}>
     <table className="w-full min-w-[640px] text-sm num">
       <thead><tr className="border-b border-line text-left text-xs text-ink-muted">
         <SortTh k="name" label="Ligne" sort={sort} onSort={toggle} className="py-2 pl-1 font-normal" />
@@ -74,7 +76,7 @@ export default function LinesTable({ state, env, shown, stocks, sort, toggle, dr
           const weight = stocks ? (r.value / stocks) * 100 : 0;
           const usdLine = r.currency === 'USD' && !!r.priceCcy;
           return (
-            <tr key={r.ticker} draggable={drag}
+            <tr key={r.ticker} data-glide={r.ticker} draggable={drag}
               onDragStart={(e) => { setDragged(r.ticker); e.dataTransfer.effectAllowed = 'move'; }}
               onDragEnd={() => { setDragged(null); setOver(null); }}
               onDragOver={(e) => { e.preventDefault(); if (over !== r.ticker) setOver(r.ticker); }}
@@ -129,6 +131,7 @@ export default function LinesTable({ state, env, shown, stocks, sort, toggle, dr
         })}
       </tbody>
     </table>
+    </GlideBox>
     {pruOf && set && <PruPrompt p={pruOf} h={holdingOf(pruOf)} onClose={() => setPruOf(null)} onSave={(v) => { set((s) => setStatementPru(s, env.id, pruOf.ticker, v)); setPruOf(null); }} />}
     {sim && <ReinforceSim p={sim} env={env} holding={holdingOf(sim)} state={state} stocks={stocks} onClose={() => setSim(null)} onOrder={() => { setSim(null); openOrder(env.id, 'buy', sim); }} />}
     </>

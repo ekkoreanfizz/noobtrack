@@ -1,3 +1,4 @@
+import { useSlideIn } from '@/useGlide';
 import DebitChecks, { debitChecksText } from '@/components/DebitChecks';
 import Subscriptions, { subscriptionsText } from '@/components/Subscriptions';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -47,6 +48,8 @@ export default function Budget({ state: current, set, year, stateFor, setYear }:
   const [importing, setImporting] = useState(false);
   const [monthIdx, setMonthIdx] = useState(start?.month ?? (thisYear === now.getFullYear() ? now.getMonth() : 0));
   const [editType, setEditType] = useState(false);
+  const hero = useRef<HTMLDivElement>(null);
+  useSlideIn(hero, thisYear * 12 + monthIdx);
   /** Month `m` of the year shown; -1 is December of the year before, 12 January of the next one. */
   const openMonth = (m: number, y = thisYear) => {
     const d = new Date(y, m, 1);
@@ -67,7 +70,7 @@ export default function Budget({ state: current, set, year, stateFor, setYear }:
   const monthsOnType = Array.from({ length: 12 }, (_, m) => m).filter((m) => !state.budgetMonths?.[m]).length;
 
   // Property loans (monthly payment + insurance) come from Immobilier: shown here, edited there.
-  const loans = useMemo<BudgetExpense[]>(() => loanExpenses(state), [state]);
+  const loans = useMemo<BudgetExpense[]>(() => loanExpenses(state, editType ? undefined : `${thisYear}-${String(monthIdx + 1).padStart(2, '0')}`), [state, editType, thisYear, monthIdx]);
 
   const rents = useMemo(() => rentIncomes(state), [state]);
   const ownIncomes = data.incomeSources ?? [];
@@ -155,7 +158,7 @@ export default function Budget({ state: current, set, year, stateFor, setYear }:
 
   const monthName = cap(MONTHS[monthIdx]);
   const card = DASH_FRAME;
-  const year12 = useMemo(() => yearTotals(state), [state]);
+  const year12 = useMemo(() => yearTotals(state, thisYear), [state, thisYear]);
   // With a statement, the month shows what really happened; the planned amounts fold up below.
   const real = useMemo(() => (editType ? null : realMonth(state, thisYear, monthIdx)), [state, thisYear, monthIdx, editType]);
   const before = useMemo(() => {
@@ -336,6 +339,7 @@ export default function Budget({ state: current, set, year, stateFor, setYear }:
         </div>
       )}
 
+      <div ref={hero}>
       {real ? <RealHero real={real} plan={{ month: monthIdx, income: totalIncome, fixed: totalFixed, courantes: totalCourantes, savings: totalSavings, reste, custom: isCustom }} before={before} onIncome={(op) => set((p) => countAsIncome(p, op))}
         year={thisYear} month={monthIdx} onMonth={openMonth} canBack={monthIdx > 0 || canOpen(thisYear - 1)} canNext={monthIdx < 11 || canOpen(thisYear + 1)} /> : (
       <BudgetHero year={thisYear} month={monthIdx} editType={editType} onMonth={openMonth} canBack={monthIdx > 0 || canOpen(thisYear - 1)} canNext={monthIdx < 11 || canOpen(thisYear + 1)}
@@ -343,6 +347,7 @@ export default function Budget({ state: current, set, year, stateFor, setYear }:
         year12={editType ? Array.from({ length: 12 }, (_, m) => ({ month: m, income: totalIncome, fixed: totalFixed, courantes: totalCourantes, savings: totalSavings, reste, custom: false })) : year12}
         paid={paidTotal} scheduled={scheduledTotal} />
       )}
+      </div>
       {!editType && !folded && <p className="-mt-2 text-[12.5px] text-ink-muted">{ownAmounts}</p>}
 
       {!editType && (

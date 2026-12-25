@@ -1,3 +1,4 @@
+import GlideBox from '@/components/GlideBox';
 import { ArrowDownLeft, ArrowUpRight, FileText } from 'lucide-react';
 import type { EmployeeMove, EmployeePlan } from '@/types';
 import { eur, eur0 } from '@/format';
@@ -21,11 +22,11 @@ export default function PlanMoves({ plan, moves, onDelete, onClose }: {
         <div className="flex flex-col gap-5">
           <section aria-label="Mouvements">
             <h3 className="border-b-[1.5px] border-line pb-2 text-[15px] font-semibold text-ink">Mouvements</h3>
-            {mine.length === 0 ? <p className="mt-3 text-sm text-ink-faint">Aucun mouvement noté sur ce plan.</p> : mine.map((m) => {
+            {mine.length === 0 ? <p className="mt-3 text-sm text-ink-faint">Aucun mouvement noté sur ce plan.</p> : <GlideBox order={mine.map((m) => m.id).join()}>{mine.map((m) => {
               const releve = m.kind === 'releve';
               const pos = m.amount >= 0;
               return (
-                <div key={m.id} className="num grid grid-cols-[30px_minmax(0,1fr)_auto_28px] items-center gap-3 border-b border-line-soft py-2.5 text-sm">
+                <div key={m.id} data-glide={m.id} className="num grid grid-cols-[30px_minmax(0,1fr)_auto_28px] items-center gap-3 border-b border-line-soft py-2.5 text-sm">
                   <span aria-hidden="true" className={`grid h-[30px] w-[30px] place-items-center rounded-lg ${releve ? 'bg-bg-hover text-ink-muted' : pos ? 'bg-gain/10 text-gain' : 'bg-accent-red/10 text-accent-red'}`}>
                     {releve ? <FileText size={15} /> : pos ? <ArrowDownLeft size={15} /> : <ArrowUpRight size={15} />}</span>
                   <div className="min-w-0"><div className="font-semibold text-ink">{MOVE_LABELS[m.kind]}</div><div className="text-[12.5px] text-ink-muted">{longDate(m.date)}</div></div>
@@ -33,7 +34,7 @@ export default function PlanMoves({ plan, moves, onDelete, onClose }: {
                   <RowMenu label="Plus d’actions sur ce mouvement" items={[{ label: 'Supprimer le mouvement', danger: true, onClick: () => onDelete(m) }]} />
                 </div>
               );
-            })}
+            })}</GlideBox>}
           </section>
           {years.length > 0 && (
             <section aria-label="Par année">

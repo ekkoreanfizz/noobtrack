@@ -36,7 +36,7 @@ export default function ReserveCard({ reserve, set, go }: { reserve: Reserve | n
       )}
       <p className="mt-3 text-[16px] text-ink">Tes livrets couvrent <b className="num font-semibold">{monthsText(months)}</b> de dépenses.</p>
       <div className="relative mt-3.5 h-2.5 rounded-full bg-line-soft">
-        <div className={`h-full rounded-full ${beyond >= 0 ? 'bg-accent-teal' : 'bg-accent-amber'}`} style={{ width: at(months) }} />
+        <div className={`h-full rounded-full transition-[width] duration-500 ${beyond >= 0 ? 'bg-accent-teal' : 'bg-accent-amber'}`} style={{ width: at(months) }} />
         <i aria-hidden="true" className="absolute -bottom-1 -top-1 w-0.5 bg-ink" style={{ left: at(goal) }} />
       </div>
       <div className="relative mb-2 mt-1.5 h-4 text-[12.5px] text-ink-muted"><span className="num absolute -translate-x-1/2 whitespace-nowrap" style={{ left: at(goal) }}>ton but : {goal} mois</span></div>

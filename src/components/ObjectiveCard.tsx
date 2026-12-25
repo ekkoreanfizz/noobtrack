@@ -92,7 +92,7 @@ export default function ObjectiveCard({ objective, values, monthly, set, year, s
           <span className="text-[13px] text-ink-muted">/ {eur0(objective.target)}{yearly ? ` en ${year}` : ''}</span>
         </div>
         <div className="relative mt-2 h-2 overflow-hidden rounded-full bg-line-soft" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)} aria-label={`Progression vers ${objective.label}`}>
-          <div className={`absolute inset-y-0 left-0 rounded-full ${done ? 'bg-gain' : 'bg-brand'}`} style={{ width: `${pct}%` }} />
+          <div className={`absolute inset-y-0 left-0 rounded-full transition-[width] duration-500 ${done ? 'bg-gain' : 'bg-brand'}`} style={{ width: `${pct}%` }} />
         </div>
       </>
     );

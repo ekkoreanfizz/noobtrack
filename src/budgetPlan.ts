@@ -130,10 +130,11 @@ export function linkSaving(state: AppState, id: string, target: string | undefin
 }
 
 export const LOAN_PREFIX = 'loan-';
-/** Loans (monthly payment + insurance) from Immobilier and Crédits, as fixed expenses of the budget. */
-export function loanExpenses(state: Pick<AppState, 'realEstateAssets' | 'loans'>): BudgetExpense[] {
+/** Loans (monthly payment + insurance) from Immobilier and Crédits, as fixed expenses of the budget; for a month before a change of loan, what was paid then. */
+export function loanExpenses(state: Pick<AppState, 'realEstateAssets' | 'loans'>, ym?: string): BudgetExpense[] {
   return [...(state.realEstateAssets ?? []), ...(state.loans ?? [])]
     .filter((a) => (a.loanMonthlyPayment || 0) + (a.loanMonthlyInsurance || 0) > 0 && (a.remainingCredit || 0) > 0)
+    .map((a) => ({ ...a, ...(ym ? a.pastLoans?.find((p) => ym <= p.until) : undefined) }))
     .map((a) => ({ id: `${LOAN_PREFIX}${a.id}`, name: /^(cr[ée]dit|pr[êe]t)\b/i.test(a.name) ? a.name : `Crédit ${a.name}`, category: 'Crédits', kind: 'fixe' as const, amount: (a.loanMonthlyPayment || 0) + (a.loanMonthlyInsurance || 0) }));
 }
 
