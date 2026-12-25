@@ -39,7 +39,10 @@ function zoneWhy({ zone: z, past: h, above }: ZoneItem): string {
 export function longTiles(d: TitleData, r: Reading, changed: boolean): Tile[] {
   const now = d.last[4], t = Date.parse(d.last[0]), mixed = !!d.video || !!d.band || changed;
   const topOf = (x: ZoneItem | LineItem) => ('zone' in x ? x.zone.hi : onLine(x.line, t));
-  const below = [...r.zones.filter((z) => !z.above), ...r.lines.filter((l) => l.role === 'tendance')].sort((a, b) => topOf(b) - topOf(a));
+  /* The band of the lows inside a zone is not one more support: the zone already says these prices. */
+  const floors = r.zones.filter((z) => !z.above), holds = (x: LineItem) => floors.find((f) => onLine(x.line, t) + x.line.thick / 2 >= f.zone.lo && onLine(x.line, t) - x.line.thick / 2 <= f.zone.hi);
+  const lows = r.lines.filter((l) => l.role === 'tendance');
+  const below = [...floors, ...lows.filter((l) => !holds(l))].sort((a, b) => topOf(b) - topOf(a));
   const rank = (x: ZoneItem | LineItem) => { const i = below.indexOf(x); return i ? `${i + 1}e soutien` : '1er soutien'; };
   const zone = (x: ZoneItem): Tile => {
     const z = x.zone, edge = x.above ? z.lo : z.hi, inside = now >= z.lo && now <= z.hi, g = (edge / now - 1) * 100, lost = z.src === 'v' && d.video ? brokenSince(d.rows('m'), z, d.video.date) : null;
@@ -54,7 +57,8 @@ export function longTiles(d: TitleData, r: Reading, changed: boolean): Tile[] {
     const note = mixed && !l.brokenAt ? FROM[l.moi ? 'm' : l.vid ? 'v' : 'c'] : '', gap = Math.abs(v - now) <= l.thick / 2 ? 'au contact' : pc(g), value = `${np(v)}${d.eu}`;
     if (low) {
       const what = l.channel ? 'Bas du canal' : 'Bande de tendance', older = l.vid && d.band && d.band.date !== d.video?.date ? ` · vidéo du ${day(d.band.date)}` : '';
-      return { ...base, band: { lo: v - l.thick / 2, hi: v + l.thick / 2 }, name: rank(x), value, gap, note, why: l.moi ? `${what}, réglé par toi${on ? ` · contacts ${on}` : ''}` : `${what} ${l.perMonth > 0 ? 'haussière' : 'baissière'} · creux ${on}`.replace('canal haussière', 'canal haussier').replace('canal baissière', 'canal baissier') + older,
+      const home = holds(x);
+      return { ...base, ...(home ? {} : { band: { lo: v - l.thick / 2, hi: v + l.thick / 2 } }), name: home ? `${what}, dans le ${rank(home)}` : rank(x), value, gap, note, why: l.moi ? `${what}, réglé par toi${on ? ` · contacts ${on}` : ''}` : `${what} ${l.perMonth > 0 ? 'haussière' : 'baissière'} · creux ${on}`.replace('canal haussière', 'canal haussier').replace('canal baissière', 'canal baissier') + older,
         tip: `Bande posée sous les grands creux : zone d’achat tant que les mois clôturent au-dessus.${l.channel ? '' : '\nPas de haut de canal : il faut deux refus séparés : le cours touche le haut, redescend dans la moitié basse, puis est rejeté une 2e fois au même endroit, 18 mois plus tard ou plus.'}\nClique pour masquer ou afficher.` };
     }
     if (l.brokenAt) return { ...base, name: 'Couvercle franchi', value: day(l.brokenAt, MY), gap: '', note, why: `Droite des sommets ${on} : elle ne bloque plus`, tip: 'Clique pour masquer ou afficher ce tracé.' };
@@ -63,7 +67,7 @@ export function longTiles(d: TitleData, r: Reading, changed: boolean): Tile[] {
       tip: 'Haut du canal : zone de vente. C’est la copie parallèle de la bande du bas, posée là où les grands sommets ont été rejetés.\nUn mois qui clôture nettement au-dessus : le canal est dépassé. Il peut alors servir de support au retour.\nClique pour masquer ou afficher.' };
   };
   const above = [...r.zones.filter((z) => z.above).map(zone), ...r.lines.filter((l) => l.role === 'couvercle').map(line)];
-  const all = [...above, ...below.map((x) => ('zone' in x ? zone(x) : line(x)))];
+  const all = [...above, ...below.map((x) => ('zone' in x ? zone(x) : line(x))), ...lows.filter(holds).map(line)];
   return all.length ? all : [{ key: null, color: 'none', name: 'Planchers et plafonds', value: 'Rien de net', gap: '', note: '', why: d.rows('m').length < 36 ? 'il faut au moins 3 ans de cours' : 'aucun grand sommet ni grand creux assez près du cours' }];
 }
 

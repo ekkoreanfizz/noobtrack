@@ -145,3 +145,12 @@ export function sameNameTarget<T extends { id: string; label: string }>(name: st
   const hits = targets.filter((t) => plainName(t.label) === n);
   return hits.length === 1 ? hits[0] : null;
 }
+
+/** The account a savings line most likely means (« Virement Livret A » → Livret A): offered, never linked by itself. */
+export function likelyTarget<T extends { id: string; label: string }>(name: string, targets: T[]): T | null {
+  const words = (v: string) => plainName(v).split(' ').filter(Boolean), line = words(name);
+  if (!line.length) return null;
+  const score = (t: T) => { const w = words(t.label), same = w.filter((x) => line.includes(x)); return same.some((x) => x.length > 2) ? same.length / w.length : 0; };
+  const rated = targets.map((t) => ({ t, s: score(t) })).filter((x) => x.s >= 0.5).sort((a, b) => b.s - a.s);
+  return rated.length && rated[0].s > (rated[1]?.s ?? 0) ? rated[0].t : null;
+}

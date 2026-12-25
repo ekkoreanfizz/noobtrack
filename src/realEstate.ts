@@ -48,8 +48,10 @@ export function currentRemaining(a: LoanTerms, today = new Date()): number {
   return a.remainingCredit || 0;
 }
 
-/** Month of the last payment (YYYY-MM), when the loan start and duration are known. */
+/** Month of the last payment (YYYY-MM): from the schedule (which follows a corrected capital), else from the loan start and duration. */
 export function loanEnd(a: LoanTerms): string | undefined {
+  const last = loanSchedule(a)?.at(-1);
+  if (last && last.remaining <= 0.005) return last.month;
   const start = loanStartOf(a);
   if (!start || !(a.loanDurationMonths > 0)) return undefined;
   const [y, m] = start.split('-').map(Number);

@@ -93,8 +93,8 @@ function Period({ mode, tabs, ...props }: Props & { mode: 'month' | 'year'; tabs
           ? `Pas encore assez d’historique : l’appli a noté ton patrimoine pour la première fois le ${b.partialFrom.split('-').reverse().join('/')}. Le bilan s’affichera dès le lendemain, en comparant les deux jours.`
           : 'Pas encore d’historique pour cette période : l’appli enregistre ton patrimoine chaque jour où elle est ouverte, à partir de ton premier lancement.') : undefined}
         tiles={[
-          { label: 'Mis de côté', value: eur0(b.saved), sub: b.savedFrom ? `depuis ${MONTHS[Number(b.savedFrom.slice(5, 7)) - 1]}, début du suivi` : 'dont crédit remboursé', tip: 'Versements sur tes comptes et capital de crédit remboursé', before: vsPrev(b.saved, prev?.saved)?.replace(/[+−]/, '') },
-          { label: 'Taux d’épargne', value: b.savingRate !== null ? `${fr(b.savingRate * 100, 1)}\u00a0%` : '—', sub: 'de tes revenus', tip: 'Ce que tu as mis de côté, divisé par tes revenus des mêmes mois', before: prev && prev.savingRate !== null ? `en ${MONTHS[prevYm.m]} : ${fr(prev.savingRate * 100, 1)}\u00a0%` : null },
+          { label: 'Mis de côté', value: eur0(b.saved), sub: 'dont crédit remboursé', tip: 'Versements sur tes comptes et capital de crédit remboursé', before: vsPrev(b.saved, prev?.saved)?.replace(/[+−]/, '') },
+          { label: 'Taux d’épargne', value: b.savingRate !== null ? `${fr(b.savingRate * 100, 1)}\u00a0%` : '—', sub: b.savedFrom ? `depuis ${MONTHS[Number(b.savedFrom.slice(5, 7)) - 1]}, début du suivi` : 'de tes revenus', tip: 'Ce que tu as mis de côté, divisé par tes revenus des mêmes mois', before: prev && prev.savingRate !== null ? `en ${MONTHS[prevYm.m]} : ${fr(prev.savingRate * 100, 1)}\u00a0%` : null },
           { label: 'Placements', value: invested !== null ? signed(invested) : '—', sub: 'marchés et dividendes', tip: 'Ce que tes placements ont rapporté ou perdu, dividendes compris, sans compter ce que tu as versé', before: vsPrev(invested, prev && prev.markets !== null ? prev.markets + prev.dividends : null) },
         ]}
         nav={(
@@ -155,8 +155,8 @@ function Period({ mode, tabs, ...props }: Props & { mode: 'month' | 'year'; tabs
         <h2 className="border-b border-line pb-2 text-[15px] font-semibold text-ink">Budget {mode === 'month' ? 'du mois' : 'de l’année'}</h2>
         <div className="mt-3 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
           <div>
-            <div className="num grid grid-cols-3 gap-2">
-              {[['Revenus', eur0(b.income)], [b.spentFromStatements ? (b.statementMonths < b.budgetMonths ? 'Dépensé et prévu' : 'Dépensé') : 'Dépenses prévues', eur0(b.spent)], [b.income - b.spent >= 0 ? 'Reste' : 'Il manque', eur0(Math.abs(b.income - b.spent))]].map(([l, v]) => (
+            <div className="num amount-boxes gap-2">
+              {[['Revenus', eur0(b.income)], [b.spentFromStatements ? (b.statementMonths < b.budgetMonths ? 'Dépensé et prévu' : 'Dépensé') : 'Dépenses prévues', eur0(b.spent)], ['Épargne', eur0(b.budgetSaved)], [b.left >= 0 ? 'Reste libre' : 'Il manque', eur0(Math.abs(b.left))]].map(([l, v]) => (
                 <div key={l} className="rounded-xl border-[1.5px] border-line bg-bg-hover/60 px-3 py-2.5"><div className="text-xs text-ink-muted">{l}</div><div className="mt-0.5 text-[18px] font-semibold text-ink">{v}</div></div>
               ))}
             </div>
