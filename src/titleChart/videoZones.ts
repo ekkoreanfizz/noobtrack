@@ -79,18 +79,34 @@ const ZONES: Record<string, Record<string, [number, number][]>> = {
   '2026-07-03': {
     'RMD': [[120.5, 135], [73.4, 89.8]], 'DXCM': [[8.6, 16.2]],
   },
-  /* A year old: checked on Neurones and Sartorius, drawn at the same prices in 2025 and in 2026. */
+  '2026-02-13': {
+    'OR.PA': [[286, 301], [164, 178]], 'PUB.PA': [[65.5, 72]], 'ENX.PA': [[98, 106]],
+  },
   '2025-12-12': {
     'AL2SI.PA': [[4.9, 5.35], [3.35, 3.7]], 'PATH': [[14.7, 16.2], [8.8, 10.6]], 'OLN': [[17.3, 18.6], [8, 10.5]], 'NBIS': [[66, 74.7]], 'AKE.PA': [[44, 54], [27, 30]], 'NKE': [[46.5, 57]],
     'TSM': [[134, 147]], 'WCN.TO': [[189, 199]], 'LULU': [[117, 130], [69, 81]], 'NVO': [[40, 47], [24.6, 30.4]],
   },
+  '2025-10-31': {
+    'BA': [[101, 119], [27, 40]], 'GOOGL': [[206, 209], [139, 143]], 'SOP.PA': [[99, 114], [44, 59.5]],
+  },
 };
 /** Videos whose address is known. */
-const VIDEOS: Record<string, string> = { '2026-12-18': 'cgTc-SoyquE', '2026-12-11': 'FpTKAw9UK74', '2026-12-04': 'ohwM66fLgMI', '2026-11-20': 'HMxWcYQqg3Q', '2026-11-13': 'KtpcwpkvnsE', '2026-11-06': 'ZsSb2fExAyg', '2026-10-30': 'dMwpdPCBtdg', '2026-10-23': 'U2Ze6er8tyc', '2026-10-16': '6AxOm0ifvWI', '2026-10-09': '0LA6516XoP4' };
+const VIDEOS: Record<string, string> = { '2026-12-18': 'cgTc-SoyquE', '2026-12-11': 'FpTKAw9UK74', '2026-12-04': 'ohwM66fLgMI', '2026-11-20': 'HMxWcYQqg3Q', '2026-11-13': 'KtpcwpkvnsE', '2026-11-06': 'ZsSb2fExAyg', '2026-10-30': 'dMwpdPCBtdg', '2026-10-23': 'U2Ze6er8tyc', '2026-10-16': '6AxOm0ifvWI', '2026-10-09': '0LA6516XoP4', '2026-02-13': '1xXLM7FnIoo', '2025-10-31': 'UDNFumsEqdE' };
 
 /** The drawing of a title in the most recent video that shows it, null when none does. */
 export function videoOf(symbol: string): VideoDrawing | null {
   if (FULL[symbol]) return FULL[symbol];
   for (const [date, titles] of Object.entries(ZONES)) if (titles[symbol]) return { date, video: VIDEOS[date], zones: titles[symbol] };
   return null;
+}
+
+/**
+ * A drawing without the supports a month has closed below since (by 5%), null when none is left. From one video to the
+ * next he drew again 45 of the 68 zones still under the price, 6 of the 28 the price had gone through (2024 to 2026).
+ */
+export function standing(v: VideoDrawing | null, months: { date: string; close: number }[]): VideoDrawing | null {
+  if (!v) return null;
+  const drawn = months.filter((m) => m.date.slice(0, 7) <= v.date.slice(0, 7)).pop(), since = months.filter((m) => m.date.slice(0, 7) > v.date.slice(0, 7));
+  const zones = v.zones.filter(([lo]) => !drawn || drawn.close < lo || since.every((m) => m.close >= lo * 0.95));
+  return zones.length === v.zones.length ? v : zones.length ? { ...v, zones } : null;
 }

@@ -4,7 +4,7 @@ import { longChannel, type LongChannel } from '@/chartTrends';
 import { cleanMonths, reading, type Drawing } from '@/longTerm';
 import { sma, type Candle } from '@/priceStats';
 import type { ChartInput, Figure, Row, Unit } from '@/titleChart/types';
-import { videoOf, type VideoDrawing } from '@/titleChart/videoZones';
+import { standing, videoOf, type VideoDrawing } from '@/titleChart/videoZones';
 import { calmLows, calmZones } from '@/titleChart/excess';
 import { pickZones } from '@/zonePick';
 
@@ -44,7 +44,7 @@ export function titleData({ symbol, unit: eu, daily, monthly, hourly }: ChartInp
   const last = row(daily[daily.length - 1]);
   /** The zones a hand would draw, best first; `under`: only those below a price. */
   const drawn = (max: number, under?: number) => calmZones(pickZones(months, max, 0, under).map(({ lo, hi }) => ({ lo, hi })), rows('m').slice(-300), calm().slice(-300), last[4]);
-  const video: VideoDrawing | null = months.length ? videoOf(symbol) : null;
+  const video: VideoDrawing | null = months.length ? standing(videoOf(symbol), months) : null;
   return { symbol, eu, units, rows, average, view, channel, video, last, read: once((): Drawing[] => reading(months)), calm, floors: once(() => drawn(3, last[4])), five: once(() => drawn(5)) };
 }
 export type TitleData = ReturnType<typeof titleData>;
