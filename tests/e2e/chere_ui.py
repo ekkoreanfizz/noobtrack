@@ -39,7 +39,10 @@ with sync_playwright() as p:
     dlg.get_by_role('button',name='10 ans',exact=True).click(); b=dlg.get_by_role('img',name='Cours de Saint-Gobain').bounding_box(); pg.mouse.move(b['x']+b['width']/2,b['y']+100); res['courbe : prix sous la souris']='tendance' in txt() and ': cours' in txt()
     pg.screenshot(path=f'{OUT}/chere_{W}.png')
     res['la page ne déborde pas']=dlg.evaluate('e=>e.scrollWidth<=e.clientWidth+1')
-    dlg.get_by_role('tab',name='Pourquoi').click(); res['pourquoi : bénéfice et taux']='a augmenté de 5,0 % par an' in txt() and '4,2 %' in txt()
+    dlg.get_by_role('tab',name='Pourquoi').click()
+    try: dlg.get_by_text('4,2').first.wait_for(timeout=8000)  # le taux américain arrive après le reste
+    except Exception: pass
+    res['pourquoi : bénéfice et taux']='a augmenté de 5,0 % par an' in txt() and '4,2 %' in txt()
     dlg.get_by_role('tab',name='Simuler mon objectif').click(); p0=txt(); dlg.get_by_label('Rendement visé par an').fill('5'); pg.wait_for_timeout(200); res['simulateur : le prix change']=txt()!=p0 and 'Prix pour atteindre ce rendement' in txt()
     dlg.get_by_role('button',name='Terminé').click(); ouvre('Amundi MSCI World'); dlg.get_by_role('tab',name='Chère ou pas ?').click(); pg.wait_for_timeout(800)
     res['ETF : pas de prix habituel, zones du graphique']='Pas de prix habituel' in txt() and 'graphique + valorisation' not in txt() and 'D’où vient ce prix' not in txt()
