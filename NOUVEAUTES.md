@@ -1,14 +1,6 @@
-- « Chère ou pas ? » : chaque zone dit d'où viennent ses prix (Tino avec la date de la vidéo, calcul de l'appli, ou toi)
-- Graphiques : quand le cours est déjà dans un support, l'appli le voit et l'affiche en premier (avant, elle ne montrait que ceux d'en dessous)
-- Graphiques : une zone part des mois qui l'ont formée (LVMH : 2019), pas de son dernier contact
-- Zones de Tino pour 19 actions de plus (L'Oréal, Alphabet, Publicis, Novo Nordisk, TSMC, Arkema…)
-- « Bas du canal » : la vraie droite de Tino pour 13 actions de plus (LVMH, L'Oréal, Safran, Michelin…), avec la date de sa vidéo
-- Une zone ou une droite de Tino que le cours a cassée depuis sa vidéo n'est plus affichée
-- Actions analysées par Tino : un petit choix au-dessus du graphique pour voir ses tracés, ceux de l'appli ou comparer les deux. Ton choix est gardé
-- Graphique : boutons « Volume » et « RSI » pour les afficher ou les masquer sous le cours. Ton choix est gardé
-- « À regarder aujourd'hui » et graphique en semaines : l'appli repère quand une action redescend sur sa moyenne 100 ou 200 semaines, marque les contacts passés (rebond ou cassée) et dit ce que vaut ce signe
-- Une action qui revient par en dessous sur sa moyenne 200 semaines n'est plus annoncée comme un rebond
-- Sur téléphone, les réglages du graphique sont rangés dans « Options »
+- Budget : nouvelle carte « Prélèvements à vérifier ». Elle regarde tes derniers relevés importés et signale un montant pris deux fois, un premier prélèvement d'un nom jamais vu, un montant bien plus haut que d'habitude ou un gros paiement chez un inconnu
+- « C'est normal » retire une ligne de la carte, et un rappel s'affiche dans « À faire » tant qu'il en reste
+- Si tu n'avais pas encore la 1.9.26 : tracés de Tino ou de l'appli au choix, boutons « Volume » et « RSI », retours sur les moyennes 100 et 200 semaines
 - Si tu n'avais pas encore la 1.9.25 : zones de Tino pour 47 actions de plus, « Vue par Tino le … » en haut de la fiche
 - Si tu n'avais pas encore la 1.9.24 : Budget autour du dernier mois importé, « Personnaliser » à côté de la page, animations courtes
 - Si tu n'avais pas encore la 1.9.23 : menu plus court (Marché en onglets, « Analyser un titre » dans Mes titres), ligne « Position » dans « À regarder aujourd'hui », Composition et Frais repliés
