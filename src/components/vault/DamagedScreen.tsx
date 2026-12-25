@@ -1,9 +1,10 @@
+import { FIRST } from '@/format';
 import { useEffect, useState } from 'react';
 import Frame from '@/components/vault/Frame';
 import { goodCopies, takeBack, type GoodCopy } from '@/vault/session';
 
 const main = 'btn-primary mt-5 w-full justify-center rounded-full py-3 text-[14px] disabled:opacity-40';
-const when = (at: number) => (at ? new Date(at).toLocaleString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : 'date inconnue');
+const when = (at: number) => (at ? new Date(at).toLocaleString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).replace(...FIRST) : 'date inconnue');
 
 /** The data file cannot be read: says so, and offers the good copies, the latest first. Nothing changes before the click. */
 export default function DamagedScreen() {

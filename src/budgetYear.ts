@@ -1,3 +1,4 @@
+import { eur0 } from '@/format';
 import type { AppState } from '@/types';
 import { getMonthData, incomeForMonth, loanExpenses, rentIncomes } from '@/budgetPlan';
 
@@ -18,3 +19,9 @@ export function monthTotals(state: AppState, month: number): MonthTotals {
 
 /** The 12 months of the year, planned. */
 export const yearTotals = (state: AppState): MonthTotals[] => Array.from({ length: 12 }, (_, m) => monthTotals(state, m));
+
+/** How to balance a month that lacks money: plan less savings, as far as they go. */
+export function lowerSavings({ reste, savings }: Pick<MonthTotals, 'reste' | 'savings'>): string | null {
+  if (reste > -0.5 || savings <= 0) return null;
+  return -reste <= savings ? `Pour y arriver, prévois ${eur0(-reste)} d’épargne en moins.` : `Même sans épargne, il manque ${eur0(-reste - savings)} : regarde aussi tes dépenses.`;
+}

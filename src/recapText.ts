@@ -4,8 +4,8 @@ import type { MarketIndex, RecapLine } from '@/recap';
 
 /**
  * The recap in two short lines, readable at a glance and built without AI:
- *   line 1, the reason found in the day's headlines (or « pas d’article ») ;
- *   line 2, whether the move comes from the company (or the fund's content) or from its market.
+ *   line 1, the reason found in the day's headlines (or « aucun article trouvé ») ;
+ *   line 2, the move against its market. The cause is never guessed.
  */
 export interface TwoLines { headline: string; detail: string; kind: string | null; articles: NewsLike[] }
 
@@ -18,12 +18,11 @@ const dayOf = (news: NewsLike[], cutoff: string) => news.filter((n) => n.time >=
 export function versusMarket(l: Pick<RecapLine, 'pct' | 'bench' | 'tag' | 'fund'>): string {
   if (!l.bench) return l.pct >= 0 ? 'Monte, sans indice de comparaison lu aujourd’hui.' : 'Baisse, sans indice de comparaison lu aujourd’hui.';
   const b = `${the(l.bench.id, l.bench.label)} (${pctTxt(l.bench.pct)})`;
-  const own = l.fund ? 'ça vient de ce que contient le fonds (ses secteurs ou ses pays)' : 'c’est lié à la société, pas au marché';
-  if (l.tag === 'suit') return `${l.pct >= 0 ? 'Monte' : 'Baisse'} comme ${b} : le mouvement vient du marché.`;
-  if (Math.sign(l.pct) !== Math.sign(l.bench.pct) && Math.abs(l.bench.pct) >= 0.1) return `${l.pct >= 0 ? 'Monte' : 'Baisse'} alors que ${b} ${l.bench.pct >= 0 ? 'monte' : 'baisse'} : ${own}.`;
+  if (l.tag === 'suit') return `${l.pct >= 0 ? 'Monte' : 'Baisse'} comme ${b}.`;
+  if (Math.sign(l.pct) !== Math.sign(l.bench.pct) && Math.abs(l.bench.pct) >= 0.1) return `${l.pct >= 0 ? 'Monte' : 'Baisse'} alors que ${b} ${l.bench.pct >= 0 ? 'monte' : 'baisse'}.`;
   const stronger = Math.abs(l.pct) > Math.abs(l.bench.pct);
   const verb = l.pct >= 0 ? (stronger ? 'Hausse bien plus forte' : 'Hausse plus faible') : stronger ? 'Baisse bien plus forte' : 'Baisse plus faible';
-  return `${verb} que ${b} : ${stronger ? own : 'elle résiste mieux que son marché'}.`;
+  return `${verb} que ${b}.`;
 }
 
 /** A line of « Ce qui a fait bouger ta journée ». */
@@ -39,7 +38,7 @@ export function lineTwo(l: RecapLine, news: NewsLike[], cutoff: string): TwoLine
     return { headline: `${l.name} : la presse parle ${kinds.map((k) => KIND_PHRASE[k.kind] ?? `de ${k.kind}`).join(' et ')}.`, detail, kind: kinds[0].kind, articles };
   }
   if (articles.length) return { headline: `${l.name} : ${articles.length} article${articles.length > 1 ? 's' : ''} du jour, sans raison claire dans les titres.`, detail, kind: null, articles };
-  return { headline: `${l.name} : pas d’article aujourd’hui.`, detail, kind: null, articles: [] };
+  return { headline: `${l.name} : aucun article trouvé, la cause n’est pas connue.`, detail, kind: null, articles: [] };
 }
 
 /** Clicking an index: the day's themes in the press, and whether the move is worldwide or local. */

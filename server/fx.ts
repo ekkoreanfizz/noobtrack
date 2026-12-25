@@ -1,3 +1,4 @@
+import { said } from '../src/said';
 /**
  * Euro reference rates of the European Central Bank (official, free, no key).
  * Published around 16:00 CET on every working day.
@@ -26,7 +27,7 @@ export async function handleFx(): Promise<{ status: number; json: unknown }> {
     if (!parsed) return { status: 502, json: { error: 'BCE : fichier illisible' } };
     return { status: 200, json: parsed };
   } catch (e) {
-    return { status: 502, json: { error: e instanceof Error ? e.message : 'réseau indisponible' } };
+    return { status: 502, json: { error: said(e) } };
   } finally {
     clearTimeout(timer);
   }

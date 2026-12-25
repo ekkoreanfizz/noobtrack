@@ -1,7 +1,7 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import MonthBars from '@/components/budget/MonthBars';
 import { eur0, fr } from '@/format';
-import type { MonthTotals } from '@/budgetYear';
+import { lowerSavings, type MonthTotals } from '@/budgetYear';
 
 export const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 const PARTS = [
@@ -50,9 +50,11 @@ export default function BudgetHero({ year, month, totals, year12, editType, paid
         <div className="mt-3 text-[13px] text-[#e9dccd]">{reste >= 0 ? 'Reste libre prévu ce mois' : 'Il manque, d’après tes montants prévus'}</div>
         <div className={`font-display num mt-0.5 text-[40px] font-semibold leading-tight tracking-tight sm:text-[50px] ${reste < 0 ? 'text-[#ffc4b8]' : ''}`}>{reste < 0 ? '−' : ''}{eur0(Math.abs(reste))}</div>
         <div className="num mt-1.5 flex flex-wrap gap-1.5 text-[12.5px]">
-          {income > 0 && <span className="rounded-full bg-white/15 px-2.5 py-0.5 font-semibold text-[#c9f0d6]" title="Épargne prévue divisée par les revenus du mois">taux d’épargne {fr(rate, 1)}{'\u00a0'}%</span>}
+          {reste < 0 && savings > 0 && <span className="rounded-full bg-white/15 px-2.5 py-0.5 font-semibold text-[#ffc4b8]" title={`Tes revenus moins tes dépenses ne couvrent pas les ${eur0(savings)} d’épargne prévus`}>épargne prévue : pas tenable</span>}
+          {income > 0 && reste >= 0 && <span className="rounded-full bg-white/15 px-2.5 py-0.5 font-semibold text-[#c9f0d6]" title="Épargne prévue divisée par les revenus du mois">taux d’épargne {fr(rate, 1)}{'\u00a0'}%</span>}
           {!editType && <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[#f1e6da]" title="Un mois suit le budget type tant que tu ne modifies pas ses montants">{totals.custom ? 'montants propres à ce mois' : 'suit le budget type'}</span>}
         </div>
+        {lowerSavings(totals) && <p className="num mt-3 text-[13px] text-[#ffe0b0]">{lowerSavings(totals)}</p>}
         {splitTotal > 0 && (
           <>
             <div className="mt-5 flex h-2.5 gap-0.5 overflow-hidden rounded-full" title="Part de tes revenus du mois">

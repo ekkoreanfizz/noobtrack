@@ -1,3 +1,4 @@
+import { said } from '@/said';
 import { useEffect, useRef, useState } from 'react';
 import { Search, Loader2 } from 'lucide-react';
 
@@ -16,10 +17,12 @@ interface Result extends PickedSecurity { held?: boolean }
 const ISIN_RE = /^[A-Z]{2}[A-Z0-9]{9}\d$/;
 
 /** One field for name, ticker or ISIN: shows held lines first, then market results. */
-export default function TickerSearch({ held, onPick, autoFocus }: {
+export default function TickerSearch({ held, onPick, autoFocus, onText }: {
   held: { ticker: string; name: string; isin?: string; type?: string }[];
   onPick: (s: PickedSecurity) => void;
   autoFocus?: boolean;
+  /** What is being typed, to filter a list below. */
+  onText?: (v: string) => void;
 }) {
   const [q, setQ] = useState('');
   const [open, setOpen] = useState(false);
@@ -50,7 +53,7 @@ export default function TickerSearch({ held, onPick, autoFocus }: {
         setError(null);
       } catch (e) {
         setRemote([]);
-        setError(e instanceof Error ? e.message : 'recherche indisponible');
+        setError(said(e, 'recherche indisponible'));
       } finally {
         setLoading(false);
       }
@@ -60,7 +63,7 @@ export default function TickerSearch({ held, onPick, autoFocus }: {
 
   const pick = (r: Result) => {
     onPick(r);
-    setQ('');
+    setQ(''); onText?.('');
     setOpen(false);
   };
 
@@ -71,7 +74,7 @@ export default function TickerSearch({ held, onPick, autoFocus }: {
         <input
           autoFocus={autoFocus}
           value={q}
-          onChange={(e) => { setQ(e.target.value); setOpen(true); setActive(0); }}
+          onChange={(e) => { setQ(e.target.value); onText?.(e.target.value); setOpen(true); setActive(0); }}
           onFocus={() => setOpen(true)}
           onBlur={() => setTimeout(() => setOpen(false), 150)}
           onKeyDown={(e) => {

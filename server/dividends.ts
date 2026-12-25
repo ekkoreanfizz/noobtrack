@@ -1,3 +1,4 @@
+import { said } from '../src/said';
 import { eurPerUnit } from './currency';
 import { toYahooSymbol } from './stockQuotes';
 
@@ -65,7 +66,7 @@ export async function handleDividends(input: unknown): Promise<{ status: number;
   const out: Record<string, (History & { toEur: number | null }) | { error: string }> = {};
   for (let i = 0; i < tickers.length; i += 6) {
     await Promise.all(tickers.slice(i, i + 6).map(async (t) => {
-      try { const h = await fetchOne(toYahooSymbol(t), from); out[t] = { ...h, toEur: await eurPerUnit(h.currency) }; } catch (e) { out[t] = { error: e instanceof Error ? e.message : 'échec' }; }
+      try { const h = await fetchOne(toYahooSymbol(t), from); out[t] = { ...h, toEur: await eurPerUnit(h.currency) }; } catch (e) { out[t] = { error: said(e, 'échec') }; }
     }));
   }
   return { status: 200, json: { results: out } };

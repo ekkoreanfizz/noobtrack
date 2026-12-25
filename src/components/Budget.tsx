@@ -18,7 +18,7 @@ import BudgetFlow, { type FlowGroup } from '@/components/BudgetFlow';
 import StatementImport from '@/components/StatementImport';
 import RealVsPlanned from '@/components/RealVsPlanned';
 import { useLocalStorage } from '@/useLocalStorage';
-import { getMonthData, incomeForMonth, incomeKindOf, INCOME_KINDS, RENT_PREFIX, rentIncomes, LOAN_PREFIX, loanExpenses, linkSaving, sameNameTarget, savedInMonth, type BudgetData } from '@/budgetPlan';
+import { getMonthData, incomeForMonth, incomeKindOf, INCOME_KINDS, RENT_PREFIX, rentIncomes, LOAN_PREFIX, loanExpenses, linkSaving, likelyTarget, sameNameTarget, savedInMonth, type BudgetData } from '@/budgetPlan';
 
 const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -187,10 +187,17 @@ export default function Budget({ state: current, set, year, stateFor, setYear }:
     return i.payMonth === monthIdx && !editType ? `Versé ce mois-ci (une fois par an)` : `Versé en ${MONTHS[i.payMonth]}`;
   };
 
-  const noteFor = (s: BudgetSaving, i: number): { text: string; warn?: boolean } => {
-    if (editType) return { text: s.target ? `Vers ${targetLabel(s.target) ?? 'un compte supprimé'}` : 'Choisis le compte pour suivre le versé' };
-    const pi = paid[i];
-    if (!s.target || !pi) return { text: 'Choisis le compte pour suivre le versé chaque mois' };
+  const noteFor = (s: BudgetSaving, i: number): { text: React.ReactNode; warn?: boolean } => {
+    const label = targetLabel(s.target), pi = paid[i];
+    // Not linked (or to an account that no longer exists): what is paid in is not followed. « Compte… » chosen by hand is left alone.
+    if (!label || (!editType && !pi)) {
+      if (s.target === '') return { text: 'Sans compte : le versé n’est pas suivi' };
+      const guess = likelyTarget(s.name, targets);
+      return guess
+        ? { text: <>Cette ligne n’est pas reliée à ton {guess.label}. <button type="button" onClick={() => setPlan((p) => linkSaving(p, s.id, guess.id, guess.label))} className="font-semibold text-brand hover:underline">Relier</button></>, warn: true }
+        : { text: 'Cette ligne n’est reliée à aucun compte : choisis-le pour suivre le versé', warn: targets.length > 0 };
+    }
+    if (editType || !pi) return { text: `Vers ${label}` };
     const left = Math.max(0, s.amount - pi.paid - pi.scheduled);
     const parts: string[] = [];
     if (pi.paid > 0) parts.push(`${eur(pi.paid)} versés`);
@@ -208,7 +215,7 @@ export default function Budget({ state: current, set, year, stateFor, setYear }:
         <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="text-[15px] font-semibold text-ink">{totalIncome > 0 ? `Où vont tes ${eur0(totalIncome)}` : 'Où va ton argent'}</h2>
-          {totalIncome > 0 && <span className="num text-[13px] text-ink-muted">taux d’épargne prévu : {fr(savingRate, 1)}&nbsp;%</span>}
+          {totalIncome > 0 && reste >= 0 && <span className="num text-[13px] text-ink-muted">taux d’épargne prévu : {fr(savingRate, 1)}&nbsp;%</span>}
         </div>
         <div role="radiogroup" aria-label="Vue du flux" className="hidden gap-1 sm:flex rounded-lg bg-bg-hover p-1 text-[13px]">
           {([['global', 'Vue globale'], ['detailed', 'Vue détaillée']] as const).map(([v, l]) => (
@@ -358,7 +365,7 @@ export default function Budget({ state: current, set, year, stateFor, setYear }:
 
       {folded ? (
         <>
-          <FoldCard id="budget-flux" title="Où vont tes revenus" summary={totalIncome > 0 ? `budget prévu : ${eur0(totalIncome)} par mois, ${fr(savingRate, 1)}\u00a0% épargnés` : 'aucun revenu prévu'}>{flow}</FoldCard>
+          <FoldCard id="budget-flux" title="Où vont tes revenus" summary={totalIncome > 0 ? `budget prévu : ${eur0(totalIncome)} par mois, ${reste < 0 ? `il manque ${eur0(-reste)}` : `${fr(savingRate, 1)}\u00a0% épargnés`}` : 'aucun revenu prévu'}>{flow}</FoldCard>
           <FoldCard id="budget-prevus" title="Mes montants prévus" summary={`Revenus ${eur0(totalIncome)} · fixes ${eur0(totalFixed)} · courantes ${eur0(totalCourantes)} · épargne ${eur0(totalSavings)}`}>
             <p className="mb-3 text-[12.5px] text-ink-muted">{ownAmounts}</p>
             {blocks}

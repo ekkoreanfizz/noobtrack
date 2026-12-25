@@ -93,8 +93,8 @@ export function buildRecap(positions: ComputedPosition[], holdings: Holding[], d
     const fund = isFund(h);
     const what = fund ? 'Le fonds' : 'L’action';
     let why = '';
-    if (bench && tag === 'suit') why = `${what} ${q.pct >= 0 ? 'monte' : 'baisse'} à peu près comme ${the(bench.id, bench.label)} (${pctTxt(bench.pct)}) : le mouvement vient surtout du marché.`;
-    else if (bench) why = `${what} fait ${tag === 'mieux' ? 'mieux' : 'moins bien'} que ${the(bench.id, bench.label)} (${pctTxt(bench.pct)}) : l’écart vient surtout ${fund ? 'de ce que contient le fonds (ses secteurs ou ses pays)' : 'de la société elle-même ou de son secteur'}, pas du marché dans son ensemble.`;
+    if (bench && tag === 'suit') why = `${what} ${q.pct >= 0 ? 'monte' : 'baisse'} à peu près comme ${the(bench.id, bench.label)} (${pctTxt(bench.pct)}).`;
+    else if (bench) why = `${what} fait ${tag === 'mieux' ? 'mieux' : 'moins bien'} que ${the(bench.id, bench.label)} (${pctTxt(bench.pct)}).`;
     lines.push({ key: keyOf(p), name: cleanName(p.name), value: p.value, pct: q.pct, dayEur, symbol: q.symbol, bench, tag, why, fund, weight: '' });
   }
   const dayEur = lines.reduce((s, l) => s + l.dayEur, 0);

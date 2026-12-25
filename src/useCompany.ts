@@ -1,3 +1,4 @@
+import { said } from '@/said';
 import { store } from '@/store';
 import { useEffect, useState } from 'react';
 import type { CompanyData } from '@/company';
@@ -34,7 +35,7 @@ export function useCompany(isin: string | undefined): { data: CompanyData | null
         try { const all = read(); all[isin] = { at, data }; store.setItem(KEY, JSON.stringify(all)); } catch { /* full */ }
         setState({ data, error: null, loading: false, at });
       })
-      .catch((e: unknown) => live && setState({ data: hit?.data ?? null, error: e instanceof Error ? e.message : 'réseau indisponible', loading: false, at: hit?.at ?? null }));
+      .catch((e: unknown) => live && setState({ data: hit?.data ?? null, error: said(e), loading: false, at: hit?.at ?? null }));
     return () => { live = false; };
   }, [isin, force]);
   return { ...state, reload: () => setForce((f) => f + 1) };

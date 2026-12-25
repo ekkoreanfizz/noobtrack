@@ -55,6 +55,7 @@ const Settings = lazy(LOADERS.settings);
 const BilanPage = lazy(LOADERS.bilan);
 import Sidebar, { MobileNav, QUICK_ACTION_EVENT, type TabId, type QuickAction, type Hints } from '@/components/Sidebar';
 import { wealthTotals } from '@/wealth';
+import { monthTotals } from '@/budgetYear';
 import { refreshAllPrices, applyFx, fillMissingExposure } from '@/quotes';
 import { useFx } from '@/fx';
 import { syncCredits } from '@/realEstate';
@@ -206,7 +207,12 @@ function AppInner() {
   }
 
   const totals = wealthTotals(state, year);
-  const hints: Hints = {
+  // Amounts of the menu: turned off in Réglages › Apparence.
+  const debt = totals.realEstateDebt + totals.otherDebt, month = monthTotals(state, new Date().getMonth());
+  const hints: Hints = !appearance.menuAmounts ? {} : {
+    dashboard: Math.abs(totals.netWorth) >= 0.5 ? eur0(totals.netWorth) : undefined,
+    credits: debt > 0 ? eur0(debt) : undefined,
+    budget: month.income > 0 ? `${month.reste < 0 ? 'manque' : 'reste'} ${eur0(Math.abs(month.reste))}` : undefined,
     savings: state.savingsAccounts.length ? eur0(totals.savingsTotal) : undefined,
     investments: state.brokerEnvelopes.length ? eur0(totals.investmentsTotal) : undefined,
     employeeSavings: totals.employeeSavingsTotal > 0 ? eur0(totals.employeeSavingsTotal) : undefined,

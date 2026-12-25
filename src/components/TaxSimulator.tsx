@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { AppState, TaxProfile } from '@/types';
-import { eur0, fr } from '@/format';
+import { FIRST, eur0, fr } from '@/format';
 import { computeDons, computeIncomeTax } from '@/tax';
 import { yearlyPayFromBudget } from '@/budgetPlan';
 import { appliedRates, paramsForIncomeOf, stateDifferences } from '@/rates';
@@ -91,7 +91,7 @@ function Simulator({ state, set, go, onReturn }: Props & { onReturn: () => void 
   const review = useMemo(() => taxReview(state, r.input, params, rates, today, placements), [state, r.input, params, rates, placements]); // eslint-disable-line react-hooks/exhaustive-deps
   const urgent = review.filter((i) => i.yearEnd), other = review.filter((i) => !i.yearEnd);
   const daysLeft = Math.ceil((new Date(year, 11, 31, 23, 59).getTime() - today.getTime()) / 864e5);
-  const verifiedAt = new Date(rates.verifiedAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
+  const verifiedAt = new Date(rates.verifiedAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }).replace(...FIRST);
   const card = `${DASH_FRAME} px-5 py-5 sm:px-6`;
 
   return (

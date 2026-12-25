@@ -1,9 +1,11 @@
+import { FIRST } from '@/format';
 import { useReducer, type ReactNode } from 'react';
 import { returnAt, soldAt, worthOf, type Mark, type Plan, type Position } from '@/valuation';
 import { inZone, money } from '@/valuationWords';
 import { readDrawn, writeDrawn } from '@/titleChart/store';
 import { Seg } from '@/components/analysis/chart/Seg';
 import Help from '@/components/analysis/Help';
+import EveningOff from '@/components/analysis/EveningOff';
 import type { PriceZone } from '@/components/analysis/value/useZones';
 
 const card = 'num flex flex-col rounded-2xl border-[1.5px] border-line-strong/60 bg-bg-card px-[18px] py-4 shadow-[0_2px_0_rgb(var(--line))]';
@@ -13,7 +15,7 @@ const yearly = (y: number) => `${y <= -0.5 ? '−' : ''}${Math.abs(Math.round(y)
 /** Where the prices of a zone come from, in a word: the day of the video, with its year once it is over. */
 function origin(z: PriceZone): string {
   if (z.from !== 'tino' || !z.date) return z.from === 'toi' ? 'à toi' : 'calculée';
-  return `Tino, ${new Date(`${z.date}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', ...(z.date.slice(0, 4) === String(new Date().getFullYear()) ? {} : { year: 'numeric' }) })}`;
+  return `Tino, ${new Date(`${z.date}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', ...(z.date.slice(0, 4) === String(new Date().getFullYear()) ? {} : { year: 'numeric' }) }).replace(...FIRST)}`;
 }
 const pct = (x: number) => Math.round(Math.abs(x) * 100);
 
@@ -22,9 +24,12 @@ function AlertButton({ symbol, at, ccy, price }: { symbol: string; at: number; c
   const [, again] = useReducer((n: number) => n + 1, 0), v = Math.round(at * 100) / 100, s = readDrawn(symbol), on = s.alertes.some((a) => a.v === v);
   if (price <= v) return <p className="mt-auto pt-3 text-[13px] text-ink-muted">Le cours y est déjà : pas d’alerte à créer.</p>;
   return (
+    <div className="mt-auto">
     <button type="button" aria-pressed={on} title={on ? 'Clique pour retirer cette alerte' : 'L’alerte se voit sur le graphique, et dans « À regarder aujourd’hui » quand le cours y arrive (titres détenus ou suivis)'}
       onClick={() => { writeDrawn(symbol, { ...s, alertes: on ? s.alertes.filter((a) => a.v !== v) : [...s.alertes, { v, up: false, d: new Date().toISOString().slice(0, 10) }] }); again(); }}
-      className={`mt-auto self-start rounded-full border-[1.5px] px-3.5 py-1.5 text-[13px] font-semibold ${on ? 'border-brand bg-brand text-on-brand' : 'border-line-strong text-ink hover:bg-bg-hover'}`}>{on ? `Alerte à ${money(v, ccy)} ✓` : 'Créer une alerte'}</button>
+      className={`rounded-full border-[1.5px] px-3.5 py-1.5 text-[13px] font-semibold ${on ? 'border-brand bg-brand text-on-brand' : 'border-line-strong text-ink hover:bg-bg-hover'}`}>{on ? `Alerte à ${money(v, ccy)} ✓` : 'Créer une alerte'}</button>
+    {on && <EveningOff className="mt-2.5" />}
+    </div>
   );
 }
 

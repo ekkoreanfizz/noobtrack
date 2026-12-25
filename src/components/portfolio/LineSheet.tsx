@@ -3,14 +3,15 @@ import type { AppState, OrderSide } from '@/types';
 import type { ComputedPosition } from '@/positions';
 import { fetchDividendHistory, lineDividends, plainLine, type DivResults } from '@/dividendStats';
 import { isContractKind } from '@/contracts';
+import type { SheetList } from '@/components/analysis/SheetNav';
 import LineSheetModal from '@/components/analysis/LineSheetModal';
 
 /**
  * The sheet of a line opened from Investissements: « Cours et risque » first (as in Analyse des titres),
  * its dividend when the line has one, and Acheter / Vendre at hand.
  */
-export default function LineSheet({ state, set, position, accountName, onClose, onOrder }: {
-  state: AppState; set: (fn: (p: AppState) => AppState) => void; position: ComputedPosition; accountName: string;
+export default function LineSheet({ state, set, position, accountName, list, onClose, onOrder }: {
+  state: AppState; set: (fn: (p: AppState) => AppState) => void; position: ComputedPosition; accountName: string; list?: SheetList;
   onClose: () => void; onOrder: (side: OrderSide) => void;
 }) {
   const [results, setResults] = useState<DivResults | null>(null);
@@ -32,5 +33,5 @@ export default function LineSheet({ state, set, position, accountName, onClose, 
       <button type="button" onClick={() => onOrder('sell')} className="btn border border-line bg-bg-card px-3 py-1.5 text-[13px] font-medium text-ink hover:bg-bg-hover">Vendre</button>
     </div>
   );
-  return <LineSheetModal line={line} dividend={withDiv} state={state} set={set} accountName={accountName} actions={actions} onClose={onClose} />;
+  return <LineSheetModal line={line} dividend={withDiv} state={state} set={set} accountName={accountName} actions={actions} list={list} onClose={onClose} />;
 }

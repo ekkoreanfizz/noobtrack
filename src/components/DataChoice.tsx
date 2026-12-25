@@ -1,11 +1,11 @@
 import LogoMark from '@/components/LogoMark';
 import { MAIN_STATE_KEY } from '@/store';
 import type { DataConflict } from '@/fileStore';
-import { eur, plural } from '@/format';
+import { FIRST, eur, plural } from '@/format';
 import { NET_WORTH_SNAPSHOTS_KEY } from '@/localSnapshots';
 import type { MultiYearState } from '@/types';
 
-const dayFr = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+const dayFr = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }).replace(...FIRST);
 
 /** What tells two sets of data apart at a glance: last net worth noted, number of orders and the last one. */
 function facts(data: Record<string, unknown>): string[] {
@@ -23,7 +23,7 @@ function facts(data: Record<string, unknown>): string[] {
 
 /** Before the app opens: this browser and the « donnees » folder hold different data. One is kept, the other is put aside. */
 export default function DataChoice({ conflict, onChoose }: { conflict: DataConflict; onChoose: (folder: boolean) => void }) {
-  const saved = new Date(conflict.savedAt).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+  const saved = new Date(conflict.savedAt).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).replace(...FIRST);
   const cards = [
     { title: 'Le dossier « donnees »', sub: `Enregistré le ${saved}, depuis un autre navigateur ou une autre copie`, list: facts(conflict.folder), folder: true },
     { title: 'Ce navigateur', sub: 'Ce que cette fenêtre avait gardé de son côté', list: facts(conflict.local), folder: false },

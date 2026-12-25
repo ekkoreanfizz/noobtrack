@@ -13,11 +13,11 @@ import PerformanceCurve from '@/components/PerformanceCurve';
 import ContractEvolution from '@/components/ContractEvolution';
 import { DashCard } from '@/components/dashboard/DashCard';
 import { onlyAccounts } from '@/components/portfolio/tabs/ScopePills';
-import { eur0, fr, plural } from '@/format';
+import { FIRST, eur0, fr, plural } from '@/format';
 
 const signed = (v: number) => `${v > 0.5 ? '+' : v < -0.5 ? '−' : ''}${eur0(Math.abs(v))}`;
 const tone = (v: number) => (v > 0.5 ? 'text-gain' : v < -0.5 ? 'text-accent-red' : 'text-ink');
-const longDay = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+const longDay = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }).replace(...FIRST);
 
 function Figure({ label, value, color, note, title, big }: { label: string; value: string; color: string; note?: React.ReactNode; title: string; big?: boolean }) {
   return (

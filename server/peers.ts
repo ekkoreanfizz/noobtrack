@@ -1,3 +1,4 @@
+import { said } from '../src/said';
 /**
  * Competitors suggested for a share (Analyse des titres › Face à ses concurrents).
  *   POST /api/concurrents { symbol } → { peers: [{ ticker, name, same: 'industry' | 'sector' }] }
@@ -69,6 +70,6 @@ export async function handlePeers(body: unknown): Promise<{ status: number; json
     }
     return { status: 200, json: { peers } };
   } catch (e) {
-    return { status: 502, json: { error: e instanceof Error ? e.message : 'réseau indisponible' } };
+    return { status: 502, json: { error: said(e) } };
   }
 }

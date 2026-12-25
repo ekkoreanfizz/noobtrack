@@ -22,7 +22,11 @@ export function firstSteps(state: AppState) {
   ];
 }
 
-export default function FirstSteps({ state, onAction }: { state: AppState; onAction: (a: QuickAction) => void }) {
+/** Nothing entered yet, and the guide in view: the page shows the guide alone, not a row of « 0 € ». */
+export const onlyGuide = (state: AppState) => store.getItem(GUIDE_HIDDEN_KEY) !== '1' && firstSteps(state).every((s) => !s.done)
+  && !state.valuables?.length && !state.loans?.length && !(state.employeePlans ?? []).some((p) => p.balance > 0);
+
+export default function FirstSteps({ state, onAction, onHide }: { state: AppState; onAction: (a: QuickAction) => void; onHide?: () => void }) {
   const [hidden, setHidden] = useState(() => store.getItem(GUIDE_HIDDEN_KEY) === '1');
   const steps = firstSteps(state);
   const done = steps.filter((s) => s.done).length;
@@ -51,7 +55,7 @@ export default function FirstSteps({ state, onAction }: { state: AppState; onAct
         ))}
       </div>
       <p className="mt-1.5 text-[12.5px] text-ink-muted">
-        Tu peux faire les étapes dans l’ordre que tu veux, ou <button onClick={() => { store.setItem(GUIDE_HIDDEN_KEY, '1'); setHidden(true); }} className="font-semibold text-brand hover:underline">masquer ce guide</button>.
+        Tu peux faire les étapes dans l’ordre que tu veux, ou <button onClick={() => { store.setItem(GUIDE_HIDDEN_KEY, '1'); setHidden(true); onHide?.(); }} className="font-semibold text-brand hover:underline">masquer ce guide</button>.
       </p>
     </section>
   );

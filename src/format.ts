@@ -44,6 +44,9 @@ export const plural = (n: number, one: string, many = `${one}s`): string => `${n
 export const isoLocal = (d: Date = new Date()): string =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
+/** « 1 juin » → « 1er juin », to put after a date written by the browser: `.replace(...FIRST)`. */
+export const FIRST: [RegExp, string] = [/(?<=^|\s)1(?=\s\p{L}{3})/u, '1er'];
+
 /**
  * Round axis graduations (steps of 1, 2, 2.5 or 5 × 10ⁿ) covering [min, max], about `count` of them;
  * 0 is always a graduation when the range crosses it.

@@ -1,3 +1,4 @@
+import { said } from '@/said';
 import { store } from '@/store';
 import { useCallback, useEffect, useState } from 'react';
 import EMBEDDED from '@/data/taux.json';
@@ -184,7 +185,7 @@ export function useRates() {
       setCheckedAt(at);
       setStatus('ok');
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'réseau indisponible');
+      setError(said(e));
       setStatus('offline');
     }
   }, []);

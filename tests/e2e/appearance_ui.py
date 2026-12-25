@@ -11,15 +11,15 @@ with sync_playwright() as p:
     res['accent forêt appliqué']=pg.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--brand').trim()")=='47 93 70'
     pg.get_by_role('radio',name='Grande').click(); pg.wait_for_timeout(200)
     res['texte grand 17.5px']=pg.evaluate("document.documentElement.style.fontSize")=='17.5px'
-    pg.get_by_role('switch').click(); pg.wait_for_timeout(200)
+    pg.get_by_role('switch',name='Mode discret').click(); pg.wait_for_timeout(200)
     res['mode discret']=pg.evaluate("document.documentElement.classList.contains('discreet')")
     pg.get_by_label('Page au démarrage') if False else None
     pg.locator('select').filter(has=pg.locator('option',has_text='Investissements')).last.select_option('budget')
     loc=pg.get_by_role('heading',name='Apparence'); loc.scroll_into_view_if_needed(); pg.wait_for_timeout(300)
     pg.screenshot(path=f'{OUT}/apparence.png')
     pg.reload(); pg.wait_for_timeout(1200)
-    res['démarrage sur Budget + réglages gardés']=pg.locator('[aria-current=page]').first.inner_text().strip()=='Budget' and pg.evaluate("document.documentElement.classList.contains('accent-foret')")
-    pg.get_by_role('switch').count()
+    res['démarrage sur Budget + réglages gardés']=pg.locator('[aria-current=page]').first.inner_text().strip().startswith('Budget') and pg.evaluate("document.documentElement.classList.contains('accent-foret')")
+    pg.get_by_role('switch',name='Mode discret').count()
     pg.get_by_role('button',name='Vue d’ensemble').first.click(); pg.wait_for_timeout(600)
     pg.screenshot(path=f'{OUT}/dash_foret_discret.png')
 for k,v in res.items(): print('OK ' if v else 'KO ',k)

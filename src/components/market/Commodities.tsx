@@ -97,12 +97,15 @@ export default function Commodities({ week = false }: { week?: boolean }) {
   );
 }
 
+/** « cents de dollar par boisseau » → « cents par boisseau »; the full words stay in the tooltip. */
+const shortUnit = (u: string) => u.replace(' de dollar', '').replace(/ \(.*\)$/, '').replace('dollars par', '$ par').replace('quintal américain', 'quintal');
+
 function Row({ item }: { item: Item }) {
   const c = item.changePercent;
   const up = (c ?? 0) >= 0;
   return (
     <div className="flex items-center gap-2 py-1 text-[13px]">
-      <span className="min-w-0 flex-1 truncate text-ink">{item.label}</span>
+      <span className="min-w-0 flex-1 truncate text-ink">{item.label}{item.unit && <span className="text-[11.5px] text-ink-muted"> · {shortUnit(item.unit)}</span>}</span>
       <span className="tabular-nums text-ink-muted" title={item.unit ? `Prix du contrat à terme, en ${item.unit} (tel que Yahoo Finance le cote)` : undefined}>{item.price == null ? '—' : fr(item.price, item.price < 10 ? 3 : 2)}</span>
       <span className={`w-[62px] rounded-full px-1.5 py-0.5 text-right text-[12px] font-semibold tabular-nums ${c == null ? 'text-ink-muted' : up ? 'bg-[#dcf2e3] text-[#1f7a45]' : 'bg-[#fbe1dc] text-[#b23a2a]'}`}>
         {c == null ? '—' : `${up ? '+' : ''}${fr(c, 2)}\u00a0%`}

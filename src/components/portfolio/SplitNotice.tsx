@@ -2,11 +2,11 @@ import { useEffect, useState } from 'react';
 import type { AppState } from '@/types';
 import type { DailyCloses } from '@/dailyPerformance';
 import { fetchDividendHistory, type DivResults } from '@/dividendStats';
-import { eur, plural, qty } from '@/format';
+import { FIRST, eur, plural, qty } from '@/format';
 import { closesRange, fetchLineCloses } from '@/lineCloses';
 import { answerSplit, splitCandidates, splitFixes, splitWords } from '@/splits';
 
-const dayFr = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+const dayFr = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }).replace(...FIRST);
 
 /** On top of Investissements: a line whose shares were split (or given free) after its purchase, with the correction ready. */
 export default function SplitNotice({ state, set }: { state: AppState; set: (fn: (p: AppState) => AppState) => void }) {

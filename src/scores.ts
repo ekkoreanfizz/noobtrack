@@ -75,6 +75,16 @@ export const shortVerdict = (v: string) => `${v.replace(/\.$/, '').split(/, |\. 
 /** What is about the price or the chart is left to their tabs. */
 const ELSEWHERE = /\bprix\b|\bcours\b|se paie|L['’]action (bouge|est plutôt calme)/i;
 export const companyPhrases = (c: CompanyScore) => ({ good: c.good.filter((t) => !ELSEWHERE.test(t)), bad: c.bad.filter((t) => !ELSEWHERE.test(t)) });
+/** What sets a company apart in a list: its least common strength and its least common weakness, not the same sentence for all. */
+export function factsOf(list: CompanyScore[]): (c: CompanyScore) => string {
+  const seen = new Map<string, number>();
+  for (const c of list) for (const t of [...c.good, ...c.bad]) seen.set(t, (seen.get(t) ?? 0) + 1);
+  const rare = (l: string[]) => [...l].sort((a, b) => (seen.get(a) ?? 0) - (seen.get(b) ?? 0));
+  return (c) => {
+    const p = companyPhrases(c), good = rare(p.good), bad = rare(p.bad);
+    return [good[0], bad[0] ?? good[1]].filter(Boolean).join(' ') || `${c.verdict.split('. ')[0].replace(/\.$/, '')}.`;
+  };
+}
 const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 export interface Filter { text: string; country: string; sector: string; sort: ScoreKey }

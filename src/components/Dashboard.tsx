@@ -4,12 +4,12 @@ import NetWorthCard from '@/components/NetWorthCard';
 import { useMemo, useState } from 'react';
 import { ChevronRight, PiggyBank, TrendingUp, Home, RefreshCw } from 'lucide-react';
 import type { AppState } from '@/types';
-import { eur0, fr } from '@/format';
+import { FIRST, eur0, fr } from '@/format';
 import { useNetWorthSnapshots, usePortfolioSnapshots } from '@/localSnapshots';
 import { gainThisMonth, trackingStart } from '@/netWorthPeriod';
 import { computePositions } from '@/positions';
 import { stateDifferences, useRates } from '@/rates';
-import FirstSteps from '@/components/FirstSteps';
+import FirstSteps, { onlyGuide } from '@/components/FirstSteps';
 import { readyMonth, reportSeen, useAutomations, useStatements } from '@/automations';
 import { computeTodos } from '@/todos';
 import { savedInYear, wealthTotals } from '@/wealth';
@@ -37,7 +37,7 @@ const quoteTime = (at: number) => {
   const t = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }).replace(':', '\u00a0h\u00a0');
   if (d.toDateString() === now.toDateString()) return t;
   const y = new Date(now); y.setDate(now.getDate() - 1);
-  return d.toDateString() === y.toDateString() ? `hier ${t}` : `${d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })} ${t}`;
+  return d.toDateString() === y.toDateString() ? `hier ${t}` : `${d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }).replace(...FIRST)} ${t}`;
 };
 const signed = (v: number) => `${v >= 0 ? '+' : '−'}${eur0(Math.abs(v))}`;
 
@@ -76,7 +76,7 @@ export default function Dashboard({ state, year, set, go, onAction }: {
   const [refreshing, setRefreshing] = useState(false);
   const [refreshMsg, setRefreshMsg] = useState<string | null>(null);
   const [layout, setLayout] = useDashboardLayout();
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState(false), [, again] = useState(0);
   const [missing, setMissing] = useState<string[]>([]);
 
   const positions = useMemo(() => computePositions(state).filter((p) => p.qty > 0), [state]);
@@ -139,12 +139,14 @@ export default function Dashboard({ state, year, set, go, onAction }: {
               {!refreshing && <> · <button onClick={() => void refresh()} className="inline-flex items-center gap-1 font-semibold text-brand hover:underline" title={quotesAt ? `Dernière mise à jour : ${new Date(quotesAt).toLocaleString('fr-FR')}. Clique pour relire tous les cours.` : 'Lire tous les cours'}><RefreshCw size={12} /> actualiser</button></>}
             </span>
           )}
-          <button onClick={() => setEditing((v) => !v)} aria-pressed={editing} className={editing ? 'btn-primary' : 'rounded-full border border-line bg-bg-card px-3 py-1.5 text-[13px] text-ink-muted hover:text-ink'} title="Choisir l’ordre des cartes, en masquer ou en ajouter (évolution détaillée, projection, secteurs…)">{editing ? 'Terminer' : 'Personnaliser'}</button>
+          {!onlyGuide(state) && <button onClick={() => setEditing((v) => !v)} aria-pressed={editing} className={editing ? 'btn-primary' : 'rounded-full border border-line bg-bg-card px-3 py-1.5 text-[13px] text-ink-muted hover:text-ink'} title="Choisir l’ordre des cartes, en masquer ou en ajouter (évolution détaillée, projection, secteurs…)">{editing ? 'Terminer' : 'Personnaliser'}</button>}
         </div>
       </div>
 
       <MoveAlert state={state} go={go} />
-      <FirstSteps state={state} onAction={onAction} />
+      <FirstSteps state={state} onAction={onAction} onHide={() => again((n) => n + 1)} />
+
+      {!onlyGuide(state) && <>
 
       <DashHero netWorth={totals.netWorth} debt={totals.otherDebt} earned={earned ? { gain: earned.gain, label: earnedLabel } : null} posts={patri} snaps={snaps} pf={pf} />
 
@@ -229,6 +231,7 @@ export default function Dashboard({ state, year, set, go, onAction }: {
         </Card>
         ) }] : []),
       ]} />
+      </>}
     </div>
   );
 }

@@ -53,7 +53,7 @@ export function CategorySelect({ value, options, onChange, onCreate }: { value: 
 export const selectCls = 'max-w-[150px] rounded-md border border-line bg-bg-input px-1.5 py-1 text-xs text-ink-muted';
 
 export function Row({ name, placeholder, amount, note, warn, tag, locked, autoFocus, onName, onAmount, menu, unit = '€' }: {
-  name: string; placeholder?: string; amount: number; note?: string; warn?: boolean; tag?: React.ReactNode; locked?: boolean; autoFocus?: boolean; unit?: string;
+  name: string; placeholder?: string; amount: number; note?: React.ReactNode; warn?: boolean; tag?: React.ReactNode; locked?: boolean; autoFocus?: boolean; unit?: string;
   onName?: (v: string) => void; onAmount?: (v: string) => void; menu?: { label: string; onClick: () => void; danger?: boolean }[];
 }) {
   // Amount typed as text so that "12,5" works; saved as a number on each change.

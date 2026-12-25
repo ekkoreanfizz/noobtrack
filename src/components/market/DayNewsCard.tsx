@@ -1,3 +1,4 @@
+import { FIRST } from '@/format';
 import { useState } from 'react';
 import Loading from '@/components/Loading';
 import { DASH_FRAME, DashTitle } from '@/components/dashboard/DashCard';
@@ -5,7 +6,7 @@ import type { NewsItem, Trend } from '@/scores';
 import { useDayNews } from '@/useScores';
 
 const FRAME = `${DASH_FRAME} px-5 py-4 sm:px-6`;
-const longDay = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+const longDay = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).replace(...FIRST);
 
 function Items({ items }: { items: NewsItem[] }) {
   return (

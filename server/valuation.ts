@@ -1,3 +1,4 @@
+import { said } from '../src/said';
 import type { SplitEvent } from './dividends';
 import { currencyOf } from './currency';
 import { emptySeries, FIELDS, perShare, readAccounts, readEsef, readRates, readSec, readSite, readSplits, sharesSince, yahoo, yearOf, type Field, type Series, type SiteData } from './valuationSources';
@@ -117,6 +118,6 @@ export async function handleValuation(body: unknown): Promise<{ status: number; 
     cache.set(id, { at: Date.now(), json });
     return { status: 200, json };
   } catch (e) {
-    return { status: 502, json: { error: e instanceof Error ? e.message : 'réseau indisponible' } };
+    return { status: 502, json: { error: said(e) } };
   }
 }

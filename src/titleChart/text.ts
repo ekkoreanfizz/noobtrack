@@ -1,3 +1,4 @@
+import { FIRST } from '@/format';
 import type { Unit } from '@/titleChart/types';
 
 /** Numbers, dates and words of the title's chart. */
@@ -6,7 +7,7 @@ export const nf = (v: number, d = 2) => v.toLocaleString('fr-FR', { minimumFract
 export const np = (v: number) => nf(v, v >= 1000 ? 0 : v >= 10 ? 1 : 2);
 export const pc = (v: number, d = 1) => `${v >= 0 ? '+' : '−'}${nf(Math.abs(v), d)}\u00a0%`;
 export const MY: Intl.DateTimeFormatOptions = { month: 'short', year: 'numeric' };
-export const day = (iso: string, o: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric' }) => new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString('fr-FR', o);
+export const day = (iso: string, o: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric' }) => new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString('fr-FR', o).replace(...FIRST);
 export const times = (n: number) => (n > 1 ? `${n} fois` : 'une fois');
 /** Different years of some dates, in order. */
 export const years = (l: { date: string }[]) => l.map((q) => q.date.slice(0, 4)).filter((y, i, a) => a.indexOf(y) === i).join(', ');

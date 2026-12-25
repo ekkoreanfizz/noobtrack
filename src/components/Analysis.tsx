@@ -10,6 +10,8 @@ import Watchlist from '@/components/analysis/Watchlist';
 import LineSheetModal from '@/components/analysis/LineSheetModal';
 import TodayList from '@/components/analysis/TodayList';
 import TitleCard from '@/components/analysis/TitleCard';
+import AlertsCard from '@/components/analysis/AlertsCard';
+import { useAgenda } from '@/useAgenda';
 import TitleTool from '@/components/analysis/TitleTool';
 import { WATCH_KEY, type WatchItem } from '@/watchlist';
 import { lineKind } from '@/exposureLines';
@@ -21,7 +23,7 @@ import { DASH_FRAME } from '@/components/dashboard/DashCard';
 
 const card = `${DASH_FRAME} px-5 py-4 sm:px-6`;
 type View = 'mine' | 'find';
-const VIEWS: { id: View; label: string }[] = [{ id: 'mine', label: 'Mes titres' }, { id: 'find', label: 'Trouver une entreprise' }];
+const VIEWS: { id: View; label: string }[] = [{ id: 'mine', label: 'Mes titres' }, { id: 'find', label: 'Entreprises notées' }];
 const pct = (v: number, d = 1) => `${v >= 0 ? '+' : '−'}${fr(Math.abs(v), d)}\u00a0%`;
 
 /**
@@ -34,6 +36,8 @@ export default function Analysis({ state, set }: { state: AppState; set: (fn: (p
   const [open, setOpen] = useState<string | null>(null);
   const [watch, setWatch] = useLocalStorage<WatchItem[]>(WATCH_KEY, []);
   const [view, setView] = useState<View>('mine');
+  const [text, setText] = useState('');
+  const next = new Map(useAgenda(state).events.filter((e) => e.kind === 'resultats' && e.ticker).map((e) => [e.ticker!.toUpperCase(), e.date]));
   const found = useTitleSheet({ state, set, watch, setWatch });
   const daily = useDaily(state);
   const load = () => {
@@ -74,13 +78,14 @@ export default function Analysis({ state, set }: { state: AppState; set: (fn: (p
         <h1 className="font-display text-[22px] font-semibold text-ink">Mes titres</h1>
         <p className="text-[13px] text-ink-muted">Ce qui bouge sur tes lignes, le verdict de chacune, et la fiche de n’importe quel titre.</p>
       </div>
+      <TitleTool state={state} set={set} watch={watch} setWatch={setWatch} onText={setText} />
       <PageTabs label="Mes titres" tabs={VIEWS} value={view} onChange={setView} />
-      {view === 'find' ? <CompanyFinder status={found.status} onPick={(c) => found.pick({ symbol: c.symbol, name: c.name, type: 'Action' })} /> : <>
-      <TitleTool state={state} set={set} watch={watch} setWatch={setWatch} />
+      {view === 'find' ? <CompanyFinder text={text} status={found.status} onPick={(c) => found.pick({ symbol: c.symbol, name: c.name, type: 'Action' })} /> : <>
       {titles.length > 0 && <TodayList titles={titles} />}
+      <AlertsCard state={state} onOpen={(symbol, name) => { const t = titles.find((x) => x.symbol === symbol); if (t) t.open(); else void found.pick({ symbol, name }); }} />
         {!hasLines ? (
           <section className={`${card} text-center`}><p className="text-[15px] font-semibold text-ink">Ajoute une première ligne</p>
-            <p className="mt-1 text-[13px] text-ink-muted">Dès que tu as une action ou un ETF dans Investissements, tu verras ici ce qui bouge et le verdict de chaque titre. En attendant, cherche un titre juste au-dessus.</p></section>
+            <p className="mt-1 text-[13px] text-ink-muted">Dès que tu as une action ou un ETF dans Investissements, tu verras ici ce qui bouge et le verdict de chaque titre. En attendant, cherche un titre en haut de la page.</p></section>
         ) : (
           <>
             <section className={card} aria-label="Tes titres">
@@ -93,7 +98,7 @@ export default function Analysis({ state, set }: { state: AppState; set: (fn: (p
                 <div className="mt-3 grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr))]">
                   {lines.map((l) => (
                     <TitleCard key={l.key} symbol={daily?.get(l.key)?.symbol ?? (l.ticker.includes('.') ? l.ticker : undefined)} name={l.name} sub={`${envName(l.envelopeId)} · ${l.ticker}`} day={dayOf(l.key)} pts={candles[symOf(l)]} isin={isinOf(l.ticker)} fund={lineKind(state.holdings.find((h) => h.envelopeId === l.envelopeId && h.ticker === l.ticker)) === 'etf'} dividend={l}
-                      badge={<WatchBadge signals={signals[symOf(l)]} />} onOpen={() => setOpen(l.key)}
+                      badge={<WatchBadge signals={signals[symOf(l)]} results={next.get(symOf(l).toUpperCase())} />} onOpen={() => setOpen(l.key)}
                       stats={[
                         { label: 'Montant', value: eur(l.value, 0) },
                         { label: 'Gain total', value: l.totalReturnPct === null ? '—' : pct(l.totalReturnPct), tone: l.totalReturnPct ?? undefined, hint: 'Hausse du cours + dividendes notés, sur ce que tu as payé' },
@@ -105,11 +110,11 @@ export default function Analysis({ state, set }: { state: AppState; set: (fn: (p
             </section>
           </>
         )}
-      <Watchlist state={state} set={set} items={watch} setItems={setWatch} />
+      <Watchlist state={state} set={set} items={watch} setItems={setWatch} next={next} />
       </>}
       {found.sheet}
 
-      {sheet && <LineSheetModal key={sheet.key} line={sheet} dividend={sheet} state={state} set={set} accountName={envName(sheet.envelopeId)} onClose={() => setOpen(null)} />}
+      {sheet && <LineSheetModal list={{ items: lines.map((l) => ({ id: l.key, name: l.name })), at: sheet.key, go: setOpen }} line={sheet} dividend={sheet} state={state} set={set} accountName={envName(sheet.envelopeId)} onClose={() => setOpen(null)} />}
     </div>
   );
 }

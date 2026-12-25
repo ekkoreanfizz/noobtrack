@@ -50,7 +50,9 @@ export default function YearStoryPage({ state, year, years, onYear, tabs }: { st
   const sold = state.brokerOrders.some((o) => o.side === 'sell' && o.ticker !== 'DEPOT' && o.ticker !== 'DCA' && o.date >= b.from && o.date.slice(0, 10) <= b.to);
   const lineRow = (label: string, l: YearLine): Row => ({ label: `${label} : ${l.name}`, sub: l.since > counted ? `depuis le ${day(l.since)}` : undefined, value: pctS(l.pct),
     tip: `Depuis le ${day(counted)}, ou depuis ton achat ou son ajout dans l’appli s’il est plus récent. Achats et ventes de l’année compris, sans les dividendes. Une ligne en dollars est comptée en dollars.` });
-  const best = lines?.[0], worst = lines && lines.length > 1 ? lines[lines.length - 1] : undefined;
+  // A line without history yet (0,0 %) is neither the best nor the worst.
+  const moved = lines?.filter((l) => Math.abs(l.pct) >= 0.05);
+  const best = moved?.[0], worst = moved && moved.length > 1 ? moved[moved.length - 1] : undefined;
   const invest: Row[] = !state.brokerOrders.length ? [] : [
     ...(lines === null ? [{ label: 'Meilleure et moins bonne ligne', value: 'lecture des cours…' }] : []),
     ...(best ? [lineRow('Meilleure ligne', best)] : []), ...(worst ? [lineRow('Moins bonne ligne', worst)] : []),
@@ -59,7 +61,7 @@ export default function YearStoryPage({ state, year, years, onYear, tabs }: { st
   ];
   const put = b.saved - b.savedLoans;
   const saving: Row[] = [
-    { label: 'Versé sur tes comptes', value: eur0(put), tip: 'Épargne et investissements, retraits déduits' },
+    { label: `Versé en ${year}`, value: eur0(put), tip: 'Depuis janvier, épargne et investissements, retraits déduits' },
     ...(b.savedLoans > 0.5 ? [{ label: 'Crédit remboursé', value: eur0(b.savedLoans), tip: 'Le capital seulement, sans les intérêts' }] : []),
     ...(story.bestMonth ? [{ label: `Ton plus gros mois : ${MONTHS[story.bestMonth.month]}`, value: signed(story.bestMonth.change), tip: 'Le mois où ton patrimoine a le plus augmenté' }] : []),
     ...(story.employee !== null && Math.abs(story.employee) > 0.5 ? [{ label: 'Épargne salariale', value: signed(story.employee), tip: 'Évolution de ton solde' }] : []),
@@ -86,10 +88,10 @@ export default function YearStoryPage({ state, year, years, onYear, tabs }: { st
         since={partial ? `depuis le ${day(partial)}` : over ? 'en un an' : 'depuis le 1er janvier'} curve={story.curve}
         empty={b.change === null ? (b.endNet === null ? `L’appli n’a rien noté en ${year}.` : 'Pas encore assez d’historique : il faut au moins deux jours notés.') : undefined}
         tiles={[
-          { label: 'Mis de côté', value: eur0(b.saved), sub: b.savedFrom ? `depuis ${MONTHS[Number(b.savedFrom.slice(5, 7)) - 1]}` : b.savingRate !== null ? `${fr(b.savingRate * 100, 0)}\u00a0% de tes revenus` : 'crédit remboursé compris', tip: 'Versements sur tes comptes et capital de crédit remboursé' },
+          { label: 'Mis de côté', value: eur0(b.saved), sub: !b.savedFrom && b.savingRate !== null ? `${fr(b.savingRate * 100, 0)}\u00a0% de tes revenus` : 'crédit remboursé compris', tip: 'Versements sur tes comptes et capital de crédit remboursé' },
           { label: 'Gagné en bourse', value: gains === null ? '—' : signed(gains), sub: 'dividendes compris', tip: 'Ce que tes placements ont rapporté ou perdu, sans compter ce que tu as versé' },
         ]} />
-      {partial && b.change !== null && <p className="-mt-2 text-[13px] text-ink-muted">L’appli suit ton patrimoine depuis le {day(counted)} : l’évolution, tes lignes, l’épargne et les dividendes partent de là, pas du 1er janvier. {year + 1} sera ta première année complète.</p>}
+      {partial && b.change !== null && <p className="-mt-2 text-[13px] text-ink-muted">L’appli suit ton patrimoine depuis le {day(counted)} : l’évolution et tes lignes partent de là, pas du 1er janvier. {year + 1} sera ta première année complète.</p>}
 
       <div className="grid gap-5 md:grid-cols-2">
         <Card title="Tes placements" rows={invest} />

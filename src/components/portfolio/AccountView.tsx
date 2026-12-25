@@ -9,6 +9,7 @@ import { useLineKind } from '@/components/portfolio/LineKindPicker';
 import { useDaily } from '@/useDaily';
 import LineSheet from '@/components/portfolio/LineSheet';
 import { dayGain, noQuoteText, noQuoteToday } from '@/dayGain';
+import { sessionWord } from '@/brief';
 import { cleanName, keyOf } from '@/recap';
 import { eur, fr, plural } from '@/format';
 import { allowsUsd, cashEur, envFxRate, usdFmt, type FxRate } from '@/fx';
@@ -219,7 +220,7 @@ export default function AccountView(props: AccountProps) {
             <button onClick={() => setShowCashPrompt({ envelopeId: viewEnv.id, mode: 'deposit' })} className="font-semibold text-white underline">Déposer</button>
             {' · '}<button onClick={() => setShowCashPrompt({ envelopeId: viewEnv.id, mode: 'withdraw' })} disabled={viewEnv.cash <= 0} className="font-semibold text-white underline disabled:opacity-40">Retirer</button>
           </HeroBox>
-          <HeroBox label="Aujourd’hui" value={today ? `${today.eur >= 0 ? '+' : '−'}${eur(Math.abs(today.eur), 0)}` : '—'} tone={today ? (today.eur >= 0 ? 'up' : 'down') : undefined}
+          <HeroBox label={sessionWord(daily)} value={today ? `${today.eur >= 0 ? '+' : '−'}${eur(Math.abs(today.eur), 0)}` : '—'} tone={today ? (today.eur >= 0 ? 'up' : 'down') : undefined}
             title={`Variation depuis la clôture de la veille, sur les lignes qui ont un cours du jour.${noQuoteText(noQuote)}`}>{today ? `${today.pct >= 0 ? '+' : '−'}${fr(Math.abs(today.pct), 2)}\u00a0% ${noQuote.length ? `· ${plural(noQuote.length, 'ligne')} sans cours du jour` : 'sur tes lignes'}` : 'cours pas encore lus'}</HeroBox>
         </>} />
 
@@ -242,6 +243,7 @@ export default function AccountView(props: AccountProps) {
               holdingOf={holdingOf} dayOf={dayOf} openOrder={openOrder} openSheet={setSheetOf} openEditPosition={openEditPosition}
               setPositionToDelete={setPositionToDelete} setDividendFor={setDividendFor} reorder={(f, t) => reorderPosition(viewEnv.id, f, t)} />
             {sheetOf && <LineSheet state={state} set={set} position={sheetOf} accountName={viewEnv.name} onClose={() => setSheetOf(null)}
+              list={{ items: shown.map((p) => ({ id: p.ticker, name: cleanName(p.name) })), at: sheetOf.ticker, go: (id) => setSheetOf(shown.find((p) => p.ticker === id) ?? null) }}
               onOrder={(side) => { const p = sheetOf; setSheetOf(null); openOrder(viewEnv.id, side, p); }} />}
             {viewEnv.statements?.length && envPositions.some((p) => !holdingOf(p)?.pruSaisi) ? (
               <p className="mt-2 text-xs text-ink-muted">« PRU estimé » : le relevé de l’assureur ne donne le total versé que pour tout le contrat ({eur(cost)}), réparti ici entre les supports selon leur valeur, d’où le même +/− % sur ces lignes. Pour la vraie plus-value d’une ligne, saisis son PRU (menu « … » → Saisir le PRU) : ton appli BoursoBank l’affiche sous le cours. Les ETF cotés suivent leur cours en Bourse ; les autres supports gardent la valeur du relevé.</p>

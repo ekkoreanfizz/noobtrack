@@ -1,3 +1,4 @@
+import { said } from '../src/said';
 /**
  * An ETF's page on justETF (French version), read for two things:
  * - its countries and sectors:  POST /api/justetf { isin } → { countries: { nom: % }, sectors: { nom: % } } | { notFound: true },
@@ -76,6 +77,6 @@ export async function handleJustEtf(body: unknown): Promise<{ status: number; js
     const parsed = parseJustEtf(html);
     return { status: 200, json: { ...(parsed ?? { notFound: true }), ter: parseTer(html) } };
   } catch (e) {
-    return { status: 502, json: { error: e instanceof Error ? e.message : 'réseau indisponible' } };
+    return { status: 502, json: { error: said(e) } };
   }
 }

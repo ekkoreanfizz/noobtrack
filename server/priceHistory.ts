@@ -1,3 +1,4 @@
+import { said } from '../src/said';
 import { toYahooSymbol } from './stockQuotes';
 import { zoneDay } from './zoneDay';
 
@@ -138,7 +139,7 @@ export async function handlePriceHistory(input: unknown): Promise<{ status: numb
   const out: Record<string, { currency: string | null; points: Candle[] } | { error: string }> = {};
   for (let i = 0; i < tickers.length; i += 6) {
     await Promise.all(tickers.slice(i, i + 6).map(async (t) => {
-      try { out[t] = await fetchOne(toYahooSymbol(t), range); } catch (e) { out[t] = { error: e instanceof Error ? e.message : 'échec' }; }
+      try { out[t] = await fetchOne(toYahooSymbol(t), range); } catch (e) { out[t] = { error: said(e, 'échec') }; }
     }));
   }
   return { status: 200, json: { results: out } };

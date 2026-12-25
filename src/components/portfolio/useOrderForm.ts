@@ -4,7 +4,8 @@ import type { ExposureDraft } from '@/components/ExposureEditor';
 import { TTF_RATE, isTtfSubject } from '@/data/ttf2026';
 import { brokerFee } from '@/fees';
 import { contractTradeFee, isContractKind } from '@/contracts';
-import { countryFromIsin, draftToHolding } from '@/exposure';
+import { countryFromIsin, draftToHolding, isFund } from '@/exposure';
+import { offerUndo } from '@/undo';
 import { envFxRate, usdFmt, useFx } from '@/fx';
 import { eur, eur0, fr, isoLocal, qty as qtyFmt, uid } from '@/format';
 import { fetchNativeBatch, fetchPriceByTicker, type PriceQuote } from '@/services/priceService';
@@ -144,6 +145,10 @@ export function useOrderForm({ state, set, selectedEnv, positions, setPriceFetch
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [orderForm.ticker]);
 
+  /** A French share may owe the 0,4 % purchase tax, and only its ISIN says so: without it the tax stays at 0. */
+  const taxUnknown = () => orderForm.side === 'buy' && !orderForm.initial && orderForm.autoTtf && !orderForm.isin.trim() && !!orderForm.ticker.trim() && !orderUsd
+    && orderDraft.type === 'Action' && !state.holdings.some((h) => h.ticker === orderForm.ticker.trim().toUpperCase() && isFund(h)) && !/\.(?!PA$)[A-Z]+$/i.test(orderForm.ticker.trim());
+
   const submitOrder = async () => {
     const qty = Number(orderForm.qty);
     const typedPrice = Number(orderForm.price);
@@ -236,6 +241,9 @@ export function useOrderForm({ state, set, selectedEnv, positions, setPriceFetch
       };
     });
 
+    const unknownTax = taxUnknown();
+    offerUndo(`${initial ? 'Ligne ajoutée' : order.side === 'buy' ? 'Achat noté' : 'Vente notée'} : ${qtyFmt(qty)} ${order.name}${unknownTax ? '. Taxe d’achat pas calculée, vérifie ton avis d’opéré' : ''}`, state);
+
     setOrderDraft({ type: 'Action', sector: '', country: '' });
     setOrderForm({
       side: 'buy',
@@ -292,5 +300,5 @@ export function useOrderForm({ state, set, selectedEnv, positions, setPriceFetch
     }
   };
 
-  return { orderDraft, setOrderDraft, editExposure, setEditExposure, orderForm, setOrderForm, orderError, setOrderError, fx, computeAutoFees, computeAutoTtf, orderEnv, orderUsd, orderFx, toEur, submitOrder };
+  return { orderDraft, setOrderDraft, editExposure, setEditExposure, orderForm, setOrderForm, orderError, setOrderError, fx, computeAutoFees, computeAutoTtf, orderEnv, orderUsd, orderFx, toEur, submitOrder, taxUnknown };
 }

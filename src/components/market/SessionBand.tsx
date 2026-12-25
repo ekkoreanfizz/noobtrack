@@ -5,7 +5,7 @@ import { buildRecap, moodOf, type MarketIndex } from '@/recap';
 import { INDEX_QUERY } from '@/recapText';
 import { useDaily } from '@/useDaily';
 import { useIndices } from '@/useIndices';
-import { eur0, fr } from '@/format';
+import { FIRST, eur0, fr } from '@/format';
 
 /** Short names: the zone is already the column's title. */
 export const SHORT: Record<string, string> = { china: 'Shanghai', kospi: 'KOSPI', world: 'MSCI World' };
@@ -32,7 +32,7 @@ function level(i: MarketIndex): string | null {
 function sessionWords(iso: string | null): string {
   if (!iso) return 'La séance';
   const d = new Date(iso);
-  const day = d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+  const day = d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).replace(...FIRST);
   const time = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }).replace(':', '\u00a0h\u00a0');
   return d.toDateString() === new Date().toDateString() ? `La séance d’aujourd’hui · cours de ${time}` : `Dernière séance : ${day} (marchés fermés depuis)`;
 }

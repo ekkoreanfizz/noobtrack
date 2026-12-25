@@ -52,6 +52,12 @@ export const dayWord = (day: string, today: string) => {
   return n <= 0 ? 'Aujourd’hui' : n === 1 ? 'Hier' : longDay(day).replace(/^./, (c) => c.toUpperCase());
 };
 
+/** « Aujourd’hui », « Hier » or the day of the last session read: on a closed day, its move is not today's. */
+export function sessionWord(daily: Map<string, DayQuote> | null, now = new Date()): string {
+  const last = [...(daily?.values() ?? [])].reduce<string | null>((m, d) => (d.time && (!m || d.time > m) ? d.time : m), null);
+  return last ? dayWord(isoOf(new Date(last)), isoOf(now)) : 'Aujourd’hui';
+}
+
 // ── The last sessions, to look back ──
 const KEY = 'noobtrack-briefs';
 export function keptBriefs(): Brief[] { try { const l = JSON.parse(store.getItem(KEY) ?? '[]'); return Array.isArray(l) ? l : []; } catch { return []; } }

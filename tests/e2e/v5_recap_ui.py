@@ -39,7 +39,7 @@ with sync_playwright() as p:
     res['autres lignes : suit le marché']='suit la baisse de son marché' in t
     res['articles repliés']='Saint-Gobain négocie le rachat' not in t and 'Voir les 2 articles' in t
     res['1re ligne : la raison']='Saint-Gobain : la presse parle d’un rachat ou d’une cession.' in t
-    res['2e ligne : société ou marché']='Baisse bien plus forte que le CAC 40 (−0,4 %) : c’est lié à la société, pas au marché.' in t
+    res['2e ligne : société ou marché']='Baisse bien plus forte que le CAC 40 (−0,4 %).' in t and 'c’est lié' not in t
     sec.get_by_role('button',name='Voir les 2 articles').click(); pg.wait_for_timeout(200)
     res['articles dépliés']=norm(sec.inner_text()).count('Saint-Gobain négocie le rachat')==1
     sec.get_by_role('button',name='Masquer les 2 articles').click()
@@ -52,7 +52,7 @@ with sync_playwright() as p:
     res['nom envoyé pour chercher les articles']='Saint-Gobain' in ' '.join(names)
     res['variation des placements']='tes placements sur la séance' in t
     sec.screenshot(path=os.path.join(OUT,'recap.png'))
-    res['ligne sans article : phrase courte']='pas d’article aujourd’hui' in t or 'suit la baisse de son marché' in t
+    res['ligne sans article : phrase courte']='aucun article trouvé' in t or 'suit la baisse de son marché' in t
     res['onglet : la séance reste ouverte (pas repliable)']=band.get_by_role('button',name='La séance').count()==0 and 'ambiance du marché' in band.inner_text()
     # Site indisponible
     pg.unroute('**/api/stock-quotes'); pg.unroute('**/api/marche')

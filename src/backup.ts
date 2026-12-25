@@ -75,16 +75,19 @@ export async function importBackup(file: File, secret?: string): Promise<number>
   }
   const obj = parsed as Partial<BackupFile> & { years?: unknown; currentYear?: unknown };
 
-  let entries: Record<string, string>;
+  let entries: Record<string, string>, whole = true;
   if (isSealed(obj?.coffre)) entries = await openBackup(obj.coffre, secret);
   else if (isSealed(obj)) entries = await openBackup(obj, secret);
   else if (obj && obj.app === 'fin-tracker' && obj.data && typeof obj.data === 'object') entries = asText(obj.data);
-  else if (obj && typeof obj.years === 'object' && typeof obj.currentYear === 'number') entries = { [MAIN_STATE_KEY]: JSON.stringify(obj) };
+  else if (obj && typeof obj.years === 'object' && typeof obj.currentYear === 'number') { entries = { [MAIN_STATE_KEY]: JSON.stringify(obj) }; whole = false; }
   else if (obj && typeof obj === 'object' && MAIN_STATE_KEY in obj) entries = asText(obj as Record<string, unknown>);
   else throw new Error("Format non reconnu : ce n'est ni une sauvegarde de l'appli, ni des données exportées de l'ancienne version.");
   const list = Object.entries(entries).filter(([k]) => isAppKey(k));
   if (list.length === 0) throw new Error('La sauvegarde est vide.');
 
+  // A whole backup replaces everything: what it does not hold (a setting changed since) must not stay.
+  const kept = new Set(list.map(([k]) => k));
+  if (whole) for (const k of store.keys()) if (isAppKey(k) && !kept.has(k)) store.removeItem(k);
   for (const [k, v] of list) store.setItem(k, v);
   store.setItem(LAST_BACKUP_KEY, String(Date.now()));
   await saveNow();

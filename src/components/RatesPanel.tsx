@@ -3,7 +3,7 @@ import { RefreshCw, Check, AlertTriangle, CloudOff, ArrowRight } from 'lucide-re
 import type { AppState } from '@/types';
 import { Panel } from '@/components/ui';
 import { applyRatesToState, perCaps, stateDifferences, useRates, type RateChange, type Rates } from '@/rates';
-import { fr } from '@/format';
+import { FIRST, fr } from '@/format';
 
 const date = (iso?: string) => (iso ? iso.split('-').reverse().join('/') : '—');
 const eur = (v: number) => `${v.toLocaleString('fr-FR')}\u00a0€`;
@@ -46,7 +46,7 @@ export default function RatesPanel({ state, set }: { state: AppState; set: (fn: 
   const rates = useRates();
   const [busy, setBusy] = useState(false);
   const stale = stateDifferences(state, rates.applied);
-  const checked = rates.checkedAt ? new Date(rates.checkedAt).toLocaleString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : null;
+  const checked = rates.checkedAt ? new Date(rates.checkedAt).toLocaleString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).replace(...FIRST) : null;
 
   const applyUpdate = async () => {
     setBusy(true);

@@ -44,7 +44,7 @@ export default function AutomationsPanel({ state, set }: { state: AppState; set:
         {msg && <p role="status" className={`mt-3 rounded-lg px-3 py-2 text-[13px] ${msg.ok ? 'bg-gain/10 text-ink' : 'bg-accent-red/10 text-accent-red'}`}>{msg.text}</p>}
         {a.evening && <button type="button" disabled={busy} onClick={() => void act(testNotification, 'Une notification d’essai vient d’être envoyée. Rien en bas de l’écran ? Regarde si Windows est en mode « Ne pas déranger ».', 'La notification n’est pas partie.')} className="btn-ghost mt-3 text-[13px]">Envoyer une notification d’essai</button>}
         <p className="mt-3 text-[13px] text-ink-muted">{can === false ? 'Fonctionne avec Noobtrack.exe sous Windows seulement.' : 'Tes données restent chiffrées. Pour cette vérification, l’appli garde à part, en clair dans ton dossier, le nom de tes titres et tes alertes de prix : jamais tes montants ni tes quantités.'}</p>
-        <p className="mt-1.5 text-[13px] text-ink-muted">Tes alertes se posent sur le graphique d’un titre, avec l’outil « Alerte de prix ».</p>
+        <p className="mt-1.5 text-[13px] text-ink-muted">Tes alertes se posent sur le graphique d’un titre, avec l’outil « Alerte de prix ». La liste est dans « Mes titres ».</p>
       </section>
       <div className="flex flex-col gap-4">
         <section className={card} aria-label="Relevés d’assurance vie et PER">

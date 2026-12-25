@@ -36,7 +36,7 @@ export interface PanelProps {
 export default function OrderPanel(props: PanelProps) {
   const { order, state, set, positions, scopePositions, envOf, orderModalRef, showAddOrderInEnv, setShowAddOrderInEnv, priceFetch, showManualTicker, setShowManualTicker,
     showCashPrompt, setShowCashPrompt, cashPromptAmount, setCashPromptAmount, quickCashAdjust, dividendFor, setDividendFor, contractImport, setContractImport } = props;
-  const { orderDraft, setOrderDraft, editExposure, setEditExposure, orderForm, setOrderForm, orderError, setOrderError, fx, computeAutoFees, computeAutoTtf, orderEnv, orderUsd, orderFx, toEur, submitOrder } = order;
+  const { orderDraft, setOrderDraft, editExposure, setEditExposure, orderForm, setOrderForm, orderError, setOrderError, fx, computeAutoFees, computeAutoTtf, orderEnv, orderUsd, orderFx, toEur, submitOrder, taxUnknown } = order;
   return (
     <>
       {/* Panneau « Nouvel ordre » (à droite) */}
@@ -66,7 +66,7 @@ export default function OrderPanel(props: PanelProps) {
         const profile = brokerId ? state.brokerFeeProfiles[brokerId] : undefined;
         const close = () => { setShowAddOrderInEnv(false); setOrderError(null); };
         return (
-          <SideSheet label="Nouvel ordre">
+          <SideSheet label="Nouvel ordre" onClose={close}>
             <button aria-label="Fermer" onClick={close} className="absolute inset-0 bg-ink/35" />
             <div ref={orderModalRef} className="relative flex h-full w-full max-w-[480px] flex-col overflow-y-auto border-l border-line bg-bg-card shadow-2xl">
               <div className="sticky top-0 z-10 flex items-center justify-between border-b border-line bg-bg-card/95 px-6 py-4 backdrop-blur">
@@ -229,6 +229,12 @@ export default function OrderPanel(props: PanelProps) {
                 </div>
                 )}
 
+                {taxUnknown() && (
+                  <div role="status" className="rounded-lg bg-warn-bg px-3.5 py-2.5 text-[13px] text-ink">
+                    <b className="font-semibold text-accent-amber">Taxe d’achat pas calculée.</b> Le code ISIN manque : si l’action est concernée, il faut ajouter {fr(TTF_RATE, 1)}{'\u00a0'}%.{' '}
+                    {!showManualTicker && <button type="button" onClick={() => setShowManualTicker(true)} className="font-semibold text-brand hover:underline">Ajouter l’ISIN</button>}
+                  </div>
+                )}
                 {orderError && <div className="rounded-lg border border-accent-red/30 bg-accent-red/10 px-3 py-2 text-sm text-accent-red">{orderError}</div>}
 
                 <div className="mt-auto flex justify-end gap-2 pt-2">
