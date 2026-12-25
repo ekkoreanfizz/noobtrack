@@ -4,8 +4,9 @@ import type { BrokerOrder } from '@/types';
  * Day-by-day curves of the securities, from the orders and Yahoo's daily closes.
  *
  * 1. Performance (`index`): each trading day, r = (V_end − V_start − F) / base, with F the money put into
- *    the lines that day (purchases with fees, minus sales). A purchase counts from the start of the day
- *    (base = V_start + F), a sale half (base = V_start + F / 2). Days are chained, so a payment never
+ *    the lines that day (purchases with fees, minus sales) and base = V_start + the day's purchases: a purchase counts
+ *    from the start of the day, a sale at its end, so selling never changes the percentage, and a line bought and sold
+ *    the same day counts for the money really put in it. Days are chained, so a payment never
  *    shows as a gain. A dividend counts as a gain of its day. Only Yahoo closes are used, the app's live price never mixes in (no false jump
  *    on the last point).
  * 2. Value at today's quantities (`atCurrentQty`): today's shares × each day's close. It shows how the
@@ -66,22 +67,23 @@ export function dailyPerformance(input: DailyInput): DailyResult {
   const paid = [...(input.dividends ?? [])].sort((a, b) => a.date.localeCompare(b.date));
   let vPrev = 0, idx = 1, i = 0, k = 0, invested = 0;
   for (const d of allDays.filter((x) => x >= first.slice(0, 10))) {
-    let f = 0;
+    let f = 0, bought = 0;
     while (i < orders.length && orders[i].date.slice(0, 10) <= d) {
       const o = orders[i++];
-      const sign = o.side === 'buy' ? 1 : -1;
+      const sign = o.side === 'buy' ? 1 : -1, before = f;
       qty.set(o.ticker, (qty.get(o.ticker) ?? 0) + sign * o.qty);
       lastPrice.set(o.ticker, o.price);
       // A line already held comes in at its market value: what it gained before is not this period's.
       if (o.initial || o.date < start) f += sign * o.qty * (priceEur(o.ticker, d) ?? o.price);
       else f += o.side === 'buy' ? o.qty * o.price + o.fees + (o.ttf || 0) : -(o.qty * o.price - o.fees);
+      if (o.side === 'buy') bought += f - before;
     }
     let v = 0;
     for (const [t, q] of qty) if (q > 1e-9) v += q * (priceEur(t, d) ?? lastPrice.get(t) ?? 0);
     let received = 0;
     while (k < paid.length && paid[k].date <= d) received += paid[k++].amount;
     invested += f;
-    const base = f >= 0 ? vPrev + f : vPrev + f / 2;
+    const base = vPrev + bought;
     const r = base > 1e-6 ? (v + received - vPrev - f) / base : 0;
     idx *= 1 + r;
     perf.push({ date: d, index: idx, value: v, invested });

@@ -79,7 +79,8 @@ export default function PerformanceCurve({ orders, holdings, title, envelopes, d
     return (periodStart(lastDay, p.key) ?? '') >= firstDay || i === 0;
   });
   const period = offered.some((p) => p.key === view[mode]) ? view[mode] : offered.at(-1)!.key;
-  const from = lastDay ? periodStart(lastDay, period) : null;
+  // A period longer than the history is « Depuis le début »: the first day's purchases count in it too.
+  const start = lastDay ? periodStart(lastDay, period) : null, from = start && firstDay && start <= firstDay ? null : start;
 
   const perfView = useMemo(() => {
     if (!daily || !closes) return null;
@@ -99,8 +100,8 @@ export default function PerformanceCurve({ orders, holdings, title, envelopes, d
     const rows = daily.perf.filter((p) => !from || p.date >= from).map((p) => ({ date: p.date, value: +p.value.toFixed(2), invested: +p.invested.toFixed(2) }));
     if (rows.length < 2) return null;
     const a = rows[0], b = rows.at(-1)!;
-    const added = b.invested - a.invested;
-    return { rows, gain: b.value - a.value - added, added };
+    const before = from ? a : { value: 0, invested: 0 }, added = b.invested - before.invested;
+    return { rows, gain: b.value - before.value - added, added };
   }, [daily, from]);
 
   const preset = BENCHMARKS.find((b) => b.symbol === bench.symbol);
