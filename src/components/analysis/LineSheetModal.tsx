@@ -13,6 +13,7 @@ import ValueSheet from '@/components/analysis/value/ValueSheet';
 import { useValuation } from '@/useValuation';
 import { useSectorRead } from '@/useSectorRead';
 import { useDaily } from '@/useDaily';
+import ScoreCard from '@/components/scores/ScoreCard';
 import Glance from '@/components/analysis/Glance';
 import { useIsin } from '@/useIsins';
 import { lastSeen } from '@/titleChart/lastSeen';
@@ -30,7 +31,9 @@ export default function LineSheetModal({ line, dividend, state, set, accountName
 }) {
   const [tab, setTab] = useState<SheetTab>('risque');
   const shown: SheetTab = tab === 'dividende' && !dividend ? 'risque' : tab;
-  const symbol = useDaily(state)?.get(line.key)?.symbol ?? line.ticker;
+  const found = useDaily(state)?.get(line.key)?.symbol, symbol = found ?? line.ticker;
+  // « EL » typed for a French line is EL.PA, not Estée Lauder: no score until its real symbol is known.
+  const sure = !!found || line.ticker.includes('.') || line.envelopeId === 'watch';
   // The ISIN: given (watchlist), else from the line's orders or its holding.
   const given = isin ?? state.brokerOrders.find((o) => o.ticker === line.ticker && o.isin)?.isin ?? state.holdings.find((h) => h.ticker === line.ticker && h.isin)?.isin;
   const { isin: code, searching } = useIsin(symbol, given);
@@ -43,6 +46,7 @@ export default function LineSheetModal({ line, dividend, state, set, accountName
   return (
     <Modal open onClose={onClose} title={line.name} maxWidth="max-w-[min(1480px,calc(96vw/var(--ui-zoom,1)))]">
       <p className="-mt-2 mb-2 text-[13px] text-ink-muted">{subtitle ?? `${accountName} · ${line.qty.toLocaleString('fr-FR')} part${line.qty > 1 ? 's' : ''} · PRU ${eur(line.avgCost)} · cours ${eur(line.price)}`}{code && <span title={given ? undefined : 'Trouvé automatiquement dans le registre officiel européen (ESMA) et confirmé par Yahoo Finance'}> · ISIN {code}</span>}{seen && <> · {seen.url ? <a className="underline decoration-line-strong underline-offset-2 hover:text-ink" target="_blank" rel="noreferrer" title="Ouvrir la vidéo du Podcast de la Bourse. Un repère, pas un avis d’achat." href={seen.url}>{seenOn}</a> : seenOn}</>}</p>
+      {!fund && sure && <ScoreCard symbol={symbol} />}
       <Glance symbol={symbol} isin={code} searching={searching} fund={fund} dividend={dividend} valuation={valuation} sector={sector} onTab={setTab} />
       <div className="flex flex-wrap items-start justify-between gap-2"><SheetTabs tab={shown} onTab={setTab} noDividend={!dividend} />{actions}</div>
       <ErrorBoundary what="Cet onglet" on={shown}>{shown === 'entreprise' ? <CompanySheet key="e" isin={code} searching={searching} symbol={symbol} price={line.price} /> : shown === 'prix' ? <ValueSheet key="p" v={valuation} symbol={symbol} name={line.name} peers={peerStore?.peers ?? holding?.peers ?? NO_PEERS} />

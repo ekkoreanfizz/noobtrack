@@ -46,7 +46,7 @@ export default function VideoTitleModal({ titles, places, index, onIndex, state,
     if (!t.symbol) return;
     setNote('Ouverture de la fiche…');
     try {
-      const q = (await fetchPricesBatch([{ ticker: t.symbol }])).get(t.symbol.toUpperCase());
+      const q = (await fetchPricesBatch([{ ticker: t.symbol, exact: true }])).get(t.symbol.toUpperCase());
       if (!q?.price) throw new Error('no price');
       setNote(null); setSheet(q.price);
     } catch { setNote('Le cours n’a pas pu être lu (connexion). Réessaie plus tard.'); }

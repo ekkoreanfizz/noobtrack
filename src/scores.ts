@@ -1,0 +1,75 @@
+/** Scores of large companies (scores.json) and the day's news (actualite.json), checked before being shown. */
+
+export interface Source { text: string; source: string; url: string }
+export interface CompanyScore {
+  symbol: string; name: string; country: string; sector: string;
+  /** Out of 100. Null when the accounts do not allow it. */
+  global: number; long: number | null; short: number | null; basics: number | null; growth: number | null; price: number | null;
+  /** Likeness with the shares that ended among the best 10 % (US only). */
+  potential: number | null;
+  verdict: string; good: string[]; bad: string[]; check: string[]; why: Source[];
+}
+export interface Scores { date: string; list: CompanyScore[] }
+export type Trend = -1 | 0 | 1;
+export interface IndexTrend { name: string; place: string; short: Trend; mid: Trend; long: Trend }
+export interface NewsItem extends Source { title: string }
+export interface DayNews { date: string; title: string; summary: string; day: NewsItem[]; background: NewsItem[]; indices: IndexTrend[] }
+
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const str = (v: unknown): v is string => typeof v === 'string';
+const web = (v: unknown): v is string => str(v) && v.startsWith('https://');
+const mark = (v: unknown) => (typeof v === 'number' && v >= 0 && v <= 100 ? Math.round(v) : null);
+const rows = (v: unknown): unknown[][] => (Array.isArray(v) ? v.filter(Array.isArray) : []);
+
+/** Null when the file is not the one expected; a line that is not right is left out. */
+export function parseScores(json: unknown): Scores | null {
+  const j = json as { v?: number; date?: unknown; phrases?: unknown; titres?: unknown } | null;
+  if (j?.v !== 1 || !str(j.date) || !DATE.test(j.date) || !Array.isArray(j.phrases)) return null;
+  const said = j.phrases as unknown[];
+  const words = (v: unknown) => (Array.isArray(v) ? v.map((i) => said[i as number]).filter(str) : []);
+  const list: CompanyScore[] = [];
+  for (const [symbol, name, country, sector, g, lt, kt, fo, cr, va, po, av, pf, pm, vf, why] of rows(j.titres)) {
+    const global = mark(g);
+    if (!str(symbol) || !str(name) || !str(country) || !str(sector) || global === null) continue;
+    list.push({ symbol, name, country, sector, global, long: mark(lt), short: mark(kt), basics: mark(fo), growth: mark(cr), price: mark(va), potential: mark(po),
+      verdict: words([av])[0] ?? '', good: words(pf), bad: words(pm), check: words(vf),
+      why: rows(why).flatMap(([text, source, url]) => (str(text) && str(source) && web(url) ? [{ text, source, url }] : [])) });
+  }
+  return list.length ? { date: j.date, list } : null;
+}
+
+const news = (v: unknown): NewsItem[] => rows(v).flatMap(([title, text, source, url]) => (str(title) && str(text) && str(source) && web(url) ? [{ title, text, source, url }] : []));
+const trend = (v: unknown): v is Trend => v === -1 || v === 0 || v === 1;
+
+export function parseDayNews(json: unknown): DayNews | null {
+  const j = json as { v?: number; date?: unknown; titre?: unknown; resume?: unknown; jour?: unknown; fond?: unknown; indices?: unknown } | null;
+  if (j?.v !== 1 || !str(j.date) || !DATE.test(j.date) || !str(j.titre) || !str(j.resume)) return null;
+  return { date: j.date, title: j.titre, summary: j.resume, day: news(j.jour), background: news(j.fond),
+    indices: rows(j.indices).flatMap(([name, place, short, mid, long]) => (str(name) && str(place) && trend(short) && trend(mid) && trend(long) ? [{ name, place, short, mid, long }] : [])) };
+}
+
+export type ScoreKey = 'global' | 'long' | 'short' | 'basics' | 'growth' | 'price';
+export const SCORE_NAMES: Record<ScoreKey, string> = { global: 'Générale', long: 'Long terme', short: 'Court terme', basics: 'Fondamentaux', growth: 'Croissance', price: 'Prix face aux gains' };
+export const SCORE_HELP: Record<ScoreKey, string> = {
+  global: 'Note sur 100 : fondamentaux 40 %, croissance 20 %, prix 20 %, graphique 20 %. Moins de 8 points d’écart entre deux entreprises ne veut rien dire.',
+  long: 'La qualité et le prix de l’entreprise, sans regarder le graphique : fondamentaux pour la moitié, croissance et prix pour un quart chacun.',
+  short: 'L’élan du cours et le risque de secousse dans le mois. Il ne dit pas si l’action va monter.',
+  basics: 'Bénéfice en vrai cash, dette, nombre d’actions et marge. Pour une banque ou un assureur : ce qu’elle gagne sur l’argent des actionnaires.',
+  growth: 'Rythme des ventes et du bénéfice sur les dernières années.',
+  price: 'Le cours face au bénéfice et au cash d’aujourd’hui. « Chère ou pas ? » compare l’action à son propre passé : les deux peuvent dire autre chose.',
+};
+/** From this likeness on, a US share is listed among « Pépites possibles ». */
+export const GEM = 90;
+
+export const toneOf = (v: number | null): 'good' | 'mid' | 'bad' | 'none' => (v === null ? 'none' : v >= 67 ? 'good' : v >= 34 ? 'mid' : 'bad');
+const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+export interface Filter { text: string; country: string; sector: string; sort: ScoreKey; gems: boolean }
+/** Every word asked must be in the name, the symbol, the country or the sector. */
+export function findCompanies(list: CompanyScore[], f: Filter): CompanyScore[] {
+  const asked = plain(f.text).split(/\s+/).filter(Boolean);
+  const by = (c: CompanyScore) => (f.gems ? c.potential : c[f.sort]) ?? -1;
+  return list.filter((c) => (!f.country || c.country === f.country) && (!f.sector || c.sector === f.sector) && (!f.gems || (c.potential ?? 0) >= GEM)
+    && (!asked.length || ((all) => asked.every((w) => all.includes(w)))(plain(`${c.name} ${c.symbol} ${c.country} ${c.sector}`))))
+    .sort((a, b) => by(b) - by(a) || b.global - a.global || a.name.localeCompare(b.name, 'fr'));
+}

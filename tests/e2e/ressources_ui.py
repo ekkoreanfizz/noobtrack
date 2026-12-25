@@ -30,7 +30,7 @@ with sync_playwright() as p:
     ctx=br.new_context(viewport={'width':1440,'height':1000},permissions=['clipboard-read','clipboard-write']); pg=ctx.new_page(); pg.on('pageerror',lambda e: errs.append(str(e)[:300]))
     pg.route('**/api/**',lambda r: js(r,{}))
     pg.route('**/api/historique',hist); pg.route('**/api/flux',flux); pg.route('**/api/resumes',lambda r: js(r,SUM)); pg.route('**/api/search',lambda r: js(r,{'results':[]}))
-    pg.route('**/api/stock-quotes',lambda r: js(r,{'quotes':[{'ticker':t,'price':100,'changePercent':0.4,'currency':'EUR','resolvedSymbol':t} for t in json.loads(r.request.post_data or '{}').get('tickers',[])]}))
+    pg.route('**/api/stock-quotes',lambda r: js(r,{'quotes':[{'ticker':t,'price':100,'changePercent':0.4,'currency':'EUR','resolvedSymbol':t} for t in (lambda b: b.get('tickers',[])+b.get('nativeTickers',[]))(json.loads(r.request.post_data or '{}'))]}))
     pg.context.route('**://www.youtube-nocookie.com/**',lambda r: r.fulfill(status=200,content_type='text/html',body='lecteur'))
     try:
         seed(pg)

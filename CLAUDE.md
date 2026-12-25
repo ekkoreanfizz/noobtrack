@@ -226,6 +226,10 @@ Utilisateur : Aubin, sur un PC Windows (le dossier `donnees` à côté de son ex
 - 1.9.27 : « Prélèvements à vérifier » (Budget) : `debitChecks.ts` (`reviewDebits`, relevés des 62 derniers jours : même montant pris 2 ou 3 fois, premier prélèvement d'un nom, montant au moins doublé, gros paiement jamais vu),
   carte `DebitChecks.tsx`, rappel dans « À faire », lignes notées normales dans `debitsSeen`. Jamais le mot fraude : « à vérifier ». Rien n'est dit deux fois avec Abonnements (`unusualJump`, nouveau prélèvement seul).
   Tests : `tests/logic/debits.ts`, `tests/e2e/debits_ui.py`.
+- Notes des entreprises et actualité du soir (version après la 1.9.26) : `scores.json` et `actualite.json` (racine), lus sur GitHub `main` par `/api/scores` et `/api/actualite` (`server/scores.ts`) : pousser ces seuls fichiers met l'appli à jour.
+  Seulement nos notes, nos phrases et les liens des sources : jamais les chiffres de Yahoo ou de CompaniesMarketCap. Lecture et recherche `scores.ts`, `useScores.ts` (1 h) ; `market/DayNewsCard.tsx` (Marché du jour), `scores/CompanyFinder` (onglet
+  « Trouver une entreprise » de Mes titres), `scores/ScoreCard` (haut de la fiche). « Pépites » = les 10 % d'américaines les plus ressemblantes (`GEM`), le seuil du test sur le passé. `useTitleSheet` = fiche d'un titre non détenu ;
+  `fetchPricesBatch({ exact: true })` = symbole Yahoo pris tel quel (« EL » = Estée Lauder, pas EssilorLuxottica). Tests : `tests/logic/v34.ts`, `tests/e2e/scores_ui.py`.
 - Lectures 1.5.0 : `Readings.tsx` (Substack) via
   `src/feeds.ts` et `server/feeds.ts` (`/api/flux`, seulement `*.substack.com/feed` et les flux de chaîne YouTube).
   Zone Bourse : leurs CGU interdisent toute reprise, même un lien sans autorisation → ne pas l'utiliser.

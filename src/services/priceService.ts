@@ -86,9 +86,10 @@ export async function fetchPriceByIsin(isin: string, tickerHint?: string): Promi
  * caller can update holdings without touching the user-entered ticker.
  */
 export async function fetchPricesBatch(
-  positions: Array<{ ticker: string; isin?: string | null }>,
+  positions: Array<{ ticker: string; isin?: string | null; /** Yahoo's own symbol, taken as is: « EL » is Estée Lauder, never looked up as « EL.PA » first. */ exact?: boolean }>,
 ): Promise<Map<string, PriceQuote>> {
   const tickers: string[] = [];
+  const nativeTickers: string[] = [];
   const isins: string[] = [];
   const isinTickers: string[] = [];
   const byIsinOnly = new Set<string>();
@@ -96,13 +97,13 @@ export async function fetchPricesBatch(
     const t = p.ticker.trim().toUpperCase();
     // An insurer's support has its ISIN as ticker: looked up by ISIN only (Yahoo has no such symbol).
     const isinOnly = /^[A-Z]{2}[A-Z0-9]{9}\d$/.test(t);
-    if (t && !isinOnly) tickers.push(t);
+    if (t && !isinOnly) (p.exact ? nativeTickers : tickers).push(t);
     if (isinOnly) byIsinOnly.add(t);
     const i = (p.isin ?? (isinOnly ? t : '')).trim().toUpperCase();
     if (i) { isins.push(i); isinTickers.push(t); }
   }
-  if (tickers.length === 0 && isins.length === 0) return new Map();
-  const quotes = await postQuotes({ tickers, isins, isinTickers });
+  if (tickers.length === 0 && nativeTickers.length === 0 && isins.length === 0) return new Map();
+  const quotes = await postQuotes({ tickers, isins, isinTickers, ...(nativeTickers.length ? { nativeTickers } : {}) });
   const out = new Map<string, PriceQuote>();
   for (const q of quotes) {
     const usable = pickUsable(q);

@@ -28,7 +28,7 @@ export default function TitleChart({ symbol, name, tie, plain = false, onFollow,
     if (!symbol) return;
     setNote('Ouverture de la fiche…');
     try {
-      const q = (await fetchPricesBatch([{ ticker: symbol }])).get(symbol.toUpperCase());
+      const q = (await fetchPricesBatch([{ ticker: symbol, exact: true }])).get(symbol.toUpperCase());
       if (!q?.price) throw new Error('no price');
       setNote(null); setSheet(q.price);
     } catch { setNote('Le cours n’a pas pu être lu (connexion). Réessaie plus tard.'); }

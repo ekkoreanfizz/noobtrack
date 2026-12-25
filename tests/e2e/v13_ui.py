@@ -8,7 +8,7 @@ today=datetime.date.today(); now=datetime.datetime.now(datetime.timezone.utc).st
 ISIN_ETF='IE00BFNM3G45'
 def quotes(route):
     b=json.loads(route.request.post_data or '{}'); out=[]
-    for t in (b.get('tickers') or []):
+    for t in (b.get('tickers') or [])+(b.get('nativeTickers') or []):
         out.append({'ticker':t,'price':(50.0 if t=='AI.PA' else 100.0),'changePercent':(1.5 if t=='AI.PA' else -0.5),'marketTime':now,'resolvedSymbol':t,'currency':'EUR'})
     for i in (b.get('isins') or []):
         if i==ISIN_ETF: out.append({'ticker':'','isin':i,'price':11.0,'changePercent':0.8,'marketTime':now,'resolvedSymbol':'XYZ.DE','currency':'EUR'})

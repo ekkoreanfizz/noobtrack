@@ -43,7 +43,7 @@ export default function Watchlist({ state, set, items, setItems }: {
     if (!items.length) return;
     let live = true;
     const syms = items.map((i) => i.symbol);
-    fetchPricesBatch(syms.map((ticker) => ({ ticker }))).then((m) => live && setQuotes(m)).catch(() => {});
+    fetchPricesBatch(syms.map((ticker) => ({ ticker, exact: true }))).then((m) => live && setQuotes(m)).catch(() => {});
     fetchCandles(syms).then((r) => {
       if (!live) return;
       const out: Record<string, Candle[]> = {};

@@ -15,9 +15,14 @@ import { VerdictLegend } from '@/components/analysis/Help';
 import { WATCH_KEY, type WatchItem } from '@/watchlist';
 import { lineKind } from '@/exposureLines';
 import { useLocalStorage } from '@/useLocalStorage';
+import PageTabs from '@/components/PageTabs';
+import CompanyFinder from '@/components/scores/CompanyFinder';
+import { useTitleSheet } from '@/components/analysis/useTitleSheet';
 import { DASH_FRAME } from '@/components/dashboard/DashCard';
 
 const card = `${DASH_FRAME} px-5 py-4 sm:px-6`;
+type View = 'mine' | 'find';
+const VIEWS: { id: View; label: string }[] = [{ id: 'mine', label: 'Mes titres' }, { id: 'find', label: 'Trouver une entreprise' }];
 const pct = (v: number, d = 1) => `${v >= 0 ? '+' : '−'}${fr(Math.abs(v), d)}\u00a0%`;
 
 /**
@@ -29,6 +34,8 @@ export default function Analysis({ state, set }: { state: AppState; set: (fn: (p
   const [status, setStatus] = useState<'loading' | 'error' | 'ok'>('loading');
   const [open, setOpen] = useState<string | null>(null);
   const [watch, setWatch] = useLocalStorage<WatchItem[]>(WATCH_KEY, []);
+  const [view, setView] = useState<View>('mine');
+  const found = useTitleSheet({ state, set, watch, setWatch });
   const daily = useDaily(state);
   const load = () => {
     setStatus('loading');
@@ -68,6 +75,8 @@ export default function Analysis({ state, set }: { state: AppState; set: (fn: (p
         <h1 className="font-display text-[22px] font-semibold text-ink">Mes titres</h1>
         <p className="text-[13px] text-ink-muted">Ce qui bouge sur tes lignes, le verdict de chacune, et la fiche de n’importe quel titre.</p>
       </div>
+      <PageTabs label="Mes titres" tabs={VIEWS} value={view} onChange={setView} />
+      {view === 'find' ? <CompanyFinder status={found.status} onPick={(c) => found.pick({ symbol: c.symbol, name: c.name, type: 'Action' })} /> : <>
       <TitleTool state={state} set={set} watch={watch} setWatch={setWatch} />
       {titles.length > 0 && <TodayList titles={titles} />}
         {!hasLines ? (
@@ -98,6 +107,8 @@ export default function Analysis({ state, set }: { state: AppState; set: (fn: (p
           </>
         )}
       <Watchlist state={state} set={set} items={watch} setItems={setWatch} />
+      </>}
+      {found.sheet}
 
       {sheet && <LineSheetModal key={sheet.key} line={sheet} dividend={sheet} state={state} set={set} accountName={envName(sheet.envelopeId)} onClose={() => setOpen(null)} />}
     </div>

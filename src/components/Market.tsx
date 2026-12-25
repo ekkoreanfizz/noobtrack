@@ -10,11 +10,12 @@ import WeekBand from '@/components/market/WeekBand';
 import { useWeek } from '@/useWeek';
 import MarketHead from '@/components/market/MarketHead';
 import SessionBand from '@/components/market/SessionBand';
+import { DayNewsCard, IndexTrendsCard } from '@/components/market/DayNewsCard';
 import Commodities from '@/components/market/Commodities';
 import { DASH_FRAME } from '@/components/dashboard/DashCard';
 import { CustomBar, CustomBlocks, CustomButton, CustomProvider, useCustomPage } from '@/components/CustomBlocks';
 
-const LABELS: Record<string, string> = { seance: 'La séance', semaine: 'Tes lignes depuis lundi', secteurs: 'Secteurs devant et derrière', matieres: 'Matières premières', video: 'Les titres de la vidéo du vendredi' };
+const LABELS: Record<string, string> = { actu: 'L’actualité du jour', tendances: 'La tendance des indices', seance: 'La séance', semaine: 'Tes lignes depuis lundi', secteurs: 'Secteurs devant et derrière', matieres: 'Matières premières', video: 'Les titres de la vidéo du vendredi' };
 
 /**
  * Tabs « Jour » and « Semaine » of « Marché »: the day (the session, the indices, the user's lines, the sectors ahead and behind) or, with `week`,
@@ -44,6 +45,7 @@ function MarketPage({ state, w, set, go }: { state: AppState; set?: (fn: (p: App
       {w ? <WeekBand week={w.week} failed={w.failed} hasLines={w.hasLines} />
         : <SessionBand state={state} picked={picked} onPick={(id) => setPicked((p) => (p === id ? null : id))} />}
       <CustomBlocks blocks={[
+        ...(week ? [] : [{ id: 'actu', label: LABELS.actu, node: <DayNewsCard /> }, { id: 'tendances', label: LABELS.tendances, node: <IndexTrendsCard /> }]),
         { id: 'matieres', label: LABELS.matieres, node: <Commodities week={week} /> },
         ...(week ? [] : [{ id: 'seance', label: 'Tes lignes aujourd’hui', node: hasLines ? <DailyRecap state={state} page bare pickedIndex={picked} /> : (
           <section className={`${DASH_FRAME} px-5 py-4 text-[13px] text-ink-muted sm:px-6`}>
