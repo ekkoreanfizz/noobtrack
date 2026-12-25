@@ -6,6 +6,7 @@ import { testName, testTitle } from '@/titleChart/backtest';
 import { candleSigns, outcome } from '@/titleChart/candles';
 import { titleData } from '@/titleChart/data';
 import { autoZones, edited, noEdits, readTitle } from '@/titleChart/reading';
+import { lastSeen } from '@/titleChart/lastSeen';
 import { calmLows, offExcess } from '@/titleChart/excess';
 import { reachedOn } from '@/titleChart/store';
 import { span } from '@/titleChart/text';
@@ -83,5 +84,6 @@ const row = (i: number, o: number, h: number, l: number, c: number, v = 100): Ro
   const old = panic.map((x, i) => (i > 0 && i < 14 ? [x[0], 46, i === 7 ? 48 : 47, 45, 46, 1] as Row : x));
   eq('mèche d’excès sur un ancien sommet : zone laissée en place', offExcess({ lo: 43, hi: 51 }, old, calmLows(old), 57), { lo: 43, hi: 51 });
   eq('titre sans vidéo : le plus haut support vient des zones calculées sous le cours', d.floors().every((z) => (z.lo + z.hi) / 2 < d.last[4]), true);
+  const noel = Date.parse('2026-12-25'); eq('vue par Tino : la vidéo et sa minute, rien après deux mois', [lastSeen('MC.PA', noel)?.url, lastSeen('MSFT', noel), lastSeen('ZZZ.PA', noel)], ['https://www.youtube.com/watch?v=cgTc-SoyquE&t=4120s', null, null]);
   console.log(`graphique : ${ok} OK, ${ko} KO`); if (ko) process.exit(1);
 })();
