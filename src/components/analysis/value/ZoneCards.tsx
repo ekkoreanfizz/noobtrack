@@ -10,6 +10,7 @@ const card = 'num flex flex-col rounded-2xl border-[1.5px] border-line-strong/60
 const MARGINS = ['0', '10', '20', '30'] as const;
 export type Margin = (typeof MARGINS)[number];
 const yearly = (y: number) => `${y <= -0.5 ? '−' : ''}${Math.abs(Math.round(y))}\u00a0% par an`;
+const OLD = 60 * 864e5, day = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
 const pct = (x: number) => Math.round(Math.abs(x) * 100);
 
 /** The price alert of the chart, set from here: it rings once the price comes down to `at`. */
@@ -41,6 +42,7 @@ export default function ZoneCards({ symbol, price, ccy, zones, on, pos, eps, pla
             <div className="text-[13px] text-ink-muted">{price > z.hi ? `si le cours baisse de ${pct(1 - z.hi / price)} à ${pct(1 - z.lo / price)}\u00a0%` : price >= z.lo ? 'le cours y est en ce moment' : 'le cours est déjà passé dessous'}</div>
             <dl className="mb-3.5 mt-3 flex flex-col gap-1.5 text-[13.5px]">
               {row('Graphique', <>{z.why}{z.tip && <>{'\u2060'}<Help text={z.tip} /></>}</>)}
+              {z.video && row('Tracée par Tino', <>{z.video.url ? <a className="underline decoration-line-strong underline-offset-2 hover:text-brand" target="_blank" rel="noreferrer" href={z.video.url}>{day(z.video.date)}</a> : day(z.video.date)}{Date.now() - Date.parse(z.video.date) > OLD && <span className="text-ink-muted"> · plus de 2 mois</span>}</>)}
               {has && row('Valorisation', found.length || goal ? <>{found.map((x) => <div key={x.key}>{x.name} <b>{m(x.price)}</b></div>)}{goal && <div>Objectif {plan!.goal.toLocaleString('fr-FR')}{'\u00a0'}% par an <b>{m(target!)}</b></div>}</> : 'aucun prix dans la zone')}
             </dl>
             {y !== null && (

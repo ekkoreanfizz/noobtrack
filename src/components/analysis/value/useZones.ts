@@ -5,16 +5,20 @@ import { edited, readTitle } from '@/titleChart/reading';
 import { readSettings } from '@/titleChart/settings';
 import { readDrawn } from '@/titleChart/store';
 import { longTiles, type Tile } from '@/titleChart/tiles';
+import summaries from '../../../../resumes.json';
 
-export interface PriceZone { lo: number; hi: number; why: string; tip?: string }
+export interface PriceZone { lo: number; hi: number; why: string; tip?: string; /** Drawn in a video of the Podcast de la Bourse: its day and address. */ video?: { date: string; url?: string } }
 export interface Zones { list: PriceZone[]; near: { lo: number; hi: number } | null; price: number; ccy: string }
 
 const chartOf = (symbol: string, daily: Candle[], monthly: Candle[]) => titleData({ symbol, unit: '', daily, monthly: monthly.length ? monthly : null, hourly: null });
-/** The first two supports of the chart, as its tiles give them. */
+/** The two supports to look at under the price, as the chart's tiles give them: those drawn in the video first, a computed one only when there are fewer than two. */
 function supportsOf(symbol: string, d: ReturnType<typeof chartOf>): PriceZone[] {
-  const e = readDrawn(symbol).zones;
-  return longTiles(d, readTitle(d, readSettings().detail, e), edited(e)).filter((t): t is Tile & { band: { lo: number; hi: number } } => !!t.band && t.band.lo > 0).slice(0, 2)
-    .map((t) => ({ ...t.band, why: t.why, tip: t.tip?.replace(/\n?Clique pour masquer[^\n]*/, '') }));
+  const e = readDrawn(symbol).zones, v = d.video, at = v?.at ?? summaries.find((x) => x.id === v?.video)?.titles?.find((x) => x.symbol === symbol)?.at;
+  const url = v?.video ? `https://www.youtube.com/watch?v=${v.video}${at ? `&t=${at}s` : ''}` : undefined;
+  const all = longTiles(d, readTitle(d, readSettings().detail, e), edited(e)).filter((t): t is Tile & { band: { lo: number; hi: number } } => !!t.band && t.band.lo > 0), his = all.filter((t) => t.note === 'vidéo' && /^v\d/.test(t.key ?? ''));
+  /* A zone set by hand stays in its place: the order of the chart is then kept as it is. */
+  const two = (edited(e) ? all : [...his, ...all.filter((t) => !his.includes(t))]).slice(0, 2).sort((a, b) => b.band.hi - a.band.hi);
+  return two.map((t) => ({ ...t.band, why: t.why, tip: t.tip?.replace(/\n?Clique pour masquer[^\n]*/, ''), ...(v && his.includes(t) ? { video: { date: v.date, url } } : {}) }));
 }
 export const zonesOf = (symbol: string, daily: Candle[], monthly: Candle[]): PriceZone[] => (daily.length ? supportsOf(symbol, chartOf(symbol, daily, monthly)) : []);
 
