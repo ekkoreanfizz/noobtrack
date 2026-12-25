@@ -105,14 +105,6 @@ export default function Breakdowns({ state, set, view, viewEnv, positions, scope
             <div className="mt-3 max-w-[620px]"><Donut items={repComposition} ring={ringFor(repSectors.filter((i) => i.value > 0.005).length)} /></div>
           </FoldCard>
             ) },
-            ...(realizedGains(state).lines.some((l) => view === 'all' || l.envelopeId === view) ? [{ id: 'realise', label: 'Plus-values réalisées', width: 'half' as const, node: <RealizedCard state={state} envelopeId={view === 'all' ? undefined : view} /> }] : []),
-            ...(overlapOf(scopePositions, state.holdings).same.length >= 2 ? [{ id: 'recoupement', label: 'ETF qui se recoupent', width: 'full' as const, node: <section className={`${card} px-5 py-4`}><FundOverlap positions={scopePositions} holdings={state.holdings} /></section> }] : []),
-            { id: 'dividendes', label: 'Dividendes reçus', width: 'half' as const, node: (
-          <section className={`${card} px-5 py-4`}>
-            <DividendsCard state={state} dividends={(state.dividends ?? []).filter((d) => view === 'all' || d.envelopeId === view)} envOf={envOf} set={set}
-              onAdd={() => setDividendFor()} />
-          </section>
-            ) },
             { id: 'frais', label: 'Frais', width: 'half' as const, node: (
           <FoldCard id="frais" title="Frais" summary={feesText}>
             <div className="grid items-start gap-x-8 gap-y-5 [grid-template-columns:repeat(auto-fit,minmax(min(400px,100%),1fr))]">
@@ -120,6 +112,14 @@ export default function Breakdowns({ state, set, view, viewEnv, positions, scope
               {costs.list.length > 0 && <FundCosts positions={scopePositions} holdings={state.holdings} />}
             </div>
           </FoldCard>
+            ) },
+            ...(realizedGains(state).lines.some((l) => view === 'all' || l.envelopeId === view) ? [{ id: 'realise', label: 'Plus-values réalisées', width: 'half' as const, node: <RealizedCard state={state} envelopeId={view === 'all' ? undefined : view} /> }] : []),
+            ...(overlapOf(scopePositions, state.holdings).same.length >= 2 ? [{ id: 'recoupement', label: 'ETF qui se recoupent', width: 'full' as const, node: <section className={`${card} px-5 py-4`}><FundOverlap positions={scopePositions} holdings={state.holdings} /></section> }] : []),
+            { id: 'dividendes', label: 'Dividendes reçus', width: 'half' as const, node: (
+          <section className={`${card} px-5 py-4`}>
+            <DividendsCard state={state} dividends={(state.dividends ?? []).filter((d) => view === 'all' || d.envelopeId === view)} envOf={envOf} set={set}
+              onAdd={() => setDividendFor()} />
+          </section>
             ) },
             { id: 'evolution', label: 'Évolution du contrat', width: 'full' as const, node: (viewEnv?.statements?.length ? (
             <section className={`${card} px-5 py-4 col-span-full`}>

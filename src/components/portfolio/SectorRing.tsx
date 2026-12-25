@@ -44,7 +44,7 @@ export default function SectorRing({ items, total, inside }: { items: RepItem[];
   const hiddenCount = items.filter((i) => i.value > 0.005).length - (all ? 0 : rows.filter((r) => r.label !== 'Autres').length);
   return (
     <div>
-      <div className="grid items-center gap-6 sm:grid-cols-[200px_minmax(0,1fr)] sm:gap-9">
+      <div className="ring-and-list">
         <div className="relative mx-auto h-[200px] w-[200px]" onMouseLeave={() => setHover(null)}>
           <ResponsiveContainer width="100%" height="100%">
             <PieChart>
@@ -63,18 +63,18 @@ export default function SectorRing({ items, total, inside }: { items: RepItem[];
           </div>
         </div>
         {inside ? (
-          <ul className="num columns-1 gap-x-9 text-[13.5px] sm:columns-2" onMouseLeave={() => setHover(null)}>
+          <ul className="num list-columns text-[13.5px]" onMouseLeave={() => setHover(null)}>
             {rows.map((r, i) => (
               <li key={r.label} onMouseEnter={() => setHover(i)} className="mb-3 break-inside-avoid">
                 <div className="flex items-center justify-between gap-3 border-b-[1.5px] border-line-soft pb-1"><span className="flex min-w-0 items-center gap-2 font-semibold text-ink"><span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: r.color }} /><span className="truncate">{r.label}</span></span><b className="shrink-0 font-semibold text-ink">{fr((r.value / sum) * 100, 1)}&nbsp;%</b></div>
-                {inside.get(r.label)?.map((x) => <div key={x.label} title={eur0(x.value)} className={`flex justify-between gap-3 pl-[18px] pt-1 text-[13px] ${x.muted ? 'text-ink-muted' : 'text-ink'}`}><span className="min-w-0 truncate">{x.label}</span><span className="shrink-0">{fr((x.value / sum) * 100, 1)}&nbsp;%</span></div>)}
+                {inside.get(r.label)?.map((x) => <div key={x.label} title={eur0(x.value)} className={`flex justify-between gap-3 pl-[18px] pt-1 text-[13px] ${x.muted ? 'text-ink-muted' : 'text-ink'}`}><span className="min-w-0 leading-tight">{x.label}</span><span className="shrink-0">{fr((x.value / sum) * 100, 1)}&nbsp;%</span></div>)}
               </li>
             ))}
           </ul>
-        ) : <ul className="num grid gap-x-9 text-[13.5px] sm:grid-cols-2" onMouseLeave={() => setHover(null)}>
+        ) : <ul className="num list-pairs text-[13.5px]" onMouseLeave={() => setHover(null)}>
           {rows.map((r, i) => (
             <li key={r.label} onMouseEnter={() => setHover(i)} title={r.note ? `Regroupe : ${r.note}` : `${r.label} : ${eur0(r.value)}`}
-              className={`flex items-center justify-between gap-3 py-2 ${i > 1 ? 'border-t-[1.5px] border-line-soft' : i === 1 ? 'max-sm:border-t-[1.5px] max-sm:border-line-soft' : ''} ${hover === i ? 'text-ink' : ''}`}>
+              className={`flex items-center justify-between gap-3 py-2 border-line-soft ${hover === i ? 'text-ink' : ''}`}>
               <span className="flex min-w-0 items-center gap-2"><span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: r.color }} /><span className="truncate text-ink">{r.label}</span></span>
               <b className="shrink-0 font-semibold text-ink">{fr((r.value / sum) * 100, 1)}&nbsp;%</b>
             </li>

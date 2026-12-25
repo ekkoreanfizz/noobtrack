@@ -103,7 +103,8 @@ export default function PerformanceCurve({ orders, holdings, title, envelopes, d
   const group = 'flex gap-0.5 rounded-full bg-bg-hover p-[3px]';
   const box = 'mt-3 rounded-lg bg-bg-base p-4 text-[13px] text-ink-muted';
   const axis = { tick: { fill: colors.muted, fontSize: 12 }, axisLine: false, tickLine: false } as const;
-  const gap = perfView && perfView.bench !== null ? perfView.toi - perfView.bench : null;
+  // From the two figures as they are shown, so that the three always add up.
+  const gap = perfView && perfView.bench !== null ? (Math.round(perfView.toi * 10) - Math.round(perfView.bench * 10)) / 10 : null;
   const help = mode === 'perf'
     ? `Tes versements sont retirés du calcul, les frais et les dividendes notés dans l’appli sont compris. La courbe part de ton premier ordre noté. ${preset ? `${preset.label} : l’ETF ${preset.fund}, en euros, qui réinvestit ses dividendes.` : `${bench.label} : cours de Yahoo Finance, dans sa devise, sans ses dividendes.`}`
     : 'Chaque jour, les lignes que tu avais vraiment ce jour-là, au cours de clôture. La courbe part de ton premier ordre noté ; une ligne « déjà détenue » compte à sa valeur du jour où tu l’as ajoutée. Espèces et dividendes non compris.';
@@ -131,7 +132,7 @@ export default function PerformanceCurve({ orders, holdings, title, envelopes, d
             <>
               <span><Mark color={colorsOf.toi} />Toi <b className={`font-semibold ${tone(perfView?.toi)}`}>{pctS(perfView?.toi)}</b></span>
               <span className="flex items-center"><Mark color={colorsOf.bench} dashed />
-                <select aria-label="Comparer à" title="Changer ce à quoi tu te compares" value={preset ? bench.symbol : 'choisi'} onChange={(e) => pickBench(e.target.value)} className="-ml-1 mr-1 cursor-pointer rounded-md bg-transparent py-0.5 pl-1 text-ink hover:bg-bg-hover">
+                <select aria-label="Comparer à" title="Changer ce à quoi tu te compares" value={preset ? bench.symbol : 'choisi'} onChange={(e) => pickBench(e.target.value)} className="-ml-1 mr-1.5 cursor-pointer rounded-md bg-transparent py-0.5 pl-1 text-ink [field-sizing:content] hover:bg-bg-hover">
                   {BENCHMARKS.map((b) => <option key={b.symbol} value={b.symbol}>{b.label}</option>)}
                   {!preset && <option value="choisi">{bench.label}</option>}
                   <option value="autre">Une action ou un autre indice…</option>

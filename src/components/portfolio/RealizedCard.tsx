@@ -8,7 +8,7 @@ import { eur, fr } from '@/format';
 
 const signed = (v: number) => `${v >= 0 ? '+' : '−'}${eur(Math.abs(v))}`;
 const tone = (v: number) => (v >= 0 ? 'text-gain' : 'text-accent-red');
-const MAX = 5;
+const MAX = 6;
 
 /** « Plus-values réalisées »: what the sales brought, line by line, the latest first. */
 export default function RealizedCard({ state, envelopeId }: { state: AppState; envelopeId?: string }) {
@@ -24,14 +24,14 @@ export default function RealizedCard({ state, envelopeId }: { state: AppState; e
     <DashCard label="Plus-values réalisées">
       <DashTitle title={<span>Plus-values réalisées<Help text="Ce que tes ventes ont rapporté : prix de vente, moins les frais, moins ton prix de revient moyen au moment de la vente. Avant impôt." /></span>}
         right={<b className={`num whitespace-nowrap text-[15px] font-semibold ${tone(total)}`}>{signed(total)}</b>} />
-      <ul className="num">
+      <ul className="num list-pairs">
         {(all ? lines : lines.slice(0, MAX)).map((l) => {
           const pct = l.sold - l.gain > 0 ? (l.gain / (l.sold - l.gain)) * 100 : null;
           return (
-            <li key={l.key} className="flex items-center justify-between gap-4 border-b border-line-soft py-2.5 last:border-0">
+            <li key={l.key} className="flex items-center justify-between gap-4 border-line-soft py-2.5">
               <span className="min-w-0">
                 <span className="block truncate text-[14px] font-semibold text-ink" title={l.name}>{l.name}</span>
-                <span className="block text-[12.5px] text-ink-muted">vendu le {day(l.lastSale)}{envelopeId ? '' : ` · ${env(l.envelopeId)}`}{l.held ? ' · en partie' : ''}</span>
+                <span className="block text-[12.5px] text-ink-muted">vendu le {day(l.lastSale)}{envelopeId || !env(l.envelopeId) ? '' : ` · ${env(l.envelopeId)}`}{l.held ? ' · en partie' : ''}</span>
               </span>
               <span className="shrink-0 text-right">
                 <span className={`block text-[14px] font-semibold ${tone(l.gain)}`}>{signed(l.gain)}</span>

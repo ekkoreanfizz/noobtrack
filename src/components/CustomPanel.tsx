@@ -93,7 +93,7 @@ export default function CustomPanel({ cards, onOrder, onToggle, onWidth, onFind,
                   onKeyDown={(e) => { const to = k + (e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0); if (to === k) return; e.preventDefault(); if (to >= 0 && to < ids.length) onOrder(place(c.id, to), c.id); }}
                   className="grid h-7 w-6 shrink-0 cursor-[inherit] touch-none place-items-center rounded-md text-ink-muted"><GripVertical size={16} /></button>
                 <button type="button" disabled={!c.on} onClick={() => { if (!moved.current) onFind(c.id); }} title={c.on ? 'Voir cette carte dans la page' : undefined}
-                  className={`min-w-0 flex-1 cursor-[inherit] truncate text-left text-[13.5px] font-medium ${c.on ? 'text-ink' : 'text-ink-muted'}`}>{c.label}</button>
+                  className={`min-w-0 flex-1 cursor-[inherit] text-left leading-tight text-[13.5px] font-medium ${c.on ? 'text-ink' : 'text-ink-muted'}`}>{c.label}</button>
                 {c.width && c.on && (
                   <span role="radiogroup" aria-label={`Largeur de ${c.label}`} className="flex shrink-0 gap-0.5 rounded-md bg-bg-hover p-0.5">
                     {WIDTHS.map((w) => (

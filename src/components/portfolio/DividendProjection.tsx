@@ -82,7 +82,7 @@ export default function DividendProjection({ state }: { state: AppState }) {
             <input type="range" min={1} max={FAR} value={years} onChange={(e) => setS({ ...s, years: Number(e.target.value) })} aria-label="Nombre d’années" className="mt-2 w-full accent-[rgb(var(--brand))]" />
           </label>
           <div className="num rounded-xl bg-bg-hover/60 px-4 py-3.5">
-            <div className="text-[13px] text-ink-muted">En {start + years}, tes dividendes</div>
+            <div className="text-[13px] text-ink-muted">En {start + years}, tes dividendes te rapporteraient</div>
             <div className="font-display mt-0.5 whitespace-nowrap text-[30px] font-semibold leading-tight text-gain">{eur0(end.mois)}<span className="text-[14px] font-normal text-ink-muted"> par mois</span></div>
             <div className="mt-2 text-[12.5px] leading-5 text-ink-muted">Tu auras ajouté <b className="whitespace-nowrap font-semibold text-ink">{eur0(end.verse)}</b>.<br />Tes lignes vaudront environ <b className="whitespace-nowrap font-semibold text-ink">{eur0(end.valeur)}</b>.</div>
           </div>
