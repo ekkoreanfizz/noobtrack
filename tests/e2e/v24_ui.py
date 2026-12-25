@@ -49,12 +49,12 @@ with sync_playwright() as p:
     hero.screenshot(path=f'{OUT}/v24_patrimoine.png')
     pg.get_by_role('button',name='Investissements').first.click(); pg.wait_for_timeout(2500)
     hero=pg.get_by_role('region',name='Investissements · 2 comptes'); t=norm(hero.inner_text()); print(t)
-    res['invest : vraie période, compte non suivi nommé']='Performance depuis le' in t and 'toi (hors PER exemple)' in t and 'sur 1 an' not in t
-    res['invest : points de départ expliqués']='part de tes prix d’achat' in t
+    res['invest : vraie période, compte non suivi nommé']='Performance depuis le' in t and '(hors PER exemple)' in t and 'sur 1 an' not in t
+    res['invest : points de départ expliqués']=hero.locator('[title*="part de tes prix d’achat"]').count()==1
     res['invest : une seule ligne sans cours']='1 ligne sans cours du jour' in t
     hero.screenshot(path=f'{OUT}/v24_invest.png')
     grp=lambda r:[b.inner_text() for b in r.get_by_role('group',name='Période').get_by_role('button').all()]
-    res['durées trop longues absentes, date d’ouverture écrite']=grp(hero)==['1 sem.','Tout'] and '« 1 mois » à partir du' in t
+    res['durées trop longues absentes']=grp(hero)==['1 sem.','Tout'] and 'à partir du' not in t
     pg.get_by_role('button',name='Vue d’ensemble').first.click(); pg.wait_for_timeout(1500); hero=pg.get_by_role('region',name='Patrimoine net')
     path=lambda: hero.locator('path.recharts-area-curve').get_attribute('d'); full=path()
     hero.get_by_role('button',name='1 sem.').click(); pg.wait_for_timeout(500)

@@ -23,7 +23,7 @@ export default function CreditsHero({ loans, income, today }: { loans: LoanView[
       <div className="min-w-0">
         <div className="text-[13px] text-[#e9dccd]">Il te reste à rembourser · {loans.length} crédit{loans.length > 1 ? 's' : ''}</div>
         <div className="font-display num mt-1 text-[40px] font-semibold leading-tight tracking-tight sm:text-[50px]">{eur0(due)}</div>
-        <div className="num mt-4 grid grid-cols-2 gap-2.5">
+        <div className="num amount-boxes mt-4 gap-2.5">
           <div className={box} title="Total des mensualités de tes crédits en cours">
             <div className="text-xs text-[#e9dccd]">Par mois</div><div className="mt-0.5 text-[19px] font-semibold">{eur0(monthly)}</div>
             <div className="text-xs text-[#e9dccd]">{insured ? 'assurance comprise' : 'sans assurance notée'}</div>

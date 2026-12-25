@@ -15,8 +15,10 @@ export interface MoveActions {
 }
 
 /** « Mouvements et années » of one livret: its moves (newest first, with their actions) and its year-by-year table. */
-export default function AccountDetail({ account, deposits, actions, onClose }: {
+export default function AccountDetail({ account, deposits, actions, onClose, onPast }: {
   account: SavingsAccount | null; deposits: SavingsDeposit[]; actions: MoveActions; onClose: () => void;
+  /** Notes a move from before the app, already in the balance. */
+  onPast: (accountId: string) => void;
 }) {
   const [all, setAll] = useState(false);
   const moves = account ? deposits.map((d, i) => ({ d, i })).filter(({ d }) => d.accountId === account.id)
@@ -29,7 +31,10 @@ export default function AccountDetail({ account, deposits, actions, onClose }: {
           <section aria-label="Mouvements">
             <div className="flex items-center justify-between gap-2 border-b-[1.5px] border-line pb-2">
               <h3 className="text-[15px] font-semibold text-ink">Mouvements</h3>
+              <span className="flex items-center gap-4">
+              <button onClick={() => onPast(account.id)} title="Fait avant de noter ton solde dans l’appli : il remplit la courbe et le tableau, sans changer le solde" className="text-[13px] font-semibold text-brand hover:underline">+ Ancien versement</button>
               {moves.length > 8 && <button onClick={() => setAll((v) => !v)} className="text-[13px] font-semibold text-brand hover:underline">{all ? 'Réduire' : `Tout afficher (${moves.length}) ›`}</button>}
+              </span>
             </div>
             {moves.length === 0 ? <p className="mt-3 text-sm text-ink-faint">Aucun versement ni retrait noté sur ce livret.</p> : shown.map((d) => {
               const pos = d.amount >= 0;

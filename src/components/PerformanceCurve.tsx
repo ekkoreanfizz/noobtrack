@@ -156,7 +156,7 @@ export default function PerformanceCurve({ orders, holdings, title, envelopes, d
             </div>
             <div className="mt-3 h-[230px]">
               <ResponsiveContainer width="100%" height="100%">
-                <ComposedChart data={perfView.rows} margin={{ top: 8, right: 8, bottom: 0, left: -4 }}>
+                <ComposedChart data={perfView.rows} margin={{ top: 8, right: 18, bottom: 0, left: -4 }}>
                   <CartesianGrid stroke={colors.grid} vertical={false} />
                   <XAxis dataKey="date" tick={{ fill: colors.muted, fontSize: 12 }} axisLine={false} tickLine={false} minTickGap={40} tickFormatter={(d) => (longSpan(perfView.rows) ? monthLabel(String(d)) : dayLabel(String(d)))} />
                   {(() => { const t = ticksOf(perfView.rows.flatMap((r) => [r.toi, r.bench])); return <YAxis tick={{ fill: colors.muted, fontSize: 12 }} axisLine={false} tickLine={false} width={62} ticks={t} domain={[t[0], t.at(-1)!]} tickFormatter={(v) => pctS(Number(v), stepDecimals(t))} />; })()}
@@ -179,7 +179,7 @@ export default function PerformanceCurve({ orders, holdings, title, envelopes, d
           </div>
           <div className="mt-2 h-[230px]">
             <ResponsiveContainer width="100%" height="100%">
-              <ComposedChart data={valueView.rows} margin={{ top: 8, right: 8, bottom: 0, left: 4 }}>
+              <ComposedChart data={valueView.rows} margin={{ top: 8, right: 18, bottom: 0, left: 4 }}>
                 <CartesianGrid stroke={colors.grid} vertical={false} />
                 <XAxis dataKey="date" tick={{ fill: colors.muted, fontSize: 12 }} axisLine={false} tickLine={false} minTickGap={40} tickFormatter={(d) => (longSpan(valueView.rows) ? monthLabel(String(d)) : dayLabel(String(d)))} />
                 {(() => { const t = ticksOfEur(valueView.rows.flatMap((r) => [r.value, r.invested])); return <YAxis tick={{ fill: colors.muted, fontSize: 12 }} axisLine={false} tickLine={false} width={72} ticks={t} domain={[t[0], t.at(-1)!]} tickFormatter={(v) => eur(Number(v), 0)} />; })()}

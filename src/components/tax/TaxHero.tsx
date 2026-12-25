@@ -64,7 +64,7 @@ export default function TaxHero({ year, income, final, without, saved, tmi, with
                 <span className={`rounded-full px-2 py-0.5 text-center text-[12.5px] font-semibold ${top ? 'bg-white text-[rgb(var(--band-1))]' : 'bg-white/12 text-white'}`}>{b.rate}{'\u00a0'}%</span>
                 <div className="min-w-0">
                   <div className="h-2.5 overflow-hidden rounded-full bg-white/10"><div className="h-2.5 rounded-full" style={{ width: `${(b.taxable / maxTaxable) * 100}%`, background: top ? '#ffffff' : 'rgba(255,255,255,0.55)' }} /></div>
-                  <div className="mt-0.5 truncate text-[11.5px] text-[#e0cfbd]">{range(b)}{on ? ` · ${eur0(b.taxable)} de ton revenu` : ''}</div>
+                  <div className="mt-0.5 text-[11.5px] text-[#e0cfbd]">{range(b)}{on ? ` · ${eur0(b.taxable)} de ton revenu` : ''}</div>
                 </div>
                 <span className="text-right text-[13px] font-semibold">{on ? (b.tax > 0.5 ? `${eur0(b.tax)} d’impôt` : 'pas d’impôt') : '—'}</span>
               </div>

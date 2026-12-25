@@ -145,6 +145,17 @@
     @apply tabular-nums;
   }
 
+  /* Cases de montants côte à côte : de même largeur tant que les montants tiennent, sinon une case s'élargit ou passe à la ligne. */
+  .amount-boxes {
+    @apply flex flex-wrap;
+  }
+  .amount-boxes > * {
+    flex: 1 1 0;
+  }
+  .amount-boxes .font-semibold {
+    white-space: nowrap;
+  }
+
   .input-base {
     @apply bg-bg-input border-[1.5px] border-line rounded-xl px-3 py-2 text-sm text-ink
       placeholder:text-ink-faint outline-none transition

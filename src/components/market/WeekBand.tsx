@@ -58,7 +58,7 @@ export default function WeekBand({ week, failed, hasLines }: { week: Week | null
                     <div key={i.id} className={`min-w-0 rounded-r-lg border-l-[3px] px-2 py-1.5 ${i.pct >= 0 ? 'border-[#9fdcb4]' : 'border-[#f2a99f]'}`}>
                       <div className="truncate text-[13px] font-semibold">{SHORT[i.id] ?? i.label}</div>
                       <div className={`text-[20px] font-semibold leading-tight ${up(i.pct)}`}>{pct(i.pct)}</div>
-                      <div className="truncate text-[11px] text-[#e0cfbd]">{level(i)}</div>
+                      <div className="text-[11px] leading-snug text-[#e0cfbd]">{level(i)}</div>
                     </div>
                   ))}
                 </div>
