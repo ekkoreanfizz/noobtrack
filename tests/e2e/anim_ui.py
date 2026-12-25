@@ -19,6 +19,7 @@ with sync_playwright() as p:
         pg.wait_for_timeout(500); res['onglet : rien ne reste']=pg.locator('[role=tablist] > i').count()==0 and pg.get_by_role('tab',name='Performance',exact=True).get_attribute('aria-selected')=='true'
         pg.get_by_role('tab',name='Mes comptes').click(); pg.wait_for_timeout(600)
         # fenêtre de droite, fermée en douceur
+        pg.locator('button[title="Ouvrir PEA et ses lignes"]').click(); pg.wait_for_timeout(500)  # un ordre se note dans un compte
         pg.get_by_role('button',name='+ Nouvel ordre').first.click(); pg.wait_for_timeout(500); d=pg.get_by_role('dialog',name='Nouvel ordre'); res['ordre ouvert']=d.count()==1 and ghosts()==0
         res['ordre : image qui s’efface']=ghost_after("document.querySelector('[role=dialog] h2').parentElement.querySelector('button').click()")==1
         res['ordre : fermé pour de bon']=pg.get_by_role('dialog').count()==0

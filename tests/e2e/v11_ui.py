@@ -42,7 +42,7 @@ with sync_playwright() as p:
         res['bandeau : du jour sur tes lignes']='sur tes lignes' in t
         res['bandeau : liquidités à placer']='À placer' in t
         res['en-tête : petit lien actualiser']=pg.get_by_role('button',name='actualiser').count()>=1 and pg.get_by_role('button',name='Actualiser les cours').count()==0
-        res['bouton Nouvel ordre gardé']=pg.get_by_role('button',name='+ Nouvel ordre').count()==1
+        res['page générale : plus de « Nouvel ordre »']=pg.get_by_role('button',name='+ Nouvel ordre').count()==0  # un ordre se note dans un compte
         pg.screenshot(path=f'{OUT}/v11_investissements_kpi.png',clip={'x':0,'y':0,'width':1440,'height':520})
         page_marche(pg,'Jour'); pg.wait_for_timeout(1500); page_marche(pg,'Semaine'); pg.wait_for_timeout(2500)  # 1.7.1 : onglet Semaine
         s=pg.get_by_role('region',name='La semaine'); st=norm(s.inner_text()) if s.count() else ''

@@ -12,26 +12,24 @@ with sync_playwright() as p:
     bal=lambda: next(a['balance'] for a in state(pg,y)['savingsAccounts'] if a['name']=='Livret A')
     b0=bal()
     # Versement passé, déjà compris dans le solde
-    pg.get_by_role('button',name='Verser').first.click(); pg.wait_for_timeout(200)
-    d=pg.get_by_role('dialog'); d.get_by_label('Montant (€)').fill('500')
-    d.get_by_text('Déjà compris dans le solde').click(); pg.wait_for_timeout(100)
-    res['solde après : inchangé']='(inchangé)' in norm(d.inner_text())
+    pg.get_by_role('button',name='Mouvements ›').first.click(); pg.get_by_role('button',name='+ Ancien versement').click(); pg.wait_for_timeout(400)
+    d=pg.get_by_role('dialog'); d.get_by_label('Montant (€)').fill('500'); d.get_by_label('Date').fill(f'{y}-01-05')
+    res['ancien versement : dit que le solde ne bouge pas']='Le solde ne bouge pas' in norm(d.inner_text())
     d.get_by_role('button',name='Enregistrer le versement').click(); pg.wait_for_timeout(300)
     res['déjà compris : solde inchangé']=bal()==b0
     def moves():  # refonte : les mouvements s’ouvrent dans la fenêtre du livret
-        pg.get_by_role('button',name='Mouvements et années ›').first.click(); pg.wait_for_timeout(300); return pg.get_by_role('dialog')
+        pg.get_by_role('button',name='Mouvements ›').first.click(); pg.wait_for_timeout(300); return pg.get_by_role('dialog')
     t=moves().inner_text(); pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
     res['marqué dans la liste']='déjà dans le solde' in t
     # Intérêts
-    pg.get_by_role('button',name='Verser').first.click(); pg.wait_for_timeout(200)
-    d=pg.get_by_role('dialog'); d.get_by_role('radio',name='Intérêts').click(); d.get_by_label('Montant (€)').fill('10')
+    pg.get_by_role('button',name='Plus d’actions pour Livret A').click(); pg.get_by_role('menuitem',name='Noter les intérêts reçus').click(); pg.wait_for_timeout(400)
+    d=pg.get_by_role('dialog'); d.get_by_label('Montant (€)').fill('10')
     d.get_by_role('button',name='Enregistrer les intérêts').click(); pg.wait_for_timeout(300)
     res['intérêts : solde +10']=abs(bal()-(b0+10))<1e-6
     t=moves().inner_text(); pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
     res['intérêts : libellé']='Intérêts' in t
     # Corriger un versement ajouté par erreur au solde
-    pg.get_by_role('button',name='Verser').first.click(); pg.wait_for_timeout(200)
-    d=pg.get_by_role('dialog'); d.get_by_label('Montant (€)').fill('70'); d.get_by_role('button',name='Enregistrer le versement').click(); pg.wait_for_timeout(300)
+    pg.get_by_label('Montant à verser ou retirer, Livret A').fill('70'); pg.get_by_role('button',name='Verser').first.click(); pg.wait_for_timeout(300)
     res['versement normal : +70']=abs(bal()-(b0+80))<1e-6
     d=moves(); d.get_by_role('button',name='Plus d’actions sur ce mouvement').first.click(); pg.wait_for_timeout(200)
     pg.get_by_role('menuitem',name='Déjà compris dans le solde (le retirer du solde)').click(); pg.wait_for_timeout(300)

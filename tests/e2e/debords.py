@@ -28,7 +28,6 @@ for(let n;n=w.nextNode();){
   if(!cut&&!scroll) for(const b of rs) leaves.push({e,b,t});
 }
 // Deux textes l'un sur l'autre
-const hid=x=>{const b=x.b,X=b.left+b.width/2,Y=b.top+b.height/2;return false};
 leaves.sort((a,b)=>a.b.top-b.b.top);
 const pos=e=>{for(;e&&e!==root;e=e.parentElement){const s=getComputedStyle(e);if(s.position==='absolute'||s.position==='fixed'||s.position==='sticky')return e}return null};
 for(let i=0;i<leaves.length;i++) for(let j=i+1;j<leaves.length&&leaves[j].b.top<leaves[i].b.bottom-3;j++){
@@ -44,11 +43,8 @@ def scan(pg):
     return pg.evaluate(SCAN)
 
 
-GRAND = 'grand'
-
-
 def big_state(st, y, k):
-    """Données inventées, avec des montants de taille `k` (1 = dizaines de milliers d'euros, 10 = centaines de milliers…)."""
+    """Données inventées, avec des montants de taille `k` (1 = dizaines de milliers d'euros par livret, 10 = dix fois plus)."""
     s = st['years'][y]
     s['savingsAccounts'] = [
         {'id': 'la', 'name': 'Livret A', 'rate': 1.7, 'ceiling': 22950 * k, 'balance': 18765.43 * k, 'isPreset': True, 'presetKey': 'livretA'},

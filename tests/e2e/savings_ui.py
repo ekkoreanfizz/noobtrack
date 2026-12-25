@@ -12,35 +12,33 @@ with sync_playwright() as p:
     full=json.loads(pg.evaluate("localStorage.getItem('fin-tracker-v2')"))
     full['years'][y]['budgetSavings'][1]['target']=f'savings:{la}'
     pg.evaluate("(v)=>localStorage.setItem('fin-tracker-v2',v)", json.dumps(full)); pg.reload(); pg.wait_for_timeout(1000)
-    pg.get_by_role('button',name='Épargne').first.click(); pg.wait_for_timeout(600)
+    pg.get_by_role('button',name='Épargne').first.click(); pg.get_by_role('heading',name='Tes livrets').wait_for(); pg.wait_for_timeout(300)
     t=norm(pg.inner_text('main'))
     res['total 11 610 €']='11 610 €' in t and '2 livrets' in t
     res['intérêts ≈ 197 €']='≈ +197 € d’intérêts par an' in t
     print([l for l in t.split('\n') if 'Taux' in l]); res['bandeau taux à jour']='taux à jour' in t and 'Livret A et LDDS à 1,7 %' in (pg.locator('span[title*="Livret A et LDDS"]').first.get_attribute('title') or '')
     res['place restante 14 950 €']='encore 14 950 € de place' in t
-    res['budget relié : pas encore versé']='200 € / mois' in t and 'décembre : pas encore versé' in t
-    res['mouvement de mars']=('versement de 5 800 € le 01/03/'+y) in t
+    res['budget relié : pas encore versé']='200 € prévus par mois' in t and 'décembre : pas encore versé' in t
+    res['moyenne versée par mois']='versés par mois' in t and 'plus gros mouvement' not in t
     pg.screenshot(path=f'{OUT}/epargne.png',full_page=True)
     # versement 200 sur Livret A
-    pg.get_by_role('button',name='Verser').first.click(); pg.wait_for_timeout(200)
-    pg.get_by_label('Montant (€)').fill('200'); pg.wait_for_timeout(100)
-    res['solde après affiché']='Solde après : 8 200,00 €' in norm(pg.inner_text('body'))
-    pg.get_by_role('button',name='Enregistrer le versement').click(); pg.wait_for_timeout(300)
+    la_=pg.get_by_label('Montant à verser ou retirer, Livret A'); ld_=pg.get_by_label('Montant à verser ou retirer, LDDS')
+    la_.fill('200'); la_.press('Enter'); pg.wait_for_timeout(300)
+    res['versé sans fenêtre']=pg.get_by_role('dialog').count()==0 and '200,00 € versés sur Livret A' in norm(pg.get_by_role('status').inner_text())
+    res['daté du jour, compté dans le solde']=st(pg,y)['savingsDeposits'][-1]['date']==pg.evaluate("new Date().toLocaleDateString('sv-SE')") and not st(pg,y)['savingsDeposits'][-1].get('inBalance')
     t=norm(pg.inner_text('main'))
     res['versé → budget à jour']='décembre : versé' in t and '8 200,00 €' in t
     # retrait trop grand
-    pg.get_by_role('button',name='Retirer').nth(1).click(); pg.wait_for_timeout(200)
-    pg.get_by_label('Montant (€)').fill('5000'); pg.get_by_role('button',name='Enregistrer le retrait').click(); pg.wait_for_timeout(200)
+    ld_.fill('5000'); pg.get_by_role('button',name='Retirer').nth(1).click(); pg.wait_for_timeout(200)
     res['retrait > solde refusé']='impossible de retirer plus' in norm(pg.inner_text('body'))
-    pg.get_by_label('Montant (€)').fill('400'); pg.get_by_role('button',name='Enregistrer le retrait').click(); pg.wait_for_timeout(300)
+    ld_.fill('400'); pg.get_by_role('button',name='Retirer').nth(1).click(); pg.wait_for_timeout(300)
     s=st(pg,y); ld=next(a for a in s['savingsAccounts'] if a['name']=='LDDS')
     res['retrait LDDS 3 210']=abs(ld['balance']-3210)<0.01
     # plafond
-    pg.get_by_role('button',name='Verser').first.click(); pg.get_by_label('Montant (€)').fill('20000'); pg.wait_for_timeout(100)
-    res['alerte plafond']='dépasse le plafond de Livret A' in norm(pg.inner_text('body'))
-    pg.get_by_role('button',name='Annuler').last.click(); pg.wait_for_timeout(200)
+    la_.fill('20000'); la_.press('Enter'); pg.wait_for_timeout(100)
+    res['plafond : versement refusé']='de place avant le plafond' in norm(pg.inner_text('body')) and abs(next(a for a in st(pg,y)['savingsAccounts'] if a['name']=='Livret A')['balance']-8200)<0.01; la_.fill('')
     # suppression mouvement + annuler
-    pg.get_by_role('button',name='Mouvements et années ›').nth(1).click(); pg.wait_for_timeout(300)  # refonte : les mouvements s’ouvrent dans chaque livret
+    pg.get_by_role('button',name='Mouvements ›').nth(1).click(); pg.wait_for_timeout(300)  # refonte : les mouvements s’ouvrent dans chaque livret
     pg.get_by_role('button',name='Plus d’actions sur ce mouvement').first.click(); pg.get_by_role('menuitem',name='Supprimer le mouvement').click(); pg.wait_for_timeout(200)
     s=st(pg,y); ld=next(a for a in s['savingsAccounts'] if a['name']=='LDDS')
     print(ld, [norm(x) for x in pg.locator('div.grid',has_text='RETRAIT').all_inner_texts()][:2]); res['suppr retrait rend 400']=abs(ld['balance']-3610)<0.01
