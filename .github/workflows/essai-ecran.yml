@@ -1,0 +1,33 @@
+# Essai temporaire, à retirer avant la sortie.
+name: Essai des tests d’écran
+on:
+  push:
+    branches: [claude/chere-ou-pas-prudente]
+permissions:
+  contents: read
+jobs:
+  ecran:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        partie: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Tests d’écran
+        env:
+          CHROME: /usr/bin/google-chrome
+        run: |
+          python3 -m venv /tmp/py
+          /tmp/py/bin/pip install --quiet playwright==1.66.1 pillow
+          /tmp/py/bin/python tests/e2e/run.py --part ${{ matrix.partie }}/3
