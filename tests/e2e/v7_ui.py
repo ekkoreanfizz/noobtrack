@@ -91,7 +91,7 @@ with sync_playwright() as p:
     head=norm(pg.inner_text('main'))  # refonte : les tuiles « En bref » sont remplacées par le bandeau ; le réalisé a sa carte (vérifiée juste après)
     res['bandeau : plus-value sur l’investi']='de plus-value sur' in head
     
-    rc=pg.locator('div:has(> h2:text-is("Plus-values réalisées"))').first; rt=norm(rc.inner_text()) if rc.count() else ''
+    rc=pg.get_by_role('region',name='Plus-values réalisées').first; rt=norm(rc.inner_text()) if rc.count() else ''
     res['réalisé : Veolia vendue en partie']='Veolia' in rt and 'en partie' in rt
     if rc.count(): rc.scroll_into_view_if_needed(); rc.screenshot(path=f'{OUT}/realise.png')
     pg.get_by_role('tab',name='Mon risque').click(); pg.wait_for_timeout(1500)  # onglet Mon risque
