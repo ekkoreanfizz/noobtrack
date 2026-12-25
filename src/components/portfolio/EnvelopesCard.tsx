@@ -46,7 +46,7 @@ export default function EnvelopesCard({ envs, positionsOf, holdingOf, cashEur, o
           const pcts = wholePercents(parts.map((k) => mix[k.key]));
           return (
             <button key={e.id} onClick={() => onOpen(e.id)} title={`Ouvrir ${e.name} et ses lignes`}
-              className="grid w-full grid-cols-[minmax(0,1fr)_auto_20px] items-center gap-x-5 gap-y-2.5 rounded-xl border-[1.5px] border-line bg-bg-base/40 px-4 py-3 text-left hover:border-line-strong hover:bg-bg-hover/50 md:grid-cols-[minmax(0,250px)_minmax(150px,1fr)_168px_20px]">
+              className="grid w-full grid-cols-[minmax(0,1fr)_auto_20px] items-center gap-x-5 gap-y-2.5 rounded-xl border-[1.5px] border-line bg-bg-base/40 px-4 py-3 text-left hover:border-line-strong hover:bg-bg-hover/50 md:grid-cols-[minmax(0,230px)_minmax(150px,1fr)_minmax(150px,280px)_20px]">
               <span className="flex min-w-0 items-center gap-3">
                 <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand text-[12px] font-bold text-white">{short(e.kind === 'CTO' ? 'CTO' : e.name)}</span>
                 <span className="min-w-0">
@@ -61,9 +61,9 @@ export default function EnvelopesCard({ envs, positionsOf, holdingOf, cashEur, o
                   </span>
                 ))}
               </span>
-              <span className="text-right">
-                <span className="font-display num block text-[17px] font-semibold leading-6 text-ink">{eur0(total)}</span>
-                {ps.length > 0 && <span title="Plus-value en cours : ce que valent tes lignes, moins ce que tu les as payées" className={`num mt-0.5 inline-block whitespace-nowrap rounded-full px-2 py-px text-[12.5px] font-semibold ${chip(pnl)}`}>{gainText(pnl, cost)}</span>}
+              <span className="flex flex-wrap items-center justify-end gap-x-4">
+                <span className="font-display num text-[17px] font-semibold leading-6 text-ink">{eur0(total)}</span>
+                <span className="flex w-[158px] justify-end">{ps.length > 0 && <span title="Plus-value en cours : ce que valent tes lignes, moins ce que tu les as payées" className={`num inline-block whitespace-nowrap rounded-full px-2 py-px text-[12.5px] font-semibold ${chip(pnl)}`}>{gainText(pnl, cost)}</span>}</span>
               </span>
               <ChevronRight className="h-5 w-5 text-brand" aria-hidden />
             </button>
