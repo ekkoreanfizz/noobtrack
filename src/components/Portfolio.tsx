@@ -293,7 +293,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
               </>} />
           )}
           {shownTab === 'comptes' && state.brokerEnvelopes.length > 0 && <EnvelopesCard envs={state.brokerEnvelopes} positionsOf={envPositionsOf} holdingOf={holdingOf} cashEur={cashEur}
-            brokerName={(e) => (e.brokerId ? state.brokerFeeProfiles[e.brokerId]?.name ?? null : null)} onOpen={setSelectedEnvId} onAdd={() => setShowAddEnv(true)} />}
+            onOpen={setSelectedEnvId} onAdd={() => setShowAddEnv(true)} />}
         </>
       )}
 

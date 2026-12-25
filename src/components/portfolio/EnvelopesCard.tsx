@@ -21,9 +21,9 @@ const short = (name: string) => name.replace(/[^A-Za-zÀ-ÿ0-9]/g, '').slice(0, 
  * « Tes comptes » (all accounts): one framed row per account, its share of the total, its supports
  * (ETF, shares, cash), its value and gain. A click on the row opens the account and its lines.
  */
-export default function EnvelopesCard({ envs, positionsOf, holdingOf, cashEur, brokerName, onOpen, onAdd }: {
+export default function EnvelopesCard({ envs, positionsOf, holdingOf, cashEur, onOpen, onAdd }: {
   envs: BrokerEnvelope[]; positionsOf: (id: string) => ComputedPosition[]; holdingOf: (p: ComputedPosition) => Holding | undefined;
-  cashEur: (e: BrokerEnvelope) => number; brokerName: (e: BrokerEnvelope) => string | null;
+  cashEur: (e: BrokerEnvelope) => number;
   onOpen: (id: string) => void; onAdd: () => void;
 }) {
   const rows = envs.map((e) => {
@@ -49,7 +49,6 @@ export default function EnvelopesCard({ envs, positionsOf, holdingOf, cashEur, b
         {rows.map(({ e, ps, mix, pnl, cost, total }) => {
           const parts = (['etf', 'stock', 'cash'] as const).filter((k) => mix[k] > 0.5);
           const share = all > 0 ? (total / all) * 100 : 0;
-          const broker = brokerName(e);
           return (
             <button key={e.id} onClick={() => onOpen(e.id)} title={`Ouvrir ${e.name} et ses lignes`}
               className={`${GRID} rounded-xl border-[1.5px] border-line bg-bg-base/40 py-3 text-left hover:border-line-strong hover:bg-bg-hover/50`}>
@@ -57,7 +56,7 @@ export default function EnvelopesCard({ envs, positionsOf, holdingOf, cashEur, b
                 <span className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-[10px] bg-brand text-[11px] font-bold text-white">{short(e.kind === 'CTO' ? 'CTO' : e.name)}</span>
                 <span className="min-w-0">
                   <span className="block truncate text-[14.5px] font-semibold text-ink">{e.name}</span>
-                  <span className="block truncate text-[12px] text-ink-muted">{[broker, plural(ps.length, 'ligne'), e.openedOn ? `ouvert le ${e.openedOn.split('-').reverse().join('/')}` : null, e.currency === 'USD' ? 'en dollars' : null].filter(Boolean).join(' · ')}</span>
+                  <span className="block truncate text-[12px] text-ink-muted">{[plural(ps.length, 'ligne'), e.currency === 'USD' ? 'en dollars' : null].filter(Boolean).join(' · ')}</span>
                 </span>
               </span>
               <span className="hidden md:block">
