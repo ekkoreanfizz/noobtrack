@@ -37,7 +37,7 @@ export default function EnvelopesCard({ envs, positionsOf, holdingOf, cashEur, o
   const all = rows.reduce((s, r) => s + r.total, 0);
   const sums = rows.reduce((s, r) => ({ etf: s.etf + r.mix.etf, stock: s.stock + r.mix.stock, cash: s.cash + r.mix.cash }), { etf: 0, stock: 0, cash: 0 });
   const pnlAll = rows.reduce((s, r) => s + r.pnl, 0), costAll = rows.reduce((s, r) => s + r.cost, 0);
-  const kinds = (['etf', 'stock', 'cash'] as const).filter((k) => sums[k] > 0.5);
+  const kinds = (['stock', 'etf', 'cash'] as const).filter((k) => sums[k] > 0.5);
   return (
     <DashCard label="Tes comptes">
       <DashTitle title="Tes comptes" right={
@@ -47,7 +47,7 @@ export default function EnvelopesCard({ envs, positionsOf, holdingOf, cashEur, o
         </span>} />
       <div className="mt-3 flex flex-col gap-2.5">
         {rows.map(({ e, ps, mix, pnl, cost, total }) => {
-          const parts = (['etf', 'stock', 'cash'] as const).filter((k) => mix[k] > 0.5);
+          const parts = (['stock', 'etf', 'cash'] as const).filter((k) => mix[k] > 0.5);
           const share = all > 0 ? (total / all) * 100 : 0;
           return (
             <button key={e.id} onClick={() => onOpen(e.id)} title={`Ouvrir ${e.name} et ses lignes`}

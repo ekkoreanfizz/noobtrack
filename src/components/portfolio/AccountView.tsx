@@ -229,7 +229,7 @@ export default function AccountView(props: AccountProps) {
           {flagged.length > 0 && <button onClick={() => openEditPosition(flagged[0])} title={`À compléter : ${flagged.map((p) => cleanName(p.name)).join(', ')}. Clique pour compléter la première.`}
             className="rounded-full bg-warn-bg px-2.5 py-px text-[12px] font-semibold text-accent-amber hover:underline">{plural(flagged.length, 'ligne')} à compléter ›</button>}</>}
           right={envPositions.length > 0 && <div className="flex gap-0.5 rounded-full bg-bg-hover p-[3px] text-[12.5px]" role="radiogroup" aria-label="Filtrer">
-            {([['all', 'Tout'], ['etf', 'ETF et fonds'], ['stock', 'Actions']] as const).map(([v, l]) => (
+            {([['all', 'Tout'], ['stock', 'Actions'], ['etf', 'ETF et fonds']] as const).map(([v, l]) => (
               <button key={v} role="radio" aria-checked={lineFilter === v} onClick={() => setLineFilter(v)} className={`rounded-full px-3 py-1 ${lineFilter === v ? 'bg-bg-card font-semibold text-ink shadow-sm' : 'text-ink-muted hover:text-ink'}`}>{l}</button>
             ))}
           </div>} />

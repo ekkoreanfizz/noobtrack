@@ -6,8 +6,8 @@ import type { LineKind } from '@/exposureLines';
 const KEY = 'noobtrack-secteurs-pays-de';
 const OPTIONS: { k: LineKind; label: string; title: string }[] = [
   { k: 'all', label: 'Tout', title: 'Secteurs et pays de toutes tes lignes' },
-  { k: 'etf', label: 'ETF et fonds', title: 'Secteurs et pays de tes ETF, fonds et trackers seulement' },
   { k: 'stock', label: 'Actions', title: 'Secteurs et pays de tes actions seulement (hors ETF et fonds)' },
+  { k: 'etf', label: 'ETF et fonds', title: 'Secteurs et pays de tes ETF, fonds et trackers seulement' },
 ];
 
 // One choice shared by the filter above the lines and the pills above the sectors and countries,

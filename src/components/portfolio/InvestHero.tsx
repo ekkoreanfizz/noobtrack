@@ -47,7 +47,7 @@ export default function InvestHero({ label, total, pnl, pnlPct, invested, mix, b
   const [asked, setPeriod] = useState<CurvePeriod>('1y');
   const perf = useHeroPerf(orders, asked, dividends);
   const sum = mix.etf + mix.stock + mix.cash;
-  const parts = ([['etf', 'ETF'], ['stock', 'Actions'], ['cash', 'Liquidités']] as const).filter(([k]) => mix[k] > 0.5);
+  const parts = ([['stock', 'Actions'], ['etf', 'ETF'], ['cash', 'Liquidités']] as const).filter(([k]) => mix[k] > 0.5);
   const start = perf?.rows[0]?.date ?? '';
   const words = perf ? (perf.period === 'all' ? `depuis le ${dayMonth(start)}` : WORDS[perf.period]) : '';
   const sinceFirst = !!perf && start === perf.first;
