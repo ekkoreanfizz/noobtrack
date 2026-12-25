@@ -1,36 +1,52 @@
 import type { AppState } from '@/types';
+import { useState } from 'react';
+import { DashCard, DashTitle } from '@/components/dashboard/DashCard';
+import Help from '@/components/analysis/Help';
 import { realizedGains } from '@/realized';
-import { eur } from '@/format';
+import { dayFr } from '@/chartDates';
+import { eur, fr } from '@/format';
 
 const signed = (v: number) => `${v >= 0 ? '+' : '−'}${eur(Math.abs(v))}`;
-const date = (iso: string) => iso.split('-').reverse().join('/');
+const tone = (v: number) => (v >= 0 ? 'text-gain' : 'text-accent-red');
+const MAX = 5;
 
-/** « Plus-values réalisées »: what the sales brought, line by line (all time and this year). */
+/** « Plus-values réalisées »: what the sales brought, line by line, the latest first. */
 export default function RealizedCard({ state, envelopeId }: { state: AppState; envelopeId?: string }) {
-  const all = realizedGains(state);
-  const lines = all.lines.filter((l) => !envelopeId || l.envelopeId === envelopeId);
+  const [all, setAll] = useState(false);
+  const lines = realizedGains(state).lines.filter((l) => !envelopeId || l.envelopeId === envelopeId);
   if (!lines.length) return null;
   const year = new Date().getFullYear();
   const total = lines.reduce((s, l) => s + l.gain, 0);
   const thisYear = realizedGains(state, year).lines.filter((l) => !envelopeId || l.envelopeId === envelopeId).reduce((s, l) => s + l.gain, 0);
   const env = (id: string) => state.brokerEnvelopes.find((e) => e.id === id)?.name ?? '';
+  const day = (iso: string) => `${dayFr(iso)}${iso.startsWith(String(year)) ? '' : ` ${iso.slice(0, 4)}`}`;
   return (
-    <div>
-      <h2 className="text-[15px] font-semibold text-ink">Plus-values réalisées</h2>
-      <p className="num mt-0.5 text-[13px] text-ink-muted">Ce que tes ventes ont rapporté, en plus de la plus-value latente : <b className={total >= 0 ? 'text-gain' : 'text-accent-red'}>{signed(total)}</b> au total · {signed(thisYear)} en {year}</p>
-      <table className="num mt-2 w-full text-[13px]">
-        <thead><tr className="border-b border-line text-left text-xs text-ink-muted"><th className="py-1.5 font-normal">Ligne</th><th className="py-1.5 text-right font-normal">Dernière vente</th><th className="py-1.5 text-right font-normal" title="Prix de vente − frais − prix de revient moyen des parts vendues">Gain</th></tr></thead>
-        <tbody>
-          {lines.slice(0, 8).map((l) => (
-            <tr key={l.key} className="border-b border-line last:border-0">
-              <td className="py-2 pr-2 text-ink">{l.name} <span className="text-xs text-ink-muted">· {env(l.envelopeId)}{l.held ? ' · vendue en partie' : ''}</span></td>
-              <td className="py-2 text-right text-ink-muted">{date(l.lastSale)}</td>
-              <td className={`py-2 text-right font-semibold ${l.gain >= 0 ? 'text-gain' : 'text-accent-red'}`}>{signed(l.gain)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <p className="mt-2 text-[11.5px] text-ink-faint">Calculé sur ton prix de revient moyen au moment de chaque vente (frais d’achat et de vente compris), avant impôt.</p>
-    </div>
+    <DashCard label="Plus-values réalisées">
+      <DashTitle title={<span>Plus-values réalisées<Help text="Ce que tes ventes ont rapporté : prix de vente, moins les frais, moins ton prix de revient moyen au moment de la vente. Avant impôt." /></span>}
+        right={<b className={`num whitespace-nowrap text-[15px] font-semibold ${tone(total)}`}>{signed(total)}</b>} />
+      <ul className="num">
+        {(all ? lines : lines.slice(0, MAX)).map((l) => {
+          const pct = l.sold - l.gain > 0 ? (l.gain / (l.sold - l.gain)) * 100 : null;
+          return (
+            <li key={l.key} className="flex items-center justify-between gap-4 border-b border-line-soft py-2.5 last:border-0">
+              <span className="min-w-0">
+                <span className="block truncate text-[14px] font-semibold text-ink" title={l.name}>{l.name}</span>
+                <span className="block text-[12.5px] text-ink-muted">vendu le {day(l.lastSale)}{envelopeId ? '' : ` · ${env(l.envelopeId)}`}{l.held ? ' · en partie' : ''}</span>
+              </span>
+              <span className="shrink-0 text-right">
+                <span className={`block text-[14px] font-semibold ${tone(l.gain)}`}>{signed(l.gain)}</span>
+                {pct !== null && <span className="block text-[12.5px] text-ink-muted">{pct >= 0 ? '+' : '−'}{fr(Math.abs(pct), 1)}{'\u00a0'}%</span>}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+      {(lines.length > MAX || Math.abs(thisYear - total) > 0.005) && (
+        <div className="num mt-1 flex justify-between gap-3 text-[12.5px] text-ink-muted">
+          {Math.abs(thisYear - total) > 0.005 ? <span>dont {signed(thisYear)} en {year}</span> : <span />}
+          {lines.length > MAX && <button type="button" onClick={() => setAll(!all)} className="font-semibold text-brand hover:underline">{all ? 'Réduire' : `Tout voir (${lines.length}) ›`}</button>}
+        </div>
+      )}
+    </DashCard>
   );
 }

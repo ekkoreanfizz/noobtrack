@@ -279,7 +279,6 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
               )}
               {refreshStatus && (refreshStatus.fail > 0 || refreshStatus.missing.length > 0) && <span className="text-xs text-ink-muted">{refreshStatus.missing.length ? <MissingQuotes names={refreshStatus.missing} /> : `${refreshStatus.fail} cours non lus`}</span>}
               {shownTab === 'comptes' && <CustomButton className="mr-1" />}
-              {state.brokerEnvelopes.length > 0 && shownTab !== 'comptes' && <button onClick={() => setShowAddEnv(true)} className="rounded-full border-[1.5px] border-line-strong/60 bg-bg-card px-4 py-1.5 text-[13px] font-semibold text-ink hover:bg-bg-hover">+ Ajouter un compte</button>}
             </div>
           </div>
           {state.brokerEnvelopes.length > 0 && <PageTabs label="Investissements" tabs={INVEST_TABS} value={shownTab} onChange={setTab} />}

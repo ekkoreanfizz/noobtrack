@@ -12,6 +12,8 @@ import { assetClass } from '@/allocation';
 import { statementDue } from '@/todos';
 import { fromStatements } from '@/contractApply';
 import Donut, { ringFor } from '@/components/Donut';
+import { subSectorsOf } from '@/industries';
+import { useLocalStorage } from '@/useLocalStorage';
 import { countryItems, exposurePositions, LINE_KIND_LABEL, lineKind, outside, sectorItems } from '@/exposureLines';
 import LineKindPicker, { useLineKind } from '@/components/portfolio/LineKindPicker';
 import ExposureMap, { MAP_BLUE } from '@/components/ExposureMap';
@@ -56,6 +58,7 @@ export default function Breakdowns({ state, set, view, viewEnv, positions, scope
   const amounts = { all: scopeStocks, etf: sum('etf'), stock: sum('stock') };
   const both = amounts.etf > 0 && amounts.stock > 0;
   const kind = both ? kindPick : 'all';
+  const [sub, setSub] = useLocalStorage<{ on: boolean }>('sous-secteurs', { on: false });
   const expo = exposurePositions(kind === 'all' ? scopePositions : scopePositions.filter((p) => lineKind(holdingOf(p)) === kind), state.holdings);
   const of = kind === 'all' ? '' : ` · ${LINE_KIND_LABEL[kind]}`;
   const repSectors = sectorItems(expo.kept, state.holdings);
@@ -73,14 +76,14 @@ export default function Breakdowns({ state, set, view, viewEnv, positions, scope
   if (!scopePositions.length) return null;
   const scope = view === 'all' ? '(tous comptes)' : `du ${viewEnv?.name ?? 'compte'}`;
   return (
-        <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(440px,100%),1fr))]">
+        <div className="custom-grid">
           {both && <LineKindPicker kind={kind} onChange={setKind} amounts={amounts} />}
           <CustomBlocks blocks={[
-            ...(view !== 'all' && viewEnv && !isContractKind(viewEnv.kind) ? [{ id: 'avenir', label: 'Dividendes à venir', node: <UpcomingDividends state={state} envelopeId={view} /> }] : []),
-            { id: 'pays', label: 'Pays', node: (
+            ...(view !== 'all' && viewEnv && !isContractKind(viewEnv.kind) ? [{ id: 'avenir', label: 'Dividendes à venir', width: 'full' as const, node: <UpcomingDividends state={state} envelopeId={view} /> }] : []),
+            { id: 'pays', label: 'Pays', width: 'full' as const, node: (
           <DashCard label="Pays" className="col-span-full">
             <DashTitle title={`Pays · où sont tes entreprises ${scope}`} right={<span className="num hidden text-[12.5px] text-ink-muted sm:inline">sur {eur0(expo.total)} de titres{of} ({outside(expo.apart)})</span>} />
-            <div className="mt-4 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-center lg:gap-8">
+            <div className="map-and-list mt-4">
               <ExposureMap positions={expo.kept} holdings={state.holdings} hover={countryHover} onHover={setCountryHover} />
               <div>
                 <Repartition items={repCountries} total={expo.total} hover={countryHover} onHover={setCountryHover} color={MAP_BLUE} hint="Clique sur un pays pour voir tes lignes dedans." />
@@ -89,27 +92,28 @@ export default function Breakdowns({ state, set, view, viewEnv, positions, scope
             </div>
           </DashCard>
             ) },
-            { id: 'secteurs', label: 'Secteurs', node: (
+            { id: 'secteurs', label: 'Secteurs', width: 'full' as const, node: (
           <DashCard label="Secteurs" className="col-span-full">
-            <DashTitle title={`Secteurs ${scope}`} right={<span className="num hidden text-[12.5px] text-ink-muted sm:inline">sur {eur0(expo.total)} de titres{of}{kind === 'stock' ? '' : ' · ETF selon leur indice'}</span>} />
-            <div className="mt-4"><SectorRing items={repSectors} total={expo.total} /></div>
+            <DashTitle title={`Secteurs ${scope}`} right={<span className="flex items-center gap-4"><span className="num hidden text-[12.5px] text-ink-muted sm:inline">sur {eur0(expo.total)} de titres{of}{kind === 'stock' ? '' : ' · ETF selon leur indice'}</span>
+              {amounts.stock > 0 && kind !== 'etf' && <button type="button" role="switch" aria-checked={sub.on} onClick={() => setSub({ on: !sub.on })} title="Le détail existe pour tes actions. Les ETF publient leurs grands secteurs, pas leurs sous-secteurs." className={`shrink-0 rounded-full border-[1.5px] px-3 py-1 text-[12.5px] font-semibold ${sub.on ? 'border-brand bg-brand text-on-brand' : 'border-line-strong/60 text-ink hover:bg-bg-hover'}`}>Sous-secteurs</button>}</span>} />
+            <div className="mt-4"><SectorRing items={repSectors} total={expo.total} inside={sub.on && kind !== 'etf' && amounts.stock > 0 ? subSectorsOf(expo.kept, state.holdings) : undefined} /></div>
           </DashCard>
             ) },
-            { id: 'composition', label: 'Composition', node: (
+            { id: 'composition', label: 'Composition', width: 'half' as const, node: (
           <FoldCard id="composition" title="Composition" summary={repComposition.map((i) => `${i.label} ${fr((i.value / (scopeStocks + scopeCash)) * 100, 1)}\u00a0%`).join(' · ')}>
             <p className="num text-[13px] text-ink-muted">Sur {eur0(scopeStocks + scopeCash)} · ce que contiennent les lignes (un ETF d’actions compte en actions)</p>
             <div className="mt-3 max-w-[620px]"><Donut items={repComposition} ring={ringFor(repSectors.filter((i) => i.value > 0.005).length)} /></div>
           </FoldCard>
             ) },
-            ...(realizedGains(state).lines.some((l) => view === 'all' || l.envelopeId === view) ? [{ id: 'realise', label: 'Plus-values réalisées', node: <section className={`${card} px-5 py-4`}><RealizedCard state={state} envelopeId={view === 'all' ? undefined : view} /></section> }] : []),
-            ...(overlapOf(scopePositions, state.holdings).same.length >= 2 ? [{ id: 'recoupement', label: 'ETF qui se recoupent', node: <section className={`${card} px-5 py-4`}><FundOverlap positions={scopePositions} holdings={state.holdings} /></section> }] : []),
-            { id: 'dividendes', label: 'Dividendes reçus', node: (
+            ...(realizedGains(state).lines.some((l) => view === 'all' || l.envelopeId === view) ? [{ id: 'realise', label: 'Plus-values réalisées', width: 'half' as const, node: <RealizedCard state={state} envelopeId={view === 'all' ? undefined : view} /> }] : []),
+            ...(overlapOf(scopePositions, state.holdings).same.length >= 2 ? [{ id: 'recoupement', label: 'ETF qui se recoupent', width: 'full' as const, node: <section className={`${card} px-5 py-4`}><FundOverlap positions={scopePositions} holdings={state.holdings} /></section> }] : []),
+            { id: 'dividendes', label: 'Dividendes reçus', width: 'half' as const, node: (
           <section className={`${card} px-5 py-4`}>
             <DividendsCard state={state} dividends={(state.dividends ?? []).filter((d) => view === 'all' || d.envelopeId === view)} envOf={envOf} set={set}
               onAdd={() => setDividendFor()} />
           </section>
             ) },
-            { id: 'frais', label: 'Frais', node: (
+            { id: 'frais', label: 'Frais', width: 'half' as const, node: (
           <FoldCard id="frais" title="Frais" summary={feesText}>
             <div className="grid items-start gap-x-8 gap-y-5 [grid-template-columns:repeat(auto-fit,minmax(min(400px,100%),1fr))]">
               <RealFees envs={feeEnvs} state={state} positions={positions} cashEur={cashEur} year={year} />
@@ -117,7 +121,7 @@ export default function Breakdowns({ state, set, view, viewEnv, positions, scope
             </div>
           </FoldCard>
             ) },
-            { id: 'evolution', label: 'Évolution du contrat', node: (viewEnv?.statements?.length ? (
+            { id: 'evolution', label: 'Évolution du contrat', width: 'full' as const, node: (viewEnv?.statements?.length ? (
             <section className={`${card} px-5 py-4 col-span-full`}>
               {(() => {
                 const last = viewEnv.statements.map((st) => st.date).sort().pop()!;
@@ -132,7 +136,7 @@ export default function Breakdowns({ state, set, view, viewEnv, positions, scope
               <ContractEvolution statements={viewEnv.statements} onImport={() => setContractImport(viewEnv.id)} />
             </section>
           ) : null) },
-            { id: 'courbe', label: 'Évolution détaillée', node: (
+            { id: 'courbe', label: 'Évolution détaillée', width: 'full' as const, node: (
             <section className={`${card} px-5 py-4 col-span-full`}>
               {/* Accounts read from statements have their own evolution: left out here. */}
               <PerformanceCurve title={`Évolution · ${viewEnv?.name ?? ''}`} envelopes={state.brokerEnvelopes} dividends={state.dividends}

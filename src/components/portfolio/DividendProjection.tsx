@@ -4,19 +4,19 @@ import { Area, AreaChart, ReferenceDot, ResponsiveContainer, Tooltip, XAxis, YAx
 import type { AppState } from '@/types';
 import { fetchDividendHistory, lineDividends, type DivResults } from '@/dividendStats';
 import { projectDividends } from '@/dividendProjection';
-import { assumptions, realRate } from '@/retirement';
+import { ageNow, assumptions, realRate } from '@/retirement';
 import { DASH_FRAME } from '@/components/dashboard/DashCard';
-import { eur0 } from '@/format';
+import { eur0, niceTicks } from '@/format';
 
-const STEPS = [0, 50, 100, 200, 500];
-const HORIZONS = [10, 20, 30];
+/** The furthest year that can be asked: beyond, the hypotheses no longer mean much. */
+const FAR = 40;
 const num = (s: string) => { const n = Number(s.replace(/\s/g, '').replace(',', '.')); return Number.isFinite(n) && n >= 0 ? n : 0; };
-type Saved = { monthly: string; divGrowth: number; priceGrowth: number; reinvest: boolean };
+type Saved = { monthly: string; divGrowth: number; priceGrowth: number; reinvest: boolean; years?: number };
 
 /**
  * « Combien tes dividendes peuvent te rapporter par mois ? » in Investissements (all accounts): today's lines that
- * pay a dividend, what is added each month, and the result in 10, 20 and 30 years (per month, per year, what was
- * put in, what the lines are worth, the dividends received), with the detail per line and the hypotheses.
+ * pay a dividend, what is added each month and for how many years, and what they would then pay per month,
+ * with the detail per line and the hypotheses.
  */
 export default function DividendProjection({ state }: { state: AppState }) {
   const [results, setResults] = useState<DivResults | null>(null);
@@ -36,13 +36,15 @@ export default function DividendProjection({ state }: { state: AppState }) {
   const start = new Date().getFullYear();
   // In today's euros, as in Avenir: the rise of prices is taken off, and the money added follows it.
   const { inflation } = assumptions(state);
-  const res = useMemo(() => projectDividends(paying, { saving: monthly * 12, sharePct: 100, divGrowth: realRate(s.divGrowth, inflation), priceGrowth: realRate(s.priceGrowth, inflation), years: 30, reinvest: s.reinvest }, start), [paying, monthly, inflation, s.divGrowth, s.priceGrowth, s.reinvest, start]);
+  const res = useMemo(() => projectDividends(paying, { saving: monthly * 12, sharePct: 100, divGrowth: realRate(s.divGrowth, inflation), priceGrowth: realRate(s.priceGrowth, inflation), years: FAR, reinvest: s.reinvest }, start), [paying, monthly, inflation, s.divGrowth, s.priceGrowth, s.reinvest, start]);
   const yearTotal = (r?: Record<string, number>) => (r ? Object.entries(r).filter(([k]) => k !== 'year').reduce((s, [, v]) => s + v, 0) : 0);
   const today = res.today;
   const value0 = paying.reduce((s, l) => s + l.qty * l.price, 0);
   const curve = [{ year: start, an: today, mois: today / 12, valeur: value0, verse: 0, recu: 0 },
     ...res.rows.map((r, i) => ({ year: r.year as number, an: yearTotal(r), mois: yearTotal(r) / 12, valeur: res.byYear[i].value, verse: res.byYear[i].invested, recu: res.byYear[i].cumulative }))];
-  const at = (n: number) => curve[n];
+  const years = Math.min(FAR, Math.max(1, Math.round(s.years ?? 20))), end = curve[years];
+  // The age is the one typed in Avenir: nothing is asked twice.
+  const age = ageNow(state.retirement, start);
   const lineAt = (key: string, n: number) => (n === 0 ? undefined : res.rows[n - 1]?.[key]);
 
   const title = <h2 className="text-[15px] font-semibold text-ink">Combien tes dividendes peuvent te rapporter par mois ?</h2>;
@@ -67,58 +69,45 @@ export default function DividendProjection({ state }: { state: AppState }) {
       <p className="num mt-1 text-[13px] text-ink-muted">
         Aujourd’hui, tes {paying.length} lignes qui versent un dividende ({eur0(value0)}) te rapportent <b className="text-ink">{eur0(today)} par an</b>, soit <b className="text-ink">{eur0(today / 12)} par mois</b> en moyenne.
       </p>
-      <div className="mt-4 flex flex-wrap items-center gap-2 text-[13.5px]">
-        <span className="text-ink">Si tu ajoutes chaque mois</span>
-        <label className="num flex items-center gap-1 rounded-xl border-[1.5px] border-line bg-bg-card px-2.5 py-1 focus-within:border-brand">
-          <input value={text} onChange={(e) => setText(e.target.value)} inputMode="decimal" aria-label="Montant ajouté chaque mois" className="w-16 bg-transparent text-right font-semibold text-ink outline-none" />
-          <span className="text-ink-muted">€</span>
-        </label>
-        <div className="flex gap-1">
-          {STEPS.map((v) => <button key={v} type="button" onClick={() => setText(String(v))}
-            className={`num rounded-full border px-2.5 py-0.5 text-[12.5px] ${monthly === v ? 'border-brand bg-brand/10 font-semibold text-ink' : 'border-line text-ink-muted hover:text-ink'}`}>{v} €</button>)}
+      <div className="mt-4 grid items-stretch gap-x-10 gap-y-5 lg:grid-cols-[330px_minmax(0,1fr)]">
+        <div className="flex flex-col gap-5">
+          <label className="flex items-center justify-between gap-3 text-[13.5px] text-ink">Si tu ajoutes chaque mois
+            <span className="num flex items-center gap-1 rounded-xl border-[1.5px] border-line bg-bg-card px-2.5 py-1 focus-within:border-brand">
+              <input value={text} onChange={(e) => setText(e.target.value)} inputMode="decimal" aria-label="Montant ajouté chaque mois" className="w-16 bg-transparent text-right font-semibold text-ink outline-none" />
+              <span className="text-ink-muted">€</span>
+            </span>
+          </label>
+          <label className="block text-[13.5px] text-ink">
+            <span className="flex items-baseline justify-between gap-3">Pendant <b className="num font-semibold">{years} an{years > 1 ? 's' : ''}{age !== undefined && <span className="font-normal text-ink-muted"> · tu auras {age + years} ans</span>}</b></span>
+            <input type="range" min={1} max={FAR} value={years} onChange={(e) => setS({ ...s, years: Number(e.target.value) })} aria-label="Nombre d’années" className="mt-2 w-full accent-[rgb(var(--brand))]" />
+          </label>
+          <div className="num rounded-xl bg-bg-hover/60 px-4 py-3.5">
+            <div className="text-[13px] text-ink-muted">En {start + years}, tes dividendes</div>
+            <div className="font-display mt-0.5 whitespace-nowrap text-[30px] font-semibold leading-tight text-gain">{eur0(end.mois)}<span className="text-[14px] font-normal text-ink-muted"> par mois</span></div>
+            <div className="mt-2 text-[12.5px] leading-5 text-ink-muted">Tu auras ajouté <b className="whitespace-nowrap font-semibold text-ink">{eur0(end.verse)}</b>.<br />Tes lignes vaudront environ <b className="whitespace-nowrap font-semibold text-ink">{eur0(end.valeur)}</b>.</div>
+          </div>
         </div>
-        <span className="text-ink">réparti dans ces lignes :</span>
-      </div>
-
-      <div className="mt-4 grid items-stretch gap-5 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
-        <div className="amount-boxes gap-2.5">
-          {HORIZONS.map((n) => {
-            const c = at(n);
-            return (
-              <div key={n} className="num rounded-xl border-[1.5px] border-line bg-bg-hover/60 px-3 py-3">
-                <div className="text-[12.5px] text-ink-muted">Dans {n} ans ({start + n})</div>
-                <div className="font-display mt-1 text-[22px] font-semibold text-gain">{eur0(c.mois)}<span className="text-[13px] font-normal text-ink-muted"> /mois</span></div>
-                <div className="text-[12.5px] text-ink">{eur0(c.an)} par an</div>
-                <div className="mt-2 border-t border-line-soft pt-2 text-[12px] leading-5 text-ink-muted">
-                  <div className="flex justify-between gap-2 whitespace-nowrap" title="Ce que tu auras ajouté d’ici là (ton montant par mois)"><span>Versé en plus</span><b className="font-semibold text-ink">{eur0(c.verse)}</b></div>
-                  <div className="flex justify-between gap-2 whitespace-nowrap" title="Ce que vaudront ces lignes, avec la hausse des cours et les dividendes réinvestis"><span>Valeur des lignes</span><b className="font-semibold text-ink">{eur0(c.valeur)}</b></div>
-                  <div className="flex justify-between gap-2 whitespace-nowrap" title="Tous les dividendes touchés d’ici là"><span>Dividendes reçus</span><b className="font-semibold text-ink">{eur0(c.recu)}</b></div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-        <div className="flex min-h-[190px] flex-col">
+        <div className="flex min-h-[250px] flex-col">
           <div className="min-h-0 flex-1"><ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={curve} margin={{ top: 10, right: 18, left: 0, bottom: 0 }}>
-              <XAxis dataKey="year" tick={{ fontSize: 11 }} ticks={[start, start + 10, start + 20, start + 30]} axisLine={false} tickLine={false} />
-              <YAxis tick={{ fontSize: 11 }} width={58} axisLine={false} tickLine={false} tickFormatter={(v: number) => `${eur0(v)}`} />
-              <Tooltip cursor={{ stroke: '#1f7a45', strokeDasharray: '3 3' }} content={({ active, payload }) => {
+            <AreaChart data={curve.slice(0, years + 1)} margin={{ top: 10, right: 18, left: 0, bottom: 0 }}>
+              <XAxis dataKey="year" type="number" domain={[start, start + years]} tick={{ fontSize: 12 }} ticks={niceTicks(0, years, 5).filter((v) => v <= years && Number.isInteger(v)).map((v) => start + v)} axisLine={false} tickLine={false} />
+              <YAxis tick={{ fontSize: 12 }} width={62} axisLine={false} tickLine={false} tickFormatter={(v: number) => eur0(v)} />
+              <Tooltip cursor={{ stroke: 'rgb(var(--gain))', strokeDasharray: '3 3' }} content={({ active, payload }) => {
                 const p = active && payload?.[0]?.payload as (typeof curve)[number] | undefined;
                 if (!p) return null;
                 return (
                   <div className="num rounded-lg border border-line bg-bg-card px-3 py-2 text-[12.5px] shadow">
-                    <div className="font-semibold text-ink">{p.year}</div>
+                    <div className="font-semibold text-ink">{p.year}{age !== undefined && <span className="font-normal text-ink-muted"> · {age + p.year - start} ans</span>}</div>
                     <div className="text-gain">{eur0(p.mois)} par mois · {eur0(p.an)} par an</div>
-                    <div className="text-ink-muted">Versé en plus {eur0(p.verse)} · valeur des lignes {eur0(p.valeur)}</div>
+                    <div className="text-ink-muted">Déjà touchés {eur0(p.recu)} · valeur des lignes {eur0(p.valeur)}</div>
                   </div>
                 );
               }} />
-              <Area dataKey="mois" name="Par mois" type="monotone" stroke="#1f7a45" fill="#1f7a45" fillOpacity={0.12} strokeWidth={2} isAnimationActive={false} />
-              {HORIZONS.map((n) => <ReferenceDot key={n} x={start + n} y={at(n).mois} r={4} fill="#1f7a45" stroke="white" />)}
+              <Area dataKey="mois" name="Par mois" type="monotone" stroke="rgb(var(--gain))" fill="rgb(var(--gain))" fillOpacity={0.12} strokeWidth={2.2} isAnimationActive={false} />
+              <ReferenceDot x={start + years} y={end.mois} r={5} fill="rgb(var(--gain))" stroke="white" strokeWidth={2} />
             </AreaChart>
           </ResponsiveContainer></div>
-          <p className="mt-1 text-center text-[11.5px] text-ink-muted">Dividendes par mois, en euros d’aujourd’hui · passe la souris sur une année pour le détail</p>
+          <p className="mt-1 text-center text-[12px] text-ink-muted">Dividendes par mois, en euros d’aujourd’hui</p>
         </div>
       </div>
 
@@ -128,16 +117,16 @@ export default function DividendProjection({ state }: { state: AppState }) {
       </div>
       {open === 'titres' && (
         <table className="num mt-2 w-full text-[13px]">
-          <thead><tr className="text-left text-[12px] text-ink-muted"><th className="py-1.5 font-normal">Titre</th><th className="py-1.5 text-right font-normal">Aujourd’hui</th>{HORIZONS.map((n) => <th key={n} className="py-1.5 text-right font-normal">Dans {n} ans</th>)}</tr></thead>
+          <thead><tr className="text-left text-[12px] text-ink-muted"><th className="py-1.5 font-normal">Titre</th><th className="py-1.5 text-right font-normal">Aujourd’hui</th><th className="py-1.5 text-right font-normal">En {start + years}</th></tr></thead>
           <tbody>
             {res.perLine.map((l) => (
               <tr key={l.key} className="border-t border-line-soft">
                 <td className="py-1.5 text-ink">{l.name}</td>
                 <td className="py-1.5 text-right text-ink">{eur0(l.today)} /an</td>
-                {HORIZONS.map((n) => <td key={n} className="py-1.5 text-right text-ink">{eur0(lineAt(l.key, n) ?? 0)} /an</td>)}
+                <td className="py-1.5 text-right text-ink">{eur0(lineAt(l.key, years) ?? 0)} /an</td>
               </tr>
             ))}
-            <tr className="border-t-[1.5px] border-line font-semibold"><td className="py-1.5 text-ink">Total</td><td className="py-1.5 text-right">{eur0(today)} /an</td>{HORIZONS.map((n) => <td key={n} className="py-1.5 text-right text-gain">{eur0(at(n).an)} /an</td>)}</tr>
+            <tr className="border-t-[1.5px] border-line font-semibold"><td className="py-1.5 text-ink">Total</td><td className="py-1.5 text-right">{eur0(today)} /an</td><td className="py-1.5 text-right text-gain">{eur0(end.an)} /an</td></tr>
           </tbody>
         </table>
       )}

@@ -8,6 +8,7 @@ export const SECTOR_PALETTE = ['#24566f', '#c0703f', '#5b93ad', '#d9a441', '#a66
 const OTHER = '#d8cfc0';
 const MAX_ROWS = 10;
 
+export interface Inside { label: string; value: number; muted?: boolean }
 interface Row { label: string; value: number; color: string; note?: string }
 
 /**
@@ -32,10 +33,10 @@ export function sectorRows(items: RepItem[], all: boolean): Row[] {
 }
 
 /** Sectors as a ring on the left and their legend in two columns. */
-export default function SectorRing({ items, total }: { items: RepItem[]; total: number }) {
+export default function SectorRing({ items, total, inside }: { items: RepItem[]; total: number; /** What each sector is made of: when given, the legend shows it. */ inside?: Map<string, Inside[]> }) {
   const [all, setAll] = useState(false);
   const [hover, setHover] = useState<number | null>(null);
-  const rows = sectorRows(items, all);
+  const rows = sectorRows(items, all || !!inside);
   const sum = total || rows.reduce((s, r) => s + r.value, 0);
   if (sum <= 0 || !rows.length) return <p className="py-2 text-sm text-ink-faint">Rien à répartir pour l’instant.</p>;
   const top = rows[0];
@@ -61,7 +62,16 @@ export default function SectorRing({ items, total }: { items: RepItem[]; total: 
             </div>
           </div>
         </div>
-        <ul className="num grid gap-x-9 text-[13.5px] sm:grid-cols-2" onMouseLeave={() => setHover(null)}>
+        {inside ? (
+          <ul className="num columns-1 gap-x-9 text-[13.5px] sm:columns-2" onMouseLeave={() => setHover(null)}>
+            {rows.map((r, i) => (
+              <li key={r.label} onMouseEnter={() => setHover(i)} className="mb-3 break-inside-avoid">
+                <div className="flex items-center justify-between gap-3 border-b-[1.5px] border-line-soft pb-1"><span className="flex min-w-0 items-center gap-2 font-semibold text-ink"><span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: r.color }} /><span className="truncate">{r.label}</span></span><b className="shrink-0 font-semibold text-ink">{fr((r.value / sum) * 100, 1)}&nbsp;%</b></div>
+                {inside.get(r.label)?.map((x) => <div key={x.label} title={eur0(x.value)} className={`flex justify-between gap-3 pl-[18px] pt-1 text-[13px] ${x.muted ? 'text-ink-muted' : 'text-ink'}`}><span className="min-w-0 truncate">{x.label}</span><span className="shrink-0">{fr((x.value / sum) * 100, 1)}&nbsp;%</span></div>)}
+              </li>
+            ))}
+          </ul>
+        ) : <ul className="num grid gap-x-9 text-[13.5px] sm:grid-cols-2" onMouseLeave={() => setHover(null)}>
           {rows.map((r, i) => (
             <li key={r.label} onMouseEnter={() => setHover(i)} title={r.note ? `Regroupe : ${r.note}` : `${r.label} : ${eur0(r.value)}`}
               className={`flex items-center justify-between gap-3 py-2 ${i > 1 ? 'border-t-[1.5px] border-line-soft' : i === 1 ? 'max-sm:border-t-[1.5px] max-sm:border-line-soft' : ''} ${hover === i ? 'text-ink' : ''}`}>
@@ -69,9 +79,9 @@ export default function SectorRing({ items, total }: { items: RepItem[]; total: 
               <b className="shrink-0 font-semibold text-ink">{fr((r.value / sum) * 100, 1)}&nbsp;%</b>
             </li>
           ))}
-        </ul>
+        </ul>}
       </div>
-      {(hiddenCount > 0 || all) && (
+      {(hiddenCount > 0 || all) && !inside && (
         <button onClick={() => setAll(!all)} className="mt-2 text-[12.5px] font-semibold text-brand hover:underline">{all ? 'Réduire' : `Tout voir (${items.filter((i) => i.value > 0.005).length} secteurs) ›`}</button>
       )}
     </div>

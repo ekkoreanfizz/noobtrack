@@ -1,10 +1,22 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import ErrorBoundary from '@/components/ErrorBoundary';
 import CustomPanel from '@/components/CustomPanel';
-import { arrange, type Layout } from '@/components/DashboardLayout';
+import { arrange, type CardWidth, type Layout } from '@/components/DashboardLayout';
 import { appear, calm, glide, spots, vanish, type Spot } from '@/motion';
 
-export interface CustomBlock { id: string; label: string; node: ReactNode }
+/** `width`: its width at the start, for a page whose cards can take the whole line or half of it (absent: always the whole line). */
+export interface CustomBlock { id: string; label: string; node: ReactNode; width?: CardWidth }
+
+/** A half card with no half card beside it takes the whole line: never a hole in the page. */
+export function linesOf(cards: { id: string; width: CardWidth }[]): Map<string, CardWidth> {
+  const out = new Map<string, CardWidth>();
+  for (let i = 0; i < cards.length; i++) {
+    const pair = cards[i].width === 'half' && cards[i + 1]?.width === 'half';
+    out.set(cards[i].id, pair ? 'half' : 'full');
+    if (pair) out.set(cards[++i].id, 'half');
+  }
+  return out;
+}
 
 /** The cards of a page in the order chosen by the user, the hidden ones left out; `editing` opens « Personnaliser » beside them. */
 export default function CustomCards({ blocks, layout, setLayout, editing, onDone, defaults }: {
@@ -34,7 +46,9 @@ export default function CustomCards({ blocks, layout, setLayout, editing, onDone
     setLayout(next);
     for (const id of out) stops.current.set(id, vanish(elementsOf(id), () => { stops.current.delete(id); measure(); setLeaving((l) => l.filter((x) => x !== id)); }));
   };
-  const key = shown.join();
+  const widthOf = (id: string): CardWidth => layout.width?.[id] ?? byId.get(id)!.width ?? 'full';
+  const sized = blocks.some((b) => b.width), lines = linesOf(shown.map((id) => ({ id, width: widthOf(id) })));
+  const key = shown.map((id) => `${id}:${lines.get(id)}`).join();
   useLayoutEffect(() => {
     const old = before.current;
     before.current = null;
@@ -46,7 +60,8 @@ export default function CustomCards({ blocks, layout, setLayout, editing, onDone
   useEffect(() => { if (editing) opened.current = layout; }, [editing]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const all = stops.current; return () => { for (const stop of all.values()) stop(); }; }, []);
 
-  const same = (a: Layout, b: Layout) => a.order.join() === b.order.join() && [...a.hidden].sort().join() === [...b.hidden].sort().join();
+  const same = (a: Layout, b: Layout) => a.order.join() === b.order.join() && [...a.hidden].sort().join() === [...b.hidden].sort().join()
+    && ids.every((id) => (a.width?.[id] ?? byId.get(id)!.width) === (b.width?.[id] ?? byId.get(id)!.width));
   const origin: Layout = { order: [], hidden: defaults };
   // The cards of the other views of the page keep their order.
   const reorder = (next: string[], moved: string) => { goTo.current = moved; change({ ...layout, order: [...layout.order.filter((id) => !ids.includes(id)), ...next] }); };
@@ -59,12 +74,13 @@ export default function CustomCards({ blocks, layout, setLayout, editing, onDone
   return (
     <>
       {shown.map((id) => (
-        <div key={id} data-custom={id} className="contents" ref={(el) => { if (el) nodes.current.set(id, el); else nodes.current.delete(id); }}>
+        <div key={id} data-custom={id} data-width={sized ? lines.get(id) : undefined} className="contents" ref={(el) => { if (el) nodes.current.set(id, el); else nodes.current.delete(id); }}>
           <ErrorBoundary>{byId.get(id)!.node}</ErrorBoundary>
         </div>
       ))}
       {editing && (
-        <CustomPanel cards={ids.map((id) => ({ id, label: byId.get(id)!.label, on: !layout.hidden.includes(id) }))}
+        <CustomPanel cards={ids.map((id) => ({ id, label: byId.get(id)!.label, on: !layout.hidden.includes(id), width: sized ? widthOf(id) : undefined }))}
+          onWidth={(id, w) => { goTo.current = id; change({ ...layout, width: { ...layout.width, [id]: w } }); }}
           onOrder={reorder} onToggle={toggle} onFind={show} onDone={onDone}
           onReset={same(layout, origin) ? undefined : () => change(origin)}
           onUndo={opened.current && !same(layout, opened.current) ? () => change(opened.current!) : undefined} />

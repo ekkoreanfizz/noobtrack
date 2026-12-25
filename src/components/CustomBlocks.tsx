@@ -2,7 +2,7 @@ import { store } from '@/store';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import CustomCards, { type CustomBlock } from '@/components/CustomCards';
 import HiddenCards from '@/components/HiddenCards';
-import { type Layout } from '@/components/DashboardLayout';
+import { widthsOf, type Layout } from '@/components/DashboardLayout';
 
 /**
  * « Personnaliser » for a page (Investissements, Actualité du marché): its cards keep their usual place,
@@ -15,7 +15,7 @@ const CustomCtx = createContext<Ctx>({ editing: false, layout: { order: [], hidd
 function read(key: string): Layout {
   try {
     const v = JSON.parse(store.getItem(key) ?? 'null');
-    if (v && Array.isArray(v.order) && Array.isArray(v.hidden)) return { order: v.order.map(String), hidden: v.hidden.map(String) };
+    if (v && Array.isArray(v.order) && Array.isArray(v.hidden)) return { order: v.order.map(String), hidden: v.hidden.map(String), width: widthsOf(v.width) };
   } catch { /* default */ }
   return { order: [], hidden: [] };
 }

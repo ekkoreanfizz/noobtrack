@@ -8,7 +8,11 @@ import HiddenCards from '@/components/HiddenCards';
  * (key `noobtrack-…`, so it is part of the backup). Nothing is ever deleted: a hidden card comes back in one click.
  */
 export const LAYOUT_KEY = 'noobtrack-dashboard-layout';
-export interface Layout { order: string[]; hidden: string[] }
+export type CardWidth = 'half' | 'full';
+/** `width`: only the cards whose width was changed by the user. */
+export interface Layout { order: string[]; hidden: string[]; width?: Record<string, CardWidth> }
+/** The widths read from the storage: anything else than half or full is left out. */
+export const widthsOf = (v: unknown): Record<string, CardWidth> => Object.fromEntries(Object.entries(v && typeof v === 'object' ? v : {}).filter(([, w]) => w === 'half' || w === 'full'));
 
 /**
  * 1.6.0: the market cards moved to their own page (« Le marché aujourd’hui » stands for them) and

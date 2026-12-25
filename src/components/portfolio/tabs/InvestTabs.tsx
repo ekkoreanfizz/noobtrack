@@ -27,7 +27,7 @@ export default function InvestTabs({ tab, state, set, onOpenLine, onAddDividend,
   return (
     <>
       <ScopePills envs={envs} value={scope} onChange={setAsked} />
-      {tab === 'performance' && <PerformanceTab key={scope} state={scoped} onImport={onImport} onDividends={() => onTab('dividendes')} />}
+      {tab === 'performance' && <PerformanceTab key={scope} state={scoped} onImport={onImport} onDividends={() => onTab('dividendes')} onOpenLine={onOpenLine} />}
       {tab === 'risque' && <RiskTab key={scope} state={scoped} onOpenLine={onOpenLine} />}
       {tab === 'dividendes' && <DividendsTab key={scope} state={scoped} set={set} onOpenLine={onOpenLine} onAdd={onAddDividend} />}
     </>
