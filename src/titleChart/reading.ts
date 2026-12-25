@@ -91,7 +91,9 @@ export function readTitle(d: TitleData, detail: Detail, e: ZoneEdits = noEdits()
   if (m.length < 12) return { zones: [], lines: [], lid: null };
   const { now } = nowOf(d), { lines, lid } = slants(d);
   const all = shownZones(d, detail, e).map((z): Omit<ZoneItem, 'role'> => {
-    const past = pastOf(m, z), above = isAbove(z, now, past.fromBelow), pts = contacts(above ? m : d.calm(), z), first = pts[0]?.date ?? m.slice(-300).find((x) => x[2] >= z.lo && x[3] <= z.hi)?.[0] ?? m[Math.max(0, m.length - 60)][0];
+    const past = pastOf(m, z), above = isAbove(z, now, past.fromBelow), pts = contacts(above ? m : d.calm(), z),
+      /* Drawn from its first contact, or from the months that shaped it when the price went through before: LVMH stayed there in 2019. */
+      first = [pts[0]?.date, past.crossed?.from].filter((x) => x !== undefined).sort()[0] ?? m.slice(-300).find((x) => x[2] >= z.lo && x[3] <= z.hi)?.[0] ?? m[Math.max(0, m.length - 60)][0];
     return { past, above, zone: { ...z, pts, first } };
   });
   const floors = all.filter((x) => !x.above).sort((a, b) => b.zone.hi - a.zone.hi).map((x, i): ZoneItem => ({ ...x, role: i ? 'secours' : 'arrivee' }));

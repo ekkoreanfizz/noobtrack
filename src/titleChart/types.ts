@@ -10,7 +10,7 @@ export interface Touch { date: string; price: number }
 export type Source = 'v' | 'c' | 'm';
 export interface Zone { id: string; lo: number; hi: number; src: Source }
 /** What the price already did with a zone; `ev`: each time it was pushed back. */
-export interface Past { ceilings: number; floors: number; crossed: { date: string; up: boolean } | null; sinceCross: number; fromBelow: boolean; ev: { top: boolean; a: number; b: number }[] }
+export interface Past { ceilings: number; floors: number; crossed: { date: string; up: boolean; /** The month it came in. */ from: string } | null; sinceCross: number; fromBelow: boolean; ev: { top: boolean; a: number; b: number }[] }
 export interface Slant { kind: 'support' | 'resistance'; from: Touch; perMonth: number; thick: number; touches: Touch[]; brokenAt: string | null; channel: { up: number } | null; vid?: boolean; moi?: boolean }
 export type ZoneRole = 'arrivee' | 'secours' | 'obstacle' | 'apres';
 export type LineRole = 'tendance' | 'couvercle';

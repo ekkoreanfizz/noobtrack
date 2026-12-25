@@ -1,5 +1,6 @@
 - « Chère ou pas ? » : chaque zone dit d'où viennent ses prix (Tino avec la date de la vidéo, calcul de l'appli, ou toi)
 - Graphiques : quand le cours est déjà dans un support, l'appli le voit et l'affiche en premier (avant, elle ne montrait que ceux d'en dessous)
+- Graphiques : une zone part des mois qui l'ont formée (LVMH : 2019), pas de son dernier contact
 - Si tu n'avais pas encore la 1.9.25 : zones de Tino pour 47 actions de plus, « Vue par Tino le … » en haut de la fiche
 - Si tu n'avais pas encore la 1.9.24 : Budget autour du dernier mois importé, « Personnaliser » à côté de la page, animations courtes
 - Si tu n'avais pas encore la 1.9.23 : menu plus court (Marché en onglets, « Analyser un titre » dans Mes titres), ligne « Position » dans « À regarder aujourd'hui », Composition et Frais repliés

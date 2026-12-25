@@ -29,7 +29,7 @@ export function pastOf(m: Row[], z: Band): Past {
     if (a) out.fromBelow = p[a - 1][4] < z.lo;
     if (!a || k === n) continue;
     const below = p[a - 1][4] < z.lo, left = p[k][4] < z.lo, after = p.slice(k, k + 12).map((x) => x[4]);
-    if (below !== left) { out.crossed = { date: p[k][0], up: below }; out.sinceCross = 0; continue; }
+    if (below !== left) { out.crossed = { date: p[k][0], up: below, from: p[a][0] }; out.sinceCross = 0; continue; }
     if ((left ? 1 - Math.min(...after) / z.lo : Math.max(...after) / z.hi - 1) < 0.05) continue;
     if (left) out.ceilings++; else out.floors++;
     out.sinceCross++;
@@ -38,7 +38,7 @@ export function pastOf(m: Row[], z: Band): Past {
   return out;
 }
 
-/** The big tops and lows inside a zone, in date order: it is drawn from the first one. */
+/** The big tops and lows inside a zone, in date order. */
 export function contacts(m: Row[], z: Band): (Touch & { top: boolean })[] {
   const p = m.slice(-LOOK), out: (Touch & { top: boolean })[] = [];
   for (let i = 1; i < p.length; i++) for (const top of [true, false]) {
