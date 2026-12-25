@@ -54,7 +54,7 @@ export default function EnvelopesCard({ envs, positionsOf, holdingOf, cashEur, o
                   {e.currency === 'USD' && <span className="block text-[12.5px] text-ink-muted">en dollars</span>}
                 </span>
               </span>
-              <span className="num order-last col-span-3 flex h-[26px] gap-0.5 overflow-hidden rounded-lg text-[12.5px] font-semibold md:order-none md:col-span-1">
+              <span className="num order-last col-span-3 flex h-[18px] gap-0.5 overflow-hidden rounded-full text-[11.5px] font-semibold leading-[18px] md:order-none md:col-span-1">
                 {parts.map((k, n) => (
                   <span key={k.key} title={`${k.label} : ${eur0(mix[k.key])} (${pcts[n]}\u00a0%)`} className="bar-piece" style={{ flex: `${mix[k.key]} 1 0`, background: SUPPORT_COLORS[k.key], color: k.ink }}>
                     <span className="bar-pct"><span className="bar-name">{k.label} </span>{pcts[n]}{'\u00a0'}%</span>
