@@ -73,6 +73,17 @@ const ZONES: Record<string, Record<string, [number, number][]>> = {
     'FR.PA': [[6.6, 8.9], [2.4, 3.9]], 'BN.PA': [[45.5, 47.2], [30.3, 34.3]], 'ACN': [[121, 139], [64, 83]], 'UNH': [[205, 273], [437, 450]], 'AXON': [[328, 340]], 'VIV.PA': [[2.85, 3]],
     'VLTSA.PA': [[5.75, 5.95]],
   },
+  '2026-08-21': {
+    'VEEV': [[153, 167]], 'ELIS.PA': [[16.4, 17]],
+  },
+  '2026-07-03': {
+    'RMD': [[120.5, 135], [73.4, 89.8]], 'DXCM': [[8.6, 16.2]],
+  },
+  /* A year old: checked on Neurones and Sartorius, drawn at the same prices in 2025 and in 2026. */
+  '2025-12-12': {
+    'AL2SI.PA': [[4.9, 5.35], [3.35, 3.7]], 'PATH': [[14.7, 16.2], [8.8, 10.6]], 'OLN': [[17.3, 18.6], [8, 10.5]], 'NBIS': [[66, 74.7]], 'AKE.PA': [[44, 54], [27, 30]], 'NKE': [[46.5, 57]],
+    'TSM': [[134, 147]], 'WCN.TO': [[189, 199]], 'LULU': [[117, 130], [69, 81]], 'NVO': [[40, 47], [24.6, 30.4]],
+  },
 };
 /** Videos whose address is known. */
 const VIDEOS: Record<string, string> = { '2026-12-18': 'cgTc-SoyquE', '2026-12-11': 'FpTKAw9UK74', '2026-12-04': 'ohwM66fLgMI', '2026-11-20': 'HMxWcYQqg3Q', '2026-11-13': 'KtpcwpkvnsE', '2026-11-06': 'ZsSb2fExAyg', '2026-10-30': 'dMwpdPCBtdg', '2026-10-23': 'U2Ze6er8tyc', '2026-10-16': '6AxOm0ifvWI', '2026-10-09': '0LA6516XoP4' };
