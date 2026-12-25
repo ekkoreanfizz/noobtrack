@@ -20,7 +20,7 @@ import GapTable from '@/components/analysis/chart/GapTable';
 import type { Whose } from '@/titleChart/compare';
 
 const RAIL = 46;
-const WHOSE: Record<Whose, string> = { Tino: 'Ce que Tino a dessiné dans sa vidéo', Appli: 'Ce que l’appli trace seule, sans la vidéo', 'Les deux': 'Tino en couleur, l’appli en pointillés, et l’écart sous le graphique' };
+const WHOSE: Record<Whose, string> = { Tino: 'Tracés de Tino', Appli: 'Tracés de l’appli', 'Les deux': 'Comparer les deux' };
 const toggle = (on: boolean) => `num inline-flex items-center gap-1.5 rounded-[9px] border px-3 py-1.5 text-[13px] text-ink ${on ? '' : 'border-line hover:bg-bg-hover'}`;
 
 /** The chart of a title: candles of an hour to a month, the zones that hold the price, and the user's own drawings. */
@@ -38,6 +38,7 @@ export default function TitleChart({ symbol, daily, monthly, unit, ccyNote, orde
     fetchCandles([symbol], undefined, 'heures').then((r) => { const x = r[symbol]; setHourly(x && 'points' in x && x.points.length > 30 ? x.points : 'none'); }).catch(() => setHourly('none'));
   };
   /* Last look in hours: they are read at once. */
+  const [more, setMore] = useState(false);
   const [wantsHours, setWantsHours] = useState(() => readSettings().unit === 'h');
   useEffect(() => { if (wantsHours && hourly === null) readHours(); }); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -58,7 +59,7 @@ export default function TitleChart({ symbol, daily, monthly, unit, ccyNote, orde
   useEffect(() => { if (!menu) return; const f = (ev: PointerEvent) => { if (!(ev.target as HTMLElement).closest('[data-chart-menu]')) setMenu(null); }; window.addEventListener('pointerdown', f, true); return () => window.removeEventListener('pointerdown', f, true); }, [menu]);
 
   const pick = (u: (typeof UNITS)[number]['id']) => { if (!e) return; if (u !== 'h') { setWantsHours(false); return e.setUnit(u); } if (e.d.units.includes('h')) e.setUnit('h'); else setWantsHours(true); };
-  const at = menu && e ? Math.max(e.price.coordinateToPrice(menu.y) ?? 0.01, 0.01) : 0, video = data.video;
+  const at = menu && e ? Math.max(e.price.coordinateToPrice(menu.y) ?? 0.01, 0.01) : 0, seen = data.video ?? data.band, video = e?.whose === 'Appli' ? null : data.video;
   const item = (label: string, run: () => void) => <button key={label} type="button" role="menuitem" onClick={() => { setMenu(null); run(); }} className="block w-full rounded-md px-3 py-1.5 text-left text-[13.5px] text-ink hover:bg-bg-hover">{label}</button>;
   const count = e ? e.figures.length + e.recentSigns.length : 0;
   return (
@@ -67,7 +68,12 @@ export default function TitleChart({ symbol, daily, monthly, unit, ccyNote, orde
         <div className="num flex flex-wrap items-baseline gap-x-3"><b className="text-[22px] font-semibold text-ink">{nf(data.last[4])}{unit}</b><span className="text-[12.5px] text-ink-muted">{ccyNote.trim()}</span>
           {e?.perf && <><strong className={`text-[15px] font-semibold ${e.perf.pct >= 0 ? 'text-gain' : 'text-accent-red'}`}>{pc(e.perf.pct)}</strong><span className="text-[13px] text-ink-muted">{e.perf.words}</span></>}</div>
         {e?.long && <div className="flex flex-wrap items-center gap-2.5 text-[12.5px] text-ink-muted">
-          <span>{video && e.whose !== 'Appli' ? <>Tracés du Podcast de la Bourse, {video.video ? <a className="font-semibold text-ink underline underline-offset-2" target="_blank" rel="noreferrer" href={`https://www.youtube.com/watch?v=${video.video}${video.at ? `&t=${video.at}s` : ''}`}>vidéo du {day(video.date)}</a> : `vidéo de ${day(video.date, { month: 'long', year: 'numeric' })}`}</> : 'Tracés calculés par l’appli'}</span>
+          {seen ? <>
+            <span>Vue par Tino, {seen.video ? <a className="font-semibold text-ink underline underline-offset-2" target="_blank" rel="noreferrer" href={`https://www.youtube.com/watch?v=${seen.video}${seen.at ? `&t=${seen.at}s` : ''}`}>vidéo du {day(seen.date)}</a> : `vidéo de ${day(seen.date, { month: 'long', year: 'numeric' })}`}</span>
+            <select aria-label="Tracés à montrer" value={e.whose} onChange={(x) => e.setWhose(x.target.value as Whose)} title="Ton choix est gardé pour toutes les actions que Tino a analysées" className="rounded-lg border border-line bg-bg-card px-2 py-0.5 font-semibold text-ink">
+              {(Object.keys(WHOSE) as Whose[]).map((w) => <option key={w} value={w}>{WHOSE[w]}</option>)}
+            </select>
+          </> : <span>Tracés calculés par l’appli</span>}
           {edited(e.store.zones) && <button type="button" onClick={() => e.resetZones()} className="rounded-lg border border-line px-2.5 py-0.5 font-semibold text-brand hover:bg-bg-hover">Annuler mes changements</button>}
         </div>}
       </div>
@@ -78,22 +84,26 @@ export default function TitleChart({ symbol, daily, monthly, unit, ccyNote, orde
           titles={(u) => (u === 'h' && hourly === 'none' ? 'Yahoo Finance n’a pas les heures de ce titre' : `Une bougie = 1 ${unitOf(u).word}. Ouvre sur ${unitOf(u).start}${u === 'h' ? ' (Yahoo donne environ 3 ans d’heures)' : ''}`)} />
         {e?.long && <span className="flex items-center gap-2 sm:ml-1.5">Zones<Seg label="Nombre de zones" value={e.set.detail} items={[{ id: 'Facile', label: 'Facile' }, { id: 'Complet', label: 'Complet' }]} onPick={(v) => e.setDetail(v)}
           titles={(n) => (n === 'Facile' ? (video ? 'Les zones de la vidéo, plus le support et la résistance les plus proches s’il en manque' : 'Les 3 supports les plus utiles, et la résistance la plus proche') : video ? 'Les zones de la vidéo, et celles du calcul en plus' : 'Jusqu’à 5 zones : plus de repères, mais les dernières sont moins sûres')} /></span>}
-        {e?.long && e.drawn && <span className="flex items-center gap-2 sm:ml-1.5">Tracés<Seg label="Tracés à montrer" value={e.whose} items={(Object.keys(WHOSE) as Whose[]).map((id) => ({ id, label: id }))} onPick={(w) => e.setWhose(w)} titles={(w) => WHOSE[w]} /></span>}
         {hourly === 'wait' && wantsHours && <span role="status">Lecture des heures…</span>}
-        <span className="flex-1" />
+        <span className="hidden flex-1 sm:block" />
+        <button type="button" aria-expanded={more} onClick={() => setMore(!more)} className={`${toggle(more)} sm:hidden`}>Options {more ? '▴' : '▾'}</button>
+        <div className={`${more ? 'flex' : 'hidden'} flex-wrap items-center gap-2 sm:flex`}>
         {e && <div role="group" aria-label="Moyennes du cours" className="flex gap-1">
           {AVERAGES.map((n) => { const no = e.lacks(n), on = !no && e.set.means.includes(n), word = unitOf(e.unit).word; return (
             <button key={n} type="button" aria-pressed={on} disabled={no} onClick={() => e.toggleMean(n)} className={`${toggle(on)} disabled:opacity-40`} style={on ? { borderColor: MEANS[n], background: `${MEANS[n]}18` } : undefined}
               title={no ? `Il faut ${n} bougies pour la calculer, ce titre en a ${e.rows.length}` : `Moyenne des ${n} dernières bougies (1 bougie = 1 ${word})`}><i className="h-0.5 w-3.5" style={{ background: MEANS[n] }} />M{n}</button>
           ); })}
         </div>}
+        {e && <button type="button" aria-pressed={e.set.show.rsi} onClick={() => e.toggleRsi()} className={toggle(e.set.show.rsi)} style={e.set.show.rsi ? { borderColor: c.f, background: `${c.f}18` } : undefined}
+          title={`${e.set.show.rsi ? 'Masquer' : 'Afficher'} le RSI sous le graphique : l’élan du cours sur 10 bougies, de 0 à 100. Sous 30, il a beaucoup baissé ; au-dessus de 70, beaucoup monté`}><i className="h-0.5 w-3.5" style={{ background: c.f }} />RSI</button>}
         {e?.free && <button type="button" onClick={() => e.home()} title={`Revenir à la vue de départ : ${unitOf(e.unit).start}`} className="rounded-[9px] border border-brand px-3 py-1.5 text-[13px] font-semibold text-brand hover:bg-bg-hover">↺ Vue de départ</button>}
         {e && <button type="button" aria-pressed={e.set.show.figures} onClick={() => e.toggle('figures')} className={toggle(e.set.show.figures)} style={e.set.show.figures ? { borderColor: c.f, background: `${c.f}18` } : undefined}
           title={`${e.set.show.figures ? 'Masquer' : 'Afficher'} les figures chartistes (drapeau, triangle, double sommet…) et les bougies particulières (marteau, avalement…)`}><i className="h-2.5 w-2.5 rounded-full border-2" style={{ borderColor: c.f, background: e.set.show.figures ? c.f : undefined }} />Figures · {count || 'aucune'}</button>}
         {e?.hasOrders && <button type="button" aria-pressed={e.set.show.moi} onClick={() => e.toggle('moi')} className={toggle(e.set.show.moi)} style={e.set.show.moi ? { borderColor: c.moi, background: `${c.moi}18` } : undefined}
           title={`${e.set.show.moi ? 'Masquer' : 'Afficher'} ton PRU, tes achats et tes ventes sur le graphique`}><i className="h-2.5 w-2.5 rounded-full border-2" style={{ borderColor: c.moi, background: e.set.show.moi ? c.moi : undefined }} />Mes ordres{e.set.show.moi && avg ? ` · PRU ${nf(avg)}${unit} (${pc((e.now / avg - 1) * 100)})` : ''}</button>}
+        </div>
       </div>
-      <div ref={wrap} className="title-chart relative h-[min(560px,calc(58vh/var(--ui-zoom,1)))] min-h-[440px] overflow-hidden rounded-lg border border-line" onMouseLeave={() => { if (plus.current) plus.current.hidden = true; }} style={{ background: c.bg }}>
+      <div ref={wrap} className={`title-chart relative ${e?.set.show.rsi ? 'h-[min(660px,calc(68vh/var(--ui-zoom,1)))] min-h-[530px]' : 'h-[min(560px,calc(58vh/var(--ui-zoom,1)))] min-h-[440px]'} overflow-hidden rounded-lg border border-line`} onMouseLeave={() => { if (plus.current) plus.current.hidden = true; }} style={{ background: c.bg }}>
         {e && <ChartRail e={e} />}
         {e && <Legend e={e} />}
         {e && <ChartBar e={e} />}
@@ -108,10 +118,10 @@ export default function TitleChart({ symbol, daily, monthly, unit, ccyNote, orde
         <div className="absolute inset-y-0 left-[46px] right-0"><div ref={box} data-chart-box className="h-full w-full" style={{ zoom: 1 / zoom }} /></div>
       </div>
       <div className="mt-2 flex flex-wrap justify-between gap-x-4 gap-y-0.5 text-[12.5px] text-ink-muted">
-        <span>une bougie = 1 {e ? unitOf(e.unit).word : 'mois'} · bleu : ce qui soutient · rouge : ce qui freine{e?.ghosts ? ' · pointillés : l’appli seule' : ''}</span>
+        <span>une bougie = 1 {e ? unitOf(e.unit).word : 'mois'} · bleu : ce qui soutient · rouge : ce qui freine · barres grises : volume{e?.ghosts ? ' · pointillés : l’appli seule' : ''}</span>
         <span>Clic droit : alerte ou droite à ce prix · Molette : voir plus ou moins de temps · Glisser : se déplacer</span>
       </div>
-      {e?.ghosts && e.whose === 'Les deux' && <GapTable e={e} />}
+      {e?.ghosts && <GapTable e={e} />}
       {e?.set.show.figures && <FigureCards e={e} daily={daily} />}
       <p className="mt-2 text-[11.5px] text-ink-faint">Cours Yahoo Finance, non ajustés des dividendes.{video && ` Zones de la vidéo relevées à l’œil (${day(video.date, MY)}) : prix approchés.`} Graphique : <a className="underline" href="https://www.tradingview.com/" target="_blank" rel="noreferrer">Lightweight Charts™ de TradingView</a>. Des repères, ni avis ni conseil.</p>
     </div>

@@ -65,12 +65,14 @@ with sync_playwright() as p:
     pg.keyboard.press('Escape'); pg.wait_for_timeout(200); 
     if not pg.get_by_role('dialog').count(): ouvre()
     b('Complet').click(); pg.wait_for_timeout(200); n=tuiles.locator('button').count(); b('Facile').click(); pg.wait_for_timeout(200); res['Complet montre au moins autant de zones']=n>=tuiles.locator('button').count()
-    if b('Les deux').count():
-        z=garde().get('zones'); b('Les deux').click(); pg.wait_for_timeout(300); t=dlg.get_by_role('table',name='Écart entre les tracés'); res['tracés : les deux, avec le tableau des écarts']=t.count()==1 and 'Support 1' in t.inner_text() and 'pointillés' in dlg.inner_text()
+    choix=dlg.get_by_label('Tracés à montrer')
+    if choix.count():
+        z=garde().get('zones'); choix.select_option('Les deux'); pg.wait_for_timeout(300); t=dlg.get_by_role('table',name='Écart entre les tracés'); res['tracés : les deux, avec le tableau des écarts']=t.count()==1 and 'Support 1' in t.inner_text() and 'pointillés' in dlg.inner_text()
         t.scroll_into_view_if_needed(); pg.screenshot(path=f'{OUT}/graphique_ecarts.png')
-        b('Appli').click(); pg.wait_for_timeout(300); res['tracés : appli seule']='Tracés calculés par l’appli' in dlg.inner_text() and t.count()==0
-        b('Tino').click(); pg.wait_for_timeout(300); res['tracés : retour à Tino, rien de changé']='Tracés du Podcast' in dlg.inner_text() and garde().get('zones')==z; box.scroll_into_view_if_needed()
-    else: res['tracés : bouton présent']=False
+        choix.select_option('Appli'); pg.wait_for_timeout(300); res['tracés : appli seule, choix gardé']=t.count()==0 and 'vidéo' not in tuiles.inner_text() and '"whose":"Appli"' in pg.evaluate("localStorage.getItem('noobtrack-fiche-graphique')")
+        choix.select_option('Tino'); pg.wait_for_timeout(300); res['tracés : retour à Tino, rien de changé']='vidéo' in tuiles.inner_text() and garde().get('zones')==z; box.scroll_into_view_if_needed()
+    else: res['tracés : choix présent']=False
+    h0=pg.locator('.title-chart').bounding_box()['height']; b('RSI').click(); pg.wait_for_timeout(300); h1=pg.locator('.title-chart').bounding_box()['height']; b('RSI').click(); pg.wait_for_timeout(300); res['RSI : se masque et revient']=h1<h0 and b('RSI').get_attribute('aria-pressed')=='true'
     for u,w in (('1H','heure'),('1J','jour'),('1S','semaine')):
         b(u).click(); pg.wait_for_timeout(1200); res[f'bougies {u}']=f'une bougie = 1 {w}' in norm(dlg.inner_text()) and b(u).get_attribute('aria-pressed')=='true'
         pg.screenshot(path=f'{OUT}/graphique_{u}.png')

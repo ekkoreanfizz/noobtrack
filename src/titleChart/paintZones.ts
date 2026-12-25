@@ -82,7 +82,7 @@ export class ZonePainter implements ISeriesPrimitive<Time> {
   }
 
   private words(x: Pen, w: number) {
-    const { c, bands, channel, zsel, long, X, Y, ghosts, whose } = this.e, zones = whose === 'Appli' && ghosts ? ghosts.zones.map(({ above, zone: z }) => ({ id: null, lo: z.lo, hi: z.hi, first: z.first, color: above ? 'r' as const : 's' as const })) : this.e.zones, font = getComputedStyle(document.body).fontFamily, put = (s: string, px: number, py: number, color: string) => { x.strokeStyle = c.halo; x.lineWidth = 4; x.strokeText(s, px, py); x.fillStyle = color; x.fillText(s, px, py); };
+    const { c, bands, zones, channel, zsel, long, X, Y } = this.e, font = getComputedStyle(document.body).fontFamily, put = (s: string, px: number, py: number, color: string) => { x.strokeStyle = c.halo; x.lineWidth = 4; x.strokeText(s, px, py); x.fillStyle = color; x.fillText(s, px, py); };
     x.font = `600 ${this.e.px(12)}px ${font}`; x.lineJoin = 'round';
     for (const l of bands) for (const q of l.touches) { const p = this.spot(q); if (!p || p[0] < 0 || p[0] > w) continue; x.beginPath(); x.arc(p[0], p[1], 3.5, 0, 7); x.fillStyle = c.bg; x.fill(); x.strokeStyle = c[l.color]; x.lineWidth = 2; x.stroke(); }
     const written: number[] = [], line = this.e.px(15);

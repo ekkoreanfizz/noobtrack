@@ -2,7 +2,8 @@ import { buildFigures } from '@/components/analysis/chartFigures';
 import { toWeekly } from '@/chartPatterns';
 import { longChannel, type LongChannel } from '@/chartTrends';
 import { cleanMonths, reading, type Drawing } from '@/longTerm';
-import { sma, type Candle } from '@/priceStats';
+import { rsi, sma, type Candle } from '@/priceStats';
+import { RSI_N } from '@/titleChart/rsiPane';
 import type { ChartInput, Figure, Row, Unit } from '@/titleChart/types';
 import { bandOf, standing, videoOf, type VideoBand, type VideoDrawing } from '@/titleChart/videoZones';
 import { calmLows, calmZones } from '@/titleChart/excess';
@@ -34,7 +35,7 @@ export function titleData(input: ChartInput) {
   const units = (['h', 'j', 's', 'm'] as Unit[]).filter((u) => (u === 'h' ? !!hourly?.length : u === 'm' ? months.length > 11 : true));
   /** The months without their downward excesses: where a support starts and holds. */
   const calm = once(() => calmLows(rows('m')));
-  const average = (u: Unit, n: Average) => sma(candles[u](), n);
+  const average = (u: Unit, n: Average) => sma(candles[u](), n), mood = (u: Unit) => rsi(candles[u](), RSI_N);
   const span = perUnit((u): Candle[] => (u === 'h' ? daily.slice(-126) : u === 'j' ? daily.slice(-252) : u === 's' ? toWeekly(daily.slice(-1260)) : months));
   const view = perUnit((u): View => {
     const h = rows('h'), monthAgo = h.length ? new Date(Date.parse(h[h.length - 1][0].slice(0, 10)) - 30 * 864e5).toISOString().slice(0, 10) : '';
@@ -48,7 +49,7 @@ export function titleData(input: ChartInput) {
   const video: VideoDrawing | null = months.length && !alone ? standing(videoOf(symbol), months) : null;
   /** His band under the lows, which can come from an older video than his zones. */
   const band: VideoBand | null = months.length && !alone ? bandOf(symbol, months) : null;
-  return { input, symbol, eu, units, rows, average, view, channel, video, band, last, read: once((): Drawing[] => reading(months)), calm, floors: once(() => drawn(3, last[4])), five: once(() => drawn(5)) };
+  return { input, symbol, eu, units, rows, average, mood, view, channel, video, band, last, read: once((): Drawing[] => reading(months)), calm, floors: once(() => drawn(3, last[4])), five: once(() => drawn(5)) };
 }
 export type TitleData = ReturnType<typeof titleData>;
 /** The same title read without the videos: what the app draws alone. */

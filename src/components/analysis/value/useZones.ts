@@ -9,7 +9,8 @@ import { longTiles, type Tile } from '@/titleChart/tiles';
 export interface PriceZone { lo: number; hi: number; why: string; tip?: string; /** Where its prices come from: the video of a day, the app's calculation, or the user. */ from: 'tino' | 'calcul' | 'toi'; date?: string }
 export interface Zones { list: PriceZone[]; near: { lo: number; hi: number } | null; price: number; ccy: string }
 
-const chartOf = (symbol: string, daily: Candle[], monthly: Candle[]) => titleData({ symbol, unit: '', daily, monthly: monthly.length ? monthly : null, hourly: null });
+/** Without the video when the user chose to see the app's own drawings on the charts. */
+const chartOf = (symbol: string, daily: Candle[], monthly: Candle[]) => titleData({ alone: readSettings().whose === 'Appli', symbol, unit: '', daily, monthly: monthly.length ? monthly : null, hourly: null });
 /** The two supports to look at under the price, as the chart's tiles give them: those drawn in the video first, a computed one only when there are fewer than two. */
 function supportsOf(symbol: string, d: ReturnType<typeof chartOf>): PriceZone[] {
   const e = readDrawn(symbol).zones;

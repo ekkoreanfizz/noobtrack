@@ -4,7 +4,7 @@ import type { Candle } from '@/priceStats';
 import { future, scaleOf } from '@/titleChart/axis';
 import { testName, testTitle } from '@/titleChart/backtest';
 import { candleSigns, outcome } from '@/titleChart/candles';
-import { gaps } from '@/titleChart/compare';
+import { gaps, inShort, type Gap } from '@/titleChart/compare';
 import { aloneData, titleData } from '@/titleChart/data';
 import { autoZones, edited, noEdits, readTitle } from '@/titleChart/reading';
 import { lastSeen } from '@/titleChart/lastSeen';
@@ -68,7 +68,10 @@ const row = (i: number, o: number, h: number, l: number, c: number, v = 100): Ro
   eq('vidéo : bande de Tino, sa date, effacée si un mois clôture dessous', [bandOf('MC.PA', mc(400))?.date, bandOf('MC.PA', mc(200)), bandOf('SU.PA', mc(400))?.date, bandOf('RMS.PA', mc(400))], ['2026-02-13', null, '2026-12-18', null]);
   const drawn = { ...d, video: { date: '2025-12-12', zones: [[60, 64]] as [number, number][] } }, alone = { ...read, lines: [], zones: read.zones.slice(0, 1).map((q) => ({ ...q, above: false, zone: { ...q.zone, lo: 57, hi: 61 } })) };
   eq('comparer : Tino en face de l’appli, et l’écart', gaps(drawn, alone, 'Facile').filter((g) => g.tino.startsWith('60')).map((g) => [g.appli.slice(0, 2), g.gap]), [['57', '5\u00a0% plus bas']]);
-  eq('comparer : loin de Tino, la zone de l’appli est en plus', gaps(drawn, { ...alone, zones: alone.zones.map((q) => ({ ...q, zone: { ...q.zone, lo: 20, hi: 22 } })) }, 'Facile').map((g) => g.gap).slice(-2), ['pas trouvé', 'en plus']);
+  eq('comparer : loin de Tino, la zone de l’appli est en plus', gaps(drawn, { ...alone, zones: alone.zones.map((q) => ({ ...q, zone: { ...q.zone, lo: 20, hi: 22 } })) }, 'Facile').map((g) => g.gap).slice(-2), ['pas trouvé', 'Tino ne l’a pas']);
+  const g = (name: string, look: Gap['look']): Gap => ({ name, look, tino: '', appli: '', gap: '' });
+  eq('comparer : en une phrase', [inShort([g('Support 1', 'proche'), g('Support 2', 'différent'), g('Support 3', 'en plus')]), inShort([g('Support 1', 'proche'), g('Support 2', 'en plus')]), inShort([g('Support 1', 'en plus')])], ['L’appli est d’accord avec Tino sur le support 1, pas sur le reste.', 'L’appli et Tino disent la même chose.', 'Tino n’a pas de support sous le cours : rien à comparer.']);
+  eq('RSI : 10 bougies avant la première valeur, entre 0 et 100', [d.mood('m').findIndex((v) => v !== null), d.mood('m').every((v) => v === null || (v >= 0 && v <= 100))], [10, true]);
   eq('l’appli seule : ni zones ni bande de la vidéo', [aloneData(drawn).video, aloneData(drawn).band], [null, null]);
   eq('vidéo : le titre dessiné, sinon rien', [videoOf('SU.PA')?.date, videoOf('ZZZ.PA')], ['2026-12-18', null]);
 

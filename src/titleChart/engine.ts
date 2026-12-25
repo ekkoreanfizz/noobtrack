@@ -9,9 +9,10 @@ import { DrawnPainter } from '@/titleChart/paintDrawn';
 import { ZonePainter, type ChannelShape } from '@/titleChart/paintZones';
 import { MEANS, penColor, type Palette } from '@/titleChart/palette';
 import { edited, readTitle } from '@/titleChart/reading';
+import { addRsi, rsiWord } from '@/titleChart/rsiPane';
 import { writeSettings, type Settings, type ShowKey } from '@/titleChart/settings';
 import { readDrawn, writeDrawn } from '@/titleChart/store';
-import { day, MY, nf, pc } from '@/titleChart/text';
+import { compact, day, MY, nf, pc } from '@/titleChart/text';
 import { channelTile, longTiles, shortTiles, type Tile } from '@/titleChart/tiles';
 import type { Alert, Anchor, Drawn, Figure, LineRole, Order, Reading, Row, Slant, TitleStore, Unit, Zone } from '@/titleChart/types';
 import { onLine } from '@/titleChart/zones';
@@ -22,7 +23,9 @@ export type DrawnBand = Slant & { id: LineRole; color: 's' | 'r' };
 export interface Said { text: string; tone?: 'up' | 'down' | 'moi' | 'f' | 'plain' }
 type Series = ISeriesApi<SeriesType>;
 
-const quiet = { priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, autoscaleInfoProvider: () => null };
+/** Set on each series, not on the whole chart: the RSI strip has its own numbers. */
+const priceFormat = { type: 'custom' as const, minMove: 0.01, formatter: (v: number) => (v < 0 ? '' : nf(v)) };
+const quiet = { priceFormat, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, autoscaleInfoProvider: () => null };
 
 /** The chart of a title: what is on screen, what the user draws on it. React only shows its tiles, bars and menus. */
 export class TitleEngine {
@@ -30,7 +33,7 @@ export class TitleEngine {
   price!: Series;
   /** Every place on the time axis, today's candles then the future, in milliseconds. */
   axis: number[] = [];
-  zones: DrawnZone[] = []; bands: DrawnBand[] = []; /** What the app draws alone, in dashes. */ ghosts: Reading | null = null; whose: Whose = 'Tino'; channel: ChannelShape | null = null;
+  zones: DrawnZone[] = []; bands: DrawnBand[] = []; /** What the app draws alone, in dashes. */ ghosts: Reading | null = null; channel: ChannelShape | null = null;
   reading: Reading = { zones: [], lines: [], lid: null };
   tiles: Tile[] = [];
   off = new Set<string>();
@@ -41,7 +44,7 @@ export class TitleEngine {
   store: TitleStore;
   perf: { pct: number; words: string } | null = null;
   legend: Said[] = [];
-  private volume!: Series; private lines: Series[] = []; private tags: IPriceLine[] = []; private means: Series[] = []; private ghost!: Series; private markers!: ISeriesMarkersPluginApi<Time>;
+  private volume!: Series; private mood: Series | null = null; moods: (number | null)[] = []; private lines: Series[] = []; private tags: IPriceLine[] = []; private means: Series[] = []; private ghost!: Series; private markers!: ISeriesMarkersPluginApi<Time>;
   private ahead: string[] = []; private later = new Map<number, [string, number][]>(); private ordersAt = new Map<string, Order[]>();
   private busy = false; private wait = 0; private listeners = new Set<() => void>(); private hearers = new Set<() => void>();
   private zonePainter = new ZonePainter(this); private drawnPainter = new DrawnPainter(this);
@@ -50,8 +53,8 @@ export class TitleEngine {
     this.store = readDrawn(d.symbol);
     const line = { color: c.text, labelBackgroundColor: c.label };
     this.chart = createChart(box, {
-      autoSize: true, layout: { background: { type: ColorType.Solid, color: c.bg }, textColor: c.text, fontFamily: getComputedStyle(document.body).fontFamily, fontSize: this.px(12), attributionLogo: true },
-      localization: { locale: 'fr-FR', priceFormatter: (v: number) => (v < 0 ? '' : nf(v)), timeFormatter: (t: Time) => { const iso = isoOf(t); return day(iso, this.unit === 'm' ? MY : undefined) + (iso.length > 10 ? ` ${iso.slice(11, 13)} h` : ''); } },
+      autoSize: true, layout: { background: { type: ColorType.Solid, color: c.bg }, textColor: c.text, fontFamily: getComputedStyle(document.body).fontFamily, fontSize: this.px(12), attributionLogo: true, panes: { separatorColor: c.border, enableResize: false } },
+      localization: { locale: 'fr-FR', timeFormatter: (t: Time) => { const iso = isoOf(t); return day(iso, this.unit === 'm' ? MY : undefined) + (iso.length > 10 ? ` ${iso.slice(11, 13)} h` : ''); } },
       grid: { vertLines: { color: c.grid[0] }, horzLines: { color: c.grid[1] } }, crosshair: { mode: CrosshairMode.Normal, vertLine: line, horzLine: line },
       rightPriceScale: { minimumWidth: 88, borderColor: c.border, scaleMargins: { top: 0.09, bottom: 0.2 } }, timeScale: { borderColor: c.border, fixLeftEdge: true, fixRightEdge: true, minBarSpacing: 0.1, timeVisible: true },
     });
@@ -117,15 +120,15 @@ export class TitleEngine {
 
   private build() {
     const { chart, c, rows, set } = this;
-    for (const s of [this.price, this.volume, this.ghost, ...this.means, ...this.lines]) if (s) chart.removeSeries(s);
-    this.lines = []; this.tags = []; this.means = [];
+    for (const s of [this.price, this.volume, this.ghost, this.mood, ...this.means, ...this.lines]) if (s) chart.removeSeries(s);
+    this.lines = []; this.tags = []; this.means = []; this.mood = null; this.moods = this.d.mood(this.unit);
     this.ahead = future(this.unit, rows[rows.length - 1][0]); this.axis = [...rows.map((r) => msOf(r[0])), ...this.ahead.map(msOf)];
     this.volume = chart.addSeries(HistogramSeries, { priceScaleId: 'v', priceLineVisible: false, lastValueVisible: false });
     chart.priceScale('v').applyOptions({ scaleMargins: { top: 0.86, bottom: 0 } });
     this.volume.setData(rows.map((r) => ({ time: timeOf(r[0]), value: r[5], color: c.vol })));
     this.ghost = chart.addSeries(LineSeries, { ...quiet, color: 'transparent' });
     this.ghost.setData(this.ahead.map((x) => ({ time: timeOf(x), value: this.now })));
-    const mark = { priceLineVisible: false, lastValueVisible: false, autoscaleInfoProvider: this.fit };
+    const mark = { priceFormat, priceLineVisible: false, lastValueVisible: false, autoscaleInfoProvider: this.fit };
     this.price = chart.addSeries(CandlestickSeries, { upColor: c.up, downColor: c.down, wickUpColor: c.up, wickDownColor: c.down, borderVisible: false, ...mark });
     this.price.setData(rows.map((r) => ({ time: timeOf(r[0]), open: r[1], high: r[2], low: r[3], close: r[4] })));
     this.price.createPriceLine({ price: this.now, color: c.ink, lineWidth: 1, lineStyle: LineStyle.Dotted, axisLabelVisible: true, title: '' });
@@ -134,6 +137,7 @@ export class TitleEngine {
       const v = this.d.average(this.unit, a), s = chart.addSeries(LineSeries, { color: MEANS[a], lineWidth: 2, ...quiet });
       s.setData(rows.flatMap((r, i) => (v[i] === null ? [] : [{ time: timeOf(r[0]), value: v[i]! }]))); this.means.push(s);
     }
+    if (set.show.rsi) this.mood = addRsi(chart, c, rows, this.moods, { h: 'heures', j: 'jours', s: 'semaines', m: 'mois' }[this.unit], (n) => this.px(n));
     chart.priceScale('right').applyOptions({ autoScale: true, mode: PriceScaleMode.Normal });
     this.signs = candleSigns(rows); this.draw();
   }
@@ -158,14 +162,14 @@ export class TitleEngine {
   draw() {
     const { chart, c, d, set, store } = this, { show } = set, long = this.long, view = d.view(this.unit), on = (k: string) => !this.off.has(k);
     this.lines.forEach((s) => chart.removeSeries(s)); this.tags.forEach((t) => this.price.removePriceLine(t)); this.lines = []; this.tags = []; this.later = new Map();
-    const alone = long && this.drawn && this.whose !== 'Tino' ? this.own() : null, only = !!alone && this.whose === 'Appli';
-    this.reading = only ? alone : readTitle(d, set.detail, store.zones); this.ghosts = alone && only ? { ...alone, zones: alone.zones.filter((z) => on(z.zone.id)), lines: alone.lines.filter((l) => on(l.role === 'tendance' ? 'bas' : 'haut')) } : alone;
+    const base = this.whose === 'Appli' ? this.solo : d;
+    this.reading = readTitle(base, set.detail, store.zones); this.ghosts = long && this.whose === 'Les deux' ? this.own() : null;
     const tag = (price: number, color: string, o: Partial<Parameters<Series['createPriceLine']>[0]> = {}) => this.tags.push(this.price.createPriceLine({ price, color, lineWidth: 1, axisLabelVisible: true, title: '', ...o }));
     if (long) {
-      this.zones = (only ? [] : this.reading.zones).filter((z) => on(z.zone.id)).map(({ above, zone: z }) => ({ id: z.id, lo: z.lo, hi: z.hi, first: z.first, color: above ? 'r' : 's' }));
-      this.bands = (only ? [] : this.reading.lines).filter((l) => on(l.role === 'tendance' ? 'bas' : 'haut')).map(({ role, line }) => ({ ...line, id: role, color: role === 'tendance' ? 's' : 'r' }));
+      this.zones = this.reading.zones.filter((z) => on(z.zone.id)).map(({ above, zone: z }) => ({ id: z.id, lo: z.lo, hi: z.hi, first: z.first, color: above ? 'r' : 's' }));
+      this.bands = this.reading.lines.filter((l) => on(l.role === 'tendance' ? 'bas' : 'haut')).map(({ role, line }) => ({ ...line, id: role, color: role === 'tendance' ? 's' : 'r' }));
       for (const l of this.bands) if (!l.brokenAt) this.ahead.forEach((x) => { const v = onLine(l, msOf(x)); if (v > 0) this.note(msOf(x), l.color === 's' ? 'Bande du bas' : 'Bande du haut', v); });
-      this.tiles = only ? longTiles(this.alone!, this.reading, false) : longTiles(d, this.reading, edited(store.zones));
+      this.tiles = longTiles(base, this.reading, edited(store.zones));
       const c0 = this.shape(), t = c0 && channelTile(d, this.unit); if (t) this.tiles = [...this.tiles, t];
       this.channel = c0 && on('tend') ? this.channelShape(c0) : null;
     } else {
@@ -225,14 +229,17 @@ export class TitleEngine {
   lacks(n: Average) { return this.rows.length < n; }
   toggleMean(n: Average) { const { means } = this.set; this.keep(() => this.change({ means: means.includes(n) ? means.filter((x) => x !== n) : [...means, n] })); }
   setDetail(detail: Settings['detail']) { this.change({ detail }); this.zsel = null; this.draw(); this.emit(); }
-  toggle(k: ShowKey) { this.change({ show: { ...this.set.show, [k]: !this.set.show[k] } }); if (k === 'traces') this.sel = null; this.draw(); this.emit(); }
+  toggleRsi() { this.keep(() => this.change({ show: { ...this.set.show, rsi: !this.set.show.rsi } })); }
+  toggle(k: Exclude<ShowKey, 'rsi'>) { this.change({ show: { ...this.set.show, [k]: !this.set.show[k] } }); if (k === 'traces') this.sel = null; this.draw(); this.emit(); }
   /** A click on a tile: hides or shows what it names, on this title only. */
   toggleTile(key: string) { if (this.off.has(key)) this.off.delete(key); else this.off.add(key); this.draw(); this.emit(); }
   /** Whether a video drew this title: there is then something to compare. */
   get drawn() { return !!this.d.video || !!this.d.band; }
   private alone: TitleData | null = null;
-  own(): Reading { return readTitle((this.alone ??= aloneData(this.d)), this.set.detail); }
-  setWhose(w: Whose) { this.whose = w; this.zsel = null; if (this.tool === 'zone') this.tool = null; this.draw(); this.emit(); }
+  private get solo() { return (this.alone ??= aloneData(this.d)); }
+  own(): Reading { return readTitle(this.solo, this.set.detail); }
+  get whose(): Whose { return this.drawn ? this.set.whose : 'Tino'; }
+  setWhose(whose: Whose) { this.change({ whose }); this.zsel = null; if (this.tool === 'zone') this.tool = null; this.draw(); this.emit(); }
   /** The hours arrive after the rest. */
   setData(d: TitleData) { this.d = d; this.alone = null; }
 
@@ -257,7 +264,7 @@ export class TitleEngine {
     else return;
     this.save();
   }
-  addZone(lo: number, hi: number) { if (this.whose === 'Appli') this.whose = 'Les deux'; this.remember(); const m = this.edits(), id = `m${Math.max(-1, ...m.add.map((z) => +z.id.slice(1))) + 1}`; m.add.push({ id, lo: 0, hi: 0 }); this.setZone(id, lo, hi); this.off.delete(id); this.sel = null; this.zsel = id; this.save(); }
+  addZone(lo: number, hi: number) { this.remember(); const m = this.edits(), id = `m${Math.max(-1, ...m.add.map((z) => +z.id.slice(1))) + 1}`; m.add.push({ id, lo: 0, hi: 0 }); this.setZone(id, lo, hi); this.off.delete(id); this.sel = null; this.zsel = id; this.save(); }
   /** A zone as thick as the ones the app draws, around a price. */
   zoneAround(v: number) { const p = this.d.rows('m').slice(-300), h = Math.min(Math.max(0.055 * (Math.max(...p.map((x) => x[2])) - Math.min(...p.map((x) => x[3]))), 0.06 * v), 0.3 * v) / 2; this.addZone(v - h, v + h); }
   resetZones() { this.remember(); delete this.store.zones; this.zsel = null; this.save(); }
@@ -290,9 +297,10 @@ export class TitleEngine {
     if (!r) { const v = this.later.get(msOf(iso)); return v ? [{ text: day(iso, unit === 'm' ? full : undefined) }, ...v.flatMap(([k, x]): Said[] => [{ text: k, tone: 'plain' }, { text: nf(x) }]), { text: 'si la tendance continue : ce n’est pas une prévision', tone: 'plain' }] : []; }
     const monday = () => new Date(msOf(iso) - ((new Date(iso).getUTCDay() + 6) % 7) * DAY).toISOString().slice(0, 10);
     const when = unit === 'h' ? `${day(iso)}, ${iso.slice(11, 13)} h` : unit === 'j' ? day(iso, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) : unit === 's' ? `Semaine du ${day(monday())}` : day(iso, full);
-    const p = i ? (r[4] / rows[i - 1][4] - 1) * 100 : null;
+    const p = i ? (r[4] / rows[i - 1][4] - 1) * 100 : null, mood = this.moods[i];
     return [
       { text: when + (i === rows.length - 1 && this.long ? ' (en cours)' : '') }, { text: nf(r[4]) + d.eu }, ...(p === null ? [] : [{ text: pc(p, 2), tone: p >= 0 ? 'up' : 'down' } as Said]),
+      ...(r[5] ? [{ text: `Volume ${compact(r[5])}`, tone: 'plain' } as Said] : []), ...(this.set.show.rsi && mood !== null ? [{ text: `RSI ${Math.round(mood)}, ${rsiWord(mood)}`, tone: 'plain' } as Said] : []),
       ...(this.set.show.figures ? this.signs.filter((x) => x.i === i).map((x): Said => ({ text: PATTERNS[x.kind].name, tone: 'f' })) : []),
       ...(this.ordersAt.get(iso) ?? []).map((o): Said => ({ text: `${o.n > 0 ? 'Achat' : 'Vente'} de ${Math.abs(o.n).toLocaleString('fr-FR')} à ${nf(o.px)}${d.eu} le ${day(o.date)}`, tone: 'moi' })),
     ];

@@ -26,3 +26,5 @@ export function span(ms: number): string {
   const m = Math.round(j / 30.44);
   return m < 24 ? pl(m, 'mois') : pl(Math.floor(m / 12), 'an') + (m % 12 ? ` et ${pl(m % 12, 'mois')}` : '');
 }
+/** 3 400 000 → 3,4 M */
+export const compact = (v: number) => v.toLocaleString('fr-FR', { notation: 'compact', maximumFractionDigits: 1 });

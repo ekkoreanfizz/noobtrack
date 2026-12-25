@@ -18,7 +18,7 @@ export function listen(e: TitleEngine, ui: { plus: (y: number | null) => void; m
   let drag: Grab | null = null, before = '', moved = false, down = [0, 0];
   /* The box itself is not zoomed: screen pixels are its own. */
   const xy = (m: MouseEvent): [number, number] => { const b = box.getBoundingClientRect(); return [m.clientX - b.left, m.clientY - b.top]; };
-  const width = () => chart.timeScale().width(), inside = (x: number, y: number) => x >= 0 && y >= 0 && x <= width() && y <= box.clientHeight - chart.timeScale().height();
+  const width = () => chart.timeScale().width(), inside = (x: number, y: number) => x >= 0 && y >= 0 && x <= width() && y <= chart.paneSize(0).height;
   const priceAt = (y: number) => Math.max((e.price.coordinateToPrice(y) as number | null) ?? 0.01, 0.01), cents = (v: number) => Math.round(v * 100) / 100;
 
   /** The point under the mouse; it sticks to a candle's open, high, low or close when close to it. */
