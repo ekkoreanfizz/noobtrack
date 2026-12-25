@@ -2,6 +2,7 @@
 - Fichier de données abîmé : l'appli te prévient et te propose de reprendre une copie, au lieu de s'ouvrir comme si de rien n'était. Elle te prévient aussi si elle n'arrive plus à enregistrer
 - Mise à jour coupée : un message et un bouton « Réessayer », à partir de la prochaine mise à jour
 - Bilan : les remboursements viennent en moins de tes dépenses, et les dividendes d'un compte en dollars sont comptés en euros
+- Performance : une vente ne fausse plus le pourcentage, et la page Investissements donne le même chiffre que l'onglet Performance
 - Projection des dividendes en euros d'aujourd'hui : les montants sont plus bas qu'avant, mais plus réalistes
 - Épargne : tu notes un versement directement sur la carte du livret, les anciens versements sont dans « Mouvements », et tu vois combien tu verses en moyenne par mois
 - Investissements : une échelle en % et la légende en haut de la courbe. « + Nouvel ordre » est maintenant dans chaque compte

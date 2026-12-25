@@ -32,7 +32,7 @@ export function useHeroPerf(orders: BrokerOrder[], asked: CurvePeriod, dividends
     if (!last) return null;
     const first = daily.perf[0].date;
     const period = openPeriod(asked, first, last);
-    const from = periodStart(last, period);
+    const start = periodStart(last, period), from = start && start <= first ? null : start;
     const pts = daily.perf.filter((p) => !from || p.date >= from);
     if (pts.length < 2) return null;
     const w = rebase(pts.map((p) => p.date), closes.get(WORLD));
