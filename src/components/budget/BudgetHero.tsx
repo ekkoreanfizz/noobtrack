@@ -63,7 +63,7 @@ export default function BudgetHero({ year, month, totals, year12, editType, paid
             </div>
           </>
         )}
-        <div className="num mt-4 grid grid-cols-3 gap-2">
+        <div className="num amount-boxes mt-4 gap-2">
           <div className={box} title="Net versé du mois, loyers de l’Immobilier compris"><div className="text-xs text-[#e9dccd]">Revenus</div><div className="mt-0.5 text-[17px] font-semibold">{eur0(income)}</div><div className="text-[11.5px] text-[#e9dccd]">ce mois</div></div>
           <div className={box} title={`${eur0(fixed)} de dépenses fixes et ${eur0(courantes)} de dépenses courantes`}><div className="text-xs text-[#e9dccd]">Dépenses</div><div className="mt-0.5 text-[17px] font-semibold">{eur0(spent)}</div><div className="text-[11.5px] text-[#e9dccd]">{eur0(fixed)} fixes</div></div>
           <div className={box} title={editType ? 'Épargne prévue chaque mois' : `Prévu : ${eur0(savings)}. Versé : ${eur0(paid)}${scheduled > 0 ? `, programmé : ${eur0(scheduled)}` : ''}`}>

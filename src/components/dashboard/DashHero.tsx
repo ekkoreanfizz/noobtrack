@@ -80,7 +80,6 @@ export default function DashHero({ netWorth, debt = 0, earned, posts, snaps }: {
             <PeriodButtons value={period} onChange={setPeriod} first={first} last={last} />
           )}
         </div>
-        {period === 'all' && first > (snaps[0]?.date ?? '') && <div className="mt-0.5 text-[11.5px] text-[#e9dccd]">La courbe commence après les jours où tu as saisi tes comptes.</div>}
         {curve.length >= 2 ? (
           <div className="mt-2 h-[190px]">
             <ResponsiveContainer width="100%" height="100%">

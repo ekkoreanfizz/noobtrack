@@ -39,7 +39,7 @@ export default function ValuablesHero({ list, onCategory }: { list: Valuable[]; 
             </div>
           </>
         )}
-        <div className="num mt-4 grid grid-cols-2 gap-2.5">
+        <div className="num amount-boxes mt-4 gap-2.5">
           <div className={box} title="Les objets sans prix payé comptent pour 0"><div className="text-xs text-[#e9dccd]">Payé</div><div className="mt-0.5 text-[19px] font-semibold">{eur0(t.paid)}</div></div>
           <div className={box} title="Valeur estimée moins prix payé, sur les objets dont le prix est connu"><div className="text-xs text-[#e9dccd]">Plus-value estimée</div><div className="mt-0.5 text-[19px] font-semibold">{t.gainPct === null ? '—' : signed(t.gain)}</div></div>
         </div>

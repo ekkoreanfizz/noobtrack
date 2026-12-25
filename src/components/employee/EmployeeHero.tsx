@@ -58,7 +58,7 @@ export default function EmployeeHero({ plans, moves, year, onFill }: { plans: Em
             </div>
           </>
         )}
-        <div className="num mt-4 grid grid-cols-2 gap-2.5">
+        <div className="num amount-boxes mt-4 gap-2.5">
           <div className={box} title="Ce que tu peux retirer dès maintenant, d’après tes relevés"><div className="text-xs text-[#e9dccd]">Disponible</div><div className={`mt-0.5 font-semibold ${size}`}>{part(available)}</div></div>
           <div className={box} title={`Bloqué : ${lock}, sauf cas de déblocage anticipé`}><div className="text-xs text-[#e9dccd]">Bloqué</div><div className={`mt-0.5 font-semibold ${size}`}>{part(locked)}</div></div>
         </div>

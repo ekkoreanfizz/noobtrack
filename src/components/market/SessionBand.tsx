@@ -94,7 +94,7 @@ export default function SessionBand({ state, picked, onPick }: { state: AppState
                       className={`min-w-0 rounded-r-lg border-l-[3px] px-2 py-1.5 text-left ${i.changePercent! >= 0 ? 'border-[#9fdcb4]' : 'border-[#f2a99f]'} ${picked === i.id ? 'bg-white/20' : INDEX_QUERY[i.id] ? 'hover:bg-white/10' : 'cursor-default'}`}>
                       <div className="truncate text-[13px] font-semibold">{SHORT[i.id] ?? i.label}</div>
                       <div className={`text-[20px] font-semibold leading-tight ${up(i.changePercent!)}`}>{pct(i.changePercent!)}</div>
-                      {level(i) && <div className="truncate text-[11px] text-[#e0cfbd]">{level(i)}</div>}
+                      {level(i) && <div className="text-[11px] leading-snug text-[#e0cfbd]">{level(i)}</div>}
                     </button>
                   ))}
                 </div>

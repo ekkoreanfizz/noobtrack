@@ -2,10 +2,15 @@ import type { SavingsAccount, SavingsDeposit } from '@/types';
 
 export type SavingsPeriod = '6m' | '1y' | 'all';
 
-/** Start of the period (ISO date), or the first recorded move for « all ». */
+/** Start of the period (ISO date); for « all », the day before the first recorded move, so that this move is in the change. */
 export function savingsFrom(period: SavingsPeriod, today: string, deposits: SavingsDeposit[]): string {
-  if (period === 'all') return deposits.reduce((m, d) => (d.date < m ? d.date : m), today);
   const d = new Date(today + 'T12:00:00');
+  if (period === 'all') {
+    const first = deposits.reduce((m, x) => (x.date < m ? x.date : m), today);
+    if (!deposits.length) return today;
+    d.setTime(Date.parse(first + 'T12:00:00') - 864e5);
+    return d.toISOString().slice(0, 10);
+  }
   d.setMonth(d.getMonth() - (period === '6m' ? 6 : 12));
   return d.toISOString().slice(0, 10);
 }

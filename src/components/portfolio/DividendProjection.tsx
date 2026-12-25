@@ -78,7 +78,7 @@ export default function DividendProjection({ state }: { state: AppState }) {
       </div>
 
       <div className="mt-4 grid items-stretch gap-5 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
-        <div className="grid grid-cols-3 gap-2.5">
+        <div className="amount-boxes gap-2.5">
           {HORIZONS.map((n) => {
             const c = at(n);
             return (

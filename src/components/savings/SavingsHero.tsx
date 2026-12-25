@@ -56,7 +56,7 @@ export default function SavingsHero({ accounts, deposits, interest, year, ratesT
             </div>
           </>
         )}
-        <div className={`num mt-4 grid gap-2.5 ${reserve ? 'grid-cols-3' : 'grid-cols-2'}`}>
+        <div className="num amount-boxes mt-4 gap-2.5">
           <div className={box} title="Versements moins retraits de l’année, sans les intérêts"><div className="text-xs text-[#e9dccd]">Versé en {year}</div><div className="mt-0.5 text-[19px] font-semibold">{signed(paidInYear(deposits, year))}</div></div>
           <div className={box} title="Ce que tu peux encore verser avant d’atteindre les plafonds de tes livrets"><div className="text-xs text-[#e9dccd]">Place restante</div><div className="mt-0.5 text-[19px] font-semibold">{hasCeiling ? eur0(room) : 'sans plafond'}</div></div>
           {reserve && <div className={box} title={`Tes livrets couvriraient ${monthsText(reserve.months)} de dépenses (${eur0(reserve.spend)} par mois d’après le Budget). Ton but : ${reserve.goal} mois.`}><div className="text-xs text-[#e9dccd]">Réserve</div><div className="mt-0.5 text-[19px] font-semibold">{monthsText(reserve.months)}</div></div>}

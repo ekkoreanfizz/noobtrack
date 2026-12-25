@@ -87,7 +87,7 @@ export default function ObjectiveCard({ objective, values, monthly, set, year, s
     body = (
       <>
         {head(`Objectif · ${objective.label}`)}
-        <div className="num mt-2 flex items-baseline gap-1.5">
+        <div className="num mt-2 flex flex-wrap items-baseline gap-x-1.5">
           <span className="font-display text-[22px] font-semibold text-ink sm:text-[25px]">{eur0(now)}</span>
           <span className="text-[13px] text-ink-muted">/ {eur0(objective.target)}{yearly ? ` en ${year}` : ''}</span>
         </div>

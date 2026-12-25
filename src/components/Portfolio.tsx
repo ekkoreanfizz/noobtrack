@@ -280,7 +280,6 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
               {refreshStatus && (refreshStatus.fail > 0 || refreshStatus.missing.length > 0) && <span className="text-xs text-ink-muted">{refreshStatus.missing.length ? <MissingQuotes names={refreshStatus.missing} /> : `${refreshStatus.fail} cours non lus`}</span>}
               {shownTab === 'comptes' && <CustomButton className="mr-1" />}
               {state.brokerEnvelopes.length > 0 && shownTab !== 'comptes' && <button onClick={() => setShowAddEnv(true)} className="rounded-full border-[1.5px] border-line-strong/60 bg-bg-card px-4 py-1.5 text-[13px] font-semibold text-ink hover:bg-bg-hover">+ Ajouter un compte</button>}
-              <button onClick={() => openOrder(state.brokerEnvelopes[0]?.id ?? '')} disabled={!state.brokerEnvelopes.length} className="btn-primary rounded-full">+ Nouvel ordre</button>
             </div>
           </div>
           {state.brokerEnvelopes.length > 0 && <PageTabs label="Investissements" tabs={INVEST_TABS} value={shownTab} onChange={setTab} />}
@@ -310,7 +309,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
       {state.brokerEnvelopes.length === 0 && !showAddEnv && (
         <section className={`${DASH_FRAME} p-8 text-center`}>
           <p className="text-ink font-medium">Aucun compte pour l’instant.</p>
-          <p className="mt-1 text-sm text-ink-muted">Crée ton PEA, ton CTO ou ton assurance vie, puis ajoute tes lignes avec « Nouvel ordre ».</p>
+          <p className="mt-1 text-sm text-ink-muted">Crée ton PEA, ton CTO ou ton assurance vie, puis ouvre-le pour noter tes achats avec « Nouvel ordre ».</p>
           <button onClick={() => setShowAddEnv(true)} className="btn-primary mt-4 rounded-full">+ Ajouter un compte</button>
         </section>
       )}

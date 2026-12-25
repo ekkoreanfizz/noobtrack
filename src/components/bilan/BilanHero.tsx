@@ -27,7 +27,7 @@ export default function BilanHero({ nav, endNet, change, period, tiles, parts, e
             <span className={`rounded-full bg-white/15 px-2.5 py-0.5 font-semibold ${change >= 0 ? 'text-[#c9f0d6]' : 'text-[#ffc4b8]'}`}>{signed(change)} {period}</span>
           </div>
         )}
-        <div className="num mt-5 grid grid-cols-3 gap-2">
+        <div className="num amount-boxes mt-5 gap-2">
           {tiles.map((t) => (
             <div key={t.label} className={box} title={t.tip}>
               <div className="text-xs text-[#e9dccd]">{t.label}</div>

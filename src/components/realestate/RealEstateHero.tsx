@@ -61,7 +61,7 @@ export default function RealEstateHero({ assets, today = new Date() }: { assets:
             </div>
           </>
         )}
-        <div className="num mt-4 grid grid-cols-2 gap-2.5">
+        <div className="num amount-boxes mt-4 gap-2.5">
           <div className={box} title="Prix auquel tes biens se vendraient, d’après tes estimations"><div className="text-xs text-[#e9dccd]">Valeur estimée</div><div className="mt-0.5 text-[19px] font-semibold">{eur0(gross)}</div></div>
           <div className={box} title="Capital restant dû, recalculé chaque mois à partir du crédit"><div className="text-xs text-[#e9dccd]">Reste à rembourser</div><div className="mt-0.5 text-[19px] font-semibold">{eur0(debt)}</div></div>
         </div>
@@ -78,7 +78,7 @@ export default function RealEstateHero({ assets, today = new Date() }: { assets:
             <div className="relative mt-2 min-h-[210px] flex-1">
               {nowPoint && <span className="num pointer-events-none absolute left-2 top-0 z-10 rounded-lg bg-white/15 px-2 py-0.5 text-[11.5px]">aujourd’hui : {eur0(nowPoint.value)} à rembourser</span>}
               <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={curve} margin={{ top: 26, right: 8, left: 0, bottom: 0 }}>
+                <AreaChart data={curve} margin={{ top: 26, right: 18, left: 0, bottom: 0 }}>
                   <defs><linearGradient id="debtFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#fff" stopOpacity={0.28} /><stop offset="100%" stopColor="#fff" stopOpacity={0} /></linearGradient></defs>
                   <XAxis dataKey="month" tick={{ fill: '#e0cfbd', fontSize: 11 }} tickFormatter={(m: string) => m.slice(0, 4)} minTickGap={50} axisLine={false} tickLine={false} />
                   <YAxis hide domain={[0, 'auto']} />

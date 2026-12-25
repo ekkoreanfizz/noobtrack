@@ -93,7 +93,9 @@ export default function BudgetFlow({ incomes, groups, detailed }: { incomes: Flo
     for (const m of mids) link(budget, m, m.value, m.color);
     for (const { g, n } of leaves) link(mids.find((m) => m.key === g.id)!, n, n.value, n.color);
 
-    const padL = narrow ? 84 : 150, padR = narrow ? 96 : showDetail ? 170 : 190;
+    // Room for the longest « name amount » of the first and last columns (about 7 px a character), within a third of the width.
+    const room = (list: Node[]) => Math.min(W / 3, Math.max(...list.map((n) => `${n.label} ${eur0(n.value)}`.length)) * 7 + 12);
+    const padL = narrow ? 84 : Math.max(150, room(colNodes[0])), padR = narrow ? 96 : Math.max(showDetail ? 170 : 190, room(colNodes[cols - 1]));
     const xs = Array.from({ length: cols }, (_, k) => padL + ((W - padL - padR - NODE_W) * k) / (cols - 1));
     return { nodes: colNodes.flat(), links, xs, cols };
   }, [incomes, groups, showDetail, W, narrow]);
