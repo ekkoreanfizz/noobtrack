@@ -42,7 +42,7 @@ export default function SectorRing({ items, total, sub = false }: { items: RepIt
   const h = hover !== null ? rows[hover] : null;
   const hiddenCount = items.filter((i) => i.value > 0.005).length - (all ? 0 : rows.filter((r) => r.label !== 'Autres').length);
   return (
-    <div>
+    <div className="ring-box">
       <div className="ring-and-list">
         <div className="relative mx-auto h-[200px] w-[200px]" onMouseLeave={() => setHover(null)}>
           <ResponsiveContainer width="100%" height="100%">

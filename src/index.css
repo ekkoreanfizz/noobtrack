@@ -186,8 +186,15 @@
   .wide-cell {
     display: none;
   }
+  /* A ring and its list, in a `.ring-box`: side by side when there is room, else the list under the ring. */
+  .ring-box {
+    container-type: inline-size;
+  }
   .ring-and-list {
-    @apply grid grid-cols-1 items-center gap-6;
+    @apply grid grid-cols-1 items-center justify-items-center gap-5;
+  }
+  .ring-and-list > :last-child {
+    @apply w-full;
   }
   .list-pairs {
     @apply grid grid-cols-1 gap-x-9;
@@ -195,9 +202,10 @@
   .list-pairs > li + li {
     border-top-width: 1.5px;
   }
-  @container (min-width: 470px) {
+  @container (min-width: 560px) {
     .ring-and-list {
-      grid-template-columns: 200px minmax(0, 1fr);
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 1.5rem;
     }
   }
   @container (min-width: 720px) {

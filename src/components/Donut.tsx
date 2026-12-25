@@ -51,7 +51,7 @@ export default function Donut({ items, total, ring: forced }: { items: RepItem[]
   const data = items.filter((i) => i.value > 0.005).map((i) => ({ ...i, color: i.muted ? `rgb(var(--cash) / ${m++ === 0 ? 1 : 0.45})` : colorAt(k++) }));
   const ring = forced ?? ringFor(data.length);
   return (
-    <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+    <div className="ring-box"><div className="ring-and-list">
       <div className="relative shrink-0" style={{ width: ring, height: ring }} onMouseLeave={() => setHover(null)}>
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
@@ -77,7 +77,7 @@ export default function Donut({ items, total, ring: forced }: { items: RepItem[]
           )}
         </div>
       </div>
-      <ul ref={legendRef} className="num min-w-[180px] max-w-[420px] flex-1 space-y-0.5 text-[13px]" onMouseLeave={() => setHover(null)}>
+      <ul ref={legendRef} className="num min-w-[180px] max-w-[520px] space-y-0.5 text-[13px]" onMouseLeave={() => setHover(null)}>
         {data.map((d, i) => {
           const kids = d.children?.length ? d.children : null;
           const isOpen = !!kids && open === d.label;
@@ -110,6 +110,6 @@ export default function Donut({ items, total, ring: forced }: { items: RepItem[]
         })}
         {hasLines && <li className="pt-1 text-[11px] text-ink-faint">{narrow ? 'Survole un secteur pour son montant en €, clique pour voir tes lignes dedans.' : 'Clique sur un secteur pour voir tes lignes dedans.'}</li>}
       </ul>
-    </div>
+    </div></div>
   );
 }
