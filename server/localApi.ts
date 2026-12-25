@@ -12,6 +12,7 @@ import { handlePriceHistory } from './priceHistory';
 import { handleFeed } from './feeds';
 import { handleSummaries } from './summaries';
 import { handlePeers } from './peers';
+import { handleIndustries } from './industries';
 import { handleCompany } from './company';
 import { handleValuation } from './valuation';
 import { handleIsin } from './isin';
@@ -36,6 +37,7 @@ import { handleDayNews, handleScores } from './scores';
  *   POST /api/actus              { items: [{ key, symbol }] }  (titres d’actualité, Yahoo)
  *   POST /api/historique         { tickers, range? }  (cours quotidiens avec volume, Cours et risque)
  *   POST /api/concurrents        { symbol }  (concurrents suggérés, Yahoo)
+ *   POST /api/activites         { tickers }  (activité de chaque action : sous-secteurs, Yahoo)
  *   POST /api/valorisation       { symbol, isin? } (10 ans de chiffres par action : Yahoo, SEC, rapports européens, CompaniesMarketCap)
  *   POST /api/entreprise         { isin }    (comptes annuels officiels : GLEIF + filings.xbrl.org)
  *   POST /api/isin               { symbols } (code ISIN d’un ticker : registre ESMA, confirmé par Yahoo)
@@ -60,6 +62,7 @@ export const ROUTES: Record<string, (body: unknown) => Promise<{ status: number;
   '/api/flux': handleFeed,
   '/api/resumes': handleSummaries,
   '/api/concurrents': handlePeers,
+  '/api/activites': handleIndustries,
   '/api/entreprise': handleCompany,
   '/api/valorisation': handleValuation,
   '/api/isin': handleIsin,

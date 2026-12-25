@@ -21,7 +21,7 @@ async function getJson(url: string): Promise<unknown> {
 }
 
 /** Name, type, sector and industry of a symbol (exact match in Yahoo's search). */
-async function infoOf(symbol: string): Promise<PeerInfo | null> {
+export async function infoOf(symbol: string): Promise<PeerInfo | null> {
   const j = await getJson(`https://query1.finance.yahoo.com/v1/finance/search?q=${encodeURIComponent(symbol)}&quotesCount=5&newsCount=0`) as { quotes?: Array<Record<string, string | undefined>> };
   const q = (j.quotes ?? []).find((x) => x.symbol?.toUpperCase() === symbol.toUpperCase());
   if (!q) return null;

@@ -245,8 +245,6 @@ export interface Holding {
   regions?: string[];
   /** Share: GICS sector (see exposure.ts). */
   sector?: string;
-  /** Share: its industry as Yahoo names it (« Luxury Goods »), shown in French as a sub-sector (industries.ts). */
-  industry?: string;
   /** Share: country of the company. */
   country?: string;
   /** Fund/ETF: composition in % (sectors and countries). */

@@ -13,6 +13,7 @@ import { statementDue } from '@/todos';
 import { fromStatements } from '@/contractApply';
 import Donut, { ringFor } from '@/components/Donut';
 import { subSectorsOf } from '@/industries';
+import { useIndustries } from '@/useIndustries';
 import { useLocalStorage } from '@/useLocalStorage';
 import { countryItems, exposurePositions, LINE_KIND_LABEL, lineKind, outside, sectorItems } from '@/exposureLines';
 import LineKindPicker, { useLineKind } from '@/components/portfolio/LineKindPicker';
@@ -58,7 +59,8 @@ export default function Breakdowns({ state, set, view, viewEnv, positions, scope
   const amounts = { all: scopeStocks, etf: sum('etf'), stock: sum('stock') };
   const both = amounts.etf > 0 && amounts.stock > 0;
   const kind = both ? kindPick : 'all';
-  const [sub, setSub] = useLocalStorage<{ on: boolean }>('sous-secteurs', { on: false });
+  const [sub, setSub] = useLocalStorage<{ on: boolean }>('noobtrack-sous-secteurs', { on: false });
+  const { industries } = useIndustries(scopePositions.filter((p) => lineKind(holdingOf(p)) === 'stock').map((p) => p.ticker), sub.on);
   const expo = exposurePositions(kind === 'all' ? scopePositions : scopePositions.filter((p) => lineKind(holdingOf(p)) === kind), state.holdings);
   const of = kind === 'all' ? '' : ` · ${LINE_KIND_LABEL[kind]}`;
   const repSectors = sectorItems(expo.kept, state.holdings);
@@ -96,7 +98,7 @@ export default function Breakdowns({ state, set, view, viewEnv, positions, scope
           <DashCard label="Secteurs" className="col-span-full">
             <DashTitle title={`Secteurs ${scope}`} right={<span className="flex items-center gap-4"><span className="num wide-only text-[12.5px] text-ink-muted">sur {eur0(expo.total)} de titres{of}{kind === 'stock' ? '' : ' · ETF selon leur indice'}</span>
               {amounts.stock > 0 && kind !== 'etf' && <button type="button" role="switch" aria-checked={sub.on} onClick={() => setSub({ on: !sub.on })} title="Le détail existe pour tes actions. Les ETF publient leurs grands secteurs, pas leurs sous-secteurs." className={`shrink-0 rounded-full border-[1.5px] px-3 py-1 text-[12.5px] font-semibold ${sub.on ? 'border-brand bg-brand text-on-brand' : 'border-line-strong/60 text-ink hover:bg-bg-hover'}`}>Sous-secteurs</button>}</span>} />
-            <div className="mt-4"><SectorRing items={repSectors} total={expo.total} inside={sub.on && kind !== 'etf' && amounts.stock > 0 ? subSectorsOf(expo.kept, state.holdings) : undefined} /></div>
+            <div className="mt-4"><SectorRing items={repSectors} total={expo.total} inside={sub.on && kind !== 'etf' && amounts.stock > 0 ? subSectorsOf(expo.kept, state.holdings, industries) : undefined} /></div>
           </DashCard>
             ) },
             { id: 'composition', label: 'Composition', width: 'half' as const, node: (
