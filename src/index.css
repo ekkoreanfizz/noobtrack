@@ -181,15 +181,13 @@
       flex: 1;
     }
   }
-  /* A side note in a card's title: only where the card is wide enough. */
-  .wide-only {
+  /* A side note in a card's title, a table's extra column: only where the card is wide enough. */
+  .wide-only,
+  .wide-cell {
     display: none;
   }
   .ring-and-list {
     @apply grid grid-cols-1 items-center gap-6;
-  }
-  .list-columns {
-    column-gap: 2.25rem;
   }
   .list-pairs {
     @apply grid grid-cols-1 gap-x-9;
@@ -206,11 +204,11 @@
     .wide-only {
       display: inline;
     }
+    .wide-cell {
+      display: table-cell;
+    }
     .ring-and-list {
       column-gap: 2.25rem;
-    }
-    .list-columns {
-      columns: 2;
     }
     .list-pairs {
       grid-template-columns: repeat(2, minmax(0, 1fr));

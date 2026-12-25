@@ -40,7 +40,7 @@ export default function MarketSectors({ week, go }: { week: boolean; go?: (t: Ta
     <section aria-label="Secteurs devant et derrière" className={`${DASH_FRAME} px-5 py-4 sm:px-6`}>
       <h2 className="text-[15px] font-semibold text-ink">Les secteurs devant et derrière {week ? 'depuis lundi' : 'aujourd’hui'}</h2>
       <p className="mb-3 text-[13px] text-ink-muted">Écart de prix avec le marché, en points : cela mesure des cours, pas des achats. Clique sur une ligne pour voir sa courbe dans Secteurs.</p>
-      <div className="grid gap-x-8 gap-y-5 md:grid-cols-2">{(['europe', 'us'] as Zone[]).map((z) => <Part key={z} zone={z} go={go} />)}</div>
+      <div className="grid gap-x-8 gap-y-5 [grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr))]">{(['europe', 'us'] as Zone[]).map((z) => <Part key={z} zone={z} go={go} />)}</div>
     </section>
   );
 }

@@ -37,7 +37,7 @@ function readLayout(): Layout {
   try {
     const v = JSON.parse(store.getItem(LAYOUT_KEY) ?? 'null');
     if (v && Array.isArray(v.order) && Array.isArray(v.hidden)) {
-      const l = { order: v.order.map(String), hidden: v.hidden.map(String) };
+      const l: Layout = { order: v.order.map(String), hidden: v.hidden.map(String), width: widthsOf(v.width) };
       return v.v === 190 ? l : migrate190(v.v === 160 ? l : migrate160(l));
     }
   } catch { /* default */ }
@@ -69,7 +69,9 @@ export default function DashboardBlocks({ blocks, layout, setLayout, editing, on
 }) {
   return (
     <>
+      <div className="custom-grid">
       <CustomCards blocks={blocks} layout={layout} setLayout={setLayout} editing={editing} onDone={onDone} defaults={DEFAULT_LAYOUT.hidden} />
+      </div>
       {!editing && <HiddenCards names={blocks.filter((b) => layout.hidden.includes(b.id) && !EXTRA_190.includes(b.id)).map((b) => b.label)} onEdit={onEdit} />}
     </>
   );

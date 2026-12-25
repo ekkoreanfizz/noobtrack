@@ -53,22 +53,19 @@ export default function EnvelopesCard({ envs, positionsOf, holdingOf, cashEur, o
             <button key={e.id} onClick={() => onOpen(e.id)} title={`Ouvrir ${e.name} et ses lignes`}
               className={`${GRID} rounded-xl border-[1.5px] border-line bg-bg-base/40 py-3 text-left hover:border-line-strong hover:bg-bg-hover/50`}>
               <span className="flex min-w-0 items-center gap-3">
-                <span className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-[10px] bg-brand text-[11px] font-bold text-white">{short(e.kind === 'CTO' ? 'CTO' : e.name)}</span>
-                <span className="min-w-0">
-                  <span className="block truncate text-[14.5px] font-semibold text-ink">{e.name}</span>
-                  <span className="block truncate text-[12px] text-ink-muted">{[plural(ps.length, 'ligne'), e.currency === 'USD' ? 'en dollars' : null].filter(Boolean).join(' · ')}</span>
-                </span>
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand text-[12px] font-bold text-white">{short(e.kind === 'CTO' ? 'CTO' : e.name)}</span>
+                <span className="min-w-0 truncate text-[15px] font-semibold text-ink">{e.name}{e.currency === 'USD' && <span className="font-normal text-ink-muted"> · en dollars</span>}</span>
               </span>
               <span className="hidden md:block">
-                <span className="num block text-[11.5px] text-ink-muted">Part du total · <b className="text-ink">{fr(share, 0)}&nbsp;%</b></span>
+                <span className="num block text-[12.5px] leading-5 text-ink-muted">Part du total · <b className="text-ink">{fr(share, 0)}&nbsp;%</b></span>
                 <span className="mt-1.5 block h-2 overflow-hidden rounded-full bg-line-soft"><span className="block h-full rounded-full bg-brand" style={{ width: `${share}%` }} /></span>
               </span>
               <span className="col-span-3 row-start-2 min-w-0 md:col-span-1 md:row-start-auto">
-                <span className="flex h-2 gap-0.5 overflow-hidden rounded-full">{parts.map((k) => <i key={k} style={{ width: `${(mix[k] / total) * 100}%`, background: SUPPORT_COLORS[k] }} />)}</span>
-                <span className="num mt-1 flex flex-wrap gap-x-4 text-[12.5px] text-ink-muted">{parts.map((k) => <span key={k} className="whitespace-nowrap"><span style={{ color: SUPPORT_COLORS[k] }}>●</span> {LABELS[k]} <b className="font-semibold text-ink">{eur0(mix[k])}</b></span>)}</span>
+                <span className="num flex flex-wrap gap-x-4 text-[12.5px] leading-5 text-ink-muted">{parts.map((k) => <span key={k} className="whitespace-nowrap"><span style={{ color: SUPPORT_COLORS[k] }}>●</span> {LABELS[k]} <b className="font-semibold text-ink">{eur0(mix[k])}</b></span>)}</span>
+                <span className="mt-1.5 flex h-2 gap-0.5 overflow-hidden rounded-full">{parts.map((k) => <i key={k} style={{ width: `${(mix[k] / total) * 100}%`, background: SUPPORT_COLORS[k] }} />)}</span>
               </span>
               <span className="text-right">
-                <span className="font-display num block text-[17px] font-semibold text-ink">{eur0(total)}</span>
+                <span className="font-display num block text-[17px] font-semibold leading-6 text-ink">{eur0(total)}</span>
                 {ps.length > 0 && <span title={GAIN_TIP} className={`num mt-0.5 block whitespace-nowrap text-[12.5px] font-semibold ${tone(pnl)}`}>{gainText(pnl, cost)}</span>}
               </span>
               <ChevronRight className="h-5 w-5 text-brand" aria-hidden />

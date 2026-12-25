@@ -173,24 +173,24 @@ export default function Dashboard({ state, year, set, go, onAction }: {
 
       {/* Cards in the order chosen by the user (Personnaliser), some maybe hidden */}
       <DashboardBlocks layout={layout} setLayout={setLayout} editing={editing} onEdit={() => setEditing(true)} onDone={() => setEditing(false)} blocks={[
-        { id: 'evolution', label: 'Évolution détaillée', node: <NetWorthCard state={state} snaps={snaps} netWorth={totals.netWorth} /> },
-        { id: 'repartition', label: 'Répartition du patrimoine', node: (
+        { id: 'evolution', label: 'Évolution détaillée', width: 'full' as const, node: <NetWorthCard state={state} snaps={snaps} netWorth={totals.netWorth} /> },
+        { id: 'repartition', label: 'Répartition du patrimoine', width: 'full' as const, node: (
         <Card>
           <CardTitle title="Répartition du patrimoine" sub={`Sur ${eur0(Math.max(0, totals.netWorth))} · immobilier compté net du crédit`} />
           <div className="mt-3"><Donut items={patri} /></div>
         </Card>
         ) },
-        { id: 'allocation', label: 'Répartition voulue', node: (
+        { id: 'allocation', label: 'Répartition voulue', width: 'full' as const, node: (
         <Card>
           <AllocationCard state={state} set={set} />
         </Card>
         ) },
-        { id: 'projection', label: 'Projection', node: (
+        { id: 'projection', label: 'Projection', width: 'full' as const, node: (
         <Card>
           <Projection state={state} set={set} />
         </Card>
         ) },
-        ...(positions.length > 0 ? [{ id: 'expo', label: 'Secteurs · Pays', node: (
+        ...(positions.length > 0 ? [{ id: 'expo', label: 'Secteurs · Pays', width: 'full' as const, node: (
         <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(380px,100%),1fr))]">
           <Card>
             <CardTitle title="Secteurs" sub={`Sur ${eur0(expo.total)} de titres (${outside(expo.apart)}) · ETF répartis selon leur indice`} />
@@ -202,14 +202,14 @@ export default function Dashboard({ state, year, set, go, onAction }: {
           </Card>
         </div>
         ) }] : []),
-        ...(top.length > 0 ? [{ id: 'top', label: 'Principales lignes', node: (
+        ...(top.length > 0 ? [{ id: 'top', label: 'Principales lignes', width: 'full' as const, node: (
         <Card>
           <CardTitle title="Principales lignes" right={<button onClick={() => go('investments')} className="text-[13px] font-semibold text-brand hover:underline">Voir les {positions.length} lignes ›</button>} />
           <div className="mt-2.5 overflow-x-auto">
-            <table className="w-full min-w-[540px] text-sm num">
+            <table className="w-full min-w-[420px] text-sm num">
               <thead>
                 <tr className="border-b border-line text-left text-xs text-ink-muted">
-                  <th className="py-2 font-normal">Valeur</th><th className="py-2 font-normal">Compte</th>
+                  <th className="py-2 font-normal">Valeur</th><th className="wide-cell py-2 font-normal">Compte</th>
                   <th className="py-2 text-right font-normal">Montant</th><th className="py-2 text-right font-normal">Poids</th><th className="py-2 text-right font-normal">+/-</th>
                 </tr>
               </thead>
@@ -217,10 +217,10 @@ export default function Dashboard({ state, year, set, go, onAction }: {
                 {top.map((p) => (
                   <tr key={p.envelopeId + p.ticker} className="border-b border-line">
                     <td className="max-w-0 w-[45%] truncate py-2.5 pr-3 font-medium text-ink">{p.name}</td>
-                    <td className="py-2.5 text-xs text-ink-muted">{envName(p.envelopeId)}</td>
+                    <td className="wide-cell py-2.5 text-xs text-ink-muted">{envName(p.envelopeId)}</td>
                     <td className="py-2.5 text-right text-ink">{eur0(p.value)}</td>
                     <td className="py-2.5 text-right text-ink-muted">{fr(stocksTotal ? (p.value / stocksTotal) * 100 : 0, 1)}&nbsp;%</td>
-                    <td className={`py-2.5 text-right font-semibold ${p.pnlPct >= 0 ? 'text-gain' : 'text-accent-red'}`}>{p.pnlPct >= 0 ? '▲ +' : '▼ '}{fr(p.pnlPct, 2)}&nbsp;%</td>
+                    <td className={`whitespace-nowrap py-2.5 pl-2 text-right font-semibold ${p.pnlPct >= 0 ? 'text-gain' : 'text-accent-red'}`}>{p.pnlPct >= 0 ? '▲ +' : '▼ '}{fr(p.pnlPct, 2)}&nbsp;%</td>
                   </tr>
                 ))}
               </tbody>

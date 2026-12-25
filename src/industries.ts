@@ -1,6 +1,7 @@
 import type { Holding } from '@/types';
 import type { ComputedPosition } from '@/positions';
-import { exposureOf, isFund, UNKNOWN } from '@/exposure';
+import type { RepItem } from '@/components/Repartition';
+import { isFund } from '@/exposure';
 
 /** Yahoo's industries in French: the sub-sector of a share. One that is not here is shown as « Autre activité ». */
 export const INDUSTRIES: Record<string, string> = {
@@ -48,22 +49,21 @@ export const INDUSTRIES: Record<string, string> = {
 /** Yahoo writes « Banks - Regional » or « Banks—Regional » depending on the page. */
 export const industryFr = (name?: string | null) => INDUSTRIES[(name ?? '').replace(/\s*—\s*/g, ' - ')] ?? 'Autre activité';
 
-/** One sub-sector of a sector: its value, and the shares behind it. */
-export interface SubSector { label: string; value: number; names: string[] }
+/** What the funds hold: they only publish their big sectors, so they stay in one block. */
+export const FUNDS_BLOCK = 'Tes ETF et fonds';
 
-/** Each sector that holds shares: its sub-sectors, the biggest first. What the funds add is left out: they only publish their big sectors. */
-export function subSectorsOf(positions: ComputedPosition[], holdings: Holding[], industries: Record<string, string>): Map<string, SubSector[]> {
-  const out = new Map<string, Map<string, SubSector>>();
+/** The shares by sub-sector, the biggest first, each with the names behind it (`note`); then the funds in one block. */
+export function subSectorItems(positions: ComputedPosition[], holdings: Holding[], industries: Record<string, string>): RepItem[] {
+  const subs = new Map<string, { value: number; names: string[] }>();
+  let funds = 0;
   for (const p of positions) {
     const h = holdings.find((x) => x.ticker === p.ticker && x.envelopeId === p.envelopeId);
-    if (isFund(h)) continue;
-    const label = industryFr(industries[p.ticker]), name = h?.name ?? p.name;
-    for (const [sector, pct] of Object.entries(exposureOf(h).sectors)) {
-      const m = out.get(sector) ?? new Map<string, SubSector>(), x = m.get(label) ?? { label, value: 0, names: [] };
-      x.value += (p.value * pct) / 100;
-      if (!x.names.includes(name)) x.names.push(name);
-      m.set(label, x); out.set(sector, m);
-    }
+    if (isFund(h)) { funds += p.value; continue; }
+    const label = industryFr(industries[p.ticker]), x = subs.get(label) ?? { value: 0, names: [] }, name = h?.name ?? p.name;
+    subs.set(label, { value: x.value + p.value, names: x.names.includes(name) ? x.names : [...x.names, name] });
   }
-  return new Map([...out].filter(([k]) => k !== UNKNOWN).map(([k, m]) => [k, [...m.values()].filter((x) => x.value > 0.005).sort((a, b) => b.value - a.value)]));
+  return [
+    ...[...subs].map(([label, x]) => ({ label, value: x.value, note: x.names.join(', ') })).sort((a, b) => b.value - a.value),
+    ...(funds > 0.005 ? [{ label: FUNDS_BLOCK, value: funds, muted: true, note: 'sans sous-secteurs publiés' }] : []),
+  ];
 }
