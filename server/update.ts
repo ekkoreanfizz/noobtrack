@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import https from 'node:https';
 import crypto from 'node:crypto';
+import { pipeline } from 'node:stream';
 import { spawn } from 'node:child_process';
 
 /**
@@ -35,26 +36,38 @@ function getJson(url: string): Promise<unknown> {
     https.get(url, { headers: { 'User-Agent': 'Noobtrack', Accept: 'application/vnd.github+json' }, timeout: 10000 }, (res) => {
       let data = '';
       res.on('data', (c) => (data += c));
-      res.on('end', () => (res.statusCode === 200 ? resolve(JSON.parse(data)) : reject(new Error(`GitHub : HTTP ${res.statusCode}`))));
+      res.on('error', () => reject(new Error('GitHub ne répond pas')));
+      res.on('end', () => {
+        if (res.statusCode !== 200) { reject(new Error(`GitHub : HTTP ${res.statusCode}`)); return; }
+        try { resolve(JSON.parse(data)); } catch { reject(new Error('réponse de GitHub illisible')); }
+      });
     }).on('error', reject).on('timeout', function (this: { destroy: () => void }) { this.destroy(); reject(new Error('GitHub ne répond pas')); });
   });
 }
 
-/** Downloads a file, following GitHub's redirect to its storage. */
-function download(url: string, to: string, hops = 0): Promise<void> {
+const CUT = 'le téléchargement s’est interrompu. Vérifie ta connexion, puis réessaie';
+
+/**
+ * Downloads a file, following GitHub's redirect to its storage. Gives up when the connection is cut, or when nothing
+ * comes for `silence` ms. `get`: replaced in the tests.
+ */
+export function download(url: string, to: string, silence = 30000, get: typeof https.get = https.get, hops = 0): Promise<void> {
   return new Promise((resolve, reject) => {
-    https.get(url, { headers: { 'User-Agent': 'Noobtrack', Accept: 'application/octet-stream' }, timeout: 30000 }, (res) => {
+    const req = get(url, { headers: { 'User-Agent': 'Noobtrack', Accept: 'application/octet-stream' }, timeout: silence }, (res) => {
       if (res.statusCode && res.statusCode >= 300 && res.statusCode < 400 && res.headers.location && hops < 5) {
         res.resume();
-        download(res.headers.location, to, hops + 1).then(resolve, reject);
+        download(res.headers.location, to, silence, get, hops + 1).then(resolve, reject);
         return;
       }
       if (res.statusCode !== 200) { res.resume(); reject(new Error(`téléchargement : HTTP ${res.statusCode}`)); return; }
-      const out = fs.createWriteStream(to);
-      res.pipe(out);
-      out.on('finish', () => out.close(() => resolve()));
-      out.on('error', reject);
-    }).on('error', reject);
+      pipeline(res, fs.createWriteStream(to), (e) => {
+        if (!e) resolve();
+        // ENOSPC, EACCES…: the disk, not the connection.
+        else reject(new Error(/^E(NOSPC|ACCES|PERM|ROFS|BUSY)$/.test((e as NodeJS.ErrnoException).code ?? '') ? `impossible d’écrire le fichier (${(e as NodeJS.ErrnoException).code})` : CUT));
+      });
+    });
+    req.on('error', () => reject(new Error(CUT)));
+    req.on('timeout', () => req.destroy(new Error(CUT)));
   });
 }
 
@@ -72,8 +85,15 @@ export async function checkUpdate(current: string): Promise<UpdateInfo & { url?:
   }
 }
 
+let running: ReturnType<typeof install> | null = null;
+/** One installation at a time, even asked from two places. */
+export function applyUpdate(current: string, log: (m: string) => void) {
+  running ??= install(current, log).finally(() => { running = null; });
+  return running;
+}
+
 /** Downloads, checks and swaps the .exe, then starts the new one. Only from the packaged .exe on Windows. */
-export async function applyUpdate(current: string, log: (m: string) => void): Promise<{ ok: boolean; error?: string }> {
+async function install(current: string, log: (m: string) => void): Promise<{ ok: boolean; error?: string }> {
   const exe = process.execPath;
   if (!(process as unknown as { pkg?: unknown }).pkg || process.platform !== 'win32') return { ok: false, error: 'mise à jour possible seulement depuis Noobtrack.exe sous Windows' };
   const info = await checkUpdate(current);
@@ -99,7 +119,8 @@ export async function applyUpdate(current: string, log: (m: string) => void): Pr
     }, 300);
     return { ok: true };
   } catch (e) {
-    fs.rmSync(tmp, { force: true });
+    try { fs.rmSync(tmp, { force: true }); } catch { /* still held: written over next time */ }
+    log(`mise à jour non faite : ${e instanceof Error ? e.message : String(e)}`);
     return { ok: false, error: e instanceof Error ? e.message : String(e) };
   }
 }

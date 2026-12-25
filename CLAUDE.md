@@ -237,6 +237,9 @@ Utilisateur : Aubin, sur un PC Windows (le dossier `donnees` à côté de son ex
 - 1.9.30 : fiche allégée (demande d'Aubin : rien en double, rien de chargé en haut). En haut : `ScoreLine` (note et `shortVerdict`, sans prix ni graphique) puis `SheetTabs`, chaque onglet portant son avis (`useGlance.ts`, remplace la carte `Glance`).
   Un seul avis par sujet : le prix = onglet « Prix » (`ValueSheet`, ex-« Chère ou pas ? »), l'entreprise = `scoreVerdict` (sinon `companyVerdict`), aussi sur `TitleCard`. Un seul pour / contre : `ScoreCard` en haut d'« Entreprise » ; `CompanySheet scored` et `WhyPrice` ne donnent
   que des chiffres, sans pour ni contre. `PriceChart trendsBelow` = tendances sous le graphique, en durées (1 mois, 2 mois et demi, 10 mois). Case « Secteur » et `useSectorRead` supprimés. Devise du graphique = celle des bougies, pas `line.toEur`.
+- 1.9.31 : fiabilité. `investGain` garde toute variation, même forte, tant que rien n'a été saisi (`isMarket` : versements notés déduits, une ligne saisie ne peut pas faire perdre plus que son coût) ; `trackingStart(rows, pf)` ne prend plus une chute des marchés pour une saisie.
+  Fichier de données illisible : `GET /api/donnees` répond `probleme: 'abime' | 'bloque'`, `prepare()` donne `damaged` / `blocked`, `vault/DamagedScreen.tsx` propose les copies lisibles (`goodCopies`, `takeBack`). Le fichier abîmé part dans `copies/*.abime` et n'écrase jamais une bonne copie ;
+  écriture vidée sur le disque avant d'être renommée (`writeWhole`). Trois échecs d'enregistrement de suite : `fileMirror.failing`, bandeau `StorageAlert`. Mise à jour : `download` abandonne si la connexion coupe ou se tait 30 s, bouton « Réessayer ».
 - Lectures 1.5.0 : `Readings.tsx` (Substack) via
   `src/feeds.ts` et `server/feeds.ts` (`/api/flux`, seulement `*.substack.com/feed` et les flux de chaîne YouTube).
   Zone Bourse : leurs CGU interdisent toute reprise, même un lien sans autorisation → ne pas l'utiliser.

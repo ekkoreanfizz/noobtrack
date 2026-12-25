@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { NetWorthSnapshot } from '@/localSnapshots';
 import { at, periodFrom, trackingStart } from '@/netWorthPeriod';
+import type { Snapshot } from '@/types';
 import { chartTip } from '@/components/ChartTip';
 import { eur0, fr } from '@/format';
 import PeriodButtons from '@/components/PeriodButtons';
@@ -20,16 +21,17 @@ export interface Post { label: string; value: number }
  * The overview's band: net worth, what the investments earned this month, the split in one bar,
  * and the curve of the recorded days (1 month / 6 months / 1 year / all).
  */
-export default function DashHero({ netWorth, debt = 0, earned, posts, snaps }: {
+export default function DashHero({ netWorth, debt = 0, earned, posts, snaps, pf }: {
   netWorth: number;
   /** Loans that are not on a property, taken off the net worth. */
   debt?: number;
   earned: { gain: number; label: string } | null;
   posts: Post[];
   snaps: NetWorthSnapshot[];
+  pf: Snapshot[];
 }) {
   // The first days, when the accounts were typed in one by one, are not a rise: the curve starts after them.
-  const first = trackingStart(snaps), last = snaps[snaps.length - 1]?.date ?? '';
+  const first = trackingStart(snaps, pf), last = snaps[snaps.length - 1]?.date ?? '';
   const [asked, setPeriod] = useState<CurvePeriod>('1y');
   const period = openPeriod(asked, first, last);
   const total = posts.reduce((s, p) => s + p.value, 0);

@@ -16,8 +16,8 @@ export async function checkUpdate(): Promise<UpdateInfo> {
  * then waits for the new one to answer and reloads.
  */
 export async function installUpdate(): Promise<{ ok: boolean; error?: string }> {
-  const r = await fetch('/api/update', { method: 'POST' });
-  const res = await r.json();
+  let res: { ok: boolean; error?: string };
+  try { res = await (await fetch('/api/update', { method: 'POST' })).json(); } catch { return { ok: false, error: 'l’appli ne répond plus. Ferme-la, rouvre-la, puis réessaie' }; }
   if (!res.ok) return res;
   const start = Date.now();
   await new Promise((w) => setTimeout(w, 2500));

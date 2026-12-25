@@ -10,7 +10,8 @@ import { allValues, MAIN_STATE_KEY, store } from '@/store';
  * With `npm run dev` there is no such folder: nothing happens.
  */
 export const FILE_MIRROR_EVENT = 'noobtrack:file-mirror';
-export let fileMirror: { folder: string; savedAt: number | null } | null = null;
+/** `failing`: the last saves did not reach the folder. */
+export let fileMirror: { folder: string; savedAt: number | null; failing?: boolean } | null = null;
 
 /**
  * What this browser knows of the folder: the time of the last save it made or took, and a fingerprint of its own data
@@ -41,7 +42,8 @@ export function whichData(local: string | null, folder: Record<string, unknown> 
   return seen?.at === savedAt ? 'browser' : 'ask';
 }
 
-export interface Folder { data: Record<string, unknown> | null; folder: string; savedAt: number | null }
+/** `problem`: the data file is there but its content is damaged (`abime`), or it cannot be opened for now (`bloque`). */
+export interface Folder { data: Record<string, unknown> | null; folder: string; savedAt: number | null; problem?: 'abime' | 'bloque' }
 
 /** The folder's content, or null when there is none (development, or the app's server is stopped). */
 export async function readFolder(): Promise<Folder | null> {
@@ -50,15 +52,15 @@ export async function readFolder(): Promise<Folder | null> {
     if (!resp.ok || !(resp.headers.get('content-type') ?? '').includes('json')) return null;
     const b = await resp.json();
     if (typeof b?.folder !== 'string') return null;
-    return { data: b.data ?? null, folder: b.folder, savedAt: b.savedAt ?? null };
+    return { data: b.data ?? null, folder: b.folder, savedAt: b.savedAt ?? null, ...(b.probleme ? { problem: b.probleme } : {}) };
   } catch { return null; }
 }
 
 const put = (body: object, keepalive = false) => fetch('/api/donnees', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), keepalive });
 
-/** Written to the folder now, whatever is there. The time of the save; throws when it was not written. */
-export async function saveToFolder(data: object): Promise<number> {
-  const r = await put({ data });
+/** Written to the folder now, whatever is there (`damaged`: what is there cannot be read, it is put aside). The time of the save; throws when it was not written. */
+export async function saveToFolder(data: object, damaged = false): Promise<number> {
+  const r = await put({ data, ...(damaged ? { abime: true } : {}) });
   if (!r.ok) throw new Error('dossier');
   return (await r.json()).at;
 }
@@ -82,21 +84,23 @@ export function tellAlive() {
 export interface Mirror { push: (leaving?: boolean, again?: boolean) => Promise<boolean>; stop: () => void }
 export function startMirror(folder: string, known: number | undefined, body: () => object, elsewhere: () => void): Mirror {
   fileMirror = { folder, savedAt: null };
-  let last = '', under: Promise<boolean> | null = null, stopped = false;
+  let last = '', under: Promise<boolean> | null = null, stopped = false, failed = 0;
   const save = async (snap: string, seen: number | undefined, leaving: boolean): Promise<boolean> => {
     const raw = store.getItem(MAIN_STATE_KEY) ?? '', data = body();
     try {
       const r = await put({ data, ...(seen ? { vu: seen } : {}) }, leaving && JSON.stringify(data).length < 60000);
       if (r.ok) {
-        last = snap;
+        last = snap; failed = 0;
         known = (await r.json())?.at ?? undefined;
         markSeen(known ?? null, raw);
         fileMirror = { folder, savedAt: Date.now() };
         window.dispatchEvent(new Event(FILE_MIRROR_EVENT));
         return true;
       }
-      if (r.status === 409) { stopped = true; elsewhere(); }
-    } catch { /* server stopped: the next change tries again */ }
+      if (r.status === 409) { stopped = true; elsewhere(); return false; }
+    } catch { /* server stopped: the next try is 3 seconds later */ }
+    // Told only when it lasts: a restart or a file held for a moment is not worth a message.
+    if (!leaving && ++failed === 3) { fileMirror = { folder, savedAt: fileMirror?.savedAt ?? null, failing: true }; window.dispatchEvent(new Event(FILE_MIRROR_EVENT)); }
     return false;
   };
   /** `leaving`: the window closes, the save under way (if any) is this window's own and must not hold back the last one. */

@@ -12,7 +12,7 @@ const link = 'text-[13px] font-semibold text-brand hover:underline';
 const main = 'btn-primary w-full justify-center rounded-full py-3 text-[14px] disabled:opacity-40';
 
 /** The app is locked: Windows Hello or the password; the recovery key when the password is forgotten. */
-export default function LockScreen({ head, ask, onOpen }: { head: Head; ask: Ask; onOpen: () => void }) {
+export default function LockScreen({ head, ask, onOpen, onDamaged }: { head: Head; ask: Ask; onOpen: () => void; onDamaged: () => void }) {
   const [view, setView] = useState<'open' | 'rescue' | 'renew' | 'lost'>('open');
   const [typed, setTyped] = useState(''), [next, setNext] = useState<string | null>(null);
   const [busy, setBusy] = useState(false), [error, setError] = useState(''), [hello, setHello] = useState(false);
@@ -23,7 +23,7 @@ export default function LockScreen({ head, ask, onOpen }: { head: Head; ask: Ask
   const attempt = async (opener: (h: Head) => Promise<Uint8Array | null>, wrong: string, then: () => void) => {
     setBusy(true); setError('');
     try { if (await unlock(head, opener, ask)) { then(); return; } setError(wrong); }
-    catch (e) { setError((e as Error)?.message === 'illisible' ? 'Le fichier de données est abîmé. Rien n’a été changé : tu peux remettre une copie du dossier « donnees › copies ».' : 'L’appli n’a pas pu s’ouvrir. Ferme-la, rouvre-la, puis réessaie.'); }
+    catch (e) { if ((e as Error)?.message === 'illisible') { onDamaged(); return; } setError('L’appli n’a pas pu s’ouvrir. Ferme-la, rouvre-la, puis réessaie.'); }
     finally { setBusy(false); }
   };
   const withHello = async () => {

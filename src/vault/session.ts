@@ -57,10 +57,14 @@ export async function lock(why: LockReason) {
 export function lockReason(): LockReason | null { const w = sessionStorage.getItem(WHY_KEY) as LockReason | null; sessionStorage.removeItem(WHY_KEY); return w; }
 
 /** What to show first. `open`: development, no folder and no password. */
-export type Start = { kind: 'open' } | { kind: 'create' } | { kind: 'locked'; head: Head };
+export type Start = { kind: 'open' } | { kind: 'create' } | { kind: 'locked'; head: Head } | { kind: 'damaged' | 'blocked' };
+/** The data are kept in a folder: the app must not go on without it. */
+let inFolder = false;
 
 export async function prepare(): Promise<Start> {
   const folderAtStart = await readFolder();
+  inFolder = !!folderAtStart;
+  if (folderAtStart?.problem) return { kind: folderAtStart.problem === 'abime' ? 'damaged' : 'blocked' };
   const theirs = folderAtStart?.data, mine = readVault();
   if (isSealed(theirs)) return { kind: 'locked', head: theirs.head };
   if (mine) return { kind: 'locked', head: mine.head };
@@ -84,6 +88,8 @@ export async function unlock(head: Head, opener: (h: Head) => Promise<Uint8Array
   await begin();
   // Read again: the window that gave up its place has just saved.
   const f = await readFolder(), theirs = f?.data, mine = readVault();
+  if (f?.problem === 'abime') throw new Error('illisible');
+  if (f?.problem || (!f && inFolder)) throw new Error('dossier');
   const main = isSealed(theirs) ? theirs : mine;
   if (!main) throw new Error('introuvable');
   const read = (s: Sealed) => { try { return open(s, key); } catch { return null; } };
@@ -105,7 +111,7 @@ export async function create(password: string, rescue: string, ask: Ask): Promis
   await begin();
   session = made;
   const f = await readFolder();
-  if (!f) throw new Error('dossier');
+  if (!f || f.problem) throw new Error('dossier');
   await chooseAndStart(readableValues(), asText(f.data ?? {}), f, ask);
 }
 
@@ -148,6 +154,35 @@ export async function changeHead(patch: Partial<Head>): Promise<void> {
   if (mirror && !(await mirror.push(false, true))) { session!.head = before; throw new Error('dossier'); }
   if (mirror) void protectCopies(session!.key, head).catch(() => {});
   write();
+}
+
+/** What the data can be taken back from when their file is damaged, the latest first. `name` null: the copy of this browser. */
+export interface GoodCopy { name: string | null; at: number }
+export async function goodCopies(): Promise<GoodCopy[]> {
+  const found = (await (await fetch('/api/copies', { cache: 'no-store' })).json()).bonnes as { nom: string; at: number }[];
+  const all: GoodCopy[] = found.map((c) => ({ name: c.nom, at: c.at })), seen = readSeen();
+  // Without the time of its last save, nothing says how old it is: last in the list.
+  if (readVault()) all.push({ name: null, at: seen?.at ?? 0 });
+  // Same moment: this browser holds what was typed last, the folder's copy is the save before.
+  all.sort((a, b) => b.at - a.at || (a.name === null ? -1 : 1));
+  // Two copies of the same minute would read the same on the screen: the latest is enough.
+  const minute = (c: GoodCopy) => Math.floor(c.at / 60000);
+  return all.filter((c, i) => all.findIndex((x) => minute(x) === minute(c)) === i);
+}
+
+/** Puts a copy (null: nothing, start again) in the place of the damaged file, itself put aside. Then the app starts as usual. */
+export async function takeBack(copy: GoodCopy | null): Promise<void> {
+  const mine = readVault();
+  if (copy && copy.name === null) await saveToFolder(mine!, true);
+  else {
+    const data = copy ? (await (await fetch(`/api/copies?nom=${encodeURIComponent(copy.name!)}`, { cache: 'no-store' })).json()).data : {};
+    if (!data || typeof data !== 'object') throw new Error('copie');
+    // This browser's data are kept too, still encrypted: another copy was preferred.
+    if (mine) await putAside(mine);
+    await saveToFolder(data, true);
+    localStorage.removeItem(VAULT_KEY);
+  }
+  window.location.reload();
 }
 
 /** Both the password and the recovery key are lost: the encrypted data are put aside, the app starts empty. */

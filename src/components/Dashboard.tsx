@@ -67,7 +67,7 @@ export default function Dashboard({ state, year, set, go, onAction }: {
   const totals = useMemo(() => wealthTotals(state, year), [state, year]);
   const snaps = useNetWorthSnapshots();
   const pf = usePortfolioSnapshots();
-  const earned = useMemo(() => gainThisMonth(state, pf, today, trackingStart(snaps)), [state, pf, snaps]); // eslint-disable-line react-hooks/exhaustive-deps
+  const earned = useMemo(() => gainThisMonth(state, pf, today, trackingStart(snaps, pf)), [state, pf, snaps]); // eslint-disable-line react-hooks/exhaustive-deps
   const rates = useRates();
   const ratesToReview = (rates.hasUpdate ? rates.changes.length || 1 : 0) || (stateDifferences(state, rates.applied).length ? 1 : 0);
   const auto = useAutomations(), statements = useStatements().files.length;
@@ -146,7 +146,7 @@ export default function Dashboard({ state, year, set, go, onAction }: {
       <MoveAlert state={state} go={go} />
       <FirstSteps state={state} onAction={onAction} />
 
-      <DashHero netWorth={totals.netWorth} debt={totals.otherDebt} earned={earned ? { gain: earned.gain, label: earnedLabel } : null} posts={patri} snaps={snaps} />
+      <DashHero netWorth={totals.netWorth} debt={totals.otherDebt} earned={earned ? { gain: earned.gain, label: earnedLabel } : null} posts={patri} snaps={snaps} pf={pf} />
 
       {/* Tuiles */}
       <div className="perso-2 grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">

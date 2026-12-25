@@ -96,6 +96,31 @@ function fromThisComputer(headers: http.IncomingHttpHeaders): boolean {
 /** Time of the last save of the data file (ms), or null: the browser remembers it, to notice a save made elsewhere. */
 const savedAt = () => (fs.existsSync(DATA_FILE) ? Math.round(fs.statSync(DATA_FILE).mtimeMs) : null);
 
+/** The data file as it is: `abime` when its content cannot be read, `bloque` when Windows does not let it be opened. */
+async function readData(): Promise<{ data: object | null; probleme?: 'abime' | 'bloque' }> {
+  for (let i = 0; ; i++) {
+    let raw: string;
+    try { raw = fs.readFileSync(DATA_FILE, 'utf8'); } catch (e) {
+      if ((e as NodeJS.ErrnoException).code === 'ENOENT') return { data: null };
+      // An antivirus or a synchronised folder may hold it for a moment.
+      if (i < 4) { await new Promise((r) => setTimeout(r, 200)); continue; }
+      log(`données : fichier impossible à ouvrir (${(e as NodeJS.ErrnoException).code})`);
+      return { data: null, probleme: 'bloque' };
+    }
+    const data = parsed(raw);
+    if (!data) log('données : fichier abîmé');
+    return data ? { data } : { data: null, probleme: 'abime' };
+  }
+}
+function parsed(raw: string): object | null { try { const d = JSON.parse(raw); return d && typeof d === 'object' && !Array.isArray(d) ? d : null; } catch { return null; } }
+
+/** On the disk for good before it takes the place of the file: a power cut leaves the old one or the new one, never half of it. */
+function writeWhole(file: string, text: string) {
+  const fd = fs.openSync(`${file}.tmp`, 'w');
+  try { fs.writeFileSync(fd, text); fs.fsyncSync(fd); } finally { fs.closeSync(fd); }
+  fs.renameSync(`${file}.tmp`, file);
+}
+
 async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
   if (!fromThisComputer(req.headers)) return send(res, 403, JSON.stringify({ error: 'refusé' }));
   const urlPath = decodeURIComponent((req.url ?? '/').split('?')[0]);
@@ -103,32 +128,36 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
   // Data file next to the .exe: written atomically (temp file, then rename), previous copy kept.
   if (urlPath === '/api/donnees') {
     if (req.method === 'GET') {
-      if (!fs.existsSync(DATA_FILE)) return send(res, 200, JSON.stringify({ data: null, folder: DATA_DIR, savedAt: null }));
-      return send(res, 200, JSON.stringify({ data: JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')), folder: DATA_DIR, savedAt: savedAt() }));
+      return send(res, 200, JSON.stringify({ ...await readData(), folder: DATA_DIR, savedAt: savedAt() }));
     }
     if (req.method === 'PUT') {
       try {
         const raw = await readBody(req, MAX_DATA_BODY);
-        const parsed = JSON.parse(raw);
-        if (!parsed || typeof parsed !== 'object' || typeof parsed.data !== 'object') throw new Error('format');
+        const body = JSON.parse(raw);
+        if (!body || typeof body !== 'object' || !body.data || typeof body.data !== 'object') throw new Error('format');
         fs.mkdirSync(DATA_DIR, { recursive: true });
         // The data the person did not keep (see DataChoice.tsx): put aside, the main file does not change.
-        if (parsed.apart === true) {
+        if (body.apart === true) {
           fs.mkdirSync(COPIES_DIR, { recursive: true });
           const name = `noobtrack-non-gardees-${new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-')}.json`;
-          fs.writeFileSync(path.join(COPIES_DIR, name), JSON.stringify(parsed.data));
+          fs.writeFileSync(path.join(COPIES_DIR, name), JSON.stringify(body.data));
           return send(res, 200, JSON.stringify({ ok: true, name }));
         }
         // Saved by another browser since this one last did: ask which to keep instead of writing over it.
         const at = savedAt();
-        if (typeof parsed.vu === 'number' && at !== null && parsed.vu !== at) return send(res, 409, JSON.stringify({ error: 'fichier plus récent', savedAt: at }));
-        const tmp = `${DATA_FILE}.tmp`;
-        fs.writeFileSync(tmp, JSON.stringify(parsed.data));
+        if (typeof body.vu === 'number' && at !== null && body.vu !== at) return send(res, 409, JSON.stringify({ error: 'fichier plus récent', savedAt: at }));
         if (fs.existsSync(DATA_FILE)) {
-          fs.copyFileSync(DATA_FILE, path.join(DATA_DIR, 'noobtrack-precedent.json'));
-          keepDailyCopy(raw.length);
+          // A damaged file is put aside as it is: it must never take the place of a good copy.
+          if (body.abime === true || !parsed(fs.readFileSync(DATA_FILE, 'utf8'))) {
+            fs.mkdirSync(COPIES_DIR, { recursive: true });
+            fs.copyFileSync(DATA_FILE, path.join(COPIES_DIR, `noobtrack-${new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-')}.abime`));
+            log('données : fichier abîmé mis de côté et remplacé');
+          } else {
+            fs.copyFileSync(DATA_FILE, path.join(DATA_DIR, 'noobtrack-precedent.json'));
+            keepDailyCopy(raw.length);
+          }
         }
-        fs.renameSync(tmp, DATA_FILE);
+        writeWhole(DATA_FILE, JSON.stringify(body.data));
         return send(res, 200, JSON.stringify({ ok: true, at: savedAt() }));
       } catch (e) {
         return send(res, 400, JSON.stringify({ error: e instanceof Error ? e.message : 'erreur' }));
@@ -140,7 +169,7 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
   // The other files of the data folder: the app encrypts those made before there was a password.
   if (urlPath === '/api/copies') {
     const name = new URL(req.url ?? '/', URL_APP).searchParams.get('nom');
-    if (req.method === 'GET' && !name) return send(res, 200, JSON.stringify({ noms: [...copyFiles().keys()] }));
+    if (req.method === 'GET' && !name) return send(res, 200, JSON.stringify({ noms: [...copyFiles().keys()], bonnes: goodCopies() }));
     const file = copyFiles().get(name ?? '');
     if (!file) return send(res, 404, JSON.stringify({ error: 'copie inconnue' }));
     try {
@@ -247,6 +276,12 @@ function copyFiles(): Map<string, string> {
   if (fs.existsSync(before)) all.set(path.basename(before), before);
   if (fs.existsSync(COPIES_DIR)) for (const f of fs.readdirSync(COPIES_DIR)) if (f.endsWith('.json')) all.set(f, path.join(COPIES_DIR, f));
   return all;
+}
+/** The copies that can be read, the latest first: offered when the data file is damaged. */
+function goodCopies(): { nom: string; at: number }[] {
+  return [...copyFiles()].filter(([nom]) => !nom.includes('non-gardees')).flatMap(([nom, file]) => {
+    try { const d = parsed(fs.readFileSync(file, 'utf8')); return d && Object.keys(d).length ? [{ nom, at: Math.round(fs.statSync(file).mtimeMs) }] : []; } catch { return []; }
+  }).sort((a, b) => b.at - a.at);
 }
 function keepDailyCopy(newSize: number) {
   try {

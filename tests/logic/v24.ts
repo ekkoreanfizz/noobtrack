@@ -17,6 +17,8 @@ const none = { brokerOrders: [], dividends: [] };
 const nw = [['2026-12-01', 500], ['2026-12-02', 30000], ['2026-12-04', 22000], ['2026-12-05', 29000], ['2026-12-06', 29050], ['2026-12-20', 29100]].map(([date, total]) => ({ date: String(date), total: Number(total) }));
 eq('départ : après la dernière grosse saisie', trackingStart(nw), '2026-12-05');
 eq('départ : historique régulier → premier jour', trackingStart(nw.slice(3)), '2026-12-05');
+const fell = [['2026-12-10', 10000, 10000], ['2026-12-11', 8500, 10000], ['2026-12-12', 8600, 10000]].map(([date, value, cost]) => ({ date: String(date), value: Number(value), cost: Number(cost), total: Number(value) }));
+eq('départ : −15 % des marchés le premier mois n’est pas une saisie', [trackingStart(fell, fell), trackingStart(fell)], ['2026-12-10', '2026-12-11']);
 eq('départ : vide', trackingStart([]), '');
 eq('départ : un gros versement après un mois reste dans la courbe', trackingStart([...nw, { date: '2027-03-01', total: 60000 }]), '2026-12-05');
 
@@ -25,6 +27,18 @@ const pf = [{ date: '2026-12-01', value: 500, cost: 500 }, { date: '2026-12-02',
 eq('gain : plus-value d’avant la saisie pas comptée', investGain(none, pf, '2026-12-01', '2026-12-03'), 50);
 eq('gain : versement pas compté, marché du jour gardé', investGain(none, [pf[1], { date: '2026-12-03', value: 13030, cost: 11000 }], '2026-12-02', '2026-12-03'), 30);
 eq('gain : vraie baisse de 6 % gardée', investGain(none, [pf[1], { date: '2026-12-03', value: 11280, cost: 10000 }], '2026-12-02', '2026-12-03'), -720);
+// Forte baisse ou forte hausse : c'est le marché tant que rien n'a été saisi.
+const day = (value: number, cost: number, date = '2026-12-03') => ({ date, value, cost });
+const cashOrder = (ticker: string, amount: number, name = 'Apport') => ({ id: ticker, date: '2026-12-03', side: 'buy', qty: 1, price: amount, ticker, name, envelopeId: 'e', fees: 0, ttf: 0 }) as BrokerOrder;
+const over = (n: { date: string; value: number; cost: number }, brokerOrders: BrokerOrder[] = []) => investGain({ brokerOrders, dividends: [] }, [pf[1], n], '2026-12-02', '2026-12-03');
+eq('gain : −12 % et −40 % en un jour gardés', [over(day(10560, 10000)), over(day(7200, 10000))], [-1440, -4800]);
+eq('gain : +15 % en un jour gardé', over(day(13800, 10000)), 1800);
+eq('gain : −10 % le jour d’un versement programmé', over(day(11300, 10500), [cashOrder('DCA', 500)]), -1200);
+eq('gain : −10 % le jour d’un retrait', over(day(10300, 9500), [cashOrder('DEPOT', 500, 'Retrait')]), -1200);
+eq('gain : −10 % le jour où 500 € sont tapés à la main', over(day(11300, 10500)), -1200);
+eq('gain : ligne saisie avec sa plus-value, toujours écartée', over(day(17000, 13000)), 0);
+eq('gain : ligne saisie avec sa moins-value, toujours écartée', over(day(13500, 13000)), 0);
+eq('gain : ligne gagnante effacée, pas une perte', over(day(8000, 8000)), 0);
 const order = (side: 'buy' | 'sell', date: string, qty: number, price: number) => ({ id: date, date, side, qty, price, ticker: 'X', name: 'X', envelopeId: 'e', fees: 0, ttf: 0 }) as BrokerOrder;
 const sold = { brokerOrders: [order('buy', '2025-01-01', 100, 100), order('sell', '2026-12-03', 50, 120)], dividends: [] };
 eq('gain : vendre une ligne gagnante ne change rien ce jour-là', investGain(sold, [pf[1], { date: '2026-12-03', value: 12000, cost: 11000 }], '2026-12-02', '2026-12-03'), 0);

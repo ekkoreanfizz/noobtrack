@@ -30,6 +30,12 @@ with sync_playwright() as p:
     res['plus tard : masqué']='9.9.9 est disponible' not in pg.inner_text('body')
     n=len(calls); pg.reload(); champ.fill(MDP); pg.keyboard.press('Enter'); pg.wait_for_timeout(5000)
     res['relancé : redemandé et réaffiché (pas une fois par jour)']=len(calls)>n and '9.9.9 est disponible' in pg.inner_text('body')
+    # Téléchargement coupé : le motif s'affiche, avec de quoi réessayer
+    pg.route('**/api/update', lambda r: r.fulfill(status=200,content_type='application/json',body=json.dumps({'ok':False,'error':'le téléchargement s’est interrompu. Vérifie ta connexion, puis réessaie'})) if r.request.method=='POST' else update(r))
+    pg.get_by_role('button',name='Installer',exact=True).click(); pg.get_by_role('button',name='Réessayer',exact=True).wait_for()
+    res['coupée : motif et « Réessayer »']='Pas installée : le téléchargement s’est interrompu. Vérifie ta connexion, puis réessaie.' in pg.inner_text('body') and 'Installation…' not in pg.inner_text('body')
+    pg.route('**/api/update', lambda r: r.abort() if r.request.method=='POST' else update(r)); pg.get_by_role('button',name='Réessayer',exact=True).click(); pg.get_by_text('l’appli ne répond plus').wait_for()
+    res['appli arrêtée pendant la mise à jour : dit aussi']=True
     res['aucune erreur']=not errs
     for k,v in res.items(): print('OK ' if v else 'KO ', k)
     b.close()

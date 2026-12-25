@@ -19,7 +19,7 @@ export default function UpdateCard() {
   const install = async () => {
     setBusy('install'); setError(null);
     const r = await installUpdate();
-    if (!r.ok) { setError(r.error ?? 'La mise à jour a échoué.'); setBusy(null); }
+    if (!r.ok) { setError(`Pas installée : ${r.error ?? 'la mise à jour a échoué'}.`); setBusy(null); }
   };
   return (
     <section className={card}>
@@ -30,7 +30,7 @@ export default function UpdateCard() {
         </div>
         {fileMirror ? (
           info?.available ? (
-            <button onClick={install} disabled={busy !== null} className="btn-primary flex items-center gap-1.5 disabled:opacity-50"><Download size={15} />{busy === 'install' ? 'Installation…' : `Installer la ${info.latest}`}</button>
+            <button onClick={install} disabled={busy !== null} className="btn-primary flex items-center gap-1.5 disabled:opacity-50"><Download size={15} />{busy === 'install' ? 'Installation…' : error ? 'Réessayer' : `Installer la ${info.latest}`}</button>
           ) : (
             <button onClick={check} disabled={busy !== null} className="btn-ghost flex items-center gap-1.5"><RefreshCw size={15} className={busy === 'check' ? 'animate-spin' : ''} />Vérifier</button>
           )

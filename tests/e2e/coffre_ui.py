@@ -107,6 +107,31 @@ try:
         c3 = b.new_context(); r = c3.new_page(); r.clock.install(); r.goto(URL); unlock(r, PASS3); r.clock.run_for(1000); inside(r); r.clock.fast_forward('31:00'); r.clock.run_for(15000); r.get_by_text('sans activité').wait_for(timeout=8000); ok('verrouillée après un moment', True)
         # ── Plus de clé non plus
         r.get_by_role('button', name='Mot de passe oublié ?').click(); r.get_by_role('button', name='Je n’ai plus la clé').click(); r.get_by_label('Pour confirmer').fill('EFFACER'); r.get_by_role('button', name='Repartir de zéro').click(); r.get_by_text('Choisis ton mot de passe').wait_for(); ok('repartir de zéro', True)
+        # ── Fichier de données abîmé : prévenu, copies proposées, enregistrement repris
+        F = f'{DIR}/donnees/noobtrack.json'; good = lambda: isinstance(json.loads(open(F).read()), dict)
+        def fresh(cash):
+            c = b.new_context(viewport={'width': 1440, 'height': 900}); w = c.new_page(); w.set_default_timeout(9000); w.on('pageerror', lambda e: errors.append(str(e)[:200])); shutil.rmtree(f'{DIR}/donnees'); write('noobtrack.json', {'fin-tracker-v2': state(cash)}); w.goto(URL)
+            new_password(w, PASS); w.get_by_role('button', name='Continuer').click(); w.get_by_label('Je l’ai notée ailleurs').check(); w.get_by_role('button', name='Protéger mes données').click(); inside(w); w.wait_for_timeout(4000); return c, w
+        def damage(text):
+            with open(F, 'w') as x: x.write(text)
+        broken = lambda pg: pg.get_by_text('Ton fichier de données est abîmé').wait_for()
+        c4, w = fresh(4321); half = open(F).read()[:300]
+        w.goto('about:blank'); damage(half); w.goto(URL); broken(w); ok('fichier coupé : l’appli prévient', True); ok('rien changé avant le choix', open(F).read() == half)
+        shot = os.environ.get('SHOT'); shot and w.screenshot(path=shot)
+        w.get_by_role('button', name='Reprendre cette copie').click(); unlock(w, PASS); inside(w); ok('copie du navigateur reprise', w.get_by_text(re.compile(r'4\s321')).count() > 0); ok('fichier réparé', good())
+        aside = [n for n in os.listdir(f'{DIR}/donnees/copies') if n.endswith('.abime')]; ok('fichier abîmé mis de côté', len(aside) == 1 and open(f'{DIR}/donnees/copies/{aside[0]}').read() == half)
+        time.sleep(1); was = open(F).read(); settings(w, 'Sécurité'); w.get_by_label('Verrouiller toute seule').select_option('30'); w.wait_for_timeout(4500); ok('l’enregistrement dans le dossier a repris', good() and open(F).read() != was)
+        # Autre navigateur, sans copie à lui : celles du dossier
+        w.goto('about:blank'); damage('\0' * 500); c5 = b.new_context(); v = c5.new_page(); v.set_default_timeout(9000); v.goto(URL); broken(v); ok('navigateur vide : pas d’écran de bienvenue', v.get_by_text('Tout ton patrimoine').count() == 0)
+        v.get_by_role('button', name='Reprendre cette copie').click(); unlock(v, PASS); inside(v); ok('copie du dossier reprise', v.get_by_text(re.compile(r'4\s321')).count() > 0 and good())
+        # Contenu chiffré modifié : visible seulement une fois le mot de passe tapé
+        v.wait_for_timeout(1000); v.goto('about:blank'); t = json.loads(open(F).read()); t['body'] = 'AAAA' + t['body'][4:]; damage(json.dumps(t)); v.goto(URL); unlock(v, PASS); broken(v); ok('contenu chiffré abîmé : l’appli prévient aussi', True)
+        v.get_by_role('button', name='Reprendre cette copie').click(); unlock(v, PASS); inside(v); ok('reprise après un contenu abîmé', v.get_by_text(re.compile(r'4\s321')).count() > 0)
+        # Dossier qui ne répond plus : dit à l'écran, puis le message part
+        v.route('**/api/donnees', lambda r: r.abort()); settings(v, 'Sécurité'); v.get_by_label('Verrouiller toute seule').select_option('60'); v.get_by_text('n’arrive plus à écrire').wait_for(timeout=20000); ok('dossier injoignable : l’appli prévient', True)
+        v.unroute('**/api/donnees'); v.get_by_text('n’arrive plus à écrire').wait_for(state='detached', timeout=9000); ok('le message part quand ça remarche', True)
+        # Plus aucune copie lisible
+        v.goto('about:blank'); shutil.rmtree(f'{DIR}/donnees'); os.makedirs(f'{DIR}/donnees'); damage(''); c6 = b.new_context(); z = c6.new_page(); z.goto(URL); z.get_by_text('Aucune copie lisible').wait_for(); z.get_by_role('button', name='Repartir de zéro').click(); z.get_by_text('Choisis ton mot de passe').wait_for(); ok('sans copie : repartir de zéro', True)
         ok('aucune erreur dans la page', not errors, str(errors[:3])); b.close()
 finally:
     srv.terminate(); shutil.rmtree(DIR, ignore_errors=True)

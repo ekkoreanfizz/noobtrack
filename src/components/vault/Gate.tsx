@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import DataChoice from '@/components/DataChoice';
 import CreateScreen from '@/components/vault/CreateScreen';
+import DamagedScreen, { BlockedScreen } from '@/components/vault/DamagedScreen';
 import LockScreen from '@/components/vault/LockScreen';
 import { tellAlive, type DataConflict } from '@/fileStore';
 import { useUiZoom } from '@/uiZoom';
@@ -23,7 +24,7 @@ export default function Gate({ onOpen }: { onOpen: () => void }) {
     <>
       {question && <DataChoice conflict={question.conflict} onChoose={question.answer} />}
       {/* Kept underneath: it goes on once the question is answered. */}
-      <div hidden={!!question}>{start.kind === 'create' ? <CreateScreen ask={ask} onOpen={onOpen} /> : start.kind === 'locked' && <LockScreen head={start.head} ask={ask} onOpen={onOpen} />}</div>
+      <div hidden={!!question}>{start.kind === 'create' ? <CreateScreen ask={ask} onOpen={onOpen} /> : start.kind === 'locked' ? <LockScreen head={start.head} ask={ask} onOpen={onOpen} onDamaged={() => setStart({ kind: 'damaged' })} /> : start.kind === 'damaged' ? <DamagedScreen /> : <BlockedScreen />}</div>
     </>
   );
 }

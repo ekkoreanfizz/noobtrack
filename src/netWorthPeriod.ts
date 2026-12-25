@@ -1,4 +1,4 @@
-import type { AppState, Snapshot } from '@/types';
+import type { AppState, BrokerOrder, Snapshot } from '@/types';
 import type { NetWorthSnapshot } from '@/localSnapshots';
 import { realizedGains } from '@/realized';
 
@@ -58,33 +58,45 @@ export function investGain(state: Pick<AppState, 'brokerOrders' | 'dividends'>, 
     soldBefore = sold;
     const divs = (state.dividends ?? []).filter((d) => inside(d.date)).reduce((s, d) => s + d.amount, 0);
     const gain = (n.value - n.cost) - (p.value - p.cost) + realized + divs;
-    // Cost that no sale or dividend explains: money put in, or lines typed into the app.
-    const added = Math.abs(n.cost - p.cost - realized - divs) > 0.005 * n.value;
-    if (Math.abs(gain) <= maxMove(p, n, added)) total += gain;
+    const paidIn = state.brokerOrders.filter((o) => isCash(o) && !o.initial && inside(o.date)).reduce((s, o) => s + cashIn(o), 0);
+    // Cost that no sale, dividend or noted deposit explains: money put in by hand, or lines typed into the app.
+    if (isMarket(gain, n.cost - p.cost - realized - divs - paidIn, p, n)) total += gain;
   }
   return total;
 }
 
+const isCash = (o: BrokerOrder) => o.ticker === 'DEPOT' || o.ticker === 'DCA';
+const cashIn = (o: BrokerOrder) => (o.side === 'sell' || /^retrait/i.test(o.name) ? -1 : 1) * o.qty * o.price;
+
 /**
- * Largest gain believable between two recorded days. Above it, the jump comes from lines typed into the app with
- * the gain they already had (bought long before the first recorded day): not earned over the period.
+ * Whether the gain between two recorded days comes from the markets, however large, or from lines typed into the app
+ * with the gain they already had (bought long before the first recorded day): not earned over the period.
+ * `typed`: change of the money put in that nothing noted in the app explains.
  */
-function maxMove(p: Snapshot, n: Snapshot, added: boolean): number {
+function isMarket(gain: number, typed: number, p: Snapshot, n: Snapshot): boolean {
+  // Nothing typed: a fall or a rise of any size is real.
+  if (Math.abs(typed) <= Math.max(1, 0.001 * n.value)) return true;
+  // A line typed in cannot bring a loss larger than what it cost: beyond, the markets fell.
+  if (typed > 0 && -gain > typed) return true;
   const days = Math.max(1, (Date.parse(n.date) - Date.parse(p.date)) / DAY);
-  return Math.abs(p.value) * (added ? 0.04 : 0.08) * Math.sqrt(days);
+  return Math.abs(gain) <= Math.abs(p.value) * (Math.abs(typed) > 0.005 * n.value ? 0.04 : 0.08) * Math.sqrt(days);
 }
 
 /**
  * First day the history can be read from: the accounts are typed in over the first days, and each one makes the
- * total jump. The last jump of more than 10 % during the first month ends that setup.
+ * total jump. The last jump of more than 10 % during the first month ends that setup. What the markets did (`pf`: the
+ * lines moved, no money was put in) is no setup.
  */
-export function trackingStart(rows: { date: string; total: number }[]): string {
+export function trackingStart(rows: { date: string; total: number }[], pf: Snapshot[] = []): string {
   if (!rows.length) return '';
   const limit = Date.parse(rows[0].date) + 30 * DAY;
   let start = rows[0].date;
+  const lines = new Map(pf.map((s) => [s.date, s]));
   for (let i = 1; i < rows.length && Date.parse(rows[i].date) <= limit; i++) {
     const a = rows[i - 1].total, b = rows[i].total;
-    if (Math.abs(b - a) > 0.1 * Math.max(Math.abs(a), Math.abs(b))) start = rows[i].date;
+    const p = lines.get(rows[i - 1].date), n = lines.get(rows[i].date);
+    const market = p && n && Math.abs(n.cost - p.cost) <= Math.max(1, 0.001 * n.value) ? n.value - p.value : 0;
+    if (Math.abs(b - a - market) > 0.1 * Math.max(Math.abs(a), Math.abs(b))) start = rows[i].date;
   }
   return start;
 }
