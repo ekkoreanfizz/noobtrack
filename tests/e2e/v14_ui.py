@@ -1,4 +1,4 @@
-# 1.7.0 : menu Investir, figures chartistes, RSI 10 jours, périodes 10 ans / Tout, pastille « à surveiller », lignes repliables. Données fictives.
+# 1.7.0 : menu Investir, figures chartistes, RSI 10 jours, périodes 10 ans / Tout, pastille avec sa raison, lignes repliables. Données fictives.
 import json,sys,os,datetime,math; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from seed import seed, page_marche
 from playwright.sync_api import sync_playwright
@@ -54,7 +54,7 @@ with sync_playwright() as p:
         pg.get_by_role('button',name='Mes titres').first.click(); pg.wait_for_timeout(3000)
         tt=pg.get_by_role('region',name='Tes titres')
         row=tt.locator('div.group',has=pg.locator('button[title^="Ouvrir la fiche de Saint-Gobain"]')).first
-        res['pastille « à surveiller »']='à surveiller' in norm(row.inner_text())
+        res['pas de pastille sans vraie raison (un niveau proche)']='à surveiller' not in norm(row.inner_text())
         row.locator('button[title^="Ouvrir la fiche de Saint-Gobain"]').click(); pg.wait_for_timeout(2500)
         dlg=pg.get_by_role('dialog'); d=norm(dlg.inner_text())
         res['fiche : RSI 10 jours']='RSI 10 jours' in d and 'Humeur des acheteurs' in d

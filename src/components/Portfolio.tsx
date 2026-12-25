@@ -10,7 +10,7 @@ import { RefreshCw } from 'lucide-react';
 import type { AppState, BrokerEnvelope, BrokerOrder, OrderSide } from '@/types';
 
 /** "0,5" → 0.5; empty or invalid → 0. */
-import { eur0, fr, uid, plural } from '@/format';
+import { FIRST, eur0, fr, uid, plural } from '@/format';
 import { Modal } from '@/components/ui';
 import DcaSection from '@/components/portfolio/DcaSection';
 import EnvelopesCard from '@/components/portfolio/EnvelopesCard';
@@ -29,6 +29,7 @@ import AccountView from '@/components/portfolio/AccountView';
 import { CustomBar, CustomButton, CustomProvider, useCustomPage } from '@/components/CustomBlocks';
 import { BREAKDOWN_BACK, BREAKDOWN_EXTRAS, BREAKDOWN_LABELS, IN_TABS } from '@/components/portfolio/Breakdowns';
 import { dayGain, noQuoteText, noQuoteToday } from '@/dayGain';
+import { sessionWord } from '@/brief';
 import { useDaily } from '@/useDaily';
 import { useLineEdits } from '@/components/portfolio/useLineEdits';
 import NewAccountForm from '@/components/portfolio/NewAccountForm';
@@ -55,7 +56,7 @@ function sinceText(at: number): string {
   const d = new Date(at);
   const days = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(at).setHours(0, 0, 0, 0)) / 86400000);
   const hour = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-  return days === 1 ? `hier à ${hour}` : `le ${d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })} à ${hour}`;
+  return days === 1 ? `hier à ${hour}` : `le ${d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }).replace(...FIRST)} à ${hour}`;
 }
 
 const LABELS: Record<string, string> = { ...BREAKDOWN_LABELS };
@@ -273,7 +274,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
             <h1 className="font-display text-[22px] font-semibold text-ink">Investissements</h1>
             <div className="flex flex-wrap items-center gap-2">
               {shownTab === 'comptes' && positions.length > 0 && (
-                <span className="num rounded-full border border-line bg-bg-card px-3 py-1 text-[12.5px] text-ink-muted" title={quotesAt ? `Cours du ${new Date(quotesAt).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}` : 'Les cours de tes lignes n’ont pas encore été lus'}>
+                <span className="num rounded-full border border-line bg-bg-card px-3 py-1 text-[12.5px] text-ink-muted" title={quotesAt ? `Cours du ${new Date(quotesAt).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).replace(...FIRST)}` : 'Les cours de tes lignes n’ont pas encore été lus'}>
                   {refreshing ? 'cours en cours de mise à jour…' : quotesAt ? `cours ${sinceText(quotesAt)}` : 'cours pas encore lus'} · <button onClick={refreshPrices} disabled={refreshing} className="font-semibold text-brand hover:underline disabled:opacity-50" title="Relire les derniers cours de tes lignes"><RefreshCw className={`inline h-3 w-3 ${refreshing ? 'animate-spin' : ''}`} /> actualiser</button>
                 </span>
               )}
@@ -288,7 +289,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
             <InvestHero label={`Investissements · ${plural(state.brokerEnvelopes.length, 'compte')}`} total={totals.totalValue} pnl={totals.pnl} pnlPct={totals.pnlPct} invested={totals.stocksCost}
               mix={mixAll} orders={heroOrders} dividends={dividendsOf(heroOrders, state.brokerEnvelopes, state.dividends, true)} curveLabel="Performance" leftOut={leftOut}
               boxes={<>
-                <HeroBox label="Aujourd’hui" value={todayAll ? `${todayAll.eur >= 0 ? '+' : '−'}${eur0(Math.abs(todayAll.eur))}` : '—'} tone={todayAll ? (todayAll.eur >= 0 ? 'up' : 'down') : undefined}
+                <HeroBox label={sessionWord(daily)} value={todayAll ? `${todayAll.eur >= 0 ? '+' : '−'}${eur0(Math.abs(todayAll.eur))}` : '—'} tone={todayAll ? (todayAll.eur >= 0 ? 'up' : 'down') : undefined}
                   title={`Variation depuis la clôture de la veille, sur les lignes qui ont un cours du jour.${noQuoteText(noQuote)}`}>{todayAll ? `${todayAll.pct >= 0 ? '+' : '−'}${fr(Math.abs(todayAll.pct), 2)}\u00a0% ${noQuote.length ? `· ${plural(noQuote.length, 'ligne')} sans cours du jour` : 'sur tes lignes'}` : 'cours pas encore lus'}</HeroBox>
                 <HeroBox label={`Dividendes ${new Date().getFullYear()}`} value={eur0(divYear)} title="Dividendes notés dans l’appli cette année, tous comptes">reçus cette année</HeroBox>
               </>} />

@@ -1,3 +1,4 @@
+import { said } from '../src/said';
 import { mergeReports, parseReport, type YearFigures } from './companyFacts';
 
 /**
@@ -61,6 +62,6 @@ export async function handleCompany(body: unknown): Promise<{ status: number; js
     cache.set(isin, { at: Date.now(), json });
     return { status: 200, json };
   } catch (e) {
-    return { status: 502, json: { error: e instanceof Error ? e.message : 'réseau indisponible' } };
+    return { status: 502, json: { error: said(e) } };
   }
 }

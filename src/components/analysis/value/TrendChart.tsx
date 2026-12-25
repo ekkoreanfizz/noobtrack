@@ -1,3 +1,4 @@
+import { FIRST } from '@/format';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Candle } from '@/priceStats';
 import type { Trend } from '@/valuation';
@@ -7,7 +8,7 @@ import { Seg } from '@/components/analysis/chart/Seg';
 
 const H = 350, L = 52, R = 62, T = 8, B = 26, YEAR = 365.25 * 864e5;
 type Span = '5' | '10' | 'all';
-const time = (iso: string) => Date.parse(`${iso.slice(0, 10)}T12:00:00Z`), long = (iso: string) => new Date(time(iso)).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
+const time = (iso: string) => Date.parse(`${iso.slice(0, 10)}T12:00:00Z`), long = (iso: string) => new Date(time(iso)).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }).replace(...FIRST);
 
 /** The closes of every day and the line that runs through them (logarithmic scale). No zones here: they have their own chart. */
 export default function TrendChart({ daily, trend, ccy, name }: { daily: Candle[]; trend: Trend | null; ccy: string; name: string }) {

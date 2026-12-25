@@ -1,13 +1,16 @@
 import { useEffect, useState } from 'react';
 import { fetchCandles } from '@/priceStats';
 import { watchSignals } from '@/chartPatterns';
+import { badgeOf } from '@/watchBadge';
+import { isoOf } from '@/agenda';
 
-/** « à surveiller » next to a title when something happens (near a long-term level, 50/200 crossing, RSI 10 days out of 30–70). */
-export default function WatchBadge({ signals }: { signals: string[] | undefined }) {
-  if (!signals?.length) return null;
+/** A label next to a title only when something happens, with its reason written on it (« Résultats jeudi »); every sign is in the tooltip. */
+export default function WatchBadge({ signals, results }: { signals: string[] | undefined; /** Day of its next results. */ results?: string }) {
+  const text = badgeOf(signals ?? [], results, isoOf(new Date()));
+  if (!text) return null;
   return (
-    <span title={`À surveiller : ${signals.join(' ; ')}. Repéré par des règles fixes, ni avis ni conseil.`}
-      className="ml-2 whitespace-nowrap rounded-full bg-warn-bg px-2 py-0.5 align-middle text-[11px] font-semibold text-accent-amber">à surveiller</span>
+    <span title={`${[...(results ? [`résultats le ${results.split('-').reverse().join('/')}`] : []), ...(signals ?? [])].join(' ; ')}. Repéré par des règles fixes, ni avis ni conseil.`}
+      className="ml-2 whitespace-nowrap rounded-full bg-warn-bg px-2 py-0.5 align-middle text-[11px] font-semibold text-accent-amber">{text}</span>
   );
 }
 

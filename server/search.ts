@@ -1,3 +1,4 @@
+import { said } from '../src/said';
 /**
  * Search a security by name, ticker or ISIN (Yahoo Finance search).
  *   POST /api/search { q } → { results: [{ symbol, name, exchange, type, sector? }] }
@@ -22,7 +23,7 @@ export async function handleSearch(body: unknown): Promise<{ status: number; jso
     results.sort((a, b) => Number(eu.test(b.symbol)) - Number(eu.test(a.symbol)));
     return { status: 200, json: { results } };
   } catch (e) {
-    return { status: 502, json: { error: e instanceof Error ? e.message : 'réseau indisponible' } };
+    return { status: 502, json: { error: said(e) } };
   } finally {
     clearTimeout(timer);
   }

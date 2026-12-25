@@ -1,3 +1,4 @@
+import { said } from '../src/said';
 import { closesInEur, currencyOf, type DayClose } from './currency';
 import { toYahooSymbol } from './stockQuotes';
 
@@ -70,7 +71,7 @@ export async function handleCrises(input: unknown): Promise<{ status: number; js
         cache.set(s, changesOf(!c || c.code === 'EUR' ? r.points : closesInEur(r.points, await rate(c.code))));
       }
       results[s] = { changes: cache.get(s)! };
-    } catch (e) { results[s] = { error: e instanceof Error ? e.message : 'échec' }; }
+    } catch (e) { results[s] = { error: said(e, 'échec') }; }
   }));
   return { status: 200, json: { results } };
 }

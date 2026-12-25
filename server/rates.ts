@@ -1,3 +1,4 @@
+import { said } from '../src/said';
 /**
  * Official rates published in the user's GitHub repository (public, no personal
  * data). Fetched server-side so the app works the same in dev and preview.
@@ -15,7 +16,7 @@ export async function handleRates(body: unknown): Promise<{ status: number; json
     if (!resp.ok) return { status: 502, json: { error: `GitHub a répondu ${resp.status}` } };
     return { status: 200, json: await resp.json() };
   } catch (e) {
-    return { status: 502, json: { error: e instanceof Error ? e.message : 'réseau indisponible' } };
+    return { status: 502, json: { error: said(e) } };
   } finally {
     clearTimeout(timer);
   }

@@ -9,6 +9,7 @@ import { useLineKind } from '@/components/portfolio/LineKindPicker';
 import { useDaily } from '@/useDaily';
 import LineSheet from '@/components/portfolio/LineSheet';
 import { dayGain, noQuoteText, noQuoteToday } from '@/dayGain';
+import { sessionWord } from '@/brief';
 import { cleanName, keyOf } from '@/recap';
 import { eur, fr, plural } from '@/format';
 import { allowsUsd, cashEur, envFxRate, usdFmt, type FxRate } from '@/fx';
@@ -219,7 +220,7 @@ export default function AccountView(props: AccountProps) {
             <button onClick={() => setShowCashPrompt({ envelopeId: viewEnv.id, mode: 'deposit' })} className="font-semibold text-white underline">Déposer</button>
             {' · '}<button onClick={() => setShowCashPrompt({ envelopeId: viewEnv.id, mode: 'withdraw' })} disabled={viewEnv.cash <= 0} className="font-semibold text-white underline disabled:opacity-40">Retirer</button>
           </HeroBox>
-          <HeroBox label="Aujourd’hui" value={today ? `${today.eur >= 0 ? '+' : '−'}${eur(Math.abs(today.eur), 0)}` : '—'} tone={today ? (today.eur >= 0 ? 'up' : 'down') : undefined}
+          <HeroBox label={sessionWord(daily)} value={today ? `${today.eur >= 0 ? '+' : '−'}${eur(Math.abs(today.eur), 0)}` : '—'} tone={today ? (today.eur >= 0 ? 'up' : 'down') : undefined}
             title={`Variation depuis la clôture de la veille, sur les lignes qui ont un cours du jour.${noQuoteText(noQuote)}`}>{today ? `${today.pct >= 0 ? '+' : '−'}${fr(Math.abs(today.pct), 2)}\u00a0% ${noQuote.length ? `· ${plural(noQuote.length, 'ligne')} sans cours du jour` : 'sur tes lignes'}` : 'cours pas encore lus'}</HeroBox>
         </>} />
 

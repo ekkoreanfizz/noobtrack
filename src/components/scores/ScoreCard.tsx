@@ -1,3 +1,4 @@
+import { FIRST } from '@/format';
 import { useState, type ReactNode } from 'react';
 import { useScores } from '@/useScores';
 import { SCORE_HELP, companyPhrases, shortVerdict, type CompanyScore, type ScoreKey, type Source } from '@/scores';
@@ -6,7 +7,7 @@ import Help from '@/components/analysis/Help';
 
 type Part = 'score' | 'move';
 const SHOWN: ScoreKey[] = ['basics', 'growth', 'price', 'short'];
-const long = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+const long = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }).replace(...FIRST);
 /** No line may start with « : » or « % ». */
 const tied = (t: string) => t.replace(/ ([:;!?%])/g, '\u00a0$1');
 const link = 'underline decoration-line-strong underline-offset-2 hover:text-ink';

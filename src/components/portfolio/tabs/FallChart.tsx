@@ -1,7 +1,7 @@
 import { Area, AreaChart, CartesianGrid, ReferenceDot, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { Fall } from '@/portfolioRisk';
 import { chartTip } from '@/components/ChartTip';
-import { fr, niceTicks } from '@/format';
+import { FIRST, fr, niceTicks } from '@/format';
 
 const RED = '#a8201a';
 const pct = (v: number, d = 0) => `${v < 0 ? '−' : ''}${fr(Math.abs(v), d)}\u00a0%`;
@@ -20,7 +20,7 @@ export default function FallChart({ fall }: { fall: Fall }) {
           <CartesianGrid vertical={false} stroke="rgb(var(--line))" />
           <XAxis dataKey="date" ticks={years} tickFormatter={(d: string) => d.slice(0, 4)} tick={{ fontSize: 12, fill: 'rgb(var(--ink-muted))' }} tickMargin={8} axisLine={false} tickLine={false} />
           <YAxis domain={[ticks[0], 0]} ticks={ticks} tickFormatter={(v: number) => pct(v)} width={52} tick={{ fontSize: 12, fill: 'rgb(var(--ink-muted))' }} axisLine={false} tickLine={false} />
-          <Tooltip content={chartTip({ title: (d) => new Date(`${d}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }), value: (v) => pct(v, 1), name: () => 'Sous le plus haut' })} />
+          <Tooltip content={chartTip({ title: (d) => new Date(`${d}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }).replace(...FIRST), value: (v) => pct(v, 1), name: () => 'Sous le plus haut' })} />
           <Area dataKey="pct" baseValue={0} stroke={RED} strokeWidth={1.6} fill={RED} fillOpacity={0.12} dot={false} isAnimationActive={false} />
           <ReferenceDot x={worst.date} y={worst.pct} r={5} fill={RED} stroke="rgb(var(--bg-card))" label={{ value: `${pct(worst.pct)} en ${month(worst.date)}`, position: right ? 'right' : 'left', fill: RED, fontSize: 13, fontWeight: 600 }} />
         </AreaChart>

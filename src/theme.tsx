@@ -21,6 +21,8 @@ export interface Appearance {
   textSize: TextSize;
   font: FontPreset;
   discreet: boolean;
+  /** Amounts next to the pages in the menu. */
+  menuAmounts: boolean;
   /** Page opened at start-up. */
   startPage: string;
   /** Main colour picked freely (hex), instead of one of the presets. */
@@ -63,7 +65,7 @@ export const ACCENTS: { id: Accent; label: string; light: string; dark: string }
 ];
 const TEXT_PX: Record<TextSize, string> = { small: '15px', normal: '16px', large: '17.5px' };
 
-export const DEFAULT_APPEARANCE: Appearance = { theme: 'light', accent: 'brun', textSize: 'normal', font: 'sobre', discreet: false, startPage: 'dashboard' };
+export const DEFAULT_APPEARANCE: Appearance = { theme: 'light', accent: 'brun', textSize: 'normal', font: 'sobre', discreet: false, menuAmounts: true, startPage: 'dashboard' };
 const KEY = 'noobtrack-appearance';
 
 function load(): Appearance {

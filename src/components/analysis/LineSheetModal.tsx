@@ -3,7 +3,7 @@ import type { AppState } from '@/types';
 import type { LineDividend } from '@/dividendStats';
 import ErrorBoundary from '@/components/ErrorBoundary';
 import { Modal } from '@/components/ui';
-import { eur } from '@/format';
+import { FIRST, eur } from '@/format';
 import SheetTabs, { type SheetTab } from '@/components/analysis/SheetTabs';
 import RiskSheet from '@/components/analysis/RiskSheet';
 import type { Peer, PeerStore } from '@/components/analysis/Peers';
@@ -42,7 +42,7 @@ export default function LineSheetModal({ line, dividend, state, set, accountName
   const valuation = useValuation(symbol, code, searching, fund);
   const score = useScore(!fund && sure ? symbol : null);
   const tabs = useGlance({ symbol, isin: code, searching, fund, dividend, valuation, score });
-  const seen = lastSeen(symbol), seenOn = seen && `Vue par Tino le ${new Date(`${seen.date}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}`;
+  const seen = lastSeen(symbol), seenOn = seen && `Vue par Tino le ${new Date(`${seen.date}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }).replace(...FIRST)}`;
   return (
     <Modal open onClose={onClose} title={line.name} maxWidth="max-w-[min(1480px,calc(96vw/var(--ui-zoom,1)))]">
       <p className="-mt-2 mb-2 text-[13px] text-ink-muted">{subtitle ?? `${accountName} · ${line.qty.toLocaleString('fr-FR')} part${line.qty > 1 ? 's' : ''} · PRU ${eur(line.avgCost)} · cours ${eur(line.price)}`}{code && <span title={given ? undefined : 'Trouvé automatiquement dans le registre officiel européen (ESMA) et confirmé par Yahoo Finance'}> · ISIN {code}</span>}{seen && <> · {seen.url ? <a className="underline decoration-line-strong underline-offset-2 hover:text-ink" target="_blank" rel="noreferrer" title="Ouvrir la vidéo du Podcast de la Bourse. Un repère, pas un avis d’achat." href={seen.url}>{seenOn}</a> : seenOn}</>}</p>

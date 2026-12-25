@@ -77,9 +77,9 @@ const line = (o: Partial<RecapLine>): RecapLine => ({ key: 'k', name: 'Saint-Gob
 const news = [{ title: 'Saint-Gobain va racheter un concurrent', publisher: 'Zonebourse', link: 'https://x', time: '2026-12-15T16:00:00Z' }];
 const t1 = lineTwo(line({}), news, '2026-12-15T00:00:00Z');
 eq('récap : raison en 1re ligne', t1.headline, 'Saint-Gobain : la presse parle d’un rachat ou d’une cession.');
-eq('récap : société ou marché en 2e ligne', t1.detail, 'Baisse bien plus forte que le CAC 40 (−0,4\u00a0%) : c’est lié à la société, pas au marché.');
-eq('récap : pas d’article', lineTwo(line({}), [], '2026-12-15T00:00:00Z').headline, 'Saint-Gobain : pas d’article aujourd’hui.');
-eq('récap : suit le marché', versusMarket({ pct: -0.5, bench: { id: 'sp', label: 'S&P 500', pct: -0.6 }, tag: 'suit', fund: true }), 'Baisse comme le S&P 500 (−0,6\u00a0%) : le mouvement vient du marché.');
+eq('récap : société ou marché en 2e ligne', t1.detail, 'Baisse bien plus forte que le CAC 40 (−0,4\u00a0%).');
+eq('récap : pas d’article', lineTwo(line({}), [], '2026-12-15T00:00:00Z').headline, 'Saint-Gobain : aucun article trouvé, la cause n’est pas connue.');
+eq('récap : suit le marché', versusMarket({ pct: -0.5, bench: { id: 'sp', label: 'S&P 500', pct: -0.6 }, tag: 'suit', fund: true }), 'Baisse comme le S&P 500 (−0,6\u00a0%).');
 eq('thème marché : taux', marketKindOf('La BCE maintient ses taux, le CAC 40 recule'), 'les taux d’intérêt et les banques centrales');
 eq('thème marché : douane', marketKindOf('Wall Street chute sur les droits de douane'), 'les droits de douane');
 const idx = (id: string, label: string, p: number) => ({ id, label, changePercent: p, price: 1, marketTime: null });

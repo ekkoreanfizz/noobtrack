@@ -1,3 +1,4 @@
+import { FIRST } from '@/format';
 import { useEffect, useState, type ReactNode } from 'react';
 import { DASH_FRAME } from '@/components/dashboard/DashCard';
 import { Modal } from '@/components/ui';
@@ -70,7 +71,7 @@ export default function SecurityPanel() {
       <section className={card}>
         <h2 className={title}>Clé de secours</h2>
         <p className="mt-3 text-[13px] text-ink-muted">Elle rouvre l’appli si tu oublies ton mot de passe. Sans l’un ni l’autre, tes données sont perdues.</p>
-        <div className="mt-3 flex items-center justify-between gap-3 text-[13.5px] text-ink"><span>Créée le {new Date(`${head.rescueAt}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}</span><button type="button" onClick={() => show('key')} className="btn-ghost text-[13px]">En créer une nouvelle</button></div>
+        <div className="mt-3 flex items-center justify-between gap-3 text-[13.5px] text-ink"><span>Créée le {new Date(`${head.rescueAt}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }).replace(...FIRST)}</span><button type="button" onClick={() => show('key')} className="btn-ghost text-[13px]">En créer une nouvelle</button></div>
         <p className="mt-4 border-t border-line pt-3 text-[13px] text-ink-muted">Tes données, leurs copies et tes sauvegardes sont chiffrées. Les fichiers que tu exportes en tableur (.csv) ou en PDF restent lisibles par tous.</p>
       </section>
 

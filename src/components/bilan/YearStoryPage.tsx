@@ -50,7 +50,9 @@ export default function YearStoryPage({ state, year, years, onYear, tabs }: { st
   const sold = state.brokerOrders.some((o) => o.side === 'sell' && o.ticker !== 'DEPOT' && o.ticker !== 'DCA' && o.date >= b.from && o.date.slice(0, 10) <= b.to);
   const lineRow = (label: string, l: YearLine): Row => ({ label: `${label} : ${l.name}`, sub: l.since > counted ? `depuis le ${day(l.since)}` : undefined, value: pctS(l.pct),
     tip: `Depuis le ${day(counted)}, ou depuis ton achat ou son ajout dans l’appli s’il est plus récent. Achats et ventes de l’année compris, sans les dividendes. Une ligne en dollars est comptée en dollars.` });
-  const best = lines?.[0], worst = lines && lines.length > 1 ? lines[lines.length - 1] : undefined;
+  // A line without history yet (0,0 %) is neither the best nor the worst.
+  const moved = lines?.filter((l) => Math.abs(l.pct) >= 0.05);
+  const best = moved?.[0], worst = moved && moved.length > 1 ? moved[moved.length - 1] : undefined;
   const invest: Row[] = !state.brokerOrders.length ? [] : [
     ...(lines === null ? [{ label: 'Meilleure et moins bonne ligne', value: 'lecture des cours…' }] : []),
     ...(best ? [lineRow('Meilleure ligne', best)] : []), ...(worst ? [lineRow('Moins bonne ligne', worst)] : []),

@@ -34,7 +34,7 @@ eq('crédit : retiré du patrimoine', wealthTotals(base).netWorth, 2800);
 eq('crédit : dans le budget, sans « Crédit Crédit »', loanExpenses(base).map((e) => `${e.name} ${e.amount}`), ['Crédit auto 245']);
 const r = reserveOf(base, 11)!;
 eq('réserve : mois couverts et surplus', [r.months, r.goal, r.beyond], [12, 6, 6000]);
-eq('réserve : arrondie vers le bas', [monthsText(8.39), monthsText(5.99), monthsText(1.7), monthsText(0.4)], ['8 mois', '5 mois', '1,5 mois', '0 mois']);
+eq('réserve : arrondie vers le bas, un jour manquant pardonné', [monthsText(8.39), monthsText(5.99), monthsText(1.7), monthsText(0.4)], ['8 mois', '6 mois', '1,5 mois', '0 mois']);
 eq('réserve : rien sans dépense', reserveOf({ ...base, loans: [], budgetExpenses: [] }, 11), null);
 eq('Pâques', [2026, 2027, 2028].map(easter), ['2026-04-05', '2027-03-28', '2028-04-16']);
 eq('bourse fermée (calendrier Euronext)', ['2026-12-25', '2027-03-26', '2027-03-29', '2027-05-01', '2026-12-24'].map(closedFor), ['Noël', 'Vendredi saint', 'Lundi de Pâques', null, null]);

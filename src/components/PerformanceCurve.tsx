@@ -1,3 +1,4 @@
+import { said } from '@/said';
 import { chartTip } from '@/components/ChartTip';
 import { useEffect, useMemo, useState } from 'react';
 import { Area, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
@@ -62,7 +63,7 @@ export default function PerformanceCurve({ orders, holdings, title, envelopes, d
     let off = false;
     setError(null);
     fetchLineCloses(tickers, bench.symbol.toUpperCase(), range).then((c) => { if (!off) setCloses(c); })
-      .catch((e) => { if (!off) { setError(e instanceof Error ? e.message : 'réseau indisponible'); setCloses(null); } });
+      .catch((e) => { if (!off) { setError(said(e)); setCloses(null); } });
     return () => { off = true; };
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
 

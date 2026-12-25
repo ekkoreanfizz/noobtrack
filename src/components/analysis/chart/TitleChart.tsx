@@ -17,6 +17,7 @@ import ChartRail, { TOOLS } from '@/components/analysis/chart/ChartRail';
 import ChartTiles from '@/components/analysis/chart/ChartTiles';
 import FigureCards from '@/components/analysis/chart/FigureCards';
 import GapTable from '@/components/analysis/chart/GapTable';
+import EveningOff from '@/components/analysis/EveningOff';
 import type { Whose } from '@/titleChart/compare';
 
 const RAIL = 46;
@@ -123,6 +124,7 @@ export default function TitleChart({ symbol, daily, monthly, unit, ccyNote, orde
         <span>une bougie = 1 {e ? unitOf(e.unit).word : 'mois'} · bleu : ce qui soutient · rouge : ce qui freine{e?.set.show.volume ? ' · barres grises : volume' : ''}{e?.ghosts ? ' · pointillés : l’appli seule' : ''}</span>
         <span>Clic droit : alerte ou droite à ce prix · Molette : voir plus ou moins de temps · Glisser : se déplacer</span>
       </div>
+      {!!e?.store.alertes.length && <EveningOff className="mt-2.5" />}
       {e?.ghosts && <GapTable e={e} />}
       {e?.set.show.figures && <FigureCards e={e} daily={daily} />}
       <p className="mt-2 text-[11.5px] text-ink-faint">Cours Yahoo Finance, non ajustés des dividendes.{video && ` Zones de la vidéo relevées à l’œil (${day(video.date, MY)}) : prix approchés.`} Graphique : <a className="underline" href="https://www.tradingview.com/" target="_blank" rel="noreferrer">Lightweight Charts™ de TradingView</a>. Des repères, ni avis ni conseil.</p>

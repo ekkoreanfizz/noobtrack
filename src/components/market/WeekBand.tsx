@@ -1,8 +1,8 @@
 import type { Week } from '@/weekSummary';
 import { BAND_CLASS, GROUPS, SHORT, pct, signed, up } from '@/components/market/SessionBand';
-import { fr } from '@/format';
+import { FIRST, fr } from '@/format';
 
-const day = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
+const day = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }).replace(...FIRST);
 type Idx = Week['indices'][number];
 /** Level and move over the week, in points (dollars for gold, euros for bitcoin). */
 function level(i: Idx): string {

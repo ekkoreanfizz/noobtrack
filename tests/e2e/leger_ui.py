@@ -20,7 +20,7 @@ with sync_playwright() as p:
     for o in ('Semaine','Agenda'):
         page_marche(pg,o); pg.wait_for_timeout(700); res[f'marché : {o}']=onglet()==o and pg.locator('aside [aria-current=page]').inner_text()=='Marché'
     menu('Budget'); menu('Marché'); res['marché : dernier onglet rouvert']=onglet()=='Agenda'
-    menu('Mes titres'); s=pg.get_by_role('region',name='Analyser un titre'); res['mes titres : recherche en haut']=s.get_by_role('combobox').count()==1 and pg.get_by_role('region',name='Ma watchlist').count()==1
+    menu('Mes titres'); s=pg.get_by_role('region',name='Chercher un titre'); res['mes titres : recherche en haut']=s.get_by_role('combobox').count()==1 and pg.get_by_role('region',name='Ma watchlist').count()==1
     menu('Investissements'); t=norm(pg.inner_text('main'))
     c=pg.get_by_role('button',name='Composition',exact=True); f=pg.get_by_role('button',name='Frais',exact=True)
     res['repliées, de retour, avec leur résumé']=c.get_attribute('aria-expanded')=='false' and f.get_attribute('aria-expanded')=='false' and 'Liquidités' in t and 'Courtage, taxe et gestion' in t

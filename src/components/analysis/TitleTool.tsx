@@ -7,11 +7,13 @@ import { DASH_FRAME } from '@/components/dashboard/DashCard';
 import { useLocalStorage } from '@/useLocalStorage';
 
 /**
- * « Analyser un titre », on top of « Mes titres »: any share or fund, by its name, ticker or ISIN, opens the full sheet
+ * The only search of « Mes titres », above its tabs: any share or fund, by its name, ticker or ISIN, opens the full sheet
  * (chart and figures, company, dividend, competitors), without buying it; « Suivre » adds it to the watchlist.
  */
-export default function TitleTool({ state, set, watch, setWatch }: {
+export default function TitleTool({ state, set, watch, setWatch, onText }: {
   state: AppState; set: (fn: (p: AppState) => AppState) => void; watch: WatchItem[]; setWatch: (v: WatchItem[] | ((p: WatchItem[]) => WatchItem[])) => void;
+  /** What is being typed: the rated list below follows it. */
+  onText?: (v: string) => void;
 }) {
   const [recent, setRecent] = useLocalStorage<Picked[]>('noobtrack-analyses-recentes', []);
   const held = state.holdings.map((h) => ({ ticker: h.ticker, name: h.name, isin: h.isin }));
@@ -21,10 +23,9 @@ export default function TitleTool({ state, set, watch, setWatch }: {
     void openSheet(s);
   };
   return (
-    <section className={`${DASH_FRAME} px-5 py-4 sm:px-6`} aria-label="Analyser un titre">
-      <h2 className="flex items-center gap-2 text-[15px] font-semibold text-ink"><Search size={16} className="text-brand" aria-hidden="true" />Analyser un titre</h2>
-      <p className="text-[13px] text-ink-muted">N’importe quelle action ou ETF, même si tu ne l’as pas : graphique, comptes de l’entreprise, prix et dividende.</p>
-      <div className="mt-3"><TickerSearch held={held} onPick={(s) => pick({ symbol: s.symbol, name: s.name, isin: s.isin, type: s.type })} /></div>
+    <section className={`${DASH_FRAME} px-5 py-4 sm:px-6`} aria-label="Chercher un titre">
+      <h2 className="flex items-center gap-2 text-[15px] font-semibold text-ink"><Search size={16} className="text-brand" aria-hidden="true" />Chercher une entreprise ou un titre</h2>
+      <div className="mt-3"><TickerSearch held={held} onText={onText} onPick={(s) => pick({ symbol: s.symbol, name: s.name, isin: s.isin, type: s.type })} /></div>
       {status && <p className="mt-2 text-[13px] text-ink-muted">{status}</p>}
       {recent.length > 0 && (
         <div className="mt-2.5 flex flex-wrap items-center gap-1.5">

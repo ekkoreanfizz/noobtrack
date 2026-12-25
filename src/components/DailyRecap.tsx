@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ChevronDown, RefreshCw } from 'lucide-react';
 import type { AppState } from '@/types';
 import { computePositions } from '@/positions';
-import { eur0, fr } from '@/format';
+import { FIRST, eur0, fr } from '@/format';
 import { buildRecap, moodOf, TAG_LABEL, type DayQuote, type MarketIndex } from '@/recap';
 import { indexTwo, INDEX_QUERY, lineTwo } from '@/recapText';
 import RecapRow from '@/components/RecapRow';
@@ -32,7 +32,7 @@ function sessionText(iso: string | null): string {
   const d = new Date(iso), now = new Date();
   const time = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }).replace(':', '\u00a0h\u00a0');
   if (d.toDateString() === now.toDateString()) return `Aujourd’hui · cours de ${time}`;
-  return `Dernière séance : ${d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })} (marchés fermés depuis)`;
+  return `Dernière séance : ${d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).replace(...FIRST)} (marchés fermés depuis)`;
 }
 
 /** Last moves read (for the overview's short card). */

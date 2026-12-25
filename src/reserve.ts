@@ -15,5 +15,5 @@ export function reserveOf(state: AppState, month: number): Reserve | null {
   return { months: total / spend, goal, spend, beyond: total - goal * spend };
 }
 
-/** « 8 mois », « 1,5 mois »: rounded down, so that a month is never announced before it is covered. */
-export const monthsText = (m: number) => { const v = m >= 3 ? Math.floor(m) : Math.floor(m * 2) / 2; return `${String(v).replace('.', ',')} mois`; };
+/** « 8 mois », « 1,5 mois »: rounded down, so that a month is never announced before it is covered (a day short is covered: 4,99 is 5). */
+export const monthsText = (n: number) => { const m = n + 0.035, v = m >= 3 ? Math.floor(m) : Math.floor(m * 2) / 2; return `${String(v).replace('.', ',')} mois`; };

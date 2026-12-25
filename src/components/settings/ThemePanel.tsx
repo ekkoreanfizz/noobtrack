@@ -81,10 +81,10 @@ export default function ThemePanel() {
         <Seg label="Taille du texte" value={ap.textSize} on={(v) => setAppearance({ textSize: v })} opts={[{ v: 'small', label: 'Petite' }, { v: 'normal', label: 'Normale' }, { v: 'large', label: 'Grande' }]} />
       </Row>
       <Row title="Mode discret" sub="Floute les montants (utile en public). Survole ou touche un montant pour le voir.">
-        <button role="switch" aria-checked={ap.discreet} onClick={() => setAppearance({ discreet: !ap.discreet })}
-          className={`relative h-5 w-9 rounded-full transition ${ap.discreet ? 'bg-brand' : 'bg-bg-hover border border-line'}`}>
-          <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all ${ap.discreet ? 'right-0.5' : 'left-0.5'}`} />
-        </button>
+        <Switch label="Mode discret" on={ap.discreet} onChange={(v) => setAppearance({ discreet: v })} />
+      </Row>
+      <Row title="Montants dans le menu" sub="À gauche, à côté du nom de chaque page (sur ordinateur).">
+        <Switch label="Montants dans le menu" on={ap.menuAmounts} onChange={(v) => setAppearance({ menuAmounts: v })} />
       </Row>
       <Row title="Page au démarrage" sub="La page qui s’ouvre quand tu lances l’appli.">
         <select value={ap.startPage} onChange={(e) => setAppearance({ startPage: e.target.value })} className="input-base min-w-[220px]">
@@ -95,6 +95,14 @@ export default function ThemePanel() {
         <button onClick={() => setAppearance({ ...DEFAULT_APPEARANCE })} className="text-[13px] font-semibold text-brand hover:underline">Revenir aux réglages d’origine</button>
       </div>
     </Panel>
+  );
+}
+
+function Switch({ label, on, onChange }: { label: string; on: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <button type="button" role="switch" aria-checked={on} aria-label={label} onClick={() => onChange(!on)} className={`relative h-5 w-9 rounded-full transition ${on ? 'bg-brand' : 'border border-line bg-bg-hover'}`}>
+      <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all ${on ? 'right-0.5' : 'left-0.5'}`} />
+    </button>
   );
 }
 

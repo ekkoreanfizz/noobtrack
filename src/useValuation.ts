@@ -1,3 +1,4 @@
+import { said } from '@/said';
 import { useEffect, useMemo, useState } from 'react';
 import { store } from '@/store';
 import { fetchCandles, type Candle } from '@/priceStats';
@@ -56,7 +57,7 @@ export function useValuation(symbol: string, isin: string | undefined, wait: boo
     setV(EMPTY);
     if (wait) return;
     let live = true;
-    readPrice(symbol, isin).then((x) => { if (live) setV(x); }).catch((e: unknown) => { if (live) setV({ ...EMPTY, status: 'error', reason: e instanceof Error ? e.message : 'réseau indisponible' }); });
+    readPrice(symbol, isin).then((x) => { if (live) setV(x); }).catch((e: unknown) => { if (live) setV({ ...EMPTY, status: 'error', reason: said(e) }); });
     return () => { live = false; };
   }, [symbol, isin, wait, fund]);
   return v;

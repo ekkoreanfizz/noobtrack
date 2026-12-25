@@ -1,3 +1,4 @@
+import { FIRST } from '@/format';
 import type { ComputedPosition } from '@/positions';
 import { cleanName } from '@/recap';
 
@@ -105,5 +106,5 @@ export const isRecent = (iso: string, days = 7) => {
 };
 export const feedDate = (iso: string) => {
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'short' });
+  return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'short' }).replace(...FIRST);
 };

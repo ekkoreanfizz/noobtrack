@@ -1,3 +1,4 @@
+import { FIRST } from '@/format';
 import Loading from '@/components/Loading';
 import Unfold from '@/components/Unfold';
 import { useEffect, useState } from 'react';
@@ -19,7 +20,7 @@ const isLevel = (r: string) => /^proche d’une? (support|résistance)/.test(r);
 function withAlerts(symbol: string, daily: Candle[], it: TodayItem | null): TodayItem | null {
   const rung = ringing(symbol, daily);
   if (!rung.length) return it;
-  const last = daily[daily.length - 1].date, words = rung.map(({ alert, date }) => `ton alerte à ${nf(alert.v)} a été atteinte ${date === last ? 'à la dernière séance' : `le ${new Date(`${date}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}`}`);
+  const last = daily[daily.length - 1].date, words = rung.map(({ alert, date }) => `ton alerte à ${nf(alert.v)} a été atteinte ${date === last ? 'à la dernière séance' : `le ${new Date(`${date}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }).replace(...FIRST)}`}`);
   // The person asked to be told: shown in full view for those 7 days, with today's other signs but not the older ones.
   return { tone: it?.fresh ? it.tone : 'watch', reasons: [...words.slice(0, 2), ...(it?.fresh ? it.reasons : [])].slice(0, 3), tests: it?.fresh ? it.tests : [], fresh: true };
 }

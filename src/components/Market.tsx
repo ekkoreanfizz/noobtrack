@@ -1,3 +1,4 @@
+import { FIRST } from '@/format';
 import { useMemo, useState } from 'react';
 import type { AppState } from '@/types';
 import { computePositions } from '@/positions';
@@ -37,7 +38,7 @@ function MarketPage({ state, w, set, go }: { state: AppState; set?: (fn: (p: App
   const hasLines = useMemo(() => computePositions(state).some((p) => p.qty > 0), [state]);
   const custom = useCustomPage(week ? 'noobtrack-marche-semaine-layout' : 'noobtrack-marche-layout');
   const [picked, setPicked] = useState<string | null>(null);
-  const today = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+  const today = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).replace(...FIRST);
   return (
     <CustomProvider value={custom}>
     <div className="mx-auto flex max-w-[1160px] flex-col gap-4">

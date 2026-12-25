@@ -24,9 +24,11 @@ export const asLine = (w: WatchItem, price: number): LineDividend => ({
 });
 
 /** « Ma watchlist »: price, day, 1 year, distance to the 200-day average, dividend yield; a click opens the sheet. */
-export default function Watchlist({ state, set, items, setItems }: {
+export default function Watchlist({ state, set, items, setItems, next }: {
   state: AppState; set: (fn: (p: AppState) => AppState) => void;
   /** The followed titles (kept by the page, shared with « Analyser un titre »). */
+  /** Day of the next results, by symbol. */
+  next?: Map<string, string>;
   items: WatchItem[]; setItems: (v: WatchItem[] | ((p: WatchItem[]) => WatchItem[])) => void;
 }) {
   const [adding, setAdding] = useState(false);
@@ -98,7 +100,7 @@ export default function Watchlist({ state, set, items, setItems }: {
           <div className="mt-3 grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr))]">
             {rows.map((r) => (
               <TitleCard key={r.w.symbol} symbol={r.w.symbol} name={r.w.name} sub={`${r.w.symbol}${r.w.type ? ` · ${r.w.type}` : ''} · suivi depuis le ${r.w.added.split('-').reverse().join('/')}`}
-                day={r.day} pts={candles[r.w.symbol]} isin={r.w.isin} fund={r.w.type === 'ETF' || r.w.type === 'Fonds'} yieldPct={r.yieldPct} badge={<WatchBadge signals={r.signals} />}
+                day={r.day} pts={candles[r.w.symbol]} isin={r.w.isin} fund={r.w.type === 'ETF' || r.w.type === 'Fonds'} yieldPct={r.yieldPct} badge={<WatchBadge signals={r.signals} results={next?.get(r.w.symbol.toUpperCase())} />}
                 stats={[
                   { label: 'Cours', value: r.price ? eur(r.price) : '…', hint: 'Dans la devise du titre' },
                   { label: 'Sur 1 an', value: pct(r.yearPct), tone: r.yearPct ?? undefined, hint: 'Cours d’aujourd’hui contre celui d’il y a un an (hors dividendes)' },

@@ -1,3 +1,4 @@
+import { FIRST } from '@/format';
 import type { AppState } from '@/types';
 import { useAgenda } from '@/useAgenda';
 import type { TabId } from '@/components/Sidebar';
@@ -19,7 +20,7 @@ export default function Agenda({ state, go }: { state: AppState; go?: (t: TabId)
       </div>
       <p className="text-[12px] text-ink-muted">
         Heures de Paris. Taux et économie : calendriers officiels de la Fed, de la BCE et du ministère américain du Travail. Résultats : Yahoo Finance
-        {readAt ? `, lus le ${new Date(readAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}` : ''}. Une entreprise peut changer sa date.
+        {readAt ? `, lus le ${new Date(readAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }).replace(...FIRST)}` : ''}. Une entreprise peut changer sa date.
       </p>
     </div>
   );

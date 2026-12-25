@@ -1,3 +1,4 @@
+import { said } from '../src/said';
 /**
  * The ISIN of a listed title, from its Yahoo ticker.
  *   POST /api/isin { symbols: string[] } → { results: { [symbol]: { isin, name } | { isin: null } | { error } } }
@@ -105,7 +106,7 @@ export async function handleIsin(body: unknown): Promise<{ status: number; json:
   const results: Record<string, unknown> = {};
   // One title after the other: a few requests at a time to Yahoo and to the register.
   for (const s of symbols) {
-    try { results[s] = await findIsin(s); } catch (e) { results[s] = { error: e instanceof Error ? e.message : 'échec' }; }
+    try { results[s] = await findIsin(s); } catch (e) { results[s] = { error: said(e, 'échec') }; }
   }
   return { status: 200, json: { results } };
 }

@@ -1,4 +1,4 @@
-# Notes des entreprises et actualité du soir : Marché › Jour, Mes titres › Trouver une entreprise, la fiche. Notes fictives, ou vrais fichiers : NOTES=dossier.
+# Notes des entreprises et actualité du soir : Marché › Jour, Mes titres › Entreprises notées, la fiche. Notes fictives, ou vrais fichiers : NOTES=dossier.
 # Captures : CAPTURES=dossier.
 import json,sys,os,glob; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from seed import seed, page_marche
@@ -25,7 +25,7 @@ with sync_playwright() as p:
     side=lambda: pg.evaluate("document.documentElement.scrollWidth>document.documentElement.clientWidth+1")
     card=lambda n: pg.get_by_role('region',name=n)
     mes=lambda: (pg.locator('aside nav button').filter(has=pg.locator('span:text-is("Mes titres")')).click(), pg.wait_for_timeout(700))
-    find=lambda: (mes(), pg.get_by_role('tab',name='Trouver une entreprise').click(), pg.wait_for_timeout(500))
+    find=lambda: (mes(), pg.get_by_role('tab',name='Entreprises notées').click(), pg.wait_for_timeout(500))
     page_marche(pg,'Jour'); pg.wait_for_timeout(900)
     a=card('L’actualité du jour'); res['actualité affichée']=A['jour'][0][0] in a.inner_text() and A['titre'] in a.inner_text()
     res['source en lien']=a.get_by_role('link').first.get_attribute('href')==A['jour'][0][3]
@@ -34,11 +34,11 @@ with sync_playwright() as p:
     res['tendances des indices']='CAC 40' in card('La tendance des indices').inner_text() and card('La tendance des indices').get_by_role('row').count()==len(A['indices'])+1
     shot('marche'); res['marché : pas de débordement']=not side()
     page_marche(pg,'Semaine'); pg.wait_for_timeout(500); res['pas dans la semaine']=card('L’actualité du jour').count()==0
-    find(); f=card('Trouver une entreprise'); rows=lambda: f.get_by_role('listitem').count()
+    find(); f=card('Entreprises notées'); rows=lambda: f.get_by_role('listitem').count()
     res['liste']=rows()==25; shot('trouver'); res['trouver : pas de débordement']=not side()
     f.get_by_role('button',name='de plus sur').click(); res['voir plus']=rows()>25
-    f.get_by_label('Chercher une entreprise').fill('zzzz'); res['aucun résultat : dit']='Aucune entreprise notée' in f.inner_text()
-    f.get_by_label('Chercher une entreprise').fill('haffner' if N else 'saint-gobain'); res['recherche']=rows()==1
+    pg.get_by_role('region',name='Chercher un titre').get_by_role('combobox').fill('zzzz'); res['aucun résultat : dit']='Aucune entreprise notée' in f.inner_text()
+    pg.get_by_role('region',name='Chercher un titre').get_by_role('combobox').fill('haffner' if N else 'saint-gobain'); res['recherche']=rows()==1
     f.get_by_role('listitem').first.get_by_role('button').click(); pg.wait_for_timeout(1500)
     res['cours demandé au symbole exact']=('ALHAF.PA' if N else 'SGO.PA') in (asked[-1].get('nativeTickers') or [])
     n=card('Note de l’entreprise'); res['fiche : la note et une phrase']=n.count()==1 and 'Fondamentaux solides' in n.inner_text() and 'prix' not in n.inner_text()
