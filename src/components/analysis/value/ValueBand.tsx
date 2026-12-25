@@ -38,7 +38,7 @@ export default function ValueBand({ price, ccy, pos, on, reason, zones, hot }: {
         {z.map((x, i) => (
           <div key={i} className="absolute top-[82px]" style={{ left: `${at(x.lo)}%`, width: `${Math.max(0.6, at(x.hi) - at(x.lo))}%` }}>
             <i className={`block h-[5px] rounded-sm ${hot === i ? 'bg-white' : 'bg-[#7fc0f5]'}`} />
-            <div className={`absolute left-1/2 -translate-x-1/2 whitespace-nowrap text-center text-[13px] leading-snug ${hot === i ? 'text-white' : 'text-[#d6ebfd]'}`} style={{ top: apart || !i ? 9 : 33 }}><b className="text-white">Zone {i + 1}</b>{apart ? <br /> : ' · '}{two(x.lo, x.hi)}</div>
+            <div className={`absolute left-1/2 -translate-x-1/2 whitespace-nowrap text-center text-[13px] leading-snug ${hot === i ? 'text-white' : 'text-[#d6ebfd]'}`} style={{ top: apart || !i ? 9 : 33 }}><b className="text-white">Zone {i + 1}</b> · {x.from === 'tino' ? 'Tino' : x.from === 'toi' ? 'à toi' : 'calcul'}{apart ? <br /> : ' · '}{two(x.lo, x.hi)}</div>
           </div>
         ))}
         {near && <div className="absolute top-[82px]" style={{ left: `${at((near.lo + near.hi) / 2)}%` }}><i className="block h-[5px] w-1 -translate-x-1/2 rounded-sm bg-[#7fc0f5]" />

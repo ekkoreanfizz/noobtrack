@@ -1,7 +1,5 @@
-- Graphiques : les zones de Tino s'affichent pour 47 actions de plus (vidéos publiques du 16 octobre au 18 décembre), avec la date de la vidéo
-- Graphiques des autres actions : zones calculées plus proches de celles que Tino trace
-- Fiche d'une action : « Vue par Tino le … » quand il en a parlé dans une vidéo publique de moins de 2 mois, avec le lien
-- « Chère ou pas ? » : ses zones passent avant celles calculées par l'appli
+- « Chère ou pas ? » : chaque zone dit d'où viennent ses prix (Tino avec la date de la vidéo, calcul de l'appli, ou toi)
+- Si tu n'avais pas encore la 1.9.25 : zones de Tino pour 47 actions de plus, « Vue par Tino le … » en haut de la fiche
 - Si tu n'avais pas encore la 1.9.24 : Budget autour du dernier mois importé, « Personnaliser » à côté de la page, animations courtes
 - Si tu n'avais pas encore la 1.9.23 : menu plus court (Marché en onglets, « Analyser un titre » dans Mes titres), ligne « Position » dans « À regarder aujourd'hui », Composition et Frais repliés
 - Si tu n'avais pas encore la 1.9.22 : résultat des signes affiché, case « Secteur », semaine comptée depuis lundi partout, alerte PER seulement si elle baisse ton impôt, une carte en panne ne bloque plus l'appli

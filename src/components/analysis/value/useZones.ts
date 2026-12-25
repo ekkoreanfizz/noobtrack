@@ -6,7 +6,7 @@ import { readSettings } from '@/titleChart/settings';
 import { readDrawn } from '@/titleChart/store';
 import { longTiles, type Tile } from '@/titleChart/tiles';
 
-export interface PriceZone { lo: number; hi: number; why: string; tip?: string }
+export interface PriceZone { lo: number; hi: number; why: string; tip?: string; /** Where its prices come from: the video of a day, the app's calculation, or the user. */ from: 'tino' | 'calcul' | 'toi'; date?: string }
 export interface Zones { list: PriceZone[]; near: { lo: number; hi: number } | null; price: number; ccy: string }
 
 const chartOf = (symbol: string, daily: Candle[], monthly: Candle[]) => titleData({ symbol, unit: '', daily, monthly: monthly.length ? monthly : null, hourly: null });
@@ -16,7 +16,7 @@ function supportsOf(symbol: string, d: ReturnType<typeof chartOf>): PriceZone[] 
   const all = longTiles(d, readTitle(d, readSettings().detail, e), edited(e)).filter((t): t is Tile & { band: { lo: number; hi: number } } => !!t.band && t.band.lo > 0), his = all.filter((t) => t.note === 'vidéo' && /^v\d/.test(t.key ?? ''));
   /* A zone set by hand stays in its place: the order of the chart is then kept as it is. */
   const two = (edited(e) ? all : [...his, ...all.filter((t) => !his.includes(t))]).slice(0, 2).sort((a, b) => b.band.hi - a.band.hi);
-  return two.map((t) => ({ ...t.band, why: t.why, tip: t.tip?.replace(/\n?Clique pour masquer[^\n]*/, '') }));
+  return two.map((t) => ({ ...t.band, why: t.why, tip: t.tip?.replace(/\n?Clique pour masquer[^\n]*/, ''), from: t.note === 'à toi' ? 'toi' : his.includes(t) ? 'tino' : 'calcul', date: d.video?.date }));
 }
 export const zonesOf = (symbol: string, daily: Candle[], monthly: Candle[]): PriceZone[] => (daily.length ? supportsOf(symbol, chartOf(symbol, daily, monthly)) : []);
 

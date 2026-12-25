@@ -10,6 +10,11 @@ const card = 'num flex flex-col rounded-2xl border-[1.5px] border-line-strong/60
 const MARGINS = ['0', '10', '20', '30'] as const;
 export type Margin = (typeof MARGINS)[number];
 const yearly = (y: number) => `${y <= -0.5 ? '−' : ''}${Math.abs(Math.round(y))}\u00a0% par an`;
+/** Where the prices of a zone come from, in a word: the day of the video, with its year once it is over. */
+function origin(z: PriceZone): string {
+  if (z.from !== 'tino' || !z.date) return z.from === 'toi' ? 'à toi' : 'calculée';
+  return `Tino, ${new Date(`${z.date}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', ...(z.date.slice(0, 4) === String(new Date().getFullYear()) ? {} : { year: 'numeric' }) })}`;
+}
 const pct = (x: number) => Math.round(Math.abs(x) * 100);
 
 /** The price alert of the chart, set from here: it rings once the price comes down to `at`. */
@@ -36,7 +41,7 @@ export default function ZoneCards({ symbol, price, ccy, zones, on, pos, eps, pla
         const tag = above ? 'au-dessus du prix habituel' : found.length || goal ? 'graphique + valorisation' : 'graphique seul';
         return (
           <div key={i} className={card} onMouseEnter={() => onHot(i)} onMouseLeave={() => onHot(null)}>
-            <div className="flex items-center justify-between gap-2"><h4 className="text-[14px] font-semibold text-ink">Zone {i + 1}</h4><span className={`rounded-full px-2.5 py-0.5 text-[12.5px] font-semibold ${!above && (found.length || goal) ? 'bg-gain/15 text-gain' : 'bg-bg-hover text-ink-muted'}`}>{tag}</span></div>
+            <div className="flex items-center justify-between gap-2"><h4 className="text-[14px] font-semibold text-ink">Zone {i + 1}<span className="font-normal text-ink-muted" title={z.from === 'tino' ? 'Prix relevés sur le graphique montré dans la vidéo' : z.from === 'toi' ? 'Zone que tu as réglée sur le graphique' : 'Zone trouvée par le calcul de l’appli sur les cours'}> · {origin(z)}</span></h4><span className={`rounded-full px-2.5 py-0.5 text-[12.5px] font-semibold ${!above && (found.length || goal) ? 'bg-gain/15 text-gain' : 'bg-bg-hover text-ink-muted'}`}>{tag}</span></div>
             <div className="mt-1 font-display text-[25px] font-bold leading-tight text-ink">{m(z.lo).replace(/\u00a0\D+$/, '')} à {m(z.hi)}</div>
             <div className="text-[13px] text-ink-muted">{price > z.hi ? `si le cours baisse de ${pct(1 - z.hi / price)} à ${pct(1 - z.lo / price)}\u00a0%` : price >= z.lo ? 'le cours y est en ce moment' : 'le cours est déjà passé dessous'}</div>
             <dl className="mb-3.5 mt-3 flex flex-col gap-1.5 text-[13.5px]">
