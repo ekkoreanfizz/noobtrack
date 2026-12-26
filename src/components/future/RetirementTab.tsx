@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { AppState, RetirementPlan } from '@/types';
-import { ageNow, assumptions, plannedMonthly, RETIREMENT_DEFAULTS, retirementOf, savedParts, SCENARIOS, type ScenarioKey } from '@/retirement';
+import { ageNow, assumptions, RETIREMENT_DEFAULTS, retirementOf, retirementAccounts, savedParts, SCENARIOS, type ScenarioKey } from '@/retirement';
 import { eur0, fr, plural } from '@/format';
 import { BAND_CLASS } from '@/components/market/SessionBand';
 import { DashCard, DashTitle } from '@/components/dashboard/DashCard';
@@ -20,14 +20,16 @@ export default function RetirementTab({ state, set }: { state: AppState; set: (f
   const [answers, setAnswers] = useState(!r);
   // Nothing answered yet when the tab opens: the questions come before the curve (and nothing moves while typing).
   const [askFirst] = useState(!r);
-  const [supposed, setSupposed] = useState(false);
+  // Which accounts are for the retirement is the user's to say: asked first.
+  const [supposed, setSupposed] = useState(p.counts === undefined);
   const save = (patch: Partial<RetirementPlan>) => set((s) => ({ ...s, retirement: { ...s.retirement, ...patch } }));
   const age = ageNow(p, today.getFullYear());
   const gap = r && r.wanted > 0 ? r.total - r.wanted : null;
   const top = r ? Math.max(r.total, r.wanted, 1) : 1;
-  const monthly = p.monthly ?? plannedMonthly(state, today.getMonth());
+  const monthly = p.monthly ?? 0;
   const { rates, inflation } = assumptions(state), draw = p.drawYears ?? RETIREMENT_DEFAULTS.drawYears;
-  const parts = savedParts(state);
+  const parts = savedParts(state), accounts = retirementAccounts(state), counted = accounts.filter((a) => a.on);
+  const pick = (id: string, on: boolean) => save({ counts: on ? [...counted.map((a) => a.id), id] : counted.filter((a) => a.id !== id).map((a) => a.id) });
   const curve = <SavingsCurve parts={parts} monthly={monthly} rate={rates[scenario]} inflation={inflation} years={r && r.years > 0 ? r.years : 30} age={r ? r.age : undefined} />;
   const livretText = `${fr(parts.livretRate, 1)}\u00a0% par an`;
   return (
@@ -70,7 +72,7 @@ export default function RetirementTab({ state, set }: { state: AppState; set: (f
                   className={`num rounded-xl border-[1.5px] px-3.5 py-3 text-left transition ${on ? 'border-white bg-white/[0.16]' : 'border-white/20 bg-white/[0.07] hover:bg-white/[0.12]'}`}>
                   <span className="block text-[13px] text-[#e9dccd]"><b className="font-semibold text-white">{s.label}</b> · {pctText(rates[s.key])} par an</span>
                   <span className="font-display mt-0.5 block text-[25px] font-semibold leading-tight">{eur0(total)}</span>
-                  {r.wanted > 0 && d < 0 && <span className="mt-0.5 block text-[12.5px] text-[#ffd8a8]">sous ton but</span>}
+                  {r.wanted > 0 && <span className={`mt-0.5 block text-[12.5px] ${d < 0 ? 'text-[#ffd8a8]' : 'text-[#c9f0d6]'}`}>{d < 0 ? 'sous ton but' : 'but atteint'}</span>}
                 </button>
               );
             })}
@@ -103,20 +105,31 @@ export default function RetirementTab({ state, set }: { state: AppState; set: (f
           </div>
         </DashCard>
         <DashCard label="Ce que ça suppose">
-          <DashTitle title="Ton épargne" right={<Toggle on={supposed} onClick={() => setSupposed((v) => !v)} />} />
+          <DashTitle title="Ton épargne pour la retraite" right={<Toggle on={supposed} onClick={() => setSupposed((v) => !v)} />} />
           <div className="mt-1">
-            <Answer label={`Tes livrets, à ${livretText}`} value={eur0(parts.livrets)} />
-            <Answer label="Tes placements" value={eur0(parts.invested)} />
             {supposed ? (
               <>
-                <NumberField label="Tu mets de côté" value={monthly} unit="€ / mois" onChange={(v) => save({ monthly: v })} />
+                <div role="group" aria-label="Comptes qui comptent" className="border-b-[1.5px] border-line-soft py-2.5">
+                  <div className="text-[14px] text-ink">Quels comptes sont pour ta retraite ?</div>
+                  <div className="mt-1.5 grid gap-1">
+                    {accounts.map((a) => (
+                      <label key={a.id} className="num flex cursor-pointer items-center gap-2.5 rounded-lg py-1 text-[14px] text-ink">
+                        <input type="checkbox" checked={a.on} onChange={(e) => pick(a.id, e.target.checked)} className="h-[18px] w-[18px] accent-brand" />{a.name}<span className={`ml-auto ${a.on ? 'font-semibold text-ink' : 'text-ink-muted'}`}>{eur0(a.value)}</span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+                <NumberField label="Tu mets pour ta retraite" value={p.monthly} unit="€ / mois" onChange={(v) => save({ monthly: v })} />
                 <NumberRow label="Tes placements rapportent" unit="% / an" fields={SCENARIOS.map((s) => ({ key: s.key === 'mid' ? 'mid' : `${s.key}-${rates.mid}`, label: s.label, value: rates[s.key], onChange: (v) => save({ [s.field]: v === undefined ? undefined : Math.min(v, 15) }) }))} />
                 <NumberField label="Les prix montent de" value={inflation} unit="% / an" onChange={(v) => save({ inflation: v === undefined ? undefined : Math.min(v, 15) })} />
-                <button type="button" onClick={() => { save({ monthly: undefined, rate: undefined, rateLow: undefined, rateHigh: undefined, inflation: undefined }); setSupposed(false); }} className="mt-2 text-[13px] font-semibold text-brand hover:underline">Revenir aux valeurs de départ</button>
+                <button type="button" onClick={() => { save({ rate: undefined, rateLow: undefined, rateHigh: undefined, inflation: undefined }); setSupposed(false); }} className="mt-2 text-[13px] font-semibold text-brand hover:underline">Revenir aux taux de départ</button>
               </>
             ) : (
               <>
-                <Answer label="Tu mets de côté" value={`${eur0(monthly)} par mois`} />
+                <Answer label="Déjà de côté" value={eur0(parts.livrets + parts.invested)} />
+                <Answer label="Comptes qui comptent" value={counted.length ? counted.map((a) => a.name).join(', ') : 'aucun compte choisi'} />
+                <Answer label="Tu mets pour ta retraite" value={p.monthly === undefined ? 'à remplir' : `${eur0(monthly)} par mois`} />
+                {parts.livrets > 0 && <Answer label="Tes livrets rapportent" value={livretText} />}
                 <Answer label="Tes placements rapportent" value={`${SCENARIOS.map((s) => str(rates[s.key])).join(' · ')}\u00a0% par an`} />
                 <Answer label="Les prix montent de" value={`${fr(inflation, inflation % 1 ? 1 : 0)}\u00a0% par an`} />
               </>

@@ -22,7 +22,7 @@ export default function SavingsCurve({ parts, monthly, rate, inflation, years, a
     <DashCard label="Ton épargne année par année">
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
         <div>
-          <h2 className="text-[15px] font-semibold text-ink">Ton épargne année par année</h2>
+          <h2 className="text-[15px] font-semibold text-ink">Ton épargne retraite, année par année</h2>
           <div className="num mt-1 flex items-baseline gap-2"><span className="font-display text-[28px] font-semibold leading-tight text-ink">{eur0(last.verse + last.gains)}</span><span className="text-[13px] text-ink-muted">{when(last.x).toLowerCase()}</span></div>
         </div>
         <div className="num flex gap-x-5 pt-0.5 text-[13px] text-ink-muted">
