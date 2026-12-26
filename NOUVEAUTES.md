@@ -16,6 +16,10 @@
 - Restaurer une sauvegarde remet tout comme ce jour-là, sans mélange avec les données d'aujourd'hui
 - « À surveiller » dit maintenant pourquoi (par exemple « Résultats jeudi »), et l'appli n'invente plus de cause quand un titre bouge sans article trouvé
 - Le grand cadre en haut a la même hauteur sur toutes les pages, et les titres de page la même taille
+- Investissements : « Tes comptes » plus léger, avec une barre par compte et le gain à côté du montant. Sous-secteurs au choix à côté des secteurs, carte des plus-values réalisées et onglet Performance allégé
+- « Personnaliser » : chaque carte peut prendre la moitié ou toute la ligne, aussi dans la Vue d'ensemble et Marché
+- Dividendes projetés avec trois rendements, les mêmes que dans Avenir
+- Épargne salariale : un versement se note avec « Verser », sur chaque plan
 - Si tu n'avais pas encore la 1.9.30 : haut de la fiche d'un titre allégé, un avis par onglet, tendances dites en durées
 - Si tu n'avais pas encore la 1.9.29 : des rendements plus prudents dans « Prix ». L'appli ne suppose plus que l'action se revendra plus cher, par rapport à son bénéfice, qu'à ton achat, et limite au départ la croissance du bénéfice à 8 % par an
 - Si tu n'avais pas encore la 1.9.28 : onglet « Trouver une entreprise » dans Mes titres (environ 1 350 entreprises notées), l'actualité du jour et la tendance des grands indices dans Marché › Jour
