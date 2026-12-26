@@ -118,7 +118,8 @@ export default function Dashboard({ state, year, set, go, onAction }: {
   const realized = realizedGains(state).total;
   const kpis = [
     { label: 'Épargne disponible', value: eur0(totals.savingsTotal), sub: totals.savingsTotal > 0 ? `≈\u00a0${eur0(totals.savingsInterest)} d’intérêts / an` : 'Aucun livret', tone: 'muted', go: 'savings' as TabId, icon: <PiggyBank size={15} />, ic: 'bg-[#eef0e3] text-accent-teal' },
-    { label: 'Investissements', value: eur0(totals.investmentsTotal), sub: totals.stocksValue > 0 ? `${signed(totals.investPv)} sur les titres${Math.abs(realized) >= 0.5 ? ` · ${signed(realized)} réalisés` : ''}` : 'Aucune ligne', chip: totals.stocksValue > 0 ? `${totals.investPv >= 0 ? '▲ +' : '▼ −'}${fr(Math.abs(totals.investPvPct), 2)}\u00a0%` : undefined, tone: totals.stocksValue > 0 ? (totals.investPv >= 0 ? 'gain' : 'loss') : 'muted', go: 'investments' as TabId, icon: <TrendingUp size={15} />, ic: 'bg-accent-blue/10 text-accent-blue' },
+    { label: 'Investissements', value: eur0(totals.investmentsTotal), sub: totals.stocksValue > 0 ? '' : 'Aucune ligne', chip: totals.stocksValue > 0 ? `${signed(totals.investPv)} (${totals.investPv >= 0 ? '+' : '−'}${fr(Math.abs(totals.investPvPct), 1)}\u00a0%)` : undefined,
+      chipTitle: `Plus-value en cours : ce que valent tes lignes, moins ce que tu les as payées.${Math.abs(realized) >= 0.5 ? ` Résultat de tes ventes : ${signed(realized)}.` : ''}`, tone: totals.stocksValue > 0 ? (totals.investPv >= 0 ? 'gain' : 'loss') : 'muted', go: 'investments' as TabId, icon: <TrendingUp size={15} />, ic: 'bg-accent-blue/10 text-accent-blue' },
     totals.hasRental
       ? { label: 'Immobilier net', value: eur0(totals.realEstateNet), sub: `Cash-flow locatif ${signed(totals.rentalCashFlow)} / mois`, tone: totals.rentalCashFlow >= 0 ? 'gain' : 'loss', go: 'realestate' as TabId, icon: <Home size={15} />, ic: 'bg-bg-hover text-brand' }
       : { label: 'Immobilier net', value: eur0(totals.realEstateNet), sub: totals.ownCost > 0 ? `${eur0(totals.ownCost)} / mois de crédit et charges` : state.realEstateAssets.length ? 'Aucun coût mensuel' : 'Aucun bien', tone: 'muted', go: 'realestate' as TabId, icon: <Home size={15} />, ic: 'bg-bg-hover text-brand' },
@@ -161,8 +162,8 @@ export default function Dashboard({ state, year, set, go, onAction }: {
             </div>
             <div className="font-display num mt-2 text-[22px] font-semibold text-ink sm:text-[25px]">{k.value}</div>
             <div className={`num mt-1 flex flex-wrap items-center gap-1.5 text-xs sm:text-[13px] ${k.tone === 'gain' && !k.chip ? 'text-gain' : k.tone === 'loss' && !k.chip ? 'text-accent-red' : 'text-ink-muted'}`}>
-              {k.chip && <span className={`rounded-full px-2 py-px text-xs font-semibold ${k.tone === 'loss' ? 'bg-accent-red/10 text-accent-red' : 'bg-gain/10 text-gain'}`}>{k.chip}</span>}
-              <span>{k.sub}</span>
+              {k.chip && <span title={k.chipTitle} className={`whitespace-nowrap rounded-full px-2 py-px text-xs font-semibold ${k.tone === 'loss' ? 'bg-accent-red/10 text-accent-red' : 'bg-gain/10 text-gain'}`}>{k.chip}</span>}
+              {k.sub && <span>{k.sub}</span>}
             </div>
           </button>
         ))}
