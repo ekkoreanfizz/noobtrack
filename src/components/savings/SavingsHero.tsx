@@ -49,7 +49,7 @@ export default function SavingsHero({ accounts, deposits, interest, year, ratesT
         {total > 0 && (
           <>
             <div className="mt-5 flex h-2.5 gap-0.5 overflow-hidden rounded-full">
-              {accounts.filter((a) => a.balance > 0).map((a, i) => <i key={a.id} style={{ width: `${(a.balance / total) * 100}%`, background: COLORS[i % COLORS.length] }} />)}
+              {accounts.filter((a) => a.balance > 0).map((a, i) => <i key={a.id} className="transition-[width] duration-500" style={{ width: `${(a.balance / total) * 100}%`, background: COLORS[i % COLORS.length] }} />)}
             </div>
             <div className="num mt-2.5 flex flex-wrap gap-x-3.5 gap-y-1 text-[12.5px] text-[#e9dccd]">
               {accounts.filter((a) => a.balance > 0).map((a, i) => <span key={a.id} className="whitespace-nowrap"><span style={{ color: COLORS[i % COLORS.length] }}>●</span> {a.name}{'\u00a0'}{Math.round((a.balance / total) * 100)}{'\u00a0'}%</span>)}

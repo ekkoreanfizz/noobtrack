@@ -61,6 +61,7 @@ import { useFx } from '@/fx';
 import { syncCredits } from '@/realEstate';
 import { eur0 } from '@/format';
 import { startSlidingMarks } from '@/slidingMark';
+import { startSavedMarks } from '@/savedMark';
 import Loading from '@/components/Loading';
 import { useEveningSync } from '@/automations';
 
@@ -115,6 +116,7 @@ const isFirstRun = (() => {
 function AppInner() {
   useUiZoom();
   useEffect(startSlidingMarks, []);
+  useEffect(startSavedMarks, []);
   const [multi, setMulti] = useLocalStorage<MultiYearState>(MAIN_STATE_KEY, defaultMultiYearState);
   const { appearance } = useTheme();
   const [tab, setTab] = useState<TabId>(() => appearance.startPage as TabId);

@@ -304,7 +304,14 @@ export type RealEstateKind =
   | 'Autre';
 
 /** Terms of a loan, on a property or not: the calculations of realEstate.ts read these. */
-export type LoanTerms = Pick<RealEstateAsset, 'loanInitialCapital' | 'loanRate' | 'loanDurationMonths' | 'loanMonthlyPayment' | 'loanMonthlyInsurance' | 'remainingCredit' | 'loanStart' | 'creditCheckpoint'> & { purchaseDate?: string | null };
+export type LoanTerms = Pick<RealEstateAsset, 'loanInitialCapital' | 'loanRate' | 'loanDurationMonths' | 'loanMonthlyPayment' | 'loanMonthlyInsurance' | 'remainingCredit' | 'loanStart' | 'creditCheckpoint' | 'pastLoans'> & { purchaseDate?: string | null };
+/** A loan as it was until a « rachat » (another bank) or a « renégociation » (same bank): its last payment there is the one of `until` (YYYY-MM). */
+export interface PastLoan extends Pick<RealEstateAsset, 'loanInitialCapital' | 'loanRate' | 'loanDurationMonths' | 'loanMonthlyPayment' | 'loanMonthlyInsurance' | 'loanStart' | 'creditCheckpoint'> {
+  until: string;
+  how: 'rachat' | 'renego';
+  /** Costs of the change, in euros, and whether they were added to the new loan (else paid at once). */
+  fees: number; feesInLoan?: boolean;
+}
 export type LoanKind = 'Auto' | 'Travaux' | 'Étudiant' | 'Conso' | 'Autre';
 /** A loan that is not on a property (those stay on the property, see Immobilier). */
 export interface ConsumerLoan extends LoanTerms { id: string; name: string; kind: LoanKind }
@@ -329,6 +336,8 @@ export interface RealEstateAsset {
   loanStart?: string;
   /** Capital still due at a date, from the amortization table: the calculation goes on from there. */
   creditCheckpoint?: { date: string; value: number };
+  /** The loan before each change of bank or of terms, oldest first; the fields above are always the loan of today. */
+  pastLoans?: PastLoan[];
   /** When the estimated value was last set (YYYY-MM-DD). */
   valueDate?: string;
 }
@@ -486,6 +495,8 @@ export interface Valuable {
   id: string;
   name: string;
   category: ValuableCategory;
+  /** Shelf of the showcase, when chosen by hand; missing: proposed from the name (see shelves.ts). */
+  shelf?: string;
   /** Month of purchase (AAAA-MM), if known. */
   purchaseDate?: string;
   /** How many identical items (2 identical boxes…); missing = 1. Prices and estimates are per item. */

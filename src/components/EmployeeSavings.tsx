@@ -1,3 +1,4 @@
+import GlideBox from '@/components/GlideBox';
 import { useEffect, useRef, useState } from 'react';
 import { Briefcase, Landmark } from 'lucide-react';
 import type { AppState, EmployeeFund, EmployeeMove, EmployeeMoveKind, EmployeePlan } from '@/types';
@@ -140,7 +141,7 @@ export default function EmployeeSavings({ state, set, year }: { state: AppState;
           <button onClick={openAdd} className="btn-primary mt-4">+ Ajouter un plan</button>
         </section>
       ) : (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <GlideBox order={plans.map((p) => p.id).join()} className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {plans.map((p) => {
             const retire = isRetirementPlan(p.kind);
             const av = p.available !== undefined ? Math.min(p.available, p.balance) : undefined;
@@ -152,7 +153,7 @@ export default function EmployeeSavings({ state, set, year }: { state: AppState;
             const cap = pass ? (pass * capRate) / 100 : undefined;
             const Icon = retire ? Landmark : Briefcase;
             return (
-              <section key={p.id} className={`${card} flex flex-col px-5 py-4`}>
+              <section key={p.id} data-glide={p.id} className={`${card} flex flex-col px-5 py-4`}>
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex min-w-0 items-center gap-2.5">
                     <span aria-hidden="true" className={`grid h-[30px] w-[30px] shrink-0 place-items-center rounded-lg ${retire ? 'bg-[#e3eef3] text-accent-blue' : 'bg-[#eef0e3] text-accent-teal'}`}><Icon size={15} /></span>
@@ -169,7 +170,7 @@ export default function EmployeeSavings({ state, set, year }: { state: AppState;
                   ]} />
                 </div>
                 <div className="font-display num mt-2.5 text-[28px] font-semibold text-ink">{eur(p.balance)}</div>
-                <div className="mt-2.5 h-2.5 overflow-hidden rounded-full bg-line-soft"><div className={`h-full rounded-full ${retire ? 'bg-accent-blue' : 'bg-accent-teal'}`} style={{ width: `${av !== undefined && p.balance > 0 ? (av / p.balance) * 100 : 0}%` }} /></div>
+                <div className="mt-2.5 h-2.5 overflow-hidden rounded-full bg-line-soft"><div className={`h-full rounded-full transition-[width] duration-500 ${retire ? 'bg-accent-blue' : 'bg-accent-teal'}`} style={{ width: `${av !== undefined && p.balance > 0 ? (av / p.balance) * 100 : 0}%` }} /></div>
                 <div className="num mt-1.5 flex flex-wrap justify-between gap-x-3 text-[12.5px] text-ink-muted">
                   {retire && !av ? <><span>bloqué jusqu’à la retraite</span><span title="Achat de la résidence principale, invalidité, fin de droits au chômage…">sauf cas prévus</span></>
                     : av !== undefined ? <><span>{eur0(av)} disponibles</span><span>{eur0(p.balance - av)} bloqués</span></>
@@ -200,7 +201,7 @@ export default function EmployeeSavings({ state, set, year }: { state: AppState;
               </section>
             );
           })}
-        </div>
+        </GlideBox>
       )}
 
       {fundsOf && plans.some((p) => p.id === fundsOf) && <FundsModal plan={plans.find((p) => p.id === fundsOf)!} todayIso={todayIso} onClose={() => setFundsOf(null)} onSave={(f, d) => saveFunds(fundsOf, f, d)} />}

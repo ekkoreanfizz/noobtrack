@@ -1,3 +1,4 @@
+import GlideBox from '@/components/GlideBox';
 import { useEffect, useMemo, useState } from 'react';
 import type { AppState } from '@/types';
 import type { LineDividend } from '@/dividendStats';
@@ -97,18 +98,18 @@ export default function Watchlist({ state, set, items, setItems, next }: {
         <p className="mt-3 text-[13px] text-ink-muted">Aucun titre suivi. Ajoute une action ou un ETF qui t’intéresse (nom, ticker ou ISIN) pour voir son cours, sa tendance et son dividende avant d’acheter.</p>
       ) : (
         <>
-          <div className="mt-3 grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr))]">
+          <GlideBox order={rows.map((r) => r.w.symbol).join()} className="mt-3 grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr))]">
             {rows.map((r) => (
-              <TitleCard key={r.w.symbol} symbol={r.w.symbol} name={r.w.name} sub={`${r.w.symbol}${r.w.type ? ` · ${r.w.type}` : ''} · suivi depuis le ${r.w.added.split('-').reverse().join('/')}`}
+              <div key={r.w.symbol} data-glide={r.w.symbol} className="grid min-w-0"><TitleCard symbol={r.w.symbol} name={r.w.name} sub={`${r.w.symbol}${r.w.type ? ` · ${r.w.type}` : ''} · suivi depuis le ${r.w.added.split('-').reverse().join('/')}`}
                 day={r.day} pts={candles[r.w.symbol]} isin={r.w.isin} fund={r.w.type === 'ETF' || r.w.type === 'Fonds'} yieldPct={r.yieldPct} badge={<WatchBadge signals={r.signals} results={next?.get(r.w.symbol.toUpperCase())} />}
                 stats={[
                   { label: 'Cours', value: r.price ? eur(r.price) : '…', hint: 'Dans la devise du titre' },
                   { label: 'Sur 1 an', value: pct(r.yearPct), tone: r.yearPct ?? undefined, hint: 'Cours d’aujourd’hui contre celui d’il y a un an (hors dividendes)' },
                   { label: 'Moyenne 200 j', value: r.vsMm200 === null ? '—' : Math.abs(r.vsMm200) < 0.5 ? 'au niveau' : `${r.vsMm200 > 0 ? 'au-dessus' : 'en dessous'}`, tone: r.vsMm200 ?? undefined, hint: r.vsMm200 === null ? undefined : `Écart avec la moyenne des 200 dernières séances : ${pct(r.vsMm200, 0)}` },
                 ]}
-                onOpen={() => r.price && setOpen(r.w.symbol)} onRemove={() => setItems(items.filter((i) => i.symbol !== r.w.symbol))} />
+                onOpen={() => r.price && setOpen(r.w.symbol)} onRemove={() => setItems(items.filter((i) => i.symbol !== r.w.symbol))} /></div>
             ))}
-          </div>
+          </GlideBox>
           <p className="mt-2 text-[11.5px] text-ink-faint">Règles fixes, ni avis ni conseil.</p>
           <p className="mt-1 text-[11.5px] text-ink-faint">Cours Yahoo Finance, relus à l’ouverture de la page.</p>
         </>

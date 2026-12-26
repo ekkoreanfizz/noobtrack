@@ -1,3 +1,4 @@
+import GlideBox from '@/components/GlideBox';
 import type { AppState, BrokerEnvelope } from '@/types';
 import type { ComputedPosition } from '@/positions';
 import { contractPreset } from '@/contracts';
@@ -43,12 +44,13 @@ export default function RealFees({ envs, state, positions, cashEur, year }: {
         <h2 className="text-[15px] font-semibold text-ink">Frais réels {year}</h2>
         <span className="num font-semibold text-ink">{eur(total)}</span>
       </div>
+      <GlideBox order={rows.map((r) => r.e.id).join()}>
       <table className="num mt-2 w-full text-[13px]">
         <thead className="text-ink-muted"><tr><SortTh k="name" label="Compte" sort={sort} onSort={toggle} className="py-1 text-left font-normal" /><SortTh k="paid" label="Courtage + TTF" sort={sort} onSort={toggle} right className="pl-2 text-right font-normal" />
           <SortTh k="yearly" label="Frais annuels" sort={sort} onSort={toggle} right className="pl-2 text-right font-normal" /></tr></thead>
         <tbody>
           {rows.map((r) => (
-            <tr key={r.e.id} className="border-t border-line align-top">
+            <tr key={r.e.id} data-glide={r.e.id} className="border-t border-line align-top">
               <td className="py-1.5 text-ink">{r.e.name}<div className="text-xs text-ink-muted">{r.how}</div></td>
               <td className="whitespace-nowrap py-1.5 pl-2 text-right text-ink">{eur(r.paid)}</td>
               <td className="whitespace-nowrap py-1.5 pl-2 text-right text-ink">{r.e.contract ? '≈ ' : ''}{eur(r.yearly)}</td>
@@ -56,6 +58,7 @@ export default function RealFees({ envs, state, positions, cashEur, year }: {
           ))}
         </tbody>
       </table>
+      </GlideBox>
       <p className="mt-2 text-xs text-ink-muted">Frais annuels des assurances vie et PER estimés sur l’encours actuel, au taux des unités de compte. Non comptés : les frais internes des ETF et des fonds (déjà déduits de leur cours).</p>
     </div>
   );

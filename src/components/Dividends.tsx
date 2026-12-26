@@ -1,3 +1,4 @@
+import GlideBox from '@/components/GlideBox';
 import { useEffect, useState } from 'react';
 import type { AppState, BrokerEnvelope, DividendPayment } from '@/types';
 import { newDividends, upcomingDividends, type FoundDividend, type UpcomingDividend } from '@/dividendsAuto';
@@ -217,6 +218,7 @@ export function DividendsFinder({ open, onClose, found, status, search, envOf, s
           <div>
             <p className="text-[13px] text-ink-muted">Chaque versement de l’année compte (trimestriel, acompte et solde…). Date = détachement, d’après Yahoo ; il faut avoir les actions la veille. Montant = dividende brut × actions détenues : corrige-le si ton relevé indique moins (impôt retenu à l’étranger).</p>
             <div className="mt-3 max-h-[420px] overflow-y-auto">
+              <GlideBox order={rows.map((f) => f.key).join()}>
               <table className="num w-full text-[13px]">
                 <thead className="sticky top-0 bg-bg-card text-xs text-ink-muted"><tr><th className="w-8" /><SortTh k="name" label="Ligne" sort={sort} onSort={toggle} className="py-1.5 text-left font-normal" /><SortTh k="date" label="Détaché le" sort={sort} onSort={toggle} className="py-1.5 text-left font-normal" />
                   <SortTh k="per" label="Par action" sort={sort} onSort={toggle} right className="py-1.5 text-right font-normal" /><SortTh k="qty" label="Actions" sort={sort} onSort={toggle} right className="py-1.5 text-right font-normal" />
@@ -226,7 +228,7 @@ export function DividendsFinder({ open, onClose, found, status, search, envOf, s
                     const env = envOf(f.envelopeId);
                     const unit = env?.currency === 'USD' ? '$' : '€';
                     return (
-                      <tr key={f.key} className={`border-t border-line ${kept(f) ? 'text-ink' : 'text-ink-faint'}`}>
+                      <tr key={f.key} data-glide={f.key} className={`border-t border-line ${kept(f) ? 'text-ink' : 'text-ink-faint'}`}>
                         <td className="py-2"><input type="checkbox" aria-label={`Garder ${f.name} du ${dateFr(f.exDate)}`} checked={kept(f)} onChange={(e) => setKeep({ ...keep, [f.key]: e.target.checked })} className="h-4 w-4 accent-brand" /></td>
                         <td className="py-2">{f.name} <span className="text-xs text-ink-muted">· {env?.name}</span>
                           {f.convert && <div className="text-xs text-accent-amber">versé en {f.currency} : indique le montant reçu en {unit}</div>}</td>
@@ -242,6 +244,7 @@ export function DividendsFinder({ open, onClose, found, status, search, envOf, s
                   })}
                 </tbody>
               </table>
+              </GlideBox>
             </div>
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
               <span className="text-[13px] text-ink">{chosen.length ? <>Total : <span className="font-semibold">{eur(total)}</span> ajouté aux liquidités</> : 'Rien de coché.'}{list.length > chosen.length && <span className="text-ink-muted"> · les décochés ne seront plus proposés</span>}</span>

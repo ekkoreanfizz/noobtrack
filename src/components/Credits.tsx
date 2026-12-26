@@ -1,3 +1,4 @@
+import GlideBox from '@/components/GlideBox';
 import { useEffect, useRef, useState } from 'react';
 import type { AppState, ConsumerLoan } from '@/types';
 import type { TabId } from '@/components/Sidebar';
@@ -60,7 +61,7 @@ export default function Credits({ state, set, go }: { state: AppState; set: (fn:
               <Line label="Taux" value={`${fr(l.rate, 2).replace(/,?0+$/, '') || '0'}\u00a0%`} />
               {l.end && <Line label="Dernière mensualité" value={monthYear(l.end)} />}
             </div>
-            {l.repaid !== null && <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-line-soft"><div className="h-full rounded-full bg-accent-teal" style={{ width: `${l.repaid * 100}%` }} /></div>}
+            {l.repaid !== null && <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-line-soft"><div className="h-full rounded-full bg-accent-teal transition-[width] duration-500" style={{ width: `${l.repaid * 100}%` }} /></div>}
             <div className="num mt-2 flex flex-wrap justify-between gap-2 text-[13px] text-ink-muted">
               <span>{[l.repaid !== null && `${fr(l.repaid * 100, 1)}\u00a0% remboursés`, l.property ? 'repris de ta page Immobilier' : 'compté dans ton patrimoine net et dans le Budget'].filter(Boolean).join(' · ')}</span>
               <span className="flex gap-3">
@@ -96,7 +97,7 @@ export default function Credits({ state, set, go }: { state: AppState; set: (fn:
           </div>
         </section>
       )}
-      <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2">{running.map((l) => card(l))}{over.map((l) => card(l, true))}</div>
+      <GlideBox order={[...running, ...over].map((l) => l.id).join()} className="grid grid-cols-1 items-start gap-4 md:grid-cols-2">{running.map((l) => <div key={l.id} data-glide={l.id} className="grid">{card(l)}</div>)}{over.map((l) => <div key={l.id} data-glide={l.id} className="grid">{card(l, true)}</div>)}</GlideBox>
 
       {form && <LoanForm loan={form.loan} today={today} onClose={() => setForm(null)} onSave={save} />}
       <Modal open={!!schedule} onClose={() => setSchedule(null)} title={schedule ? `${schedule.name} · échéancier du crédit` : ''} maxWidth="max-w-2xl">

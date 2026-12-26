@@ -1,3 +1,4 @@
+import GlideBox from '@/components/GlideBox';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { AppState, SavingsAccount, SavingsDeposit } from '@/types';
 import { eur, eur0, uid } from '@/format';
@@ -206,14 +207,14 @@ export default function Savings({ state, set, year, go }: { state: AppState; set
           <h2 className="text-[15px] font-semibold text-ink">Tes livrets</h2>
           <button onClick={openAdd} className="rounded-full border-[1.5px] border-dashed border-line-strong/60 px-3.5 py-1 text-[12.5px] font-semibold text-ink hover:bg-bg-hover">+ Ajouter un livret</button>
         </div>
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <GlideBox order={accounts.map((a) => a.id).join()} className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {accounts.map((a) => {
             const fill = a.ceiling > 0 ? Math.min(100, (a.balance / a.ceiling) * 100) : 0;
             const room = a.ceiling > 0 ? a.ceiling - a.balance : null;
             const plan = planFor(a);
             const regulated = a.presetKey && REGULATED.includes(a.presetKey);
             return (
-              <section key={a.id} className={`${card} px-5 py-4`}>
+              <section key={a.id} data-glide={a.id} className={`${card} px-5 py-4`}>
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2.5">
                     <span aria-hidden="true" className="grid h-[30px] w-[30px] shrink-0 place-items-center rounded-lg bg-[#eef0e3] text-accent-teal"><PiggyBank size={15} /></span>
@@ -231,7 +232,7 @@ export default function Savings({ state, set, year, go }: { state: AppState; set
                 <div className="font-display num mt-2.5 text-[28px] font-semibold text-ink">{eur(a.balance)}</div>
                 {a.ceiling > 0 ? (
                   <>
-                    <div className="mt-2.5 h-2.5 overflow-hidden rounded-full bg-line-soft"><div className="h-full rounded-full bg-accent-teal" style={{ width: `${fill}%` }} /></div>
+                    <div className="mt-2.5 h-2.5 overflow-hidden rounded-full bg-line-soft"><div className="h-full rounded-full bg-accent-teal transition-[width] duration-500" style={{ width: `${fill}%` }} /></div>
                     <div className="num mt-1.5 flex justify-between text-[12.5px] text-ink-muted">
                       <span>{room! > 0 ? `encore ${eur0(room!)} de place` : 'plafond atteint'}</span><span>plafond {eur0(a.ceiling)}</span>
                     </div>
@@ -245,8 +246,8 @@ export default function Savings({ state, set, year, go }: { state: AppState; set
               </section>
             );
           })}
-          <div className={`grid ${accounts.length % 2 ? '' : 'md:col-span-2'}`}><ReserveCard reserve={reserve} set={set} go={go} /></div>
-        </div>
+          <div data-glide="reserve" className={`grid ${accounts.length % 2 ? '' : 'md:col-span-2'}`}><ReserveCard reserve={reserve} set={set} go={go} /></div>
+        </GlideBox>
         </>
       )}
 

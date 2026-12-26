@@ -1,4 +1,5 @@
 import type { LoanView } from '@/loans';
+import { ROUNDING } from '@/realEstate';
 
 /**
  * « Rembourser en avance ou placer ? »: what an early repayment saves when the monthly payment stays the same and the
@@ -14,12 +15,12 @@ export interface Prepay {
   placedMinusRepaid: (ratePct: number) => number;
 }
 
-/** Payments left, insurance excluded; as in the schedule, a rounding under 1 € goes with the last one. Null if it never ends. */
+/** Payments left, insurance excluded; as in the schedule, a small rounding goes with the last one. Null if it never ends. */
 function paymentsLeft(due: number, ratePct: number, pay: number): number[] | null {
   const r = ratePct / 1200, out: number[] = [];
   if (due > 0 && pay <= due * r) return null;
   for (let b = due; b > 0.005 && out.length < 600;) {
-    const all = b * (1 + r), p = all - pay < 1 ? all : pay;
+    const all = b * (1 + r), p = all - pay < ROUNDING ? all : pay;
     out.push(p);
     b = all - p;
   }

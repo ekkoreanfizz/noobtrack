@@ -44,7 +44,7 @@ export default function CreditsHero({ loans, income, today }: { loans: LoanView[
                 return (
                   <li key={l.id}>
                     <div className="num flex justify-between gap-3 text-[13.5px]"><span className="min-w-0 truncate font-medium">{l.name}</span><span className="shrink-0 text-[#e9dccd]">{monthYear(l.end!)}</span></div>
-                    <div className="mt-1.5 h-3 rounded-full bg-white/15"><div className="h-3 rounded-full" style={{ width: `${w}%`, background: COLORS[loans.indexOf(l) % COLORS.length] }} /></div>
+                    <div className="mt-1.5 h-3 rounded-full bg-white/15"><div className="h-3 rounded-full transition-[width] duration-500" style={{ width: `${w}%`, background: COLORS[loans.indexOf(l) % COLORS.length] }} /></div>
                   </li>
                 );
               })}

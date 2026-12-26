@@ -99,7 +99,11 @@ export function computeBilan(state: AppState, snaps: NetWorthSnapshot[], year: n
     const property = post('realEstate');
     const repaid = partialFrom ? Math.max(0, Math.min(loanPrincipal, property)) : property ? loanPrincipal : 0;
     if (repaid) parts.push({ label: 'Crédit remboursé (capital)', value: repaid });
-    if (Math.abs(property - repaid) > 0.5) parts.push({ label: 'Valeur de tes biens immobiliers', value: property - repaid });
+    // Costs added to the capital when a loan changed: the debt went up, the properties did not go down.
+    const feesAdded = property ? state.realEstateAssets.flatMap((x) => x.pastLoans ?? []).filter((c) => c.feesInLoan && c.until >= ymFrom && c.until <= ymTo).reduce((s, c) => s + c.fees, 0) : 0;
+    if (feesAdded > 0.5) parts.push({ label: 'Frais ajoutés à ton prêt', value: -feesAdded });
+    const estimate = property - repaid + feesAdded;
+    if (Math.abs(estimate) > 0.5) parts.push({ label: 'Valeur de tes biens immobiliers', value: estimate });
     if (Math.abs(post('employeeSavings')) > 0.5) parts.push({ label: 'Épargne salariale', value: post('employeeSavings') });
     if (Math.abs(post('valuables')) > 0.5) parts.push({ label: 'Objets de valeur', value: post('valuables') });
     if (Math.abs(post('loans')) > 0.5) parts.push({ label: post('loans') > 0 ? 'Autres crédits remboursés' : 'Autres crédits', value: post('loans') });
@@ -118,11 +122,10 @@ export function computeBilan(state: AppState, snaps: NetWorthSnapshot[], year: n
   const byCat = new Map<string, number>();
   const add = (cat: string, v: number) => { spent += v; byCat.set(cat, (byCat.get(cat) ?? 0) + v); };
   // The property loans are fixed expenses of the budget too (taken from Immobilier, as on the Budget page).
-  const loans = loanExpenses(state);
   for (const m of months) {
     const md = getMonthData(state, m);
     income += incomeOf(m);
-    const planned = [...(md.budgetExpenses ?? []), ...loans];
+    const planned = [...(md.budgetExpenses ?? []), ...loanExpenses(state, `${year}-${String(m + 1).padStart(2, '0')}`)];
     spentPlanned += planned.reduce((s, e) => s + (e.amount || 0), 0);
     // Month by month: the statement if there is one, else what was planned (a year with one statement is not one month of expenses).
     const mine = ops.filter((o) => o.date.startsWith(`${year}-${String(m + 1).padStart(2, '0')}`));

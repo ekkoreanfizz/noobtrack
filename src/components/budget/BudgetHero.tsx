@@ -57,7 +57,7 @@ export default function BudgetHero({ year, month, totals, year12, editType, paid
         {splitTotal > 0 && (
           <>
             <div className="mt-5 flex h-2.5 gap-0.5 overflow-hidden rounded-full" title="Part de tes revenus du mois">
-              {split.map((p) => <i key={p.key} style={{ width: `${(p.value / splitTotal) * 100}%`, background: p.color }} />)}
+              {split.map((p) => <i key={p.key} className="transition-[width] duration-500" style={{ width: `${(p.value / splitTotal) * 100}%`, background: p.color }} />)}
             </div>
             <div className="num mt-2.5 flex flex-wrap gap-x-3.5 gap-y-1 text-[12.5px] text-[#e9dccd]">
               {split.map((p) => <span key={p.key} className="whitespace-nowrap"><span style={{ color: p.color }}>●</span> {p.label}{'\u00a0'}{Math.round((p.value / splitTotal) * 100)}{'\u00a0'}%</span>)}

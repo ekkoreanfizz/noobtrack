@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import GlideBox from '@/components/GlideBox';
+import { Children, isValidElement, useEffect, useState } from 'react';
 import { Lock } from 'lucide-react';
 import { eur } from '@/format';
 import { RowMenu } from '@/components/ui';
@@ -6,7 +7,7 @@ import { DASH_FRAME } from '@/components/dashboard/DashCard';
 
 /** One block of the planned amounts: title, total, its lines and « + Ajouter ». */
 export function Section({ title, total, sub, onAdd, addLabel, empty, children }: { title: string; total: number; sub: string; onAdd: () => void; addLabel: string; empty: string; children: React.ReactNode }) {
-  const hasRows = Array.isArray(children) ? children.flat().some(Boolean) : !!children;
+  const rows = Children.toArray(children).filter(isValidElement), hasRows = rows.length > 0;
   return (
     <section className={`${DASH_FRAME} px-5 py-4`}>
       <div className="flex items-baseline justify-between gap-2 border-b border-line pb-2">
@@ -14,7 +15,7 @@ export function Section({ title, total, sub, onAdd, addLabel, empty, children }:
         <span className="num font-semibold text-ink">{eur(total)}</span>
       </div>
       <p className="mt-0.5 mb-2 text-[12.5px] text-ink-muted">{sub}</p>
-      {hasRows ? children : <p className="border-t border-line py-3 text-sm text-ink-faint">{empty}</p>}
+      {hasRows ? <GlideBox order={rows.map((r) => r.key).join()}>{rows.map((r) => <div key={r.key} data-glide={r.key ?? undefined}>{r}</div>)}</GlideBox> : <p className="border-t border-line py-3 text-sm text-ink-faint">{empty}</p>}
       <button onClick={onAdd} className="mt-2.5 text-[13px] font-semibold text-brand hover:underline" aria-label={addLabel}>+ Ajouter</button>
     </section>
   );

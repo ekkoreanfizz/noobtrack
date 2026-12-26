@@ -34,6 +34,12 @@ with sync_playwright() as p:
         if r.count():
             r.click(); pg.wait_for_timeout(60); mid=pg.evaluate("document.getAnimations().some(a=>a.effect.getKeyframes().some(k=>k.height==='0px'))"); pg.wait_for_timeout(500); res['détail : se déplie']=mid and r.get_attribute('aria-expanded')=='true'
             r.click(); pg.wait_for_timeout(500); res['détail : replié']=r.get_attribute('aria-expanded')=='false'
+        # jauge d'un livret, mois du Budget
+        nav('Épargne'); pg.wait_for_timeout(900); pg.get_by_label('Montant à verser ou retirer, Livret A').fill('2000')
+        g=pg.evaluate("""async()=>{const b=[...document.querySelectorAll('main button')].find(x=>x.innerText==='Verser'),i=b.closest('section').querySelector('.bg-accent-teal[style]'),w=()=>i.getBoundingClientRect().width,a=w();b.click();await new Promise(r=>setTimeout(r,120));const m=w();await new Promise(r=>setTimeout(r,700));return [a,m,w()]}""")
+        res['livret : la jauge avance']=g[0]<g[1]<g[2]
+        nav('Budget'); pg.wait_for_timeout(1000)
+        res['budget : le mois arrive par le côté']=pg.evaluate("""async()=>{const b=[...document.querySelectorAll('main button')].find(x=>/mois précédent/i.test(x.getAttribute('aria-label')||x.title||''));if(!b)return 'pas de bouton';b.click();await new Promise(r=>setTimeout(r,60));return document.getAnimations().some(a=>a.effect.getKeyframes?.().some(k=>/^translateX\\(-?40px/.test(k.transform||'')))}""")==True
         # montant : de l'ancien au nouveau, jamais depuis zéro
         nav('Vue d’ensemble'); pg.wait_for_timeout(1500)
         seen=pg.evaluate("""async()=>{const {createRoot}=await import('/node_modules/.vite/deps/react-dom_client.js').then(m=>m.default??m),R=await import('/node_modules/.vite/deps/react.js').then(m=>m.default??m),A=(await import('/src/components/Amount.tsx')).default;

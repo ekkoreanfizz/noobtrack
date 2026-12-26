@@ -1,3 +1,4 @@
+import GlideBox from '@/components/GlideBox';
 import { useState } from 'react';
 import { Search } from 'lucide-react';
 import type { BrokerEnvelope, BrokerOrder } from '@/types';
@@ -35,6 +36,7 @@ export default function History({ orders, view, envelopes, onEdit, onDelete }: {
   })();
 
   if (!scopeOrders.length) return null;
+  const rows = histQuery ? histOrders : showEnvHistory ? scopeOrders : scopeOrders.slice(0, 3);
   return (
         <section className={`${card} px-5 py-4`}>
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -50,12 +52,12 @@ export default function History({ orders, view, envelopes, onEdit, onDelete }: {
             </div>
           </div>
           {histQuery && <p className="mt-1 text-xs text-ink-muted">{plural(histOrders.length, 'opération trouvée', 'opérations trouvées')}</p>}
-          <div className="mt-2">
-            {(histQuery ? histOrders : showEnvHistory ? scopeOrders : scopeOrders.slice(0, 3)).map((o) => {
+          <GlideBox className="mt-2" order={rows.map((o) => o.id).join()} quiet={!!histQuery}>
+            {rows.map((o) => {
               const amt = orderAmount(o);
               const cashFlow = o.ticker === 'DEPOT' || o.ticker === 'DCA';
               return (
-                <div key={o.id} className="num grid grid-cols-[84px_84px_minmax(0,1fr)_auto_28px] items-center gap-3 border-t border-line py-2.5 text-sm">
+                <div key={o.id} data-glide={o.id} className="num grid grid-cols-[84px_84px_minmax(0,1fr)_auto_28px] items-center gap-3 border-t border-line py-2.5 text-sm">
                   <span className="text-ink-muted">{o.date.split('-').reverse().join('/')}</span>
                   <span className={`text-xs font-semibold ${cashFlow ? 'text-gain' : o.side === 'buy' ? 'text-accent-blue' : 'text-accent-amber'}`}>{typeLabel(o)}</span>
                   <span className="truncate text-ink">{cashFlow ? (view === 'all' ? state.brokerEnvelopes.find((e) => e.id === o.envelopeId)?.name : 'Liquidités') : `${o.name} · ${qty(o.qty)} × ${o.currency === 'USD' && o.priceCcy ? `${usdFmt(o.priceCcy)} (1 € = ${fr(o.fxRate ?? 0, 4)} $)` : eur(o.price)}`}</span>
@@ -67,7 +69,7 @@ export default function History({ orders, view, envelopes, onEdit, onDelete }: {
                 </div>
               );
             })}
-          </div>
+          </GlideBox>
         </section>
   );
 }
