@@ -24,7 +24,8 @@ paths:
 
 ## Bilan et « Mon année »
 - Bilan en onglets (`readyMonth`), bandeau `bilan/BilanHero`. `bilan.ts` : écart poste par poste, `posts` (`bilan/PostsTable`), `savedFrom` (taux d'épargne sur les mois suivis), `statementMonths` (relevé ou budget prévu, mois par mois).
-  Le Bilan déduit les remboursements des dépenses.
+  Le Bilan déduit les remboursements des dépenses. « Mis de côté » = net de tous les comptes (de l'argent déplacé d'un compte à l'autre n'est pas de l'épargne) ; `savedSince` = seulement les mois suivis (« Même rythme »).
+  `BilanPage` lit les jours de `settled().all` (un bien saisi le 1er mois n'est pas une hausse). Tests : `tests/logic/v41.ts`.
 - « Mon année », ouverte depuis Bilan (`bilan/YearStoryPage` + `bilan/YearBand`, calcul `yearStory.ts`), imprimable sur une page (`usePrinting`). Part de `trackingStart` (jours de saisie écartés).
   « Même rythme » seulement à partir de 3 mois suivis. Jusqu'à fin mars la page s'ouvre sur l'année passée (`storyYear`).
 - `yearLines` : performance de chaque ligne sur l'année (cours du 1er janvier, ou prix payé, ou cours du jour d'ajout si `initial`), achats et ventes compris, sans dividendes ; ligne écartée si le cours est à plus de 40 % du prix payé

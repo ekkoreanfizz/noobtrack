@@ -79,7 +79,8 @@ export function recordDailySnapshots(s: AppState) {
   // Nothing entered yet: do not start the history with a meaningless zero.
   if (investments === 0 && savings === 0 && employeeSavings === 0 && realEstate === 0 && valuables === 0 && loans === 0) return;
 
-  if (investments > 0) {
+  // Once followed, accounts emptied are written at 0: without that day, the result of the last sale would be missing.
+  if (investments > 0 || (read<Snapshot>(PORTFOLIO_SNAPSHOTS_KEY).at(-1)?.value ?? 0) > 0) {
     upsert<Snapshot>(PORTFOLIO_SNAPSHOTS_KEY, { date, value: round2(investments), cost: round2(cost + brokerCash) });
   }
   upsert<NetWorthSnapshot>(NET_WORTH_SNAPSHOTS_KEY, {

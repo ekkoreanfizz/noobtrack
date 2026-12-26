@@ -6,6 +6,8 @@ import { getMonthData, incomeForMonth, loanExpenses, rentIncomes } from '@/budge
 import { realMonth } from '@/budgetReal';
 import { loanSchedule } from '@/realEstate';
 import { TRANSFER, INCOME } from '@/statementImport';
+import { isoLocal } from '@/format';
+import { employeeOut } from '@/employee';
 
 export interface BilanPart { label: string; value: number }
 export interface Bilan {
@@ -17,7 +19,7 @@ export interface Bilan {
   parts: BilanPart[];
   deposits: number; markets: number | null; dividends: number; fees: number; loanPrincipal: number;
   /** Money put aside, over the days the app has been followed; `income` of the same months gives the rate. */
-  saved: number; income: number; spent: number; spentPlanned: number; spentFromStatements: boolean; savingRate: number | null;
+  saved: number; /** The part of `saved` of the months followed (`savedFrom`). */ savedSince: number; income: number; spent: number; spentPlanned: number; spentFromStatements: boolean; savingRate: number | null;
   /** What is left of the budget, as on the Budget page: income − expenses − money put aside (paid in with a statement, else planned). */
   left: number; budgetSaved: number;
   /** Part of `saved` that is loan capital repaid. */
@@ -52,7 +54,7 @@ function snapAt(snaps: NetWorthSnapshot[], iso: string): NetWorthSnapshot | null
 export function computeBilan(state: AppState, snaps: NetWorthSnapshot[], year: number, month: number | null, today = new Date(), pf?: Snapshot[]): Bilan {
   const from = `${year}-${String((month ?? 0) + 1).padStart(2, '0')}-01`;
   const endOfPeriod = month === null ? `${year}-12-31` : lastDay(year, month);
-  const todayIso = today.toISOString().slice(0, 10);
+  const todayIso = isoLocal(today);
   const to = endOfPeriod < todayIso ? endOfPeriod : todayIso;
 
   let a = snapAt(snaps, dayBefore(from));
@@ -140,17 +142,19 @@ export function computeBilan(state: AppState, snaps: NetWorthSnapshot[], year: n
   const firstDay = snaps.reduce<string | null>((m, s) => (m === null || s.date < m ? s.date : m), null);
   const savedStart = firstDay && firstDay.slice(0, 7) > from.slice(0, 7) && firstDay <= to ? `${firstDay.slice(0, 7)}-01` : from;
   const put = (d1: string) => ({
-    broker: state.brokerOrders.filter((o) => (o.ticker === 'DEPOT' || o.ticker === 'DCA') && inPeriod(o.date, d1, to)).reduce((s, o) => s + (o.side === 'sell' || /^retrait/i.test(o.name) ? -1 : 1) * o.qty * o.price, 0),
-    savings: (state.savingsDeposits ?? []).filter((d) => !d.interest && inPeriod(d.date, d1, to)).reduce((s, d) => s + d.amount, 0),
+    broker: state.brokerOrders.filter((o) => (o.ticker === 'DEPOT' || o.ticker === 'DCA') && !o.owned && inPeriod(o.date, d1, to)).reduce((s, o) => s + (o.side === 'sell' || /^retrait/i.test(o.name) ? -1 : 1) * o.qty * o.price, 0),
+    savings: (state.savingsDeposits ?? []).filter((d) => !d.interest && !d.owned && inPeriod(d.date, d1, to)).reduce((s, d) => s + d.amount, 0),
+    employee: employeeOut(state, (d) => inPeriod(d, d1, to)),
     loans: state.realEstateAssets.flatMap((x) => loanSchedule(x) ?? []).filter((r) => r.month >= d1.slice(0, 7) && r.month <= ymTo).reduce((s, r) => s + r.principal, 0),
   });
-  const p = put(from), total = (x: typeof p) => Math.max(0, x.broker) + Math.max(0, x.savings) + x.loans;
+  // Net of all the accounts: money moved from one to another (a PEA emptied into a livret) is not money put aside.
+  const p = put(from), total = (x: typeof p) => Math.max(0, x.broker + x.savings - x.employee) + x.loans;
   const saved = total(p);
   const savedIncome = months.filter((m) => `${year}-${String(m + 1).padStart(2, '0')}` >= savedStart.slice(0, 7)).reduce((s, m) => s + incomeOf(m), 0);
-  const savingRate = savedIncome > 0 ? total(put(savedStart)) / savedIncome : null;
+  const savedSince = total(put(savedStart)), savingRate = savedIncome > 0 ? savedSince / savedIncome : null;
   const posts = has ? POSTS.map(({ key, label }) => ({ key, label, start: postOf(a!, key), end: postOf(b!, key) })).filter((x) => Math.abs(x.start) > 0.5 || Math.abs(x.end) > 0.5) : [];
 
-  const out: Bilan = { from, to, startNet: a?.total ?? null, endNet: b?.total ?? null, change, partialFrom, parts, deposits: deposits + savingsIn, markets, dividends, fees, loanPrincipal, saved, savedLoans: p.loans, left: income - spent - budgetSaved, budgetSaved, income, spent, spentPlanned, spentFromStatements, savingRate, topSpend, savedFrom: savedStart === from ? null : savedStart, statementMonths, budgetMonths: months.length, posts };
+  const out: Bilan = { from, to, startNet: a?.total ?? null, endNet: b?.total ?? null, change, partialFrom, parts, deposits: deposits + savingsIn, markets, dividends, fees, loanPrincipal, saved, savedSince, savedLoans: p.loans, left: income - spent - budgetSaved, budgetSaved, income, spent, spentPlanned, spentFromStatements, savingRate, topSpend, savedFrom: savedStart === from ? null : savedStart, statementMonths, budgetMonths: months.length, posts };
   if (month === null) {
     out.months = Array.from({ length: 12 }, (_, m) => {
       const ym = `${year}-${String(m + 1).padStart(2, '0')}`;

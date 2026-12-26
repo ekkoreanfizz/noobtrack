@@ -7,6 +7,7 @@ import { settled } from '@/netWorthPeriod';
 import { placementTax } from '@/placementTax';
 import { chronological } from '@/positions';
 import { cleanName } from '@/recap';
+import { isoLocal } from '@/format';
 
 /** « Mon année »: what happened over a year, from the days recorded and the dated entries. */
 export interface YearStory {
@@ -44,7 +45,7 @@ export function yearStory(state: AppState, snaps: NetWorthSnapshot[], pf: Snapsh
     bilan, curve,
     bestMonth: known.length >= 3 && top.change > 0 ? top : null,
     employee: employee ? employee.end - employee.start : null,
-    pace: bilan.change !== null && months >= 3 && bilan.saved > 0 ? Math.round((bilan.saved / months) * 12 / 100) * 100 : null,
+    pace: bilan.change !== null && months >= 3 && bilan.savedSince > 0 ? Math.round((bilan.savedSince / months) * 12 / 100) * 100 : null,
   };
 }
 
@@ -102,7 +103,7 @@ export function nextYear(state: AppState, story: YearStory, rates: Rates, couple
   if (story.pace) out.push({ label: `Au même rythme, mis de côté en ${year + 1}`, value: `environ ${eur(story.pace)}` });
   if (tax.sales && tax.sales.tax >= 1) out.push({ label: `Impôt sur tes ventes de ${year} (compte-titres), à prévoir en ${year + 1}`, value: `environ ${eur(tax.sales.tax)}` });
   for (const r of tax.rows) {
-    if (!r.betterOn || r.betterOn < today.toISOString().slice(0, 10)) continue;
+    if (!r.betterOn || r.betterOn < isoLocal(today)) continue;
     if (r.kind === 'Assurance Vie') out.push({ label: `${r.name} aura 8 ans le ${longDate(r.betterOn)}`, value: 'impôt allégé sur les gains retirés' });
     else out.push({ label: `Ton ${r.name} aura 5 ans le ${longDate(r.betterOn)}`, value: `${pct(ps.general)} sur les gains au lieu de ${pct(ps.pfuImpot + ps.general)}` });
   }

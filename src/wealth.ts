@@ -1,4 +1,4 @@
-import { employeeTotal } from '@/employee';
+import { employeeOut, employeeTotal } from '@/employee';
 import type { AppState, RealEstateAsset } from '@/types';
 import { portfolioTotals } from '@/positions';
 import { valuablesTotals } from '@/valuables';
@@ -37,14 +37,14 @@ export function wealthTotals(state: AppState, _year?: number) {
 
 /**
  * Money put aside during a year: payments minus withdrawals on the savings accounts (interest left out)
- * and on the investment accounts. Money already there before, interest and market gains don't count.
+ * and on the investment accounts, less what came out of the employee plans. Money already there before, interest and market gains don't count.
  */
 export function savedInYear(state: AppState, year: number): { savings: number; invest: number; total: number } {
   const y = String(year);
-  const savings = (state.savingsDeposits ?? []).filter((d) => !d.interest && d.date.startsWith(y)).reduce((s, d) => s + d.amount, 0);
+  const savings = (state.savingsDeposits ?? []).filter((d) => !d.interest && !d.owned && d.date.startsWith(y)).reduce((s, d) => s + d.amount, 0);
   const invest = (state.brokerOrders ?? [])
-    .filter((o) => (o.ticker === 'DCA' || o.ticker === 'DEPOT') && !o.initial && o.date.startsWith(y))
+    .filter((o) => (o.ticker === 'DCA' || o.ticker === 'DEPOT') && !o.initial && !o.owned && o.date.startsWith(y))
     .reduce((s, o) => s + (o.side === 'sell' || /^retrait/i.test(o.name) ? -1 : 1) * o.qty * o.price, 0);
-  return { savings, invest, total: savings + invest };
+  return { savings, invest, total: savings + invest - employeeOut(state, (d) => d.startsWith(y)) };
 }
 

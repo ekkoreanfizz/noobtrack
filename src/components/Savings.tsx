@@ -1,7 +1,7 @@
 import GlideBox from '@/components/GlideBox';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { AppState, SavingsAccount, SavingsDeposit } from '@/types';
-import { eur, eur0, uid } from '@/format';
+import { isoLocal, eur, eur0, uid } from '@/format';
 import { Modal, RowMenu } from '@/components/ui';
 import { SAVINGS_PRESETS } from '@/defaults';
 import { appliedRates, livretRate } from '@/rates';
@@ -10,6 +10,7 @@ import { QUICK_ACTION_EVENT, type TabId } from '@/components/Sidebar';
 import SavingsHero from '@/components/savings/SavingsHero';
 import ReserveCard from '@/components/savings/ReserveCard';
 import { reserveOf } from '@/reserve';
+import { deleteLivret, livretEmptied } from '@/closedAccounts';
 import AccountDetail from '@/components/savings/AccountDetail';
 import EditAccountModal, { type EditForm } from '@/components/savings/EditAccountModal';
 import { DASH_FRAME } from '@/components/dashboard/DashCard';
@@ -34,7 +35,7 @@ const REGULATED = ['livretA', 'ldds', 'lep', 'livretJeune'];
 
 export default function Savings({ state, set, year, go }: { state: AppState; set: (fn: (p: AppState) => AppState) => void; year: number; go: (t: TabId) => void }) {
   const today = new Date();
-  const todayIso = today.toISOString().slice(0, 10);
+  const todayIso = isoLocal(today);
   const accounts = state.savingsAccounts;
   const [move, setMove] = useState<MoveForm | null>(null);
   const [edit, setEdit] = useState<EditForm | null>(null);
@@ -129,6 +130,7 @@ export default function Savings({ state, set, year, go }: { state: AppState; set
   const setInterest = (d: SavingsDeposit, interest: boolean) => set((p) => ({
     ...p, savingsDeposits: (p.savingsDeposits ?? []).map((x) => (x.id === d.id ? { ...x, interest: interest || undefined } : x)),
   }));
+  const setOwned = (d: SavingsDeposit, owned: boolean) => set((p) => ({ ...p, savingsDeposits: (p.savingsDeposits ?? []).map((x) => (x.id === d.id ? { ...x, owned: owned || undefined } : x)) }));
   const delMove = (d: SavingsDeposit) => withUndo(`${d.amount >= 0 ? 'Versement' : 'Retrait'} de ${eur(Math.abs(d.amount))} supprimé`, () => set((p) => ({
     ...p,
     savingsAccounts: balanceShift(d.accountId, d.inBalance ? 0 : -d.amount)(p.savingsAccounts),
@@ -252,7 +254,7 @@ export default function Savings({ state, set, year, go }: { state: AppState; set
       )}
 
       <AccountDetail account={accounts.find((a) => a.id === detail) ?? null} deposits={state.savingsDeposits ?? []} onClose={() => setDetail(null)} onPast={(id) => { setDetail(null); openMove(id, 'in'); }}
-        actions={{ setInBalance, setInterest, delMove }} />
+        actions={{ setInBalance, setInterest, setOwned, delMove }} />
 
       {/* Versement / retrait */}
       {move && <MoveModal start={move} accounts={accounts} todayIso={todayIso} onClose={() => setMove(null)} onSave={saveMove} />}
@@ -264,14 +266,15 @@ export default function Savings({ state, set, year, go }: { state: AppState; set
       <Modal open={!!toDelete} onClose={() => setToDelete(null)} title="Supprimer le livret" maxWidth="max-w-sm">
         {toDelete && (
           <div>
-            <p className="text-sm text-ink">Supprimer « <strong>{toDelete.name}</strong> » ({eur(toDelete.balance)}) et ses mouvements ?</p>
+            <p className="text-sm text-ink">Supprimer « <strong>{toDelete.name}</strong> » ({eur(toDelete.balance)}){livretEmptied(toDelete) ? '' : ' et ses mouvements'} ?</p>
+            {livretEmptied(toDelete) && <p className="mt-1.5 text-xs text-ink-muted">Il est vide : ses mouvements restent comptés dans ton épargne de l’année.</p>}
             <p className="mt-1.5 text-xs text-ink-muted">Les lignes du budget reliées à ce livret restent, sans compte.</p>
             <div className="mt-4 flex justify-end gap-2">
               <button onClick={() => setToDelete(null)} className="btn-ghost">Annuler</button>
               <button onClick={() => {
                 const a = toDelete;
                 setToDelete(null);
-                withUndo(`${a.name} supprimé`, () => set((p) => ({ ...p, savingsAccounts: p.savingsAccounts.filter((x) => x.id !== a.id), savingsDeposits: (p.savingsDeposits ?? []).filter((d) => d.accountId !== a.id) })));
+                withUndo(`${a.name} supprimé`, () => set((p) => deleteLivret(p, a.id)));
               }} className="btn-primary bg-accent-red border-accent-red hover:bg-accent-red/90">Supprimer</button>
             </div>
           </div>

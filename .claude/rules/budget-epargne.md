@@ -13,6 +13,7 @@ paths:
 - `Budget` (+ BudgetFlow, RealVsPlanned, StatementImport, Subscriptions), bandeau `budget/BudgetHero` (+ `budgetYear.ts`). Flèches d'une année à l'autre (`stateFor`, `setYear`), le mois importé s'ouvre après l'import. Test `budget_janvier_ui.py`.
 - Budget réel : `budgetReal.ts` (`realMonth`, `lastImported` = mois ouvert par défaut, car Aubin importe une fois le mois terminé), `budget/RealHero` (pas de « resté » sans revenu lu ; virement reçu inconnu → « C'est un revenu ? »),
   `MonthBars`, `PlanRows`, le reste en `FoldCard`. Tests : `tests/logic/v33.ts`.
+- `realMonth.saved` retire l'argent sorti d'un autre compte le même mois (`accountMoves`).
 - Relevé du compte courant Bourso : PDF texte, `statementImport.ts`. Virement reçu nommé salaire/paie/rémunération = Revenu.
 - Abonnements : `subscriptions.ts` (`reviewSubscriptions` : hausse, nouveau, annuel qui revient, à résilier encore prélevé ; `subscriptionMarks`, `subscriptionSeen`), carte `Subscriptions.tsx` (coût par mois + alerte principale,
   « Voir le détail »), alerte dans « À faire » (`todos.ts`).
@@ -23,5 +24,8 @@ paths:
 ## Épargne et épargne salariale
 - Bandeaux `savings/SavingsHero`, `employee/EmployeeHero`. Mouvements par livret/plan (`savings/AccountDetail`, `employee/PlanMoves`). `savings/QuickMove.tsx` note un versement sur la carte du livret,
   `MoveModal` ne sert plus qu'aux intérêts et aux anciens mouvements, moyenne `paidPerMonth`.
+- Supprimer un livret ou un compte vidé garde ses mouvements et ses ordres (`closedAccounts.ts`) : un ordre peut donc viser un compte qui n'existe plus. Avec de l'argent dedans, tout part.
+- `owned` (mouvement de livret ou dépôt sur un compte) = argent déjà à lui (vente d'un bien…), mis à la main par le menu « ⋯ » : dans le solde, jamais dans « mis de côté ». Ne pas le mettre sur un virement entre deux comptes suivis : le retrait est déjà déduit. Argent sorti de l'épargne salariale : déduit par `employeeOut`.
+- Dates notées : `isoLocal()`, jamais `toISOString()` (la veille entre minuit et 1 h).
 - Réserve de sécurité : `reserve.ts` + `savings/ReserveCard`.
 - Épargne salariale : fonds `EmployeePlan.funds` (`employee/FundsModal`, `fundsTotal`/`moveIntoFund`).
