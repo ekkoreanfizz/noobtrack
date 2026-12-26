@@ -40,6 +40,6 @@ paths:
 - `components/Agenda.tsx` + `components/agenda/*`, calcul `agenda.ts`, `useAgenda.ts`. Taux, inflation et emploi = `agenda.json` (racine, dates des calendriers officiels, heures de Paris), lu sur GitHub `main` par `/api/agenda` :
   pousser ce seul fichier (monter `updated`) met l'appli à jour sans nouvelle version. Dates 2028 à ajouter fin 2027.
 - `agenda.json` › `results` : dates lues sur le site de l'entreprise, prioritaires sur Yahoo, jamais sur un calendrier tiers (dates estimées ou fausses). Yahoo n'a jamais de date pour LVMH ni Roche.
-- Résultats : calendrier Yahoo `calendar-events?tickersFilter=` (sans crumb, 4 mois, estimations écartées), lu 2 fois par jour, clé `noobtrack-agenda`. Géants suivis : `agendaCompanies.ts`.
-- `agenda/OwnResults.tsx` (« Résultats de tes titres », 8 puis « Voir N de plus », seul endroit qui dit « Date pas encore trouvée ») ; `bySector(events)` écarte les secteurs sans date.
+- Résultats : calendrier Yahoo `calendar-events?tickersFilter=` (sans crumb, 200 jours, estimations écartées), lu 2 fois par jour, clé `noobtrack-agenda`. Géants suivis : `agendaCompanies.ts`.
+- `agenda/OwnResults.tsx` (« Résultats de tes titres », les 4 prochaines dates, puis « Voir les N autres » avec les titres sans date ; seul endroit qui dit « Date pas encore trouvée ») ; `bySector(events)` écarte les secteurs sans date.
   Tests : `tests/logic/v29.ts`, `tests/e2e/agenda_ui.py`.

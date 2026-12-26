@@ -26,6 +26,9 @@ with sync_playwright() as p:
     res['filtre tes titres']='Saint-Gobain' in card('À venir') and 'Veolia' in card('À venir') and 'JPMorgan' not in card('À venir')
     own=card('Résultats de tes titres')
     res['tes titres en premier, triés par date']=own.index('Saint-Gobain')<own.index('Veolia') and 'dans 12 jours' in own
+    res['tes titres : sans date caché au départ']='Date pas encore trouvée' not in own
+    pg.get_by_role('region',name='Résultats de tes titres').get_by_role('button',name='Voir l').click()
+    own=card('Résultats de tes titres')
     res['tes titres : sans date seulement là']='Date pas encore trouvée' in own and 'Pas de date' not in card('Résultats par secteur')+card('À venir')
     pg.get_by_role('button',name='Taux et économie',exact=True).click()
     res['filtre taux']='Taux de la BCE' in card('À venir') and 'JPMorgan' not in card('À venir')

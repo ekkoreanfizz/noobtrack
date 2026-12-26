@@ -1,14 +1,14 @@
 /**
  * Dates of « Agenda ».
  *   POST /api/agenda { tickers } → { results: [{ ticker, date, when }] | null, official: {…agenda.json} | null }
- * Results of companies: Yahoo Finance's calendar, over the next 4 months. Only dates it does not flag as an estimate are kept.
+ * Results of companies: Yahoo Finance's calendar, over the next 200 days (yearly results of June seen in December). Only dates it does not flag as an estimate are kept.
  * Rates and figures of the economy: agenda.json at the root of the project (official calendars), read on GitHub so
  * that a changed date shows up without updating the app.
  */
 const OFFICIAL = 'https://raw.githubusercontent.com/ekkoreanfizz/noobtrack/main/agenda.json';
 const CALENDAR = 'https://query1.finance.yahoo.com/ws/screeners/v1/finance/calendar-events';
 const DAY = 24 * 3600 * 1000;
-const AHEAD = 120;
+const AHEAD = 200;
 const BATCH = 40;
 const MAX = 160;
 
