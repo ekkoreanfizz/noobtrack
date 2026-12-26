@@ -67,7 +67,6 @@ export default function Budget({ state: current, set, year, stateFor, setYear }:
   const data: BudgetData = editType
     ? { incomeSources: state.incomeSources, budgetExpenses: state.budgetExpenses, budgetSavings: state.budgetSavings }
     : getMonthData(state, monthIdx);
-  const monthsOnType = Array.from({ length: 12 }, (_, m) => m).filter((m) => !state.budgetMonths?.[m]).length;
 
   // Property loans (monthly payment + insurance) come from Immobilier: shown here, edited there.
   const loans = useMemo<BudgetExpense[]>(() => loanExpenses(state, editType ? undefined : `${thisYear}-${String(monthIdx + 1).padStart(2, '0')}`), [state, editType, thisYear, monthIdx]);
@@ -212,30 +211,24 @@ export default function Budget({ state: current, set, year, stateFor, setYear }:
   };
 
   const ownAmounts = isCustom ? `${monthName} a ses propres montants.` : `Une modification ici ne change que ${MONTHS[monthIdx]} ; le budget type reste le même.`;
-  // Où va l'argent
-  const flow = (
+  // Où va l'argent : dans le cadre brun, ou sur une carte quand un relevé est importé.
+  const flowCard = (band: boolean) => (
     <>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 className="text-[15px] font-semibold text-ink">{totalIncome > 0 ? `Où vont tes ${eur0(totalIncome)}` : 'Où va ton argent'}</h2>
-          {totalIncome > 0 && reste >= 0 && <span className="num text-[13px] text-ink-muted">taux d’épargne prévu : {fr(savingRate, 1)}&nbsp;%</span>}
-        </div>
-        <div role="radiogroup" aria-label="Vue du flux" className="hidden gap-1 sm:flex rounded-lg bg-bg-hover p-1 text-[13px]">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className={band ? 'text-[13px] font-normal text-[#e9dccd]' : 'text-[15px] font-semibold text-ink'}>Où va ton argent</h2>
+        <div role="radiogroup" aria-label="Vue du flux" className={`hidden gap-1 rounded-lg p-0.5 text-[12.5px] sm:flex ${band ? 'bg-white/10' : 'bg-bg-hover'}`}>
           {([['global', 'Vue globale'], ['detailed', 'Vue détaillée']] as const).map(([v, l]) => (
             <button key={v} role="radio" aria-checked={flowView === v} onClick={() => setFlowView(v)}
-              className={`rounded-md px-2.5 py-1 ${flowView === v ? 'bg-bg-card font-semibold text-ink shadow-sm' : 'text-ink-muted hover:text-ink'}`}>{l}</button>
+              className={`rounded-md px-2.5 py-0.5 ${band ? (flowView === v ? 'bg-white/20 font-semibold text-white' : 'text-[#e9dccd] hover:text-white') : flowView === v ? 'bg-bg-card font-semibold text-ink shadow-sm' : 'text-ink-muted hover:text-ink'}`}>{l}</button>
           ))}
         </div>
       </div>
-      {reste < 0 && <p className="mt-2 rounded-lg bg-accent-red/10 px-3 py-2 text-[13px] text-accent-red">Il manque {eur(-reste)} : les dépenses et l’épargne prévues dépassent les revenus de ce mois.</p>}
-      <div className="mt-2">
-        <BudgetFlow incomes={flowIncomes} groups={flowGroups} detailed={flowView === 'detailed'} />
-      </div>
+      <div className="mt-2 flex flex-1 items-center"><BudgetFlow incomes={flowIncomes} groups={flowGroups} detailed={flowView === 'detailed'} height={band ? 270 : 360} band={band} /></div>
     </>
   );
   // Les quatre blocs
   const blocks = (
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
         <Section title="Revenus" total={totalIncome} sub="Net versé, après impôt à la source. Les loyers viennent de l’Immobilier" onAdd={addIncome} addLabel="Ajouter un revenu" empty="Aucun revenu pour l’instant.">
           {manualRentLike && <p className="border-t border-line py-2 text-xs text-accent-amber">Les loyers sont repris de la page Immobilier : vérifie qu’une ligne saisie à la main ne fait pas doublon.</p>}
           {incomes.map((i) => i.id.startsWith(RENT_PREFIX) ? (
@@ -244,7 +237,7 @@ export default function Budget({ state: current, set, year, stateFor, setYear }:
             <Row key={i.id} name={i.name} placeholder="Ex. Salaire" amount={i.amount} autoFocus={focusId === i.id}
               unit={i.frequency === 'yearly' ? '€/an' : '€'} note={incomeNote(i)}
               tag={(
-                <div className="flex flex-wrap gap-1 sm:flex-col sm:flex-nowrap">
+                <div className="flex gap-2">
                   <select aria-label={`Type de ${i.name || 'ce revenu'}`} value={incomeKindOf(i) ?? ''} onChange={(e) => setIncome(i.id, { kind: (e.target.value || undefined) as IncomeSource['kind'] })} className={selectCls}>
                     <option value="">Type…</option>
                     {INCOME_KINDS.map((k) => <option key={k.id} value={k.id}>{k.label}</option>)}
@@ -302,7 +295,7 @@ export default function Budget({ state: current, set, year, stateFor, setYear }:
                     const lbl = targets.find((x) => x.id === t)?.label;
                     // The link counts for every month (budget type and months with their own figures).
                     setPlan((p) => linkSaving(p, s.id, t, lbl));
-                  }} className="max-w-[140px] rounded-md border border-line bg-bg-input px-1.5 py-1 text-xs text-ink-muted">
+                  }} className={selectCls}>
                     <option value="">Compte…</option>
                     {['Investissements', 'Épargne'].map((g) => targets.some((x) => x.group === g) && (
                       <optgroup key={g} label={g}>{targets.filter((x) => x.group === g).map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}</optgroup>
@@ -323,7 +316,7 @@ export default function Budget({ state: current, set, year, stateFor, setYear }:
         <div>
           <h1 className="font-display text-[22px] font-semibold text-ink">Ton budget type</h1>
           <p className="mt-1.5 text-[13px] text-ink-muted">
-            Utilisé par les mois qui n’ont pas leurs propres montants ({monthsOnType} mois sur 12 en {thisYear}). Chaque changement s’applique à tous ces mois.{' '}
+            Sert à tous les mois que tu n’as pas modifiés.{' '}
             <button onClick={() => setEditType(false)} className="font-semibold text-brand hover:underline">Retour à {MONTHS[monthIdx]}</button>
           </p>
         </div>
@@ -344,10 +337,11 @@ export default function Budget({ state: current, set, year, stateFor, setYear }:
         year={thisYear} month={monthIdx} onMonth={openMonth} canBack={monthIdx > 0 || canOpen(thisYear - 1)} canNext={monthIdx < 11 || canOpen(thisYear + 1)} /> : (
       <BudgetHero year={thisYear} month={monthIdx} editType={editType} onMonth={openMonth} canBack={monthIdx > 0 || canOpen(thisYear - 1)} canNext={monthIdx < 11 || canOpen(thisYear + 1)}
         totals={{ month: monthIdx, income: totalIncome, fixed: totalFixed, courantes: totalCourantes, savings: totalSavings, reste, custom: isCustom }}
-        year12={editType ? Array.from({ length: 12 }, (_, m) => ({ month: m, income: totalIncome, fixed: totalFixed, courantes: totalCourantes, savings: totalSavings, reste, custom: false })) : year12}
+        flow={flowCard(true)}
         paid={paidTotal} scheduled={scheduledTotal} />
       )}
       </div>
+      {!folded && blocks}
       {!editType && !folded && <p className="-mt-2 text-[12.5px] text-ink-muted">{ownAmounts}</p>}
 
       {!editType && (
@@ -369,7 +363,7 @@ export default function Budget({ state: current, set, year, stateFor, setYear }:
 
       {folded ? (
         <>
-          <FoldCard id="budget-flux" title="Où vont tes revenus" summary={totalIncome > 0 ? `budget prévu : ${eur0(totalIncome)} par mois, ${reste < 0 ? `il manque ${eur0(-reste)}` : `${fr(savingRate, 1)}\u00a0% épargnés`}` : 'aucun revenu prévu'}>{flow}</FoldCard>
+          <FoldCard id="budget-flux" title="Où vont tes revenus" summary={totalIncome > 0 ? `budget prévu : ${eur0(totalIncome)} par mois, ${reste < 0 ? `il manque ${eur0(-reste)}` : `${fr(savingRate, 1)}\u00a0% épargnés`}` : 'aucun revenu prévu'}>{flowCard(false)}</FoldCard>
           <FoldCard id="budget-prevus" title="Mes montants prévus" summary={`Revenus ${eur0(totalIncome)} · fixes ${eur0(totalFixed)} · courantes ${eur0(totalCourantes)} · épargne ${eur0(totalSavings)}`}>
             <p className="mb-3 text-[12.5px] text-ink-muted">{ownAmounts}</p>
             {blocks}
@@ -379,7 +373,9 @@ export default function Budget({ state: current, set, year, stateFor, setYear }:
             <MonthBars months={months} onMonth={openMonth} height={210} />
           </FoldCard>
         </>
-      ) : <><section className={`${card} px-5 py-4`}>{flow}</section>{blocks}</>}
+      ) : !editType && (
+        <FoldCard id="budget-mois" title="Mois par mois" summary="reste libre prévu, sur l’année"><MonthBars months={months} onMonth={openMonth} height={210} /></FoldCard>
+      )}
 
       {undo && (
         <Toast className="num inset-x-4 bottom-24 z-50 flex items-center justify-between gap-4 rounded-lg bg-ink px-4 py-3 text-sm text-bg-base shadow-xl md:inset-x-auto md:bottom-7 md:left-1/2 md:-translate-x-1/2">

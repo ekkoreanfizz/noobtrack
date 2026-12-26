@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import MonthBars from '@/components/budget/MonthBars';
+import type { ReactNode } from 'react';
 import { eur0, fr } from '@/format';
 import { lowerSavings, type MonthTotals } from '@/budgetYear';
 
@@ -27,8 +27,8 @@ export function MonthNav({ year, month, onMonth, canBack, canNext }: { year: num
 }
 
 /** Band of the Budget page: what is left of the month, how the income is split, and the free money month by month. */
-export default function BudgetHero({ year, month, totals, year12, editType, paid, scheduled, onMonth, canBack, canNext }: {
-  year: number; month: number; totals: MonthTotals; year12: MonthTotals[]; editType: boolean;
+export default function BudgetHero({ year, month, totals, editType, paid, scheduled, onMonth, canBack, canNext, flow }: {
+  year: number; month: number; totals: MonthTotals; editType: boolean; /** Where the money goes, on the right. */ flow: ReactNode;
   /** Savings already paid in and scheduled this month (accounts linked to the lines). */
   paid: number; scheduled: number; onMonth: (m: number) => void; canBack: boolean; canNext: boolean;
 }) {
@@ -37,13 +37,12 @@ export default function BudgetHero({ year, month, totals, year12, editType, paid
   const spent = fixed + courantes;
   const split = income > 0 ? PARTS.map((p) => ({ ...p, value: Math.max(0, totals[p.key]) })).filter((p) => p.value > 0) : [];
   const splitTotal = split.reduce((s, p) => s + p.value, 0);
-  const yearReste = year12.reduce((s, t) => s + t.reste, 0);
 
   return (
     <section aria-label="Budget du mois" className={BAND}>
       <div className="flex min-w-0 flex-col">
         {editType ? (
-          <div className="text-[13px] text-[#e9dccd]">Budget type · utilisé par les mois sans montants à eux</div>
+          <div className="text-[13px] text-[#e9dccd]">Un mois ordinaire</div>
         ) : (
           <MonthNav year={year} month={month} onMonth={onMonth} canBack={canBack} canNext={canNext} />
         )}
@@ -75,9 +74,8 @@ export default function BudgetHero({ year, month, totals, year12, editType, paid
         </div>
       </div>
       <div className="flex min-w-0 flex-col">
-        <div className="num text-[13px] text-[#e9dccd]">Reste libre prévu, mois par mois · <b className="font-semibold text-white">{eur0(yearReste)}</b> sur l’année</div>
-        <div className="mt-2 min-h-[200px] flex-1"><MonthBars band height="100%" months={year12.map((t) => ({ month: t.month, value: t.reste }))} current={editType ? undefined : month} onMonth={editType ? undefined : onMonth} /></div>
-        {lowerSavings(totals) ? <p className="num mt-1 text-[13px] text-[#ffe0b0]">{lowerSavings(totals)}</p> : <p className="mt-1 text-[12px] text-[#e0cfbd]">Clique sur un mois pour l’ouvrir. Une prime versée une fois par an fait monter son mois.</p>}
+        {flow}
+        {lowerSavings(totals) && <p className="num mt-1 text-[13px] text-[#ffe0b0]">{lowerSavings(totals)}</p>}
       </div>
     </section>
   );
