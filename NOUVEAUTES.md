@@ -1,47 +1,6 @@
-- Une forte baisse ou une forte hausse de la Bourse compte maintenant dans la Vue d'ensemble et le Bilan, même le premier mois
-- Fichier de données abîmé : l'appli te prévient et te propose de reprendre une copie, au lieu de s'ouvrir comme si de rien n'était. Elle te prévient aussi si elle n'arrive plus à enregistrer
-- Mise à jour coupée : un message et un bouton « Réessayer », à partir de la prochaine mise à jour
-- Bilan : les remboursements viennent en moins de tes dépenses, et les dividendes d'un compte en dollars sont comptés en euros
-- Performance : une vente ne fausse plus le pourcentage, et la page Investissements donne le même chiffre que l'onglet Performance
-- Projection des dividendes en euros d'aujourd'hui : les montants sont plus bas qu'avant, mais plus réalistes
-- Épargne : tu notes un versement directement sur la carte du livret, les anciens versements sont dans « Mouvements », et tu vois combien tu verses en moyenne par mois
-- Investissements : une échelle en % et la légende en haut de la courbe. « + Nouvel ordre » est maintenant dans chaque compte
-- Les montants ne sortent plus de leur case
-- Fiche d'un titre : flèches ‹ › (ou celles du clavier) pour passer au titre suivant en gardant le même onglet, et « Agrandir » pour voir le graphique sur tout l'écran
-- Mes titres : tes alertes de prix en une liste, une seule recherche en haut de la page, et un avertissement si les notifications du soir sont coupées
-- Menu de gauche : patrimoine, crédits et reste du budget en plus. Pour cacher les montants : Réglages › Apparence › « Montants dans le menu »
-- Après un ordre : « Achat noté » avec « Annuler ». Si la taxe d'achat n'a pas pu être calculée, l'appli te le dit
-- Budget : si tes dépenses et ton épargne prévues dépassent tes revenus, l'appli dit « pas tenable » et de combien baisser l'épargne
-- Bilan : le mois affiche « Reste libre » ou « Il manque », et les loyers comptent dans les revenus
-- Restaurer une sauvegarde remet tout comme ce jour-là, sans mélange avec les données d'aujourd'hui
-- « À surveiller » dit maintenant pourquoi (par exemple « Résultats jeudi »), et l'appli n'invente plus de cause quand un titre bouge sans article trouvé
-- Le grand cadre en haut a la même hauteur sur toutes les pages, et les titres de page la même taille
-- Investissements : « Tes comptes » plus léger, avec une barre par compte et le gain à côté du montant. Sous-secteurs au choix à côté des secteurs, carte des plus-values réalisées et onglet Performance allégé
-- « Personnaliser » : chaque carte peut prendre la moitié ou toute la ligne, aussi dans la Vue d'ensemble et Marché
-- Dividendes projetés avec trois rendements, les mêmes que dans Avenir
-- Épargne salariale : un versement se note avec « Verser », sur chaque plan
-- Immobilier : chaque bien est un dessin qui se remplit avec la part déjà à toi. Un clic ouvre le détail, et un bien s'ajoute en trois étapes
-- Rachat ou renégociation de prêt : bouton « Mon prêt change ». Tu vois ce que tu gagnes ou perds, frais compris, avant d'enregistrer. Crédits, Budget et Bilan suivent
-- Objets de valeur : une vitrine avec des rayons à toi, une recherche, et les prix à mettre à jour l'un après l'autre. La liste reste à un clic
-- Des animations courtes en plus : lignes qui glissent quand tu tries ou supprimes, jauges qui avancent, mois du Budget, « Enregistré » à la place du bouton
-- Agenda : les prochains résultats de tes titres et de ta watchlist sont en haut de la page, les secteurs ne montrent que de vraies dates, et 4 dates manquantes sont ajoutées (Roche, Iberdrola, Rheinmetall, Enel)
-- Si tu n'avais pas encore la 1.9.30 : haut de la fiche d'un titre allégé, un avis par onglet, tendances dites en durées
-- Si tu n'avais pas encore la 1.9.29 : des rendements plus prudents dans « Prix ». L'appli ne suppose plus que l'action se revendra plus cher, par rapport à son bénéfice, qu'à ton achat, et limite au départ la croissance du bénéfice à 8 % par an
-- Si tu n'avais pas encore la 1.9.28 : onglet « Trouver une entreprise » dans Mes titres (environ 1 350 entreprises notées), l'actualité du jour et la tendance des grands indices dans Marché › Jour
-- Si tu n'avais pas encore la 1.9.27 : carte « Prélèvements à vérifier » dans Budget
-- Si tu n'avais pas encore la 1.9.26 : tracés de Tino ou de l'appli au choix, boutons « Volume » et « RSI », retours sur les moyennes 100 et 200 semaines
-- Si tu n'avais pas encore la 1.9.25 : zones de Tino pour 47 actions de plus, « Vue par Tino le … » en haut de la fiche
-- Si tu n'avais pas encore la 1.9.24 : Budget autour du dernier mois importé, « Personnaliser » à côté de la page, animations courtes
-- Si tu n'avais pas encore la 1.9.23 : menu plus court (Marché en onglets, « Analyser un titre » dans Mes titres), ligne « Position » dans « À regarder aujourd'hui », Composition et Frais repliés
-- Si tu n'avais pas encore la 1.9.22 : résultat des signes affiché, case « Secteur », semaine comptée depuis lundi partout, alerte PER seulement si elle baisse ton impôt, une carte en panne ne bloque plus l'appli
-- Si tu n'avais pas encore la 1.9.21 : hauts de canal et derniers sommets mieux tracés sur les graphiques, épaisseur des tracés réglable
-- Si tu n'avais pas encore la 1.9.20 : Avenir en trois scénarios, « Rembourser en avance ou placer ? » dans Crédits, dividendes comptés dans ta performance
-- Si tu n'avais pas encore la 1.9.19 : dans « À regarder aujourd'hui », une ligne « Prix » dit où en est le cours face à son prix habituel
-- Si tu n'avais pas encore la 1.9.18 : pages « Crédits » et « Avenir », « Ton brief » sur la Vue d'ensemble, Investissements et Bilan en onglets, Réglages › Automatismes, dates des cours corrigées
-- Si tu n'avais pas encore la 1.9.17 : onglet « Chère ou pas ? » dans la fiche d'un titre
-- Si tu n'avais pas encore la 1.9.16 : mot de passe obligatoire, données chiffrées et clé de secours à noter (sans mot de passe ni clé, tes données sont perdues), Réglages rangé en onglets
-- Si tu n'avais pas encore la 1.9.15 : faux cours d'un fonds de PER ou d'assurance vie corrigés, durée « 1 sem. » sur les courbes
-- Si tu n'avais pas encore la 1.9.14 : page Secteurs plus détaillée (onglet « Tout le détail ») et cartes courtes dans Marché du jour et de la semaine
-- Si tu n'avais pas encore la 1.9.13 : nouvelle page « Agenda » dans Investir (décisions sur les taux, inflation, emploi, résultats des grandes entreprises)
-- Si tu n'avais pas encore la 1.9.12 : Ressources garde la dernière vidéo connue quand YouTube est en panne
-- Si tu n'avais pas encore la 1.9.11 : cours toujours convertis en euros, divisions d'actions repérées, « Année par année » corrigé, dividendes exceptionnels mieux comptés, et données récentes protégées
+- Courbe de ton patrimoine : un bien, un objet ou un crédit ajouté ou supprimé pendant ton premier mois ne cache plus les jours d'avant. Il est compté depuis le début de la courbe
+- Quelques euros de différence ne dessinent plus une grande pente, et un gain de 0 € n'a plus de flèche
+- Vue d'ensemble : la carte Investissements tient sur une ligne, avec le gain et son pourcentage
+- Agenda : seulement les 4 prochains résultats de tes titres, les autres derrière un lien, et des dates lues plus loin (Wavestone, Neurones)
+- Ouverture : un seul bouton, Windows Hello. Le mot de passe est derrière le lien « Utiliser le mot de passe »
+- Supprimer un compte d'investissement enlève aussi les dividendes que tu y avais notés
