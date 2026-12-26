@@ -30,3 +30,13 @@ export function deleteAccount(s: AppState, id: string): AppState {
     dividends: keep ? (s.dividends ?? []).map((d) => (d.envelopeId === id ? { ...d, amount: dividendEur(d, s.brokerEnvelopes) } : d)) : (s.dividends ?? []).filter((d) => d.envelopeId !== id),
   };
 }
+
+/** Same rule for an employee plan. */
+export function deletePlan(s: AppState, id: string): AppState {
+  const gone = s.employeePlans?.find((p) => p.id === id);
+  return {
+    ...s,
+    employeePlans: (s.employeePlans ?? []).filter((p) => p.id !== id),
+    employeeMoves: gone && livretEmptied(gone) ? s.employeeMoves : (s.employeeMoves ?? []).filter((m) => m.planId !== id),
+  };
+}

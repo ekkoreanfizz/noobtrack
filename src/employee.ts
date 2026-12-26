@@ -3,6 +3,13 @@ import type { AppState, EmployeeMoveKind, EmployeePlanKind } from '@/types';
 /** Total of the employee savings plans (balances of the last statements). */
 export const employeeTotal = (s: AppState): number => (s.employeePlans ?? []).reduce((t, p) => t + (p.balance || 0), 0);
 
+/**
+ * Money taken out of the plans on the days kept by `inside`, what was paid from one plan into another set aside. It was
+ * already owned: paid into a livret or an investment account, it is not new savings.
+ */
+export const employeeOut = (s: Pick<AppState, 'employeeMoves'>, inside: (date: string) => boolean): number =>
+  Math.max(0, -(s.employeeMoves ?? []).filter((m) => (m.kind === 'retrait' || m.kind === 'versement') && inside(m.date)).reduce((t, m) => t + m.amount, 0));
+
 export const PLAN_KINDS: { id: EmployeePlanKind; label: string; locked: string }[] = [
   { id: 'PEE', label: 'PEE (plan d’épargne entreprise)', locked: 'bloqué 5 ans (sauf cas de déblocage anticipé)' },
   { id: 'PER collectif', label: 'PER collectif (PERECO)', locked: 'bloqué jusqu’à la retraite (sauf cas prévus, comme l’achat de la résidence principale)' },

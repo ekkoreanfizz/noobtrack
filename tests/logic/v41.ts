@@ -1,5 +1,5 @@
 import { computeBilan } from '@/bilan';
-import { accountEmptied, deleteAccount, deleteLivret } from '@/closedAccounts';
+import { accountEmptied, deleteAccount, deleteLivret, deletePlan } from '@/closedAccounts';
 import { realMonth } from '@/budgetReal';
 import { defaultYearState } from '@/defaults';
 import { recordDailySnapshots, type NetWorthSnapshot } from '@/localSnapshots';
@@ -77,6 +77,14 @@ eq('bien ajouté le 1er mois : pas une hausse', round(computeBilan(typed.s, sett
 const loan = { ...home, name: 'Appartement', estimatedValue: 200000, loanInitialCapital: 150000, loanRate: 1.5, loanDurationMonths: 240, loanMonthlyPayment: 723.82, remainingCredit: 120000, loanStart: '2022-05' };
 const paced = play('2026-10-01', {}, { ...start(), realEstateAssets: [loan] });
 eq('même rythme : les mois suivis seulement', yearStory(paced.s, paced.nw, paced.pf, 2026, new Date()).pace, 6900);
+
+const pee = play('2026-10-01', { [DAY]: [(s, d) => ({ ...s, employeePlans: [{ ...s.employeePlans![0], balance: 0 }], employeeMoves: [{ id: 'm', date: d, planId: 'pee', kind: 'retrait', amount: -4000 }] }), pay('la', 4000)], '2026-12-15': [pay('la', 300)] }, { ...start(), employeePlans: [{ id: 'pee', name: 'PEE', kind: 'PEE', balance: 4000 }] });
+eq('épargne salariale vers livret, et 300 € vraiment versés', [round(december(pee).saved), savedInYear(pee.s, 2026).total, realMonth(pee.s, 2026, 11, new Date())?.saved], [300, 300, 300]);
+eq('épargne salariale vidée puis supprimée : même total', savedInYear(deletePlan(pee.s, 'pee'), 2026).total, 300);
+const sold = play('2026-10-01', { [DAY]: [(s) => ({ ...s, realEstateAssets: [] }), pay('la', 13000), pay('la', 300), (s) => ({ ...s, savingsDeposits: s.savingsDeposits.map((x) => (x.amount === 13000 ? { ...x, owned: true } : x)) })] }, { ...start(), realEstateAssets: [home] });
+eq('bien vendu, argent marqué « déjà à toi »', [round(december(sold).saved), savedInYear(sold.s, 2026).total, realMonth(sold.s, 2026, 11, new Date())?.saved, part(sold, /Versements/)], [300, 300, 300, 13300]);
+const invested = { ...start(), brokerOrders: [order({ date: DAY, ticker: 'DEPOT', name: 'Apport', price: 5000, owned: true }), order({ date: DAY, ticker: 'DEPOT', name: 'Apport', price: 100 })] };
+eq('… sur un compte d’investissement', savedInYear(invested, 2026).total, 100);
 
 Object.assign(g, { Date: before.d, localStorage: before.l, window: before.w, CustomEvent: before.c });
 console.log(`essais de la vraie vie : ${ok} OK, ${ko} KO`);

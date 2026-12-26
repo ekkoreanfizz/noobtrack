@@ -130,6 +130,8 @@ export interface BrokerOrder {
   fxRate?: number;
   /** Line already held when it was added (price = the bank's PRU, fees inside it): no cash moved. */
   initial?: boolean;
+  /** Deposit of money already owned before (sale of a property…): not new savings. */
+  owned?: boolean;
   /** Dates of the share splits already counted in this order, or answered « already done » (see splits.ts). */
   splitsSeen?: string[];
 }
@@ -437,6 +439,8 @@ export interface SavingsDeposit {
   inBalance?: boolean;
   /** Interest paid by the bank: in the balance, but not money put aside. */
   interest?: boolean;
+  /** Money already owned before (sale of a property, of an object…): paid in, but not new savings. */
+  owned?: boolean;
 }
 
 export interface TaxBracket {

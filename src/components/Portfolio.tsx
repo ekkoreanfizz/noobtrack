@@ -319,7 +319,8 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
       <CustomBar labels={view === 'all' ? OVERVIEW_LABELS : LABELS} /></>}
 
       <Modal open={panel === 'historique'} onClose={() => setPanel(null)} title={view === 'all' ? 'Historique des opérations' : `Historique · ${viewEnv?.name ?? ''}`} maxWidth="max-w-4xl">
-        <History orders={scopeOrders} view={view} envelopes={state.brokerEnvelopes} onEdit={openEditOrder} onDelete={deleteOrder} />
+        <History orders={scopeOrders} view={view} envelopes={state.brokerEnvelopes} onEdit={openEditOrder} onDelete={deleteOrder}
+          onOwned={(o, owned) => set((p) => ({ ...p, brokerOrders: p.brokerOrders.map((x) => (x.id === o.id ? { ...x, owned: owned || undefined } : x)) }))} />
       </Modal>
       <Modal open={panel === 'versements'} onClose={() => setPanel(null)} title={view === 'all' ? 'Versements programmés' : `Versements programmés · ${viewEnv?.name ?? ''}`} maxWidth="max-w-3xl">
         <DcaSection state={state} set={set} schedules={scopeDca} open={showAddDca} onOpen={() => setShowAddDca(true)} onClose={() => setShowAddDca(false)} />

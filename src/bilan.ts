@@ -7,6 +7,7 @@ import { realMonth } from '@/budgetReal';
 import { loanSchedule } from '@/realEstate';
 import { TRANSFER, INCOME } from '@/statementImport';
 import { isoLocal } from '@/format';
+import { employeeOut } from '@/employee';
 
 export interface BilanPart { label: string; value: number }
 export interface Bilan {
@@ -141,12 +142,13 @@ export function computeBilan(state: AppState, snaps: NetWorthSnapshot[], year: n
   const firstDay = snaps.reduce<string | null>((m, s) => (m === null || s.date < m ? s.date : m), null);
   const savedStart = firstDay && firstDay.slice(0, 7) > from.slice(0, 7) && firstDay <= to ? `${firstDay.slice(0, 7)}-01` : from;
   const put = (d1: string) => ({
-    broker: state.brokerOrders.filter((o) => (o.ticker === 'DEPOT' || o.ticker === 'DCA') && inPeriod(o.date, d1, to)).reduce((s, o) => s + (o.side === 'sell' || /^retrait/i.test(o.name) ? -1 : 1) * o.qty * o.price, 0),
-    savings: (state.savingsDeposits ?? []).filter((d) => !d.interest && inPeriod(d.date, d1, to)).reduce((s, d) => s + d.amount, 0),
+    broker: state.brokerOrders.filter((o) => (o.ticker === 'DEPOT' || o.ticker === 'DCA') && !o.owned && inPeriod(o.date, d1, to)).reduce((s, o) => s + (o.side === 'sell' || /^retrait/i.test(o.name) ? -1 : 1) * o.qty * o.price, 0),
+    savings: (state.savingsDeposits ?? []).filter((d) => !d.interest && !d.owned && inPeriod(d.date, d1, to)).reduce((s, d) => s + d.amount, 0),
+    employee: employeeOut(state, (d) => inPeriod(d, d1, to)),
     loans: state.realEstateAssets.flatMap((x) => loanSchedule(x) ?? []).filter((r) => r.month >= d1.slice(0, 7) && r.month <= ymTo).reduce((s, r) => s + r.principal, 0),
   });
   // Net of all the accounts: money moved from one to another (a PEA emptied into a livret) is not money put aside.
-  const p = put(from), total = (x: typeof p) => Math.max(0, x.broker + x.savings) + x.loans;
+  const p = put(from), total = (x: typeof p) => Math.max(0, x.broker + x.savings - x.employee) + x.loans;
   const saved = total(p);
   const savedIncome = months.filter((m) => `${year}-${String(m + 1).padStart(2, '0')}` >= savedStart.slice(0, 7)).reduce((s, m) => s + incomeOf(m), 0);
   const savedSince = total(put(savedStart)), savingRate = savedIncome > 0 ? savedSince / savedIncome : null;
