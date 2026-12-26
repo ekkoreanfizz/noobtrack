@@ -12,7 +12,7 @@ export function chartTip({ title, value, name, total }: {
   /** Value of a line. */
   value: (v: number, item: Item) => ReactNode;
   /** Name of a series from its key, when the chart's own names are not the ones to show. */
-  name?: (key: string) => string;
+  name?: (key: string, item: Item) => string;
   /** A last line under the series (a total, a gap…), from the hovered row. */
   total?: (row: Record<string, unknown>) => ReactNode;
 }) {
@@ -26,7 +26,7 @@ export function chartTip({ title, value, name, total }: {
         {rows.map((p) => (
           <div key={String(p.dataKey ?? p.name)} className="flex items-center gap-2">
             <span className="h-2 w-2 shrink-0 rounded-sm" style={{ background: p.color }} />
-            <span className="flex-1 text-ink-muted">{name ? name(String(p.dataKey ?? p.name)) : String(p.name ?? '')}</span>
+            <span className="flex-1 text-ink-muted">{name ? name(String(p.dataKey ?? p.name), p) : String(p.name ?? '')}</span>
             <span className="font-semibold text-ink">{value(Number(p.value), p)}</span>
           </div>
         ))}
