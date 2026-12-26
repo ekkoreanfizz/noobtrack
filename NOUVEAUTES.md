@@ -20,6 +20,11 @@
 - « Personnaliser » : chaque carte peut prendre la moitié ou toute la ligne, aussi dans la Vue d'ensemble et Marché
 - Dividendes projetés avec trois rendements, les mêmes que dans Avenir
 - Épargne salariale : un versement se note avec « Verser », sur chaque plan
+- Immobilier : chaque bien est un dessin qui se remplit avec la part déjà à toi. Un clic ouvre le détail, et un bien s'ajoute en trois étapes
+- Rachat ou renégociation de prêt : bouton « Mon prêt change ». Tu vois ce que tu gagnes ou perds, frais compris, avant d'enregistrer. Crédits, Budget et Bilan suivent
+- Objets de valeur : une vitrine avec des rayons à toi, une recherche, et les prix à mettre à jour l'un après l'autre. La liste reste à un clic
+- Des animations courtes en plus : lignes qui glissent quand tu tries ou supprimes, jauges qui avancent, mois du Budget, « Enregistré » à la place du bouton
+- Agenda : les prochains résultats de tes titres et de ta watchlist sont en haut de la page, les secteurs ne montrent que de vraies dates, et 4 dates manquantes sont ajoutées (Roche, Iberdrola, Rheinmetall, Enel)
 - Si tu n'avais pas encore la 1.9.30 : haut de la fiche d'un titre allégé, un avis par onglet, tendances dites en durées
 - Si tu n'avais pas encore la 1.9.29 : des rendements plus prudents dans « Prix ». L'appli ne suppose plus que l'action se revendra plus cher, par rapport à son bénéfice, qu'à ton achat, et limite au départ la croissance du bénéfice à 8 % par an
 - Si tu n'avais pas encore la 1.9.28 : onglet « Trouver une entreprise » dans Mes titres (environ 1 350 entreprises notées), l'actualité du jour et la tendance des grands indices dans Marché › Jour
