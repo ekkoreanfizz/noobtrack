@@ -18,6 +18,7 @@ paths:
   chiffrées (`noobitracker-coffre` dans le navigateur, même format dans `donnees/noobtrack.json`, les copies et les sauvegardes). Seuls le thème et le zoom restent lisibles.
 - `src/vault/` : `crypto.ts` (AES-256-GCM, clé de données emballée par mot de passe PBKDF2 600 000, clé de secours, Windows Hello « prf »), `session.ts` (ouverture, verrou, choix des données), `window.ts` (une fenêtre à la fois),
   `idle.ts`, `copies.ts` (chiffre les anciennes copies via `/api/copies`), `ways.ts`, `remember.ts` (propose au navigateur d'enregistrer le mot de passe). Écrans `components/vault/*`, ouverts par `Gate` avant que `App` soit chargée.
+  `LockScreen` : Windows Hello activé → son bouton seul, le champ du mot de passe n'existe dans la page qu'après « Utiliser le mot de passe » (sinon Chrome ouvre son cadre dès l'ouverture) ; sans lui, le champ directement.
 - Perdre mot de passe ET clé de secours = données perdues. Test : `tests/e2e/coffre_ui.py` (son propre serveur), logique `tests/logic/coffre.ts`.
 
 ## Fichier de données

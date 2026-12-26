@@ -43,7 +43,7 @@ export default function AgendaList({ events }: { events: AgendaEvent[] }) {
           ))}
         </div>
       ))}
-      {!weeks.length && <p className="mt-3 text-[13px] text-ink-muted">{filter === 'miens' ? 'Aucune date connue pour tes actions et ta watchlist dans les 4 prochains mois. Les ETF n’ont pas de résultats.' : 'Aucune date connue pour le moment.'}</p>}
+      {!weeks.length && <p className="mt-3 text-[13px] text-ink-muted">{filter === 'miens' ? 'Aucune date connue pour tes actions et ta watchlist dans les 6 prochains mois. Les ETF n’ont pas de résultats.' : 'Aucune date connue pour le moment.'}</p>}
       {weeks.length > FIRST && <button type="button" onClick={() => setAll((v) => !v)} className="mt-3 text-[13px] font-semibold text-ink-muted underline hover:text-ink">{all ? 'Voir moins' : 'Voir les semaines suivantes'}</button>}
       <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-ink-muted">
         {KINDS.map(([k, label]) => <span key={k} className="flex items-center gap-1.5"><span aria-hidden className={`h-2.5 w-2.5 rounded-full ${DOT[k]}`} />{label}</span>)}

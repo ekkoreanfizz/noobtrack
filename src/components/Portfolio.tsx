@@ -139,6 +139,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
       brokerOrders: p.brokerOrders.filter((o) => o.envelopeId !== id),
       holdings: p.holdings.filter((h) => h.envelopeId !== id),
       dcaSchedules: p.dcaSchedules.filter((d) => d.envelopeId !== id),
+      dividends: (p.dividends ?? []).filter((d) => d.envelopeId !== id),
     }));
     setEnvToDelete(null);
     setSelectedEnvId(null);

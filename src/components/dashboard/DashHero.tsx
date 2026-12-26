@@ -2,8 +2,7 @@ import Amount from '@/components/Amount';
 import { useState } from 'react';
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { NetWorthSnapshot } from '@/localSnapshots';
-import { at, periodFrom, trackingStart } from '@/netWorthPeriod';
-import type { Snapshot } from '@/types';
+import { at, periodFrom } from '@/netWorthPeriod';
 import { chartTip } from '@/components/ChartTip';
 import { eur0, fr } from '@/format';
 import PeriodButtons from '@/components/PeriodButtons';
@@ -21,17 +20,17 @@ export interface Post { label: string; value: number }
  * The overview's band: net worth, what the investments earned this month, the split in one bar,
  * and the curve of the recorded days (1 month / 6 months / 1 year / all).
  */
-export default function DashHero({ netWorth, debt = 0, earned, posts, snaps, pf }: {
+export default function DashHero({ netWorth, debt = 0, earned, posts, snaps, carried }: {
   netWorth: number;
   /** Loans that are not on a property, taken off the net worth. */
   debt?: number;
   earned: { gain: number; label: string } | null;
   posts: Post[];
+  /** Days the curve is read on (`settled`), and the last one completed with a property or an object typed in after it. */
   snaps: NetWorthSnapshot[];
-  pf: Snapshot[];
+  carried: string;
 }) {
-  // The first days, when the accounts were typed in one by one, are not a rise: the curve starts after them.
-  const first = trackingStart(snaps, pf), last = snaps[snaps.length - 1]?.date ?? '';
+  const first = snaps[0]?.date ?? '', last = snaps[snaps.length - 1]?.date ?? '';
   const [asked, setPeriod] = useState<CurvePeriod>('1y');
   const period = openPeriod(asked, first, last);
   const total = posts.reduce((s, p) => s + p.value, 0);
@@ -40,6 +39,10 @@ export default function DashHero({ netWorth, debt = 0, earned, posts, snaps, pf 
   // Today's record is up to 30 seconds behind a refresh of the prices: its point is the figure written in large.
   const now = new Date(), today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   const curve = snaps.filter((s) => a && s.date >= a.date).map((s) => ({ date: s.date, t: dayMs(s.date), value: s.date === today ? netWorth : s.total }));
+  // A few euros on a large net worth must not fill the height of the band: at least 0,2 % of it from bottom to top.
+  const values = curve.map((c) => c.value), low = Math.min(...values), high = Math.max(...values);
+  const room = Math.max((high - low) * 0.06, (Math.max(Math.abs(low), Math.abs(high)) * 0.002 - (high - low)) / 2);
+  const flat = !!earned && Math.abs(earned.gain) < 0.5;
   const change = curve.length >= 2 ? curve[curve.length - 1].value - curve[0].value : null;
   const start = curve[0]?.date ?? '';
   const words = period === 'all' ? (start ? `depuis le ${dayMonth(start)}` : '') : WORDS[period];
@@ -55,7 +58,7 @@ export default function DashHero({ netWorth, debt = 0, earned, posts, snaps, pf 
         {earned && (
           <div className="num mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px]"
             title="Ce que tes placements ont rapporté (hausse ou baisse des cours, ventes, dividendes). L’argent que tu as versé n’est pas compté : ce n’est pas un gain.">
-            <span className={`rounded-full bg-white/15 px-2.5 py-0.5 font-semibold ${earned.gain >= 0 ? 'text-[#c9f0d6]' : 'text-[#ffc9c2]'}`}>{earned.gain >= 0 ? '▲' : '▼'} {signed(earned.gain)} {earned.label}</span>
+            <span className={`rounded-full bg-white/15 px-2.5 py-0.5 font-semibold ${flat ? 'text-white' : earned.gain > 0 ? 'text-[#c9f0d6]' : 'text-[#ffc9c2]'}`}>{flat ? '' : earned.gain > 0 ? '▲ ' : '▼ '}{signed(earned.gain)} {earned.label}</span>
             <span className="text-[#e9dccd]">hors versements</span>
           </div>
         )}
@@ -77,7 +80,7 @@ export default function DashHero({ netWorth, debt = 0, earned, posts, snaps, pf 
       </div>
       <div className="flex min-w-0 flex-col">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="num text-[13px] text-[#e9dccd]" title="Différence de patrimoine entre le premier et le dernier jour de la courbe. Elle compte aussi l’argent versé : ce n’est pas un gain (le gain est dans la pastille « hors versements »). Les premiers jours, où tu as saisi tes comptes, ne sont pas comptés.">Évolution {words}{change !== null && !twice && <> · <b className="font-semibold text-white">{signed(change)}</b>, versements compris</>}</span>
+          <span className="num text-[13px] text-[#e9dccd]" title="Différence de patrimoine entre le premier et le dernier jour de la courbe. Elle compte aussi l’argent versé : ce n’est pas un gain (le gain est dans la pastille « hors versements »). Les premiers jours, où tu as saisi tes comptes, ne sont pas comptés. Un bien ou un objet ajouté le premier mois est compté depuis le début de la courbe.">Évolution {words}{change !== null && !twice && <> · <b className="font-semibold text-white">{signed(change)}</b>, versements compris</>}</span>
           {snaps.length >= 2 && (
             <PeriodButtons value={period} onChange={setPeriod} first={first} last={last} />
           )}
@@ -88,8 +91,8 @@ export default function DashHero({ netWorth, debt = 0, earned, posts, snaps, pf 
               <AreaChart data={curve} margin={{ top: 8, right: 18, left: 0, bottom: 0 }}>
                 <defs><linearGradient id="heroFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#fff" stopOpacity={0.28} /><stop offset="100%" stopColor="#fff" stopOpacity={0} /></linearGradient></defs>
                 <XAxis {...axis} tick={{ fill: '#e0cfbd', fontSize: 11 }} minTickGap={24} axisLine={false} tickLine={false} />
-                <YAxis hide domain={['auto', 'auto']} />
-                <Tooltip content={chartTip({ title: (d) => fmtDate(msDay(Number(d))), value: (v) => eur0(v), name: () => 'Patrimoine net' })} />
+                <YAxis hide domain={[low - room, high + room]} />
+                <Tooltip content={chartTip({ title: (d) => fmtDate(msDay(Number(d))), value: (v) => eur0(v), name: (_, p) => (carried && String(p.payload?.date) <= carried ? 'Patrimoine net, ajouts compris' : 'Patrimoine net') })} />
                 <Area type="monotone" dataKey="value" stroke="#fff" strokeWidth={2.2} fill="url(#heroFill)" dot={false} isAnimationActive={false} />
               </AreaChart>
             </ResponsiveContainer>
