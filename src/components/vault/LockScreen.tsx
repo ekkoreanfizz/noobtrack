@@ -1,6 +1,7 @@
-import { useEffect, useState, type FormEvent } from 'react';
-import Frame, { outline } from '@/components/vault/Frame';
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
+import Frame from '@/components/vault/Frame';
 import { AppName, NewPassword, PasswordInput } from '@/components/vault/PasswordFields';
+import { swap } from '@/motion';
 import { openWithHello, openWithPassword, openWithRescue, readRescueKey, type Head } from '@/vault/crypto';
 import { askHello, helloAvailable, helloError } from '@/vault/hello';
 import { offerToRemember } from '@/vault/remember';
@@ -11,13 +12,18 @@ const WHY = { inactif: 'Verrouillé après un moment sans activité', ailleurs: 
 const link = 'text-[13px] font-semibold text-brand hover:underline';
 const main = 'btn-primary w-full justify-center rounded-full py-3 text-[14px] disabled:opacity-40';
 
-/** The app is locked: Windows Hello or the password; the recovery key when the password is forgotten. */
+/** The app is locked: Windows Hello, or the password behind a link (at once without Windows Hello); the recovery key when the password is forgotten. */
 export default function LockScreen({ head, ask, onOpen, onDamaged }: { head: Head; ask: Ask; onOpen: () => void; onDamaged: () => void }) {
   const [view, setView] = useState<'open' | 'rescue' | 'renew' | 'lost'>('open');
   const [typed, setTyped] = useState(''), [next, setNext] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false), [error, setError] = useState(''), [hello, setHello] = useState(false);
+  const [busy, setBusy] = useState(false), [error, setError] = useState('');
+  // Offered at once when it is turned on: the password field must not show for an instant, the browser would open its own box on it.
+  const [hello, setHello] = useState(!!head.hello), [typing, setTyping] = useState(false);
+  const box = useRef<HTMLDivElement>(null), played = useRef<() => void>();
   const [why] = useState(lockReason);
   useEffect(() => { if (head.hello) void helloAvailable().then(setHello); }, [head]);
+  useLayoutEffect(() => { played.current?.(); played.current = undefined; }, [typing]);
+  const change = (toPassword: boolean) => { played.current = swap(box.current, toPassword); setTyping(toPassword); setTyped(''); setError(''); };
   const go = (v: typeof view) => { setView(v); setTyped(''); setError(''); };
 
   const attempt = async (opener: (h: Head) => Promise<Uint8Array | null>, wrong: string, then: () => void) => {
@@ -71,17 +77,24 @@ export default function LockScreen({ head, ask, onOpen, onDamaged }: { head: Hea
   );
   return (
     <Frame title="Noobitracker" sub={why ? WHY[why] : 'Tes données sont verrouillées'}>
-      {hello && <>
-        <button type="button" autoFocus disabled={busy} onClick={() => void withHello()} className={main}>Ouvrir avec Windows Hello</button>
-        <div className="my-4 flex items-center gap-3 text-[12.5px] text-ink-muted"><span className="h-px flex-1 bg-line-strong" />ou<span className="h-px flex-1 bg-line-strong" /></div>
-      </>}
-      <form onSubmit={withPassword}>
-        <AppName />
-        <PasswordInput label="Mot de passe" value={typed} onChange={setTyped} auto={!head.hello} />
-        {alert}
-        <button type="submit" disabled={busy} className={`${hello ? outline : main} mt-4`}>{busy ? 'Ouverture…' : 'Ouvrir'}</button>
-      </form>
-      <p className="mt-5 text-center"><button type="button" className={link} onClick={() => go('rescue')}>Mot de passe oublié ?</button></p>
+      <div ref={box} className="relative">
+        {hello && !typing ? <div>
+          <button type="button" autoFocus disabled={busy} onClick={() => void withHello()} className={`${main} focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/25`}>{busy ? 'Ouverture…' : 'Ouvrir avec Windows Hello'}</button>
+          {alert}
+          <p className="mt-5 text-center"><button type="button" disabled={busy} className={link} onClick={() => change(true)}>Utiliser le mot de passe</button></p>
+        </div> : <div>
+          <form onSubmit={withPassword}>
+            <AppName />
+            <PasswordInput label="Mot de passe" value={typed} onChange={setTyped} auto />
+            {alert}
+            <button type="submit" disabled={busy} className={`${main} mt-4`}>{busy ? 'Ouverture…' : 'Ouvrir'}</button>
+          </form>
+          <div className={`mt-5 flex ${hello ? 'justify-between' : 'justify-center'}`}>
+            {hello && <button type="button" disabled={busy} className={link} onClick={() => change(false)}>‹ Revenir à Windows Hello</button>}
+            <button type="button" className={link} onClick={() => go('rescue')}>Mot de passe oublié ?</button>
+          </div>
+        </div>}
+      </div>
     </Frame>
   );
 }
