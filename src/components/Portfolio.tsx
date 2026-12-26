@@ -4,13 +4,14 @@ import LineSheet from '@/components/portfolio/LineSheet';
 import SplitNotice from '@/components/portfolio/SplitNotice';
 import MissingQuotes from '@/components/MissingQuotes';
 import { offerUndo } from '@/undo';
+import { accountEmptied, deleteAccount } from '@/closedAccounts';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFundAutoFetch } from '@/fundFetch';
 import { RefreshCw } from 'lucide-react';
 import type { AppState, BrokerEnvelope, BrokerOrder, OrderSide } from '@/types';
 
 /** "0,5" → 0.5; empty or invalid → 0. */
-import { FIRST, eur0, fr, uid, plural } from '@/format';
+import { isoLocal, FIRST, eur0, fr, uid, plural } from '@/format';
 import { Modal } from '@/components/ui';
 import DcaSection from '@/components/portfolio/DcaSection';
 import EnvelopesCard from '@/components/portfolio/EnvelopesCard';
@@ -133,14 +134,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
 
   const deleteEnvelope = (id: string) => {
     offerUndo(`Compte ${state.brokerEnvelopes.find((e) => e.id === id)?.name ?? ''} supprimé`, state);
-    set((p) => ({
-      ...p,
-      brokerEnvelopes: p.brokerEnvelopes.filter((e) => e.id !== id),
-      brokerOrders: p.brokerOrders.filter((o) => o.envelopeId !== id),
-      holdings: p.holdings.filter((h) => h.envelopeId !== id),
-      dcaSchedules: p.dcaSchedules.filter((d) => d.envelopeId !== id),
-      dividends: (p.dividends ?? []).filter((d) => d.envelopeId !== id),
-    }));
+    set((p) => deleteAccount(p, id));
     setEnvToDelete(null);
     setSelectedEnvId(null);
   };
@@ -160,7 +154,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
         ...p.brokerOrders,
         {
           id: uid(),
-          date: new Date().toISOString().slice(0, 10),
+          date: isoLocal(),
           side: (delta > 0 ? 'buy' : 'sell') as OrderSide,
           ticker: 'DEPOT',
           name: delta > 0 ? 'Apport' : 'Retrait',
@@ -348,6 +342,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
               const envDcas = state.dcaSchedules.filter((d) => d.envelopeId === envToDelete.id);
               const hasData = envOrders.length > 0 || envHoldings.length > 0 || envDcas.length > 0;
               if (!hasData) return null;
+              if (accountEmptied(state, envToDelete)) return <p className="mt-3 text-xs text-ink-muted">Ce compte est vide : ses opérations restent dans l’historique, pour que tes gains et ton épargne restent justes.</p>;
               return (
                 <div className="mt-3 rounded-lg border border-accent-amber/30 bg-accent-amber/10 px-3 py-2.5 space-y-1.5">
                   <p className="text-xs font-semibold text-accent-amber">Les éléments suivants seront également supprimés :</p>
@@ -357,7 +352,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
                 </div>
               );
             })()}
-            <p className="text-xs text-ink-faint mt-2">Cette action est irréversible. Le cash et toutes les données associées seront perdus.</p>
+            {!accountEmptied(state, envToDelete) && <p className="text-xs text-ink-faint mt-2">Cette action est irréversible. Le cash et toutes les données associées seront perdus.</p>}
             <div className="flex justify-end gap-2 mt-4">
               <button onClick={() => setEnvToDelete(null)} className="btn-ghost">Annuler</button>
               <button onClick={() => deleteEnvelope(envToDelete.id)} className="btn-primary bg-accent-red border-accent-red hover:bg-accent-red/90">Supprimer</button>

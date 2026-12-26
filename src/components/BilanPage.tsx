@@ -4,7 +4,7 @@ import { ChevronLeft, ChevronRight, Download } from 'lucide-react';
 import type { AppState } from '@/types';
 import { useNetWorthSnapshots, usePortfolioSnapshots } from '@/localSnapshots';
 import BilanInvest from '@/components/BilanInvest';
-import { at, investGain } from '@/netWorthPeriod';
+import { at, investGain, settled } from '@/netWorthPeriod';
 import { computeBilan } from '@/bilan';
 import { eur0, fr } from '@/format';
 import { chartTip } from '@/components/ChartTip';
@@ -49,13 +49,14 @@ export default function BilanPage(props: Props) {
 /** Bilan of a month or of the year: net worth, money put aside, markets, budget. Printable as a PDF. */
 function Period({ mode, tabs, ...props }: Props & { mode: 'month' | 'year'; tabs: ReactNode }) {
   const { state, year: currentYear, years = [currentYear], stateFor } = props;
-  const snaps = useNetWorthSnapshots();
+  const recorded = useNetWorthSnapshots(), pf = usePortfolioSnapshots();
+  // As on the overview: a property typed in during the first month was already owned, it is not a rise.
+  const snaps = useMemo(() => settled(recorded, pf).all, [recorded, pf]);
   // The first days of a month, the month just over comes first: its report is ready.
   const [ready] = useState(() => { const ym = readAutomations().monthly ? readyMonth(snaps) : null; return ym && years.includes(Number(ym.slice(0, 4))) ? ym : null; });
   useEffect(() => { if (ready) markReportSeen(ready); }, [ready]);
   const [year, setYear] = useState(ready ? Number(ready.slice(0, 4)) : currentYear);
   const view = useYearView(props, year);
-  const pf = usePortfolioSnapshots();
   const cc = useChartColors();
   const today = new Date();
   const printing = usePrinting();

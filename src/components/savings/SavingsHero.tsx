@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { Area, AreaChart, ReferenceDot, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { SavingsAccount, SavingsDeposit } from '@/types';
 import { chartTip } from '@/components/ChartTip';
-import { eur0 } from '@/format';
+import { isoLocal, eur0 } from '@/format';
 import { monthsText, type Reserve } from '@/reserve';
 import { paidPerMonth, paidInYear, savingsCurve, savingsFrom, type SavingsPeriod } from '@/components/savings/savingsHistory';
 
@@ -24,7 +24,7 @@ export default function SavingsHero({ accounts, deposits, interest, year, ratesT
   /** Months of expenses covered (null: no expense in the budget). */
   reserve: Reserve | null;
 }) {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = isoLocal();
   const [period, setPeriod] = useState<SavingsPeriod>('1y');
   const total = accounts.reduce((s, a) => s + a.balance, 0);
   const room = accounts.reduce((s, a) => s + (a.ceiling > 0 ? Math.max(0, a.ceiling - a.balance) : 0), 0);

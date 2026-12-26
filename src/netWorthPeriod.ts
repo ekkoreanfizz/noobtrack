@@ -79,6 +79,8 @@ function isMarket(gain: number, typed: number, p: Snapshot, n: Snapshot): boolea
   if (Math.abs(typed) <= Math.max(1, 0.001 * n.value)) return true;
   // A line typed in cannot bring a loss larger than what it cost: beyond, the markets fell.
   if (typed > 0 && -gain > typed) return true;
+  // An account or a line deleted without its sales takes its gain or loss away: the markets did nothing.
+  if (typed < -0.005 * Math.max(p.value, n.value)) return false;
   const days = Math.max(1, (Date.parse(n.date) - Date.parse(p.date)) / DAY);
   return Math.abs(gain) <= Math.abs(p.value) * (Math.abs(typed) > 0.005 * n.value ? 0.04 : 0.08) * Math.sqrt(days);
 }

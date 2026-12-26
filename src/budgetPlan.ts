@@ -68,6 +68,16 @@ export function savedInMonth(state: AppState, target: string | undefined, year: 
   return null;
 }
 
+/** Money put into and taken out of all the accounts (livrets and investments) during a month (AAAA-MM), in euros. */
+export function accountMoves(state: Pick<AppState, 'savingsDeposits' | 'brokerOrders'>, ym: string): { put: number; out: number } {
+  const moves = [
+    ...(state.savingsDeposits ?? []).filter((d) => !d.interest && d.date.startsWith(ym)).map((d) => d.amount),
+    ...(state.brokerOrders ?? []).filter((o) => (o.ticker === 'DEPOT' || o.ticker === 'DCA') && !o.initial && o.date.startsWith(ym))
+      .map((o) => (o.side === 'sell' || /^retrait/i.test(o.name) ? -1 : 1) * o.qty * o.price),
+  ];
+  return { put: moves.filter((v) => v > 0).reduce((s, v) => s + v, 0), out: -moves.filter((v) => v < 0).reduce((s, v) => s + v, 0) };
+}
+
 export const INCOME_KINDS: { id: IncomeKind; label: string }[] = [
   { id: 'salaire', label: 'Salaire' },
   { id: 'prime', label: 'Prime' },

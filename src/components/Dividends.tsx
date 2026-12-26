@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import type { AppState, BrokerEnvelope, DividendPayment } from '@/types';
 import { newDividends, upcomingDividends, type FoundDividend, type UpcomingDividend } from '@/dividendsAuto';
 import { fetchDividendHistory } from '@/dividendStats';
-import { eur, uid } from '@/format';
+import { isoLocal, eur, uid } from '@/format';
 import { Modal, RowMenu } from '@/components/ui';
 import { SortTh, useSort } from '@/components/SortHeader';
 
@@ -19,7 +19,7 @@ export function DividendForm({ target, lines, envOf, onClose, set }: {
   onClose: () => void;
   set: (fn: (p: AppState) => AppState) => void;
 }) {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = isoLocal();
   const [pick, setPick] = useState('');
   const [amount, setAmount] = useState('');
   const [date, setDate] = useState(today);

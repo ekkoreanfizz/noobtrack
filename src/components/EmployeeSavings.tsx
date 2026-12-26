@@ -2,7 +2,7 @@ import GlideBox from '@/components/GlideBox';
 import { useEffect, useRef, useState } from 'react';
 import { Briefcase, Landmark } from 'lucide-react';
 import type { AppState, EmployeeFund, EmployeeMove, EmployeeMoveKind, EmployeePlan } from '@/types';
-import { eur, eur0, uid } from '@/format';
+import { isoLocal, eur, eur0, uid } from '@/format';
 import { RowMenu } from '@/components/ui';
 import { appliedRates } from '@/rates';
 import { fundsTotal, isRetirementPlan, MOVE_LABELS, moveIntoFund } from '@/employee';
@@ -20,7 +20,7 @@ const n = (v?: number) => (v === undefined || v === null ? '' : String(+v.toFixe
 
 export default function EmployeeSavings({ state, set, year }: { state: AppState; set: (fn: (p: AppState) => AppState) => void; year?: number }) {
   const today = new Date();
-  const todayIso = today.toISOString().slice(0, 10);
+  const todayIso = isoLocal(today);
   const y = year ?? today.getFullYear();
   const plans = state.employeePlans ?? [];
   const moves = state.employeeMoves ?? [];

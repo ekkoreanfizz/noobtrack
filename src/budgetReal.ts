@@ -1,5 +1,5 @@
 import type { AppState, RealOp } from '@/types';
-import { getMonthData, savedInMonth } from '@/budgetPlan';
+import { accountMoves, getMonthData, savedInMonth } from '@/budgetPlan';
 import { INCOME, TRANSFER, merchantKey } from '@/statementImport';
 
 /** What a month was really like: income and expenses of the imported statement, money paid into the accounts linked to the budget. */
@@ -33,7 +33,10 @@ export function realMonth(state: AppState, year: number, month: number, today = 
   const known = (t?: string) => savedInMonth(state, t, year, month, today) !== null;
   const targets = [...new Set(lines.map((s) => s.target).filter(Boolean))];
   const paid = targets.map((t) => savedInMonth(state, t, year, month, today)).filter((p) => p !== null);
-  const saved = paid.reduce((s, p) => s + p.paid, 0);
+  const linked = paid.reduce((s, p) => s + p.paid, 0);
+  // Money taken out of an account the same month was only moved, once what went into the accounts not linked is set aside.
+  const { put, out } = accountMoves(state, ym);
+  const saved = Math.max(0, linked - Math.max(0, out - Math.max(0, put - linked)));
   return { ym, income, spent, saved, left: income - spent - saved, transfers: sum((c) => c === TRANSFER), received: ops.filter((o) => o.category === TRANSFER && o.amount > 0).sort((a, b) => b.amount - a.amount)[0] ?? null, ops: ops.length, unlinked: lines.filter((s) => !known(s.target)).map((s) => s.name || 'une ligne sans nom') };
 }
 
