@@ -34,7 +34,7 @@ const clean = (v: string) => Math.min(15, Math.max(0, num(v)));
 
 /** The return and the rise in prices are those of the Retraite tab, and the amounts are in euros of today, as there. */
 export default function Projection({ state, set, title = 'Projection' }: { title?: string; state: AppState; set: (fn: (p: AppState) => AppState) => void }) {
-  const startDefault = savedSoFar(state), monthlyDefault = state.retirement?.monthly ?? plannedMonthly(state, new Date().getMonth());
+  const startDefault = savedSoFar(state), monthlyDefault = plannedMonthly(state, new Date().getMonth());
   const colors = useChartColors();
   const [saved, setSaved] = useLocalStorage<{ start?: string; monthly?: string; rate: string; years: number; mode?: 'one' | 'three'; rates?: { low: string; mid: string; high: string }; age?: string; target?: string }>('projection-v1', { rate: '3', years: 20 });
   const [edit, setEdit] = useState(false);
@@ -93,7 +93,7 @@ export default function Projection({ state, set, title = 'Projection' }: { title
         </div>
       </div>
       <p className="num mt-1 text-[13px] text-ink-muted">
-        {eur0(start)} aujourd’hui + {eur0(monthly)} par mois{three ? '' : `, à ${plain(rate)}\u00a0% par an`}{`, prix\u00a0: +${plain(inflation)}\u00a0% par an`}{target !== null ? `, jusqu’à ${target} ans (${years} ans)` : ''}{' '}
+        {eur0(start)} aujourd’hui + {eur0(monthly)} par mois{three ? '' : `, à ${plain(rate)}\u00a0% par an`}{`, inflation\u00a0: ${plain(inflation)}\u00a0% par an`}{target !== null ? `, jusqu’à ${target} ans (${years} ans)` : ''}{' '}
         <button onClick={() => setEdit((v) => !v)} className="font-semibold text-brand hover:underline">{edit ? 'fermer' : 'modifier'}</button>
       </p>
       {edit && (
@@ -101,12 +101,12 @@ export default function Projection({ state, set, title = 'Projection' }: { title
           {field('Départ', saved.start ?? String(Math.round(startDefault)), '€', (v) => setSaved({ ...saved, start: v }))}
           {field('Par mois', saved.monthly ?? String(Math.round(monthlyDefault)), '€', (v) => setSaved({ ...saved, monthly: v }))}
           {three ? <span /> : field('Rendement / an', typed.rate ?? plain(rate), '%', (v) => assume('rate', v))}
-          {field('Hausse des prix / an', typed.inflation ?? plain(inflation), '%', (v) => assume('inflation', v))}
+          {field('Inflation / an', typed.inflation ?? plain(inflation), '%', (v) => assume('inflation', v))}
           <label className="block" title="Facultatif : pour lire la courbe en âges et choisir un âge cible"><span className="mb-1 block text-xs text-ink-muted">Ton âge (facultatif)</span>
             <input inputMode="numeric" value={saved.age ?? ''} onChange={(e) => setSaved({ ...saved, age: e.target.value.replace(/\D/g, '').slice(0, 2) })} placeholder="—" className="input-base num w-full text-right" /></label>
           <label className="block" title="L’horizon va jusqu’à cet âge"><span className="mb-1 block text-xs text-ink-muted">Jusqu’à quel âge</span>
             <input inputMode="numeric" disabled={age === null} value={saved.target ?? ''} onChange={(e) => setSaved({ ...saved, target: e.target.value.replace(/\D/g, '').slice(0, 3) })} placeholder={age === null ? 'âge d’abord' : '60'} className="input-base num w-full text-right disabled:opacity-50" /></label>
-          <p className="col-span-3 text-xs text-ink-muted">Les rendements et la hausse des prix sont les mêmes que dans l’onglet Retraite d’Avenir.</p>
+          <p className="col-span-3 text-xs text-ink-muted">Les rendements et l’inflation sont les mêmes que dans l’onglet Retraite d’Avenir.</p>
           {(saved.start !== undefined || saved.monthly !== undefined) && (
             <button onClick={() => setSaved({ ...saved, start: undefined, monthly: undefined })} className="col-span-3 text-left text-xs font-semibold text-brand hover:underline">Reprendre mes chiffres actuels (comptes et budget)</button>
           )}
@@ -148,7 +148,7 @@ export default function Projection({ state, set, title = 'Projection' }: { title
         <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-gain/60" />Intérêts composés : les intérêts que rapportent tes intérêts</span>
       </div>
       </>)}
-      <p className="mt-1 text-xs text-ink-muted">En euros d’aujourd’hui : la hausse des prix est retirée, et tes versements la suivent. Rendement constant, avant impôts : les marchés ne montent pas en ligne droite. Ce sont des hypothèses, à régler toi-même.</p>
+      <p className="mt-1 text-xs text-ink-muted">En euros d’aujourd’hui : l’inflation est retirée, et tes versements la suivent. Rendement constant, avant impôts : les marchés ne montent pas en ligne droite. Ce sont des hypothèses, à régler toi-même.</p>
     </div>
   );
 }

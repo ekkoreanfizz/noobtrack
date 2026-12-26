@@ -7,13 +7,14 @@ import { useLocalStorage } from '@/useLocalStorage';
 import { chartTip } from '@/components/ChartTip';
 import { project } from '@/components/Projection';
 import { DashCard, DashTitle } from '@/components/dashboard/DashCard';
+import Help from '@/components/analysis/Help';
 import { str } from '@/components/future/fields';
 
 type View = 'detail' | 'three';
 const PARTS = [
   { key: 'verse', label: 'Mis de côté', dot: 'bg-cash/50', text: 'text-ink', hint: 'Ce que tu as déjà et ce que tu ajoutes chaque mois' },
   { key: 'simple', label: 'Intérêts', dot: 'bg-gain/30', text: 'text-gain', hint: 'Ce que rapporte l’argent que tu as mis de côté' },
-  { key: 'compose', label: 'Intérêts composés', dot: 'bg-gain/70', text: 'text-gain', hint: 'Les intérêts que rapportent tes intérêts' },
+  { key: 'compose', label: 'Intérêts composés', dot: 'bg-gain/70', text: 'text-gain', hint: 'Les intérêts que rapportent tes intérêts, année après année' },
 ] as const;
 
 const VIEWS: { id: View; label: string }[] = [{ id: 'detail', label: 'Intérêts' }, { id: 'three', label: '3 scénarios' }];
@@ -54,7 +55,7 @@ export default function SavingsCurve({ parts, monthly, rates, scenario, inflatio
       {view === 'detail' ? (
         <div className="amount-boxes mt-3 grid grid-cols-4 gap-4">
           <div><div className="num text-[13px] text-ink-muted">{end}</div><div className={`${figure} text-ink`}>{eur0(last.value)}</div></div>
-          {PARTS.map((s) => <div key={s.key} title={s.hint}><div className="flex items-center gap-1.5 text-[13px] text-ink-muted"><span className={`h-2.5 w-2.5 shrink-0 rounded-sm ${s.dot}`} />{s.label}</div><div className={`${figure} ${s.text}`}>{eur0(last[s.key])}</div></div>)}
+          {PARTS.map((s) => <div key={s.key}><div className="flex items-center gap-1.5 text-[13px] text-ink-muted"><span className={`h-2.5 w-2.5 shrink-0 rounded-sm ${s.dot}`} />{s.label}<Help text={s.hint} /></div><div className={`${figure} ${s.text}`}>{eur0(last[s.key])}</div></div>)}
         </div>
       ) : (
         <div className="amount-boxes mt-3 grid grid-cols-4 gap-4">

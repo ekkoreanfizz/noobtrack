@@ -4,7 +4,7 @@ from seed import seed
 from debords import big_state,snapshots
 from playwright.sync_api import sync_playwright
 OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'out'); os.makedirs(OUT,exist_ok=True)
-PAGES=['Vue d’ensemble','Épargne','Investissements','Épargne salariale','Immobilier','Crédits','Objets de valeur','Budget','Fiscalité','Bilan']
+PAGES=['Vue d’ensemble','Épargne','Investissements','Épargne salariale','Immobilier','Crédits','Objets de valeur','Budget','Fiscalité','Bilan','Avenir']
 errs=[]
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path=os.environ.get('CHROME','/opt/pw-browsers/chromium'),args=['--no-sandbox']); pg=b.new_page(viewport={'width':1440,'height':900}); pg.set_default_timeout(20000)

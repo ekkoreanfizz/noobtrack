@@ -147,7 +147,7 @@ export default function DividendProjection({ state }: { state: AppState }) {
             <li>Tes titres versent {fr(yieldPct, 1)}{'\u00a0'}% par an aujourd’hui : le reste du rendement est la hausse du cours, et le dividende monte comme lui.</li>
             <li>L’ajout du mois est réparti entre ces lignes selon leur poids. Les ETF qui ne versent rien ne comptent pas.</li>
             <li>Montants avant impôt (sauf les dividendes réinvestis hors PEA, nets de flat tax).</li>
-            <li>En euros d’aujourd’hui : la hausse des prix ({String(inflation).replace('.', ',')}{'\u00a0'}% par an, réglable dans Avenir) est retirée, et ton ajout du mois la suit.</li>
+            <li>En euros d’aujourd’hui : l’inflation ({String(inflation).replace('.', ',')}{'\u00a0'}% par an, réglable dans Avenir) est retirée, et ton ajout du mois la suit.</li>
             <li>Un dividende peut baisser ou être supprimé : c’est une simulation, pas une promesse.</li>
           </ul>
         </div>
