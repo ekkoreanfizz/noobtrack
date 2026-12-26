@@ -68,7 +68,7 @@ export function Row({ name, placeholder, amount, note, warn, tag, tagLabel, lock
     setDraft((d) => (Number(d.replace(',', '.')) === amount ? d : amount ? String(amount).replace('.', ',') : ''));
   }, [amount]);
   return (
-    <div className="num grid grid-cols-[minmax(0,1fr)_88px_20px] items-center gap-x-1.5 border-b border-line py-1.5 text-[14px]">
+    <div className={`num grid items-center gap-x-1.5 border-b border-line py-1.5 text-[14px] ${unit.length > 1 ? 'grid-cols-[minmax(0,1fr)_116px_20px]' : 'grid-cols-[minmax(0,1fr)_88px_20px]'}`}>
       <div className="min-w-0">
         {locked ? <div className="px-1 font-medium leading-tight text-ink" title={typeof note === 'string' ? `${name}. ${note}` : name}>{name}</div> : (
           <input value={name} title={name} onChange={(e) => onName?.(e.target.value)} placeholder={placeholder} autoFocus={autoFocus} aria-label="Nom"

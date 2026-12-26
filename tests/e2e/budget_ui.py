@@ -14,13 +14,13 @@ with sync_playwright() as p:
     res['crédit repris (829,87 €)']='Crédit Appartement' in t and '829,87 €' in t
     # budget type : ajouter des dépenses courantes
     pg.get_by_role('button',name='Modifier le budget type').click(); pg.wait_for_timeout(300)
-    res['mode budget type']='Chaque changement s’applique à tous ces mois' in norm(pg.inner_text('main'))
+    res['mode budget type']='Sert à tous les mois que tu n’as pas modifiés' in norm(pg.inner_text('main'))
     for n,a,c in [('Courses','450','Alimentation'),('Transport','150','Transport'),('Sorties','200','Loisirs')]:
         pg.get_by_role('button',name='Ajouter une dépense courante').click(); pg.wait_for_timeout(150)
         pg.locator('input[aria-label="Nom"]:focus').fill(n)
         pg.get_by_label(f'Montant {n}').fill(a)
     # relier l'épargne
-    pg.get_by_label('Compte de PEA').select_option(label='PEA'); pg.get_by_label('Compte de Livret A').select_option(label='Livret A'); pg.wait_for_timeout(200)
+    pg.get_by_role('button',name='Plus d’actions pour PEA').click(); pg.get_by_role('menuitem',name='Choisir le compte').click(); pg.get_by_role('button',name='Plus d’actions pour Livret A').click(); pg.get_by_role('menuitem',name='Choisir le compte').click(); pg.get_by_label('Compte de PEA').select_option(label='PEA'); pg.get_by_label('Compte de Livret A').select_option(label='Livret A'); pg.wait_for_timeout(200)
     s=st(pg,y)
     res['budget type enregistré']=len([e for e in s['budgetExpenses'] if e['kind']=='courante'])==3 and not s.get('budgetMonths')
     res['épargne reliée']=s['budgetSavings'][0].get('target','').startswith('broker:') and s['budgetSavings'][1].get('target','').startswith('savings:')

@@ -25,7 +25,7 @@ interface Node { key: string; label: string; value: number; col: number; color: 
 interface Link { from: Node; to: Node; value: number; color: string; sy: number; ty: number; w: number }
 
 /** On the brown band: the light shades of its split bar. */
-const ON_BAND: Record<string, string> = { income: '#e8d5c0', budget: '#fff6ec', manque: '#ffb4a3', fixes: '#e3b5d3', courantes: '#f0c674', epargne: '#c9f0d6', reste: '#e8d5c0' };
+export const ON_BAND: Record<string, string> = { income: '#e8d5c0', budget: '#fff6ec', manque: '#ffb4a3', fixes: '#e3b5d3', courantes: '#f0c674', epargne: '#c9f0d6', reste: '#e8d5c0' };
 /** Few lines stay thin instead of filling the whole height. */
 const MAX_LINE = 64;
 const NODE_W = 10;
@@ -107,6 +107,8 @@ export default function BudgetFlow({ incomes, groups, detailed, height: H = 360,
 
   if (!layout) return <div ref={ref} className="py-6 text-sm text-ink-faint">Ajoute tes revenus et tes dépenses pour voir le flux.</div>;
   const { nodes, links, xs, cols } = layout;
+  // Columns too close: the middle ones keep their name only (the amount is in the hover bubble).
+  const tight = xs[1] - xs[0] < 120;
   const path = (l: Link) => {
     const x0 = xs[l.from.col] + NODE_W, x1 = xs[l.to.col], c = (x0 + x1) / 2;
     return `M${x0},${l.sy} C${c},${l.sy} ${c},${l.ty} ${x1},${l.ty} L${x1},${l.ty + l.w} C${c},${l.ty + l.w} ${c},${l.sy + l.w} ${x0},${l.sy + l.w} Z`;
@@ -138,7 +140,7 @@ export default function BudgetFlow({ incomes, groups, detailed, height: H = 360,
                 <text x={tx} y={n.y + n.h / 2} dy="0.35em" textAnchor={leftSide ? 'end' : 'start'} fontSize={12}
                   className="num" fill={ink} stroke={halo} strokeWidth={last || leftSide ? 0 : 4} paintOrder="stroke">
                   <tspan fontWeight={600}>{n.label}</tspan>
-                  <tspan fill={soft}> {eur0(n.value)}</tspan>
+                  {(last || leftSide || !tight) && <tspan fill={soft}> {eur0(n.value)}</tspan>}
                 </text>
               )}
             </g>

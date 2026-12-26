@@ -11,15 +11,14 @@ import RealHero from '@/components/budget/RealHero';
 import MonthBars from '@/components/budget/MonthBars';
 import { CategorySelect, Row, Section, selectCls } from '@/components/budget/PlanRows';
 import Toast from '@/components/Toast';
-import { Cascade, Ring } from '@/components/budget/BandMocks';
+import { BandDrawing, FlowCard } from '@/components/budget/BudgetDrawing';
 import FoldCard from '@/components/FoldCard';
 import { yearTotals } from '@/budgetYear';
 import { countAsIncome, lastImported, realMonth, type RealMonth } from '@/budgetReal';
 import { QUICK_ACTION_EVENT } from '@/components/Sidebar';
-import BudgetFlow, { type FlowGroup } from '@/components/BudgetFlow';
+import type { FlowGroup } from '@/components/BudgetFlow';
 import StatementImport from '@/components/StatementImport';
 import RealVsPlanned from '@/components/RealVsPlanned';
-import { useLocalStorage } from '@/useLocalStorage';
 import { getMonthData, incomeForMonth, incomeKindOf, INCOME_KINDS, RENT_PREFIX, rentIncomes, LOAN_PREFIX, loanExpenses, linkSaving, likelyTarget, sameNameTarget, savedInMonth, type BudgetData } from '@/budgetPlan';
 
 const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
@@ -170,7 +169,6 @@ export default function Budget({ state: current, set, year, stateFor, setYear }:
   // A line being added is never hidden in a folded card.
   const folded = !!real && !focusId;
   // Flow diagram: incomes of the month, then each block, then (detailed view) each category.
-  const [flowView, setFlowView] = useLocalStorage<'global' | 'detailed'>('budget-flow-view', 'detailed');
   const byCategory = (list: BudgetExpense[]) => {
     const m = new Map<string, number>();
     for (const e of list) if (e.amount > 0) { const c = e.category.replace(/^Autre (Fixe|Variable)$/, 'Autre'); m.set(c, (m.get(c) ?? 0) + e.amount); }
@@ -212,22 +210,6 @@ export default function Budget({ state: current, set, year, stateFor, setYear }:
   };
 
   const ownAmounts = isCustom ? `${monthName} a ses propres montants.` : `Une modification ici ne change que ${MONTHS[monthIdx]} ; le budget type reste le même.`;
-  // Où va l'argent : dans le cadre brun, ou sur une carte quand un relevé est importé.
-  const mock = localStorage.getItem('mock');
-  const flowCard = (band: boolean) => band && mock ? <><h2 className="text-[13px] text-[#e9dccd]">{mock === 'ring' ? 'Où va ton argent' : 'De tes revenus à ce qu’il reste'}</h2><div className="mt-2 flex flex-1 items-center">{mock === 'ring' ? <Ring income={totalIncome} groups={flowGroups} /> : <Cascade income={totalIncome} groups={flowGroups} />}</div></> : (
-    <>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className={band ? 'text-[13px] font-normal text-[#e9dccd]' : 'text-[15px] font-semibold text-ink'}>Où va ton argent</h2>
-        <div role="radiogroup" aria-label="Vue du flux" className={`hidden gap-1 rounded-lg p-0.5 text-[12.5px] sm:flex ${band ? 'bg-white/10' : 'bg-bg-hover'}`}>
-          {([['global', 'Vue globale'], ['detailed', 'Vue détaillée']] as const).map(([v, l]) => (
-            <button key={v} role="radio" aria-checked={flowView === v} onClick={() => setFlowView(v)}
-              className={`rounded-md px-2.5 py-0.5 ${band ? (flowView === v ? 'bg-white/20 font-semibold text-white' : 'text-[#e9dccd] hover:text-white') : flowView === v ? 'bg-bg-card font-semibold text-ink shadow-sm' : 'text-ink-muted hover:text-ink'}`}>{l}</button>
-          ))}
-        </div>
-      </div>
-      <div className="mt-2 flex flex-1 items-center"><BudgetFlow incomes={flowIncomes} groups={flowGroups} detailed={flowView === 'detailed'} height={band ? 270 : 360} band={band} /></div>
-    </>
-  );
   // Les quatre blocs
   const blocks = (
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
@@ -339,7 +321,7 @@ export default function Budget({ state: current, set, year, stateFor, setYear }:
         year={thisYear} month={monthIdx} onMonth={openMonth} canBack={monthIdx > 0 || canOpen(thisYear - 1)} canNext={monthIdx < 11 || canOpen(thisYear + 1)} /> : (
       <BudgetHero year={thisYear} month={monthIdx} editType={editType} onMonth={openMonth} canBack={monthIdx > 0 || canOpen(thisYear - 1)} canNext={monthIdx < 11 || canOpen(thisYear + 1)}
         totals={{ month: monthIdx, income: totalIncome, fixed: totalFixed, courantes: totalCourantes, savings: totalSavings, reste, custom: isCustom }}
-        flow={flowCard(true)}
+        flow={<BandDrawing income={totalIncome} incomes={flowIncomes} groups={flowGroups} short={reste < 0} />}
         paid={paidTotal} scheduled={scheduledTotal} />
       )}
       </div>
@@ -365,7 +347,7 @@ export default function Budget({ state: current, set, year, stateFor, setYear }:
 
       {folded ? (
         <>
-          <FoldCard id="budget-flux" title="Où vont tes revenus" summary={totalIncome > 0 ? `budget prévu : ${eur0(totalIncome)} par mois, ${reste < 0 ? `il manque ${eur0(-reste)}` : `${fr(savingRate, 1)}\u00a0% épargnés`}` : 'aucun revenu prévu'}>{flowCard(false)}</FoldCard>
+          <FoldCard id="budget-flux" title="Où vont tes revenus" summary={totalIncome > 0 ? `budget prévu : ${eur0(totalIncome)} par mois, ${reste < 0 ? `il manque ${eur0(-reste)}` : `${fr(savingRate, 1)}\u00a0% épargnés`}` : 'aucun revenu prévu'}><FlowCard incomes={flowIncomes} groups={flowGroups} /></FoldCard>
           <FoldCard id="budget-prevus" title="Mes montants prévus" summary={`Revenus ${eur0(totalIncome)} · fixes ${eur0(totalFixed)} · courantes ${eur0(totalCourantes)} · épargne ${eur0(totalSavings)}`}>
             <p className="mb-3 text-[12.5px] text-ink-muted">{ownAmounts}</p>
             {blocks}
