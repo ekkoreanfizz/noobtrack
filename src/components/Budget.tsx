@@ -11,6 +11,7 @@ import RealHero from '@/components/budget/RealHero';
 import MonthBars from '@/components/budget/MonthBars';
 import { CategorySelect, Row, Section, selectCls } from '@/components/budget/PlanRows';
 import Toast from '@/components/Toast';
+import { Cascade, Ring } from '@/components/budget/BandMocks';
 import FoldCard from '@/components/FoldCard';
 import { yearTotals } from '@/budgetYear';
 import { countAsIncome, lastImported, realMonth, type RealMonth } from '@/budgetReal';
@@ -124,11 +125,11 @@ export default function Budget({ state: current, set, year, stateFor, setYear }:
   useEffect(() => { if (adding) { setAdding(false); addExpense('courante'); } }, [adding]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const num = (raw: string) => (raw === '' ? 0 : Math.max(0, Number(raw.replace(',', '.')) || 0));
-  const addIncome = () => { const id = uid(); setFocusId(id); write((d) => ({ ...d, incomeSources: [...d.incomeSources, { id, name: '', amount: 0 }] })); };
+  const addIncome = (name = '') => { const id = uid(); setFocusId(id); write((d) => ({ ...d, incomeSources: [...d.incomeSources, { id, name, amount: 0 }] })); };
   const setIncome = (id: string, patch: Partial<IncomeSource>) => write((d) => ({ ...d, incomeSources: d.incomeSources.map((i) => (i.id === id ? { ...i, ...patch } : i)) }));
-  const addExpense = (kind: ExpenseKind) => { const id = uid(); setFocusId(id); write((d) => ({ ...d, budgetExpenses: [...d.budgetExpenses, { id, name: '', kind, category: kind === 'fixe' ? 'Autre Fixe' : 'Autre Variable', amount: 0 }] })); };
+  const addExpense = (kind: ExpenseKind, name = '', category = kind === 'fixe' ? 'Autre Fixe' : 'Autre Variable') => { const id = uid(); setFocusId(id); write((d) => ({ ...d, budgetExpenses: [...d.budgetExpenses, { id, name, kind, category, amount: 0 }] })); };
   const setExpense = (id: string, patch: Partial<BudgetExpense>) => write((d) => ({ ...d, budgetExpenses: d.budgetExpenses.map((e) => (e.id === id ? { ...e, ...patch } : e)) }));
-  const addSaving = () => { const id = uid(); setFocusId(id); write((d) => ({ ...d, budgetSavings: [...d.budgetSavings, { id, name: '', amount: 0 }] })); };
+  const addSaving = (name = '') => { const id = uid(); setFocusId(id); write((d) => ({ ...d, budgetSavings: [...d.budgetSavings, { id, name, amount: 0 }] })); };
   const setSaving = (id: string, patch: Partial<BudgetSaving>) => write((d) => ({ ...d, budgetSavings: d.budgetSavings.map((s) => (s.id === id ? { ...s, ...patch } : s)) }));
   const remove = (kind: 'income' | 'expense' | 'saving', id: string, name: string) => withUndo(`« ${name || 'Ligne sans nom'} » supprimée`, () => write((d) => ({
     incomeSources: kind === 'income' ? d.incomeSources.filter((x) => x.id !== id) : d.incomeSources,
@@ -196,8 +197,8 @@ export default function Budget({ state: current, set, year, stateFor, setYear }:
       if (s.target === '') return { text: 'Sans compte : le versé n’est pas suivi' };
       const guess = likelyTarget(s.name, targets);
       return guess
-        ? { text: <>Cette ligne n’est pas reliée à ton {guess.label}. <button type="button" onClick={() => setPlan((p) => linkSaving(p, s.id, guess.id, guess.label))} className="font-semibold text-brand hover:underline">Relier</button></>, warn: true }
-        : { text: 'Cette ligne n’est reliée à aucun compte : choisis-le pour suivre le versé', warn: targets.length > 0 };
+        ? { text: <>Pas reliée à ton {guess.label}. <button type="button" onClick={() => setPlan((p) => linkSaving(p, s.id, guess.id, guess.label))} className="font-semibold text-brand hover:underline">Relier</button></>, warn: true }
+        : { text: 'Reliée à aucun compte', warn: targets.length > 0 };
     }
     if (editType || !pi) return { text: `Vers ${label}` };
     const left = Math.max(0, s.amount - pi.paid - pi.scheduled);
@@ -212,7 +213,8 @@ export default function Budget({ state: current, set, year, stateFor, setYear }:
 
   const ownAmounts = isCustom ? `${monthName} a ses propres montants.` : `Une modification ici ne change que ${MONTHS[monthIdx]} ; le budget type reste le même.`;
   // Où va l'argent : dans le cadre brun, ou sur une carte quand un relevé est importé.
-  const flowCard = (band: boolean) => (
+  const mock = localStorage.getItem('mock');
+  const flowCard = (band: boolean) => band && mock ? <><h2 className="text-[13px] text-[#e9dccd]">{mock === 'ring' ? 'Où va ton argent' : 'De tes revenus à ce qu’il reste'}</h2><div className="mt-2 flex flex-1 items-center">{mock === 'ring' ? <Ring income={totalIncome} groups={flowGroups} /> : <Cascade income={totalIncome} groups={flowGroups} />}</div></> : (
     <>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className={band ? 'text-[13px] font-normal text-[#e9dccd]' : 'text-[15px] font-semibold text-ink'}>Où va ton argent</h2>
@@ -229,14 +231,14 @@ export default function Budget({ state: current, set, year, stateFor, setYear }:
   // Les quatre blocs
   const blocks = (
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
-        <Section title="Revenus" total={totalIncome} sub="Net versé, après impôt à la source. Les loyers viennent de l’Immobilier" onAdd={addIncome} addLabel="Ajouter un revenu" empty="Aucun revenu pour l’instant.">
+        <Section title="Revenus" total={totalIncome} sub="Net versé, après impôt à la source. Les loyers viennent de l’Immobilier" color="#b9a48c" ideas={['Salaire', 'Prime', 'Aides']} onIdea={addIncome} onAdd={() => addIncome()} addLabel="Ajouter un revenu" empty="Aucun revenu pour l’instant.">
           {manualRentLike && <p className="border-t border-line py-2 text-xs text-accent-amber">Les loyers sont repris de la page Immobilier : vérifie qu’une ligne saisie à la main ne fait pas doublon.</p>}
           {incomes.map((i) => i.id.startsWith(RENT_PREFIX) ? (
             <Row key={i.id} name={i.name} note="Loyer mensuel, repris de la page Immobilier" tag={<span className="text-xs text-ink-muted">Loyer</span>} amount={i.amount} locked />
           ) : (
             <Row key={i.id} name={i.name} placeholder="Ex. Salaire" amount={i.amount} autoFocus={focusId === i.id}
               unit={i.frequency === 'yearly' ? '€/an' : '€'} note={incomeNote(i)}
-              tag={(
+              tagLabel="Type et rythme" tag={(
                 <div className="flex gap-2">
                   <select aria-label={`Type de ${i.name || 'ce revenu'}`} value={incomeKindOf(i) ?? ''} onChange={(e) => setIncome(i.id, { kind: (e.target.value || undefined) as IncomeSource['kind'] })} className={selectCls}>
                     <option value="">Type…</option>
@@ -260,7 +262,7 @@ export default function Budget({ state: current, set, year, stateFor, setYear }:
           ))}
         </Section>
 
-        <Section title="Dépenses fixes" total={totalFixed} sub="Loyer, crédits, abonnements" onAdd={() => addExpense('fixe')} addLabel="Ajouter une dépense fixe" empty="Aucune dépense fixe.">
+        <Section title="Dépenses fixes" total={totalFixed} sub="Loyer, crédits, abonnements" color="#c98fb5" ideas={['Loyer', 'Électricité', 'Téléphone', 'Assurances']} onIdea={(n) => addExpense('fixe', n)} onAdd={() => addExpense('fixe')} addLabel="Ajouter une dépense fixe" empty="Aucune dépense fixe.">
           {loans.length > 0 && manualLoanLike && (
             <p className="border-t border-line py-2 text-xs text-accent-amber">Tes crédits sont repris de la page Crédits : vérifie qu’une ligne saisie à la main ne fait pas doublon.</p>
           )}
@@ -268,27 +270,27 @@ export default function Budget({ state: current, set, year, stateFor, setYear }:
             <Row key={e.id} name={e.name} note="Mensualité + assurance, reprise de la page Crédits" tag={<span className="text-xs text-ink-muted">Crédits</span>} amount={e.amount} locked />
           ) : (
             <Row key={e.id} name={e.name} placeholder="Ex. Loyer" amount={e.amount} autoFocus={focusId === e.id}
-              tag={<CategorySelect value={e.category} options={getFixedCategories(state.customFixedCategories)} onChange={(v) => setExpense(e.id, { category: v })} onCreate={(name) => set((p) => ({ ...p, customFixedCategories: [...p.customFixedCategories, name] }))} />}
+              tagLabel="Changer la catégorie" tag={<CategorySelect value={e.category} options={getFixedCategories(state.customFixedCategories)} onChange={(v) => setExpense(e.id, { category: v })} onCreate={(name) => set((p) => ({ ...p, customFixedCategories: [...p.customFixedCategories, name] }))} />}
               onName={(v) => setExpense(e.id, { name: v })} onAmount={(v) => setExpense(e.id, { amount: num(v) })}
               menu={[{ label: 'Supprimer', danger: true, onClick: () => remove('expense', e.id, e.name) }]} />
           ))}
         </Section>
 
-        <Section title="Dépenses courantes" total={totalCourantes} sub="Montants prévus, ajustables chaque mois" onAdd={() => addExpense('courante')} addLabel="Ajouter une dépense courante" empty="Aucune dépense courante.">
+        <Section title="Dépenses courantes" total={totalCourantes} sub="Montants prévus, ajustables chaque mois" color="#e0ac4a" ideas={['Courses', 'Transports', 'Restaurants', 'Loisirs']} onIdea={(n) => addExpense('courante', n)} onAdd={() => addExpense('courante')} addLabel="Ajouter une dépense courante" empty="Aucune dépense courante.">
           {courantes.map((e) => (
             <Row key={e.id} name={e.name} placeholder="Ex. Courses" amount={e.amount} autoFocus={focusId === e.id}
-              tag={<CategorySelect value={e.category} options={getVariableCategories(state.customVariableCategories)} onChange={(v) => setExpense(e.id, { category: v })} onCreate={(name) => set((p) => ({ ...p, customVariableCategories: [...p.customVariableCategories, name] }))} />}
+              tagLabel="Changer la catégorie" tag={<CategorySelect value={e.category} options={getVariableCategories(state.customVariableCategories)} onChange={(v) => setExpense(e.id, { category: v })} onCreate={(name) => set((p) => ({ ...p, customVariableCategories: [...p.customVariableCategories, name] }))} />}
               onName={(v) => setExpense(e.id, { name: v })} onAmount={(v) => setExpense(e.id, { amount: num(v) })}
               menu={[{ label: 'Supprimer', danger: true, onClick: () => remove('expense', e.id, e.name) }]} />
           ))}
         </Section>
 
-        <Section title="Épargne prévue" total={totalSavings} sub="Relie chaque ligne à un compte (pour tous les mois) : le versé se met à jour tout seul" onAdd={addSaving} addLabel="Ajouter une épargne" empty="Aucune épargne prévue.">
+        <Section title="Épargne prévue" total={totalSavings} sub="Relie chaque ligne à un compte (pour tous les mois) : le versé se met à jour tout seul" color="#7fc79a" ideas={targets.length ? targets.slice(0, 4).map((t) => t.label) : ['Livret A', 'PEA']} onIdea={addSaving} onAdd={() => addSaving()} addLabel="Ajouter une épargne" empty="Aucune épargne prévue.">
           {savings.map((s, i) => {
             const note = noteFor(s, i);
             return (
               <Row key={s.id} name={s.name} placeholder="Ex. PEA" amount={s.amount} autoFocus={focusId === s.id} note={note.text} warn={note.warn}
-                tag={(
+                tagLabel="Choisir le compte" tag={(
                   <select aria-label={`Compte de ${s.name || 'cette épargne'}`} value={s.target ?? ''} onChange={(ev) => {
                     // « Compte… » chosen by hand: '' (no account, and no automatic link any more).
                     const t = ev.target.value;
