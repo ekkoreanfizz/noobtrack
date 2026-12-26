@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { DEFAULT_AUTHORS, fetchFeed, type Author, type FeedItem } from '@/feeds';
+import { fetchFeed, type Author, type FeedItem } from '@/feeds';
+import { AUTHORS_KEY } from '@/follows';
 import { isCut, readArticle, type OwnName, type TextRead } from '@/textTitles';
 import { useLocalStorage } from '@/useLocalStorage';
 import { plain, searchTitles } from '@/videoTitles';
@@ -10,14 +11,13 @@ const KEY = 'noobtrack-articles-lus';
 
 /** The latest posts of the Substack authors followed, with their titles, themes and positions taken when the text is there. */
 export function useArticles(own: OwnName[]) {
-  const [authors, setAuthors] = useLocalStorage<Author[]>('noobtrack-lectures', DEFAULT_AUTHORS);
+  const [authors, setAuthors] = useLocalStorage<Author[]>(AUTHORS_KEY, []);
   const [saved, setSaved] = useLocalStorage<Record<string, TextRead>>(KEY, {});
   const [items, setItems] = useState<(FeedItem & { author: string })[] | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
   const sig = authors.map((a) => a.url).join('|');
   useEffect(() => {
     let live = true;
-    setItems(null);
     Promise.all(authors.map((a) => fetchFeed(a.url).then((list) => ({ a, list }), () => ({ a, list: null })))).then((res) => {
       if (!live) return;
       setErrors(res.filter((r) => !r.list).map((r) => r.a.name));

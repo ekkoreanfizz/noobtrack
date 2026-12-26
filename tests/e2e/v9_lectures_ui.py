@@ -35,28 +35,26 @@ with sync_playwright() as p:
     pg.route('**/api/historique',historique); pg.route('**/api/flux',flux)
     pg.route('**/api/marche',lambda r: r.fulfill(status=200,content_type='application/json',body='{"indices":[]}'))
     pg.route('**/api/actus',lambda r: r.fulfill(status=200,content_type='application/json',body='{"news":{}}'))
+    pg.route('**/api/chaine',lambda r: r.fulfill(status=200,content_type='application/json',body=json.dumps({'name':'Autre','feed':'https://autre.substack.com/feed'})))
     seed(pg); pg.wait_for_timeout(1500)
     # 1.6.0 : ces cartes sont dans l’onglet Actualité du marché
     page_marche(pg,'Jour'); pg.wait_for_timeout(1500)
     page_marche(pg,'Semaine'); pg.wait_for_timeout(2500)  # 1.7.1 : vidéos dans l’onglet Semaine
     # (Onglet Semaine gardé : remplacé par l’entrée « Marché de la semaine » du menu.)
-    pg.get_by_role('button',name='Ressources').first.click(); pg.wait_for_timeout(1500)  # 1.9.2 : page Ressources (les titres de la vidéo : ressources_ui.py)
+    pg.get_by_role('button',name='Ressources').first.click(); pg.get_by_role('button',name='Suivre Le Podcast').click(); pg.get_by_role('button',name='Ajouter').click(); pg.get_by_role('button',name='Suivre Marc Bond').click(); pg.keyboard.press('Escape'); pg.wait_for_timeout(1500)  # 1.9.2 : page Ressources (les titres de la vidéo : ressources_ui.py)
     ft=norm(pg.locator('body').inner_text())
     res['vidéo : la longue, pas l’extrait']='BOURSE : la semaine en exemple' in ft and 'Un court extrait' not in ft
-    pg.get_by_role('tab',name='Mes lectures').click(); pg.wait_for_timeout(300)
-    le=pg.get_by_role('region',name='Mes lectures'); lt=norm(le.inner_text()) if le.count() else ''
-    res['lectures : Marc Bond par défaut']='Point Hebdo #41' in lt and 'Marc Bond' in lt
-    res['lectures : nouveau']='nouveau' in lt
-    res['lectures : lignes citées']='Tes titres dans cet article' in (at:=norm(pg.get_by_role('region',name='Article').inner_text())) and 'Saint-Gobain' in at
-    if le.count(): le.screenshot(path=f'{OUT}/lectures.png')
-    le.get_by_role('button',name='+ Ajouter un auteur').click()
-    le.get_by_label('Adresse de son Substack').fill('medium.com/x')
-    res['lectures : adresse refusée expliquée']='seuls les Substack' in norm(le.inner_text())
-    le.get_by_label('Adresse de son Substack').fill('https://autre.substack.com/p/article'); le.get_by_label('Nom affiché').fill('Autre')
-    le.get_by_role('button',name='Ajouter',exact=True).click(); pg.wait_for_timeout(800)
+    le=pg.get_by_role('region',name='Les dernières sorties'); lt=norm(le.inner_text())
+    res['lectures : dans le hub']='Point Hebdo #41' in lt and 'Marc Bond' in lt
+    res['lectures : nouveau']='nouveau' in norm(le.get_by_role('button',name='Point Hebdo #41').inner_text())
+    le.screenshot(path=f'{OUT}/lectures.png')
+    le.get_by_role('button',name='Point Hebdo #41').click(); pg.wait_for_timeout(500)
+    res['lectures : lignes citées']='Tes titres dans cet article' in (at:=norm(pg.get_by_role('region',name='Article',exact=True).inner_text())) and 'Saint-Gobain' in at
+    pg.get_by_role('button',name='Toutes les sorties').click(); pg.get_by_role('button',name='Ajouter').click(); d=pg.get_by_role('dialog')
+    d.get_by_label('Colle l’adresse').fill('https://autre.substack.com/p/article'); d.get_by_role('button',name='Ajouter',exact=True).click(); d.get_by_text('Autre est dans ta liste').wait_for(); pg.keyboard.press('Escape'); pg.wait_for_timeout(800)
     res['lectures : flux demandé à la bonne adresse']='https://autre.substack.com/feed' in flux_reqs
-    res['lectures : erreur polie']='Articles de Autre pas lus' in norm(le.inner_text())
-    pg.reload(); pg.wait_for_timeout(1500); pg.get_by_role('button',name='Ressources').first.click(); pg.wait_for_timeout(2000); pg.get_by_role('tab',name='Mes lectures').click(); pg.wait_for_timeout(300); res['lectures : auteur gardé']='Autre' in norm(pg.get_by_role('region',name='Mes lectures').inner_text())
+    res['lectures : erreur polie']='Articles de Autre pas lus' in norm(pg.locator('body').inner_text())
+    pg.reload(); pg.wait_for_timeout(1500); pg.get_by_role('button',name='Ressources').first.click(); pg.wait_for_timeout(1500); res['lectures : auteur gardé']='Autre' in norm(pg.get_by_role('group',name='Ceux que tu suis').inner_text())
     pg.screenshot(path=f'{OUT}/accueil_v9.png',full_page=True)
     res['aucune erreur']=not errs
     for k,v in res.items(): print('OK ' if v else 'KO ', k)

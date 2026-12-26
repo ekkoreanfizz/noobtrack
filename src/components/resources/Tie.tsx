@@ -12,6 +12,6 @@ const Icon = ({ tie, size }: { tie: Known; size: number }) => (tie === 'mine' ? 
 /** Full-width strip at the top of a card. */
 export const TieStrip = ({ tie }: { tie: Known }) => <span className={`flex w-full items-center gap-1.5 px-3.5 py-1 text-[12px] font-semibold ${FILL[tie]}`}><Icon tie={tie} size={12} />{TIE_WORDS[tie]}</span>;
 /** The same, as a small label next to a name. */
-export const TieBadge = ({ tie, short }: { tie: Known; short?: boolean }) => (
-  <span title={TIE_WORDS[tie]} className={`inline-flex shrink-0 items-center gap-1 rounded-full py-px text-[11.5px] font-semibold ${short ? 'px-1.5' : 'px-2'} ${FILL[tie]}`}><Icon tie={tie} size={10} />{!short && TIE_WORDS[tie]}</span>
+export const TieBadge = ({ tie, short, count }: { tie: Known; short?: boolean; /** « 2 à toi » in place of the words. */ count?: number }) => (
+  <span title={TIE_WORDS[tie]} className={`inline-flex shrink-0 items-center gap-1 rounded-full py-px text-[11.5px] font-semibold ${short ? 'px-1.5' : 'px-2'} ${FILL[tie]}`}><Icon tie={tie} size={10} />{count ? `${count} ${tie === 'mine' ? 'à toi' : count > 1 ? 'suivis' : 'suivi'}` : !short && TIE_WORDS[tie]}</span>
 );

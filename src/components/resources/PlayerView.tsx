@@ -53,7 +53,7 @@ export default function PlayerView({ video, moments, heading, short, foot, summa
             <div className="min-w-0">
               <p className="flex flex-wrap items-center gap-2 text-[18px] font-semibold text-ink">{m.name}{m.tie && <TieBadge tie={m.tie} />}</p>
               {words && <p className="my-1 text-[14.5px] leading-relaxed text-ink">{words}</p>}
-              <p className="text-[13px] text-ink-muted">À {m.time} dans « {video.title} » · <a href={`https://www.youtube.com/watch?v=${video.videoId}&t=${m.at}s`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold text-brand hover:underline">YouTube <ExternalLink size={11} /></a></p>
+              <p className="text-[13px] text-ink-muted">À {m.time} · <a href={`https://www.youtube.com/watch?v=${video.videoId}&t=${m.at}s`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold text-brand hover:underline">YouTube <ExternalLink size={11} /></a></p>
             </div>
             {next && <button type="button" onClick={() => play(next)} className="btn-primary rounded-full px-4 py-2 text-[13.5px]">Suivant : {next.name} ›</button>}
           </div>

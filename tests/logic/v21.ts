@@ -1,5 +1,5 @@
 import { feedAllowed } from '../../server/feeds';
-import { chaptersOf, CHERON_CHANNEL, FRIDAY_CHANNEL } from '@/feeds';
+import { chaptersOf, FRIDAY_CHANNEL } from '@/feeds';
 import { sameName, titleLabel, titlesOf } from '@/videoTitles';
 
 // 1.9.2 : titres lus dans le sommaire de la vidéo du vendredi (deux façons d’écrire de l’auteur).
@@ -17,7 +17,7 @@ eq('caractères invisibles', chaptersOf('00:00\u200b\u200b Introduction\n6:05 Le
 eq('recherche : même nom, Paris d’abord', sameName('EXEMPLE', [{ symbol: 'EXM', name: 'Exemple SA', type: 'Action' }, { symbol: 'EXM.PA', name: 'Exemple SA', type: 'Action' }]), 'EXM.PA');
 eq('recherche : nom voisin refusé', sameName('EXEMPLE', [{ symbol: 'EXP.PA', name: 'Exemplaire SA', type: 'Action' }, { symbol: 'E.PA', name: 'Exemple ETF', type: 'ETF' }]), null);
 eq('noms lisibles', ['SCHNEIDER ELECTRIC', 'LVMH', 'TOTALENERGIES'].map(titleLabel), ['Schneider Electric', 'LVMH', 'TotalEnergies']);
-eq('flux des vidéos longues et des directs acceptés', [FRIDAY_CHANNEL.url, CHERON_CHANNEL.url].map(feedAllowed), [true, true]);
+eq('flux des vidéos longues et des directs acceptés', [FRIDAY_CHANNEL.url, FRIDAY_CHANNEL.url.replace('UULF', 'UULV')].map(feedAllowed), [true, true]);
 eq('autre liste YouTube refusée', feedAllowed('https://www.youtube.com/feeds/videos.xml?playlist_id=PLabcdefghijklmnopqrstuv'), false);
 console.log(`1.9.2 : ${ok} OK, ${ko} KO`);
 if (ko) process.exit(1);
