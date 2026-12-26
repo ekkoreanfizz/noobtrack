@@ -33,6 +33,6 @@ paths:
 
 ## Mouvements (~¼ s, rien d'autre)
 - `src/motion.ts` (rien si Windows est réglé sans animations), entrée de page `.page-in`, `FoldCard` déplié en hauteur, `Unfold`, fermeture douce `useSoftExit.ts` (copie figée de l'élément ; `Modal`, `Toast`, `SideSheet`),
-  marque qui glisse `slidingMark.ts` (un seul écouteur, lancé dans `App`), `useGlide.ts` + `GlideBox` (lignes marquées `data-glide`), `useSlideIn`.
+  marque qui glisse `slidingMark.ts` (un seul écouteur, lancé dans `App`), `useGlide.ts` + `GlideBox` (lignes marquées `data-glide`), `useSlideIn`, `swap` (un contenu en remplace un autre dans le même cadre : écran de verrouillage).
 - `Loading` (formes grises, à la place des « Lecture… » dans les cartes), `Amount` (ancien → nouveau montant ; jamais depuis zéro). Pas de courbe redessinée ni d'effet au défilement.
 - `savedMark.ts` (« Enregistré » là où était un bouton « Enregistrer… » qui a fermé sa fenêtre, muet si un message apparaît), `SaveButton` (confirme sur place). Test : `tests/e2e/anim_ui.py`.

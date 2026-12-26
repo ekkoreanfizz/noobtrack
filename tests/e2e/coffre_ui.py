@@ -97,7 +97,12 @@ try:
         settings(pg, 'Général'); settings(pg, 'Sécurité'); sw = pg.get_by_role('switch', name='Windows Hello'); sw.click(); pg.get_by_text('ne permet pas encore').wait_for(); ok('sans secret : le mot de passe reste', sw.get_attribute('aria-checked') == 'false')
         cdp.send('WebAuthn.removeVirtualAuthenticator', {'authenticatorId': weak}); cdp.send('WebAuthn.addVirtualAuthenticator', {'options': {**opts, 'hasPrf': True}})
         sw.click(); pg.get_by_text('Windows Hello est activé.').wait_for(); pg.get_by_role('button', name='Verrouiller maintenant').click()
-        pg.get_by_role('button', name='Ouvrir avec Windows Hello').click(); inside(pg); ok('ouverture avec Windows Hello', pg.get_by_text(re.compile(r'12\s000')).count() > 0)
+        hello, field = pg.get_by_role('button', name='Ouvrir avec Windows Hello'), pg.get_by_label('Mot de passe', exact=True)
+        hello.wait_for(); ok('Windows Hello d’abord, sans champ de mot de passe', field.count() == 0)
+        pg.get_by_role('button', name='Utiliser le mot de passe').click(); field.wait_for(); hello.wait_for(state='detached'); ok('le champ prend la place du bouton, prêt à écrire', field.evaluate('e => e === document.activeElement'))
+        unlock(pg, 'pas le bon du tout'); pg.get_by_text('Ce n’est pas le bon mot de passe.').wait_for(); unlock(pg, PASS3); inside(pg); ok('mot de passe toujours possible avec Windows Hello', True)
+        pg.get_by_role('button', name='Verrouiller l’appli').click(); pg.get_by_role('button', name='Utiliser le mot de passe').click(); pg.get_by_role('button', name='Revenir à Windows Hello').click(); field.wait_for(state='detached'); ok('retour à Windows Hello', hello.is_visible())
+        hello.click(); inside(pg); ok('ouverture avec Windows Hello', pg.get_by_text(re.compile(r'12\s000')).count() > 0)
         # ── Autre navigateur : dossier chiffré, vieilles données lisibles de son côté
         c2 = b.new_context(viewport={'width': 1440, 'height': 900}); q = c2.new_page(); q.goto(URL); q.evaluate("(v)=>localStorage.setItem('fin-tracker-v2',v)", json.dumps(state(777), separators=(',', ':'))); q.reload()
         unlock(q, PASS3); q.get_by_text('Quelles données veux-tu garder ?').wait_for(); q.get_by_role('button', name='Garder celles-ci').first.click(); inside(q)
