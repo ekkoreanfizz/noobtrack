@@ -102,6 +102,37 @@ export function trackingStart(rows: { date: string; total: number }[], pf: Snaps
   return start;
 }
 
+/** Posts the markets do not move from one day to the next: a large change is something typed into the app. */
+const TYPED: PostKey[] = ['realEstate', 'valuables', 'employeeSavings', 'loans'];
+
+/**
+ * The days the curve can be read on. A property (or objects, a loan…) typed in, corrected or deleted during the first month
+ * makes the total jump: it is counted from the first day, as it was already owned, instead of hiding the days before it.
+ * The other jumps still end the setup (`trackingStart`), measured on the totals as recorded: a large
+ * property would hide them. `all`: the days of the setup too. `carried`: last day whose figures were completed that way.
+ */
+export function settled(rows: NetWorthSnapshot[], pf: Snapshot[] = []): { days: NetWorthSnapshot[]; all: NetWorthSnapshot[]; carried: string } {
+  const out = rows.map((r) => ({ ...r }));
+  let carried = '', start = rows[0]?.date ?? '';
+  if (!rows.length) return { days: out, all: out, carried };
+  const limit = Date.parse(rows[0].date) + 30 * DAY;
+  for (let i = 1; i < rows.length && Date.parse(rows[i].date) <= limit; i++) {
+    const a = rows[i - 1], b = rows[i];
+    if (trackingStart([a, b], pf) === a.date) continue;
+    const moves = TYPED.map((k) => ({ k, by: postOf(b, k) - postOf(a, k) })).filter((m) => Math.abs(m.by) >= 0.5);
+    const by = moves.reduce((s, m) => s + m.by, 0);
+    // What is left once the typed posts are set aside is still a jump: accounts were typed in too.
+    if (!moves.length || trackingStart([{ date: a.date, total: a.total + by }, b], pf) !== a.date
+      || trackingStart([a, { date: b.date, total: b.total - by }], pf) !== a.date) { start = b.date; continue; }
+    for (const r of out.slice(0, i)) {
+      for (const m of moves) r[m.k] = postOf(r, m.k) + m.by;
+      r.total += by;
+    }
+    carried = a.date;
+  }
+  return { days: out.filter((r) => r.date >= start), all: out, carried: carried >= start ? carried : '' };
+}
+
 /** No % while the history is under a month old from its first day: it would count what was typed as a gain. */
 export const showPct = (first: string, from: string) => (new Date(from).getTime() - new Date(first).getTime()) / DAY >= 30;
 

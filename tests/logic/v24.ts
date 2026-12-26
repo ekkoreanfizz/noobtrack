@@ -1,4 +1,4 @@
-import { gainThisMonth, investGain, trackingStart } from '@/netWorthPeriod';
+import { gainThisMonth, investGain, settled, trackingStart } from '@/netWorthPeriod';
 import { dayMs, msDay, openPeriod, opensOn, timeAxis } from '@/chartDates';
 import { believableDay, isManual, plausible } from '@/insurerQuotes';
 import { fetchDaily } from '@/recap';
@@ -21,6 +21,15 @@ const fell = [['2026-12-10', 10000, 10000], ['2026-12-11', 8500, 10000], ['2026-
 eq('départ : −15 % des marchés le premier mois n’est pas une saisie', [trackingStart(fell, fell), trackingStart(fell)], ['2026-12-10', '2026-12-11']);
 eq('départ : vide', trackingStart([]), '');
 eq('départ : un gros versement après un mois reste dans la courbe', trackingStart([...nw, { date: '2027-03-01', total: 60000 }]), '2026-12-05');
+
+// Bien saisi, corrigé ou effacé le premier mois : compté depuis le début, la courbe d'avant reste.
+const days = (list: [string, number, number][]) => list.map(([d, savings, realEstate]) => ({ date: `2026-12-${d}`, total: savings + realEstate, savings, investments: 0, employeeSavings: 0, realEstate }));
+const read = (list: [string, number, number][]) => { const r = settled(days(list)); return [r.days.map((s) => s.total), r.days[0]?.date.slice(8), r.carried.slice(8)]; };
+eq('bien ajouté : courbe gardée, saisie des comptes toujours écartée', read([['09', 1000, 0], ['14', 30000, 0], ['20', 30200, 0], ['25', 30100, 200000], ['26', 30100, 200000]]), [[230000, 230200, 230100, 230100], '14', '20']);
+eq('bien d’essai ajouté puis effacé : courbe comme sans lui', read([['14', 30000, 0], ['25', 30100, 200000], ['26', 30200, 0]]), [[30000, 30100, 30200], '14', '25']);
+eq('bien ajouté le jour où un compte l’est aussi : départ ce jour-là', read([['14', 30000, 0], ['25', 60000, 200000], ['26', 60100, 200000]]), [[260000, 260100], '25', '']);
+eq('historique sans saut : inchangé', read([['14', 30000, 0], ['15', 30100, 0]]), [[30000, 30100], '14', '']);
+eq('historique vide', read([]), [[], undefined, '']);
 
 // Lignes saisies le 2 avec 2 000 € de plus-value déjà acquise, puis +50 € de marché.
 const pf = [{ date: '2026-12-01', value: 500, cost: 500 }, { date: '2026-12-02', value: 12000, cost: 10000 }, { date: '2026-12-03', value: 12050, cost: 10000 }];

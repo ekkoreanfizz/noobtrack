@@ -3,7 +3,7 @@ import type { NetWorthSnapshot } from '@/localSnapshots';
 import type { Candle } from '@/priceStats';
 import type { Rates } from '@/rates';
 import { computeBilan, type Bilan } from '@/bilan';
-import { trackingStart } from '@/netWorthPeriod';
+import { settled } from '@/netWorthPeriod';
 import { placementTax } from '@/placementTax';
 import { chronological } from '@/positions';
 import { cleanName } from '@/recap';
@@ -30,8 +30,7 @@ export function storyYear(years: number[], today = new Date()): number {
 
 export function yearStory(state: AppState, snaps: NetWorthSnapshot[], pf: Snapshot[], year: number, today = new Date()): YearStory {
   // The accounts are typed in over the first days: those jumps are not part of the year.
-  const start = trackingStart(snaps, pf);
-  const kept = snaps.filter((s) => s.date >= start);
+  const kept = settled(snaps, pf).days;
   const bilan = computeBilan(state, kept, year, null, today, pf);
   const inYear = kept.filter((s) => s.date >= bilan.from && s.date <= bilan.to);
   const before = kept.filter((s) => s.date < bilan.from).at(-1);

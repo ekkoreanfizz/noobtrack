@@ -60,6 +60,25 @@ function pictureOf(el: HTMLElement): HTMLElement {
 }
 
 /**
+ * What a box holds is about to be replaced (one screen for another): call before the change, then the returned function once it is made.
+ * The old content slides out to one side, the new one comes in from the other, and the box goes to its new height. `box` must be `relative`.
+ */
+export function swap(box: HTMLElement | null, forward: boolean): () => void {
+  if (!box || calm()) return () => {};
+  const height = box.offsetHeight, old = pictureOf(box), x = forward ? 24 : -24;
+  old.style.cssText = 'position:absolute;inset:0 0 auto;pointer-events:none';
+  return () => {
+    const next = [...box.children];
+    box.append(old);
+    old.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `translateX(${-x}px)` }], { duration: 160, easing: 'ease-in', fill: 'forwards' }).onfinish = () => old.remove();
+    for (const el of next) el.animate([{ opacity: 0, transform: `translateX(${x}px)` }, { opacity: 1, transform: 'none' }], { duration: 260, easing: EASE, delay: 60, fill: 'backwards' });
+    // Cut at the bottom only: the ring around the field in use stays whole.
+    const clipPath = 'inset(-8px -32px 0)';
+    box.animate([{ height: `${height}px`, clipPath }, { height: `${box.offsetHeight}px`, clipPath }], { duration: 260, easing: EASE });
+  };
+}
+
+/**
  * Lets a window or a message go softly: React takes it away at once, a picture of it fades out in its place.
  * To call as the component goes (cleanup of a layout effect), while it is still on the page.
  */
