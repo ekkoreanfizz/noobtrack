@@ -1,3 +1,4 @@
+import { isOpen } from '@/closeAccount';
 import SideSheet from '@/components/SideSheet';
 import type { RefObject } from 'react';
 import { ArrowDownToLine, ArrowUpFromLine, X } from 'lucide-react';
@@ -100,7 +101,7 @@ export default function OrderPanel(props: PanelProps) {
                       const conv = v > 0 && r > 0 && (toUsd || toEurAcc) ? String(+(toUsd ? v * r : v / r).toFixed(2)) : orderForm.price;
                       setOrderForm({ ...orderForm, envelopeId: e.target.value, price: conv, fxRate: '' });
                     }} className="input-base w-full">
-                      {state.brokerEnvelopes.map((e) => <option key={e.id} value={e.id}>{e.name} · {e.currency === 'USD' ? usdFmt(e.cash, 0) : eur0(e.cash)} disponibles</option>)}
+                      {state.brokerEnvelopes.filter(isOpen).map((e) => <option key={e.id} value={e.id}>{e.name} · {e.currency === 'USD' ? usdFmt(e.cash, 0) : eur0(e.cash)} disponibles</option>)}
                     </select></label>
                   <label className="block"><span className="mb-1.5 block text-[12.5px] text-ink-muted">Date</span>
                     <input type="date" value={orderForm.date} onChange={(e) => setOrderForm({ ...orderForm, date: e.target.value })} className="input-base w-full" /></label>

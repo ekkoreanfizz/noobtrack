@@ -1,3 +1,4 @@
+import { isOpen } from '@/closeAccount';
 import { useSlideIn } from '@/useGlide';
 import DebitChecks, { debitChecksText } from '@/components/DebitChecks';
 import Subscriptions, { subscriptionsText } from '@/components/Subscriptions';
@@ -144,7 +145,7 @@ export default function Budget({ state: current, set, year, stateFor, setYear }:
 
   // Account choices for savings lines.
   const targets = [
-    ...state.brokerEnvelopes.map((e) => ({ id: `broker:${e.id}`, label: e.name, group: 'Investissements' })),
+    ...state.brokerEnvelopes.filter((e) => isOpen(e) || savings.some((s) => s.target === `broker:${e.id}`)).map((e) => ({ id: `broker:${e.id}`, label: isOpen(e) ? e.name : `${e.name} (fermé)`, group: 'Investissements' })),
     ...state.savingsAccounts.map((a) => ({ id: `savings:${a.id}`, label: a.name, group: 'Épargne' })),
   ];
   const targetLabel = (t?: string) => targets.find((x) => x.id === t)?.label;

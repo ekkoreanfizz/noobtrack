@@ -62,10 +62,11 @@ export default function History({ orders, view, envelopes, onEdit, onDelete }: {
                   <span className={`text-xs font-semibold ${cashFlow ? 'text-gain' : o.side === 'buy' ? 'text-accent-blue' : 'text-accent-amber'}`}>{typeLabel(o)}</span>
                   <span className="truncate text-ink">{cashFlow ? (view === 'all' ? state.brokerEnvelopes.find((e) => e.id === o.envelopeId)?.name : 'Liquidités') : `${o.name} · ${qty(o.qty)} × ${o.currency === 'USD' && o.priceCcy ? `${usdFmt(o.priceCcy)} (1 € = ${fr(o.fxRate ?? 0, 4)} $)` : eur(o.price)}`}</span>
                   <span className={`text-right font-medium ${amt >= 0 ? 'text-gain' : 'text-ink'}`}>{signedMoney(amt, o.envelopeId)}</span>
-                  <RowMenu label="Plus d’actions sur cette opération" items={[
+                  {/* Closed account: its operations are undone together, with « Rouvrir ». */}
+                  {envelopes.find((e) => e.id === o.envelopeId)?.closed ? <span /> : <RowMenu label="Plus d’actions sur cette opération" items={[
                     ...(cashFlow ? [] : [{ label: 'Modifier le titre (ticker, nom, ISIN)', onClick: () => openEditOrder(o) }]),
                     { label: 'Supprimer l’opération', danger: true, onClick: () => deleteOrder(o) },
-                  ]} />
+                  ]} />}
                 </div>
               );
             })}

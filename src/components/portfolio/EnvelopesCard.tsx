@@ -1,4 +1,5 @@
 import { ChevronRight } from 'lucide-react';
+import type { ReactNode } from 'react';
 import type { BrokerEnvelope, Holding } from '@/types';
 import type { ComputedPosition } from '@/positions';
 import { DashCard, DashTitle } from '@/components/dashboard/DashCard';
@@ -18,10 +19,12 @@ const short = (name: string) => name.replace(/[^A-Za-zÀ-ÿ0-9]/g, '').slice(0, 
  * « Tes comptes » (all accounts): one framed row per account, with one bar (shares, ETF, cash), its value and gain.
  * No total row: the band above already gives it. A click on the row opens the account and its lines.
  */
-export default function EnvelopesCard({ envs, positionsOf, holdingOf, cashEur, onOpen, onAdd }: {
+export default function EnvelopesCard({ envs, positionsOf, holdingOf, cashEur, onOpen, onAdd, children }: {
   envs: BrokerEnvelope[]; positionsOf: (id: string) => ComputedPosition[]; holdingOf: (p: ComputedPosition) => Holding | undefined;
   cashEur: (e: BrokerEnvelope) => number;
   onOpen: (id: string) => void; onAdd: () => void;
+  /** Under the rows: the closed accounts. */
+  children?: ReactNode;
 }) {
   const rows = envs.map((e) => {
     const ps = positionsOf(e.id).filter((p) => p.qty > 0);
@@ -70,6 +73,7 @@ export default function EnvelopesCard({ envs, positionsOf, holdingOf, cashEur, o
           );
         })}
       </div>
+      {children}
     </DashCard>
   );
 }

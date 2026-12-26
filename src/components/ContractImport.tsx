@@ -1,3 +1,4 @@
+import { isOpen } from '@/closeAccount';
 import { useEffect, useRef, useState } from 'react';
 import { Check, FileText, AlertTriangle } from 'lucide-react';
 import type { AppState, BrokerEnvelope } from '@/types';
@@ -57,7 +58,7 @@ export default function ContractImport({ open, onClose, state, set, envelopeId, 
   const [progress, setProgress] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [st, setSt] = useState<ContractStatement | null>(null);
-  const candidates = state.brokerEnvelopes.filter((e) => e.kind === 'PER' || e.kind === 'Assurance Vie');
+  const candidates = state.brokerEnvelopes.filter((e) => isOpen(e) && (e.kind === 'PER' || e.kind === 'Assurance Vie'));
   const [target, setTarget] = useState<string>(envelopeId ?? candidates[0]?.id ?? '');
   const env: BrokerEnvelope | undefined = state.brokerEnvelopes.find((e) => e.id === (envelopeId ?? target));
 

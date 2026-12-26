@@ -1,3 +1,4 @@
+import { isOpen } from '@/closeAccount';
 import type { AppState, BrokerOrder } from '@/types';
 import { isContractKind } from '@/contracts';
 
@@ -23,10 +24,10 @@ export function sharesBefore(orders: BrokerOrder[], envelopeId: string, ticker: 
   return Math.max(0, +q.toFixed(6));
 }
 
-/** Lines of the accounts that can pay a dividend into the account's cash (not AV / PER: reinvested in the contract). */
+/** Lines of the accounts that can pay a dividend into the account's cash (not AV / PER: reinvested in the contract; not a closed account). */
 export function dividendLines(state: AppState): { envelopeId: string; ticker: string; name: string; first: string }[] {
   const out = new Map<string, { envelopeId: string; ticker: string; name: string; first: string }>();
-  const contract = new Set(state.brokerEnvelopes.filter((e) => isContractKind(e.kind)).map((e) => e.id));
+  const contract = new Set(state.brokerEnvelopes.filter((e) => !isOpen(e) || isContractKind(e.kind)).map((e) => e.id));
   for (const o of state.brokerOrders) {
     if (SKIP.has(o.ticker) || contract.has(o.envelopeId) || o.side !== 'buy') continue;
     const k = `${o.envelopeId}|${o.ticker}`;

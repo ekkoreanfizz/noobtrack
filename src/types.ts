@@ -82,6 +82,8 @@ export interface BrokerEnvelope {
   currency?: 'USD';
   /** Dollars for 1 euro set when the account was created: used only until an ECB rate is known. */
   fxRate?: number;
+  /** Closed (« Fermer ce compte », closeAccount.ts): its operations stay. `cash` before, and the ids noted then, undo it; `total` and `received` in euros. */
+  closed?: { date: string; total: number; received: number; cash: number; orders: string[]; deposits: string[]; dca: string[] };
   /** Assurance vie / PER updated from the insurer's statements: one entry per statement read. */
   statements?: import('@/contractStatement').ContractStatement[];
   /** Assurance vie / PER: the contract and its fees (yearly % of the money held), instead of a broker. */

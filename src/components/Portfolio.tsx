@@ -4,6 +4,8 @@ import LineSheet from '@/components/portfolio/LineSheet';
 import SplitNotice from '@/components/portfolio/SplitNotice';
 import MissingQuotes from '@/components/MissingQuotes';
 import { offerUndo } from '@/undo';
+import { isOpen } from '@/closeAccount';
+import ClosedAccounts from '@/components/portfolio/ClosedAccounts';
 import { accountEmptied, deleteAccount } from '@/closedAccounts';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFundAutoFetch } from '@/fundFetch';
@@ -178,7 +180,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
       if ((e as CustomEvent).detail === 'addAccount') { e.preventDefault(); setShowAddEnv(true); return; }
       if ((e as CustomEvent).detail !== 'order') return;
       e.preventDefault(); // handled: the app stops sending it
-      const env = state.brokerEnvelopes[0];
+      const env = state.brokerEnvelopes.find(isOpen);
       if (!env) { setShowAddEnv(true); return; }
       setSelectedEnvId(env.id);
       setOrderForm((f) => ({ ...f, envelopeId: env.id, side: 'buy', ticker: '', name: '', isin: '', qty: '', price: '', fees: '', ttf: '' }));
@@ -280,7 +282,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
           {state.brokerEnvelopes.length > 0 && <PageTabs label="Investissements" tabs={INVEST_TABS} value={shownTab} onChange={setTab} />}
           {shownTab === 'comptes' && <SplitNotice state={state} set={set} />}
           {shownTab === 'comptes' && state.brokerEnvelopes.length > 0 && (
-            <InvestHero label={`Investissements · ${plural(state.brokerEnvelopes.length, 'compte')}`} total={totals.totalValue} pnl={totals.pnl} pnlPct={totals.pnlPct} invested={totals.stocksCost}
+            <InvestHero label={`Investissements · ${plural(state.brokerEnvelopes.filter(isOpen).length, 'compte')}`} total={totals.totalValue} pnl={totals.pnl} pnlPct={totals.pnlPct} invested={totals.stocksCost}
               mix={mixAll} orders={heroOrders} dividends={dividendsOf(heroOrders, state.brokerEnvelopes, state.dividends, true)} curveLabel="Performance" leftOut={leftOut}
               boxes={<>
                 <HeroBox label={sessionWord(daily)} value={todayAll ? `${todayAll.eur >= 0 ? '+' : '−'}${eur0(Math.abs(todayAll.eur))}` : '—'} tone={todayAll ? (todayAll.eur >= 0 ? 'up' : 'down') : undefined}
@@ -288,8 +290,8 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
                 <HeroBox label={`Dividendes ${new Date().getFullYear()}`} value={eur0(divYear)} title="Dividendes notés dans l’appli cette année, tous comptes">reçus cette année</HeroBox>
               </>} />
           )}
-          {shownTab === 'comptes' && state.brokerEnvelopes.length > 0 && <EnvelopesCard envs={state.brokerEnvelopes} positionsOf={envPositionsOf} holdingOf={holdingOf} cashEur={cashEur}
-            onOpen={setSelectedEnvId} onAdd={() => setShowAddEnv(true)} />}
+          {shownTab === 'comptes' && state.brokerEnvelopes.length > 0 && <EnvelopesCard envs={state.brokerEnvelopes.filter(isOpen)} positionsOf={envPositionsOf} holdingOf={holdingOf} cashEur={cashEur}
+            onOpen={setSelectedEnvId} onAdd={() => setShowAddEnv(true)}><ClosedAccounts state={state} set={set} /></EnvelopesCard>}
         </>
       )}
 

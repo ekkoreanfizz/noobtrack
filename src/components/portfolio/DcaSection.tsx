@@ -1,3 +1,4 @@
+import { isOpen } from '@/closeAccount';
 import { useState } from 'react';
 import { CalendarClock } from 'lucide-react';
 import type { AppState, DcaFrequency, DcaSchedule } from '@/types';
@@ -87,7 +88,7 @@ export default function DcaSection({ state, set, schedules, open, onOpen, onClos
             <span className="label-cap block mb-1.5">Compte cible</span>
             <select value={dcaForm.envelopeId} onChange={(e) => setDcaForm({ ...dcaForm, envelopeId: e.target.value })} className="input-base w-full">
               <option value="">—</option>
-              {state.brokerEnvelopes.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
+              {state.brokerEnvelopes.filter(isOpen).map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
             </select>
           </label>
           <label className="block">
