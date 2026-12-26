@@ -109,7 +109,7 @@ export default function RetirementTab({ state, set }: { state: AppState; set: (f
           <div className="mt-1">
             {supposed ? (
               <>
-                <div role="group" aria-label="Comptes qui comptent" className="border-b-[1.5px] border-line-soft py-2.5">
+                <div role="group" aria-label="Tes comptes retraite" className="border-b-[1.5px] border-line-soft py-2.5">
                   <div className="text-[14px] text-ink">Quels comptes sont pour ta retraite ?</div>
                   <div className="mt-1.5 grid gap-1">
                     {accounts.map((a) => (
@@ -127,7 +127,7 @@ export default function RetirementTab({ state, set }: { state: AppState; set: (f
             ) : (
               <>
                 <Answer label="Déjà de côté" value={eur0(parts.livrets + parts.invested)} />
-                <Answer label="Comptes qui comptent" value={counted.length ? counted.map((a) => a.name).join(', ') : 'aucun compte choisi'} />
+                <Answer label="Tes comptes retraite" value={counted.length ? counted.map((a) => a.name).join(', ') : 'aucun compte choisi'} />
                 <Answer label="Tu mets pour ta retraite" value={p.monthly === undefined ? 'à remplir' : `${eur0(monthly)} par mois`} />
                 {parts.livrets > 0 && <Answer label="Tes livrets rapportent" value={livretText} />}
                 <Answer label="Tes placements rapportent" value={`${SCENARIOS.map((s) => str(rates[s.key])).join(' · ')}\u00a0% par an`} />

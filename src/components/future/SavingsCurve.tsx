@@ -16,21 +16,13 @@ const PARTS = [
   { key: 'compose', label: 'Intérêts composés', dot: 'bg-gain/70', text: 'text-gain', hint: 'Les intérêts que rapportent tes intérêts' },
 ] as const;
 
-const Pills = <T extends string | number>({ label, options, value, onPick }: { label: string; options: { id: T; label: string }[]; value: T; onPick: (v: T) => void }) => (
-  <div role="radiogroup" aria-label={label} className="flex gap-0.5 rounded-lg bg-bg-hover p-0.5 text-[13px]">
-    {options.map((o) => (
-      <button key={o.id} type="button" role="radio" aria-checked={value === o.id} onClick={() => onPick(o.id)}
-        className={`num rounded-md px-2.5 py-0.5 ${value === o.id ? 'bg-bg-card font-semibold text-ink shadow-sm' : 'text-ink-muted hover:text-ink'}`}>{o.label}</button>
-    ))}
-  </div>
-);
+const VIEWS: { id: View; label: string }[] = [{ id: 'detail', label: 'Intérêts' }, { id: 'three', label: '3 scénarios' }];
 
 /** The retirement savings year after year, with the figures and the scenario of the band above: what is put aside, its interest, and the interest on that interest. */
 export default function SavingsCurve({ parts, monthly, rates, scenario, inflation, leaveIn, age }: { parts: ReturnType<typeof savedParts>; monthly: number; rates: Record<ScenarioKey, number>; scenario: ScenarioKey; inflation: number; /** Years left before leaving, once known. */ leaveIn?: number; age?: number }) {
   const colors = useChartColors();
-  const [saved, setSaved] = useLocalStorage<{ view: View; span: number }>('avenir-courbe', { view: 'detail', span: 0 });
-  // 0: until the day of leaving.
-  const span = saved.span === 0 && !leaveIn ? 30 : saved.span, years = span || leaveIn || 30;
+  const [view, setView] = useLocalStorage<View>('avenir-courbe', 'detail');
+  const years = leaveIn || 30;
   const { livrets, livretRate, invested } = parts;
   const runs = useMemo(() => {
     const a = project(livrets, 0, realRate(livretRate, inflation), years);
@@ -43,7 +35,7 @@ export default function SavingsCurve({ parts, monthly, rates, scenario, inflatio
   const last = rows[rows.length - 1], first = rows[0].x, step = years <= 10 ? 1 : years <= 20 ? 2 : 5;
   const ticks = rows.map((d) => d.x).filter((x) => x === first || x === last.x || (x % step === 0 && x - first >= step / 2 && last.x - x >= step / 2));
   const when = (x: number) => (x === first ? 'Aujourd’hui' : age !== undefined ? `À ${x} ans` : `Dans ${x} an${x > 1 ? 's' : ''}`);
-  const end = `${span ? `Dans ${years} ans` : 'Au départ'}${age !== undefined ? `, à ${last.x} ans` : ''}`;
+  const end = leaveIn && age !== undefined ? `Au départ, à ${last.x} ans` : `Dans ${years} ans`;
   const axes = [
     <CartesianGrid key="g" stroke={colors.grid} vertical={false} />,
     <XAxis key="x" dataKey="x" type="number" domain={[first, last.x]} ticks={ticks} interval={0} tick={{ fill: colors.muted, fontSize: 11 }} axisLine={false} tickLine={false} tickFormatter={(x) => (x === first ? 'Auj.' : `${x} ans`)} />,
@@ -53,11 +45,13 @@ export default function SavingsCurve({ parts, monthly, rates, scenario, inflatio
   return (
     <DashCard label="Ton épargne année par année">
       <DashTitle title="Ton épargne retraite, année par année" right={
-        <div className="flex flex-wrap gap-2.5">
-          <Pills<View> label="Affichage" value={saved.view} onPick={(view) => setSaved({ ...saved, view })} options={[{ id: 'detail', label: 'Intérêts' }, { id: 'three', label: '3 scénarios' }]} />
-          <Pills label="Durée" value={span} onPick={(v) => setSaved({ ...saved, span: v })} options={[...[10, 20, 30].map((y) => ({ id: y, label: `${y} ans` })), ...(leaveIn ? [{ id: 0, label: 'Départ' }] : [])]} />
+        <div role="radiogroup" aria-label="Affichage" className="flex gap-0.5 rounded-lg bg-bg-hover p-0.5 text-[13px]">
+          {VIEWS.map((o) => (
+            <button key={o.id} type="button" role="radio" aria-checked={view === o.id} onClick={() => setView(o.id)}
+              className={`rounded-md px-2.5 py-0.5 ${view === o.id ? 'bg-bg-card font-semibold text-ink shadow-sm' : 'text-ink-muted hover:text-ink'}`}>{o.label}</button>
+          ))}
         </div>} />
-      {saved.view === 'detail' ? (
+      {view === 'detail' ? (
         <div className="amount-boxes mt-3 grid grid-cols-4 gap-4">
           <div><div className="num text-[13px] text-ink-muted">{end}</div><div className={`${figure} text-ink`}>{eur0(last.value)}</div></div>
           {PARTS.map((s) => <div key={s.key} title={s.hint}><div className="flex items-center gap-1.5 text-[13px] text-ink-muted"><span className={`h-2.5 w-2.5 shrink-0 rounded-sm ${s.dot}`} />{s.label}</div><div className={`${figure} ${s.text}`}>{eur0(last[s.key])}</div></div>)}
@@ -70,7 +64,7 @@ export default function SavingsCurve({ parts, monthly, rates, scenario, inflatio
       )}
       <div className="mt-3 h-[210px]">
         <ResponsiveContainer width="100%" height="100%">
-          {saved.view === 'detail' ? (
+          {view === 'detail' ? (
             <AreaChart data={rows} margin={{ top: 6, right: 22, bottom: 0, left: 0 }}>
               {axes}
               <Tooltip content={chartTip({
