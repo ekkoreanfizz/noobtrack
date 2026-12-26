@@ -1,5 +1,5 @@
 import { parseFeed, feedAllowed, htmlText } from '../../server/feeds';
-import { chaptersOf, chapterLabel, excerpt, linesIn, substackFeed, weeklyVideo } from '@/feeds';
+import { chaptersOf, chapterLabel, excerpt, linesIn, weeklyVideo } from '@/feeds';
 import type { Candle } from '@/priceStats';
 import type { ComputedPosition } from '@/positions';
 
@@ -16,9 +16,6 @@ eq('flux : YouTube accepté', feedAllowed('https://www.youtube.com/feeds/videos.
 eq('flux : autre site refusé', feedAllowed('https://evil.example.com/feed'), false);
 eq('flux : adresse locale refusée', feedAllowed('http://127.0.0.1:5173/api/donnees'), false);
 eq('flux : faux Substack refusé', feedAllowed('https://exemple.substack.com.evil.com/feed'), false);
-eq('Substack depuis un article', substackFeed('https://Exemple.substack.com/p/point-hebdo-12'), 'https://exemple.substack.com/feed');
-eq('Substack sans https', substackFeed('exemple.substack.com'), 'https://exemple.substack.com/feed');
-eq('pas un Substack', substackFeed('https://medium.com/@x'), null);
 
 const rss = `<?xml version="1.0"?><rss><channel><title>Blog</title>
 <item><title><![CDATA[Point Hebdo #2]]></title><link>https://exemple.substack.com/p/point-hebdo-2</link><pubDate>Sun, 13 Dec 2026 08:30:32 GMT</pubDate>

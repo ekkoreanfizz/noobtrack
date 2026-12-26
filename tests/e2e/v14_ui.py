@@ -76,7 +76,7 @@ with sync_playwright() as p:
         res['marché : pas de vidéo le jour']=pg.get_by_role('region',name='Le point du mardi').count()==0
         page_marche(pg,'Semaine'); pg.wait_for_timeout(2500)
         pg.get_by_role('button',name='Ressources').first.click(); pg.wait_for_timeout(1500)  # 1.9.2 : page Ressources
-        pg.get_by_role('tab',name='Le point du mardi').click(); pg.wait_for_timeout(500); m=pg.locator('body'); mt=md=norm(m.inner_text())
+        pg.get_by_role('button',name='Suivre Nicolas Chéron').click(); pg.get_by_role('region',name='Les dernières sorties').get_by_role('button',name='Point de marché').first.click(); pg.wait_for_timeout(500); m=pg.locator('body'); mt=md=norm(m.inner_text())
         res['mardi : carte et vidéo']='Point de marché avec Nicolas Chéron' in mt
         res['mardi : sommaire']='Actions françaises et étrangères' in md and '30:50' in md
         if m.count(): m.screenshot(path=f'{OUT}/v14_mardi.png')

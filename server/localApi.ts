@@ -10,6 +10,7 @@ import { handleMarket, handleNews } from './market';
 import { handleCommodities } from './commodities';
 import { handlePriceHistory } from './priceHistory';
 import { handleFeed } from './feeds';
+import { handleChannel, handleThumb } from './channels';
 import { handleSummaries } from './summaries';
 import { handlePeers } from './peers';
 import { handleIndustries } from './industries';
@@ -36,6 +37,8 @@ import { handleDayNews, handleScores } from './scores';
  *   POST /api/matieres           matières premières et taux du jour (Yahoo)
  *   POST /api/actus              { items: [{ key, symbol }] }  (titres d’actualité, Yahoo)
  *   POST /api/historique         { tickers, range? }  (cours quotidiens avec volume, Cours et risque)
+ *   POST /api/chaine           { url }  (nom d’une chaîne YouTube ou d’un Substack à suivre)
+ *   POST /api/vignette         { id }   (image d’une vidéo YouTube)
  *   POST /api/concurrents        { symbol }  (concurrents suggérés, Yahoo)
  *   POST /api/activites         { tickers }  (activité de chaque action : sous-secteurs, Yahoo)
  *   POST /api/valorisation       { symbol, isin? } (10 ans de chiffres par action : Yahoo, SEC, rapports européens, CompaniesMarketCap)
@@ -60,6 +63,8 @@ export const ROUTES: Record<string, (body: unknown) => Promise<{ status: number;
   '/api/actus': handleNews,
   '/api/historique': handlePriceHistory,
   '/api/flux': handleFeed,
+  '/api/chaine': handleChannel,
+  '/api/vignette': handleThumb,
   '/api/resumes': handleSummaries,
   '/api/concurrents': handlePeers,
   '/api/activites': handleIndustries,

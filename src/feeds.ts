@@ -12,8 +12,6 @@ export const DEFAULT_AUTHORS: Author[] = [{ name: 'Marc Bond', url: 'https://mar
  */
 /** Le Podcast de la Bourse, long videos (channel UCThl4vA0pKxcCu8TCv5T1hQ, December 2026). */
 export const FRIDAY_CHANNEL = { name: 'Le Podcast de la Bourse', url: 'https://www.youtube.com/feeds/videos.xml?playlist_id=UULFThl4vA0pKxcCu8TCv5T1hQ' };
-/** Nicolas Chéron (@NCheron_bourse, lives of channel UCq0ziDwwrbypsReqS44bfJw, December 2026): « Point de marché », live one Tuesday in two. */
-export const CHERON_CHANNEL = { name: 'Nicolas Chéron', url: 'https://www.youtube.com/feeds/videos.xml?playlist_id=UULVq0ziDwwrbypsReqS44bfJw' };
 
 const cache = new Map<string, { at: number; p: Promise<FeedItem[]> }>();
 /** Items of a feed (kept 30 minutes); throws with the server's sentence when it can't be read. */
@@ -29,12 +27,6 @@ export function fetchFeed(url: string): Promise<FeedItem[]> {
   p.catch(() => cache.delete(url));
   cache.set(url, { at: Date.now(), p });
   return p;
-}
-
-/** « marcbondinvest.substack.com », a post's address or the feed itself → the feed address (null if not a Substack). */
-export function substackFeed(input: string): string | null {
-  const m = input.trim().toLowerCase().match(/^(?:https?:\/\/)?([a-z0-9-]{1,63})\.substack\.com(?:\/.*)?$/);
-  return m ? `https://${m[1]}.substack.com/feed` : null;
 }
 
 /** The first lines of a post, cut on a word. */
@@ -71,7 +63,8 @@ export function chaptersOf(description: string): Chapter[] {
     const [h, mi, s] = m[1].split(':').map(Number).reverse().concat([0, 0]).slice(0, 3).reverse();
     out.push({ at: s + mi * 60 + h * 3600, time: m[1], title: m[2].trim() });
   }
-  // A real table of contents starts at 0 and goes forward.
+  // A real table of contents goes forward; one that starts at 0 may have two lines swapped by its author.
+  if (out[0]?.at === 0) out.sort((a, b) => a.at - b.at);
   return out.length >= 3 && out.every((c, i) => i === 0 || c.at > out[i - 1].at) ? out : [];
 }
 
@@ -84,18 +77,10 @@ export function weeklyVideo(items: FeedItem[]): (FeedItem & { chapters: Chapter[
   return null;
 }
 
-/** The latest « Point de marché » of Nicolas Chéron (its table of contents has only a few parts). */
-export function marketPointVideo(items: FeedItem[]): (FeedItem & { chapters: Chapter[] }) | null {
-  for (const it of items) {
-    if (!/^point de march/i.test(it.title)) continue;
-    const chapters = chaptersOf(it.text);
-    if (chapters.length) return { ...it, chapters };
-  }
-  return null;
-}
-
 /** Chapter title made readable: « ASML/SAF/TTE » → « ASML · SAF · TTE », « RÉCAP ÉCO » → « Récap éco ». */
 export function chapterLabel(title: string): string {
+  // Hashtags: « #gold #SILVER » → « Gold · SILVER ».
+  if (/#[\p{L}\d]/u.test(title)) { const t = title.replace(/#([\p{L}\d]+)\s+(?=#)/gu, '$1 · ').replace(/#/g, ''); return t.charAt(0).toUpperCase() + t.slice(1); }
   const t = title.replace(/\s*\/\s*/g, ' · ');
   return /\s·\s/.test(t) ? t : t.charAt(0) + t.slice(1).toLowerCase();
 }
