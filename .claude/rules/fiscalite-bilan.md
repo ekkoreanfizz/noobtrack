@@ -1,0 +1,36 @@
+---
+paths:
+  - "src/components/{TaxSimulator,BilanPage,BilanInvest,Future,Projection,RatesPanel}.tsx"
+  - "src/components/{tax,bilan,future}/**"
+  - "src/components/settings/TaxParamsPanel.tsx"
+  - "src/{tax,taxReturn,taxReview,placementTax,envelopeTax,household,rates,bilan,yearStory,retirement,estate}.ts"
+  - "src/{useYearLines,usePrinting}.ts"
+  - "src/data/**"
+  - "server/rates.ts"
+  - "tests/logic/v25.ts"
+  - "tests/e2e/avenir_ui.py"
+---
+# Fiscalité, Bilan, Avenir
+
+## Fiscalité
+- `tax.ts` : `Household` (seul/couple, parent isolé), `householdParts`, plafonnement du quotient familial (`qfCapped`, `bracketParts`), `computeDons` (au-delà du plafond à 75 % → 66 %) ; exemples de service-public.gouv.fr dans
+  `tests/logic/v25.ts`. `household.ts` (`readHousehold`). `tax/Household`, `tax/Lever`, `tax/ReviewList`, bandeau `tax/TaxHero`.
+- `paramsForIncomeOf` (`rates.ts`) : barème voté `impotVote` de `taux.json` tant que le barème officiel de l'appli est celui de l'année d'avant (à retirer quand `impot.year` passe à 2027).
+- `placementTax.ts` + `tax/PlacementsCard` (impôt par compte si tout était retiré, ventes du CTO). `taxReview` : `yearEnd` = carte « Avant le 31 décembre ».
+- « Préparer ma déclaration » (`tax/TaxReturnPage` + `tax/ReturnLines`, calcul `taxReturn.ts`) : cases à remplir / préremplies à vérifier / rien à déclarer. Coches `taxProfile.declared` (montant au moment de la coche : s'il change,
+  la ligne est à refaire). Jusqu'à fin juin la page s'ouvre sur les revenus de l'année d'avant (`declaredYear`, écrits dans cette année-là par `setYear`).
+- Changement d'année : `profileForNewYear` garde le foyer et le revenu, remet versements, dons et prélèvements à zéro. PERCO (ancien) jamais déductible, PER collectif oui. 3VG et 6NS ne sont pas préremplies.
+- Numéros de cases = formulaire 2026 (`BOXES_CHECKED_FOR`) : à revérifier en avril 2027 (attention à 7UD, dédoublée en 7UQ en 2026 seulement à cause du plafond changé en cours d'année).
+
+## Bilan et « Mon année »
+- Bilan en onglets (`readyMonth`), bandeau `bilan/BilanHero`. `bilan.ts` : écart poste par poste, `posts` (`bilan/PostsTable`), `savedFrom` (taux d'épargne sur les mois suivis), `statementMonths` (relevé ou budget prévu, mois par mois).
+  Le Bilan déduit les remboursements des dépenses.
+- « Mon année », ouverte depuis Bilan (`bilan/YearStoryPage` + `bilan/YearBand`, calcul `yearStory.ts`), imprimable sur une page (`usePrinting`). Part de `trackingStart` (jours de saisie écartés).
+  « Même rythme » seulement à partir de 3 mois suivis. Jusqu'à fin mars la page s'ouvre sur l'année passée (`storyYear`).
+- `yearLines` : performance de chaque ligne sur l'année (cours du 1er janvier, ou prix payé, ou cours du jour d'ajout si `initial`), achats et ventes compris, sans dividendes ; ligne écartée si le cours est à plus de 40 % du prix payé
+  (division, autre devise). `useYearLines.ts` = même calcul par ligne dans Bilan et Mon année.
+
+## Avenir (`Future`)
+- `retirement.ts`, `estate.ts` (barèmes de service-public.gouv.fr lus en décembre 2026, à revérifier chaque année). Projection sous Retraite (`curve`).
+- Hypothèses communes à Retraite et Projection : `assumptions` (`retirement.ts`, `state.retirement.rate` = moyen, `rateLow`/`rateHigh` = 2 points d'écart tant qu'ils ne sont pas saisis, `realRate` retire la hausse des prix).
+  Tests : `tests/logic/v31.ts`, `tests/e2e/avenir_ui.py`.

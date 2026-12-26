@@ -1,0 +1,50 @@
+---
+paths:
+  - "src/components/{Portfolio,Dividends,PerformanceCurve,YearlyPerformance,ExposureMap,ExposureEditor,PeriodButtons,AllocationCard,NetWorthCard,ContractImport,ContractEvolution,MissingQuotes,RealFees,ProjectionScenarios,Repartition}.tsx"
+  - "src/components/portfolio/**"
+  - "src/components/analysis/Dividend*.tsx"
+  - "src/{positions,allocation,chartDates,exposure,exposureLines,continents,fundFetch,fundNames,industries,quotes,insurerQuotes,contractApply,contractStatement,contracts,wealth}.ts"
+  - "src/{dailyPerformance,netWorthPeriod,returnRate,portfolioRisk,realized,fees,splits,lineCloses,dividendStats,dividendProjection,dividendsAuto}.ts"
+  - "src/{useDaily,useAutoQuotes,useIndustries}.ts"
+  - "src/services/priceService.ts"
+  - "server/{stockQuotes,priceHistory,dividends,justetf,industries,crises,benchmarkHistory}.ts"
+  - "tests/logic/{v31,v36}.ts"
+---
+# Investissements : comptes, cours, performance, dividendes
+
+- Page en onglets (`portfolio/tabs/*` : `InvestTabs`, `ScopePills` = un compte ou tous) : AccountView, OrderPanel + useOrderForm, History, Breakdowns, DcaSection, useLineEdits, NewAccountForm.
+  `EnvelopesCard` → `AccountView` (« ‹ Tous les comptes »), `UpcomingDividends` (compte PEA/CTO, petite en vue globale), `DividendProjection` (vue globale), `RealizedCard`.
+  Cartes de `Breakdowns` masquables une par une (`BREAKDOWN_LABELS`) ; Composition et Frais (`RealFees` + `FundCosts`) en `FoldCard` (`BREAKDOWN_BACK`). Test : `show_all_invest(pg)` (`seed.py`) affiche les cartes masquées au départ.
+- Positions calculées depuis `brokerOrders` (`positions.ts`). `portfolioRisk.ts`, `server/crises.ts`.
+- Actions rapides : renvoyées toutes les 100 ms jusqu'à ce que la page les prenne (`e.preventDefault()` dans chaque écouteur).
+
+## Pays, secteurs, activités
+- `exposure.ts` (presets d'indices/fonds par ISIN avec source et date, `note` = info, `caveat` = vrai doute « à vérifier »), `continents.ts`.
+- Par priorité : collé à la main (`h.exposure`, `PasteBreakdown`) > fiche vérifiée (`INDEX_PRESETS`) > justETF (`h.fetched`, `server/justetf.ts` + `fundFetch.ts`, lu à l'ajout puis tous les 3 mois ; 4–5 premiers seulement).
+  Noms traduits dans `fundNames.ts`. Liste des sources : `components/portfolio/FundSources.tsx` (sous la carte des pays).
+- Activités des actions : `industries.ts`, `useIndustries.ts` (clé `noobtrack-activites`), `server/industries.ts` (`/api/activites`), montrées par `SectorRing`. `wholePercents` (`format.ts`) : pourcentages entiers qui font toujours 100.
+
+## Cours
+- Variation du jour partagée : `useDaily.ts`. `previousDayClose` dans `server/stockQuotes.ts` = clôture de la veille, pas `chartPreviousClose` qui date d'avant les 5 jours ; si Yahoo ne l'a pas (barre sans clôture),
+  `previousDayMissing` → barres horaires. Dev avec Yahoo : `NODE_USE_ENV_PROXY=1 npx vite …`.
+- `fetchPricesBatch` : le vrai serveur répond avec le symbole, même pour une ligne connue par son ISIN (PER/AV). `noQuoteToday` : lignes sans cours du jour.
+- Contrats lus par relevé (OCR tesseract.js, `contractStatement.ts`, `contractApply.ts`, fichiers OCR copiés par `scripts/copy-ocr.mjs`) : ETF à ISIN cotés automatiquement (`insurerQuotes.ts` : `isAutoQuoted`, `isManual`,
+  garde-fou `plausible` ±25 %), PRU saisi `Holding.pruSaisi` (`portfolio/PruPrompt.tsx`, `setStatementPru`).
+- Fonds d'un PER/AV : cotations `.IL` jamais prises (Yahoo les laisse figées des semaines), `KNOWN_LISTING` (`server/stockQuotes.ts`), repère `statementPrice` (relevé) même si la ligne a été modifiée (`manualPrice` effacé),
+  `believableDay` (ETF : plus de 20 % dans la journée = faux).
+
+## Gain et performance
+- `trackingStart(rows, pf)` (`netWorthPeriod.ts`) : la courbe et le gain partent après les jours de saisie (dernier saut > 10 % du 1er mois) ; ne prend pas une chute des marchés pour une saisie. Gain du mois hors versements : `gainThisMonth`.
+- `investGain` additionne jour par jour ; garde toute variation, même forte, tant que rien n'a été saisi (`isMarket` : versements notés déduits, une ligne saisie ne peut pas faire perdre plus que son coût) ;
+  écarte un saut invraisemblable dû à une saisie (ligne ajoutée avec sa plus-value déjà acquise).
+- `dailyPerformance` : base du jour = valeur de la veille + achats du jour, sans retirer les ventes (une vente, ou un aller-retour dans la journée, ne change pas le pourcentage). Courbe en € = quantités réellement détenues (`invested`).
+  Une durée plus longue que l'historique compte le premier jour, dans la bande comme dans l'onglet Performance. Test `tests/logic/v36.ts`.
+- `returnRate.ts` : rendement annuel ; `dividendsOf` = dividendes dans les courbes, au jour de détachement s'il est connu (`dailyPerformance({ dividends })`). `perGain` (`todos.ts`).
+  Comparaison à des ETF en euros qui réinvestissent (`BENCHMARKS` de `YearlyPerformance.tsx`, `old` = ancien indice enregistré). Tests : `tests/logic/v31.ts`.
+- Courbes : `timeAxis` + `t: dayMs(date)` (jours à leur vraie distance), durée `1w`, graduations `niceTicks`, dates `src/chartDates.ts` (`axisDate` jour/mois si ≤ 92 j, `monthTicks`, `periodWords` « depuis le … ») ;
+  `PeriodButtons` + `openPeriod` n'affiche que les durées ouvertes.
+
+## Dividendes
+- Un dividende est noté dans la devise de son compte : toujours passer par `dividendEur` (`returnRate.ts`) pour l'additionner.
+- `analysis/DividendSheet`, calculs `dividendStats.ts` (historique 10 ans via `/api/dividends`) et `dividendProjection.ts` ; `dividendsAuto.ts`. Projection 3 scénarios : `ProjectionScenarios.tsx`.
+- `portfolio/DividendProjection.tsx` (clé `projection-dividendes-v2`, 10/20/30 ans, `byYear` de `projectDividends`) suit `assumptions(state).rates` ; en euros d'aujourd'hui (`realRate`, hausse des prix d'Avenir), les ajouts la suivent.

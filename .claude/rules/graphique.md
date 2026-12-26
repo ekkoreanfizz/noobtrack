@@ -1,0 +1,43 @@
+---
+paths:
+  - "src/titleChart/**"
+  - "src/components/analysis/chart/**"
+  - "src/components/analysis/{PriceChart,TodayList}.tsx"
+  - "src/components/analysis/{chartFigures,shapeFigures}.ts"
+  - "src/components/resources/TitleChart.tsx"
+  - "src/{chartPatterns,chartShapes,chartSignals,chartTrends,maSupports,zonePick,zoneWeights,longTerm}.ts"
+  - "server/priceHistory.ts"
+  - "tests/logic/graphique.ts"
+  - "tests/e2e/graphique_ui.py"
+---
+# Graphique des titres
+
+- `lightweight-charts` (logo et lien TradingView à garder). `PriceChart` = tendances CT/MT/LT et `analysis/chart/TitleChart` (à la demande) ; `trendsBelow` = tendances sous le graphique, en durées (1 mois, 2 mois et demi, 10 mois).
+  React dessine tuiles, outils, menus (`components/analysis/chart/*`), le reste est dans `src/titleChart/` : `engine.ts` (classe `TitleEngine`), `paintZones`/`paintDrawn` (dessin sur canvas), `pointer.ts` (outils),
+  `zones.ts` + `reading.ts` (zones et canal calculés sur les mois), `videoZones.ts`, `backtest.ts`, `store.ts` (tracés et alertes par titre, clé `noobtrack-traces`), `settings.ts` (clé `noobtrack-fiche-graphique`).
+- Bougies 1H 1J 1S 1M (`/api/historique` ranges `heures` et `jours`), cours non ajustés des dividendes, échelle linéaire ; moyennes M10 M30 M200 (en nombre de bougies, comptées sur l'unité affichée), pas de menu Affichage.
+- Épaisseur : `TitleEngine.thicken`, `lig.e` (bandes), `Drawn.w` (droites). Boutons Volume et RSI ; `rsiPane.ts` (RSI 10 dans une 2e bande de Lightweight Charts, éteint au départ).
+- Graphique agrandi dans `TitleChart` : Échap le quitte avant la fiche.
+- `server/priceHistory.ts` : `missingDays`/`fillDays`, séances absentes des bougies quotidiennes de Yahoo refaites avec les heures.
+- Tests : `tests/e2e/graphique_ui.py [largeur hauteur]`, logique : `tests/logic/graphique.ts`.
+
+## Zones et canal
+- `excess.ts` : une mèche d'excès (> 10 % sous le corps, 2× la mèche habituelle, seule dans son trimestre) ne porte pas un support. `offExcess` laisse en place une zone tenue par un ancien sommet.
+- `channelTop` ne trace un haut de canal que s'il y a deux refus séparés depuis le départ de la bande (retour dans la moitié basse entre les deux, 18 mois) : l'auteur n'en trace pas sur Neurones (sommets 2024 et 2025 = un seul).
+- `lastHigh` = dernier grand sommet en résistance (sous le corps si d'autres sommets ont buté là), pas s'il se confond avec le haut du canal.
+- Zones des vidéos `videoZones.ts` : prix relevés dans les vidéos publiques, toujours avec leur date, jamais ceux des vidéos réservées aux abonnés (dépôt public) ; clôture d'un mois sous la zone = « cassée depuis la vidéo ».
+  `BANDS` = droites de Tino ; un support cassé de 5 % en clôture mensuelle depuis la vidéo disparaît (`standing`).
+- Titre sans vidéo : `reading.ts` montre les 3 meilleures zones calculées sous le cours (`TitleData.floors`) ; « support le plus proche » ajouté seulement en Complet ou s'il y a une vidéo.
+- `compare.ts` (`Whose` dans les réglages du graphique : tracés de Tino, de l'appli, ou les deux ; `aloneData` = le titre lu sans les vidéos).
+- « Vue par Tino le … » dans la fiche : `lastSeen.ts` (vidéos publiques et `resumes.json`, rien après 2 mois ; choix d'Aubin : discret, pas de carte ni de critères).
+- Mesures : sur 19 graphiques de Tino arrivés après l'apprentissage, 25 de ses 37 zones retrouvées au lieu de 21 (mais ils ont servi à choisir ce réglage) ; 163 au lieu de 158 sur 222 pour les anciens.
+
+## Figures, signaux, supports sur moyenne
+- `chartPatterns.ts` (`levels`, `channel` r² ≥ 0,6, `doubles`, `maCross`, `recordGap`, `watchSignals`, zones en bandes `Level.lo/hi`, `otherZones`, `toWeekly`), textes `analysis/chartFigures.ts`.
+  `chartTrends.ts` (`trendLines` en log, `trends` CT/MT/LT).
+- `chartShapes.ts` (triangle/biseau, headShoulders, cupHandle, flag, consolidation, compression) et `chartSignals.ts` (divergence RSI 10, pullBack, gaps sur high/low quotidiens) ; textes `analysis/shapeFigures.ts`.
+  Seuils réglés sur marches aléatoires.
+- `maSupports.ts` (`bounces` : arrivée d'au-dessus à ±3 %, rebond +8 % (+6 % pour la 200 j) sans clôture −3 % ; ≥ 3 rebonds (5 pour la 200 j) et ≥ 3× les cassures ; ~10 % de faux positifs sur marches aléatoires), `Figure.ma`.
+  MM50 mensuelle sur tout l'historique (`maSupports(daily, monthly)`, `PriceChart` et `TodayList` lisent `max`) : touche sur le plus bas du mois (±5 %, clôture ≥ −10 %), rebond +20 % en 12 mois, 6 mois au-dessus avant ;
+  vérifié sur NVDA (2014, 2019, 2022). `touchNow`.
+- `contacts` / `openContacts` : retour sur la M100 ou la M200 en semaines après 10 semaines au-dessus (116 actions, 20 ans : 66 % de rebonds contre 59 et 58 ; M10, M30 et M50 : pas mieux que le hasard, non ajoutées).

@@ -1,0 +1,45 @@
+---
+paths:
+  - "src/components/{Market,DailyRecap,RecapRow,Agenda,Sectors}.tsx"
+  - "src/components/{market,agenda,sectors}/**"
+  - "src/components/dashboard/BriefCard.tsx"
+  - "src/{recap,recapText,newsKind,weekSummary,brief,marketDays,dayGain,agenda,agendaCompanies,sectorMoves,sectorFunds,sectorRotation,sectorsOpen,subSectors}.ts"
+  - "src/{useWeek,useIndices,useSeen,useAgenda,useSectors,useSubSectors,useShortMoves}.ts"
+  - "server/{market,agenda,commodities,sectorValues,scores}.ts"
+  - "{agenda,actualite}.json"
+  - "tests/logic/v29.ts"
+  - "tests/e2e/{agenda,leger}_ui.py"
+---
+# Marché, Secteurs, Agenda
+
+- « Marché » = onglets Jour / Semaine / Agenda (`market/MarketHead`, `TabId` `market`, `marketWeek`, `agenda` ; `lastMarketTab` = dernier onglet, seulement depuis le menu ; un lien ouvre l'onglet voulu).
+  Bandeaux `market/SessionBand` (`BAND_CLASS`) et `WeekBand`. Tests : `page_marche(pg, onglet)` dans `seed.py`, `tests/e2e/leger_ui.py`.
+- Récap du jour : `components/DailyRecap.tsx` + `recap.ts` (variation de la séance, comparaison à l'indice, ambiance par le VIX), mode `page` (« La séance », toutes les lignes, relu toutes les 15 min).
+  Serveur `server/market.ts` (`/api/marche` indices, `/api/actus` titres Google Actualités FR + Yahoo ; synthèse sans IA : `newsKind.ts` + `explainLine`). Indices partagés `useIndices.ts`.
+  Gain du jour : `dayGain.ts` (`gainByName` pour « Ton brief ») ; variation du jour : voir `investissements.md`. « nouveau » lu : `useSeen.ts`.
+- Semaine = depuis la clôture du vendredi d'avant (`useWeek`, `changeSinceMonday`), aussi pour « 1S » de Secteurs (`startOf`). « La semaine » `market/WeekSummary.tsx` + `weekSummary.ts`
+  (gain via `investGain` si un jour noté ~7 j avant, sinon estimation sur les lignes). `VideoWeek` dans Marché de la semaine.
+- Matières premières `market/Commodities.tsx` + `/api/matieres` (`server/commodities.ts`, contrats Yahoo `=F`, prix tels que Yahoo les cote).
+- « Ton brief » : `brief.ts` + `dashboard/BriefCard`. `marketDays.ts` = jours fermés d'Euronext, relevés pour 2026 et 2027 : ajouter 2028 fin 2027.
+- Actualité du soir : `actualite.json` (racine), lu sur GitHub `main` par `/api/actualite` (`server/scores.ts`) : pousser ce seul fichier met l'appli à jour. `market/DayNewsCard.tsx` (Marché du jour).
+  Seulement nos phrases et les liens des sources.
+
+## Secteurs
+- Page `sectors`, `components/Sectors.tsx` + `components/sectors/*` : une période pour toute la page (1S 1M 3M 6M 1A, `SECTOR_PERIODS`), comparée à la même durée juste avant (`sectorMoves.ts` : `sectorGap` → repart /
+  toujours devant / décroche / toujours derrière / pas net si l'écart est trop petit ou change de signe en décalant le début). 11 fonds SPDR par zone (`sectorFunds.ts` : `SECTOR_FUNDS`, textes,
+  `USUAL` = médianes 2014-2026 de Damodaran, `FALLS`).
+- « Cher ou pas » `verdictOf` : PER et prix/valeur comptable face au marché, contre `USUAL`. Valorisations du jour `server/sectorValues.ts` (`/api/secteurs-valeur`, pages ssga.com, 1 fois par jour, `useSectors.ts`) :
+  leurs conditions interdisent de recopier les chiffres → ne jamais en mettre dans le dépôt.
+- Sous-secteurs : `subSectors.ts` (`SUBS` : un fonds s'il suit le thème seul, sinon un panier de grandes entreprises à poids égal, en euros ; `subSeries`), lus après les grands secteurs (`useSubSectors.ts`).
+  Carte `BigMoves` (5 devant, 5 derrière) et onglet « Tout le détail » `AllSectors` ; la carte, la fiche et le tableau restent sur les 11 grands secteurs (choix d'Aubin : rien à déplier).
+  Un cours manquant dans un panier = pas de chiffre. Pas de « cher ou pas » par sous-secteur (aucune source).
+- « Où va l'argent » (Marché du jour / de la semaine) = version courte de Secteurs, mêmes fonds : `market/MarketSectors.tsx` + `useShortMoves.ts` (séance : variation de chaque cotation, car il manque parfois des jours
+  dans les barres Yahoo des fonds européens ; semaine : mêmes chiffres que « 1S »), clic → `sectorsOpen.ts`.
+
+## Agenda
+- `components/Agenda.tsx` + `components/agenda/*`, calcul `agenda.ts`, `useAgenda.ts`. Taux, inflation et emploi = `agenda.json` (racine, dates des calendriers officiels, heures de Paris), lu sur GitHub `main` par `/api/agenda` :
+  pousser ce seul fichier (monter `updated`) met l'appli à jour sans nouvelle version. Dates 2028 à ajouter fin 2027.
+- `agenda.json` › `results` : dates lues sur le site de l'entreprise, prioritaires sur Yahoo, jamais sur un calendrier tiers (dates estimées ou fausses). Yahoo n'a jamais de date pour LVMH ni Roche.
+- Résultats : calendrier Yahoo `calendar-events?tickersFilter=` (sans crumb, 4 mois, estimations écartées), lu 2 fois par jour, clé `noobtrack-agenda`. Géants suivis : `agendaCompanies.ts`.
+- `agenda/OwnResults.tsx` (« Résultats de tes titres », 8 puis « Voir N de plus », seul endroit qui dit « Date pas encore trouvée ») ; `bySector(events)` écarte les secteurs sans date.
+  Tests : `tests/logic/v29.ts`, `tests/e2e/agenda_ui.py`.

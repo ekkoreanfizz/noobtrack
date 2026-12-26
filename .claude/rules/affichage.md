@@ -1,0 +1,38 @@
+---
+paths:
+  - "src/components/{Dashboard,DashboardLayout,CustomBlocks,CustomCards,CustomPanel,FoldCard,HiddenCards,ErrorBoundary,Sidebar,ZoomControl,PageTabs,Amount,Loading,Unfold,Toast,SideSheet,GlideBox,SaveButton,ui}.tsx"
+  - "src/components/dashboard/**"
+  - "src/components/**/*Hero.tsx"
+  - "src/components/**/*Band.tsx"
+  - "src/{motion,slidingMark,savedMark,uiZoom,useSoftExit,useGlide}.ts"
+  - "src/{theme,App}.tsx"
+  - "src/index.css"
+  - "tailwind.config.js"
+  - "tests/e2e/{perso,anim,hauteurs,debordements,zoom}_ui.py"
+---
+# Affichage
+
+## Style et bandeaux
+- Bandeau `rgb(var(--band-0..3))` + `--band-side` (menu) dans `index.css`, suivant la couleur (`.accent-*`, couleur libre calculée dans `theme.tsx`) ; cartes `DASH_FRAME` (et `.card`), boutons `.btn` arrondis,
+  fenêtres `Modal` à en-tête coloré. PC seulement, pas de version téléphone. Bandeau d'accueil : `dashboard/DashHero`.
+- Tout grand cadre de haut de page porte `page-band` (hauteur commune dans `index.css`, dès 1024 px), ses cases portent `band-foot` (posées en bas), sa colonne est en `flex flex-col` et son graphique en `flex-1`.
+  Contrôlé par `tests/e2e/hauteurs_ui.py`.
+- Classe `.amount-boxes` (`index.css`) pour toute rangée de cases avec des montants. Test `debordements_ui.py` (détecteur `debords.py`).
+
+## Zoom
+- Zoom automatique de toute l'appli `src/uiZoom.ts` (`uiZoomFor(w,h)` = largeur/1440 bornée par hauteur/820, 0,8–1,4 ; `zoom` + `--ui-zoom` sur <html>) : hauteurs en vh → `calc(Nvh/var(--ui-zoom,1))`,
+  positions écran (getBoundingClientRect, clientX) → diviser par `currentUiZoom()` (RowMenu, ExposureMap).
+- `ZoomControl` (en bas de `Sidebar`), 70 à 130 % **du zoom automatique** (`setUserZoom`, clé `noobtrack-zoom`) ; test `tests/e2e/zoom_ui.py [largeur hauteur]`.
+
+## « Personnaliser »
+- Colonne à côté de la page (`CustomPanel` : lignes à glisser, interrupteurs, Annuler, Ordre d'origine), même composant `CustomCards` pour Vue d'ensemble, Marché et Mes comptes ; `html[data-perso]` réserve la place.
+  `components/CustomBlocks.tsx` (`useCustomPage(clé)`), clés `noobtrack-invest-layout`, `noobtrack-marche-layout` et `noobtrack-marche-semaine-layout`. Largeur des cartes : `widthsOf` (`DashboardLayout`) et `linesOf` (`CustomCards`).
+- Vue d'ensemble : dispositions migrées une fois (`v:`, `EXTRA_190` = cartes en plus masquées). `FoldCard` = carte repliée sur une ligne (clé `noobtrack-cartes-ouvertes`).
+- `ErrorBoundary` : par carte dans `CustomBlocks` et `DashboardLayout`, par page dans `App`, par onglet dans la fiche.
+- Tests : `tests/e2e/perso_ui.py` ; `show_all_dash(pg)` et `show_all_invest(pg)` (`seed.py`) affichent les cartes masquées.
+
+## Mouvements (~¼ s, rien d'autre)
+- `src/motion.ts` (rien si Windows est réglé sans animations), entrée de page `.page-in`, `FoldCard` déplié en hauteur, `Unfold`, fermeture douce `useSoftExit.ts` (copie figée de l'élément ; `Modal`, `Toast`, `SideSheet`),
+  marque qui glisse `slidingMark.ts` (un seul écouteur, lancé dans `App`), `useGlide.ts` + `GlideBox` (lignes marquées `data-glide`), `useSlideIn`.
+- `Loading` (formes grises, à la place des « Lecture… » dans les cartes), `Amount` (ancien → nouveau montant ; jamais depuis zéro). Pas de courbe redessinée ni d'effet au défilement.
+- `savedMark.ts` (« Enregistré » là où était un bouton « Enregistrer… » qui a fermé sa fenêtre, muet si un message apparaît), `SaveButton` (confirme sur place). Test : `tests/e2e/anim_ui.py`.
