@@ -6,7 +6,7 @@ import { ChevronRight, PiggyBank, TrendingUp, Home, RefreshCw } from 'lucide-rea
 import type { AppState } from '@/types';
 import { FIRST, eur0, fr } from '@/format';
 import { useNetWorthSnapshots, usePortfolioSnapshots } from '@/localSnapshots';
-import { gainThisMonth, trackingStart } from '@/netWorthPeriod';
+import { gainThisMonth, settled } from '@/netWorthPeriod';
 import { computePositions } from '@/positions';
 import { stateDifferences, useRates } from '@/rates';
 import FirstSteps, { onlyGuide } from '@/components/FirstSteps';
@@ -67,7 +67,8 @@ export default function Dashboard({ state, year, set, go, onAction }: {
   const totals = useMemo(() => wealthTotals(state, year), [state, year]);
   const snaps = useNetWorthSnapshots();
   const pf = usePortfolioSnapshots();
-  const earned = useMemo(() => gainThisMonth(state, pf, today, trackingStart(snaps, pf)), [state, pf, snaps]); // eslint-disable-line react-hooks/exhaustive-deps
+  const history = useMemo(() => settled(snaps, pf), [snaps, pf]);
+  const earned = useMemo(() => gainThisMonth(state, pf, today, history.days[0]?.date), [state, pf, history]); // eslint-disable-line react-hooks/exhaustive-deps
   const rates = useRates();
   const ratesToReview = (rates.hasUpdate ? rates.changes.length || 1 : 0) || (stateDifferences(state, rates.applied).length ? 1 : 0);
   const auto = useAutomations(), statements = useStatements().files.length;
@@ -148,7 +149,7 @@ export default function Dashboard({ state, year, set, go, onAction }: {
 
       {!onlyGuide(state) && <>
 
-      <DashHero netWorth={totals.netWorth} debt={totals.otherDebt} earned={earned ? { gain: earned.gain, label: earnedLabel } : null} posts={patri} snaps={snaps} pf={pf} />
+      <DashHero netWorth={totals.netWorth} debt={totals.otherDebt} earned={earned ? { gain: earned.gain, label: earnedLabel } : null} posts={patri} snaps={history.days} carried={history.carried} />
 
       {/* Tuiles */}
       <div className="perso-2 grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
@@ -175,7 +176,7 @@ export default function Dashboard({ state, year, set, go, onAction }: {
 
       {/* Cards in the order chosen by the user (Personnaliser), some maybe hidden */}
       <DashboardBlocks layout={layout} setLayout={setLayout} editing={editing} onEdit={() => setEditing(true)} onDone={() => setEditing(false)} blocks={[
-        { id: 'evolution', label: 'Évolution détaillée', width: 'full' as const, node: <NetWorthCard state={state} snaps={snaps} netWorth={totals.netWorth} /> },
+        { id: 'evolution', label: 'Évolution détaillée', width: 'full' as const, node: <NetWorthCard state={state} snaps={history.all} netWorth={totals.netWorth} /> },
         { id: 'repartition', label: 'Répartition du patrimoine', width: 'full' as const, node: (
         <Card>
           <CardTitle title="Répartition du patrimoine" sub={`Sur ${eur0(Math.max(0, totals.netWorth))} · immobilier compté net du crédit`} />
