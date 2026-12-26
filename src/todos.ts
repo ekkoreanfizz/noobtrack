@@ -1,3 +1,4 @@
+import { isOpen } from '@/closeAccount';
 import type { AppState } from '@/types';
 import type { TabId } from '@/components/Sidebar';
 import { computePositions } from '@/positions';
@@ -68,12 +69,12 @@ export function computeTodos(state: AppState, opts: { ratesToReview: number; /**
   if (today.getMonth() >= 10) {
     const g = perGain(state, today.getFullYear());
     if (g && g.save >= 10) out.push({ id: 'per', kind: 'warn', title: `PER : ${eur0(g.pay)} versés = environ ${eur0(g.save)} d’impôt en moins`, detail: 'Si l’argent est encaissé avant le 31 décembre. Il est bloqué jusqu’à la retraite, sauf exceptions, et en principe imposé à la sortie.', cta: 'Voir', go: 'tax' });
-    else if (!g && state.brokerEnvelopes.some((e) => e.kind === 'PER')) out.push({ id: 'per', kind: 'info', title: 'PER : verser avant le 31 décembre ?', detail: 'Saisis ton revenu dans Fiscalité : l’appli te dira si cela baisse ton impôt.', cta: 'Voir', go: 'tax' });
+    else if (!g && state.brokerEnvelopes.some((e) => isOpen(e) && e.kind === 'PER')) out.push({ id: 'per', kind: 'info', title: 'PER : verser avant le 31 décembre ?', detail: 'Saisis ton revenu dans Fiscalité : l’appli te dira si cela baisse ton impôt.', cta: 'Voir', go: 'tax' });
   }
 
   // Statements to import: a contract (AV, PER) whose last statement is over 3 months old (they come
   // every quarter), and the current account once a month when its statements are imported.
-  for (const e of state.brokerEnvelopes) {
+  for (const e of state.brokerEnvelopes.filter(isOpen)) {
     const last = (e.statements ?? []).map((st) => st.date).sort().pop();
     if (last && statementDue(last, today)) {
       out.push({ id: `statement-${e.id}`, kind: 'info', title: `${e.name} : nouveau relevé à importer`, detail: `Ton dernier relevé date du ${last.split('-').reverse().join('/')}. Importe le suivant pour mettre à jour le contrat.`, cta: 'Importer', go: 'investments' });
@@ -119,7 +120,7 @@ export function computeTodos(state: AppState, opts: { ratesToReview: number; /**
   }
 
   // PEA without opening date: its tax treatment can't be shown.
-  for (const env of state.brokerEnvelopes.filter((e) => (e.kind === 'PEA' || e.kind === 'PEA-PME') && !e.openedOn)) {
+  for (const env of state.brokerEnvelopes.filter((e) => isOpen(e) && (e.kind === 'PEA' || e.kind === 'PEA-PME') && !e.openedOn)) {
     out.push({ id: `pea-${env.id}`, kind: 'info', title: `${env.name} : date d’ouverture à renseigner`, detail: 'Elle décide si tes gains sont exonérés d’impôt (après 5 ans).', cta: 'Renseigner', go: 'investments' });
   }
 

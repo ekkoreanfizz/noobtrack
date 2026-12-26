@@ -1,3 +1,4 @@
+import { isOpen } from '@/closeAccount';
 import type { AppState, ProfessionalStatus, TaxParams } from '@/types';
 import { computeIncomeTax, computePer, type Household } from '@/tax';
 import type { PlacementTax } from '@/placementTax';
@@ -94,8 +95,8 @@ export function taxReview(state: AppState, input: ReviewInput, params: TaxParams
   }
 
   // PEA et assurance vie ouverts : dans « Tes placements » (placementTax). Ici, seulement ce qui manque.
-  const peas = state.brokerEnvelopes.filter((e) => e.kind === 'PEA' || e.kind === 'PEA-PME');
-  const ctos = state.brokerEnvelopes.filter((e) => e.kind === 'CTO');
+  const peas = state.brokerEnvelopes.filter((e) => isOpen(e) && (e.kind === 'PEA' || e.kind === 'PEA-PME'));
+  const ctos = state.brokerEnvelopes.filter((e) => isOpen(e) && e.kind === 'CTO');
   if (!peas.length && ctos.length) {
     out.push({ id: 'pea-none', kind: 'info', title: 'Pas de PEA', tag: 'à savoir', text: `Sur un compte-titres, les gains paient ${pct(total)}. Pour des actions européennes ou des ETF éligibles, un PEA de plus de 5 ans ne paie que les prélèvements sociaux (${pct(ps.general)}) : le délai de 5 ans court dès le premier versement, même petit.` });
   }
@@ -108,7 +109,7 @@ export function taxReview(state: AppState, input: ReviewInput, params: TaxParams
   }
 
   // Assurance vie
-  const av = state.brokerEnvelopes.filter((e) => e.kind === 'Assurance Vie');
+  const av = state.brokerEnvelopes.filter((e) => isOpen(e) && e.kind === 'Assurance Vie');
   const ab = rates.assuranceVie.abattement8ans;
   if (!av.length) {
     out.push({ id: 'av', kind: 'info', title: 'Pas d’assurance vie', tag: 'à savoir', text: `Après 8 ans, les gains retirés profitent d’un abattement annuel de ${eur0(ab.seul)} (${eur0(ab.couple)} pour un couple) sur l’impôt sur le revenu ; les prélèvements sociaux restent dus. Le délai court dès l’ouverture du contrat.` });

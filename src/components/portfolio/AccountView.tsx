@@ -1,5 +1,8 @@
 import Unfold from '@/components/Unfold';
 import { useState } from 'react';
+import CloseAccount from '@/components/portfolio/CloseAccount';
+import { closeAccount } from '@/closeAccount';
+import { offerUndo } from '@/undo';
 import { toPct } from '@/components/portfolio/orders';
 import type { AppState, BrokerEnvelope, Holding, OrderSide } from '@/types';
 import type { ComputedPosition } from '@/positions';
@@ -47,6 +50,7 @@ export default function AccountView(props: AccountProps) {
   const [envNameDraft, setEnvNameDraft] = useState('');
   const [isRenamingEnv, setIsRenamingEnv] = useState(false);
   const [lineFilter, setLineFilter] = useLineKind();
+  const [closing, setClosing] = useState(false);
   const [showFees, setShowFees] = useState(false);
   const [feesDraft, setFeesDraft] = useState<Record<keyof ContractFees, string> | null>(null);
   const reorderPosition = (envelopeId: string, fromTicker: string, toTicker: string) => {
@@ -129,6 +133,8 @@ export default function AccountView(props: AccountProps) {
         </div>
       </div>
 
+      {closing && <CloseAccount state={state} env={viewEnv} positions={envPositions} onClose={() => setClosing(false)}
+        onSave={(v) => { offerUndo(`Compte ${viewEnv.name} fermé`, state); set((p) => closeAccount(p, viewEnv.id, v)); onBack(); }} />}
       <Unfold open={showFees}>
         <DashCard label="Réglages du compte">
           <DashTitle title="Réglages du compte" right={<button onClick={() => setShowFees(false)} className="text-[12.5px] text-ink-muted hover:text-ink">Fermer</button>} />
@@ -207,6 +213,7 @@ export default function AccountView(props: AccountProps) {
             <button onClick={onShowHistory} className={link}>Historique des opérations</button>
             {isContractKind(viewEnv.kind) && <button onClick={() => setContractImport(viewEnv.id)} className={link}>Importer un relevé</button>}
             <button onClick={() => { setEnvNameDraft(viewEnv.name); setIsRenamingEnv(true); }} className={link}>Renommer</button>
+            <button onClick={() => setClosing(true)} title="Vend les lignes, sort l’argent et le met où tu veux. Les ventes et les gains restent" className={link}>Fermer ce compte</button>
             <button onClick={() => setEnvToDelete(viewEnv)} className="font-semibold text-accent-red hover:underline">Supprimer le compte</button>
           </div>
         </DashCard>

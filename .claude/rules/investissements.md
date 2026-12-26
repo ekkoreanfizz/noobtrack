@@ -15,6 +15,8 @@ paths:
 - Page en onglets (`portfolio/tabs/*` : `InvestTabs`, `ScopePills` = un compte ou tous) : AccountView, OrderPanel + useOrderForm, History, Breakdowns, DcaSection, useLineEdits, NewAccountForm.
   `EnvelopesCard` → `AccountView` (« ‹ Tous les comptes »), `UpcomingDividends` (compte PEA/CTO, petite en vue globale), `DividendProjection` (vue globale), `RealizedCard`.
   Cartes de `Breakdowns` masquables une par une (`BREAKDOWN_LABELS`) ; Composition et Frais (`RealFees` + `FundCosts`) en `FoldCard` (`BREAKDOWN_BACK`). Test : `show_all_invest(pg)` (`seed.py`) affiche les cartes masquées au départ.
+- « Fermer ce compte » (`closeAccount.ts`, fenêtre `CloseAccount`, liste `ClosedAccounts` sous « Tes comptes ») : ventes, retrait et versements notés d'un coup, le compte garde ses opérations et reçoit `closed` (de quoi « Rouvrir »).
+  Tout choix ou rappel de compte passe par `isOpen`, les calculs gardent les comptes fermés. Impôt estimé = `placementTax`. Tests : `tests/logic/v42.ts`, `tests/e2e/fermer_ui.py`.
 - Positions calculées depuis `brokerOrders` (`positions.ts`). `portfolioRisk.ts`, `server/crises.ts`.
 - Actions rapides : renvoyées toutes les 100 ms jusqu'à ce que la page les prenne (`e.preventDefault()` dans chaque écouteur).
 

@@ -91,7 +91,7 @@ export function DividendsCard({ state, dividends, envOf, onAdd, set }: {
   const remove = (d: DividendPayment) => set((p) => ({
     ...p,
     dividends: (p.dividends ?? []).filter((x) => x.id !== d.id),
-    brokerEnvelopes: p.brokerEnvelopes.map((e) => (e.id === d.envelopeId ? { ...e, cash: +(e.cash - d.amount).toFixed(2) } : e)),
+    brokerEnvelopes: p.brokerEnvelopes.map((e) => (e.id === d.envelopeId && !e.closed ? { ...e, cash: +(e.cash - d.amount).toFixed(2) } : e)),
   }));
   return (
     <div>
