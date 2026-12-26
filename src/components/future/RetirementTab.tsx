@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { AppState, RetirementPlan } from '@/types';
-import { ageNow, assumptions, RETIREMENT_DEFAULTS, retirementOf, retirementAccounts, savedParts, SCENARIOS, type ScenarioKey } from '@/retirement';
+import { ageNow, assumptions, RETIREMENT_DEFAULTS, retirementOf, retirementAccounts, savedParts, SCENARIOS, withRate, type ScenarioKey } from '@/retirement';
 import { eur0, fr, plural } from '@/format';
 import { BAND_CLASS } from '@/components/market/SessionBand';
 import { DashCard, DashTitle } from '@/components/dashboard/DashCard';
@@ -30,7 +30,7 @@ export default function RetirementTab({ state, set }: { state: AppState; set: (f
   const { rates, inflation } = assumptions(state), draw = p.drawYears ?? RETIREMENT_DEFAULTS.drawYears;
   const parts = savedParts(state), accounts = retirementAccounts(state), counted = accounts.filter((a) => a.on);
   const pick = (id: string, on: boolean) => save({ counts: on ? [...counted.map((a) => a.id), id] : counted.filter((a) => a.id !== id).map((a) => a.id) });
-  const curve = <SavingsCurve parts={parts} monthly={monthly} rate={rates[scenario]} inflation={inflation} years={r && r.years > 0 ? r.years : 30} age={r ? r.age : undefined} />;
+  const curve = <SavingsCurve parts={parts} monthly={monthly} rates={rates} scenario={scenario} inflation={inflation} leaveIn={r && r.years > 0 ? r.years : undefined} age={r ? r.age : undefined} />;
   const livretText = `${fr(parts.livretRate, 1)}\u00a0% par an`;
   return (
     <>
@@ -120,7 +120,7 @@ export default function RetirementTab({ state, set }: { state: AppState; set: (f
                   </div>
                 </div>
                 <NumberField label="Tu mets pour ta retraite" value={p.monthly} unit="€ / mois" onChange={(v) => save({ monthly: v })} />
-                <NumberRow label="Tes placements rapportent" unit="% / an" fields={SCENARIOS.map((s) => ({ key: s.key === 'mid' ? 'mid' : `${s.key}-${rates.mid}`, label: s.label, value: rates[s.key], onChange: (v) => save({ [s.field]: v === undefined ? undefined : Math.min(v, 15) }) }))} />
+                <NumberRow label="Tes placements rapportent" unit="% / an" fields={SCENARIOS.map((s) => ({ key: s.key === 'mid' ? 'mid' : `${s.key}-${rates.mid}`, label: s.label, value: rates[s.key], onChange: (v) => set((x) => ({ ...x, retirement: withRate(x.retirement, { [s.field]: v === undefined ? undefined : Math.min(v, 15) }) })) }))} />
                 <NumberField label="Les prix montent de" value={inflation} unit="% / an" onChange={(v) => save({ inflation: v === undefined ? undefined : Math.min(v, 15) })} />
                 <button type="button" onClick={() => { save({ rate: undefined, rateLow: undefined, rateHigh: undefined, inflation: undefined }); setSupposed(false); }} className="mt-2 text-[13px] font-semibold text-brand hover:underline">Revenir aux taux de départ</button>
               </>

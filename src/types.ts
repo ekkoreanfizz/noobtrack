@@ -521,6 +521,8 @@ export interface RetirementPlan {
   counts?: string[];
   /** `rate`: the middle scenario; the careful and the favourable ones are 2 points away until they are typed. */
   rate?: number; rateLow?: number; rateHigh?: number; inflation?: number; drawYears?: number;
+  /** 2: the returns were typed since the start at 4, 6 and 8 % (December 2026); older ones, judged too high, are left aside. */
+  ratesV?: 2;
 }
 /** Page « Avenir », tab Transmission. */
 export interface EstatePlan {

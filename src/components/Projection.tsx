@@ -2,7 +2,7 @@ import { chartTip } from '@/components/ChartTip';
 import { useEffect, useMemo, useState } from 'react';
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { AppState } from '@/types';
-import { assumptions, plannedMonthly, realRate, savedSoFar, SCENARIOS } from '@/retirement';
+import { assumptions, plannedMonthly, realRate, savedSoFar, SCENARIOS, withRate } from '@/retirement';
 import { eur0, fr } from '@/format';
 import { useChartColors } from '@/theme';
 import { useLocalStorage } from '@/useLocalStorage';
@@ -44,7 +44,8 @@ export default function Projection({ state, set, title = 'Projection' }: { title
   const [typed, setTyped] = useState<{ rate?: string; inflation?: string }>({});
   const assume = (k: 'rate' | 'rateLow' | 'rateHigh' | 'inflation', v: string) => {
     if (k === 'rate' || k === 'inflation') setTyped((t) => ({ ...t, [k]: v }));
-    set((s) => ({ ...s, retirement: { ...s.retirement, [k]: v.trim() === '' ? undefined : clean(v) } }));
+    const n = v.trim() === '' ? undefined : clean(v);
+    set((s) => ({ ...s, retirement: k === 'inflation' ? { ...s.retirement, inflation: n } : withRate(s.retirement, { [k]: n }) }));
   };
   // The returns chosen here before 1.9.20, when this card had its own, become the shared ones (those of Retraite first).
   useEffect(() => {

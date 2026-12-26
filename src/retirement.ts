@@ -4,7 +4,7 @@ import { wealthTotals } from '@/wealth';
 import { isRetirementPlan } from '@/employee';
 
 /** Page « Avenir », tab Retraite: a simple projection, everything in euros of today. */
-export const RETIREMENT_DEFAULTS = { rate: 4, inflation: 2, drawYears: 25 };
+export const RETIREMENT_DEFAULTS = { rate: 6, inflation: 2, drawYears: 25 };
 
 export const SCENARIOS = [
   { key: 'low', field: 'rateLow', label: 'Prudent', color: '#BA7517' },
@@ -14,9 +14,12 @@ export const SCENARIOS = [
 export type ScenarioKey = (typeof SCENARIOS)[number]['key'];
 /** The assumptions shared by Retraite and Projection: three yearly returns (`rate` is the middle one) and the rise in prices. */
 export function assumptions(state: Pick<AppState, 'retirement'>) {
-  const p = state.retirement, rate = p?.rate ?? RETIREMENT_DEFAULTS.rate;
-  return { rate, rates: { low: p?.rateLow ?? Math.max(0, rate - 2), mid: rate, high: p?.rateHigh ?? rate + 2 }, inflation: p?.inflation ?? RETIREMENT_DEFAULTS.inflation };
+  const p = state.retirement?.ratesV === 2 ? state.retirement : { ...state.retirement, rate: undefined, rateLow: undefined, rateHigh: undefined }, rate = p.rate ?? RETIREMENT_DEFAULTS.rate;
+  return { rate, rates: { low: p.rateLow ?? Math.max(0, rate - 2), mid: rate, high: p.rateHigh ?? rate + 2 }, inflation: p.inflation ?? RETIREMENT_DEFAULTS.inflation };
 }
+/** A return typed by the user: those from before 4, 6 and 8 % don't come back with it. */
+export const withRate = (p: RetirementPlan | undefined, patch: Pick<RetirementPlan, 'rate' | 'rateLow' | 'rateHigh'>): RetirementPlan =>
+  ({ ...p, ...(p?.ratesV !== 2 && { rate: undefined, rateLow: undefined, rateHigh: undefined }), ratesV: 2, ...patch });
 /** Yearly return once the rise in prices is taken out, in %. */
 export const realRate = (ratePct: number, inflationPct: number) => ((1 + ratePct / 100) / (1 + inflationPct / 100) - 1) * 100;
 
