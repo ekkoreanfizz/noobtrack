@@ -33,9 +33,9 @@ with sync_playwright() as p:
     ck('menu : montants retirés', '€' not in pg.locator('aside').inner_text()); shot('reglage-menu'); sw.click(); pg.wait_for_timeout(200)
     # Budget
     menu('Budget'); t = main(); ck('budget : pas tenable', 'épargne prévue : pas tenable' in t and 'd’épargne en moins' in t and 'taux d’épargne' not in t); shot('budget')
-    ck('budget : ligne à relier', 'n’est pas reliée à ton Livret A' in t)
+    ck('budget : ligne à relier', 'Pas reliée à ton Livret A' in t)
     pg.get_by_role('button', name='Relier', exact=True).scroll_into_view_if_needed(); shot('relier')
-    pg.get_by_role('button', name='Relier', exact=True).click(); pg.wait_for_timeout(500); ck('budget : reliée', 'n’est pas reliée' not in main())
+    pg.get_by_role('button', name='Relier', exact=True).click(); pg.wait_for_timeout(500); ck('budget : reliée', 'Pas reliée' not in main())
     menu('Bilan'); ck('bilan : épargne et reste', 'Il manque' in main() and 'Épargne' in main()); shot('bilan')
     # Alertes
     menu('Mes titres'); c = pg.get_by_role('region', name='Tes alertes de prix'); c.wait_for(); t = norm(c.inner_text())

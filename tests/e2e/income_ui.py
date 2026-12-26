@@ -14,6 +14,7 @@ with sync_playwright() as p:
     t=norm(pg.inner_text('main'))
     res['loyer repris de l’Immobilier']='Loyer Studio' in t and '3 550,00 €' in t
     pg.get_by_role('button',name='Modifier le budget type').click(); pg.wait_for_timeout(200)
+    pg.get_by_role('button',name='Plus d’actions pour Salaire').click(); pg.get_by_role('menuitem',name='Type et rythme').click()
     pg.get_by_label('Type de Salaire').select_option('salaire')
     pg.get_by_role('button',name='Ajouter un revenu').click(); pg.wait_for_timeout(150)
     pg.locator('input[aria-label="Nom"]:focus').fill('Prime annuelle')
