@@ -1,6 +1,11 @@
-- Courbe de ton patrimoine : un bien, un objet ou un crédit ajouté ou supprimé pendant ton premier mois ne cache plus les jours d'avant. Il est compté depuis le début de la courbe
-- Quelques euros de différence ne dessinent plus une grande pente, et un gain de 0 € n'a plus de flèche
-- Vue d'ensemble : la carte Investissements tient sur une ligne, avec le gain et son pourcentage
-- Agenda : seulement les 4 prochains résultats de tes titres, les autres derrière un lien, et des dates lues plus loin (Wavestone, Neurones)
-- Ouverture : un seul bouton, Windows Hello. Le mot de passe est derrière le lien « Utiliser le mot de passe »
-- Supprimer un compte d'investissement enlève aussi les dividendes que tu y avais notés
+- Investissements : « Fermer ce compte », dans « Réglages du compte ». Tes lignes sont vendues, tu écris la somme reçue après impôt et frais, et tu choisis où va l'argent (livrets, autre compte, compte courant)
+- Un compte fermé reste sous « Tes comptes », avec ses ventes et ses gains, et tu peux le rouvrir
+- Budget : les montants sont juste sous le cadre du haut, et « Où va ton argent » s'affiche en anneau ou en flux, sans défiler
+- Avenir : tu coches les comptes prévus pour ta retraite et tu saisis ce que tu y mets chaque mois. La courbe va jusqu'à ton départ, avec les intérêts composés ou les 3 scénarios, et des taux plus prudents (4, 6 et 8 %)
+- Ressources devient un hub : les dernières vidéos et articles de ceux que tu suis, à ouvrir sans quitter l'appli. Ajoute une chaîne YouTube ou un Substack par son adresse, ou choisis parmi les idées
+- Bilan et Budget : l'argent déplacé d'un compte à un autre (PEA vers livret, par exemple) ou sorti de ton épargne salariale n'est plus compté comme de l'épargne nouvelle
+- Tu as vendu un bien ? Sur le versement, menu « ⋯ », choisis « Argent déjà à toi » : il reste dans ton solde sans gonfler « Mis de côté »
+- Supprimer un livret ou un compte déjà vidé garde ses opérations : gains et épargne de l'année restent justes
+- Bilan : un bien ajouté le premier mois n'est plus une hausse, un compte supprimé n'est plus une baisse des marchés, et la vente du dernier compte est bien comptée
+- Mon année : « Au même rythme » ne compte plus que les mois suivis
+- Un versement noté entre minuit et 1 h garde la bonne date

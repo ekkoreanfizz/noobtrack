@@ -1,3 +1,4 @@
+import { isOpen } from '@/closeAccount';
 import type { AppState, RetirementPlan } from '@/types';
 import { getMonthData } from '@/budgetPlan';
 import { wealthTotals } from '@/wealth';
@@ -46,7 +47,7 @@ function only(state: AppState, ids: Set<string>): AppState {
 export function retirementAccounts(state: AppState) {
   const picked = state.retirement?.counts;
   const all = [
-    ...(state.brokerEnvelopes ?? []).map((e) => ({ id: `broker:${e.id}`, name: e.name, made: e.kind === 'PER' })),
+    ...(state.brokerEnvelopes ?? []).filter(isOpen).map((e) => ({ id: `broker:${e.id}`, name: e.name, made: e.kind === 'PER' })),
     ...(state.employeePlans ?? []).map((x) => ({ id: `plan:${x.id}`, name: x.name, made: isRetirementPlan(x.kind) })),
     ...state.savingsAccounts.map((a) => ({ id: `savings:${a.id}`, name: a.name, made: false })),
   ];
