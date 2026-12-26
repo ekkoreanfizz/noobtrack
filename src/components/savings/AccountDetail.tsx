@@ -9,9 +9,12 @@ import SavingsYears from '@/components/SavingsYears';
 const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 const longDate = (iso: string) => { const [y, m, d] = iso.split('-').map(Number); return `${d === 1 ? '1ᵉʳ' : d} ${MONTHS[m - 1]} ${y}`; };
 
+export const OWNED_TIP = 'Il vient de la vente d’un bien ou d’un objet, par exemple : il est dans ton solde, mais pas dans « mis de côté »';
+
 export interface MoveActions {
   setInBalance: (d: SavingsDeposit, inBalance: boolean) => void;
   setInterest: (d: SavingsDeposit, interest: boolean) => void;
+  setOwned: (d: SavingsDeposit, owned: boolean) => void;
   delMove: (d: SavingsDeposit) => void;
 }
 
@@ -43,7 +46,7 @@ export default function AccountDetail({ account, deposits, actions, onClose, onP
                 <div key={d.id} data-glide={d.id} className="num grid grid-cols-[30px_minmax(0,1fr)_auto_28px] items-center gap-3 border-b border-line-soft py-2.5 text-sm">
                   <span aria-hidden="true" className={`grid h-[30px] w-[30px] place-items-center rounded-lg ${pos ? 'bg-gain/10 text-gain' : 'bg-accent-red/10 text-accent-red'}`}>{pos ? <ArrowDownLeft size={15} /> : <ArrowUpRight size={15} />}</span>
                   <div className="min-w-0">
-                    <div className="font-semibold text-ink">{d.interest ? 'Intérêts' : pos ? 'Versement' : 'Retrait'}{d.inBalance && <span className="ml-2 text-xs font-normal text-ink-muted" title="Noté après coup : déjà compris dans le solde, il ne l’a pas changé">déjà dans le solde</span>}</div>
+                    <div className="font-semibold text-ink">{d.interest ? 'Intérêts' : pos ? 'Versement' : 'Retrait'}{d.inBalance && <span className="ml-2 text-xs font-normal text-ink-muted" title="Noté après coup : déjà compris dans le solde, il ne l’a pas changé">déjà dans le solde</span>}{d.owned && !d.interest && <span className="ml-2 text-xs font-normal text-ink-muted" title={OWNED_TIP}>déjà à toi, pas de l’épargne</span>}</div>
                     <div className="text-[12.5px] text-ink-muted">{longDate(d.date)}</div>
                   </div>
                   <span className={`text-right font-semibold ${pos ? 'text-gain' : 'text-accent-red'}`}>{pos ? '+' : '−'}{eur(Math.abs(d.amount))}</span>
@@ -51,6 +54,7 @@ export default function AccountDetail({ account, deposits, actions, onClose, onP
                     d.inBalance ? { label: `Ajouter au solde (${pos ? '+' : '−'}${eur(Math.abs(d.amount))})`, onClick: () => actions.setInBalance(d, false) }
                       : { label: 'Déjà compris dans le solde (le retirer du solde)', onClick: () => actions.setInBalance(d, true) },
                     ...(pos ? [d.interest ? { label: 'C’est un versement, pas des intérêts', onClick: () => actions.setInterest(d, false) } : { label: 'Ce sont des intérêts', onClick: () => actions.setInterest(d, true) }] : []),
+                    ...(pos && !d.interest ? [d.owned ? { label: 'Compter comme de l’épargne', onClick: () => actions.setOwned(d, false) } : { label: 'Argent déjà à toi (vente d’un bien…)', onClick: () => actions.setOwned(d, true) }] : []),
                     { label: 'Supprimer le mouvement', danger: true, onClick: () => actions.delMove(d) },
                   ]} />
                 </div>

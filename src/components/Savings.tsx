@@ -130,6 +130,7 @@ export default function Savings({ state, set, year, go }: { state: AppState; set
   const setInterest = (d: SavingsDeposit, interest: boolean) => set((p) => ({
     ...p, savingsDeposits: (p.savingsDeposits ?? []).map((x) => (x.id === d.id ? { ...x, interest: interest || undefined } : x)),
   }));
+  const setOwned = (d: SavingsDeposit, owned: boolean) => set((p) => ({ ...p, savingsDeposits: (p.savingsDeposits ?? []).map((x) => (x.id === d.id ? { ...x, owned: owned || undefined } : x)) }));
   const delMove = (d: SavingsDeposit) => withUndo(`${d.amount >= 0 ? 'Versement' : 'Retrait'} de ${eur(Math.abs(d.amount))} supprimé`, () => set((p) => ({
     ...p,
     savingsAccounts: balanceShift(d.accountId, d.inBalance ? 0 : -d.amount)(p.savingsAccounts),
@@ -253,7 +254,7 @@ export default function Savings({ state, set, year, go }: { state: AppState; set
       )}
 
       <AccountDetail account={accounts.find((a) => a.id === detail) ?? null} deposits={state.savingsDeposits ?? []} onClose={() => setDetail(null)} onPast={(id) => { setDetail(null); openMove(id, 'in'); }}
-        actions={{ setInBalance, setInterest, delMove }} />
+        actions={{ setInBalance, setInterest, setOwned, delMove }} />
 
       {/* Versement / retrait */}
       {move && <MoveModal start={move} accounts={accounts} todayIso={todayIso} onClose={() => setMove(null)} onSave={saveMove} />}

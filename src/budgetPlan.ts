@@ -1,5 +1,6 @@
 import type { AppState, BudgetExpense, BudgetSaving, IncomeKind, IncomeSource } from '@/types';
 import { envFxRate } from '@/fx';
+import { employeeOut } from '@/employee';
 
 export type BudgetData = {
   incomeSources: IncomeSource[];
@@ -40,14 +41,14 @@ export function savedInMonth(state: AppState, target: string | undefined, year: 
   const future = year > today.getFullYear() || (year === today.getFullYear() && month > today.getMonth());
   if (kind === 'savings') {
     if (!state.savingsAccounts.some((a) => a.id === id)) return null;
-    const paid = (state.savingsDeposits ?? []).filter((d) => d.accountId === id && !d.interest && d.date.startsWith(prefix) && d.amount > 0).reduce((s, d) => s + d.amount, 0);
+    const paid = (state.savingsDeposits ?? []).filter((d) => d.accountId === id && !d.interest && !d.owned && d.date.startsWith(prefix) && d.amount > 0).reduce((s, d) => s + d.amount, 0);
     return { paid, scheduled: 0, future };
   }
   if (kind === 'broker') {
     if (!state.brokerEnvelopes.some((e) => e.id === id)) return null;
     // Deposits in euros (an order in dollars keeps its euro value in `price`).
     const paid = (state.brokerOrders ?? [])
-      .filter((o) => o.envelopeId === id && (o.ticker === 'DEPOT' || o.ticker === 'DCA') && o.side !== 'sell' && !/^retrait/i.test(o.name) && o.date.startsWith(prefix))
+      .filter((o) => o.envelopeId === id && (o.ticker === 'DEPOT' || o.ticker === 'DCA') && o.side !== 'sell' && !o.owned && !/^retrait/i.test(o.name) && o.date.startsWith(prefix))
       .reduce((s, o) => s + o.qty * o.price, 0);
     let scheduled = 0;
     let nextDate: string | undefined;
@@ -68,14 +69,14 @@ export function savedInMonth(state: AppState, target: string | undefined, year: 
   return null;
 }
 
-/** Money put into and taken out of all the accounts (livrets and investments) during a month (AAAA-MM), in euros. */
-export function accountMoves(state: Pick<AppState, 'savingsDeposits' | 'brokerOrders'>, ym: string): { put: number; out: number } {
+/** Money put into and taken out of all the accounts (livrets and investments; what came out of the employee plans too) during a month (AAAA-MM), in euros. */
+export function accountMoves(state: Pick<AppState, 'savingsDeposits' | 'brokerOrders' | 'employeeMoves'>, ym: string): { put: number; out: number } {
   const moves = [
-    ...(state.savingsDeposits ?? []).filter((d) => !d.interest && d.date.startsWith(ym)).map((d) => d.amount),
-    ...(state.brokerOrders ?? []).filter((o) => (o.ticker === 'DEPOT' || o.ticker === 'DCA') && !o.initial && o.date.startsWith(ym))
+    ...(state.savingsDeposits ?? []).filter((d) => !d.interest && !d.owned && d.date.startsWith(ym)).map((d) => d.amount),
+    ...(state.brokerOrders ?? []).filter((o) => (o.ticker === 'DEPOT' || o.ticker === 'DCA') && !o.initial && !o.owned && o.date.startsWith(ym))
       .map((o) => (o.side === 'sell' || /^retrait/i.test(o.name) ? -1 : 1) * o.qty * o.price),
   ];
-  return { put: moves.filter((v) => v > 0).reduce((s, v) => s + v, 0), out: -moves.filter((v) => v < 0).reduce((s, v) => s + v, 0) };
+  return { put: moves.filter((v) => v > 0).reduce((s, v) => s + v, 0), out: employeeOut(state, (d) => d.startsWith(ym)) - moves.filter((v) => v < 0).reduce((s, v) => s + v, 0) };
 }
 
 export const INCOME_KINDS: { id: IncomeKind; label: string }[] = [
