@@ -1,10 +1,14 @@
 {
- "updated": "2026-12-24",
+ "updated": "2026-12-25",
  "sources": [
   "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm",
   "https://www.ecb.europa.eu/press/calendars/mgcgc/html/index.en.html",
   "https://www.bls.gov/schedule/2027/home.htm",
-  "https://www.ecb.europa.eu/press/calendars/statscal/ges/html/sthicp.en.html"
+  "https://www.ecb.europa.eu/press/calendars/statscal/ges/html/sthicp.en.html",
+  "https://www.roche.com/investors/updates/inv-update-2026-12-22",
+  "https://www.iberdrola.com/calendar",
+  "https://www.rheinmetall.com/en/events/2027/ir/publication-of-the-annual-report-2026-of-rheinmetall-ag",
+  "https://www.enel.com/investors/financials"
  ],
  "events": [
   { "date": "2027-01-06", "kind": "eco", "name": "Inflation de la zone euro", "when": "décembre, première estimation" },
@@ -60,5 +64,10 @@
   { "date": "2027-12-16", "kind": "taux", "name": "Taux de la BCE", "when": "décision à 14 h 15" },
   { "date": "2028-01-26", "kind": "taux", "name": "Taux de la Fed", "when": "décision à 20 h" }
  ],
- "results": []
+ "results": [
+  { "ticker": "ROG.SW", "date": "2027-01-28", "when": "before" },
+  { "ticker": "IBE.MC", "date": "2027-02-24", "when": null },
+  { "ticker": "RHM.DE", "date": "2027-03-11", "when": null },
+  { "ticker": "ENEL.MI", "date": "2027-03-11", "when": null }
+ ]
 }

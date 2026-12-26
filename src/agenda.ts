@@ -75,9 +75,9 @@ export function byWeek(events: AgendaEvent[]): { monday: string; days: { date: s
   return weeks;
 }
 
-/** Results sector by sector, the first to publish first. */
-export function bySector(events: AgendaEvent[], undated: Followed[] | null): { sector: string; list: AgendaEvent[]; undated: string[] }[] {
+/** Results sector by sector, the first to publish first; sectors without any date are left out. */
+export function bySector(events: AgendaEvent[]): { sector: string; list: AgendaEvent[] }[] {
   return Object.keys(SECTORS).map((sector) => ({
-    sector, list: events.filter((e) => e.kind === 'resultats' && e.sector === sector), undated: (undated ?? []).filter((c) => c.sector === sector).map((c) => c.name),
-  })).filter((s) => s.list.length || s.undated.length).sort((a, b) => (a.list[0]?.date ?? '9').localeCompare(b.list[0]?.date ?? '9'));
+    sector, list: events.filter((e) => e.kind === 'resultats' && e.sector === sector),
+  })).filter((s) => s.list.length).sort((a, b) => a.list[0].date.localeCompare(b.list[0].date));
 }
