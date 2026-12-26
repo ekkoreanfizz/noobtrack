@@ -45,7 +45,7 @@ export default function ClosedAccounts({ state, set }: { state: AppState; set: (
       <Modal open={!!seen} onClose={() => setShown(null)} title={`${seen?.name ?? ''} · ventes et gains`} maxWidth="max-w-3xl">
         {seen && <div className="flex flex-col gap-4">
           <RealizedCard state={state} envelopeId={seen.id} />
-          <History orders={state.brokerOrders.filter((o) => o.envelopeId === seen.id).sort((a, b) => b.date.localeCompare(a.date))} view={seen.id} envelopes={state.brokerEnvelopes} onEdit={() => {}} onDelete={() => {}} />
+          <History orders={state.brokerOrders.filter((o) => o.envelopeId === seen.id).sort((a, b) => b.date.localeCompare(a.date))} view={seen.id} envelopes={state.brokerEnvelopes} onEdit={() => {}} onDelete={() => {}} onOwned={() => {}} />
         </div>}
       </Modal>
     </section>

@@ -3,6 +3,8 @@ import { defaultYearState } from '@/defaults';
 import { dividendLines } from '@/dividendsAuto';
 import { computePositions, portfolioTotals } from '@/positions';
 import { runDueSchedules } from '@/dcaRun';
+import { savedInYear } from '@/wealth';
+import { accountMoves } from '@/budgetPlan';
 import type { AppState, BrokerOrder } from '@/types';
 
 /** « Fermer ce compte » and « Rouvrir ». Invented figures. */
@@ -30,6 +32,7 @@ eq('compte vidé et fermé', [shut.cash, isOpen(shut), computePositions(done).fi
 eq('livrets et CTO crédités', [done.savingsAccounts.map((a) => a.balance), done.brokerEnvelopes[1].cash, done.savingsDeposits.length], [[22950, 4000], 750, 2]);
 eq('le patrimoine ne perd que l’impôt et les frais', r2(wealth(s) - wealth(done)), 315.55);
 eq('gain : ventes + dividende − impôt et frais', r2(closedGain(done, shut)), r2(2000 - 37 + 40 - 315.55));
+eq('argent déplacé : pas d’épargne nouvelle', [r2(savedInYear(done, 2026).total), accountMoves(done, '2026-12')], [r2(savedInYear(s, 2026).total - 315.55), { put: 10500, out: 10815.55 }]);
 eq('versements programmés arrêtés', [done.dcaSchedules.map((d) => d.active), runDueSchedules(done, new Date('2027-02-02T12:00:00')) === done], [[false, false], true]);
 eq('plus de dividendes cherchés', dividendLines(done).map((l) => l.envelopeId), ['usd']);
 eq('fermé deux fois : rien', closeAccount(done, 'pea', { received: 1, parts: [] }) === done, true);
