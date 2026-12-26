@@ -1,8 +1,6 @@
 import { useState } from 'react';
 import type { AppState } from '@/types';
 import PageTabs from '@/components/PageTabs';
-import Projection from '@/components/Projection';
-import { DashCard } from '@/components/dashboard/DashCard';
 import RetirementTab from '@/components/future/RetirementTab';
 import EstateTab from '@/components/future/EstateTab';
 
@@ -16,7 +14,7 @@ export default function Future({ state, set }: { state: AppState; set: (fn: (p: 
     <div className="mx-auto flex max-w-[1160px] flex-col gap-4">
       <h1 className="font-display text-[22px] font-semibold text-ink">Avenir</h1>
       <PageTabs label="Avenir" tabs={TABS} value={tab} onChange={setTab} />
-      {tab === 'retraite' && <RetirementTab state={state} set={set} curve={<DashCard label="Ton épargne année par année"><Projection state={state} set={set} title="Ton épargne année par année" /></DashCard>} />}
+      {tab === 'retraite' && <RetirementTab state={state} set={set} />}
       {tab === 'transmission' && <EstateTab state={state} set={set} />}
     </div>
   );

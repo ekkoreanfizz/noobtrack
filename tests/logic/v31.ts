@@ -10,7 +10,7 @@ import { closedFor, easter, nextClosed } from '@/marketDays';
 import { briefRows, buildBrief, versus } from '@/brief';
 import { dividendsOf, rateOfReturn } from '@/returnRate';
 import { dailyPerformance } from '@/dailyPerformance';
-import { project, realRate, retirementOf } from '@/retirement';
+import { project, realRate, retirementAccounts, retirementOf, withRate } from '@/retirement';
 import { lengthText, prepayOf } from '@/prepay';
 import { loansOf as loansIn } from '@/loans';
 import { project as projection } from '@/components/Projection';
@@ -68,9 +68,16 @@ eq('retraite : capital en euros d’aujourd’hui', Math.round(g.capital), Math.
 let left = g.capital; const rm = (1.04 / 1.02) ** (1 / 12) - 1; for (let i = 0; i < 300; i++) left = left * (1 + rm) - g.fromSavings;
 eq('retraite : épargne épuisée à la fin', Math.abs(left) < 0.01, true);
 eq('projection et retraite : même calcul', Math.round(projection(41213, 500, realRate(4, 2), 29)[29].value), Math.round(project(41213, 500, 29, 4, 2, 25).capital));
-const plan3 = { ...base, retirement: { age: 32, ageYear: 2026, leaveAge: 64, pension: 0, rate: 5 } };
+const plan3 = { ...base, retirement: { age: 32, ageYear: 2026, leaveAge: 64, pension: 0, rate: 5, ratesV: 2 as const } };
 eq('retraite : trois scénarios, à 2 points du taux moyen', (['low', 'mid', 'high'] as const).map((k) => retirementOf(plan3, today, k)!.rate), [3, 5, 7]);
 eq('retraite : taux prudent saisi', retirementOf({ ...plan3, retirement: { ...plan3.retirement, rateLow: 1 } }, today, 'low')!.rate, 1);
+const old = { ...plan3, retirement: { ...plan3.retirement, rate: 8, ratesV: undefined } };
+eq('retraite : anciens taux trop hauts laissés de côté', (['low', 'mid', 'high'] as const).map((k) => retirementOf(old, today, k)!.rate), [4, 6, 8]);
+eq('retraite : un taux saisi ne ramène pas les anciens', [withRate(old.retirement, { rateLow: 3 }).rate, withRate(old.retirement, { rateLow: 3 }).rateLow], [undefined, 3]);
+const picks: AppState = { ...base, brokerOrders: [], holdings: [], brokerEnvelopes: [{ id: 'p', name: 'PER', kind: 'PER', cash: 3000 }, { id: 'e', name: 'PEA', kind: 'PEA', cash: 5000 }], retirement: { age: 32, ageYear: 2026, leaveAge: 32, pension: 0 } };
+eq('retraite : seul le PER compte au départ', retirementAccounts(picks).filter((a) => a.on).map((a) => a.name), ['PER']);
+eq('retraite : ni les autres comptes ni le Budget', Math.round(retirementOf(picks, today)!.capital), 3000);
+eq('retraite : comptes cochés, livret à son taux', Math.round(retirementOf({ ...picks, retirement: { ...picks.retirement, leaveAge: 42, counts: ['broker:e', 'savings:s'] } }, today)!.capital), Math.round(5000 * (1.06 / 1.02) ** 10 + 12000 * (1.017 / 1.02) ** 10));
 eq('retraite : rien sans la pension', retirementOf({ ...base, retirement: { age: 32, ageYear: 2026, leaveAge: 64 } }, today), null);
 eq('retraite : l’âge suit les années', retirementOf({ ...base, retirement: { age: 32, ageYear: 2025, leaveAge: 64, pension: 0 } }, today)?.years, 31);
 // Rembourser en avance : chiffres refaits à part (script Python) pour 150 000 € à 3,6 %, 950 € par mois.

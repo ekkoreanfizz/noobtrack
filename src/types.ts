@@ -521,10 +521,14 @@ export interface RetirementPlan {
   /** Year `age` was typed, so that it follows the years. */
   ageYear?: number;
   leaveAge?: number; pension?: number; wanted?: number;
-  /** Put aside per month (missing: the savings planned in the budget). */
+  /** Put aside per month for the retirement only (not all the savings of the budget). */
   monthly?: number;
+  /** Accounts meant for the retirement: "savings:<id>", "broker:<id>", "plan:<id>" (missing: the PER and PERCO). */
+  counts?: string[];
   /** `rate`: the middle scenario; the careful and the favourable ones are 2 points away until they are typed. */
   rate?: number; rateLow?: number; rateHigh?: number; inflation?: number; drawYears?: number;
+  /** 2: the returns were typed since the start at 4, 6 and 8 % (December 2026); older ones, judged too high, are left aside. */
+  ratesV?: 2;
 }
 /** Page « Avenir », tab Transmission. */
 export interface EstatePlan {

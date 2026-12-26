@@ -27,7 +27,7 @@ with sync_playwright() as p:
     res['masqué par choix : reste masqué']=pg.get_by_role('region',name='Pays').count()==0
     f.click(); pg.wait_for_timeout(300); res['Voir ouvre le détail']='Courtage + TTF' in norm(pg.inner_text('main'))
     pg.reload(); pg.wait_for_timeout(1200); menu('Investissements'); res['ouverture retenue']=f.get_attribute('aria-expanded')=='true' and c.get_attribute('aria-expanded')=='false'
-    menu('Avenir'); res['avenir : deux onglets, courbe dans Retraite']=pg.get_by_role('tab').all_inner_texts()==['Retraite','Transmission'] and pg.get_by_role('heading',name='Ton épargne année par année').count()==1
+    menu('Avenir'); res['avenir : deux onglets, courbe dans Retraite']=pg.get_by_role('tab').all_inner_texts()==['Retraite','Transmission'] and pg.get_by_role('heading',name='Ton épargne retraite, année par année').count()==1
     res['aucune erreur']=not errs
 for k,v in res.items(): print('OK' if v else 'KO',k)
 print(errs)
