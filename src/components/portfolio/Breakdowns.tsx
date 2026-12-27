@@ -19,6 +19,7 @@ import { countryItems, exposurePositions, LINE_KIND_LABEL, lineKind, outside, se
 import LineKindPicker, { useLineKind } from '@/components/portfolio/LineKindPicker';
 import ExposureMap, { MAP_BLUE } from '@/components/ExposureMap';
 import Repartition from '@/components/Repartition';
+import LineTiles, { TilesKey } from '@/components/portfolio/LineTiles';
 import SectorRing from '@/components/portfolio/SectorRing';
 import { DASH_FRAME, DashCard, DashTitle } from '@/components/dashboard/DashCard';
 import FundSources from '@/components/portfolio/FundSources';
@@ -32,6 +33,7 @@ import ContractEvolution from '@/components/ContractEvolution';
 import PerformanceCurve from '@/components/PerformanceCurve';
 
 const card = DASH_FRAME;
+const SHOWS = [{ id: 'sectors', label: 'Secteurs' }, { id: 'sub', label: 'Sous-secteurs' }, { id: 'tiles', label: 'Mes lignes' }];
 export const BREAKDOWN_LABELS: Record<string, string> = { avenir: 'Dividendes à venir', projection: 'Projection des dividendes', secteurs: 'Secteurs', composition: 'Composition', pays: 'Pays', realise: 'Plus-values réalisées', recoupement: 'ETF qui se recoupent', dividendes: 'Dividendes reçus', frais: 'Frais', evolution: 'Évolution du contrat', courbe: 'Évolution détaillée' };
 /** Over all the accounts, shown in the tabs Performance, Mon risque and Dividendes instead. */
 export const IN_TABS = ['avenir', 'projection', 'dividendes', 'courbe', 'recoupement'];
@@ -41,11 +43,11 @@ export const BREAKDOWN_EXTRAS = ['realise', 'recoupement', 'dividendes', 'courbe
 export const BREAKDOWN_BACK = ['composition', 'couts', 'frais'];
 
 /** Below the lines: sectors, composition, countries, dividends, fees, and the performance (or the statements' evolution). */
-export default function Breakdowns({ state, set, view, viewEnv, positions, scopePositions, scopeCash, holdingOf, envOf, onAddDividend, onImportStatement }: {
+export default function Breakdowns({ state, set, view, viewEnv, positions, scopePositions, scopeCash, holdingOf, envOf, onAddDividend, onImportStatement, onOpenLine }: {
   state: AppState; set: (fn: (p: AppState) => AppState) => void; view: string; viewEnv: BrokerEnvelope | null | undefined;
   positions: ComputedPosition[]; scopePositions: ComputedPosition[]; scopeCash: number;
   holdingOf: (p: ComputedPosition) => Holding | undefined; envOf: (id: string) => BrokerEnvelope | undefined;
-  onAddDividend: () => void; onImportStatement: (envelopeId: string) => void;
+  onAddDividend: () => void; onImportStatement: (envelopeId: string) => void; onOpenLine: (p: ComputedPosition) => void;
 }) {
   // Country under the mouse, on the map or in the list next to it: both light it up.
   const [countryHover, setCountryHover] = useState<string | null>(null);
@@ -60,9 +62,11 @@ export default function Breakdowns({ state, set, view, viewEnv, positions, scope
   const both = amounts.etf > 0 && amounts.stock > 0;
   const kind = both ? kindPick : 'all';
   const [sub, setSub] = useLocalStorage<{ on: boolean }>('noobtrack-sous-secteurs', { on: false });
+  const [look, setLook] = useLocalStorage<{ tiles: boolean }>('noobtrack-secteurs-cases', { tiles: false });
   const { industries } = useIndustries(scopePositions.filter((p) => lineKind(holdingOf(p)) === 'stock').map((p) => p.ticker), sub.on);
   const expo = exposurePositions(kind === 'all' ? scopePositions : scopePositions.filter((p) => lineKind(holdingOf(p)) === kind), state.holdings);
   const canSub = kind !== 'etf' && amounts.stock > 0;
+  const show = look.tiles ? 'tiles' : canSub && sub.on ? 'sub' : 'sectors';
   const of = kind === 'all' ? '' : ` · ${LINE_KIND_LABEL[kind]}`;
   const repSectors = sectorItems(expo.kept, state.holdings);
   const repCountries = countryItems(expo.kept, state.holdings);
@@ -97,11 +101,13 @@ export default function Breakdowns({ state, set, view, viewEnv, positions, scope
             ) },
             { id: 'secteurs', label: 'Secteurs', width: 'full' as const, node: (
           <DashCard label="Secteurs" className="col-span-full">
-            <DashTitle title={`Secteurs ${scope}`} right={<span className="flex items-center gap-4"><span className="num wide-only text-[12.5px] text-ink-muted">sur {eur0(expo.total)} de titres{of}{kind === 'stock' || (canSub && sub.on) ? '' : ' · ETF selon leur indice'}</span>
-              {canSub && <span role="radiogroup" aria-label="Détail des secteurs" className="flex shrink-0 rounded-full bg-bg-hover p-[3px]">
-                {[false, true].map((on) => <button key={String(on)} type="button" role="radio" aria-checked={sub.on === on} onClick={() => setSub({ on })} className={`rounded-full px-3 py-1 text-[12.5px] ${sub.on === on ? 'bg-brand font-semibold text-on-brand' : 'text-ink-muted hover:text-ink'}`}>{on ? 'Sous-secteurs' : 'Secteurs'}</button>)}
-              </span>}</span>} />
-            <div className="mt-4"><SectorRing key={String(sub.on)} items={canSub && sub.on ? subSectorItems(expo.kept, state.holdings, industries) : repSectors} total={expo.total} sub={canSub && sub.on} /></div>
+            <DashTitle title={look.tiles ? `Ton portefeuille ${scope}` : `Secteurs ${scope}`} right={<span className="flex items-center gap-4">
+              {look.tiles ? <TilesKey /> : <span className="num wide-only text-[12.5px] text-ink-muted">sur {eur0(expo.total)} de titres{of}{kind === 'stock' || (canSub && sub.on) ? '' : ' · ETF selon leur indice'}</span>}
+              <span role="radiogroup" aria-label="Affichage de la carte" className="flex shrink-0 rounded-full bg-bg-hover p-[3px]">
+                {SHOWS.filter((o) => canSub || o.id !== 'sub').map((o) => <button key={o.id} type="button" role="radio" aria-checked={show === o.id} onClick={() => { setLook({ tiles: o.id === 'tiles' }); if (o.id !== 'tiles') setSub({ on: o.id === 'sub' }); }} className={`rounded-full px-3 py-1 text-[12.5px] ${show === o.id ? 'bg-brand font-semibold text-on-brand' : 'text-ink-muted hover:text-ink'}`}>{o.label}</button>)}
+              </span></span>} />
+            {look.tiles ? <LineTiles positions={kind === 'all' ? scopePositions : scopePositions.filter((p) => lineKind(holdingOf(p)) === kind)} cash={kind === 'all' ? scopeCash : 0} onOpen={onOpenLine} />
+              : <div className="mt-4"><SectorRing key={String(sub.on)} items={canSub && sub.on ? subSectorItems(expo.kept, state.holdings, industries) : repSectors} total={expo.total} sub={canSub && sub.on} /></div>}
           </DashCard>
             ) },
             { id: 'composition', label: 'Composition', width: 'half' as const, node: (
