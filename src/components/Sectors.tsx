@@ -17,7 +17,7 @@ import SectorSheet from '@/components/sectors/SectorSheet';
 import BigMoves from '@/components/sectors/BigMoves';
 import { takeOpen } from '@/sectorsOpen';
 import AllSectors from '@/components/sectors/AllSectors';
-import SectorTable from '@/components/sectors/SectorTable';
+import SectorTable, { SectorNotes } from '@/components/sectors/SectorTable';
 
 const btn = (on: boolean) => `rounded-lg border px-3 py-1 text-[12.5px] ${on ? 'border-brand bg-brand font-semibold text-on-brand' : 'border-line text-ink-muted hover:bg-bg-hover hover:text-ink'}`;
 
@@ -56,9 +56,12 @@ export default function Sectors({ state }: { state: AppState }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-display text-[22px] font-semibold text-ink">Secteurs</h1>
-          <p className="text-[13px] text-ink-muted">Les 11 grands secteurs : lesquels repartent, lesquels décrochent, et s’ils sont chers.</p>
         </div>
         <div className="flex flex-wrap gap-4">
+          <div className="flex gap-1" role="group" aria-label="Affichage">
+            <button type="button" aria-pressed={!detail} onClick={() => show(false)} className={btn(!detail)}>Grands secteurs</button>
+            <button type="button" aria-pressed={detail} onClick={() => show(true)} className={btn(detail)}>Tout le détail</button>
+          </div>
           <div className="flex gap-1" role="group" aria-label="Période">
             {SECTOR_PERIODS.map((p) => <button key={p.id} type="button" title={p.name} aria-pressed={p.id === period.id} onClick={() => choosePeriod(p.id)} className={btn(p.id === period.id)}>{p.id}</button>)}
           </div>
@@ -68,23 +71,21 @@ export default function Sectors({ state }: { state: AppState }) {
         </div>
       </div>
 
-      <div className="flex gap-1" role="group" aria-label="Affichage">
-        <button type="button" aria-pressed={!detail} onClick={() => show(false)} className={btn(!detail)}>Grands secteurs</button>
-        <button type="button" aria-pressed={detail} onClick={() => show(true)} className={btn(detail)}>Tout le détail</button>
-      </div>
-
       {failed && <p className="rounded-lg bg-warn-bg px-4 py-3 text-[13px] text-ink">Les cours des secteurs n’ont pas pu être lus (connexion ou Yahoo Finance indisponible). Réessaie plus tard.</p>}
       {!failed && !view && <Loading text="Lecture des cours des secteurs…" className={`${DASH_FRAME} px-6 py-7`} rows={5} />}
       {view && detail && <AllSectors view={view} subs={subs} period={period} picked={sub} onPick={setSub} />}
       {view && line && !detail && (
         <>
           <SectorBand view={view} period={period} values={values} />
-          <BigMoves subs={subs} period={period} onOpen={(k) => show(true, k)} />
+          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_326px]">
+            <SectorTable view={view} period={period} picked={line.name} shares={shares} values={values} onPick={setPicked} onPeriod={choosePeriod} />
+            <BigMoves tall subs={subs} period={period} onOpen={(k) => show(true, k)} />
+          </div>
           <div className="grid gap-4 lg:grid-cols-[1.25fr_1fr]">
             <RotationMap view={view} period={period} picked={line.name} onPick={setPicked} />
             <SectorSheet view={view} period={period} line={line} values={values} onPick={setPicked} />
           </div>
-          <SectorTable view={view} period={period} picked={line.name} shares={shares} values={values} onPick={setPicked} onPeriod={choosePeriod} />
+          <SectorNotes view={view} values={values} />
         </>
       )}
     </div>
