@@ -1,28 +1,22 @@
 import Amount from '@/components/Amount';
-import { dayMs, msDay, timeAxis } from '@/chartDates';
+import BandCurve from '@/components/BandCurve';
 import { useMemo, useState } from 'react';
-import { Area, AreaChart, ReferenceDot, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { SavingsAccount, SavingsDeposit } from '@/types';
-import { chartTip } from '@/components/ChartTip';
 import { isoLocal, eur0 } from '@/format';
-import { monthsText, type Reserve } from '@/reserve';
 import { paidPerMonth, paidInYear, savingsCurve, savingsFrom, type SavingsPeriod } from '@/components/savings/savingsHistory';
 
 const PERIODS: { key: SavingsPeriod; label: string; words: string }[] = [
   { key: '6m', label: '6 mois', words: 'sur 6 mois' }, { key: '1y', label: '1 an', words: 'sur 1 an' }, { key: 'all', label: 'Tout', words: 'depuis le premier mouvement' },
 ];
 const COLORS = ['#c4cf8f', '#8fc1d6', '#e8d5c0', '#e3b5d3', '#f0c674'];
-const fmtDate = (iso: string) => iso.split('-').reverse().join('/');
 const signed = (v: number) => `${v > 0.5 ? '+' : v < -0.5 ? '−' : ''}${eur0(Math.abs(v))}`;
 const box = 'rounded-xl border border-white/15 bg-white/[0.08] px-3 py-2.5';
 
 /** Band of the Épargne page: total, yearly interest, rates, split between livrets, put aside this year, room left, and the curve. */
-export default function SavingsHero({ accounts, deposits, interest, year, ratesTip, ratesOk, reserve }: {
+export default function SavingsHero({ accounts, deposits, interest, year, ratesTip, ratesOk }: {
   accounts: SavingsAccount[]; deposits: SavingsDeposit[]; interest: number; year: number;
   /** Rates line (shown on hover) and whether the livrets follow the official rates (null: no regulated livret). */
   ratesTip: string; ratesOk: boolean | null;
-  /** Months of expenses covered (null: no expense in the budget). */
-  reserve: Reserve | null;
 }) {
   const today = isoLocal();
   const [period, setPeriod] = useState<SavingsPeriod>('1y');
@@ -32,7 +26,6 @@ export default function SavingsHero({ accounts, deposits, interest, year, ratesT
   const from = savingsFrom(period, today, deposits);
   const curve = useMemo(() => savingsCurve(accounts, deposits, from, today), [accounts, deposits, from, today]);
   const perMonth = paidPerMonth(deposits.filter((d) => accounts.some((a) => a.id === d.accountId)), from, today);
-  const rows = curve.map((c) => ({ ...c, t: dayMs(c.date) }));
   const change = curve.length >= 2 ? curve[curve.length - 1].value - curve[0].value : 0;
   const interestNoted = deposits.filter((d) => d.interest && d.date > from && d.date <= today).reduce((s, d) => s + d.amount, 0);
   const flat = deposits.length === 0;
@@ -59,7 +52,6 @@ export default function SavingsHero({ accounts, deposits, interest, year, ratesT
         <div className="num amount-boxes band-foot mt-4 gap-2.5">
           <div className={box} title="Versements moins retraits de l’année, sans les intérêts"><div className="text-xs text-[#e9dccd]">Versé en {year}</div><div className="mt-0.5 text-[19px] font-semibold">{signed(paidInYear(deposits, year))}</div></div>
           <div className={box} title="Ce que tu peux encore verser avant d’atteindre les plafonds de tes livrets"><div className="text-xs text-[#e9dccd]">Place restante</div><div className="mt-0.5 text-[19px] font-semibold">{hasCeiling ? eur0(room) : 'sans plafond'}</div></div>
-          {reserve && <div className={box} title={`Tes livrets couvriraient ${monthsText(reserve.months)} de dépenses (${eur0(reserve.spend)} par mois d’après le Budget). Ton but : ${reserve.goal} mois.`}><div className="text-xs text-[#e9dccd]">Réserve</div><div className="mt-0.5 text-[19px] font-semibold">{monthsText(reserve.months)}</div></div>}
         </div>
       </div>
       <div className="flex min-w-0 flex-col">
@@ -76,16 +68,7 @@ export default function SavingsHero({ accounts, deposits, interest, year, ratesT
           <p className="mt-6 max-w-md text-[13px] text-[#e9dccd]">La courbe se dessinera avec tes versements et retraits : note-les avec « Verser » et « Retirer ».</p>
         ) : (
           <div className="relative mt-2 min-h-[200px] flex-1">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={rows} margin={{ top: 10, right: 18, left: 0, bottom: 0 }}>
-                <defs><linearGradient id="savFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#fff" stopOpacity={0.28} /><stop offset="100%" stopColor="#fff" stopOpacity={0} /></linearGradient></defs>
-                <XAxis {...timeAxis(curve[0].date, curve[curve.length - 1].date)} tick={{ fill: '#e0cfbd', fontSize: 11 }} minTickGap={24} axisLine={false} tickLine={false} />
-                <YAxis hide domain={['auto', 'auto']} />
-                <Tooltip content={chartTip({ title: (d) => fmtDate(msDay(Number(d))), value: (v) => eur0(v), name: () => 'Épargne' })} />
-                <Area type="stepAfter" dataKey="value" stroke="#fff" strokeWidth={2.2} fill="url(#savFill)" dot={false} isAnimationActive={false} />
-                <ReferenceDot x={rows[rows.length - 1].t} y={curve[curve.length - 1].value} r={5.5} fill="#fff" stroke="rgba(0,0,0,0.35)" strokeWidth={2.5} />
-              </AreaChart>
-            </ResponsiveContainer>
+            <BandCurve steps rows={curve} today={today} name={() => 'Épargne'} />
           </div>
         )}
       </div>

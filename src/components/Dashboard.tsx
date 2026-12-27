@@ -6,6 +6,7 @@ import { ChevronRight, PiggyBank, TrendingUp, Home, RefreshCw } from 'lucide-rea
 import type { AppState } from '@/types';
 import { FIRST, eur0, fr } from '@/format';
 import { useNetWorthSnapshots, usePortfolioSnapshots } from '@/localSnapshots';
+import { dayMonth } from '@/chartDates';
 import { gainThisMonth, settled } from '@/netWorthPeriod';
 import { computePositions } from '@/positions';
 import { stateDifferences, useRates } from '@/rates';
@@ -29,8 +30,6 @@ import { realizedGains } from '@/realized';
 import { getMonthData } from '@/budgetPlan';
 import type { TabId, QuickAction } from '@/components/Sidebar';
 
-const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
-const longDate = (d: Date) => `${d.getDate() === 1 ? '1ᵉʳ' : d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
 /** « 10 h 15 » today, « hier 18 h 05 », else the day. */
 const quoteTime = (at: number) => {
   const d = new Date(at), now = new Date();
@@ -125,8 +124,8 @@ export default function Dashboard({ state, year, set, go, onAction }: {
       : { label: 'Immobilier net', value: eur0(totals.realEstateNet), sub: totals.ownCost > 0 ? `${eur0(totals.ownCost)} / mois de crédit et charges` : state.realEstateAssets.length ? 'Aucun coût mensuel' : 'Aucun bien', tone: 'muted', go: 'realestate' as TabId, icon: <Home size={15} />, ic: 'bg-bg-hover text-brand' },
   ];
 
-  const earnedLabel = earned ? (earned.since.endsWith('-01') ? 'ce mois-ci' : `depuis le ${longDate(new Date(earned.since + 'T12:00:00')).replace(` ${today.getFullYear()}`, '')}`) : '';
-  const tile = `${DASH_FRAME} px-4 py-3.5 sm:px-5 sm:py-4`;
+  const earnedLabel = earned ? (earned.since.endsWith('-01') ? 'ce mois-ci' : `depuis le ${dayMonth(earned.since)}`) : '';
+  const tile = `${DASH_FRAME} px-4 py-3.5 sm:px-5`;
 
   return (
     <div className="mx-auto flex max-w-[1160px] flex-col gap-4">
@@ -160,7 +159,7 @@ export default function Dashboard({ state, year, set, go, onAction }: {
               <span className="flex min-w-0 items-center gap-2.5"><span aria-hidden="true" className={`grid h-[30px] w-[30px] shrink-0 place-items-center rounded-lg ${k.ic}`}>{k.icon}</span><span className="truncate">{k.label}</span></span>
               <ChevronRight size={15} className="shrink-0 text-ink-faint" />
             </div>
-            <div className="font-display num mt-2 text-[22px] font-semibold text-ink sm:text-[25px]">{k.value}</div>
+            <div className="font-display num mt-1.5 text-[22px] font-semibold text-ink sm:text-[25px]">{k.value}</div>
             <div className={`num mt-1 flex flex-wrap items-center gap-1.5 text-xs sm:text-[13px] ${k.tone === 'gain' && !k.chip ? 'text-gain' : k.tone === 'loss' && !k.chip ? 'text-accent-red' : 'text-ink-muted'}`}>
               {k.chip && <span title={k.chipTitle} className={`whitespace-nowrap rounded-full px-2 py-px text-xs font-semibold ${k.tone === 'loss' ? 'bg-accent-red/10 text-accent-red' : 'bg-gain/10 text-gain'}`}>{k.chip}</span>}
               {k.sub && <span>{k.sub}</span>}

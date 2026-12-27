@@ -19,8 +19,8 @@ import { DashCard, DashTitle } from '@/components/dashboard/DashCard';
 const pct = (v: number) => `${v >= 0 ? '+' : '−'}${fr(Math.abs(v), 2)}\u00a0%`;
 const signedEur = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v) < 10 ? eur(Math.abs(v), 2) : eur0(Math.abs(v))}`;
 const tone = (v: number) => (v > 0 ? 'text-gain' : v < 0 ? 'text-accent-red' : 'text-ink');
-const tile = 'num min-w-0 rounded-xl border-[1.5px] border-line bg-bg-hover/60 px-3.5 py-2.5';
-const SHOWN = 4;
+const tile = 'num min-w-0 rounded-xl border-[1.5px] border-line bg-bg-hover/60 px-3.5 py-2';
+const SHOWN = 3;
 
 /** The next dividend expected (last year's payments, one year later), from the shared yearly history. */
 function useNextDividend(state: AppState): NextDividend | null {
@@ -55,7 +55,7 @@ export default function BriefCard({ state, positions, daily, todos, go }: { stat
   const vs = b && versus(b);
   const missing = noQuoteToday(positions, daily);
   const item = (r: (typeof rows)[number], line: boolean) => (
-    <li key={r.id} className={`num flex items-center justify-between gap-3 py-2 ${line ? 'border-t-[1.5px] border-line-soft' : ''}`}>
+    <li key={r.id} className={`num flex items-center justify-between gap-3 py-1.5 ${line ? 'border-t-[1.5px] border-line-soft' : ''}`}>
       <div className="min-w-0"><div className="text-sm font-semibold text-ink">{r.title}</div><div className="text-[13px] text-ink-muted">{r.detail}</div></div>
       {r.go && (r.cta
         ? <button type="button" onClick={() => { if (r.auto) askAutomations(); go(r.go!); }} className="shrink-0 rounded-full border-[1.5px] border-line-strong/60 bg-bg-card px-3.5 py-1 text-[12.5px] font-semibold text-ink hover:bg-bg-hover">{r.cta}</button>
@@ -63,15 +63,15 @@ export default function BriefCard({ state, positions, daily, todos, go }: { stat
     </li>
   );
   return (
-    <DashCard label="Ton brief">
+    <DashCard label="Ton brief" className="!py-3.5">
       <DashTitle title={`Ton brief · ${longDay(past && b ? b.day : today)}`} right={before && (
         <button type="button" onClick={() => setPast((v) => !v)} className="text-[13px] font-semibold text-brand hover:underline">{past ? 'revenir à aujourd’hui ›' : `voir celui de ${dayWord(before.day, today).toLowerCase() === 'hier' ? 'la veille' : longDay(before.day)} ›`}</button>
       )} />
-      <div className="mt-3.5 grid gap-x-8 gap-y-4 lg:grid-cols-2">
+      <div className="mt-2.5 grid gap-x-8 gap-y-4 lg:grid-cols-2">
         <div>
           {b ? (
             <>
-              <p className="num text-[17px] leading-relaxed text-ink" title={past ? undefined : `Variation de la séance sur tes lignes cotées.${noQuoteText(missing)}`}>
+              <p className="num text-[17px] leading-snug text-ink" title={past ? undefined : `Variation de la séance sur tes lignes cotées.${noQuoteText(missing)}`}>
                 {dayWord(b.day, past ? b.day : today).replace('Aujourd’hui', past ? 'Ce jour-là' : 'Aujourd’hui')}, tes titres ont {b.eur >= 0 ? 'gagné' : 'perdu'} <b className={`font-semibold ${tone(b.eur)}`}>{eur0(Math.abs(b.eur))}</b> ({pct(b.pct)}){vs ? `, ${vs} ${b.bench!.words} (${pct(b.bench!.pct)})` : ''}.
               </p>
               <div className="mt-3 grid grid-cols-3 gap-2.5">
@@ -84,12 +84,12 @@ export default function BriefCard({ state, positions, daily, todos, go }: { stat
                 ))}
                 {b.mood && <div className={tile} title="Ambiance du marché américain, d’après l’indice de peur VIX"><div className="text-[12.5px] text-ink-muted">Ambiance</div><div className="mt-0.5 text-[17px] font-semibold text-ink">{b.mood.replace(/^./, (c) => c.toUpperCase())}</div></div>}
               </div>
-              {!past && <button type="button" onClick={() => go('market')} className="mt-3 text-[13px] font-semibold text-brand hover:underline">Le marché du jour ›</button>}
+              {!past && <button type="button" onClick={() => go('market')} className="mt-2.5 text-[13px] font-semibold text-brand hover:underline">Le marché du jour ›</button>}
             </>
           ) : <div className="text-sm text-ink-muted">{!positions.length ? 'Ajoute tes titres dans Investissements : tu verras ici ce qu’ils ont fait à chaque séance.' : daily === null ? <Loading text="Lecture des cours…" /> : 'Aucun cours lu pour l’instant : réessaie avec « actualiser ».'}</div>}
         </div>
         <div>
-          <div className="mb-1 flex items-baseline justify-between gap-2"><h3 className="text-[13px] font-semibold text-ink-muted">À venir et à faire</h3>
+          <div className="flex items-baseline justify-between gap-2"><h3 className="text-[13px] font-semibold text-ink-muted">À venir et à faire</h3>
             {rows.length > SHOWN && <button type="button" aria-expanded={all} onClick={() => setAll((v) => !v)} className="text-[13px] font-semibold text-brand hover:underline">{all ? 'Réduire' : `Tout voir (${rows.length}) ›`}</button>}</div>
           {rows.length === 0 && <p className="text-sm text-ink-muted">Rien de prévu et rien d’urgent.</p>}
           <ul>{rows.slice(0, SHOWN).map((r, i) => item(r, i > 0))}</ul>
