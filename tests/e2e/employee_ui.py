@@ -27,14 +27,14 @@ with sync_playwright() as p:
     def move(plan,kind,amount):
         pg.get_by_role('button',name='Verser',exact=True).first.click(); pg.wait_for_timeout(200)
         sels=pg.locator('select')
-        pg.get_by_label('Plan').select_option(label=plan); pg.get_by_label('Type').select_option(kind); pg.get_by_label('Montant').fill(amount)
+        pg.get_by_label('Plan').select_option(label=plan); pg.get_by_label('Type').select_option(kind); pg.locator('main, [role=dialog]').get_by_label('Montant').fill(amount)
         pg.get_by_role('button',name='Enregistrer').last.click(); pg.wait_for_timeout(250)
     move('PEE Groupe','versement','1000'); move('PEE Groupe','abondement','1000'); move('PEE Groupe','interessement','1450'); move('PERCO','versement','600')
     t=norm(pg.inner_text('main'))
     res['solde PEE 12 750']='12 750,00 €' in t
     res['abondement 1 000 reçus']='Abondement 2026\n1 000 €' in t
     # retrait trop grand
-    pg.get_by_role('button',name='Verser',exact=True).first.click(); pg.get_by_label('Type').select_option('retrait'); pg.get_by_label('Montant').fill('99999'); pg.get_by_role('button',name='Enregistrer').last.click(); pg.wait_for_timeout(200)
+    pg.get_by_role('button',name='Verser',exact=True).first.click(); pg.get_by_label('Type').select_option('retrait'); pg.locator('main, [role=dialog]').get_by_label('Montant').fill('99999'); pg.get_by_role('button',name='Enregistrer').last.click(); pg.wait_for_timeout(200)
     res['retrait > solde refusé']='impossible de retirer plus' in norm(pg.inner_text('body'))
     pg.get_by_role('button',name='Annuler').last.click()
     # relevé

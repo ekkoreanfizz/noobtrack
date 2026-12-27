@@ -22,7 +22,7 @@ with sync_playwright() as p:
         st['years']['2026'] = st['years'].get('2026') or json.loads(json.dumps(s)); s['brokerEnvelopes'].append({'id': 'per', 'name': 'PER', 'kind': 'PER', 'cash': 0})
         pg.evaluate("([a,b,c])=>{localStorage.setItem('fin-tracker-v2',a);localStorage.setItem('networth-snapshots-v1',b);localStorage.setItem('noobtrack-traces',c)}", [json.dumps(st), json.dumps([{'date': d, 'total': t, 'savings': t, 'investments': 0, 'employeeSavings': 0, 'realEstate': 0} for d, t in (('2026-11-30', 1000), ('2026-12-10', 1100), ('2026-12-31', 1200))]), json.dumps({'SGO.PA': {'droites': [], 'alertes': [{'v': 90, 'up': True, 'd': '2027-01-02'}]}})])
         pg.reload(); pg.wait_for_timeout(1800)
-    data(0); t = pg.locator('main').inner_text()
+    data(0); pg.get_by_role('button', name='Tout voir').click(); pg.wait_for_timeout(400); t = pg.locator('main').inner_text()
     ck('accueil : bilan prêt et relevé trouvé', 'Ton bilan de décembre est prêt' in t and 'Un relevé trouvé dans ton dossier' in t)
     pg.get_by_role('button', name='Vérifier', exact=True).first.click(); pg.wait_for_timeout(900)
     ck('ouvre Automatismes', pg.get_by_role('tab', name='Automatismes').get_attribute('aria-selected') == 'true')

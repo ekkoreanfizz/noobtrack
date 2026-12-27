@@ -59,7 +59,7 @@ with sync_playwright() as p:
     path=lambda: hero.locator('path.recharts-area-curve').get_attribute('d'); full=path()
     hero.get_by_role('button',name='1 sem.').click(); pg.wait_for_timeout(500)
     res['1 semaine change la courbe']=path()!=full and 'sur 7 jours' in norm(hero.inner_text())
-    ticks=[b['x']+b['width']/2 for b in (x.bounding_box() for x in hero.locator('svg text').all())]; print('dates :',ticks)
+    ticks=[b['x']+b['width']/2 for b in (x.bounding_box() for x in hero.locator('.recharts-xAxis-tick-labels text, .recharts-xAxis text').all())]; print('dates :',ticks)
     gaps=[b-a for a,b in zip(ticks,ticks[1:])]; res['dates régulières sous la courbe']=len(ticks)>=3 and max(gaps)-min(gaps)<8  # la dernière date est un peu rentrée pour tenir
     hero.screenshot(path=f'{OUT}/v24_semaine.png')
     br.close()
