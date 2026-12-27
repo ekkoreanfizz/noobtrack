@@ -11,6 +11,8 @@ export interface FoundDividend {
   convert: boolean;
 }
 
+/** Days by which an ex-date can move at the source for the same payment. */
+const MOVED = 5;
 const SKIP = new Set(['DEPOT', 'DCA']);
 export const dividendKey = (envelopeId: string, ticker: string, exDate: string) => `${envelopeId}|${ticker}|${exDate}`;
 
@@ -41,7 +43,8 @@ export function dividendLines(state: AppState): { envelopeId: string; ticker: st
  * Dividends paid since each purchase and not yet in the app: each payment of the year counts
  * (quarterly, half-yearly, interim and final…), with the shares held the day before its ex-date.
  * Already there: the same ex-date, or a dividend typed by hand for that line in the 75 days after it
- * (the payment comes some days or weeks after the ex-date).
+ * (the payment comes some days or weeks after the ex-date). One found earlier whose ex-date has since moved
+ * by a few days at the source is the same payment too: never proposed twice, nor once set aside.
  */
 export function newDividends(state: AppState, results: Record<string, { currency: string | null; dividends: { date: string; amount: number }[] } | { error: string }>, today = new Date()): FoundDividend[] {
   const todayIso = today.toISOString().slice(0, 10);
@@ -56,10 +59,12 @@ export function newDividends(state: AppState, results: Record<string, { currency
     for (const d of r.dividends) {
       if (d.date < line.first || d.date > todayIso) continue;
       const key = dividendKey(line.envelopeId, line.ticker, d.date);
-      if (ignored.has(key)) continue;
       const days = (iso: string) => new Date(`${iso}T12:00:00`).getTime() / 86400000;
+      const same = (ex: string) => ex === d.date || (Math.abs(days(ex) - days(d.date)) <= MOVED && !r.dividends.some((x) => x.date === ex));
+      const prefix = dividendKey(line.envelopeId, line.ticker, '');
+      if ([...ignored].some((k) => k.startsWith(prefix) && same(k.slice(prefix.length)))) continue;
       const already = known.some((k) => k.envelopeId === line.envelopeId && k.ticker === line.ticker
-        && (k.exDate === d.date || (!k.exDate && days(k.date) - days(d.date) >= -3 && days(k.date) - days(d.date) <= 75)));
+        && ((k.exDate && same(k.exDate)) || (!k.exDate && days(k.date) - days(d.date) >= -3 && days(k.date) - days(d.date) <= 75)));
       if (already) continue;
       const qty = sharesBefore(state.brokerOrders, line.envelopeId, line.ticker, d.date);
       if (!(qty > 0)) continue;
