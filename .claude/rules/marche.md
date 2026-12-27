@@ -3,9 +3,9 @@ paths:
   - "src/components/{Market,DailyRecap,RecapRow,Agenda,Sectors}.tsx"
   - "src/components/{market,agenda,sectors}/**"
   - "src/components/dashboard/BriefCard.tsx"
-  - "src/{recap,recapText,newsKind,weekSummary,brief,marketDays,dayGain,agenda,agendaCompanies,sectorMoves,sectorFunds,sectorRotation,sectorsOpen,subSectors}.ts"
-  - "src/{useWeek,useIndices,useSeen,useAgenda,useSectors,useSubSectors,useShortMoves}.ts"
-  - "server/{market,agenda,commodities,sectorValues,scores}.ts"
+  - "src/{recap,recapText,newsKind,weekSummary,brief,marketDays,dayGain,agenda,agendaCompanies,sectorMoves,breadth,sectorFunds,sectorRotation,sectorsOpen,subSectors}.ts"
+  - "src/{useWeek,useIndices,useSeen,useAgenda,useSectors,useBreadth,useSubSectors,useShortMoves}.ts"
+  - "server/{market,agenda,commodities,sectorValues,sectorBreadth,scores}.ts"
   - "{agenda,actualite}.json"
   - "tests/logic/v29.ts"
   - "tests/e2e/{agenda,leger}_ui.py"
@@ -30,8 +30,11 @@ paths:
   `USUAL` = médianes 2014-2026 de Damodaran, `FALLS`).
 - « Cher ou pas » `verdictOf` : PER et prix/valeur comptable face au marché, contre `USUAL`. Valorisations du jour `server/sectorValues.ts` (`/api/secteurs-valeur`, pages ssga.com, 1 fois par jour, `useSectors.ts`) :
   leurs conditions interdisent de recopier les chiffres → ne jamais en mettre dans le dépôt.
+- Onglet « Grands secteurs » (choix d'Aubin, « Les barres ») : un dessin, pas de tableau. `SectorRace` (barres autour du marché, pâles si « pas net »), clic → `SectorFocus` (phrase, courbe, un point par action, qui porte ou freine, prix, 5 périodes).
+- Actions en hausse, États-Unis seulement (pas de source vérifiée pour l'Europe) : `server/sectorBreadth.ts` (`/api/secteurs-largeur` : listes d'entreprises des fonds SPDR lues chez ssga.com, 1 jour en mémoire ; cours Yahoo `v7/finance/spark`,
+  20 titres au plus par demande, 30 min), calcul et phrase `breadth.ts`, `useBreadth.ts`, test `v45.ts`. Sans réponse, le bandeau montre « Moins chers / Plus chers ». Jamais les listes ni les poids de State Street dans le dépôt.
 - Sous-secteurs : `subSectors.ts` (`SUBS` : un fonds s'il suit le thème seul, sinon un panier de grandes entreprises à poids égal, en euros ; `subSeries`), lus après les grands secteurs (`useSubSectors.ts`).
-  Carte `BigMoves` (5 devant, 5 derrière) et onglet « Tout le détail » `AllSectors` ; la carte, la fiche et le tableau restent sur les 11 grands secteurs (choix d'Aubin : rien à déplier).
+  Carte `BigMoves` (5 devant, 5 derrière) et onglet « Tout le détail » : `AllSectors`, puis carte des rotations, fiche complète et tableau des 11 grands secteurs (choix d'Aubin : rien à déplier).
   Un cours manquant dans un panier = pas de chiffre. Pas de « cher ou pas » par sous-secteur (aucune source).
 - « Où va l'argent » (Marché du jour / de la semaine) = version courte de Secteurs, mêmes fonds : `market/MarketSectors.tsx` + `useShortMoves.ts` (séance : variation de chaque cotation, car il manque parfois des jours
   dans les barres Yahoo des fonds européens ; semaine : mêmes chiffres que « 1S »), clic → `sectorsOpen.ts`.

@@ -12,12 +12,16 @@ import { useSubSectors } from '@/useSubSectors';
 import { useLocalStorage } from '@/useLocalStorage';
 import { DASH_FRAME } from '@/components/dashboard/DashCard';
 import SectorBand from '@/components/sectors/SectorBand';
-import RotationMap from '@/components/sectors/RotationMap';
-import SectorSheet from '@/components/sectors/SectorSheet';
+import SectorRace from '@/components/sectors/SectorRace';
+import SectorFocus from '@/components/sectors/SectorFocus';
 import BigMoves from '@/components/sectors/BigMoves';
 import { takeOpen } from '@/sectorsOpen';
 import AllSectors from '@/components/sectors/AllSectors';
 import SectorTable from '@/components/sectors/SectorTable';
+import RotationMap from '@/components/sectors/RotationMap';
+import SectorSheet from '@/components/sectors/SectorSheet';
+import { dayMonth } from '@/chartDates';
+import { useBreadth } from '@/useBreadth';
 
 const btn = (on: boolean) => `rounded-lg border px-3 py-1 text-[12.5px] ${on ? 'border-brand bg-brand font-semibold text-on-brand' : 'border-line text-ink-muted hover:bg-bg-hover hover:text-ink'}`;
 
@@ -48,6 +52,7 @@ export default function Sectors({ state }: { state: AppState }) {
   const first = view ? [...view.lines].filter((l) => l.gaps[period.id]).sort((a, b) =>
     Number(g(b.name)!.move === 'entre') - Number(g(a.name)!.move === 'entre') || g(b.name)!.gap - g(a.name)!.gap)[0]?.name : undefined;
   const line = view?.lines.find((l) => l.name === picked) ?? view?.lines.find((l) => l.name === first);
+  const breadth = useBreadth(view), wide = breadth && (breadth[period.id] ?? null);
   const show = (all: boolean, key: string | null = null) => { setDetail(all); setSub(key); };
   const choosePeriod = (p: SectorPeriod) => setPeriod(p);
 
@@ -56,9 +61,12 @@ export default function Sectors({ state }: { state: AppState }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-display text-[22px] font-semibold text-ink">Secteurs</h1>
-          <p className="text-[13px] text-ink-muted">Les 11 grands secteurs : lesquels repartent, lesquels décrochent, et s’ils sont chers.</p>
         </div>
         <div className="flex flex-wrap gap-4">
+          <div className="flex gap-1" role="group" aria-label="Affichage">
+            <button type="button" aria-pressed={!detail} onClick={() => show(false)} className={btn(!detail)}>Grands secteurs</button>
+            <button type="button" aria-pressed={detail} onClick={() => show(true)} className={btn(detail)}>Tout le détail</button>
+          </div>
           <div className="flex gap-1" role="group" aria-label="Période">
             {SECTOR_PERIODS.map((p) => <button key={p.id} type="button" title={p.name} aria-pressed={p.id === period.id} onClick={() => choosePeriod(p.id)} className={btn(p.id === period.id)}>{p.id}</button>)}
           </div>
@@ -68,23 +76,30 @@ export default function Sectors({ state }: { state: AppState }) {
         </div>
       </div>
 
-      <div className="flex gap-1" role="group" aria-label="Affichage">
-        <button type="button" aria-pressed={!detail} onClick={() => show(false)} className={btn(!detail)}>Grands secteurs</button>
-        <button type="button" aria-pressed={detail} onClick={() => show(true)} className={btn(detail)}>Tout le détail</button>
-      </div>
-
       {failed && <p className="rounded-lg bg-warn-bg px-4 py-3 text-[13px] text-ink">Les cours des secteurs n’ont pas pu être lus (connexion ou Yahoo Finance indisponible). Réessaie plus tard.</p>}
       {!failed && !view && <Loading text="Lecture des cours des secteurs…" className={`${DASH_FRAME} px-6 py-7`} rows={5} />}
-      {view && detail && <AllSectors view={view} subs={subs} period={period} picked={sub} onPick={setSub} />}
-      {view && line && !detail && (
+      {view && line && detail && (
         <>
-          <SectorBand view={view} period={period} values={values} />
-          <BigMoves subs={subs} period={period} onOpen={(k) => show(true, k)} />
+          <AllSectors view={view} subs={subs} period={period} picked={sub} onPick={setSub} />
           <div className="grid gap-4 lg:grid-cols-[1.25fr_1fr]">
             <RotationMap view={view} period={period} picked={line.name} onPick={setPicked} />
             <SectorSheet view={view} period={period} line={line} values={values} onPick={setPicked} />
           </div>
           <SectorTable view={view} period={period} picked={line.name} shares={shares} values={values} onPick={setPicked} onPeriod={choosePeriod} />
+        </>
+      )}
+      {view && line && !detail && (
+        <>
+          <SectorBand view={view} period={period} values={values} wide={wide && wide.index} />
+          <div className="grid gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+            <SectorRace view={view} period={period} picked={line.name} onPick={setPicked} />
+            <SectorFocus view={view} period={period} line={line} share={shares.get(line.name)} wide={wide?.sectors[line.name]} />
+          </div>
+          <BigMoves subs={subs} period={period} onOpen={(k) => show(true, k)} />
+          <p className="px-2 text-[11.5px] text-ink-faint">
+            Barre pâle : écart trop petit, ou qui s’inverse si on décale la période de quelques jours. Ça décrit ce qui se passe, ça ne prédit pas la suite. Cours Yahoo Finance{zone === 'us' ? ' (hors dividendes)' : ''} ; valorisations{zone === 'us' ? ' et listes d’entreprises' : ''} lues chez{' '}
+            <a href={zone === 'us' ? 'https://www.ssga.com/us/en/intermediary' : 'https://www.ssga.com/uk/en_gb/institutional'} target="_blank" rel="noreferrer" className="underline">State Street</a>{values?.date ? ` au ${dayMonth(values.date)}` : ''}
+          </p>
         </>
       )}
     </div>

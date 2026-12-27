@@ -18,6 +18,7 @@ import { handleCompany } from './company';
 import { handleValuation } from './valuation';
 import { handleIsin } from './isin';
 import { handleSectorValues } from './sectorValues';
+import { handleSectorBreadth } from './sectorBreadth';
 import { handleAgenda } from './agenda';
 import { handleCrises } from './crises';
 import { handleDayNews, handleScores } from './scores';
@@ -45,6 +46,7 @@ import { handleDayNews, handleScores } from './scores';
  *   POST /api/entreprise         { isin }    (comptes annuels officiels : GLEIF + filings.xbrl.org)
  *   POST /api/isin               { symbols } (code ISIN d’un ticker : registre ESMA, confirmé par Yahoo)
  *   POST /api/secteurs-valeur    { zone }    (PER et prix / valeur comptable des fonds sectoriels, State Street)
+ *   POST /api/secteurs-largeur   { from, last } (actions du S&P 500 en hausse, en tout et par secteur : State Street, Yahoo)
  *   POST /api/agenda             { tickers } (dates de résultats, Yahoo ; taux et économie : agenda.json sur GitHub)
  *   POST /api/crises             { symbols } (baisse pendant les crises de 2008, 2020 et 2022, Yahoo)
  *   POST /api/scores             notes des grandes entreprises (scores.json sur GitHub, refait chaque soir)
@@ -72,6 +74,7 @@ export const ROUTES: Record<string, (body: unknown) => Promise<{ status: number;
   '/api/valorisation': handleValuation,
   '/api/isin': handleIsin,
   '/api/secteurs-valeur': handleSectorValues,
+  '/api/secteurs-largeur': handleSectorBreadth,
   '/api/agenda': handleAgenda,
   '/api/crises': handleCrises,
   '/api/scores': handleScores,
