@@ -13,7 +13,7 @@ export default function SubBars({ rows, max, picked, onPick, under, plain = fals
           <div key={key} id={`sous-secteur-${key}`}>
             <button type="button" aria-pressed={picked === undefined ? undefined : on} title={hint} onClick={() => onPick(key)}
               className={`grid w-full ${plain ? 'grid-cols-[minmax(0,1fr)_44px]' : 'grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_48px]'} items-center gap-2 rounded-lg px-2 py-1 text-left text-[13px] ${on ? 'bg-bg-hover/70 font-semibold' : 'hover:bg-bg-hover/40'}`}>
-              <span className="truncate text-ink">{name}{of && <>{' '}<span className="ml-0.5 text-[12px] text-ink-muted">({of})</span></>}</span>
+              <span className="truncate text-ink">{name}{plain && of && <span className="block truncate text-[12px] text-ink-muted">({of})</span>}{!plain && of && <>{' '}<span className="ml-0.5 text-[12px] text-ink-muted">({of})</span></>}</span>
               {!plain && <span className="relative h-3" aria-hidden="true">
                 <span className="absolute inset-y-[-3px] left-1/2 w-px bg-line-strong" />
                 <span className={`absolute inset-y-0 rounded-sm ${up ? 'left-1/2 bg-gain/75' : 'right-1/2 bg-accent-red/70'}`} style={{ width: `${(Math.abs(gap) / max) * 50}%` }} />
