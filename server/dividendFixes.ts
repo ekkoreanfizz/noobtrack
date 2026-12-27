@@ -27,14 +27,72 @@ export const DIVIDEND_FIXES: Record<string, DividendFix[]> = {
   ],
 };
 
-export function fixDividends(symbol: string, dividends: DividendEvent[], splits: SplitEvent[]): DividendEvent[] {
-  const fixes = DIVIDEND_FIXES[symbol];
-  if (!fixes) return dividends;
+/**
+ * Payments that Yahoo Finance leaves out entirely, with the ex-dividend date and the amount published by the company.
+ * American shares: the ex-date is the record date since the end of May 2024, the working day before it until then.
+ * A line is added only while Yahoo has no payment around that date: the day it appears there, it does nothing.
+ */
+export interface MissingDividend { date: string; amount: number; source: string }
+const m = (date: string, amount: number, source: string): MissingDividend => ({ date, amount, source });
+export const MISSING_DIVIDENDS: Record<string, MissingDividend[]> = {
+  'PUB.PA': [m('2018-06-06', 2, 'https://www.publicisgroupe.com/sites/default/files/press-release/20180530_CP_AGM_FRA.pdf')],
+  'RXL.PA': [m('2023-05-09', 1.2, 'https://echanges.dila.gouv.fr/OPENDATA/AMF/MKW/2023/04/FCMKW135167_20230420.pdf')],
+  'CARM.PA': [m('2025-05-19', 1.25, 'https://www.businesswire.com/news/home/20250417368536/fr')],
+  'ICAD.PA': [m('2025-07-01', 2.15, 'https://icade.fr/finance/publications/compte-rendu-de-l-assemblee-generale-mixte-du-13-mai-2025')],
+  'VIV.PA': [m('2025-04-29', 0.04, 'https://www.businesswire.com/news/home/20250428511538/en/Vivendi-the-2025-Annual-General-Shareholders-Meeting-Approves-All-Resolutions')],
+  'LI.PA': [m('2021-06-21', 1, 'https://www.klepierre.com/finance/proces-verbal-de-l-assemblee-generale-du-17-juin-2021')],
+  MDT: [m('2018-09-27', 0.5, 'https://news.medtronic.com/2018-08-24-Medtronic-Announces-Cash-Dividend-for-Second-Quarter-of-Fiscal-Year-2019')],
+  APTV: [
+    m('2018-08-07', 0.22, 'https://www.aptiv.com/en/newsroom/article/aptiv-declares-q2-2018-quarterly-dividend'),
+    m('2018-11-06', 0.22, 'https://ir.aptiv.com/news/news-details/2018/Aptiv-Declares-Quarterly-Dividend-41da6171f/default.aspx'),
+  ],
+  EG: [
+    m('2018-11-27', 1.4, 'https://www.everestglobal.com/au-en/news-media/press-releases/2018/everest-re-group-announces-dividends'),
+    m('2025-09-03', 2, 'https://www.businesswire.com/news/home/20250814492229/en/Everest-Group-Announces-Dividend/'),
+    m('2025-11-26', 2, 'https://www.businesswire.com/news/home/20251105741513/en'),
+  ],
+  ACN: [m('2025-10-10', 1.63, 'https://www.sec.gov/Archives/edgar/data/1467373/000146737325000222/acn-20251130.htm')],
+  ALLE: [
+    m('2025-09-15', 0.51, 'https://www.businesswire.com/news/home/20250904137062/en/Allegion-Declares-Quarterly-Dividend'),
+    m('2025-12-16', 0.51, 'https://www.businesswire.com/news/home/20251204778946/en/allegion-declares-quarterly-dividend'),
+  ],
+  AON: [m('2025-11-03', 0.745, 'https://aon.mediaroom.com/2025-10-10-Aon-Announces-Quarterly-Cash-Dividend')],
+  CBOE: [
+    m('2025-08-29', 0.72, 'https://ir.cboe.com/news/news-details/2025/Cboe-Global-Markets-Declares-Increased-Third-Quarter-2025-Dividend/default.aspx'),
+    m('2025-11-28', 0.72, 'https://ir.cboe.com/news/news-details/2025/Cboe-Global-Markets-Declares-Fourth-Quarter-2025-Dividend/default.aspx'),
+  ],
+  CB: [
+    m('2025-09-12', 0.97, 'https://news.chubb.com/2025-08-14-Chubb-Limited-Board-Declares-Quarterly-Dividend'),
+    m('2025-12-12', 0.97, 'https://www.stocktitan.net/news/CB/chubb-limited-board-declares-quarterly-h4zr5hmv4llg.html'),
+  ],
+  CRH: [
+    m('2025-08-22', 0.37, 'https://www.businesswire.com/news/home/20250806924623/en/'),
+    m('2025-11-21', 0.37, 'https://www.businesswire.com/news/home/20251105522891/en/CRH-declares-quarterly-dividend/'),
+  ],
+  JCI: [
+    m('2025-09-22', 0.4, 'https://www.johnsoncontrols.com/media-center/news/Press-Releases/2025/09/10/Johnson-Controls-increases-quarterly-dividend'),
+    m('2025-12-22', 0.4, 'https://www.johnsoncontrols.com/media-center/news/press-releases/2025/12/04/johnson-controls-announces-quarterly-dividend'),
+  ],
+  SW: [m('2025-11-14', 0.4308, 'https://www.businesswire.com/news/home/20251029249203/en/Smurfit-Westrock-Reports-Third-Quarter-2025-Results')],
+  TEL: [m('2025-11-21', 0.71, 'https://www.te.com/en/about-te/news-center/corporate-news/2025/2025-09-10-te-connectivity-declares-quarterly-dividend.html')],
+  TT: [m('2025-12-05', 0.94, 'https://www.businesswire.com/news/home/20251007456986/en/Trane-Technologies-Declares-Quarterly-Dividend')],
+  STE: [m('2025-11-18', 0.63, 'https://sterisplc.gcs-web.com/node/19601/pdf')],
+};
+
+const DAY = 86400000, AROUND = 25;
+
+/** `from`: first day asked for (a missing payment before it is not added). */
+export function fixDividends(symbol: string, dividends: DividendEvent[], splits: SplitEvent[], from = ''): DividendEvent[] {
+  const fixes = DIVIDEND_FIXES[symbol] ?? [], missing = MISSING_DIVIDENDS[symbol] ?? [];
+  if (!fixes.length && !missing.length) return dividends;
   // A split after the check divides Yahoo's past amounts, the wrong ones too.
   const k = splits.filter((s) => s.date > CHECKED).reduce((f, s) => (f * s.from) / s.to, 1);
-  return dividends.flatMap((d) => {
+  const fixed = dividends.flatMap((d) => {
     const fix = fixes.find((x) => x.date === d.date && Math.abs(d.amount / (x.wrong * k) - 1) < 0.02);
     if (!fix) return [d];
     return fix.right ? [{ date: d.date, amount: +(fix.right * k).toFixed(6) }] : [];
   });
+  const added = missing.filter((x) => x.date >= from && !dividends.some((d) => Math.abs(Date.parse(d.date) - Date.parse(x.date)) <= AROUND * DAY))
+    .map((x) => ({ date: x.date, amount: +(x.amount * k).toFixed(6) }));
+  return added.length ? [...fixed, ...added].sort((a, b) => a.date.localeCompare(b.date)) : fixed;
 }

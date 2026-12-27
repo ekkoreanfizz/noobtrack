@@ -52,5 +52,5 @@ paths:
 ## Dividendes
 - Un dividende est noté dans la devise de son compte : toujours passer par `dividendEur` (`returnRate.ts`) pour l'additionner.
 - `analysis/DividendSheet`, calculs `dividendStats.ts` (historique 10 ans via `/api/dividends`) et `dividendProjection.ts` ; `dividendsAuto.ts`. Projection 3 scénarios : `ProjectionScenarios.tsx`.
-- `server/dividendFixes.ts` : montants faux chez Yahoo, chacun vérifié dans un communiqué de l’entreprise. Une ligne ne sert que tant que Yahoo donne le mauvais montant. Jamais de correction devinée : une vraie baisse (2020) ressemble à une erreur.
+- `server/dividendFixes.ts` : montants faux chez Yahoo, chacun vérifié dans un communiqué de l’entreprise. Une ligne ne sert que tant que Yahoo donne le mauvais montant. Même fichier, `MISSING_DIVIDENDS` : versements que Yahoo oublie, ajoutés seulement s’il n’a rien à 25 jours près. `newDividends` ne repropose pas un dividende dont la date a bougé de 5 jours ou moins. Jamais de correction devinée : une vraie baisse (2020) ressemble à une erreur.
 - `portfolio/DividendProjection.tsx` (clé `projection-dividendes-v2`, 10/20/30 ans, `byYear` de `projectDividends`) suit `assumptions(state).rates` ; en euros d'aujourd'hui (`realRate`, hausse des prix d'Avenir), les ajouts la suivent.

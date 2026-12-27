@@ -8,7 +8,7 @@ import { toYahooSymbol } from './stockQuotes';
  * Dividends paid by each line since `from`, from Yahoo Finance's chart (events=div): one entry per
  * payment (a share can pay 1, 2 or 4 times a year, or an exceptional one), with the date Yahoo gives
  * (the ex-dividend date) and the amount per share in the listing currency (`toEur`: euros for one unit of it today).
- * The few amounts Yahoo gives wrong are put right by server/dividendFixes.ts.
+ * The few amounts Yahoo gives wrong, or leaves out, are put right by server/dividendFixes.ts.
  * `splits`: the share splits and free shares (Yahoo counts « 1 free for 10 » as 11 for 10), used by src/splits.ts.
  */
 const SYMBOL_RE = /^[A-Za-z0-9^.=:_-]{1,20}$/;
@@ -50,7 +50,7 @@ async function fetchOne(symbol: string, from: number): Promise<History> {
       clearTimeout(timer);
       if (!resp.ok) { last = new Error(`HTTP ${resp.status}`); continue; }
       const h = parseDividends(await resp.json());
-      return { ...h, dividends: fixDividends(symbol, h.dividends, h.splits) };
+      return { ...h, dividends: fixDividends(symbol, h.dividends, h.splits, new Date(from * 1000).toISOString().slice(0, 10)) };
     } catch (e) {
       clearTimeout(timer);
       last = e instanceof Error ? e : new Error(String(e));
