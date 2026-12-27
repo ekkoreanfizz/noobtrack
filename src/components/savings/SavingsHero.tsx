@@ -1,5 +1,5 @@
 import Amount from '@/components/Amount';
-import BandCurve from '@/components/BandCurve';
+import AmountCurve from '@/components/AmountCurve';
 import { useMemo, useState } from 'react';
 import type { SavingsAccount, SavingsDeposit } from '@/types';
 import { isoLocal, eur0 } from '@/format';
@@ -68,7 +68,7 @@ export default function SavingsHero({ accounts, deposits, interest, year, ratesT
           <p className="mt-6 max-w-md text-[13px] text-[#e9dccd]">La courbe se dessinera avec tes versements et retraits : note-les avec « Verser » et « Retirer ».</p>
         ) : (
           <div className="relative mt-2 min-h-[200px] flex-1">
-            <BandCurve steps rows={curve} today={today} name={() => 'Épargne'} />
+            <AmountCurve steps rows={curve} today={today} name={() => 'Épargne'} />
           </div>
         )}
       </div>

@@ -2,7 +2,7 @@ import Amount from '@/components/Amount';
 import { useState } from 'react';
 import type { NetWorthSnapshot } from '@/localSnapshots';
 import { at, periodFrom } from '@/netWorthPeriod';
-import BandCurve from '@/components/BandCurve';
+import AmountCurve from '@/components/AmountCurve';
 import { eur0, wholePercents } from '@/format';
 import PeriodButtons from '@/components/PeriodButtons';
 import { dayMonth, openPeriod, type CurvePeriod } from '@/chartDates';
@@ -84,7 +84,7 @@ export default function DashHero({ netWorth, debt = 0, earned, posts, snaps, car
         </div>
         {curve.length >= 2 ? (
           <div className="mt-2 min-h-[190px] flex-1">
-            <BandCurve rows={curve} today={today} name={(d) => (carried && d <= carried ? 'Patrimoine net, ajouts compris' : 'Patrimoine net')} />
+            <AmountCurve rows={curve} today={today} name={(d) => (carried && d <= carried ? 'Patrimoine net, ajouts compris' : 'Patrimoine net')} />
           </div>
         ) : (
           <p className="mt-6 max-w-md text-[13px] text-[#e9dccd]">La courbe apparaîtra dès demain : l’appli enregistre ton patrimoine une fois par jour d’ouverture.</p>

@@ -26,6 +26,9 @@ paths:
   (rien à ajouter dans les écrans), `index.css` le floute selon la taille du texte. Noms, dates et pourcentages restent lisibles ; un survol montre le montant ; le PDF du Bilan n'est pas flouté.
 - Un montant dessiné dans un `<canvas>` n'est pas caché : l'écrire en HTML ou en SVG. Test : `tests/e2e/cacher_ui.py`.
 
+## Tenir dans la fenêtre
+- Vue d'ensemble (brief à 3 lignes) et Épargne (3 livrets par rangée, réserve dessous) tiennent sans défiler dans la fenêtre d'Aubin (1917 × 1009) : contenu fini avant 877 px à zoom 1 (Playwright : 2396 × 1261, `device_scale_factor` 0,8).
+
 ## Zoom
 - Zoom automatique de toute l'appli `src/uiZoom.ts` (`uiZoomFor(w,h)` = largeur/1440 bornée par hauteur/820, 0,8–1,4 ; `zoom` + `--ui-zoom` sur <html>) : hauteurs en vh → `calc(Nvh/var(--ui-zoom,1))`,
   positions écran (getBoundingClientRect, clientX) → diviser par `currentUiZoom()` (RowMenu, ExposureMap).
