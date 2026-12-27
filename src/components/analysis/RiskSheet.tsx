@@ -13,13 +13,14 @@ import RsiCard from '@/components/analysis/RsiCard';
 import { dayLabel, pctS, RISK_CLS, toneOf } from '@/components/analysis/fmt';
 import { recordGap } from '@/chartPatterns';
 import type { Valuation } from '@/useValuation';
+import type { Verdict } from '@/glance';
 import Help from '@/components/analysis/Help';
 import { HELP } from '@/helpTexts';
 
 const tile = 'rounded-xl border border-line bg-bg-card px-4 py-3';
 
 /** « Cours et risque » of a line: 52 weeks, risk, the same money in an ETF World, mood (RSI 10 days), chart with its figures, technical reading, peers. */
-export default function RiskSheet({ line, state, set, peerStore, valuation }: { line: LineDividend; state: AppState; set: (fn: (p: AppState) => AppState) => void; peerStore?: PeerStore; valuation?: Valuation }) {
+export default function RiskSheet({ line, state, set, peerStore, valuation, verdict }: { line: LineDividend; state: AppState; set: (fn: (p: AppState) => AppState) => void; peerStore?: PeerStore; valuation?: Valuation; verdict?: Verdict }) {
   const [pts, setPts] = useState<Candle[] | null>(null), [ccy, setCcy] = useState<string | null>(null);
   const [err, setErr] = useState(false);
   const [world, setWorld] = useState<{ date: string; close: number }[] | null>(null);
@@ -57,25 +58,27 @@ export default function RiskSheet({ line, state, set, peerStore, valuation }: { 
   /* The candles are in the currency of the listing, whatever the line says (a title that is not held has its price in euros). */
   const foreign = ccy ? ccy !== 'EUR' : line.toEur !== 1, ccyNote = foreign ? ' (devise de cotation)' : '', unit = !foreign ? '\u00a0€' : ccy === 'USD' ? '\u00a0$' : '';
 
+  const year = (
+            <div className="num border-t border-line pt-2.5">
+              <div className="text-[12.5px] font-semibold text-ink">Sur 52 semaines{ccyNote}<Help text={HELP.range52} /></div>
+              {r52 && <>
+                <div className="mt-0.5 text-[15px] font-semibold text-ink">{r52.fromHigh > -0.05 ? 'Au plus haut' : pctS(r52.fromHigh)} {r52.fromHigh <= -0.05 && <span className="text-xs font-normal text-ink-muted">sous son plus haut</span>}</div>
+                <div className="relative mt-2 h-2 rounded bg-gradient-to-r from-accent-red/20 via-bg-hover to-gain/20"><i className="absolute -top-1 h-4 w-1 rounded bg-ink" style={{ left: `calc(${r52.position * 100}% - 2px)` }} /></div>
+                <div className="mt-1 flex justify-between text-xs text-ink-muted"><span>plus bas {fr(r52.low, 2)}</span><span>plus haut {fr(r52.high, 2)}</span></div>
+                {rec && <div className="mt-1.5 text-xs text-ink-muted">Record{since ? ` depuis ${since}` : ''} : <b className="text-ink">{fr(rec.high, 2)}</b> le {dayLabel(rec.date, true)}{rec.pct <= -1 ? <> · {pctS(rec.pct)}, il faudrait {pctS((1 / (1 + rec.pct / 100) - 1) * 100)} pour y revenir</> : ' · au plus haut'}<Help text={HELP.record} /></div>}
+              </>}
+            </div>
+  );
   return (
     <>
       {err && <p className="rounded-lg bg-warn-bg px-3 py-2 text-[13px] text-ink">L’historique des cours n’a pas pu être lu (connexion ou Yahoo Finance indisponible).</p>}
       {!pts && !err && <Loading text="Lecture de l’historique des cours…" />}
       {pts && (
         <div className="flex flex-col gap-3">
-          <PriceChart trendsBelow valuation={valuation} pts={pts} symbol={symbol} ccyNote={ccyNote} unit={unit} orders={mine} avg={line.qty > 0 && line.toEur ? line.avgCost / line.toEur : null}>
+          <PriceChart trendsBelow extra={year} verdict={verdict} valuation={valuation} pts={pts} symbol={symbol} ccyNote={ccyNote} unit={unit} orders={mine} avg={line.qty > 0 && line.toEur ? line.avgCost / line.toEur : null}>
             {reading && last && pts.length - 1 - last.index < 5 ? <TechReading r={reading} /> : <PriceNow pts={pts} move={last ?? null} />}
           </PriceChart>
-          <div className="num grid gap-3 sm:grid-cols-3">
-            <div className={tile}>
-              <div className="text-xs text-ink-muted">Sur 52 semaines{ccyNote}<Help text={HELP.range52} /></div>
-              {r52 && <>
-                <div className="mt-0.5 text-[20px] font-semibold text-ink">{r52.fromHigh > -0.05 ? 'Au plus haut' : pctS(r52.fromHigh)} {r52.fromHigh <= -0.05 && <span className="text-xs font-normal text-ink-muted">sous son plus haut</span>}</div>
-                <div className="relative mt-3 h-2 rounded bg-gradient-to-r from-accent-red/20 via-bg-hover to-gain/20"><i className="absolute -top-1 h-4 w-1 rounded bg-ink" style={{ left: `calc(${r52.position * 100}% - 2px)` }} /></div>
-                <div className="mt-1 flex justify-between text-xs text-ink-muted"><span>plus bas {fr(r52.low, 2)}</span><span>plus haut {fr(r52.high, 2)}</span></div>
-                {rec && <div className="mt-2 border-t border-line pt-1.5 text-xs text-ink-muted">Record{since ? ` depuis ${since}` : ''} : <b className="text-ink">{fr(rec.high, 2)}</b> le {dayLabel(rec.date, true)}{rec.pct <= -1 ? <> · {pctS(rec.pct)}, il faudrait {pctS((1 / (1 + rec.pct / 100) - 1) * 100)} pour y revenir</> : ' · au plus haut'}<Help text={HELP.record} /></div>}
-              </>}
-            </div>
+          <div className="num grid gap-3 sm:grid-cols-2">
             <div className={tile}>
               <div className="text-xs text-ink-muted">Risque sur 1 an<Help text={HELP.risk} /></div>
               {risk ? <div className="mt-1"><span className={`rounded-full px-2.5 py-1 text-[13px] font-semibold ${RISK_CLS[risk.label]}`}>{risk.label}</span></div> : <div className="mt-1 text-ink-faint">—</div>}

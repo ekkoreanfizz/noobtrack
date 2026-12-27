@@ -21,9 +21,9 @@ export function useScore(symbol: string | null): CompanyScore | null {
 /** Top of the sheet: the score and one sentence. The price and the chart are said by their own tabs. */
 export function ScoreLine({ score }: { score: CompanyScore }) {
   return (
-    <section aria-label="Note de l’entreprise" className="flex min-w-0 items-center gap-3">
-      <ScoreRing value={score.global} size={46} label="Note générale" />
-      <p className="font-display text-[18px] font-semibold leading-snug text-ink">{shortVerdict(score.verdict)}<Help text={SCORE_HELP.global} /></p>
+    <section aria-label="Note de l’entreprise" className="flex max-w-[400px] shrink-0 items-center gap-2.5">
+      <ScoreRing value={score.global} size={38} label="Note générale" />
+      <p className="font-display text-[15px] font-semibold leading-tight text-ink">{shortVerdict(score.verdict)}<Help text={SCORE_HELP.global} /></p>
     </section>
   );
 }
