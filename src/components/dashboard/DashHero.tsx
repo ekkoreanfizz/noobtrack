@@ -1,17 +1,15 @@
 import Amount from '@/components/Amount';
 import { useState } from 'react';
-import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { NetWorthSnapshot } from '@/localSnapshots';
 import { at, periodFrom } from '@/netWorthPeriod';
-import { chartTip } from '@/components/ChartTip';
-import { eur0, fr } from '@/format';
+import AmountCurve from '@/components/AmountCurve';
+import { eur0, wholePercents } from '@/format';
 import PeriodButtons from '@/components/PeriodButtons';
-import { dayMonth, dayMs, msDay, openPeriod, timeAxis, type CurvePeriod } from '@/chartDates';
+import { dayMonth, openPeriod, type CurvePeriod } from '@/chartDates';
 
 const WORDS: Record<CurvePeriod, string> = { '1w': 'sur 7 jours', '1m': 'sur 1 mois', '6m': 'sur 6 mois', '1y': 'sur 1 an', all: '' };
 /** Colours of the posts on the dark band (light enough to read on it). */
 const POST_COLORS = ['#e8d5c0', '#8fc1d6', '#c4cf8f', '#e3b5d3', '#f0c674'];
-const fmtDate = (iso: string) => iso.split('-').reverse().join('/');
 const signed = (v: number) => `${v > 0.5 ? '+' : v < -0.5 ? '−' : ''}${eur0(Math.abs(v))}`;
 
 export interface Post { label: string; value: number }
@@ -33,20 +31,16 @@ export default function DashHero({ netWorth, debt = 0, earned, posts, snaps, car
   const first = snaps[0]?.date ?? '', last = snaps[snaps.length - 1]?.date ?? '';
   const [asked, setPeriod] = useState<CurvePeriod>('1y');
   const period = openPeriod(asked, first, last);
-  const total = posts.reduce((s, p) => s + p.value, 0);
+  const total = posts.reduce((s, p) => s + p.value, 0), pcts = wholePercents(posts.map((p) => p.value));
   const from = snaps.length ? periodFrom(period, last, first) : '';
   const a = snaps.length ? at(snaps, from) : undefined;
   // Today's record is up to 30 seconds behind a refresh of the prices: its point is the figure written in large.
   const now = new Date(), today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-  const curve = snaps.filter((s) => a && s.date >= a.date).map((s) => ({ date: s.date, t: dayMs(s.date), value: s.date === today ? netWorth : s.total }));
-  // A few euros on a large net worth must not fill the height of the band: at least 0,2 % of it from bottom to top.
-  const values = curve.map((c) => c.value), low = Math.min(...values), high = Math.max(...values);
-  const room = Math.max((high - low) * 0.06, (Math.max(Math.abs(low), Math.abs(high)) * 0.002 - (high - low)) / 2);
+  const curve = snaps.filter((s) => a && s.date >= a.date).map((s) => ({ date: s.date, value: s.date === today ? netWorth : s.total }));
   const flat = !!earned && Math.abs(earned.gain) < 0.5;
   const change = curve.length >= 2 ? curve[curve.length - 1].value - curve[0].value : null;
   const start = curve[0]?.date ?? '';
   const words = period === 'all' ? (start ? `depuis le ${dayMonth(start)}` : '') : WORDS[period];
-  const axis = timeAxis(start || last, curve.at(-1)?.date ?? last);
   // The same figure as the pill, over the same days: nothing was paid in, so it is not written twice.
   const twice = change !== null && !!earned && Math.abs(change - earned.gain) < 1;
 
@@ -64,17 +58,20 @@ export default function DashHero({ netWorth, debt = 0, earned, posts, snaps, car
         )}
         {total > 0 && (
           <>
-            <div className="band-foot mt-5 flex h-2.5 gap-0.5 overflow-hidden rounded-full" role="img" aria-label={`Répartition : ${posts.map((p) => `${p.label} ${fr((p.value / total) * 100, 0)} %`).join(', ')}`}>
+            <div className="band-foot mt-5 flex h-2.5 gap-0.5 overflow-hidden rounded-full" role="img" aria-label={`Répartition : ${posts.map((p, i) => `${p.label} ${pcts[i]} %`).join(', ')}`}>
               {posts.map((p, i) => <i key={p.label} style={{ width: `${(p.value / total) * 100}%`, background: POST_COLORS[i % POST_COLORS.length] }} />)}
             </div>
-            <div className="num mt-2.5 flex flex-wrap gap-x-3.5 gap-y-1 text-[12.5px] text-[#e9dccd]">
+            <ul className="num mt-3 space-y-1.5 text-[13px] text-[#e9dccd]">
               {posts.map((p, i) => (
-                <span key={p.label} className="whitespace-nowrap" title={`${p.label} : ${eur0(p.value)}`}>
-                  <span style={{ color: POST_COLORS[i % POST_COLORS.length] }}>●</span> {p.label}{'\u00a0'}{fr((p.value / total) * 100, 0)}{'\u00a0'}%
-                </span>
+                <li key={p.label} className="flex items-baseline gap-2">
+                  <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full" style={{ background: POST_COLORS[i % POST_COLORS.length] }} />
+                  <span className="min-w-0 flex-1 truncate">{p.label}</span>
+                  <span className="font-semibold text-white">{eur0(p.value)}</span>
+                  <span className="w-11 shrink-0 text-right">{pcts[i]}{'\u00a0'}%</span>
+                </li>
               ))}
-              {debt > 0.5 && <span className="whitespace-nowrap" title="Tes crédits hors immobilier, retirés de ton patrimoine net (page Crédits)">Crédits −{eur0(debt)}</span>}
-            </div>
+              {debt > 0.5 && <li className="flex items-baseline gap-2" title="Tes crédits hors immobilier, retirés de ton patrimoine net (page Crédits)"><span className="flex-1 pl-4">Crédits</span><span className="font-semibold text-white">−{eur0(debt)}</span><span className="w-11 shrink-0" /></li>}
+            </ul>
           </>
         )}
       </div>
@@ -87,15 +84,7 @@ export default function DashHero({ netWorth, debt = 0, earned, posts, snaps, car
         </div>
         {curve.length >= 2 ? (
           <div className="mt-2 min-h-[190px] flex-1">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={curve} margin={{ top: 8, right: 18, left: 0, bottom: 0 }}>
-                <defs><linearGradient id="heroFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#fff" stopOpacity={0.28} /><stop offset="100%" stopColor="#fff" stopOpacity={0} /></linearGradient></defs>
-                <XAxis {...axis} tick={{ fill: '#e0cfbd', fontSize: 11 }} minTickGap={24} axisLine={false} tickLine={false} />
-                <YAxis hide domain={[low - room, high + room]} />
-                <Tooltip content={chartTip({ title: (d) => fmtDate(msDay(Number(d))), value: (v) => eur0(v), name: (_, p) => (carried && String(p.payload?.date) <= carried ? 'Patrimoine net, ajouts compris' : 'Patrimoine net') })} />
-                <Area type="monotone" dataKey="value" stroke="#fff" strokeWidth={2.2} fill="url(#heroFill)" dot={false} isAnimationActive={false} />
-              </AreaChart>
-            </ResponsiveContainer>
+            <AmountCurve rows={curve} today={today} name={(d) => (carried && d <= carried ? 'Patrimoine net, ajouts compris' : 'Patrimoine net')} />
           </div>
         ) : (
           <p className="mt-6 max-w-md text-[13px] text-[#e9dccd]">La courbe apparaîtra dès demain : l’appli enregistre ton patrimoine une fois par jour d’ouverture.</p>

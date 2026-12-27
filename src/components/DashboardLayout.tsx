@@ -69,7 +69,7 @@ export default function DashboardBlocks({ blocks, layout, setLayout, editing, on
 }) {
   return (
     <>
-      <div className="custom-grid">
+      <div className="custom-grid empty:hidden">
       <CustomCards blocks={blocks} layout={layout} setLayout={setLayout} editing={editing} onDone={onDone} defaults={DEFAULT_LAYOUT.hidden} />
       </div>
       {!editing && <HiddenCards names={blocks.filter((b) => layout.hidden.includes(b.id) && !EXTRA_190.includes(b.id)).map((b) => b.label)} onEdit={onEdit} />}

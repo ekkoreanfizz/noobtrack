@@ -1,12 +1,9 @@
 import { useState } from 'react';
-import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { AppState } from '@/types';
 import type { NetWorthSnapshot } from '@/localSnapshots';
 import { usePortfolioSnapshots } from '@/localSnapshots';
-import { chartTip } from '@/components/ChartTip';
-import { useChartColors } from '@/theme';
-import { eur0, fr } from '@/format';
-import { dayMs, msDay, timeAxis } from '@/chartDates';
+import AmountCurve from '@/components/AmountCurve';
+import { eur0, fr, isoLocal } from '@/format';
 import { at, investGain, periodFrom, postOf, POSTS, showPct, type PeriodKey } from '@/netWorthPeriod';
 
 const PERIODS: { key: PeriodKey; label: string; title: string }[] = [
@@ -22,7 +19,6 @@ const tone = (v: number) => (v > 0.5 ? 'text-gain' : v < -0.5 ? 'text-accent-red
 
 /** « Évolution du patrimoine »: period buttons, the change split between gains and money added, the curve, post by post. */
 export default function NetWorthCard({ state, snaps, netWorth }: { state: AppState; snaps: NetWorthSnapshot[]; netWorth: number }) {
-  const cc = useChartColors();
   const pf = usePortfolioSnapshots();
   const [period, setPeriod] = useState<PeriodKey>('1m');
   const [custom, setCustom] = useState<{ from: string; to: string } | null>(null);
@@ -56,7 +52,7 @@ export default function NetWorthCard({ state, snaps, netWorth }: { state: AppSta
   const rows = POSTS.map((p) => ({ ...p, a: postOf(a, p.key), b: postOf(b, p.key) })).filter((r) => Math.abs(r.a) >= 0.5 || Math.abs(r.b) >= 0.5);
   const hidden = POSTS.length - rows.length;
   const pct = showPct(first, a.date) && a.total ? (change / Math.abs(a.total)) * 100 : null;
-  const curve = snaps.filter((s) => s.date >= a.date && s.date <= b.date).map((s) => ({ date: s.date, t: dayMs(s.date), value: s.total }));
+  const curve = snaps.filter((s) => s.date >= a.date && s.date <= b.date).map((s) => ({ date: s.date, value: s.total }));
   const tile = 'rounded-lg bg-bg-hover px-4 py-2.5';
   return (
     <section className={card} aria-label="Évolution du patrimoine">
@@ -80,25 +76,7 @@ export default function NetWorthCard({ state, snaps, netWorth }: { state: AppSta
           <div className={`text-[20px] font-semibold ${gain === null ? 'text-ink' : tone(gain)}`}>{gain === null ? '—' : signed(gain)}</div>
           <div className="text-xs text-ink-muted">cours, ventes et dividendes de tes investissements</div></div>
       </div>
-      {curve.length >= 3 && (() => {
-        // Narrow range (< 5 k€): one decimal, otherwise two ticks can both read « 128 k€ ».
-        const vals = curve.map((c) => c.value);
-        const dec = Math.max(...vals) - Math.min(...vals) < 5000 ? 1 : 0;
-        return (
-        <div className="mt-3 h-[220px]">
-          <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={curve} margin={{ top: 5, right: 8, left: 0, bottom: 0 }}>
-              <defs><linearGradient id="nwFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={cc.brand} stopOpacity={0.22} /><stop offset="100%" stopColor={cc.brand} stopOpacity={0} /></linearGradient></defs>
-              <CartesianGrid stroke={cc.grid} vertical={false} />
-              <XAxis {...timeAxis(curve[0].date, curve[curve.length - 1].date)} tick={{ fill: cc.muted, fontSize: 11 }} minTickGap={24} axisLine={false} tickLine={false} />
-              <YAxis tick={{ fill: cc.muted, fontSize: 11 }} tickFormatter={(v: number) => `${fr(v / 1000, dec)}\u00a0k€`} domain={['auto', 'auto']} width={56} axisLine={false} tickLine={false} />
-              <Tooltip content={chartTip({ title: (d) => fmtDate(msDay(Number(d))), value: (v) => eur0(v), name: () => 'Patrimoine net' })} />
-              <Area type="monotone" dataKey="value" stroke={cc.brand} strokeWidth={2} fill="url(#nwFill)" dot={false} />
-            </AreaChart>
-          </ResponsiveContainer>
-        </div>
-        );
-      })()}
+      {curve.length >= 3 && <div className="mt-3 h-[230px]"><AmountCurve onCard rows={curve} today={isoLocal()} name={() => 'Patrimoine net'} /></div>}
       <table className="num mt-3 w-full text-[13px]">
         <thead className="text-xs text-ink-muted"><tr><th className="py-1.5 text-left font-normal">Poste</th><th className="py-1.5 text-right font-normal">{fmtDate(a.date)}</th><th className="py-1.5 text-right font-normal">{fmtDate(b.date)}</th><th className="py-1.5 text-right font-normal">Écart</th><th className="hidden py-1.5 text-right font-normal sm:table-cell">Part du patrimoine</th></tr></thead>
         <tbody>

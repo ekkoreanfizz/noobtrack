@@ -38,7 +38,8 @@ paths:
 ## Gain et performance
 - `trackingStart(rows, pf)` (`netWorthPeriod.ts`) : la courbe et le gain partent après les jours de saisie (dernier saut > 10 % du 1er mois) ; ne prend pas une chute des marchés pour une saisie. Gain du mois hors versements : `gainThisMonth`.
 - `settled(rows, pf)` : les jours lus par la Vue d'ensemble et « Mon année ». Un bien, un objet, un crédit ou une épargne salariale saisi, corrigé ou effacé le 1er mois est compté depuis le premier jour (jours enregistrés jamais modifiés), les autres sauts coupent la courbe comme `trackingStart`.
-- Courbe du patrimoine (`DashHero`) : au moins 0,2 % du patrimoine de bas en haut, pour que quelques euros ne fassent pas une pente.
+- Courbe d'un montant (patrimoine, Épargne, « Mon année », « Évolution détaillée ») : toujours `AmountCurve.tsx` + `curveScale.ts` : échelle en euros, un point par relevé jusqu'à 31, plus haut et plus bas nommés, jamais de ligne arrondie.
+  Au moins 0,2 % du montant de bas en haut, pour que quelques euros ne fassent pas une pente.
 - `investGain` additionne jour par jour ; garde toute variation, même forte, tant que rien n'a été saisi (`isMarket` : versements notés déduits, une ligne saisie ne peut pas faire perdre plus que son coût) ;
   un compte ou une ligne supprimé sans vente n'est jamais une baisse des marchés ; comptes vidés = un jour enregistré à 0 ;
   écarte un saut invraisemblable dû à une saisie (ligne ajoutée avec sa plus-value déjà acquise).

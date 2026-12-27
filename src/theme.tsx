@@ -1,4 +1,5 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useState, type ReactNode } from 'react';
+import { markAmounts } from '@/hiddenAmounts';
 
 /** What the user picked; "auto" follows the system setting. */
 export type ThemeChoice = 'light' | 'dark' | 'auto';
@@ -15,12 +16,22 @@ export const FONTS: { id: FontPreset; label: string; sub: string; display: strin
 ];
 type Theme = 'light' | 'dark';
 
+/** Where the eye hides the amounts: each page is « home » or « pages », its windows included. */
+export type HidePlace = 'menu' | 'home' | 'pages';
+export const HIDE_PLACES: { id: HidePlace; label: string }[] = [
+  { id: 'menu', label: 'Menu de gauche' },
+  { id: 'home', label: 'Vue d’ensemble' },
+  { id: 'pages', label: 'Toutes les autres pages' },
+];
+
 export interface Appearance {
   theme: ThemeChoice;
   accent: Accent;
   textSize: TextSize;
   font: FontPreset;
+  /** Amounts blurred (the eye of the menu), in the places of `hideIn`. */
   discreet: boolean;
+  hideIn: HidePlace[];
   /** Amounts next to the pages in the menu. */
   menuAmounts: boolean;
   /** Page opened at start-up. */
@@ -65,7 +76,7 @@ export const ACCENTS: { id: Accent; label: string; light: string; dark: string }
 ];
 const TEXT_PX: Record<TextSize, string> = { small: '15px', normal: '16px', large: '17.5px' };
 
-export const DEFAULT_APPEARANCE: Appearance = { theme: 'light', accent: 'brun', textSize: 'normal', font: 'sobre', discreet: false, menuAmounts: true, startPage: 'dashboard' };
+export const DEFAULT_APPEARANCE: Appearance = { theme: 'light', accent: 'brun', textSize: 'normal', font: 'sobre', discreet: false, hideIn: ['menu', 'home', 'pages'], menuAmounts: true, startPage: 'dashboard' };
 const KEY = 'noobtrack-appearance';
 
 function load(): Appearance {
@@ -134,11 +145,17 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     } else for (const v of ['--band-0', '--band-1', '--band-2', '--band-3', '--band-side']) el.style.removeProperty(v);
     const second = appearance.secondary ? shown(appearance.secondary, theme === 'dark') : null;
     if (second) el.style.setProperty('--second', second.join(' ')); else el.style.removeProperty('--second');
-    el.classList.toggle('discreet', appearance.discreet);
     for (const f of FONTS) el.classList.toggle(`font-${f.id}`, f.id === appearance.font && f.id !== 'moderne');
     el.style.fontSize = TEXT_PX[appearance.textSize];
     localStorage.setItem(KEY, JSON.stringify(appearance));
   }, [theme, appearance]);
+
+  // Before the page is drawn: hidden amounts never show, even for a moment, when the app opens.
+  useLayoutEffect(() => {
+    document.documentElement.classList.toggle('discreet', appearance.discreet);
+    document.documentElement.dataset.hide = appearance.hideIn.join(' ');
+    return appearance.discreet ? markAmounts() : undefined;
+  }, [appearance.discreet, appearance.hideIn]);
 
   const setAppearance = (patch: Partial<Appearance>) => setAll((a) => ({ ...a, ...patch }));
 
