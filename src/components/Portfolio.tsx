@@ -23,6 +23,7 @@ import { lineKind } from '@/exposureLines';
 import { dividendsOf } from '@/returnRate';
 import { fromStatements } from '@/contractApply';
 import History from '@/components/portfolio/History';
+import PortfolioCard from '@/components/portfolio/PortfolioCard';
 import Breakdowns from '@/components/portfolio/Breakdowns';
 import { isWithdrawal } from '@/components/portfolio/orders';
 import { runDueSchedules } from '@/dcaRun';
@@ -316,7 +317,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
         onOrder={(side) => { const p = sheetOf; setSheetOf(null); openOrder(p.envelopeId, side, p); }} />}
 
       {/* Pays, secteurs (et, masquées par défaut, les autres cartes : composition, dividendes, frais…) */}
-      {shownTab === 'comptes' && <><Breakdowns state={state} set={set} view={view} viewEnv={viewEnv} positions={positions} scopePositions={scopePositions} scopeCash={scopeCash} holdingOf={holdingOf} envOf={envOf}
+      {shownTab === 'comptes' && <>{scopePositions.length > 0 && <PortfolioCard positions={scopePositions} cash={scopeCash} onOpen={setSheetOf} />}<Breakdowns state={state} set={set} view={view} viewEnv={viewEnv} positions={positions} scopePositions={scopePositions} scopeCash={scopeCash} holdingOf={holdingOf} envOf={envOf}
         onAddDividend={() => setDividendFor({ envelopeId: '', ticker: '', name: '' })} onImportStatement={(id) => setContractImport(id)} />
       <CustomBar labels={view === 'all' ? OVERVIEW_LABELS : LABELS} /></>}
 

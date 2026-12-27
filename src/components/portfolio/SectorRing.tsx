@@ -32,7 +32,7 @@ export function sectorRows(items: RepItem[], all: boolean): Row[] {
 }
 
 /** Sectors (or sub-sectors, `sub`) as a ring on the left and their legend in two columns. */
-export default function SectorRing({ items, total, sub = false }: { items: RepItem[]; total: number; sub?: boolean }) {
+export default function SectorRing({ items, total, sub = false, lines = false }: { items: RepItem[]; total: number; sub?: boolean; /** The lines themselves, not their sectors. */ lines?: boolean }) {
   const [all, setAll] = useState(false);
   const [hover, setHover] = useState<number | null>(null);
   const rows = sectorRows(items, all || (sub && items.length <= MAX_ROWS));
@@ -55,7 +55,7 @@ export default function SectorRing({ items, total, sub = false }: { items: RepIt
           </ResponsiveContainer>
           <div className="pointer-events-none absolute inset-[24%] grid place-items-center text-center">
             <div className="num leading-tight">
-              <div className="mx-auto max-w-[100px] truncate text-[11px] text-ink-muted">{h ? h.label : sub ? '1er sous-secteur' : '1er secteur'}</div>
+              <div className="mx-auto max-w-[100px] truncate text-[11px] text-ink-muted">{h ? h.label : lines ? '1re ligne' : sub ? '1er sous-secteur' : '1er secteur'}</div>
               <div className={`font-display font-semibold text-ink ${!h && top.label.length > 14 ? 'text-[13px]' : 'text-[16px]'}`}>{h ? `${fr((h.value / sum) * 100, 1)}\u00a0%` : top.label}</div>
               {h && <div className="text-[11px] text-ink-muted">{eur0(h.value)}</div>}
             </div>
@@ -72,7 +72,7 @@ export default function SectorRing({ items, total, sub = false }: { items: RepIt
         </ul>
       </div>
       {(hiddenCount > 0 || all) && !(sub && rows.length <= MAX_ROWS && !all) && (
-        <button onClick={() => setAll(!all)} className="mt-2 text-[12.5px] font-semibold text-brand hover:underline">{all ? 'Réduire' : `Tout voir (${items.filter((i) => i.value > 0.005).length} ${sub ? 'lignes' : 'secteurs'}) ›`}</button>
+        <button onClick={() => setAll(!all)} className="mt-2 text-[12.5px] font-semibold text-brand hover:underline">{all ? 'Réduire' : `Tout voir (${items.filter((i) => i.value > 0.005).length} ${sub || lines ? 'lignes' : 'secteurs'}) ›`}</button>
       )}
     </div>
   );
