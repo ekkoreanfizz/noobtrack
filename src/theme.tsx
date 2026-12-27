@@ -16,13 +16,22 @@ export const FONTS: { id: FontPreset; label: string; sub: string; display: strin
 ];
 type Theme = 'light' | 'dark';
 
+/** Where the eye hides the amounts: each page is « home » or « pages », its windows included. */
+export type HidePlace = 'menu' | 'home' | 'pages';
+export const HIDE_PLACES: { id: HidePlace; label: string }[] = [
+  { id: 'menu', label: 'Menu de gauche' },
+  { id: 'home', label: 'Vue d’ensemble' },
+  { id: 'pages', label: 'Toutes les autres pages' },
+];
+
 export interface Appearance {
   theme: ThemeChoice;
   accent: Accent;
   textSize: TextSize;
   font: FontPreset;
-  /** Amounts blurred everywhere (the eye of the menu). */
+  /** Amounts blurred (the eye of the menu), in the places of `hideIn`. */
   discreet: boolean;
+  hideIn: HidePlace[];
   /** Amounts next to the pages in the menu. */
   menuAmounts: boolean;
   /** Page opened at start-up. */
@@ -67,7 +76,7 @@ export const ACCENTS: { id: Accent; label: string; light: string; dark: string }
 ];
 const TEXT_PX: Record<TextSize, string> = { small: '15px', normal: '16px', large: '17.5px' };
 
-export const DEFAULT_APPEARANCE: Appearance = { theme: 'light', accent: 'brun', textSize: 'normal', font: 'sobre', discreet: false, menuAmounts: true, startPage: 'dashboard' };
+export const DEFAULT_APPEARANCE: Appearance = { theme: 'light', accent: 'brun', textSize: 'normal', font: 'sobre', discreet: false, hideIn: ['menu', 'home', 'pages'], menuAmounts: true, startPage: 'dashboard' };
 const KEY = 'noobtrack-appearance';
 
 function load(): Appearance {
@@ -144,8 +153,9 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   // Before the page is drawn: hidden amounts never show, even for a moment, when the app opens.
   useLayoutEffect(() => {
     document.documentElement.classList.toggle('discreet', appearance.discreet);
+    document.documentElement.dataset.hide = appearance.hideIn.join(' ');
     return appearance.discreet ? markAmounts() : undefined;
-  }, [appearance.discreet]);
+  }, [appearance.discreet, appearance.hideIn]);
 
   const setAppearance = (patch: Partial<Appearance>) => setAll((a) => ({ ...a, ...patch }));
 

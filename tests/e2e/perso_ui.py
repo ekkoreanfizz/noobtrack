@@ -46,7 +46,7 @@ with sync_playwright() as p:
         pg.reload(); pg.wait_for_timeout(1200); pg.get_by_role('button',name='Investissements').first.click(); pg.wait_for_timeout(1500)
         pg.get_by_role('button',name='Personnaliser').first.click(); pg.wait_for_timeout(500); r=rows(); drag('secteurs','pays','invest_zoom'); pg.wait_for_timeout(800)
         res['investissements zoomés : Secteurs avant Pays']=rows().index('secteurs')<rows().index('pays') and page().index('secteurs')<page().index('pays')
-        pg.locator('aside nav button:not([aria-pressed])').first.click(); pg.wait_for_timeout(500); res['changer de page ferme le panneau']=panel.count()==0
+        pg.locator('aside nav button:not([aria-label])').first.click(); pg.wait_for_timeout(500); res['changer de page ferme le panneau']=panel.count()==0
         # Windows réglé sans animations
         q=b.new_context(viewport={'width':1440,'height':900},reduced_motion='reduce').new_page(); seed(q); q.reload(); q.wait_for_timeout(1200)
         q.get_by_role('button',name='Personnaliser').click(); q.get_by_role('switch',name='Afficher Projection').click(); q.wait_for_timeout(100)

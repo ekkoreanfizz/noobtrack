@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import LogoMark from '@/components/LogoMark';
+import HideAmounts from '@/components/HideAmounts';
 import ZoomControl from '@/components/ZoomControl';
-import { LayoutDashboard, PiggyBank, TrendingUp, Building2, Home, Wallet, Calculator, Settings as SettingsIcon, Plus, Menu, X, ArrowUpRight, Euro, Minus, RefreshCw, FileText, Gem, ScanSearch, Newspaper, BookOpen, PieChart, Lock, Eye, EyeOff, Landmark, Hourglass } from 'lucide-react';
+import { LayoutDashboard, PiggyBank, TrendingUp, Building2, Home, Wallet, Calculator, Settings as SettingsIcon, Plus, Menu, X, ArrowUpRight, Euro, Minus, RefreshCw, FileText, Gem, ScanSearch, Newspaper, BookOpen, PieChart, Lock, Landmark, Hourglass } from 'lucide-react';
 import { headNow, lock } from '@/vault/session';
-import { useTheme } from '@/theme';
 import { BACKUP_EVENT, daysSinceBackup, exportBackup, remindDays } from '@/backup';
 
 export type TabId =
@@ -110,17 +110,6 @@ function groups() {
 /** The entry lit up: « Marché » for its three tabs. */
 const entryOf = (t: TabId): TabId => (t === 'marketWeek' || t === 'agenda' ? 'market' : t);
 
-/** The eye: hides every amount of the app in one click, from any page. */
-function HideAmounts() {
-  const { appearance: { discreet }, setAppearance } = useTheme();
-  const Icon = discreet ? EyeOff : Eye;
-  return (
-    <button type="button" aria-pressed={discreet} aria-label="Cacher les montants" onClick={() => setAppearance({ discreet: !discreet })}
-      title={discreet ? 'Montants cachés : clique pour les afficher' : 'Cacher les montants dans toute l’appli'}
-      className={`-my-1 grid h-7 w-8 place-items-center rounded-[9px] transition ${discreet ? 'bg-[#fdfbf7] text-[rgb(var(--band-side))]' : 'text-white hover:bg-white/[0.16]'}`}><Icon size={16} /></button>
-  );
-}
-
 /** Desktop: menu on the left, dark like the pages' bands, one frame per group with its title as a band. */
 export default function Sidebar({ tab: shown, setTab, hints }: { tab: TabId; setTab: (t: TabId) => void; hints: Hints }) {
   const tab = entryOf(shown);
@@ -133,7 +122,7 @@ export default function Sidebar({ tab: shown, setTab, hints }: { tab: TabId; set
   );
   const settings = LINKS.find((l) => l.id === 'settings')!;
   return (
-    <aside className="hidden md:flex h-[calc(100vh/var(--ui-zoom,1))] w-60 shrink-0 flex-col bg-[linear-gradient(180deg,rgb(var(--band-side))_0%,rgb(var(--band-1))_100%)] px-3 pb-4 pt-5">
+    <aside data-menu className="hidden md:flex h-[calc(100vh/var(--ui-zoom,1))] w-60 shrink-0 flex-col bg-[linear-gradient(180deg,rgb(var(--band-side))_0%,rgb(var(--band-1))_100%)] px-3 pb-4 pt-5">
       <div className="flex items-center justify-between pb-4 pl-2.5"><Logo light />
         {headNow() && <button type="button" onClick={() => void lock('demande')} title="Verrouiller" aria-label="Verrouiller l’appli" className="grid h-8 w-8 shrink-0 place-items-center rounded-[10px] text-white hover:bg-white/10"><Lock size={15} /></button>}</div>
       <nav aria-label="Navigation principale" className="flex flex-1 flex-col gap-2.5 overflow-y-auto">

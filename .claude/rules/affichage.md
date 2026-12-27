@@ -7,6 +7,7 @@ paths:
   - "src/{motion,slidingMark,savedMark,uiZoom,useSoftExit,useGlide}.ts"
   - "src/{theme,App}.tsx"
   - "src/hiddenAmounts.ts"
+  - "src/components/HideAmounts.tsx"
   - "src/index.css"
   - "tailwind.config.js"
   - "tests/e2e/{cacher,perso,anim,hauteurs,debordements,zoom}_ui.py"
@@ -21,7 +22,7 @@ paths:
 - Classe `.amount-boxes` (`index.css`) pour toute rangée de cases avec des montants. Test `debordements_ui.py` (détecteur `debords.py`).
 
 ## Cacher les montants
-- L'œil du menu (`HideAmounts` dans `Sidebar`, aussi dans Réglages › Apparence) : `appearance.discreet` → `html.discreet`. `src/hiddenAmounts.ts` marque `data-amount` tout élément dont le texte contient un montant
+- L'œil du menu (`HideAmounts.tsx`, sa flèche choisit où : `hideIn` = menu, Vue d'ensemble, autres pages ; aussi dans Réglages › Apparence) : `appearance.discreet` → `html.discreet`. `src/hiddenAmounts.ts` marque `data-amount` tout élément dont le texte contient un montant
   (rien à ajouter dans les écrans), `index.css` le floute selon la taille du texte. Noms, dates et pourcentages restent lisibles ; un survol montre le montant ; le PDF du Bilan n'est pas flouté.
 - Un montant dessiné dans un `<canvas>` n'est pas caché : l'écrire en HTML ou en SVG. Test : `tests/e2e/cacher_ui.py`.
 
