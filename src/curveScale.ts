@@ -18,3 +18,9 @@ export function extremes<T extends { value: number }>(rows: T[]): { high: T; low
   const high = rows.reduce((m, r) => (r.value >= m.value ? r : m)), low = rows.reduce((m, r) => (r.value <= m.value ? r : m));
   return high.value - low.value < 1 ? null : { high, low };
 }
+
+/** Scale of bars of amounts: round figures from zero (under it when a month is negative), and the width their names need. */
+export function barScale(values: number[]): { domain: [number, number]; ticks: number[]; label: (v: number) => string; width: number } {
+  const ticks = niceTicks(Math.min(0, ...values), Math.max(1, ...values), 4), label = (v: number) => eur0(v);
+  return { domain: [ticks[0], ticks[ticks.length - 1]], ticks, label, width: 10 + 6.6 * Math.max(...ticks.map((t) => label(t).length)) };
+}

@@ -1,7 +1,8 @@
 import Amount from '@/components/Amount';
-import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { EmployeeMove, EmployeePlan } from '@/types';
 import { chartTip } from '@/components/ChartTip';
+import { barScale } from '@/curveScale';
 import { eur0 } from '@/format';
 import { isRetirementPlan, MOVE_LABELS } from '@/employee';
 
@@ -37,6 +38,7 @@ export default function EmployeeHero({ plans, moves, year, onFill }: { plans: Em
   const sum = (k: string) => inYear.filter((m) => m.kind === k).reduce((s, m) => s + m.amount, 0);
   const put = KINDS.reduce((s, k) => s + sum(k.key), 0);
   const fromCompany = sum('abondement') + sum('interessement') + sum('participation');
+  const scale = barScale(months.map((m) => KINDS.reduce((s, k) => s + (Number(m[k.key]) || 0), 0)));
   const used = KINDS.filter((k) => sum(k.key) > 0);
 
   return (
@@ -74,8 +76,9 @@ export default function EmployeeHero({ plans, moves, year, onFill }: { plans: Em
             <div className="mt-2 h-[220px] flex-1">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={months} margin={{ top: 10, right: 4, left: 4, bottom: 0 }}>
+                  <CartesianGrid vertical={false} stroke="#fff" strokeOpacity={0.14} />
                   <XAxis dataKey="label" tick={{ fill: '#e0cfbd', fontSize: 11 }} axisLine={false} tickLine={false} interval={0} />
-                  <YAxis hide />
+                  <YAxis domain={scale.domain} ticks={scale.ticks} tickFormatter={scale.label} width={scale.width} tick={{ fill: '#e0cfbd', fontSize: 11 }} axisLine={false} tickLine={false} />
                   <Tooltip cursor={{ fill: 'rgba(255,255,255,0.08)' }} content={chartTip({ value: (v) => eur0(v), name: (k) => KINDS.find((x) => x.key === k)?.label ?? String(k) })} />
                   {used.map((k, i) => <Bar key={k.key} dataKey={k.key} stackId="a" fill={k.color} radius={i === used.length - 1 ? [4, 4, 0, 0] : 0} maxBarSize={30} isAnimationActive={false} />)}
                 </BarChart>
