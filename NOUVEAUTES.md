@@ -4,3 +4,4 @@
 - Les courbes du patrimoine et de l'épargne ont une échelle en euros, des dates, et leur plus haut et plus bas. La Vue d'ensemble et Épargne utilisent mieux la place de la fenêtre
 - Fiche d'un titre : le graphique est visible en entier dès l'ouverture, avec les supports, les tendances et les 52 semaines à droite
 - Dividendes : 28 versements que Yahoo avait oubliés sont ajoutés, pour 20 entreprises, et des montants faux sont corrigés pour 10 autres, dont Schneider 2018
+- Fenêtres : ce que tu remplis s'ouvre dans un panneau à droite, sans flouter la page, avec le bouton pour valider toujours visible. Les petits détails (mouvements d'un livret, historique, dividendes reçus) s'ouvrent sur place
