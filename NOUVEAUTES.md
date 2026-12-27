@@ -1,11 +1,6 @@
-- Investissements : « Fermer ce compte », dans « Réglages du compte ». Tes lignes sont vendues, tu écris la somme reçue après impôt et frais, et tu choisis où va l'argent (livrets, autre compte, compte courant)
-- Un compte fermé reste sous « Tes comptes », avec ses ventes et ses gains, et tu peux le rouvrir
-- Budget : les montants sont juste sous le cadre du haut, et « Où va ton argent » s'affiche en anneau ou en flux, sans défiler
-- Avenir : tu coches les comptes prévus pour ta retraite et tu saisis ce que tu y mets chaque mois. La courbe va jusqu'à ton départ, avec les intérêts composés ou les 3 scénarios, et des taux plus prudents (4, 6 et 8 %)
-- Ressources devient un hub : les dernières vidéos et articles de ceux que tu suis, à ouvrir sans quitter l'appli. Ajoute une chaîne YouTube ou un Substack par son adresse, ou choisis parmi les idées
-- Bilan et Budget : l'argent déplacé d'un compte à un autre (PEA vers livret, par exemple) ou sorti de ton épargne salariale n'est plus compté comme de l'épargne nouvelle
-- Tu as vendu un bien ? Sur le versement, menu « ⋯ », choisis « Argent déjà à toi » : il reste dans ton solde sans gonfler « Mis de côté »
-- Supprimer un livret ou un compte déjà vidé garde ses opérations : gains et épargne de l'année restent justes
-- Bilan : un bien ajouté le premier mois n'est plus une hausse, un compte supprimé n'est plus une baisse des marchés, et la vente du dernier compte est bien comptée
-- Mon année : « Au même rythme » ne compte plus que les mois suivis
-- Un versement noté entre minuit et 1 h garde la bonne date
+- Cacher les montants : un clic sur l'œil, en haut du menu, floute tous tes montants. Un second clic les affiche, et passer la souris sur un montant le montre. La flèche à côté choisit où les cacher : le menu, la Vue d'ensemble, les autres pages
+- Secteurs : un dessin montre d'un coup d'œil les secteurs qui font mieux ou moins bien que le marché. Clique sur l'un d'eux pour sa fiche
+- Secteurs, États-Unis : combien d'actions montent ou baissent dans le S&P 500 et dans chaque secteur, et quelles entreprises les portent ou les freinent. La carte des rotations et le grand tableau sont dans « Tout le détail »
+- Les courbes du patrimoine et de l'épargne ont une échelle en euros, des dates, et leur plus haut et plus bas. La Vue d'ensemble et Épargne utilisent mieux la place de la fenêtre
+- Fiche d'un titre : le graphique est visible en entier dès l'ouverture, avec les supports, les tendances et les 52 semaines à droite
+- Dividendes : 28 versements que Yahoo avait oubliés sont ajoutés, pour 20 entreprises, et des montants faux sont corrigés pour 10 autres, dont Schneider 2018
