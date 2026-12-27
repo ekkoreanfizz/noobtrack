@@ -77,7 +77,7 @@ export default function Sectors({ state }: { state: AppState }) {
       {view && line && !detail && (
         <>
           <SectorBand view={view} period={period} values={values} />
-          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_326px]">
+          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
             <SectorTable view={view} period={period} picked={line.name} shares={shares} values={values} onPick={setPicked} onPeriod={choosePeriod} />
             <BigMoves tall subs={subs} period={period} onOpen={(k) => show(true, k)} />
           </div>
