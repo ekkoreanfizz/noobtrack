@@ -45,7 +45,11 @@ with sync_playwright() as p:
     pg.set_viewport_size({'width':1440,'height':900})
     pg.get_by_role('button',name='Vue d’ensemble').first.click(); pg.wait_for_timeout(300)
     t=norm(pg.inner_text('main'))
-    res['3 sur 4']='3 sur 4 faites' in t
+    res['il ne reste que l’immobilier, facultatif : plus de guide']='Premiers pas' not in t
+    st=json.loads(pg.evaluate("localStorage.getItem('fin-tracker-v2')")); s=st['years'][str(st['currentYear'])]
+    for k in ('incomeSources','budgetExpenses','budgetSavings'): s[k]=[]
+    s['budgetMonths']={}; pg.evaluate("(v)=>localStorage.setItem('fin-tracker-v2',v)",json.dumps(st)); pg.reload(); pg.wait_for_timeout(1200)
+    res['2 sur 4']='2 sur 4 faites' in norm(pg.inner_text('main'))
     pg.get_by_role('button',name='masquer ce guide').click(); pg.wait_for_timeout(200)
     res['guide masqué']='Premiers pas' not in norm(pg.inner_text('main'))
     for k,v in res.items(): print('OK ' if v else 'KO ', k)

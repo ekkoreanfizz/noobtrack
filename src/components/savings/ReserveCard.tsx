@@ -5,10 +5,10 @@ import { monthsText, type Reserve } from '@/reserve';
 import { eur0 } from '@/format';
 import { DashCard, DashTitle } from '@/components/dashboard/DashCard';
 
-const row = 'num flex justify-between gap-3 border-t-[1.5px] border-line-soft py-2.5 text-[14px]';
+const row = 'num flex justify-between gap-3 border-t-[1.5px] border-line-soft py-2 text-[14px]';
 
 /** « Ta réserve de sécurité »: the months of expenses covered by the savings accounts, against the user's own goal. */
-export default function ReserveCard({ reserve, set, go }: { reserve: Reserve | null; set: (fn: (p: AppState) => AppState) => void; go: (t: TabId) => void }) {
+export default function ReserveCard({ reserve, set, go, wide }: { /** On the whole width: the bar on the left, the two amounts on the right. */ wide?: boolean; reserve: Reserve | null; set: (fn: (p: AppState) => AppState) => void; go: (t: TabId) => void }) {
   const [edit, setEdit] = useState(false);
   if (!reserve) {
     return (
@@ -34,16 +34,22 @@ export default function ReserveCard({ reserve, set, go }: { reserve: Reserve | n
           ))}
         </div>
       )}
-      <p className="mt-3 text-[16px] text-ink">Tes livrets couvrent <b className="num font-semibold">{monthsText(months)}</b> de dépenses.</p>
-      <div className="relative mt-3.5 h-2.5 rounded-full bg-line-soft">
+      <div className={wide ? 'grid gap-x-10 lg:grid-cols-2 lg:items-center' : ''}>
+      <div>
+      <p className="mt-2.5 text-[16px] text-ink">Tes livrets couvrent <b className="num font-semibold">{monthsText(months)}</b> de dépenses.</p>
+      <div className="relative mt-2.5 h-2.5 rounded-full bg-line-soft">
         <div className={`h-full rounded-full transition-[width] duration-500 ${beyond >= 0 ? 'bg-accent-teal' : 'bg-accent-amber'}`} style={{ width: at(months) }} />
         <i aria-hidden="true" className="absolute -bottom-1 -top-1 w-0.5 bg-ink" style={{ left: at(goal) }} />
       </div>
-      <div className="relative mb-2 mt-1.5 h-4 text-[12.5px] text-ink-muted"><span className="num absolute -translate-x-1/2 whitespace-nowrap" style={{ left: at(goal) }}>ton but : {goal} mois</span></div>
+      <div className="relative mt-1.5 h-4 text-[12.5px] text-ink-muted"><span className="num absolute -translate-x-1/2 whitespace-nowrap" style={{ left: at(goal) }}>ton but : {goal} mois</span></div>
+      </div>
+      <div className={wide ? 'lg:[&>:first-child]:border-t-0' : ''}>
       <div className={row} title="Dépenses fixes et courantes prévues ce mois-ci, crédits compris, sans l’épargne"><span className="text-ink">Tes dépenses, d’après le Budget</span><b className="font-semibold text-ink">{eur0(spend)} par mois</b></div>
       {beyond >= 0
         ? <div className={row}><span className="text-ink">Au-delà de ton but</span><b className="font-semibold text-gain">{eur0(beyond)} que tu pourrais placer</b></div>
         : <div className={row}><span className="text-ink">Pour atteindre ton but</span><b className="font-semibold text-ink">encore {eur0(-beyond)}</b></div>}
+      </div>
+      </div>
     </DashCard>
   );
 }

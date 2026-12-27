@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import LogoMark from '@/components/LogoMark';
+import HideAmounts from '@/components/HideAmounts';
 import ZoomControl from '@/components/ZoomControl';
 import { LayoutDashboard, PiggyBank, TrendingUp, Building2, Home, Wallet, Calculator, Settings as SettingsIcon, Plus, Menu, X, ArrowUpRight, Euro, Minus, RefreshCw, FileText, Gem, ScanSearch, Newspaper, BookOpen, PieChart, Lock, Landmark, Hourglass } from 'lucide-react';
 import { headNow, lock } from '@/vault/session';
@@ -121,13 +122,16 @@ export default function Sidebar({ tab: shown, setTab, hints }: { tab: TabId; set
   );
   const settings = LINKS.find((l) => l.id === 'settings')!;
   return (
-    <aside className="hidden md:flex h-[calc(100vh/var(--ui-zoom,1))] w-60 shrink-0 flex-col bg-[linear-gradient(180deg,rgb(var(--band-side))_0%,rgb(var(--band-1))_100%)] px-3 pb-4 pt-5">
+    <aside data-menu className="hidden md:flex h-[calc(100vh/var(--ui-zoom,1))] w-60 shrink-0 flex-col bg-[linear-gradient(180deg,rgb(var(--band-side))_0%,rgb(var(--band-1))_100%)] px-3 pb-4 pt-5">
       <div className="flex items-center justify-between pb-4 pl-2.5"><Logo light />
         {headNow() && <button type="button" onClick={() => void lock('demande')} title="Verrouiller" aria-label="Verrouiller l’appli" className="grid h-8 w-8 shrink-0 place-items-center rounded-[10px] text-white hover:bg-white/10"><Lock size={15} /></button>}</div>
       <nav aria-label="Navigation principale" className="flex flex-1 flex-col gap-2.5 overflow-y-auto">
-        {groups().map((g) => (
+        {groups().map((g, i) => (
           <section key={g.title} aria-label={g.title} className="shrink-0 overflow-hidden rounded-2xl border-[1.5px] border-white/[0.13] bg-white/[0.05] shadow-[0_2px_0_#2a1c12]">
-            <h2 className="border-b-[1.5px] border-white/[0.13] bg-white/[0.11] px-[18px] py-2 text-[13.5px] font-bold text-white">{g.title}</h2>
+            <div className="flex items-center justify-between border-b-[1.5px] border-white/[0.13] bg-white/[0.11] py-2 pl-[18px] pr-2.5">
+              <h2 className="text-[13.5px] font-bold text-white">{g.title}</h2>
+              {i === 0 && <HideAmounts />}
+            </div>
             <div className="flex flex-col gap-0.5 p-1.5">{g.links.map(link)}</div>
           </section>
         ))}

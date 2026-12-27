@@ -30,7 +30,8 @@ export default function FirstSteps({ state, onAction, onHide }: { state: AppStat
   const [hidden, setHidden] = useState(() => store.getItem(GUIDE_HIDDEN_KEY) === '1');
   const steps = firstSteps(state);
   const done = steps.filter((s) => s.done).length;
-  if (hidden || done === steps.length) return null;
+  // The property is optional: alone left, it does not bring the guide back (a home deleted later).
+  if (hidden || steps.every((s) => s.done || s.id === 'realestate')) return null;
   const next = steps.find((s) => !s.done);
   return (
     <section className="rounded-xl border border-line bg-bg-card px-5 py-5 sm:px-6">

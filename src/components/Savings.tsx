@@ -1,5 +1,5 @@
 import GlideBox from '@/components/GlideBox';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { AppState, SavingsAccount, SavingsDeposit } from '@/types';
 import { isoLocal, eur, eur0, uid } from '@/format';
 import { Modal, RowMenu } from '@/components/ui';
@@ -187,7 +187,7 @@ export default function Savings({ state, set, year, go }: { state: AppState; set
         <h1 className="font-display text-[22px] font-semibold text-ink">Épargne</h1>
       </div>
 
-      {accounts.length > 0 && <SavingsHero accounts={accounts} deposits={state.savingsDeposits ?? []} interest={interest} year={year} reserve={reserve}
+      {accounts.length > 0 && <SavingsHero accounts={accounts} deposits={state.savingsDeposits ?? []} interest={interest} year={year}
         ratesOk={official.length ? !outdated.length : null} ratesTip={`Taux réglementés : ${ratesLine}`} />}
 
       {official.length > 0 && outdated.length > 0 && (
@@ -205,18 +205,18 @@ export default function Savings({ state, set, year, go }: { state: AppState; set
         </section>
       ) : (
         <>
-        <div className="mt-1 flex items-center justify-between gap-3">
+        <div className="-mb-1 flex items-center justify-between gap-3">
           <h2 className="text-[15px] font-semibold text-ink">Tes livrets</h2>
           <button onClick={openAdd} className="rounded-full border-[1.5px] border-dashed border-line-strong/60 px-3.5 py-1 text-[12.5px] font-semibold text-ink hover:bg-bg-hover">+ Ajouter un livret</button>
         </div>
-        <GlideBox order={accounts.map((a) => a.id).join()} className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <GlideBox order={accounts.map((a) => a.id).join()} className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
           {accounts.map((a, i) => {
             const fill = a.ceiling > 0 ? Math.min(100, (a.balance / a.ceiling) * 100) : 0;
             const room = a.ceiling > 0 ? a.ceiling - a.balance : null;
             const plan = planFor(a);
             const regulated = a.presetKey && REGULATED.includes(a.presetKey);
             return (
-              <section key={a.id} data-glide={a.id} style={{ order: i * 2 }} className={`${card} px-5 py-4 ${detail === a.id ? '!border-brand' : ''}`}>
+              <section key={a.id} data-glide={a.id} style={{ order: i * 2 }} className={`${card} flex flex-col px-5 py-3.5 ${detail === a.id ? '!border-brand' : ''}`}>
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2.5">
                     <span aria-hidden="true" className="grid h-[30px] w-[30px] shrink-0 place-items-center rounded-lg bg-[#eef0e3] text-accent-teal"><PiggyBank size={15} /></span>
@@ -231,7 +231,7 @@ export default function Savings({ state, set, year, go }: { state: AppState; set
                     { label: 'Supprimer le livret', danger: true, onClick: () => setToDelete(a) },
                   ]} />
                 </div>
-                <div className="font-display num mt-2.5 text-[28px] font-semibold text-ink">{eur(a.balance)}</div>
+                <div className="font-display num mt-2 flex flex-wrap items-baseline justify-between gap-x-3 text-[26px] font-semibold text-ink"><span>{eur(a.balance)}</span><button onClick={() => setDetail(detail === a.id ? null : a.id)} aria-expanded={detail === a.id} className="inline-flex items-center gap-1 font-sans text-[13px] font-semibold text-brand hover:underline">Mouvements<ChevronDown size={14} className={`transition-transform ${detail === a.id ? 'rotate-180' : ''}`} /></button></div>
                 {a.ceiling > 0 ? (
                   <>
                     <div className="mt-2.5 h-2.5 overflow-hidden rounded-full bg-line-soft"><div className="h-full rounded-full bg-accent-teal transition-[width] duration-500" style={{ width: `${fill}%` }} /></div>
@@ -241,18 +241,15 @@ export default function Savings({ state, set, year, go }: { state: AppState; set
                   </>
                 ) : <div className="mt-2 text-[12.5px] text-ink-muted">Sans plafond</div>}
                 {plan && <p className={`num mt-3 text-[13px] ${plan.warn ? 'text-accent-amber' : 'text-ink-muted'}`} title="D’après la ligne de ton Budget reliée à ce livret">{eur0(plan.planned)} prévus par mois · {plan.note}</p>}
-                <div className="mt-3.5 flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
-                  <QuickMove account={a} todayIso={todayIso} focusKey={a.id === payTo ? focusKey : 0} onMove={quickMove(a)} />
-                  <button onClick={() => setDetail(detail === a.id ? null : a.id)} aria-expanded={detail === a.id} className="inline-flex items-center gap-1 py-1.5 text-[13px] font-semibold text-brand hover:underline">Mouvements<ChevronDown size={14} className={`transition-transform ${detail === a.id ? 'rotate-180' : ''}`} /></button>
-                </div>
+                <div className="mt-auto pt-3"><QuickMove account={a} todayIso={todayIso} focusKey={a.id === payTo ? focusKey : 0} onMove={quickMove(a)} /></div>
               </section>
             );
           })}
           {/* Under the row of its card, on the whole width: the page stays in view. */}
-          {opened >= 0 && <div key={`detail-${accounts[opened].id}`} style={{ order: (opened | 1) * 2 + 1 }} className="md:col-span-2">
+          {opened >= 0 && <div key={`detail-${accounts[opened].id}`} style={{ '--o2': (opened | 1) * 2 + 1, '--o3': (opened - (opened % 3) + 2) * 2 + 1 } as CSSProperties} className="[order:var(--o2)] md:col-span-2 lg:col-span-3 lg:[order:var(--o3)]">
             <AccountDetail account={accounts[opened]} deposits={state.savingsDeposits ?? []} onClose={closeDetail} onPast={(id) => openMove(id, 'in')} actions={{ setInBalance, setInterest, setOwned, delMove }} />
           </div>}
-          <div data-glide="reserve" style={{ order: accounts.length * 2 }} className={`grid ${accounts.length % 2 ? '' : 'md:col-span-2'}`}><ReserveCard reserve={reserve} set={set} go={go} /></div>
+          <div data-glide="reserve" style={{ order: accounts.length * 2 }} className={`grid ${accounts.length % 2 ? '' : 'md:col-span-2'} ${['lg:col-span-3', 'lg:col-span-2', 'lg:col-span-1'][accounts.length % 3]}`}><ReserveCard wide={accounts.length % 3 === 0} reserve={reserve} set={set} go={go} /></div>
         </GlideBox>
         </>
       )}
