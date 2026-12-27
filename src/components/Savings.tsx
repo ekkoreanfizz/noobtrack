@@ -231,7 +231,7 @@ export default function Savings({ state, set, year, go }: { state: AppState; set
                     { label: 'Supprimer le livret', danger: true, onClick: () => setToDelete(a) },
                   ]} />
                 </div>
-                <div className="font-display num mt-2 flex items-baseline justify-between gap-3 text-[26px] font-semibold text-ink"><span>{eur(a.balance)}</span><button onClick={() => setDetail(a.id)} className="font-sans text-[13px] font-semibold text-brand hover:underline">Mouvements ›</button></div>
+                <div className="font-display num mt-2 flex flex-wrap items-baseline justify-between gap-x-3 text-[26px] font-semibold text-ink"><span>{eur(a.balance)}</span><button onClick={() => setDetail(a.id)} className="font-sans text-[13px] font-semibold text-brand hover:underline">Mouvements ›</button></div>
                 {a.ceiling > 0 ? (
                   <>
                     <div className="mt-2.5 h-2.5 overflow-hidden rounded-full bg-line-soft"><div className="h-full rounded-full bg-accent-teal transition-[width] duration-500" style={{ width: `${fill}%` }} /></div>

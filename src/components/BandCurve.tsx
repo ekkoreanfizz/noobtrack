@@ -42,7 +42,7 @@ export default function BandCurve({ rows, today, name, steps }: {
         <defs><linearGradient id="bandFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#fff" stopOpacity={0.2} /><stop offset="100%" stopColor="#fff" stopOpacity={0} /></linearGradient></defs>
         <CartesianGrid syncWithTicks vertical={false} stroke="#fff" strokeOpacity={0.14} />
         <XAxis {...axis} ticks={ticks} tickFormatter={tick} tick={{ fill: INK, fontSize: 11 }} minTickGap={12} axisLine={{ stroke: '#fff', strokeOpacity: 0.3 }} tickLine={{ stroke: '#fff', strokeOpacity: 0.3 }} />
-        <YAxis ticks={scale.ticks} domain={scale.domain} interval={0} width={68} tick={{ fill: INK, fontSize: 11 }} tickFormatter={scale.label} axisLine={false} tickLine={false} />
+        <YAxis ticks={scale.ticks} domain={scale.domain} interval={0} width={Math.max(...scale.ticks.map((v) => scale.label(v).length)) * 6.4 + 14} tick={{ fill: INK, fontSize: 11 }} tickFormatter={scale.label} axisLine={false} tickLine={false} />
         <Tooltip cursor={{ stroke: '#fff', strokeOpacity: 0.55, strokeDasharray: '3 3' }} content={(p) => bubble({ active: p.active, label: p.label, payload: p.payload?.map((x) => ({ ...x, name: String(x.name ?? ''), dataKey: 'value', color: 'rgb(var(--brand))' })) as never })} />
         <Area type={steps ? 'stepAfter' : 'linear'} baseValue={scale.domain[0]} dataKey="value" stroke="#fff" strokeWidth={2.2} fill="url(#bandFill)" isAnimationActive={false}
           dot={data.length <= DOTS ? { r: 2.6, fill: '#fff', stroke: 'none', fillOpacity: 1 } : false} activeDot={{ r: 5, fill: '#fff', stroke: 'rgb(var(--band-2))', strokeWidth: 2 }} />
