@@ -18,7 +18,8 @@ Le graphique de la fiche a sa propre fiche : `graphique.md`. Projection et histo
 
 - Mes titres (`analysis`, `components/Analysis.tsx`, `TitleCard`), avec « Analyser un titre » (`TitleTool`, recherches `noobtrack-analyses-recentes`), la watchlist et « Trouver une entreprise ».
 - Fiche unique `analysis/LineSheetModal.tsx` (RiskSheet / DividendSheet = corps seuls), ouverte d'une ligne par `portfolio/LineSheet.tsx` (+ Acheter / Vendre). Largeur `max-w-[min(1480px,96vw)]`.
-  Rien en double, rien de chargé en haut (demande d'Aubin) : `ScoreLine` (note et `shortVerdict`, sans prix ni graphique) puis `SheetTabs`, chaque onglet portant son avis (`useGlance.ts`, `glance.ts`).
+  Rien en double, rien de chargé en haut (demande d'Aubin), et le graphique entier dès l'ouverture : bandeau brun (nom, compte, PRU, ISIN, Acheter / Vendre ; `Modal` `sub`, `actions`, `tall`), puis une ligne
+  `ScoreLine` (note et `shortVerdict`) + `SheetTabs`, chaque onglet portant son avis (`useGlance.ts`, `glance.ts`). ETF ou fonds : ni « Entreprise » ni « Prix », « Dividende » seulement s'il en verse ; sans onglet, l'avis passe dans `ChartAside`.
   Un seul avis par sujet : le prix = onglet « Prix » (`ValueSheet`), l'entreprise = `scoreVerdict` (sinon `companyVerdict`), aussi sur `TitleCard`. Un seul pour / contre : `ScoreCard` en haut d'« Entreprise » ;
   `CompanySheet scored` et `WhyPrice` ne donnent que des chiffres, sans pour ni contre. Devise du graphique = celle des bougies, pas `line.toEur`.
 - `SheetNav` : flèches entre les fiches (`list` passé à `LineSheetModal` ; l'onglet reste, le contenu est remonté par `key`). `useTitleSheet` = fiche d'un titre non détenu. Aides « ? » : `analysis/Help.tsx` + `helpTexts.ts`.

@@ -12,7 +12,7 @@ paths:
 ---
 # Graphique des titres
 
-- `lightweight-charts` (logo et lien TradingView à garder). `PriceChart` = tendances CT/MT/LT et `analysis/chart/TitleChart` (à la demande) ; `trendsBelow` = tendances sous le graphique, en durées (1 mois, 2 mois et demi, 10 mois).
+- `lightweight-charts` (logo et lien TradingView à garder). `PriceChart` = tendances CT/MT/LT et `analysis/chart/TitleChart` (à la demande) ; `trendsBelow` = dans une fiche : le graphique remplit la fenêtre, `chart/ChartAside` à droite (cours, soutiens en liste, tendances, 52 semaines) ; ailleurs, tuiles au-dessus.
   React dessine tuiles, outils, menus (`components/analysis/chart/*`), le reste est dans `src/titleChart/` : `engine.ts` (classe `TitleEngine`), `paintZones`/`paintDrawn` (dessin sur canvas), `pointer.ts` (outils),
   `zones.ts` + `reading.ts` (zones et canal calculés sur les mois), `videoZones.ts`, `backtest.ts`, `store.ts` (tracés et alertes par titre, clé `noobtrack-traces`), `settings.ts` (clé `noobtrack-fiche-graphique`).
 - Bougies 1H 1J 1S 1M (`/api/historique` ranges `heures` et `jours`), cours non ajustés des dividendes, échelle linéaire ; moyennes M10 M30 M200 (en nombre de bougies, comptées sur l'unité affichée), pas de menu Affichage.

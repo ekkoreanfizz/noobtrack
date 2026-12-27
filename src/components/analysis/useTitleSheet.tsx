@@ -28,7 +28,7 @@ export function useTitleSheet({ state, set, watch, setWatch }: {
   const sheet = open && (
     <LineSheetModal line={asLine({ symbol: open.s.symbol, name: open.s.name, type: open.s.type, added: '' }, open.price)} dividend={null} state={state} set={set} accountName="Analyse" isin={open.s.isin}
       subtitle={`${open.s.symbol}${open.s.type ? ` · ${open.s.type}` : ''} · cours ${eur(open.price)}`}
-      actions={<button type="button" onClick={follow} disabled={followed} className={followed ? 'rounded-full border-[1.5px] border-line px-4 py-1.5 text-[13px] text-ink-muted' : 'btn-primary rounded-full py-1.5 text-[13px]'}>{followed ? '✓ Dans ta watchlist' : '+ Suivre ce titre'}</button>}
+      actions={<button type="button" onClick={follow} disabled={followed} className={followed ? 'rounded-full border border-white/40 px-4 py-1.5 text-[13px] text-white/80' : 'btn bg-[#FBF8F1] py-1.5 text-[13px] font-semibold text-[#4A3021] hover:bg-white'}>{followed ? '✓ Dans ta watchlist' : '+ Suivre ce titre'}</button>}
       onClose={() => setOpen(null)} />
   );
   return { pick, status, sheet };

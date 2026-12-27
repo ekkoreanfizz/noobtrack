@@ -33,15 +33,10 @@ type Props = {
 export default function LineSheetModal({ list, ...rest }: Props & { list?: SheetList }) {
   // The tab stays from one title to the next, to compare them on the same subject.
   const [tab, setTab] = useState<SheetTab>('risque');
-  return (
-    <Modal open onClose={rest.onClose} title={rest.line.name} right={list && <SheetNav {...list} />} maxWidth="max-w-[min(1480px,calc(96vw/var(--ui-zoom,1)))]">
-      <SheetBody key={list?.at ?? rest.line.key} {...rest} tab={tab} setTab={setTab} />
-    </Modal>
-  );
+  return <SheetBody key={list?.at ?? rest.line.key} {...rest} list={list} tab={tab} setTab={setTab} />;
 }
 
-function SheetBody({ line, dividend, state, set, accountName, actions, subtitle, peerStore, isin, onClose, tab, setTab }: Props & { tab: SheetTab; setTab: (t: SheetTab) => void }) {
-  const shown: SheetTab = tab === 'dividende' && !dividend ? 'risque' : tab;
+function SheetBody({ line, dividend, state, set, accountName, actions, subtitle, peerStore, isin, onClose, tab, setTab, list }: Props & { list?: SheetList; tab: SheetTab; setTab: (t: SheetTab) => void }) {
   const found = useDaily(state)?.get(line.key)?.symbol, symbol = found ?? line.ticker;
   // « EL » typed for a French line is EL.PA, not Estée Lauder: no score until its real symbol is known.
   const sure = !!found || line.ticker.includes('.') || line.envelopeId === 'watch';
@@ -55,14 +50,17 @@ function SheetBody({ line, dividend, state, set, accountName, actions, subtitle,
   const score = useScore(!fund && sure ? symbol : null);
   const tabs = useGlance({ symbol, isin: code, searching, fund, dividend, valuation, score });
   const seen = lastSeen(symbol), seenOn = seen && `Vue par Tino le ${new Date(`${seen.date}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }).replace(...FIRST)}`;
+  /* A fund has no accounts and no usual price: only the tabs that say something. */
+  const useful = fund ? tabs.filter((t) => t.id === 'risque' || (t.id === 'dividende' && t.verdict.tone !== 'none')) : tabs, single = useful.length < 2;
+  /* The tab kept from another title may not exist here. */
+  const shown: SheetTab = useful.some((t) => t.id === tab) ? tab : 'risque';
+  const sub = <>{subtitle ?? `${accountName} · ${line.qty.toLocaleString('fr-FR')} part${line.qty > 1 ? 's' : ''} · PRU ${eur(line.avgCost)}${shown === 'risque' ? '' : ` · cours ${eur(line.price)}`}`}{code && <span title={given ? undefined : 'Trouvé automatiquement dans le registre officiel européen (ESMA) et confirmé par Yahoo Finance'}> · ISIN {code}</span>}{seen && <> · {seen.url ? <a className="underline decoration-white/40 underline-offset-2 hover:text-white" target="_blank" rel="noreferrer" title="Ouvrir la vidéo du Podcast de la Bourse. Un repère, pas un avis d’achat." href={seen.url}>{seenOn}</a> : seenOn}</>}</>;
   return (
-    <>
-      <p className="-mt-2 mb-2 text-[13px] text-ink-muted">{subtitle ?? `${accountName} · ${line.qty.toLocaleString('fr-FR')} part${line.qty > 1 ? 's' : ''} · PRU ${eur(line.avgCost)} · cours ${eur(line.price)}`}{code && <span title={given ? undefined : 'Trouvé automatiquement dans le registre officiel européen (ESMA) et confirmé par Yahoo Finance'}> · ISIN {code}</span>}{seen && <> · {seen.url ? <a className="underline decoration-line-strong underline-offset-2 hover:text-ink" target="_blank" rel="noreferrer" title="Ouvrir la vidéo du Podcast de la Bourse. Un repère, pas un avis d’achat." href={seen.url}>{seenOn}</a> : seenOn}</>}</p>
-      {(score || actions) && <div className="mb-3 flex flex-wrap items-center justify-between gap-3">{score ? <ScoreLine score={score} /> : <span />}{actions}</div>}
-      <SheetTabs tab={shown} tabs={tabs} onTab={setTab} />
+    <Modal open tall onClose={onClose} title={line.name} sub={sub} actions={actions} right={list && <SheetNav {...list} />} maxWidth="max-w-[min(1480px,calc(96vw/var(--ui-zoom,1)))]">
+      {(score || !single) && <div className="mb-2.5 flex items-center gap-4">{score && <ScoreLine score={score} />}{!single && <div className="min-w-0 flex-1"><SheetTabs tab={shown} tabs={useful} onTab={setTab} /></div>}</div>}
       <ErrorBoundary what="Cet onglet" on={shown}>{shown === 'entreprise' ? <div key="e">{score && <ScoreCard score={score} />}<CompanySheet scored={!!score} isin={code} searching={searching} symbol={symbol} price={line.price} /></div> : shown === 'prix' ? <ValueSheet key="p" v={valuation} symbol={symbol} name={line.name} peers={peerStore?.peers ?? holding?.peers ?? NO_PEERS} />
-        : shown === 'dividende' && dividend ? <DividendSheet key="d" line={dividend} set={set} /> : <RiskSheet key="r" line={line} state={state} set={set} peerStore={peerStore} valuation={valuation} />}</ErrorBoundary>
+        : shown === 'dividende' && dividend ? <DividendSheet key="d" line={dividend} set={set} /> : <RiskSheet key="r" line={line} state={state} set={set} peerStore={peerStore} valuation={valuation} verdict={single ? tabs[0].verdict : undefined} />}</ErrorBoundary>
       <div className="mt-3 flex justify-end"><button onClick={onClose} className="btn-primary">Terminé</button></div>
-    </>
+    </Modal>
   );
 }

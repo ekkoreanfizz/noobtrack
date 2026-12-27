@@ -59,7 +59,7 @@ with sync_playwright() as p:
         dlg=pg.get_by_role('dialog'); d=norm(dlg.inner_text())
         res['fiche : RSI 10 jours']='RSI 10 jours' in d and 'Humeur des acheteurs' in d
         res['fiche : écart au record (case 52 semaines)']='Record' in d and ('pour y revenir' in d or 'au plus haut' in d)
-        res['fiche : tendances CT MT LT']=all(x in d for x in ['Tendance sur 1 mois · 20 jours','Tendance sur 2 mois et demi · 50 jours','Tendance sur 10 mois · 200 jours'])
+        res['fiche : tendances CT MT LT']=all(x in norm(dlg.get_by_label('Tendances',exact=True).inner_text()) for x in ['1 mois','2 mois et demi','10 mois'])
         # 1.9.8 : nouveau graphique (bougies, figures par un bouton)
         res['1J : double sommet en formation']='Double sommet en formation' in d
         res['1J : explication et règle']='Comment c’est repéré' in d and 'Ces figures sont des indices' in d

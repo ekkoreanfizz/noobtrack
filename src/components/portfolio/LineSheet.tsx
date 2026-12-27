@@ -29,8 +29,8 @@ export default function LineSheet({ state, set, position, accountName, list, onC
   const line = useMemo(() => withDiv ?? plainLine(state, position), [withDiv, state, position]);
   const actions = (
     <div className="flex gap-2">
-      <button type="button" onClick={() => onOrder('buy')} className="btn-primary px-3 py-1.5 text-[13px]">Acheter</button>
-      <button type="button" onClick={() => onOrder('sell')} className="btn border border-line bg-bg-card px-3 py-1.5 text-[13px] font-medium text-ink hover:bg-bg-hover">Vendre</button>
+      <button type="button" onClick={() => onOrder('buy')} className="btn bg-[#FBF8F1] px-3 py-1.5 text-[13px] font-semibold text-[#4A3021] hover:bg-white">Acheter</button>
+      <button type="button" onClick={() => onOrder('sell')} className="btn border border-white/50 bg-transparent px-3 py-1.5 text-[13px] font-medium text-white hover:bg-white/15">Vendre</button>
     </div>
   );
   return <LineSheetModal line={line} dividend={withDiv} state={state} set={set} accountName={accountName} actions={actions} list={list} onClose={onClose} />;

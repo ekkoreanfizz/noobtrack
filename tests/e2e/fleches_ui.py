@@ -34,13 +34,21 @@ with sync_playwright() as p:
     un=nom(); res['compteur']=norm(nav.inner_text()).startswith('1 / '); n=int(nav.inner_text().split('/')[1])
     nav.get_by_role('button',name='Titre suivant').click(); pg.wait_for_timeout(500); deux=nom()
     res['flèche : titre suivant']=deux!=un and nav.inner_text().startswith('2 /')
-    dlg.get_by_role('tab').nth(1).click(); choisi=dlg.locator('[role=tab][aria-selected=true]').inner_text().split('\n')[0]
     pg.keyboard.press('ArrowRight'); pg.wait_for_timeout(500)
     res['clavier : titre suivant']=nom() not in (un,deux) and nav.inner_text().startswith('3 /')
-    res['onglet gardé']=dlg.locator('[role=tab][aria-selected=true]').inner_text().split('\n')[0]==choisi
-    for _ in range(3): pg.keyboard.press('ArrowLeft'); pg.wait_for_timeout(200)
+    # Un ETF n'a pas d'onglet : l'onglet choisi sur une action revient à l'action suivante.
+    onglets=dlg.get_by_role('tab'); pas=2
+    def action():
+        global pas
+        pg.keyboard.press('ArrowRight'); pg.wait_for_timeout(500); pas+=1
+        while not onglets.count(): pg.keyboard.press('ArrowRight'); pg.wait_for_timeout(500); pas+=1
+        return nom()
+    une=action(); onglets.nth(1).click(); choisi=dlg.locator('[role=tab][aria-selected=true]').inner_text().split('\n')[0]
+    autre=action(); res['onglet gardé']=autre!=une and dlg.locator('[role=tab][aria-selected=true]').inner_text().split('\n')[0]==choisi
+    for _ in range(pas%n): pg.keyboard.press('ArrowLeft'); pg.wait_for_timeout(200)
+    pg.keyboard.press('ArrowLeft'); pg.wait_for_timeout(200)
     res['fait le tour']=nav.inner_text()==f'{n} / {n}'
-    pg.keyboard.press('ArrowRight'); pg.wait_for_timeout(300); dlg.get_by_role('tab').first.click(); pg.locator('.title-chart canvas').first.wait_for(timeout=15000); pg.wait_for_timeout(500)
+    pg.keyboard.press('ArrowRight'); pg.wait_for_timeout(300); (onglets.first.click() if onglets.count() else None); pg.locator('.title-chart canvas').first.wait_for(timeout=15000); pg.wait_for_timeout(500)
     res['retour au premier']=nom()==un
     pg.screenshot(path=f'{OUT}/fleches.png'); h=pg.locator('.title-chart').bounding_box()['height']
     dlg.get_by_role('button',name='Agrandir').click(); pg.wait_for_timeout(700); g=pg.locator('.title-chart').bounding_box()
