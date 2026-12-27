@@ -43,7 +43,7 @@ with sync_playwright() as p:
     s=st(pg,y); pl={x['name']:x for x in s['employeePlans']}
     res['relevé : solde remplacé']=pl['PERCO']['balance']==5100
     # suppression d'un mouvement + annuler
-    pg.get_by_role('button',name='Mouvements et années ›').nth(1).click(); pg.wait_for_timeout(300)  # refonte : mouvements dans chaque plan
+    pg.get_by_role('button',name='Mouvements et années').nth(1).click(); pg.wait_for_timeout(300)  # refonte : mouvements dans chaque plan
     pg.get_by_role('button',name='Plus d’actions sur ce mouvement').nth(1).click(); pg.get_by_role('menuitem',name='Supprimer le mouvement').click(); pg.wait_for_timeout(200)
     s=st(pg,y); pl2={x['name']:x for x in s['employeePlans']}
     pg.get_by_role('button',name='Annuler').click(); pg.wait_for_timeout(200)

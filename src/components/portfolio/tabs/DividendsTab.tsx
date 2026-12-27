@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Bar, BarChart, LabelList, ResponsiveContainer, XAxis, YAxis } from 'recharts';
 import type { AppState } from '@/types';
 import { computePositions, type ComputedPosition } from '@/positions';
@@ -7,7 +7,7 @@ import { DividendsCard, DividendsFinder, useFoundDividends, type DividendTarget 
 import UpcomingDividends from '@/components/portfolio/UpcomingDividends';
 import DividendProjection from '@/components/portfolio/DividendProjection';
 import { DashCard, DashTitle } from '@/components/dashboard/DashCard';
-import { Modal } from '@/components/ui';
+import InPlace from '@/components/InPlace';
 import { eur0, fr } from '@/format';
 
 const pct = (v: number | null) => (v === null ? '—' : `${fr(v, 1)}\u00a0%`);
@@ -15,7 +15,7 @@ const pct = (v: number | null) => (v === null ? '—' : `${fr(v, 1)}\u00a0%`);
 /** Investissements › Dividendes: the next 12 months, what was received year by year, what each title pays, and the projection. */
 export default function DividendsTab({ state, set, onOpenLine, onAdd }: { state: AppState; set: (fn: (p: AppState) => AppState) => void; onOpenLine: (p: ComputedPosition) => void; onAdd: (t: DividendTarget) => void }) {
   const [results, setResults] = useState<DivResults | 'panne' | null>(null);
-  const [list, setList] = useState(false), [finder, setFinder] = useState(false);
+  const [list, setList] = useState(false), [finder, setFinder] = useState(false), hide = useCallback(() => setList(false), []);
   const { found, status, search } = useFoundDividends(state);
   useEffect(() => {
     let live = true;
@@ -58,7 +58,7 @@ export default function DividendsTab({ state, set, onOpenLine, onAdd }: { state:
               </ResponsiveContainer>
             </div>
           ) : <p className="mt-3 text-[13px] text-ink-muted">Aucun dividende noté pour l’instant. L’appli peut retrouver ceux que tu as reçus.</p>}
-          <button type="button" onClick={() => setList(true)} className="mt-auto self-start pt-3 text-[13px] font-semibold text-brand hover:underline">Voir, chercher ou ajouter ›</button>
+          <button type="button" onClick={() => setList((v) => !v)} aria-expanded={list} className="mt-auto self-start pt-3 text-[13px] font-semibold text-brand hover:underline">Voir, chercher ou ajouter ›</button>
         </DashCard>
         <DashCard label="Ce que verse chaque titre">
           <DashTitle title="Ce que verse chaque titre" right={<span className="text-[12.5px] text-ink-muted">sur 12 mois</span>} />
@@ -74,10 +74,10 @@ export default function DividendsTab({ state, set, onOpenLine, onAdd }: { state:
               </table>)}
         </DashCard>
       </div>
+      {list && <InPlace label="Dividendes reçus" onClose={hide}>
+        <DividendsCard state={state} dividends={received} envOf={envOf} set={set} onAdd={() => onAdd({ envelopeId: '', ticker: '', name: '' })} />
+      </InPlace>}
       <DividendProjection state={state} />
-      <Modal open={list} onClose={() => setList(false)} title="Dividendes reçus" maxWidth="max-w-3xl">
-        <DividendsCard state={state} dividends={received} envOf={envOf} set={set} onAdd={() => { setList(false); onAdd({ envelopeId: '', ticker: '', name: '' }); }} />
-      </Modal>
     </>
   );
 }

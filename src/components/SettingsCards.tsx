@@ -153,7 +153,7 @@ export function BrokersCard({ state, set }: { state: AppState; set: (fn: (p: App
       </div>
       <button onClick={() => { setError(null); setForm(toForm()); }} className="mt-2 text-[13px] font-semibold text-brand hover:underline">+ Ajouter un courtier</button>
 
-      <Modal open={!!form} onClose={() => setForm(null)} title={form?.id ? 'Modifier le tarif' : 'Nouveau tarif de courtier'} maxWidth="max-w-lg">
+      <Modal side open={!!form} onClose={() => setForm(null)} title={form?.id ? 'Modifier le tarif' : 'Nouveau tarif de courtier'} maxWidth="max-w-lg">
         {form && preview && (
           <div className="flex flex-col gap-3.5">
             <label className="block"><span className="mb-1.5 block text-[12.5px] text-ink-muted">Nom</span>
@@ -176,7 +176,7 @@ export function BrokersCard({ state, set }: { state: AppState; set: (fn: (p: App
             </div>
             <p className="text-xs text-ink-muted">Recopie la grille de ta brochure tarifaire : en dessous du seuil, des frais fixes ; au-dessus, un pourcentage du montant de l’ordre.</p>
             {error && <p className="text-sm text-accent-red">{error}</p>}
-            <div className="flex justify-end gap-2"><button onClick={() => setForm(null)} className="btn-ghost">Annuler</button><button onClick={save} className="btn-primary">Enregistrer</button></div>
+            <div className="win-foot justify-end"><button onClick={() => setForm(null)} className="btn-ghost">Annuler</button><button onClick={save} className="btn-primary">Enregistrer</button></div>
           </div>
         )}
       </Modal>

@@ -27,7 +27,7 @@ export default function PriceRound({ list, onClose, onSave }: { list: Valuable[]
     setSeen(now); show(at + 1, now);
   };
   return (
-    <Modal open onClose={onClose} title={v ? 'Mettre à jour les prix' : 'Prix à jour'} maxWidth="max-w-lg">
+    <Modal side open onClose={onClose} title={v ? 'Mettre à jour les prix' : 'Prix à jour'} maxWidth="max-w-lg">
       {v ? (
         <div className="num grid gap-4 overflow-x-clip">
           <div className="h-2.5 overflow-hidden rounded-full bg-line" role="progressbar" aria-valuemin={0} aria-valuemax={queue.length} aria-valuenow={at} aria-label="Objets vus"><i className="block h-full rounded-full bg-accent-teal transition-[width] duration-500" style={{ width: `${(at / queue.length) * 100}%` }} /></div>

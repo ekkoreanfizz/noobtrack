@@ -42,7 +42,7 @@ export default function LoanForm({ loan, today, onClose, onSave }: { loan: Consu
   );
   const suggested = annuity(toNum(f.capital), toNum(f.rate), toNum(f.months));
   return (
-    <Modal open onClose={onClose} title={loan ? 'Modifier le crédit' : 'Ajouter un crédit'} maxWidth="max-w-xl">
+    <Modal side open onClose={onClose} title={loan ? 'Modifier le crédit' : 'Ajouter un crédit'} maxWidth="max-w-xl">
       <div className="flex flex-col gap-4">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <label className="block"><span className={lbl}>Nom</span><input value={f.name} onChange={(e) => up({ name: e.target.value })} placeholder="Ex. Crédit auto" className="input-base w-full" /></label>
@@ -64,7 +64,7 @@ export default function LoanForm({ loan, today, onClose, onSave }: { loan: Consu
         {l.remainingCredit > 0 && <p className="num rounded-lg bg-bg-base px-3.5 py-2.5 text-[13px] text-ink">Reste à payer ce mois-ci : <b>{eur(l.remainingCredit)}</b>. Il baissera tout seul chaque mois.</p>}
         <p className="text-xs text-ink-muted">Pour l’achat d’un bien, ajoute plutôt le crédit dans la page Immobilier : il apparaîtra ici.</p>
         {error && <p role="alert" className="text-sm text-accent-red">{error}</p>}
-        <div className="flex justify-end gap-2 border-t border-line pt-4">
+        <div className="win-foot justify-end">
           <button onClick={onClose} className="btn-ghost">Annuler</button>
           <button onClick={save} className="btn-primary">{loan ? 'Enregistrer' : 'Ajouter le crédit'}</button>
         </div>

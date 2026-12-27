@@ -128,7 +128,7 @@ export default function CloseAccount({ state, env, positions, onSave, onClose }:
 
         {noRate && <p role="alert" className="text-[12.5px] text-accent-red">Le cours du dollar n’a pas encore été lu : réessaie une fois connecté.</p>}
         {error && <p role="alert" className="text-[12.5px] text-accent-red">{error}</p>}
-        <div className="flex justify-end gap-2">
+        <div className="win-foot justify-end">
           <button type="button" onClick={onClose} className="btn-ghost">Annuler</button>
           <button type="button" disabled={!ready} onClick={() => onSave({ prices, received, parts: parts.map((p) => ({ to: p.id, amount: p.amount })) })} className="btn-primary disabled:opacity-40">Fermer le compte</button>
         </div>

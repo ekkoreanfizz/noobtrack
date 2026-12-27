@@ -1,7 +1,7 @@
 import { deletePlan } from '@/closedAccounts';
 import GlideBox from '@/components/GlideBox';
-import { useEffect, useRef, useState } from 'react';
-import { Briefcase, Landmark } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Briefcase, ChevronDown, Landmark } from 'lucide-react';
 import type { AppState, EmployeeFund, EmployeeMove, EmployeeMoveKind, EmployeePlan } from '@/types';
 import { isoLocal, eur, eur0, uid } from '@/format';
 import { RowMenu } from '@/components/ui';
@@ -32,7 +32,7 @@ export default function EmployeeSavings({ state, set, year }: { state: AppState;
   const [moveForm, setMoveForm] = useState<MoveForm | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [toDelete, setToDelete] = useState<EmployeePlan | null>(null);
-  const [detail, setDetail] = useState<string | null>(null);
+  const [detail, setDetail] = useState<string | null>(null), closeDetail = useCallback(() => setDetail(null), []);
   const [fundsOf, setFundsOf] = useState<string | null>(null);
   const [undo, setUndo] = useState<{ label: string; restore: () => void } | null>(null);
   const undoTimer = useRef<number>();
@@ -122,7 +122,7 @@ export default function EmployeeSavings({ state, set, year }: { state: AppState;
     employeePlans: m.kind === 'releve' || laterStatement(m) ? p.employeePlans : (p.employeePlans ?? []).map((x) => (x.id === m.planId ? { ...x, balance: +Math.max(0, x.balance - m.amount).toFixed(2) } : x)),
   })));
 
-  const card = DASH_FRAME;
+  const card = DASH_FRAME, opened = plans.findIndex((p) => p.id === detail);
   const btn = 'rounded-full border-[1.5px] border-line-strong/60 bg-bg-card px-4 py-1.5 text-[13px] font-semibold text-ink hover:bg-bg-hover';
   const tile = 'rounded-xl border-[1.5px] border-line bg-bg-hover/60 px-3 py-2.5';
 
@@ -143,7 +143,7 @@ export default function EmployeeSavings({ state, set, year }: { state: AppState;
         </section>
       ) : (
         <GlideBox order={plans.map((p) => p.id).join()} className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          {plans.map((p) => {
+          {plans.map((p, i) => {
             const retire = isRetirementPlan(p.kind);
             const av = p.available !== undefined ? Math.min(p.available, p.balance) : undefined;
             const inYear = (k: EmployeeMoveKind) => moves.filter((m) => m.planId === p.id && m.kind === k && m.date.startsWith(String(y))).reduce((s, m) => s + m.amount, 0);
@@ -154,7 +154,7 @@ export default function EmployeeSavings({ state, set, year }: { state: AppState;
             const cap = pass ? (pass * capRate) / 100 : undefined;
             const Icon = retire ? Landmark : Briefcase;
             return (
-              <section key={p.id} data-glide={p.id} className={`${card} flex flex-col px-5 py-4`}>
+              <section key={p.id} data-glide={p.id} style={{ order: i * 2 }} className={`${card} flex flex-col px-5 py-4 ${detail === p.id ? '!border-brand' : ''}`}>
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex min-w-0 items-center gap-2.5">
                     <span aria-hidden="true" className={`grid h-[30px] w-[30px] shrink-0 place-items-center rounded-lg ${retire ? 'bg-[#e3eef3] text-accent-blue' : 'bg-[#eef0e3] text-accent-teal'}`}><Icon size={15} /></span>
@@ -197,16 +197,17 @@ export default function EmployeeSavings({ state, set, year }: { state: AppState;
                 <div className="mt-auto flex flex-wrap items-center gap-2 pt-3.5">
                   <button onClick={() => openMove(p.id)} className="btn-primary rounded-full py-1.5 text-[13px]">Verser</button>
                   <button onClick={() => openMove(p.id, 'releve')} className={btn}>{p.funds?.length ? 'Mettre à jour les fonds' : 'Mettre à jour le solde'}</button>
-                  <button onClick={() => setDetail(p.id)} className="ml-auto text-[13px] font-semibold text-brand hover:underline">Mouvements et années ›</button>
+                  <button onClick={() => setDetail(detail === p.id ? null : p.id)} aria-expanded={detail === p.id} className="ml-auto flex items-center gap-1 text-[13px] font-semibold text-brand hover:underline">Mouvements et années <ChevronDown size={14} className={`transition-transform ${detail === p.id ? 'rotate-180' : ''}`} /></button>
                 </div>
               </section>
             );
           })}
+          {opened >= 0 && <div key={`detail-${plans[opened].id}`} style={{ order: (opened | 1) * 2 + 1 }} className="md:col-span-2">
+            <PlanMoves plan={plans[opened]} moves={moves} onDelete={delMove} onClose={closeDetail} /></div>}
         </GlideBox>
       )}
 
       {fundsOf && plans.some((p) => p.id === fundsOf) && <FundsModal plan={plans.find((p) => p.id === fundsOf)!} todayIso={todayIso} onClose={() => setFundsOf(null)} onSave={(f, d) => saveFunds(fundsOf, f, d)} />}
-      <PlanMoves plan={plans.find((p) => p.id === detail) ?? null} moves={moves} onDelete={delMove} onClose={() => setDetail(null)} />
 
       <PlanModals plans={plans} todayIso={todayIso} error={error} planForm={planForm} setPlanForm={setPlanForm} savePlan={savePlan}
         moveForm={moveForm} setMoveForm={setMoveForm} saveMove={saveMove} moveRetirement={moveRetirement} toDelete={toDelete} setToDelete={setToDelete}

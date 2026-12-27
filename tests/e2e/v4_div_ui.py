@@ -39,13 +39,13 @@ with sync_playwright() as p:
     res['liquidités +37,33']=abs(s['brokerEnvelopes'][0]['cash']-(cash0+37.33))<0.01
     pg.get_by_role('button',name='Voir, chercher ou ajouter ›').click(); pg.wait_for_timeout(400); pg.get_by_role('button',name='Chercher',exact=True).click(); pg.wait_for_timeout(800)
     res['nouvelle recherche : plus rien']='Aucun nouveau dividende' in norm(pg.get_by_role('dialog').last.inner_text())
-    # recherche dans l'historique (refonte : historique en fenêtre)
+    # recherche dans l'historique (historique ouvert dans la page)
     pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
     if pg.get_by_role('dialog').count(): pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
     pg.get_by_role('tab',name='Mes comptes').click(); pg.wait_for_timeout(400)
     pg.locator('button[title="Ouvrir PEA et ses lignes"]').click(); pg.wait_for_timeout(600)
     pg.get_by_role('button',name='Historique des opérations').first.click(); pg.wait_for_timeout(500)
-    h=pg.get_by_role('dialog')
+    h=pg.get_by_role('region',name='Historique · ')
     h.get_by_label('Chercher dans l’historique').fill('saint'); pg.wait_for_timeout(300)
     t=norm(h.inner_text())
     res['recherche historique : saint → 1']='1 opération trouvée' in t

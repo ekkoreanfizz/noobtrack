@@ -81,7 +81,7 @@ export default function Resources({ state, set }: { state: AppState; set: (fn: (
           )}
         </>
       )}
-      <Modal open={adding} onClose={() => setAdding(false)} title="Ajouter quelqu’un" maxWidth="max-w-[600px]"><AddPerson follows={follows} /></Modal>
+      <Modal side open={adding} onClose={() => setAdding(false)} title="Ajouter quelqu’un" maxWidth="max-w-[600px]"><AddPerson follows={follows} /></Modal>
     </div>
   );
 }

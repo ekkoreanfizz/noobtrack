@@ -38,7 +38,7 @@ with sync_playwright() as p:
     la_.fill('20000'); la_.press('Enter'); pg.wait_for_timeout(100)
     res['plafond : versement refusé']='de place avant le plafond' in norm(pg.inner_text('body')) and abs(next(a for a in st(pg,y)['savingsAccounts'] if a['name']=='Livret A')['balance']-8200)<0.01; la_.fill('')
     # suppression mouvement + annuler
-    pg.get_by_role('button',name='Mouvements ›').nth(1).click(); pg.wait_for_timeout(300)  # refonte : les mouvements s’ouvrent dans chaque livret
+    pg.get_by_role('button',name='Mouvements',exact=True).nth(1).click(); pg.wait_for_timeout(300)  # refonte : les mouvements s’ouvrent dans chaque livret
     pg.get_by_role('button',name='Plus d’actions sur ce mouvement').first.click(); pg.get_by_role('menuitem',name='Supprimer le mouvement').click(); pg.wait_for_timeout(200)
     s=st(pg,y); ld=next(a for a in s['savingsAccounts'] if a['name']=='LDDS')
     print(ld, [norm(x) for x in pg.locator('div.grid',has_text='RETRAIT').all_inner_texts()][:2]); res['suppr retrait rend 400']=abs(ld['balance']-3610)<0.01

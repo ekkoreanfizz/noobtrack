@@ -7,7 +7,7 @@ import { offerUndo } from '@/undo';
 import { isOpen } from '@/closeAccount';
 import ClosedAccounts from '@/components/portfolio/ClosedAccounts';
 import { accountEmptied, deleteAccount } from '@/closedAccounts';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useFundAutoFetch } from '@/fundFetch';
 import { RefreshCw } from 'lucide-react';
 import type { AppState, BrokerEnvelope, BrokerOrder, OrderSide } from '@/types';
@@ -22,6 +22,7 @@ import { DASH_FRAME } from '@/components/dashboard/DashCard';
 import { lineKind } from '@/exposureLines';
 import { dividendsOf } from '@/returnRate';
 import { fromStatements } from '@/contractApply';
+import InPlace from '@/components/InPlace';
 import History from '@/components/portfolio/History';
 import Breakdowns from '@/components/portfolio/Breakdowns';
 import { isWithdrawal } from '@/components/portfolio/orders';
@@ -72,16 +73,9 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
   const [refreshing, setRefreshing] = useState(false);
   const [refreshStatus, setRefreshStatus] = useState<{ ok: number; fail: number; missing: string[]; at: number } | null>(null);
   const [showAddOrderInEnv, setShowAddOrderInEnv] = useState(false);
-  const orderModalRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (showAddOrderInEnv && orderModalRef.current) {
-      orderModalRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
-  }, [showAddOrderInEnv]);
   const [priceFetch, setPriceFetch] = useState<{ loading: boolean; status: string | null; ok: boolean }>({ loading: false, status: null, ok: false });
   const [envToDelete, setEnvToDelete] = useState<BrokerEnvelope | null>(null);
   const [showCashPrompt, setShowCashPrompt] = useState<{ envelopeId: string; mode: 'deposit' | 'withdraw' } | null>(null);
-  const [cashPromptAmount, setCashPromptAmount] = useState('');
   const [selectedEnvId, setSelectedEnvId] = useState<string | null>(null);
   const [tab, setTab] = useState<InvestTab>('comptes');
   const [sheetOf, setSheetOf] = useState<ComputedPosition | null>(null);
@@ -246,7 +240,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
   };
 
   const custom = useCustomPage('noobtrack-invest-layout', BREAKDOWN_EXTRAS, BREAKDOWN_BACK);
-  const [panel, setPanel] = useState<'historique' | 'versements' | null>(null);
+  const [panel, setPanel] = useState<'historique' | 'versements' | null>(null), closePanel = useCallback(() => setPanel(null), []);
   const held = positions.filter((p) => p.qty > 0);
   const mixAll = { etf: 0, stock: 0, cash: totals.totalCash };
   for (const p of held) mixAll[lineKind(holdingOf(p))] += p.value;
@@ -297,9 +291,14 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
 
       {/* Vue d’un compte */}
       {viewEnv && <AccountView state={state} set={set} viewEnv={viewEnv} fx={fx} refreshing={refreshing} envOf={envOf} envPositionsOf={envPositionsOf} holdingOf={holdingOf}
-        openOrder={openOrder} openEditPosition={openEditPosition} setPositionToDelete={setPositionToDelete} setEnvToDelete={setEnvToDelete} setShowCashPrompt={setShowCashPrompt}
+        openOrder={openOrder} openEditPosition={openEditPosition} setPositionToDelete={setPositionToDelete} setEnvToDelete={setEnvToDelete} cashPrompt={showCashPrompt} setShowCashPrompt={setShowCashPrompt} quickCashAdjust={quickCashAdjust}
         setDividendFor={setDividendFor} setContractImport={setContractImport}
-        onBack={() => setSelectedEnvId(null)} onShowDca={() => setPanel('versements')} onShowHistory={() => setPanel('historique')} />}
+        onBack={() => { setPanel(null); setShowCashPrompt(null); setSelectedEnvId(null); }} onShowDca={() => setPanel('versements')} onShowHistory={() => setPanel('historique')} />}
+
+      {viewEnv && panel === 'historique' && <InPlace label={`Historique · ${viewEnv.name}`} onClose={closePanel}>
+        <History bare orders={scopeOrders} view={view} envelopes={state.brokerEnvelopes} onEdit={openEditOrder} onDelete={deleteOrder}
+          onOwned={(o, owned) => set((p) => ({ ...p, brokerOrders: p.brokerOrders.map((x) => (x.id === o.id ? { ...x, owned: owned || undefined } : x)) }))} />
+      </InPlace>}
 
       {showAddEnv && <NewAccountForm state={state} set={set} fx={fx} onClose={() => setShowAddEnv(false)} />}
 
@@ -320,11 +319,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
         onAddDividend={() => setDividendFor({ envelopeId: '', ticker: '', name: '' })} onImportStatement={(id) => setContractImport(id)} />
       <CustomBar labels={view === 'all' ? OVERVIEW_LABELS : LABELS} /></>}
 
-      <Modal open={panel === 'historique'} onClose={() => setPanel(null)} title={view === 'all' ? 'Historique des opérations' : `Historique · ${viewEnv?.name ?? ''}`} maxWidth="max-w-4xl">
-        <History orders={scopeOrders} view={view} envelopes={state.brokerEnvelopes} onEdit={openEditOrder} onDelete={deleteOrder}
-          onOwned={(o, owned) => set((p) => ({ ...p, brokerOrders: p.brokerOrders.map((x) => (x.id === o.id ? { ...x, owned: owned || undefined } : x)) }))} />
-      </Modal>
-      <Modal open={panel === 'versements'} onClose={() => setPanel(null)} title={view === 'all' ? 'Versements programmés' : `Versements programmés · ${viewEnv?.name ?? ''}`} maxWidth="max-w-3xl">
+      <Modal side open={panel === 'versements'} onClose={() => setPanel(null)} title={view === 'all' ? 'Versements programmés' : `Versements programmés · ${viewEnv?.name ?? ''}`} maxWidth="max-w-3xl">
         <DcaSection state={state} set={set} schedules={scopeDca} open={showAddDca} onOpen={() => setShowAddDca(true)} onClose={() => setShowAddDca(false)} />
       </Modal>
 
@@ -366,9 +361,8 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
 
       {/* Delete DCA confirmation */}
       {/* Panneau « Nouvel ordre » (à droite) */}
-      <OrderPanel order={order} state={state} set={set} positions={positions} scopePositions={scopePositions} envOf={envOf} orderModalRef={orderModalRef}
+      <OrderPanel order={order} state={state} set={set} positions={positions} scopePositions={scopePositions} envOf={envOf}
         showAddOrderInEnv={showAddOrderInEnv} setShowAddOrderInEnv={setShowAddOrderInEnv} priceFetch={priceFetch} showManualTicker={showManualTicker} setShowManualTicker={setShowManualTicker}
-        showCashPrompt={showCashPrompt} setShowCashPrompt={setShowCashPrompt} cashPromptAmount={cashPromptAmount} setCashPromptAmount={setCashPromptAmount} quickCashAdjust={quickCashAdjust}
         dividendFor={dividendFor} setDividendFor={setDividendFor} contractImport={contractImport} setContractImport={setContractImport} />
     </div>
     </CustomProvider>

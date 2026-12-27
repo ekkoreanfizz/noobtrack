@@ -30,7 +30,7 @@ export default function MoveModal({ start, accounts, todayIso, onClose, onSave }
   };
   const seg = (on: boolean) => `flex-1 rounded-md py-1.5 ${on ? 'bg-bg-card font-semibold text-ink shadow-sm' : 'text-ink-muted'}`;
   return (
-    <Modal open onClose={onClose} title={move.inBalance ? 'Ancien mouvement' : 'Intérêts reçus'} maxWidth="max-w-md">
+    <Modal side open onClose={onClose} title={move.inBalance ? 'Ancien mouvement' : 'Intérêts reçus'} maxWidth="max-w-md">
       <div className="flex flex-col gap-3.5">
         {move.inBalance && <div role="radiogroup" aria-label="Sens" className="flex gap-1 rounded-lg bg-bg-hover p-1 text-sm">
           {SIDES.map((s) => (
@@ -51,7 +51,7 @@ export default function MoveModal({ start, accounts, todayIso, onClose, onSave }
         <p className="text-[13px] text-ink-muted">{move.inBalance ? 'Le solde ne bouge pas : il contient déjà ce mouvement. Il servira à la courbe et au total de l’année.' : 'Le solde du livret monte de ce montant.'}</p>
         {acc && amount > 0 && !move.inBalance && <p className="num text-[13px] text-ink-muted">Solde après : <strong className="text-ink">{eur(acc.balance + delta)}</strong></p>}
         {error && <p className="text-sm text-accent-red">{error}</p>}
-        <div className="flex justify-end gap-2 pt-1">
+        <div className="win-foot justify-end">
           <button onClick={onClose} className="btn-ghost">Annuler</button>
           <button onClick={submit} className="btn-primary">Enregistrer {move.side === 'interest' ? 'les intérêts' : `le ${word}`}</button>
         </div>

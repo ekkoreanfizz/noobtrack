@@ -1,6 +1,6 @@
 ---
 paths:
-  - "src/components/{Dashboard,DashboardLayout,CustomBlocks,CustomCards,CustomPanel,FoldCard,HiddenCards,ErrorBoundary,Sidebar,ZoomControl,PageTabs,Amount,Loading,Unfold,Toast,SideSheet,GlideBox,SaveButton,ui}.tsx"
+  - "src/components/{Dashboard,DashboardLayout,CustomBlocks,CustomCards,CustomPanel,FoldCard,HiddenCards,ErrorBoundary,Sidebar,ZoomControl,PageTabs,Amount,Loading,Unfold,Toast,InPlace,GlideBox,SaveButton,ui}.tsx"
   - "src/components/dashboard/**"
   - "src/components/**/*Hero.tsx"
   - "src/components/**/*Band.tsx"
@@ -19,6 +19,12 @@ paths:
   Contrôlé par `tests/e2e/hauteurs_ui.py`.
 - Classe `.amount-boxes` (`index.css`) pour toute rangée de cases avec des montants. Test `debordements_ui.py` (détecteur `debords.py`).
 
+## Fenêtres (règle validée par Aubin le 27/12/2026)
+- Petit détail (mouvements, historique, dividendes reçus, ventes d'un compte fermé) : dans la page, sous ce qu'on a cliqué, avec `InPlace` (pleine largeur dans une grille : `order`). Liquidités : `portfolio/CashForm`, dans la case même.
+- Tout ce qui se remplit ou se compare : `<Modal side>`, panneau à droite, page nette et qui défile encore ; un clic sur la page ferme, sauf si quelque chose a été saisi.
+- Au centre avec un fond flou (`Modal` sans `side`) : supprimer, tout effacer, restaurer, fermer un compte, mot de passe, fiche d'un titre, vidéo.
+- Boutons du bas : classe `win-foot` (toujours visibles quand le contenu défile), enfant direct du bloc qui remplit la fenêtre.
+
 ## Zoom
 - Zoom automatique de toute l'appli `src/uiZoom.ts` (`uiZoomFor(w,h)` = largeur/1440 bornée par hauteur/820, 0,8–1,4 ; `zoom` + `--ui-zoom` sur <html>) : hauteurs en vh → `calc(Nvh/var(--ui-zoom,1))`,
   positions écran (getBoundingClientRect, clientX) → diviser par `currentUiZoom()` (RowMenu, ExposureMap).
@@ -32,7 +38,7 @@ paths:
 - Tests : `tests/e2e/perso_ui.py` ; `show_all_dash(pg)` et `show_all_invest(pg)` (`seed.py`) affichent les cartes masquées.
 
 ## Mouvements (~¼ s, rien d'autre)
-- `src/motion.ts` (rien si Windows est réglé sans animations), entrée de page `.page-in`, `FoldCard` déplié en hauteur, `Unfold`, fermeture douce `useSoftExit.ts` (copie figée de l'élément ; `Modal`, `Toast`, `SideSheet`),
+- `src/motion.ts` (rien si Windows est réglé sans animations), entrée de page `.page-in`, `FoldCard` déplié en hauteur, `Unfold`, fermeture douce `useSoftExit.ts` (copie figée de l'élément ; `Modal`, `Toast`),
   marque qui glisse `slidingMark.ts` (un seul écouteur, lancé dans `App`), `useGlide.ts` + `GlideBox` (lignes marquées `data-glide`), `useSlideIn`, `swap` (un contenu en remplace un autre dans le même cadre : écran de verrouillage).
 - `Loading` (formes grises, à la place des « Lecture… » dans les cartes), `Amount` (ancien → nouveau montant ; jamais depuis zéro). Pas de courbe redessinée ni d'effet au défilement.
 - `savedMark.ts` (« Enregistré » là où était un bouton « Enregistrer… » qui a fermé sa fenêtre, muet si un message apparaît), `SaveButton` (confirme sur place). Test : `tests/e2e/anim_ui.py`.

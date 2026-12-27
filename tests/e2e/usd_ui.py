@@ -50,12 +50,12 @@ with sync_playwright() as p:
     fee_usd=(o['fees']+o['ttf'])*1.0865
     res['ordre : prix € + $ + taux']=o.get('currency')=='USD' and o['priceCcy']==201.1 and abs(o['price']-201.1/1.0865)<1e-6
     res['liquidités débitées en $']=abs(e['cash']-(1700-603.3-fee_usd))<0.01
-    pg.get_by_role('button',name='Historique des opérations').first.click(); pg.wait_for_timeout(500)  # refonte : historique en fenêtre
-    t=norm(pg.get_by_role('dialog').inner_text()); pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
+    pg.get_by_role('button',name='Historique des opérations').first.click(); pg.wait_for_timeout(500)  # historique ouvert dans la page
+    t=norm(pg.get_by_role('region',name='Historique · ').inner_text()); pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
     res['historique en $']='201,10 $ (1 € = 1,0865 $)' in t and f"−{fee_usd+603.3:.2f} $".replace('.',',') in t
     # dépôt
     pg.get_by_role('button',name='Déposer').first.click(); pg.wait_for_timeout(300)
-    res['dépôt : montant en $']=pg.get_by_text('Montant ($)').count()==1
+    res['dépôt : montant en $']=pg.get_by_label('Montant ($)').count()==1
     pg.locator('input[inputmode=decimal]').last.fill('100'); pg.keyboard.press('Enter'); pg.wait_for_timeout(500)
     s=state(pg,y); e2=next(x for x in s['brokerEnvelopes'] if x['name']=='CTO US')
     res['dépôt +100 $']=abs(e2['cash']-e['cash']-100)<0.01
@@ -78,7 +78,7 @@ with sync_playwright() as p:
     # supprimer le dépôt rend le cash
     pg.locator('button[title="Ouvrir CTO US et ses lignes"]').click(); pg.wait_for_timeout(500)  # refonte : vue d’un compte
     pg.get_by_role('button',name='Historique des opérations').first.click(); pg.wait_for_timeout(500)
-    hist=pg.get_by_role('dialog').locator('div.grid',has_text='APPORT').first
+    hist=pg.get_by_role('region',name='Historique · ').locator('div.grid',has_text='APPORT').first
     hist.get_by_role('button',name='Plus d’actions sur cette opération').click(); pg.get_by_role('menuitem',name='Supprimer l’opération').click(); pg.wait_for_timeout(300)
     t=norm(pg.inner_text('body'))
     res['suppression immédiate avec Annuler']='Apport supprimé' in t and pg.get_by_role('button',name='Annuler').count()>0

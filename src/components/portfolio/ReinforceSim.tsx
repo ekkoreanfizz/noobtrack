@@ -53,7 +53,7 @@ export default function ReinforceSim({ p, env, holding, state, stocks, onOrder, 
   const usd = env.currency === 'USD';
   const tile = 'rounded-lg bg-bg-hover px-3 py-2';
   return (
-    <Modal open onClose={onClose} title={`Et si je renforce ${p.name} ?`} maxWidth="max-w-2xl">
+    <Modal side open onClose={onClose} title={`Et si je renforce ${p.name} ?`} maxWidth="max-w-2xl">
       <p className="-mt-2 text-[13px] text-ink-muted">{env.name} · cours {eur(p.price)}</p>
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <label className="flex items-center gap-2 text-[13px] text-ink">Montant
@@ -74,7 +74,7 @@ export default function ReinforceSim({ p, env, holding, state, stocks, onOrder, 
               : <div className="text-[13px] text-ink-muted">pas de dividende versé ces 12 derniers mois</div>}</div>
         </div>
       )}
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+      <div className="mt-4 win-foot flex-wrap justify-between">
         <span className="text-[11.5px] text-ink-faint">Simulation seulement : rien n’est enregistré tant que tu ne passes pas l’ordre.</span>
         <div className="flex gap-2"><button onClick={onClose} className="btn border border-line bg-bg-card text-ink">Fermer</button><button onClick={onOrder} className="btn-primary">Passer un ordre</button></div>
       </div>

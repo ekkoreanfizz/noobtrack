@@ -26,7 +26,7 @@ export default function PropertyForm({ asset, fixCredit, today, onClose, onSave 
     onSave({ ...a, valueDate: a.estimatedValue !== asset.estimatedValue ? isoLocal() : asset.valueDate });
   };
   return (
-    <Modal open onClose={onClose} title="Modifier le bien" maxWidth="max-w-2xl">
+    <Modal side open onClose={onClose} title="Modifier le bien" maxWidth="max-w-2xl">
       <form className="flex flex-col gap-5" onSubmit={(e) => { e.preventDefault(); save(); }}>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <label className="block"><span className={label}>Nom</span><input value={f.name} onChange={(e) => put({ name: e.target.value })} className="input-base w-full" /></label>
@@ -67,7 +67,7 @@ export default function PropertyForm({ asset, fixCredit, today, onClose, onSave 
           )}
         </div>
         {error && <p role="alert" className="text-sm text-accent-red">{error}</p>}
-        <div className="flex justify-end gap-2 border-t-[1.5px] border-line pt-4">
+        <div className="win-foot justify-end">
           <button type="button" onClick={onClose} className="btn-ghost">Annuler</button>
           <button className="btn-primary">Enregistrer</button>
         </div>

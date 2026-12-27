@@ -126,7 +126,7 @@ export function useLineEdits({ state, set }: LineEditsCtx) {
   const modals = (
     <>
       {/* Edit position modal */}
-      <Modal open={!!editingPosition} onClose={() => setEditingPosition(null)} title="Modifier la position" maxWidth="max-w-md">
+      <Modal side open={!!editingPosition} onClose={() => setEditingPosition(null)} title="Modifier la position" maxWidth="max-w-md">
         {editingPosition && (
           <div>
             <p className="text-sm text-ink-muted mb-4">
@@ -153,7 +153,7 @@ export function useLineEdits({ state, set }: LineEditsCtx) {
             {editPosError && (
               <div className="mb-3 rounded-lg border border-accent-red/30 bg-accent-red/10 px-3 py-2 text-sm text-accent-red">{editPosError}</div>
             )}
-            <div className="flex justify-end gap-2 mt-2">
+            <div className="win-foot justify-end mt-2">
               <button onClick={() => setEditingPosition(null)} className="btn-ghost">Annuler</button>
               <button onClick={submitEditPosition} className="btn-primary">Enregistrer</button>
             </div>
@@ -162,7 +162,7 @@ export function useLineEdits({ state, set }: LineEditsCtx) {
       </Modal>
 
       {/* Edit order modal */}
-      <Modal open={!!editingOrder} onClose={() => setEditingOrder(null)} title="Modifier l'ordre" maxWidth="max-w-md">
+      <Modal side open={!!editingOrder} onClose={() => setEditingOrder(null)} title="Modifier l'ordre" maxWidth="max-w-md">
         {editingOrder && (
           <div>
             <p className="text-sm text-ink-muted mb-4">
@@ -186,7 +186,7 @@ export function useLineEdits({ state, set }: LineEditsCtx) {
             {editOrderError && (
               <div className="mb-3 rounded-lg border border-accent-red/30 bg-accent-red/10 px-3 py-2 text-sm text-accent-red">{editOrderError}</div>
             )}
-            <div className="flex justify-end gap-2 mt-2">
+            <div className="win-foot justify-end mt-2">
               <button onClick={() => setEditingOrder(null)} className="btn-ghost">Annuler</button>
               <button onClick={submitEditOrder} className="btn-primary">Enregistrer</button>
             </div>

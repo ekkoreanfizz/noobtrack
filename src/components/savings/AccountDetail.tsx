@@ -1,9 +1,10 @@
 import GlideBox from '@/components/GlideBox';
-import { useEffect, useRef, useState } from 'react';
-import { ArrowDownLeft, ArrowUpRight, X } from 'lucide-react';
+import { useState } from 'react';
+import { ArrowDownLeft, ArrowUpRight } from 'lucide-react';
 import type { SavingsAccount, SavingsDeposit } from '@/types';
 import { eur } from '@/format';
 import { RowMenu } from '@/components/ui';
+import InPlace from '@/components/InPlace';
 import SavingsYears from '@/components/SavingsYears';
 
 const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
@@ -28,19 +29,9 @@ export default function AccountDetail({ account, deposits, actions, onClose, onP
   const moves = deposits.map((d, i) => ({ d, i })).filter(({ d }) => d.accountId === account.id)
     .sort((a, b) => b.d.date.localeCompare(a.d.date) || b.i - a.i).map(({ d }) => d);
   const shown = all ? moves : moves.slice(0, 8);
-  /* Opened under the fold: the page goes down just enough to show it. */
-  const box = useRef<HTMLElement>(null);
-  useEffect(() => { box.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, [account.id]);
-  /* Escape closes it, unless a menu or a window is open over the page. */
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !e.defaultPrevented && !document.querySelector('[role=dialog], [role=menu]')) onClose(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
   return (
-    <section ref={box} aria-label={`Mouvements · ${account.name}`} className="relative scroll-my-4 rounded-2xl border-[1.5px] border-brand bg-bg-card px-5 py-4">
-        <button type="button" onClick={onClose} aria-label="Fermer" title="Fermer (Échap)" className="absolute right-3 top-3 grid h-7 w-7 place-items-center rounded-full text-ink-muted hover:bg-bg-hover hover:text-ink"><X size={16} /></button>
-        <div className="grid items-start gap-x-8 gap-y-5 pr-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+    <InPlace label={`Mouvements · ${account.name}`} onClose={onClose}>
+        <div className="grid items-start gap-x-8 gap-y-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
           <section aria-label="Mouvements">
             <div className="flex items-center justify-between gap-2 border-b-[1.5px] border-line pb-2">
               <h3 className="text-[15px] font-semibold text-ink">{account.name} · mouvements</h3>
@@ -72,6 +63,6 @@ export default function AccountDetail({ account, deposits, actions, onClose, onP
           </section>
           <SavingsYears accounts={[account]} deposits={deposits.filter((d) => d.accountId === account.id)} />
         </div>
-    </section>
+    </InPlace>
   );
 }

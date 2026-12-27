@@ -29,7 +29,7 @@ export default function FundsModal({ plan, todayIso, onSave, onClose }: {
   };
   const cell = 'input-base w-full';
   return (
-    <Modal open onClose={onClose} title={`${plan.name} · tes fonds`} maxWidth="max-w-3xl">
+    <Modal side open onClose={onClose} title={`${plan.name} · tes fonds`} maxWidth="max-w-3xl">
       <div className="flex flex-col gap-3.5">
         <p className="text-[13px] text-ink-muted">Recopie les fonds de ton relevé : le nombre de parts et la valeur d’une part. Le solde du plan devient leur total.</p>
         <div className="grid grid-cols-[minmax(0,1fr)_120px_100px_110px_96px_28px] gap-2 text-[12px] text-ink-muted">
@@ -52,7 +52,7 @@ export default function FundsModal({ plan, todayIso, onSave, onClose }: {
           <div className="text-right"><div className="text-[12.5px] text-ink-muted">Nouveau solde du plan</div><div className="font-display text-[20px] font-semibold text-ink">{eur(total)}</div></div>
         </div>
         {error && <p className="text-sm text-accent-red">{error}</p>}
-        <div className="flex justify-end gap-2"><button onClick={onClose} className="btn-ghost">Annuler</button><button onClick={save} className="btn-primary">Enregistrer</button></div>
+        <div className="win-foot justify-end"><button onClick={onClose} className="btn-ghost">Annuler</button><button onClick={save} className="btn-primary">Enregistrer</button></div>
       </div>
     </Modal>
   );

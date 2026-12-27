@@ -38,7 +38,7 @@ export default function ValuableForm({ initial, known, onClose, onSave }: { init
   const chip = (on: boolean) => `rounded-full border-[1.5px] px-2.5 py-1 text-[12.5px] transition-colors ${on ? 'border-brand bg-brand font-semibold text-on-brand' : 'border-line bg-bg-card text-ink-muted hover:text-ink'}`;
 
   return (
-    <Modal open onClose={onClose} title={initial ? 'Modifier l’objet' : 'Ajouter un objet'} maxWidth="max-w-lg">
+    <Modal side open onClose={onClose} title={initial ? 'Modifier l’objet' : 'Ajouter un objet'} maxWidth="max-w-lg">
       <form className="num grid gap-3.5" onSubmit={(e) => { e.preventDefault(); save(); }}>
         <div className="flex items-end gap-4">
           <Drawing v={{ name: name || 'objet', category, shelf, quantity: n }} className="h-[84px] w-[96px] shrink-0" />
@@ -69,7 +69,7 @@ export default function ValuableForm({ initial, known, onClose, onSave }: { init
         </div>
         {n > 1 && num(value) > 0 && <p className="text-[13px] text-ink">Soit {eur0(num(value) * n)} pour les {n}.</p>}
         {error && <p role="alert" className="text-[13px] text-accent-red">{error}</p>}
-        <div className="flex justify-end gap-2 pt-1">
+        <div className="win-foot justify-end">
           <button type="button" onClick={onClose} className="btn-ghost">Annuler</button>
           <button className="btn-primary">{initial ? 'Enregistrer' : 'Ajouter'}</button>
         </div>

@@ -19,7 +19,7 @@ export default function ObjectWindow({ v, onClose, onPrice, onEdit, onDelete }: 
   useEffect(() => { if (!calm()) chart.current?.querySelectorAll('i').forEach((b, i) => b.animate([{ transform: 'scaleY(0.3)' }, { transform: 'none' }], { duration: 260 + i * 40, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' })); }, []);
   const typed = Number(price) || 0;
   return (
-    <Modal open onClose={onClose} title={v.name} maxWidth="max-w-xl">
+    <Modal side open onClose={onClose} title={v.name} maxWidth="max-w-xl">
       <div className="num grid gap-5">
         <div className="grid items-center gap-5 sm:grid-cols-[190px_minmax(0,1fr)]">
           <div className="grid h-[180px] rounded-2xl bg-bg-card p-4 [align-items:end] [justify-items:center]"><Drawing v={v} className="h-[146px] max-w-full" /></div>

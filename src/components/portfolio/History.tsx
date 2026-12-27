@@ -10,7 +10,8 @@ import { orderAmount, typeLabel } from '@/components/portfolio/orders';
 const card = 'rounded-xl border border-line bg-bg-card';
 
 /** History of the operations of the account (or of all accounts), the latest first, with a search. */
-export default function History({ orders, view, envelopes, onEdit, onDelete, onOwned }: {
+export default function History({ orders, view, envelopes, onEdit, onDelete, onOwned, bare }: {
+  /** Inside a frame that is already drawn: ten operations at once, without a second frame. */ bare?: boolean;
   orders: BrokerOrder[]; view: string; envelopes: BrokerEnvelope[];
   onEdit: (o: BrokerOrder) => void; onDelete: (o: BrokerOrder) => void; onOwned: (o: BrokerOrder, owned: boolean) => void;
 }) {
@@ -35,10 +36,11 @@ export default function History({ orders, view, envelopes, onEdit, onDelete, onO
     });
   })();
 
-  if (!scopeOrders.length) return null;
-  const rows = histQuery ? histOrders : showEnvHistory ? scopeOrders : scopeOrders.slice(0, 3);
+  const few = bare ? 10 : 3;
+  if (!scopeOrders.length) return bare ? <p className="text-[13.5px] text-ink-muted">Aucune opération notée.</p> : null;
+  const rows = histQuery ? histOrders : showEnvHistory ? scopeOrders : scopeOrders.slice(0, few);
   return (
-        <section className={`${card} px-5 py-4`}>
+        <section className={bare ? '' : `${card} px-5 py-4`}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-[15px] font-semibold text-ink">Historique <span className="font-normal text-ink-muted">· {plural(scopeOrders.length, 'opération')}</span></h2>
             <div className="flex items-center gap-3">
@@ -48,7 +50,7 @@ export default function History({ orders, view, envelopes, onEdit, onDelete, onO
                   <input type="search" value={histQuery} onChange={(e) => setHistQuery(e.target.value)} placeholder="Nom, date, montant…" aria-label="Chercher dans l’historique" className="input-base w-52 py-1.5 pl-8 text-[13px]" />
                 </label>
               )}
-              {scopeOrders.length > 3 && !histQuery && <button onClick={() => setShowEnvHistory((s) => !s)} className="text-[13px] font-semibold text-brand hover:underline">{showEnvHistory ? 'Réduire' : 'Tout afficher ›'}</button>}
+              {scopeOrders.length > few && !histQuery && <button onClick={() => setShowEnvHistory((s) => !s)} className="text-[13px] font-semibold text-brand hover:underline">{showEnvHistory ? 'Réduire' : 'Tout afficher ›'}</button>}
             </div>
           </div>
           {histQuery && <p className="mt-1 text-xs text-ink-muted">{plural(histOrders.length, 'opération trouvée', 'opérations trouvées')}</p>}

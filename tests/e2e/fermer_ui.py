@@ -33,7 +33,7 @@ with sync_playwright() as p:
     res['compte fermé affiché']='12 371,40 €' in t and '+196,06 €' in t
     res['plus dans les comptes ouverts']=pg.locator('button[title="Ouvrir PEA et ses lignes"]').count()==0
     pg.wait_for_timeout(600); pg.get_by_role('region',name='Tes comptes').screenshot(path=f'{OUT}/fermer_comptes.png')
-    f.get_by_role('button',name='Ventes et gains').click(); m=pg.get_by_role('dialog'); m.wait_for(); t=norm(m.inner_text())
+    f.get_by_role('button',name='Ventes et gains').click(); m=pg.get_by_role('region',name='PEA · ventes et gains'); m.wait_for(); t=norm(m.inner_text())
     res['ventes gardées, sans suppression']='Plus-values réalisées' in t and '17 opérations' in t and m.get_by_role('button',name='Plus d’actions').count()==0
     m.screenshot(path=f'{OUT}/fermer_ventes.png'); pg.keyboard.press('Escape'); pg.wait_for_timeout(500)
     s=state()['years'][y]; res['livrets crédités']=[a['balance'] for a in s['savingsAccounts']]==[22950,7031.4]

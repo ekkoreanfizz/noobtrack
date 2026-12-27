@@ -32,7 +32,7 @@ export default function LoanChangeWindow({ a, today, onClose, onSave }: { a: Rea
   const bar = (v: number, own: boolean) => <div className={`h-[26px] rounded-[7px] transition-[width] duration-300 ${own ? 'bg-accent-teal' : 'bg-line-strong'}`} style={{ width: `${Math.max(1, (v / top) * 100)}%` }} />;
 
   return (
-    <Modal open onClose={onClose} title={`Mon prêt change · ${a.name}`} maxWidth="max-w-[860px]">
+    <Modal side open onClose={onClose} title={`Mon prêt change · ${a.name}`} maxWidth="max-w-[860px]">
       <form className="num grid gap-5" onSubmit={(e) => { e.preventDefault(); if (c) onSave(change); }}>
         <div role="radiogroup" aria-label="Ce qui change" className="grid gap-2.5 sm:grid-cols-2">
           {HOWS.map(([k, name, sub]) => (
@@ -70,7 +70,7 @@ export default function LoanChangeWindow({ a, today, onClose, onSave }: { a: Rea
             </>}
           </div>
         </div>
-        <div className="flex flex-wrap justify-end gap-2">
+        <div className="win-foot justify-end">
           <button type="button" onClick={onClose} className="btn-ghost">Annuler</button>
           <button disabled={!c} className="btn-primary disabled:opacity-40">Enregistrer ce prêt</button>
         </div>

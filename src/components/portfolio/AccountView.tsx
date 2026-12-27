@@ -1,5 +1,6 @@
 import Unfold from '@/components/Unfold';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
+import CashForm from '@/components/portfolio/CashForm';
 import CloseAccount from '@/components/portfolio/CloseAccount';
 import { closeAccount } from '@/closeAccount';
 import { offerUndo } from '@/undo';
@@ -38,6 +39,7 @@ export interface AccountProps {
   openEditPosition: (pos: ComputedPosition) => void;
   setPositionToDelete: (p: ComputedPosition | null) => void;
   setEnvToDelete: (e: BrokerEnvelope | null) => void;
+  cashPrompt: { envelopeId: string; mode: 'deposit' | 'withdraw' } | null; quickCashAdjust: (envelopeId: string, delta: number) => void;
   setShowCashPrompt: (v: { envelopeId: string; mode: 'deposit' | 'withdraw' } | null) => void;
   setDividendFor: (t: DividendTarget | null) => void;
   setContractImport: (id: string | null) => void;
@@ -46,7 +48,8 @@ export interface AccountProps {
 /** One account: its header (value, cash, fiscal status), its lines table and their actions. */
 
 export default function AccountView(props: AccountProps) {
-  const { state, set, viewEnv, fx, refreshing, envOf, envPositionsOf, holdingOf, openOrder, openEditPosition, setPositionToDelete, setEnvToDelete, setShowCashPrompt, setDividendFor, setContractImport, onBack, onShowDca, onShowHistory } = props;
+  const { state, set, viewEnv, fx, refreshing, envOf, envPositionsOf, holdingOf, openOrder, openEditPosition, setPositionToDelete, setEnvToDelete, cashPrompt, quickCashAdjust, setShowCashPrompt, setDividendFor, setContractImport, onBack, onShowDca, onShowHistory } = props;
+  const closeCash = useCallback(() => setShowCashPrompt(null), [setShowCashPrompt]);
   const [envNameDraft, setEnvNameDraft] = useState('');
   const [isRenamingEnv, setIsRenamingEnv] = useState(false);
   const [lineFilter, setLineFilter] = useLineKind();
@@ -224,8 +227,9 @@ export default function AccountView(props: AccountProps) {
         orders={heroOrders} dividends={dividendsOf(heroOrders, [viewEnv], state.dividends, true)} curveLabel={`Performance du ${viewEnv.name}`}
         boxes={<>
           <HeroBox label="Liquidités" value={money(viewEnv.cash, viewEnv.id, 0)} title="Argent posé sur le compte, pas encore investi">
+            {cashPrompt?.envelopeId === viewEnv.id ? <CashForm mode={cashPrompt.mode} currency={viewEnv.currency === 'USD' ? '$' : '€'} onSave={(d) => quickCashAdjust(viewEnv.id, d)} onClose={closeCash} /> : <>
             <button onClick={() => setShowCashPrompt({ envelopeId: viewEnv.id, mode: 'deposit' })} className="font-semibold text-white underline">Déposer</button>
-            {' · '}<button onClick={() => setShowCashPrompt({ envelopeId: viewEnv.id, mode: 'withdraw' })} disabled={viewEnv.cash <= 0} className="font-semibold text-white underline disabled:opacity-40">Retirer</button>
+            {' · '}<button onClick={() => setShowCashPrompt({ envelopeId: viewEnv.id, mode: 'withdraw' })} disabled={viewEnv.cash <= 0} className="font-semibold text-white underline disabled:opacity-40">Retirer</button></>}
           </HeroBox>
           <HeroBox label={sessionWord(daily)} value={today ? `${today.eur >= 0 ? '+' : '−'}${eur(Math.abs(today.eur), 0)}` : '—'} tone={today ? (today.eur >= 0 ? 'up' : 'down') : undefined}
             title={`Variation depuis la clôture de la veille, sur les lignes qui ont un cours du jour.${noQuoteText(noQuote)}`}>{today ? `${today.pct >= 0 ? '+' : '−'}${fr(Math.abs(today.pct), 2)}\u00a0% ${noQuote.length ? `· ${plural(noQuote.length, 'ligne')} sans cours du jour` : 'sur tes lignes'}` : 'cours pas encore lus'}</HeroBox>

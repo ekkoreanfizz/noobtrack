@@ -90,7 +90,7 @@ export default function StatementImport({ open, onClose, onSaved, state, set }: 
   const inn = rows.filter((r) => r.op.amount > 0).reduce((s, r) => s + r.op.amount, 0);
 
   return (
-    <Modal open={open} onClose={close} title="Importer un relevé" maxWidth="max-w-2xl">
+    <Modal side open={open} onClose={close} title="Importer un relevé" maxWidth="max-w-2xl">
       <div className="flex flex-col gap-3.5">
         {!st && (
           <>
@@ -135,7 +135,7 @@ export default function StatementImport({ open, onClose, onSaved, state, set }: 
                 </tbody>
               </table>
             </div>
-            <div className="num flex flex-wrap items-center justify-between gap-2 text-[13px]">
+            <div className="num win-foot flex-wrap justify-between text-[13px]">
               <span className="text-ink-muted">Sorties {eur(out)} · entrées {eur(inn)}</span>
               <div className="flex gap-2">
                 <button onClick={reset} className="btn-ghost">Autre fichier</button>
