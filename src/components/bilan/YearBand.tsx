@@ -29,7 +29,7 @@ export default function YearBand({ endLabel, end, change, since, tiles, curve, e
       </div>
       <div className="flex min-w-0 flex-col justify-end">
         {empty || curve.length < 2 ? <p className="my-auto max-w-md text-[13.5px] text-[#f1e6da]">{empty ?? 'La courbe apparaîtra dès le deuxième jour noté.'}</p>
-          : printing ? chart({ width: 620, height: 190 })
+          : printing ? <div className="shrink-0" style={{ height: 190 }}>{chart({ width: 620, height: 190 })}</div>
             : <div className="min-h-[210px] flex-1">{chart()}</div>}
       </div>
     </section>

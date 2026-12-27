@@ -25,7 +25,7 @@ with sync_playwright() as p:
     res['catégorie gardée']='Parking' in st['years'][y]['customFixedCategories']
     res['20+ catégories proposées']=len(pg.get_by_label('Catégorie').first.locator('option').all())>=15
     # déficit
-    pg.get_by_label('Montant',exact=False).first.fill('100'); pg.wait_for_timeout(400)
+    pg.locator('main, [role=dialog]').get_by_label('Montant',exact=False).first.fill('100'); pg.wait_for_timeout(400)
     for k,v in res.items(): print('OK ' if v else 'KO ', k)
     print('erreurs:',errs)
     b.close()
