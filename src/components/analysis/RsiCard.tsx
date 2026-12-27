@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ComposedChart, Line, ReferenceArea, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Area, ComposedChart, Line, ReferenceArea, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { axisDate, monthTicks } from '@/chartDates';
 import { chartTip } from '@/components/ChartTip';
 import { useChartColors } from '@/theme';
@@ -14,9 +14,8 @@ import { HELP } from '@/helpTexts';
 const tile = 'rounded-xl border border-line bg-bg-card px-4 py-3';
 
 /** Days of the RSI: chosen on the card, kept for every title. The badges and signals of the app stay on 10 days. */
-const KEY = 'noobtrack-rsi-jours', USUAL = 10, MIN = 2, MAX = 50;
-const savedDays = () => { const n = Number(store.getItem(KEY)); return Number.isInteger(n) && n >= MIN && n <= MAX ? n : USUAL; };
-const step = 'grid h-5 w-5 place-items-center rounded-full border border-line-strong/60 text-[13px] leading-none text-ink hover:bg-bg-hover disabled:opacity-40';
+const KEY = 'noobtrack-rsi-jours', USUAL = 10, CHOICES = [5, 10, 14, 20, 30];
+const savedDays = () => { const n = Number(store.getItem(KEY)); return CHOICES.includes(n) ? n : USUAL; };
 
 /** The RSI over the last 6 months, on the number of days chosen. */
 export default function RsiCard({ pts }: { pts: Candle[] }) {
@@ -31,36 +30,44 @@ export default function RsiCard({ pts }: { pts: Candle[] }) {
   const seen = data.map((d) => d.rsi).filter((v): v is number => v !== null), high = Math.max(...seen), low = Math.min(...seen);
   const cut = (v: number) => Math.min(1, Math.max(0, high > low ? (high - v) / (high - low) : 0));
   const stops: [number, string][] = [...(high > 70 ? [[0, cc.loss], [cut(70), cc.loss]] as [number, string][] : []), [cut(70), cc.text], [cut(30), cc.text], ...(low < 30 ? [[cut(30), cc.gain], [1, cc.gain]] as [number, string][] : [])];
+  // What sticks out of the zone is filled: over 70 down to 70, under 30 up to 30 (same trick, on the height of each area).
+  const edge = (limit: number) => { const top = Math.max(high, limit), bottom = Math.min(low, limit); return top > bottom ? (top - limit) / (top - bottom) : 0; };
   const flat = high > 70 ? cc.loss : high < 30 ? cc.gain : cc.text;
   const last = r[r.length - 1];
-  const mood = last === null ? null : last < 30 ? { t: 'survendu', d: 'le pessimisme domine', c: 'text-gain' } : last > 70 ? { t: 'suracheté', d: 'l’euphorie domine', c: 'text-accent-red' } : { t: 'neutre', d: 'ni panique ni euphorie', c: 'text-ink' };
+  const mood = last === null ? null : last < 30 ? { t: 'Survendu', d: 'le pessimisme domine', c: 'bg-gain text-white', p: cc.gain } : last > 70 ? { t: 'Suracheté', d: 'l’euphorie domine', c: 'bg-accent-red text-white', p: cc.loss } : { t: 'Neutre', d: 'ni panique ni euphorie', c: 'bg-bg-hover text-ink', p: cc.text };
   return (
     <div className="num">
       <div className={tile}>
-        <div className="flex items-baseline justify-between gap-2">
-          <div className="flex items-center gap-1.5 text-xs text-ink-muted"><b className="text-[13px] font-semibold text-ink">RSI</b>
-            <button type="button" onClick={() => pick(days - 1)} disabled={days <= MIN} aria-label="Un jour de moins" className={step}>−</button>
-            <span aria-live="polite" className="min-w-[50px] text-center font-semibold text-ink">{days} jours</span>
-            <button type="button" onClick={() => pick(days + 1)} disabled={days >= MAX} aria-label="Un jour de plus" className={step}>+</button>
-            {days !== USUAL && <button type="button" onClick={() => pick(USUAL)} className="font-semibold text-brand hover:underline">Revenir à {USUAL}</button>}<Help text={HELP.rsi} /></div>
-          {mood && <div className="text-[13px]"><b className={`text-[18px] ${mood.c}`}>{fr(last!, 0)}</b> <span className="text-ink-muted">{mood.t} · {mood.d}</span></div>}
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 text-xs text-ink-muted"><b className="text-[16px] font-semibold text-ink">RSI</b>
+            <div role="radiogroup" aria-label="Nombre de jours du RSI" className="flex gap-0.5 rounded-full bg-bg-hover p-[3px] text-[12.5px]">
+              {CHOICES.map((n) => <button key={n} type="button" role="radio" aria-checked={days === n} onClick={() => pick(n)} className={`rounded-full px-2.5 py-0.5 ${days === n ? 'bg-bg-card font-semibold text-ink shadow-sm' : 'text-ink-muted hover:text-ink'}`}>{n}</button>)}
+            </div><span className="text-[13px]">jours</span><Help text={HELP.rsi} /></div>
+          {mood && <div className="flex items-center gap-2.5 text-[13px] text-ink-muted">{mood.d}<span className={`flex items-baseline gap-2 rounded-full px-4 py-1 font-semibold ${mood.c}`}><b className="text-[22px] leading-tight">{fr(last!, 0)}</b><span className="text-[14px]">{mood.t}</span></span></div>}
         </div>
-        <div className="mt-1 h-[108px]">
+        <div className="mt-1 h-[230px]">
           <ResponsiveContainer width="100%" height="100%">
-            <ComposedChart data={data} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
+            <ComposedChart data={data} margin={{ top: 6, right: 12, left: 0, bottom: 0 }}>
               <defs><linearGradient id="rsiLine" x1="0" y1="0" x2="0" y2="1">
                 {stops.map(([at, color], i) => <stop key={i} offset={at} stopColor={color} />)}
-              </linearGradient></defs>
-              <ReferenceArea y1={70} y2={100} fill={cc.loss} fillOpacity={0.08} />
-              <ReferenceArea y1={0} y2={30} fill={cc.gain} fillOpacity={0.08} />
+              </linearGradient>
+                <linearGradient id="rsiHigh" x1="0" y1="0" x2="0" y2="1"><stop offset={edge(70)} stopColor={cc.loss} stopOpacity={0.55} /><stop offset={edge(70)} stopColor={cc.loss} stopOpacity={0} /></linearGradient>
+                <linearGradient id="rsiLow" x1="0" y1="0" x2="0" y2="1"><stop offset={edge(30)} stopColor={cc.gain} stopOpacity={0} /><stop offset={edge(30)} stopColor={cc.gain} stopOpacity={0.55} /></linearGradient></defs>
+              <ReferenceArea y1={70} y2={100} fill={cc.loss} fillOpacity={0.16} />
+              <ReferenceArea y1={0} y2={30} fill={cc.gain} fillOpacity={0.16} />
+              <ReferenceLine y={70} stroke={cc.loss} strokeDasharray="5 4" strokeWidth={1.5} />
+              <ReferenceLine y={30} stroke={cc.gain} strokeDasharray="5 4" strokeWidth={1.5} />
               <XAxis dataKey="date" ticks={months} tickFormatter={axisDate(data[0]?.date ?? '', data.at(-1)?.date ?? '')} tick={{ fill: cc.muted, fontSize: 11 }} height={18} interval={months ? 0 : 'preserveStartEnd'} minTickGap={30} axisLine={false} tickLine={false} />
-              <YAxis domain={[0, 100]} ticks={[30, 70]} width={48} tick={{ fill: cc.muted, fontSize: 11 }} axisLine={false} tickLine={false} />
+              <YAxis domain={[0, 100]} ticks={[0, 30, 50, 70, 100]} interval={0} width={34} tick={{ fill: cc.muted, fontSize: 12 }} axisLine={false} tickLine={false} />
               <Tooltip content={chartTip({ title: (d) => dayLabel(String(d), true), value: (v) => fr(v, 0), name: () => `RSI ${days} jours` })} />
-              <Line dataKey="rsi" stroke={high > low ? 'url(#rsiLine)' : flat} strokeWidth={2} dot={false} isAnimationActive={false} />
+              {high > 70 && <Area dataKey="rsi" baseValue={70} stroke="none" fill="url(#rsiHigh)" fillOpacity={1} activeDot={false} tooltipType="none" isAnimationActive={false} />}
+              {low < 30 && <Area dataKey="rsi" baseValue={30} stroke="none" fill="url(#rsiLow)" fillOpacity={1} activeDot={false} tooltipType="none" isAnimationActive={false} />}
+              <Line dataKey="rsi" stroke={high > low ? 'url(#rsiLine)' : flat} strokeWidth={2.6} dot={false} isAnimationActive={false} />
+              {mood && <ReferenceDot x={data.at(-1)!.date} y={last!} r={6} fill={mood.p} stroke={cc.bg} strokeWidth={2.5} />}
             </ComposedChart>
           </ResponsiveContainer>
         </div>
-        <div className="flex justify-between text-[11.5px] text-ink-faint"><span>6 derniers mois · vert = survendu (sous 30)</span><span>rouge = suracheté (au-dessus de 70)</span></div>
+        <div className="mt-1 flex gap-5 text-[12.5px] text-ink-muted"><span><b className="text-gain">●</b> survendu (sous 30)</span><span><b className="text-accent-red">●</b> suracheté (au-dessus de 70)</span><span className="ml-auto">6 derniers mois</span></div>
       </div>
     </div>
   );
