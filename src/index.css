@@ -350,7 +350,7 @@
   aside, header, nav, .no-print, [role='status'] { display: none !important; }
   body, #root, main { background: #fff !important; }
   .bilan-print { color: #111; }
-  .bilan-print [data-amount] { filter: none !important; }
+  .bilan-print [data-amount] { filter: none !important; transition: none !important; }
   .bilan-print section, .bilan-print > div { break-inside: avoid; }
   .bilan-band { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
