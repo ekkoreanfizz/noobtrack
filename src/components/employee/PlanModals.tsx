@@ -20,7 +20,7 @@ export default function PlanModals({ plans, todayIso, error, planForm, setPlanFo
   return (
     <>
       {/* Plan */}
-      <Modal open={!!planForm} onClose={() => setPlanForm(null)} title={planForm?.id ? 'Modifier le plan' : 'Ajouter un plan'} maxWidth="max-w-md">
+      <Modal side open={!!planForm} onClose={() => setPlanForm(null)} title={planForm?.id ? 'Modifier le plan' : 'Ajouter un plan'} maxWidth="max-w-md">
         {planForm && (
           <div className="flex flex-col gap-3.5">
             <label className="block"><span className={lbl}>Type</span>
@@ -36,13 +36,13 @@ export default function PlanModals({ plans, todayIso, error, planForm, setPlanFo
               <label className="col-span-2 block"><span className={lbl}>Dont disponible (€)</span><input inputMode="decimal" value={planForm.available} onChange={(e) => setPlanForm({ ...planForm, available: e.target.value })} placeholder="d’après ton relevé" className="input-base num w-full text-right" /></label>
             </div>
             {error && <p className="text-sm text-accent-red">{error}</p>}
-            <div className="flex justify-end gap-2"><button onClick={() => setPlanForm(null)} className="btn-ghost">Annuler</button><button onClick={savePlan} className="btn-primary">{planForm.id ? 'Enregistrer' : 'Ajouter le plan'}</button></div>
+            <div className="win-foot justify-end"><button onClick={() => setPlanForm(null)} className="btn-ghost">Annuler</button><button onClick={savePlan} className="btn-primary">{planForm.id ? 'Enregistrer' : 'Ajouter le plan'}</button></div>
           </div>
         )}
       </Modal>
 
       {/* Mouvement */}
-      <Modal open={!!moveForm} onClose={() => setMoveForm(null)} title={moveForm?.kind === 'releve' ? 'Mettre à jour le solde' : 'Ajouter un mouvement'} maxWidth="max-w-md">
+      <Modal side open={!!moveForm} onClose={() => setMoveForm(null)} title={moveForm?.kind === 'releve' ? 'Mettre à jour le solde' : 'Ajouter un mouvement'} maxWidth="max-w-md">
         {moveForm && (
           <div className="flex flex-col gap-3.5">
             <div className="grid grid-cols-[minmax(0,1fr)_150px] gap-3">
@@ -71,7 +71,7 @@ export default function PlanModals({ plans, todayIso, error, planForm, setPlanFo
             {moveForm.kind === 'versement' && moveRetirement && plans.find((x) => x.id === moveForm.planId)?.kind !== 'PERCO' && <p className="text-xs text-ink-muted">Ce versement est repris dans Fiscalité, avec le plafond PER.</p>}
             {moveForm.kind === 'releve' && <p className="text-xs text-ink-muted">Le solde de ton relevé inclut les gains ou pertes des fonds : c’est lui qui fait foi.</p>}
             {error && <p className="text-sm text-accent-red">{error}</p>}
-            <div className="flex justify-end gap-2"><button onClick={() => setMoveForm(null)} className="btn-ghost">Annuler</button><button onClick={saveMove} className="btn-primary">Enregistrer</button></div>
+            <div className="win-foot justify-end"><button onClick={() => setMoveForm(null)} className="btn-ghost">Annuler</button><button onClick={saveMove} className="btn-primary">Enregistrer</button></div>
           </div>
         )}
       </Modal>

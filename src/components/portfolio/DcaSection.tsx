@@ -82,7 +82,7 @@ export default function DcaSection({ state, set, schedules, open, onOpen, onClos
       )}
 
       {/* DCA schedule modal */}
-      <Modal open={showAddDca} onClose={() => setShowAddDca(false)} title="Versement programmé (DCA)" maxWidth="max-w-lg">
+      <Modal side open={showAddDca} onClose={() => setShowAddDca(false)} title="Versement programmé (DCA)" maxWidth="max-w-lg">
         <div className="grid grid-cols-2 gap-3">
           <label className="block">
             <span className="label-cap block mb-1.5">Compte cible</span>
@@ -122,7 +122,7 @@ export default function DcaSection({ state, set, schedules, open, onOpen, onClos
             {dcaForm.frequency === 'monthly' ? `Le ${dcaForm.dayOfMonth || 1} de chaque mois` : 'Chaque semaine'}, <span className="font-semibold text-ink">{eur0(Number(dcaForm.amount) || 0)}</span> seront automatiquement déposés sur ce compte.
           </div>
         )}
-        <div className="flex justify-end gap-2 mt-4">
+        <div className="win-foot justify-end mt-4">
           <button onClick={() => setShowAddDca(false)} className="btn-ghost">Annuler</button>
           <button onClick={addDcaSchedule} className="btn-primary"><CalendarClock className="h-4 w-4" /> Planifier</button>
         </div>

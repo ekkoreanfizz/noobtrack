@@ -3,7 +3,8 @@ import { useState } from 'react';
 import { ArrowDownLeft, ArrowUpRight } from 'lucide-react';
 import type { SavingsAccount, SavingsDeposit } from '@/types';
 import { eur } from '@/format';
-import { Modal, RowMenu } from '@/components/ui';
+import { RowMenu } from '@/components/ui';
+import InPlace from '@/components/InPlace';
 import SavingsYears from '@/components/SavingsYears';
 
 const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
@@ -18,23 +19,22 @@ export interface MoveActions {
   delMove: (d: SavingsDeposit) => void;
 }
 
-/** « Mouvements et années » of one livret: its moves (newest first, with their actions) and its year-by-year table. */
+/** « Mouvements » of one livret, opened in the page under its row of cards: its moves (newest first, with their actions) beside its year-by-year table. */
 export default function AccountDetail({ account, deposits, actions, onClose, onPast }: {
-  account: SavingsAccount | null; deposits: SavingsDeposit[]; actions: MoveActions; onClose: () => void;
+  account: SavingsAccount; deposits: SavingsDeposit[]; actions: MoveActions; onClose: () => void;
   /** Notes a move from before the app, already in the balance. */
   onPast: (accountId: string) => void;
 }) {
   const [all, setAll] = useState(false);
-  const moves = account ? deposits.map((d, i) => ({ d, i })).filter(({ d }) => d.accountId === account.id)
-    .sort((a, b) => b.d.date.localeCompare(a.d.date) || b.i - a.i).map(({ d }) => d) : [];
+  const moves = deposits.map((d, i) => ({ d, i })).filter(({ d }) => d.accountId === account.id)
+    .sort((a, b) => b.d.date.localeCompare(a.d.date) || b.i - a.i).map(({ d }) => d);
   const shown = all ? moves : moves.slice(0, 8);
   return (
-    <Modal open={!!account} onClose={() => { setAll(false); onClose(); }} title={account ? `${account.name} · mouvements et années` : ''} maxWidth="max-w-2xl">
-      {account && (
-        <div className="flex flex-col gap-5">
+    <InPlace label={`Mouvements · ${account.name}`} onClose={onClose}>
+        <div className="grid items-start gap-x-8 gap-y-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
           <section aria-label="Mouvements">
             <div className="flex items-center justify-between gap-2 border-b-[1.5px] border-line pb-2">
-              <h3 className="text-[15px] font-semibold text-ink">Mouvements</h3>
+              <h3 className="text-[15px] font-semibold text-ink">{account.name} · mouvements</h3>
               <span className="flex items-center gap-4">
               <button onClick={() => onPast(account.id)} title="Fait avant de noter ton solde dans l’appli : il remplit la courbe et le tableau, sans changer le solde" className="text-[13px] font-semibold text-brand hover:underline">+ Ancien versement</button>
               {moves.length > 8 && <button onClick={() => setAll((v) => !v)} className="text-[13px] font-semibold text-brand hover:underline">{all ? 'Réduire' : `Tout afficher (${moves.length}) ›`}</button>}
@@ -63,7 +63,6 @@ export default function AccountDetail({ account, deposits, actions, onClose, onP
           </section>
           <SavingsYears accounts={[account]} deposits={deposits.filter((d) => d.accountId === account.id)} />
         </div>
-      )}
-    </Modal>
+    </InPlace>
   );
 }

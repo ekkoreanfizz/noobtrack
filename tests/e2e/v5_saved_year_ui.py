@@ -12,13 +12,15 @@ with sync_playwright() as p:
     bal=lambda: next(a['balance'] for a in state(pg,y)['savingsAccounts'] if a['name']=='Livret A')
     b0=bal()
     # Versement passé, déjà compris dans le solde
-    pg.get_by_role('button',name='Mouvements ›').first.click(); pg.get_by_role('button',name='+ Ancien versement').click(); pg.wait_for_timeout(400)
+    pg.get_by_role('button',name='Mouvements',exact=True).first.click(); pg.get_by_role('button',name='+ Ancien versement').click(); pg.wait_for_timeout(400)
     d=pg.get_by_role('dialog'); d.get_by_label('Montant (€)').fill('500'); d.get_by_label('Date').fill(f'{y}-01-05')
     res['ancien versement : dit que le solde ne bouge pas']='Le solde ne bouge pas' in norm(d.inner_text())
     d.get_by_role('button',name='Enregistrer le versement').click(); pg.wait_for_timeout(300)
     res['déjà compris : solde inchangé']=bal()==b0
-    def moves():  # refonte : les mouvements s’ouvrent dans la fenêtre du livret
-        pg.get_by_role('button',name='Mouvements ›').first.click(); pg.wait_for_timeout(300); return pg.get_by_role('dialog')
+    def moves():  # les mouvements s’ouvrent dans la page, sous le livret
+        m=pg.get_by_role('region',name='Mouvements · Livret A')
+        if not m.count(): pg.get_by_role('button',name='Mouvements',exact=True).first.click()
+        m.wait_for(); return m
     t=moves().inner_text(); pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
     res['marqué dans la liste']='déjà dans le solde' in t
     # Intérêts

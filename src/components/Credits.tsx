@@ -100,10 +100,10 @@ export default function Credits({ state, set, go }: { state: AppState; set: (fn:
       <GlideBox order={[...running, ...over].map((l) => l.id).join()} className="grid grid-cols-1 items-start gap-4 md:grid-cols-2">{running.map((l) => <div key={l.id} data-glide={l.id} className="grid">{card(l)}</div>)}{over.map((l) => <div key={l.id} data-glide={l.id} className="grid">{card(l, true)}</div>)}</GlideBox>
 
       {form && <LoanForm loan={form.loan} today={today} onClose={() => setForm(null)} onSave={save} />}
-      <Modal open={!!schedule} onClose={() => setSchedule(null)} title={schedule ? `${schedule.name} · échéancier du crédit` : ''} maxWidth="max-w-2xl">
+      <Modal side open={!!schedule} onClose={() => setSchedule(null)} title={schedule ? `${schedule.name} · échéancier du crédit` : ''} maxWidth="max-w-2xl">
         {schedule && <LoanSchedule asset={schedule.terms} today={today} inWindow />}
       </Modal>
-      <Modal open={!!prepay} onClose={() => setPrepay(null)} title={prepay ? `Rembourser en avance ou placer ? · ${prepay.name}` : ''} maxWidth="max-w-3xl">
+      <Modal side open={!!prepay} onClose={() => setPrepay(null)} title={prepay ? `Rembourser en avance ou placer ? · ${prepay.name}` : ''} maxWidth="max-w-3xl">
         {prepay && <PrepayWindow loan={prepay} state={state} month={month} />}
       </Modal>
       {undo && (

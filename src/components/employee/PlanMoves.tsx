@@ -2,7 +2,8 @@ import GlideBox from '@/components/GlideBox';
 import { ArrowDownLeft, ArrowUpRight, FileText } from 'lucide-react';
 import type { EmployeeMove, EmployeePlan } from '@/types';
 import { eur, eur0 } from '@/format';
-import { Modal, RowMenu } from '@/components/ui';
+import InPlace from '@/components/InPlace';
+import { RowMenu } from '@/components/ui';
 import { MOVE_LABELS } from '@/employee';
 
 const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
@@ -11,17 +12,16 @@ const COMPANY = ['abondement', 'interessement', 'participation'];
 
 /** « Mouvements et années » of one employee plan: its moves (newest first) and, per year, what you put in and what the company put in. */
 export default function PlanMoves({ plan, moves, onDelete, onClose }: {
-  plan: EmployeePlan | null; moves: EmployeeMove[]; onDelete: (m: EmployeeMove) => void; onClose: () => void;
+  plan: EmployeePlan; moves: EmployeeMove[]; onDelete: (m: EmployeeMove) => void; onClose: () => void;
 }) {
-  const mine = plan ? moves.map((m, i) => ({ m, i })).filter(({ m }) => m.planId === plan.id).sort((a, b) => b.m.date.localeCompare(a.m.date) || b.i - a.i).map(({ m }) => m) : [];
+  const mine = moves.map((m, i) => ({ m, i })).filter(({ m }) => m.planId === plan.id).sort((a, b) => b.m.date.localeCompare(a.m.date) || b.i - a.i).map(({ m }) => m);
   const years = [...new Set(mine.map((m) => m.date.slice(0, 4)))].sort().reverse();
   const sumOf = (y: string, test: (m: EmployeeMove) => boolean) => mine.filter((m) => m.date.startsWith(y) && test(m)).reduce((s, m) => s + m.amount, 0);
   return (
-    <Modal open={!!plan} onClose={onClose} title={plan ? `${plan.name} · mouvements et années` : ''} maxWidth="max-w-2xl">
-      {plan && (
-        <div className="flex flex-col gap-5">
+    <InPlace label={`Mouvements et années · ${plan.name}`} onClose={onClose}>
+        <div className="grid items-start gap-x-8 gap-y-5 lg:grid-cols-2">
           <section aria-label="Mouvements">
-            <h3 className="border-b-[1.5px] border-line pb-2 text-[15px] font-semibold text-ink">Mouvements</h3>
+            <h3 className="border-b-[1.5px] border-line pb-2 text-[15px] font-semibold text-ink">{plan.name} · mouvements</h3>
             {mine.length === 0 ? <p className="mt-3 text-sm text-ink-faint">Aucun mouvement noté sur ce plan.</p> : <GlideBox order={mine.map((m) => m.id).join()}>{mine.map((m) => {
               const releve = m.kind === 'releve';
               const pos = m.amount >= 0;
@@ -50,9 +50,8 @@ export default function PlanMoves({ plan, moves, onDelete, onClose }: {
               ))}
             </section>
           )}
-          <p className="text-xs text-ink-muted">Les montants viennent de tes relevés : l’appli ne se connecte pas à ton gestionnaire. Mets à jour le solde quand tu reçois un relevé.</p>
+          <p className="text-xs text-ink-muted lg:col-span-2">Les montants viennent de tes relevés : l’appli ne se connecte pas à ton gestionnaire. Mets à jour le solde quand tu reçois un relevé.</p>
         </div>
-      )}
-    </Modal>
+    </InPlace>
   );
 }

@@ -101,7 +101,7 @@ export default function ObjectiveCard({ objective, values, monthly, set, year, s
   return (
     <>
       <button onClick={open} title={tip} className={`${className} flex flex-col text-left transition hover:border-line-strong`}>{body}</button>
-      <Modal open={!!edit} onClose={() => { setEdit(null); setError(null); }} title="Mon objectif" maxWidth="max-w-sm">
+      <Modal side open={!!edit} onClose={() => { setEdit(null); setError(null); }} title="Mon objectif" maxWidth="max-w-sm">
         {edit && (
           <div className="flex flex-col gap-3.5">
             <label className="block"><span className="mb-1.5 block text-[12.5px] text-ink-muted">Nom</span>
@@ -123,7 +123,7 @@ export default function ObjectiveCard({ objective, values, monthly, set, year, s
                 <input type="month" value={edit.deadline} onChange={(e) => setEdit({ ...edit, deadline: e.target.value })} className="input-base w-full" /></label>
             )}
             {error && <p className="text-sm text-accent-red">{error}</p>}
-            <div className="flex justify-between gap-2">
+            <div className="win-foot flex-wrap justify-between">
               {objective ? <button onClick={() => { set((p) => ({ ...p, objective: undefined })); setEdit(null); }} className="btn-ghost text-accent-red">Retirer</button> : <span />}
               <div className="flex gap-2">
                 <button onClick={() => { setEdit(null); setError(null); }} className="btn-ghost">Annuler</button>

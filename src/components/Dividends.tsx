@@ -40,7 +40,7 @@ export function DividendForm({ target, lines, envOf, onClose, set }: {
     setAmount(''); setPick(''); setError(null); onClose();
   };
   return (
-    <Modal open={open} onClose={() => { setError(null); onClose(); }} title="Ajouter un dividende" maxWidth="max-w-sm">
+    <Modal side open={open} onClose={() => { setError(null); onClose(); }} title="Ajouter un dividende" maxWidth="max-w-sm">
       <div className="flex flex-col gap-3.5">
         {target && target.ticker ? (
           <p className="text-sm text-ink"><strong className="font-semibold">{target.name}</strong> · {envOf(target.envelopeId)?.name}</p>
@@ -59,7 +59,7 @@ export function DividendForm({ target, lines, envOf, onClose, set }: {
         </div>
         <p className="text-xs text-ink-muted">Le montant crédité sur ton compte, après prélèvements. Il s’ajoute aux liquidités du compte.</p>
         {error && <p className="text-sm text-accent-red">{error}</p>}
-        <div className="flex justify-end gap-2">
+        <div className="win-foot justify-end">
           <button onClick={() => { setError(null); onClose(); }} className="btn-ghost">Annuler</button>
           <button onClick={save} className="btn-primary">Ajouter</button>
         </div>
@@ -208,7 +208,7 @@ export function DividendsFinder({ open, onClose, found, status, search, envOf, s
   };
   const total = chosen.reduce((s, f) => s + valueOf(f), 0);
   return (
-    <Modal open={open} onClose={onClose} title={status === 'loading' ? 'Recherche des dividendes…' : list.length ? `${list.length} dividende${list.length > 1 ? 's' : ''} trouvé${list.length > 1 ? 's' : ''}` : 'Dividendes'} maxWidth="max-w-3xl">
+    <Modal side open={open} onClose={onClose} title={status === 'loading' ? 'Recherche des dividendes…' : list.length ? `${list.length} dividende${list.length > 1 ? 's' : ''} trouvé${list.length > 1 ? 's' : ''}` : 'Dividendes'} maxWidth="max-w-3xl">
       {status === 'loading' ? <p className="py-6 text-center text-sm text-ink-muted">Recherche chez Yahoo Finance des dividendes versés depuis tes achats…</p>
         : status === 'error' ? (
           <div className="py-4 text-sm text-ink">Yahoo Finance n’a pas répondu (connexion internet ?). <button onClick={search} className="font-semibold text-brand hover:underline">Réessayer</button></div>
@@ -246,7 +246,7 @@ export function DividendsFinder({ open, onClose, found, status, search, envOf, s
               </table>
               </GlideBox>
             </div>
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
+            <div className="mt-4 win-foot flex-wrap justify-between">
               <span className="text-[13px] text-ink">{chosen.length ? <>Total : <span className="font-semibold">{eur(total)}</span> ajouté aux liquidités</> : 'Rien de coché.'}{list.length > chosen.length && <span className="text-ink-muted"> · les décochés ne seront plus proposés</span>}</span>
               <div className="flex gap-2">
                 <button onClick={onClose} className="btn-ghost">Plus tard</button>

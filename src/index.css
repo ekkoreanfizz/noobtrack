@@ -257,6 +257,10 @@
   .input-base:focus {
     box-shadow: var(--shadow-glow);
   }
+  /* Buttons of a window: they stay in view at its bottom while the content scrolls. */
+  .win-foot {
+    @apply sticky bottom-0 z-10 -mx-5 !-mb-5 flex items-center gap-2 border-t border-line bg-bg-panel px-5 py-3;
+  }
   .btn {
     @apply inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-semibold
       transition active:scale-[0.98] disabled:opacity-40 disabled:pointer-events-none;

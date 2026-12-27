@@ -88,7 +88,7 @@ export default function ContractImport({ open, onClose, state, set, envelopeId, 
   const gain = st ? st.value - st.paidIn : 0;
 
   return (
-    <Modal open={open} onClose={close} title="Importer un relevé de situation" maxWidth="max-w-2xl">
+    <Modal side open={open} onClose={close} title="Importer un relevé de situation" maxWidth="max-w-2xl">
       <div className="flex flex-col gap-3.5">
         {!envelopeId && (
           <label className="block"><span className="mb-1.5 block text-[12.5px] text-ink-muted">Compte à mettre à jour</span>
@@ -140,7 +140,7 @@ export default function ContractImport({ open, onClose, state, set, envelopeId, 
             {st.payments.length > 0 && <p className="text-xs text-ink-muted">Versements de la période : {st.payments.map((v) => `${eur(v.amount)} le ${dateFr(v.date)}`).join(', ')}.</p>}
             {older && <p className="text-xs text-ink-muted">Ce relevé est plus ancien que le dernier importé ({dateFr(latest!.date)}) : il est ajouté à l’historique, les lignes actuelles ne changent pas.</p>}
             {typedLines && <p className="rounded-lg bg-warn-bg px-3 py-2 text-xs text-ink">Les lignes saisies à la main sur {env!.name} seront remplacées par celles du relevé. Ensuite, chaque nouveau relevé met le compte à jour (arbitrages compris).</p>}
-            <div className="flex justify-end gap-2">
+            <div className="win-foot justify-end">
               <button onClick={reset} className="btn-ghost">Autre fichier</button>
               <button disabled={!st.balanced || !env} onClick={() => { set((p) => applyContractStatement(p, env!.id, st)); onDone?.(); close(); }} className="btn-primary disabled:opacity-40">
                 {older ? 'Ajouter à l’historique' : `Mettre à jour ${env?.name ?? 'le compte'}`}

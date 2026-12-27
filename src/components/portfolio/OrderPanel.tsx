@@ -1,7 +1,4 @@
 import { isOpen } from '@/closeAccount';
-import SideSheet from '@/components/SideSheet';
-import type { RefObject } from 'react';
-import { ArrowDownToLine, ArrowUpFromLine, X } from 'lucide-react';
 import type { AppState, BrokerEnvelope } from '@/types';
 import type { ComputedPosition } from '@/positions';
 import { Modal, DecimalInput } from '@/components/ui';
@@ -23,20 +20,16 @@ export interface PanelProps {
   state: AppState; set: (fn: (p: AppState) => AppState) => void;
   positions: ComputedPosition[]; scopePositions: ComputedPosition[];
   envOf: (id: string) => BrokerEnvelope | undefined;
-  orderModalRef: RefObject<HTMLDivElement>;
   showAddOrderInEnv: boolean; setShowAddOrderInEnv: Setter<boolean>;
   priceFetch: { loading: boolean; status: string | null; ok: boolean };
   showManualTicker: boolean; setShowManualTicker: Setter<boolean>;
-  showCashPrompt: { envelopeId: string; mode: 'deposit' | 'withdraw' } | null; setShowCashPrompt: Setter<{ envelopeId: string; mode: 'deposit' | 'withdraw' } | null>;
-  cashPromptAmount: string; setCashPromptAmount: Setter<string>;
-  quickCashAdjust: (envelopeId: string, delta: number) => void;
   dividendFor: DividendTarget | null; setDividendFor: Setter<DividendTarget | null>;
   contractImport: string | null; setContractImport: Setter<string | null>;
 }
-/** The "Nouvel ordre" side panel (and the windows it opens): a buy, a sale or a cash movement. */
+/** The "Nouvel ordre" side panel (and the windows it opens): a buy or a sale. */
 export default function OrderPanel(props: PanelProps) {
-  const { order, state, set, positions, scopePositions, envOf, orderModalRef, showAddOrderInEnv, setShowAddOrderInEnv, priceFetch, showManualTicker, setShowManualTicker,
-    showCashPrompt, setShowCashPrompt, cashPromptAmount, setCashPromptAmount, quickCashAdjust, dividendFor, setDividendFor, contractImport, setContractImport } = props;
+  const { order, state, set, positions, scopePositions, envOf, showAddOrderInEnv, setShowAddOrderInEnv, priceFetch, showManualTicker, setShowManualTicker,
+    dividendFor, setDividendFor, contractImport, setContractImport } = props;
   const { orderDraft, setOrderDraft, editExposure, setEditExposure, orderForm, setOrderForm, orderError, setOrderError, fx, computeAutoFees, computeAutoTtf, orderEnv, orderUsd, orderFx, toEur, submitOrder, taxUnknown } = order;
   return (
     <>
@@ -67,14 +60,8 @@ export default function OrderPanel(props: PanelProps) {
         const profile = brokerId ? state.brokerFeeProfiles[brokerId] : undefined;
         const close = () => { setShowAddOrderInEnv(false); setOrderError(null); };
         return (
-          <SideSheet label="Nouvel ordre" onClose={close}>
-            <button aria-label="Fermer" onClick={close} className="absolute inset-0 bg-ink/35" />
-            <div ref={orderModalRef} className="relative flex h-full w-full max-w-[480px] flex-col overflow-y-auto border-l border-line bg-bg-card shadow-2xl">
-              <div className="sticky top-0 z-10 flex items-center justify-between border-b border-line bg-bg-card/95 px-6 py-4 backdrop-blur">
-                <h2 className="font-display text-xl font-semibold text-ink">{initial ? 'Ligne déjà détenue' : held ? (orderForm.side === 'buy' ? 'Acheter' : 'Vendre') : 'Nouvel ordre'}</h2>
-                <button onClick={close} aria-label="Fermer" className="rounded-lg p-1.5 text-ink-muted hover:bg-bg-hover hover:text-ink"><X className="h-5 w-5" /></button>
-              </div>
-              <div className="flex flex-1 flex-col gap-4 px-6 py-5">
+          <Modal side open label="Nouvel ordre" onClose={close} title={initial ? 'Ligne déjà détenue' : held ? (orderForm.side === 'buy' ? 'Acheter' : 'Vendre') : 'Nouvel ordre'} maxWidth="max-w-[480px]">
+              <div className="flex flex-col gap-4">
                 <div role="radiogroup" aria-label="Type de saisie" className="grid grid-cols-2 gap-1 rounded-xl border border-line p-1 text-sm">
                   {([false, true] as const).map((v) => (
                     <button key={String(v)} role="radio" aria-checked={orderForm.initial === v} onClick={() => setOrderForm({ ...orderForm, initial: v, ...(v ? { side: 'buy' as const } : {}) })}
@@ -238,65 +225,18 @@ export default function OrderPanel(props: PanelProps) {
                 )}
                 {orderError && <div className="rounded-lg border border-accent-red/30 bg-accent-red/10 px-3 py-2 text-sm text-accent-red">{orderError}</div>}
 
-                <div className="mt-auto flex justify-end gap-2 pt-2">
+                <div className="win-foot justify-end">
                   <button onClick={close} className="btn border border-line bg-bg-card font-medium text-ink">Annuler</button>
                   <button onClick={() => submitOrder()} className="btn-primary">{initial ? 'Ajouter la ligne' : orderForm.side === 'buy' ? 'Enregistrer l’achat' : 'Enregistrer la vente'}</button>
                 </div>
               </div>
-            </div>
-          </SideSheet>
+          </Modal>
         );
       })()}
 
       <ContractImport key={contractImport ?? 'none'} open={!!contractImport} envelopeId={contractImport ?? undefined} onClose={() => setContractImport(null)} state={state} set={set} />
       <DividendForm target={dividendFor} envOf={envOf} set={set} onClose={() => setDividendFor(null)}
         lines={scopePositions.map((p) => ({ envelopeId: p.envelopeId!, ticker: p.ticker, name: p.name }))} />
-
-      {showCashPrompt && (
-        <Modal open onClose={() => { setShowCashPrompt(null); setCashPromptAmount(''); }} title={showCashPrompt.mode === 'deposit' ? 'Déposer sur cette enveloppe' : 'Retirer de cette enveloppe'} maxWidth="max-w-sm">
-          <div className="space-y-4">
-            <div>
-              <label className="label-cap mb-1.5 block">Montant ({envOf(showCashPrompt.envelopeId)?.currency === 'USD' ? '$' : '€'})</label>
-              <DecimalInput
-                step="100"
-                autoFocus
-                value={cashPromptAmount}
-                onChange={(e) => setCashPromptAmount(e.target.value)}
-                placeholder="0"
-                className="input-base w-full"
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    const amt = Number(cashPromptAmount);
-                    if (amt > 0) {
-                      quickCashAdjust(showCashPrompt.envelopeId, showCashPrompt.mode === 'deposit' ? amt : -amt);
-                      setShowCashPrompt(null);
-                      setCashPromptAmount('');
-                    }
-                  }
-                }}
-              />
-            </div>
-            <div className="flex justify-end gap-2">
-              <button onClick={() => { setShowCashPrompt(null); setCashPromptAmount(''); }} className="btn-ghost">Annuler</button>
-              <button
-                onClick={() => {
-                  const amt = Number(cashPromptAmount);
-                  if (amt > 0) {
-                    quickCashAdjust(showCashPrompt.envelopeId, showCashPrompt.mode === 'deposit' ? amt : -amt);
-                    setShowCashPrompt(null);
-                    setCashPromptAmount('');
-                  }
-                }}
-                className={showCashPrompt.mode === 'deposit' ? 'btn-primary' : 'btn-ghost'}
-              >
-                {showCashPrompt.mode === 'deposit'
-                  ? <><ArrowDownToLine className="h-4 w-4" /> Déposer</>
-                  : <><ArrowUpFromLine className="h-4 w-4" /> Retirer</>}
-              </button>
-            </div>
-          </div>
-        </Modal>
-      )}
     </>
   );
 }

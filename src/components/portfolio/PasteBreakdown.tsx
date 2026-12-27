@@ -23,7 +23,7 @@ export default function PasteBreakdown({ name, onClose, onSave }: {
       className={`rounded-md px-3 py-1 text-[12.5px] transition ${axis === a ? 'bg-bg-card font-semibold text-ink shadow-sm' : 'text-ink-muted hover:text-ink'}`}>{label}</button>
   );
   return (
-    <Modal open onClose={onClose} title="Coller la répartition" maxWidth="max-w-md">
+    <Modal side open onClose={onClose} title="Coller la répartition" maxWidth="max-w-md">
       <p className="text-[13px] text-ink-muted">{name}</p>
       <div className="mt-3 inline-flex rounded-lg bg-bg-hover p-0.5">{tab('countries', 'Pays')}{tab('sectors', 'Secteurs')}</div>
       <p className="mt-3 text-[12.5px] text-ink-muted">
@@ -48,7 +48,7 @@ export default function PasteBreakdown({ name, onClose, onSave }: {
           )}
         </div>
       )}
-      <div className="mt-4 flex justify-end gap-2">
+      <div className="mt-4 win-foot justify-end">
         <button onClick={onClose} className="rounded-md border border-line px-3 py-1.5 text-[12.5px] text-ink hover:bg-bg-hover">Annuler</button>
         <button onClick={save} disabled={!ok} className="rounded-md bg-brand px-3 py-1.5 text-[12.5px] font-medium text-white hover:opacity-90 disabled:opacity-40">Enregistrer</button>
       </div>

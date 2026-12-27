@@ -16,7 +16,7 @@ export default function EditAccountModal({ edit, setEdit, error, setError, freeP
   official: { rate: number; ceiling: number } | undefined; rates: ReturnType<typeof appliedRates>; todayIso: string; onSubmit: () => void;
 }) {
   return (
-      <Modal open={!!edit} onClose={() => setEdit(null)} title={edit?.id ? 'Modifier le livret' : 'Ajouter un livret'} maxWidth="max-w-md">
+      <Modal side open={!!edit} onClose={() => setEdit(null)} title={edit?.id ? 'Modifier le livret' : 'Ajouter un livret'} maxWidth="max-w-md">
         {edit && (
           <div className="flex flex-col gap-3.5">
             {!edit.id && (
@@ -70,7 +70,7 @@ export default function EditAccountModal({ edit, setEdit, error, setError, freeP
               </>
             )}
             {error && <p className="text-sm text-accent-red">{error}</p>}
-            <div className="flex justify-end gap-2 pt-1">
+            <div className="win-foot justify-end">
               <button onClick={() => setEdit(null)} className="btn-ghost">Annuler</button>
               <button onClick={onSubmit} className="btn-primary">{edit.id ? 'Enregistrer' : 'Ajouter le livret'}</button>
             </div>

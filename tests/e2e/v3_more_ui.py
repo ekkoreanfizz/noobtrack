@@ -19,8 +19,8 @@ with sync_playwright() as p:
     pg.screenshot(path=f'{OUT}/accueil.png'); pg.set_viewport_size({'width':1440,'height':900})
     # épargne par année
     pg.get_by_role('button',name='Épargne').first.click(); pg.wait_for_timeout(500)
-    pg.get_by_role('button',name='Mouvements ›').first.click(); pg.wait_for_timeout(300)  # refonte : les années sont dans la fenêtre du livret
-    t=norm(pg.get_by_role('dialog').inner_text()); pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
+    pg.get_by_role('button',name='Mouvements',exact=True).first.click(); pg.wait_for_timeout(300)  # les années s’ouvrent dans la page, sous le livret
+    t=norm(pg.get_by_role('region',name='Mouvements · ').inner_text()); pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
     res['épargne par année']='Par année' in t and 'Intérêts estimés' in t and f'{y} (en cours)' in t
     # dividendes
     pg.get_by_role('button',name='Investissements').first.click(); pg.wait_for_timeout(800)

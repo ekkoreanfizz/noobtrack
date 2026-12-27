@@ -67,7 +67,7 @@ export default function FundSources({ holdings, set }: { holdings: Holding[]; se
         <button onClick={() => setOpen(true)} className="text-[11.5px] text-ink-faint underline-offset-2 hover:text-ink-muted hover:underline"
           title="D’où viennent les pays et secteurs de chaque fonds, et comment les corriger">Sources des fonds</button>
       )}
-      <Modal open={open} onClose={() => setOpen(false)} title="Sources des pays et secteurs de tes fonds" maxWidth="max-w-2xl">
+      <Modal side open={open} onClose={() => setOpen(false)} title="Sources des pays et secteurs de tes fonds" maxWidth="max-w-2xl">
         <div data-testid="sources-fonds">
           {funds.map((h) => {
             const s = fundSource(h);

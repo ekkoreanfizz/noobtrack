@@ -81,7 +81,7 @@ export default function RealEstate({ state, set }: { state: AppState; set: (fn: 
       {shown?.what === 'add' && <AddProperty today={today} onClose={close} onAdd={(a) => { set((p) => ({ ...p, realEstateAssets: [...(p.realEstateAssets ?? []), a] })); setOpenId(a.id); close(); }} />}
       {target && (shown?.what === 'edit' || shown?.what === 'fix') && <PropertyForm asset={target} fixCredit={shown.what === 'fix'} today={today} onClose={close} onSave={(a) => { put(a); close(); }} />}
       {target && shown?.what === 'loan' && <LoanChangeWindow a={target} today={today} onClose={close} onSave={(c) => { put(changeLoan(target, c, today), 'Nouveau prêt enregistré'); close(); }} />}
-      <Modal open={!!target && shown?.what === 'schedule'} onClose={close} title={`${target?.name} · échéancier du crédit`} maxWidth="max-w-2xl">
+      <Modal side open={!!target && shown?.what === 'schedule'} onClose={close} title={`${target?.name} · échéancier du crédit`} maxWidth="max-w-2xl">
         {target && <LoanSchedule asset={target} today={today} inWindow />}
       </Modal>
       <Modal open={!!target && shown?.what === 'delete'} onClose={close} title="Supprimer le bien" maxWidth="max-w-sm">

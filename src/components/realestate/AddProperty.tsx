@@ -35,7 +35,7 @@ export default function AddProperty({ today, onClose, onAdd }: { today: Date; on
     onAdd({ ...buildAsset(uid(), { ...f, name: f.name.trim() || f.kind }, today), valueDate: isoLocal() });
   };
   return (
-    <Modal open onClose={onClose} title="Ajouter un bien" maxWidth="max-w-2xl">
+    <Modal side open onClose={onClose} title="Ajouter un bien" maxWidth="max-w-2xl">
       <form className="grid gap-5" onSubmit={(e) => { e.preventDefault(); next(); }}>
         <div className="flex gap-1.5" role="img" aria-label={`Étape ${step + 1} sur 3`}>
           {TITLES.map((t, i) => <i key={t} className="h-[5px] flex-1 overflow-hidden rounded-full bg-line"><i className="block h-full origin-left bg-brand transition-transform duration-300" style={{ transform: `scaleX(${i <= step ? 1 : 0})` }} /></i>)}
@@ -83,7 +83,7 @@ export default function AddProperty({ today, onClose, onAdd }: { today: Date; on
           </>}
           {error && <p role="alert" className="text-sm text-accent-red">{error}</p>}
         </div>
-        <div className="flex justify-between gap-2">
+        <div className="win-foot justify-between">
           <button type="button" onClick={() => (step ? go(step - 1) : onClose())} className="btn-ghost">{step ? 'Retour' : 'Annuler'}</button>
           <button className="btn-primary">{step < 2 ? 'Continuer' : 'Ajouter le bien'}</button>
         </div>

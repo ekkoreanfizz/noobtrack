@@ -66,7 +66,7 @@ with sync_playwright() as p:
     # retrait
     pg.locator('button[title="Ouvrir PEA et ses lignes"]').click(); pg.wait_for_timeout(600)
     pg.get_by_role('button',name='Retirer').click(); pg.locator('input[inputmode=decimal]').last.fill('100'); pg.get_by_role('button',name='Retirer').last.click(); pg.wait_for_timeout(300)
-    pg.get_by_role('button',name='Historique des opérations').first.click(); pg.wait_for_timeout(500)  # refonte : historique en fenêtre
+    pg.get_by_role('button',name='Historique des opérations').first.click(); pg.wait_for_timeout(500)  # historique ouvert dans la page
     t=norm(pg.inner_text('body')); res['historique : RETRAIT −100']='RETRAIT' in t and '−100,00 €' in t
     m=b.new_page(viewport={'width':390,'height':844},device_scale_factor=2,is_mobile=True,has_touch=True); m.on('pageerror',lambda e: errs.append(str(e)[:300]))
     seed(m); m.get_by_role('button',name='Placements').click(); m.wait_for_timeout(600); m.screenshot(path=f'{OUT}/invest_mobile.png',full_page=False)

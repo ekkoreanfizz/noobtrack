@@ -44,7 +44,7 @@ export default function ImportValuables({ list, onClose, onDone }: {
   };
 
   return (
-    <Modal open onClose={onClose} title="Importer un tableau" maxWidth="max-w-2xl">
+    <Modal side open onClose={onClose} title="Importer un tableau" maxWidth="max-w-2xl">
       <p className="text-[13px] text-ink-muted">
         Choisis un fichier Excel avec une ligne par objet. Colonnes lues : <strong className="text-ink">Produit</strong> (ou Nom), <strong className="text-ink">Quantité</strong>,
         {' '}<strong className="text-ink">Prix d’achat</strong>, <strong className="text-ink">Ancienne valeur</strong> et <strong className="text-ink">Valeur actuelle</strong> (à l’unité). Les lignes de total sont ignorées.
@@ -86,7 +86,7 @@ export default function ImportValuables({ list, onClose, onDone }: {
           <p className="mt-2 text-xs text-ink-muted">Catégorie « Collection ». Tu pourras tout modifier ensuite, ligne par ligne.</p>
         </div>
       )}
-      <div className="mt-4 flex justify-end gap-2">
+      <div className="mt-4 win-foot justify-end">
         <button onClick={onClose} className="btn-ghost">Annuler</button>
         <button onClick={confirm} disabled={!lines} className="btn-primary disabled:opacity-40">{lines ? `Importer ${lines.length} ligne${lines.length > 1 ? 's' : ''}` : 'Importer'}</button>
       </div>

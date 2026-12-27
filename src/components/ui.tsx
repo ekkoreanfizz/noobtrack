@@ -4,29 +4,38 @@ import { useEffect, useRef, useState, type InputHTMLAttributes, type ReactNode }
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 
-type ModalProps = { onClose: () => void; title: string; children: ReactNode; maxWidth?: string; right?: ReactNode; /** A second line under the title, buttons at its side, and a window as tall as the screen allows (sheet of a title). */ sub?: ReactNode; actions?: ReactNode; tall?: boolean };
+type ModalProps = { /** On the right of a page that stays sharp: everything that is filled in or compared. */ side?: boolean; /** Name of the window when its title changes. */ label?: string; onClose: () => void; title: string; children: ReactNode; maxWidth?: string; right?: ReactNode; /** A second line under the title, buttons at its side, and a window as tall as the screen allows (sheet of a title). */ sub?: ReactNode; actions?: ReactNode; tall?: boolean };
 
 export function Modal({ open, ...rest }: ModalProps & { open: boolean }) {
   return open ? <ModalBox {...rest} /> : null;
 }
 
 /** Mounted only while the window is open, so that it can also leave softly. */
-function ModalBox({ onClose, title, children, maxWidth = 'max-w-lg', right, sub, actions, tall }: ModalProps) {
-  const box = useSoftExit<HTMLDivElement>();
+function ModalBox({ onClose, title, children, maxWidth = 'max-w-lg', right, sub, actions, tall, side, label }: ModalProps) {
+  const box = useSoftExit<HTMLDivElement>(side ? 0 : undefined);
+  const typed = useRef(false); // a click on the page must not lose what was typed
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', onKey);
-    document.body.style.overflow = 'hidden';
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      document.body.style.overflow = '';
+    // A window opened on top of this one closes first.
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented || [...document.querySelectorAll('[role=dialog][aria-modal=true]')].pop() !== box.current?.querySelector('[role=dialog]')) return;
+      e.preventDefault();
+      onClose();
     };
-  }, [onClose]);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose, box]);
+  useEffect(() => {
+    if (side) return;
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = ''; };
+  }, [side]);
 
   return (
-    <div ref={box} className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-ink/40 backdrop-blur-sm animate-[fadeIn_0.15s_ease-out]" onClick={onClose} />
-      <div role="dialog" aria-modal="true" aria-label={title} className={`relative w-full ${maxWidth} ${tall ? 'h-[calc(96vh/var(--ui-zoom,1))]' : 'max-h-[calc(90vh/var(--ui-zoom,1))]'} overflow-y-auto rounded-2xl border-[1.5px] border-[rgb(var(--band-1))] bg-bg-panel shadow-[0_3px_0_rgb(var(--band-0)),0_16px_40px_rgb(43_33_24/0.25)] animate-[scaleIn_0.15s_ease-out]`}>
+    <div ref={box} className={`fixed inset-0 z-50 flex ${side ? 'side-sheet justify-end' : 'items-center justify-center p-4'}`}>
+      <div className={`absolute inset-0 ${side ? '' : 'bg-ink/40 backdrop-blur-sm animate-[fadeIn_0.15s_ease-out]'}`} onClick={() => { if (!side || !typed.current) onClose(); }}
+        onWheel={(e) => { if (side) document.getElementById('main-scroll')?.scrollBy(0, e.deltaY); }} />
+      <div role="dialog" aria-modal="true" aria-label={label ?? title} onInput={() => { typed.current = true; }}
+        className={`relative w-full ${maxWidth} overflow-y-auto bg-bg-panel ${side ? 'h-full border-l-[1.5px] border-[rgb(var(--band-1))] shadow-[-10px_0_32px_rgb(43_33_24/0.22)]' : `${tall ? 'h-[calc(96vh/var(--ui-zoom,1))]' : 'max-h-[calc(90vh/var(--ui-zoom,1))]'} rounded-2xl border-[1.5px] border-[rgb(var(--band-1))] shadow-[0_3px_0_rgb(var(--band-0)),0_16px_40px_rgb(43_33_24/0.25)] animate-[scaleIn_0.15s_ease-out]`}`}>
         <header className={`sticky top-0 z-10 flex items-center justify-between gap-3 bg-[linear-gradient(135deg,rgb(var(--band-1))_0%,rgb(var(--band-2))_100%)] px-5 text-white ${tall ? 'py-2' : 'py-3.5'}`}>
           <div className="min-w-0"><h2 className="truncate text-[15px] font-semibold">{title}</h2>{sub && <div className="num truncate text-[12.5px] text-white/75">{sub}</div>}</div>
           <div className="flex shrink-0 items-center gap-4">{actions}{right}
