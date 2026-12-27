@@ -1,4 +1,5 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useState, type ReactNode } from 'react';
+import { markAmounts } from '@/hiddenAmounts';
 
 /** What the user picked; "auto" follows the system setting. */
 export type ThemeChoice = 'light' | 'dark' | 'auto';
@@ -20,6 +21,7 @@ export interface Appearance {
   accent: Accent;
   textSize: TextSize;
   font: FontPreset;
+  /** Amounts blurred everywhere (the eye of the menu). */
   discreet: boolean;
   /** Amounts next to the pages in the menu. */
   menuAmounts: boolean;
@@ -134,11 +136,16 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     } else for (const v of ['--band-0', '--band-1', '--band-2', '--band-3', '--band-side']) el.style.removeProperty(v);
     const second = appearance.secondary ? shown(appearance.secondary, theme === 'dark') : null;
     if (second) el.style.setProperty('--second', second.join(' ')); else el.style.removeProperty('--second');
-    el.classList.toggle('discreet', appearance.discreet);
     for (const f of FONTS) el.classList.toggle(`font-${f.id}`, f.id === appearance.font && f.id !== 'moderne');
     el.style.fontSize = TEXT_PX[appearance.textSize];
     localStorage.setItem(KEY, JSON.stringify(appearance));
   }, [theme, appearance]);
+
+  // Before the page is drawn: hidden amounts never show, even for a moment, when the app opens.
+  useLayoutEffect(() => {
+    document.documentElement.classList.toggle('discreet', appearance.discreet);
+    return appearance.discreet ? markAmounts() : undefined;
+  }, [appearance.discreet]);
 
   const setAppearance = (patch: Partial<Appearance>) => setAll((a) => ({ ...a, ...patch }));
 

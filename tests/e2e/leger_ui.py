@@ -13,7 +13,7 @@ with sync_playwright() as p:
     pg.evaluate("""()=>{localStorage.removeItem('noobtrack-invest-layout-1923');localStorage.setItem('noobtrack-invest-layout-190','1');
       localStorage.setItem('noobtrack-invest-layout',JSON.stringify({order:[],hidden:['composition','couts','frais','pays','realise']}))}"""); pg.reload(); pg.wait_for_timeout(1200)
     menu=lambda n: (pg.locator('aside nav button').filter(has=pg.locator(f'span:text-is("{n}")')).click(), pg.wait_for_timeout(900))
-    noms=[x.split('\n')[0] for x in pg.locator('aside nav button').all_inner_texts()]
+    noms=[x.split('\n')[0] for x in pg.locator('aside nav button:not([aria-pressed])').all_inner_texts()]
     res['menu : 15 entrées et Réglages']=len(noms)==15 and 'Marché' in noms and not {'Agenda','Marché de la semaine','Analyser un titre'}&set(noms)
     onglet=lambda: pg.get_by_role('tablist',name='Marché').get_by_role('tab',selected=True).inner_text()
     menu('Marché'); res['marché : Jour la première fois']=onglet()=='Jour'

@@ -330,9 +330,10 @@
 .dark.accent-bordeaux { --brand: 217 138 150; --brand-soft: 228 162 172; --brand-glow: rgba(217, 138, 150, 0.14); }
 .dark.accent-encre { --brand: 114 170 203; --brand-soft: 140 186 214; --brand-glow: rgba(114, 170, 203, 0.14); }
 
-/* Mode discret : montants floutés, visibles au survol ou au toucher. */
-.discreet .num { filter: blur(6px); transition: filter 0.15s; }
-.discreet .num:hover, .discreet .num:focus-within, .discreet .num:active { filter: none; }
+/* Montants cachés (l'œil du menu) : floutés, visibles au survol ou au toucher. `data-amount` : posé par hiddenAmounts.ts.
+   Le flou suit la taille du texte, sinon les grands montants se liraient encore. */
+.discreet :is([data-amount], input[inputmode='decimal']:not(:placeholder-shown)) { filter: blur(max(5px, 0.36em)); transition: filter 0.15s; }
+.discreet :is([data-amount], input[inputmode='decimal']):is(:hover, :focus, :focus-within, :active) { filter: none; }
 
 
 /* Police au choix (Réglages → Apparence). « moderne » = valeurs par défaut ci-dessus. */
@@ -349,6 +350,7 @@
   aside, header, nav, .no-print, [role='status'] { display: none !important; }
   body, #root, main { background: #fff !important; }
   .bilan-print { color: #111; }
+  .bilan-print [data-amount] { filter: none !important; }
   .bilan-print section, .bilan-print > div { break-inside: avoid; }
   .bilan-band { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }

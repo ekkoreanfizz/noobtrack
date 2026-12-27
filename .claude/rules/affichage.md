@@ -6,9 +6,10 @@ paths:
   - "src/components/**/*Band.tsx"
   - "src/{motion,slidingMark,savedMark,uiZoom,useSoftExit,useGlide}.ts"
   - "src/{theme,App}.tsx"
+  - "src/hiddenAmounts.ts"
   - "src/index.css"
   - "tailwind.config.js"
-  - "tests/e2e/{perso,anim,hauteurs,debordements,zoom}_ui.py"
+  - "tests/e2e/{cacher,perso,anim,hauteurs,debordements,zoom}_ui.py"
 ---
 # Affichage
 
@@ -18,6 +19,11 @@ paths:
 - Tout grand cadre de haut de page porte `page-band` (hauteur commune dans `index.css`, dès 1024 px), ses cases portent `band-foot` (posées en bas), sa colonne est en `flex flex-col` et son graphique en `flex-1`.
   Contrôlé par `tests/e2e/hauteurs_ui.py`.
 - Classe `.amount-boxes` (`index.css`) pour toute rangée de cases avec des montants. Test `debordements_ui.py` (détecteur `debords.py`).
+
+## Cacher les montants
+- L'œil du menu (`HideAmounts` dans `Sidebar`, aussi dans Réglages › Apparence) : `appearance.discreet` → `html.discreet`. `src/hiddenAmounts.ts` marque `data-amount` tout élément dont le texte contient un montant
+  (rien à ajouter dans les écrans), `index.css` le floute selon la taille du texte. Noms, dates et pourcentages restent lisibles ; un survol montre le montant ; le PDF du Bilan n'est pas flouté.
+- Un montant dessiné dans un `<canvas>` n'est pas caché : l'écrire en HTML ou en SVG. Test : `tests/e2e/cacher_ui.py`.
 
 ## Zoom
 - Zoom automatique de toute l'appli `src/uiZoom.ts` (`uiZoomFor(w,h)` = largeur/1440 bornée par hauteur/820, 0,8–1,4 ; `zoom` + `--ui-zoom` sur <html>) : hauteurs en vh → `calc(Nvh/var(--ui-zoom,1))`,
