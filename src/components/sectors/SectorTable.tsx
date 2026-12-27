@@ -1,27 +1,28 @@
-import { Fragment } from 'react';
-import { mockBreadth } from '@/breadth';
+import { useMemo } from 'react';
 import { DASH_FRAME } from '@/components/dashboard/DashCard';
 import { dayMonth } from '@/chartDates';
 import { fr } from '@/format';
-import { SECTORS } from '@/sectorFunds';
-import { MOVES, SECTOR_PERIODS, VERDICT_LABEL, type PeriodDef, type SectorLine, type SectorPeriod, type SectorView } from '@/sectorMoves';
+import { FAMILY_HINT, SECTORS } from '@/sectorFunds';
+import { gapLine, MOVE_LABEL, MOVES, SECTOR_PERIODS, VERDICT_LABEL, type PeriodDef, type SectorLine, type SectorPeriod, type SectorView } from '@/sectorMoves';
 import type { ValueReading } from '@/useSectors';
 import { signed } from '@/components/sectors/RotationMap';
 import { VERDICT_HINT } from '@/components/sectors/SectorSheet';
 
-export function SectorNotes({ view, values }: { view: SectorView; values: ValueReading | null | undefined }) {
+/** The gap with the market over both periods: the one before in pale, the current one in dark. */
+function Spark({ line, view, days }: { line: SectorLine; view: SectorView; days: number }) {
+  const { values, split } = useMemo(() => gapLine(line.pts, view.market, days), [line, view, days]);
+  if (values.length < 3) return null;
+  const lo = Math.min(...values), hi = Math.max(...values);
+  const X = (i: number) => 3 + (i / (values.length - 1)) * 91, Y = (v: number) => 4 + ((hi - v) / (hi - lo || 1)) * 18;
+  const part = (a: number, b: number) => values.slice(a, b).map((v, i) => `${X(i + a).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
   return (
-      <p className="px-2 text-[11.5px] text-ink-faint">
-        Couleur pâle : écart trop petit (moins de 1 point sur 1 semaine ou 1 mois, 2 sur 3 ou 6 mois, 3 sur 1 an), ou un résultat qui s’inverse si on décale la période de quelques jours. Ça décrit ce qui se passe, ça ne prédit pas la suite.
-        « D’habitude » : par rapport aux niveaux des dernières années, un ordre de grandeur. Cours Yahoo Finance des fonds SPDR{view.zone === 'us' ? ' (hors dividendes)' : ''} ; valorisations lues sur les pages des fonds{' '}
-        <a href={view.zone === 'us' ? 'https://www.ssga.com/us/en/intermediary' : 'https://www.ssga.com/uk/en_gb/institutional'} target="_blank" rel="noreferrer" className="underline">State Street</a>{values?.date ? ` au ${dayMonth(values.date)}` : ''} ; historique d’Aswath Damodaran (NYU).
-        {view.missing.length ? ` Cours non lus : ${view.missing.map((n) => SECTORS[n].short).join(', ')}.` : ''}
-      </p>
+    <svg width="100" height="26" aria-hidden="true" className="block">
+      <polyline points={part(0, split + 1)} fill="none" strokeWidth="1.8" className="stroke-line-strong" />
+      <polyline points={part(split, values.length)} fill="none" strokeWidth="2.4" className="stroke-brand" />
+      <circle cx={X(values.length - 1)} cy={Y(values[values.length - 1])} r="3" className="fill-brand" />
+    </svg>
   );
 }
-
-/** Titles of the groups, so that the page reads as a story before it reads as numbers. */
-const GROUP: Record<string, string> = { entre: 'Ils repartent', tete: 'Toujours devant', stable: 'Rien de net', sort: 'Ils décrochent', retard: 'Toujours derrière' };
 
 const tone = (v: number) => (v >= 0 ? 'text-gain' : 'text-accent-red');
 
@@ -32,59 +33,56 @@ export default function SectorTable({ view, period, picked, shares, values, onPi
   const g = (l: SectorLine) => l.gaps[period.id];
   const rank = (l: SectorLine) => { const x = g(l); return x ? MOVES.indexOf(x.move) : MOVES.length; };
   const lines = [...view.lines].sort((a, b) => rank(a) - rank(b) || (g(b)?.gap ?? 0) - (g(a)?.gap ?? 0));
-  const wide = mockBreadth(view.zone);
-  const th = 'whitespace-nowrap pb-1.5 pt-2 text-xs font-normal text-ink-muted';
+  const th = 'whitespace-nowrap pb-1.5 pt-2 text-xs font-normal text-ink-muted', on = 'bg-bg-hover/50';
   return (
-    <section aria-label="Tous les secteurs" className={`${DASH_FRAME} px-4 py-4`}>
+    <section aria-label="Tous les secteurs" className={`${DASH_FRAME} px-5 py-4 sm:px-6`}>
       <h2 className="text-[15px] font-semibold text-ink">Tous les secteurs</h2>
-      <p className="mt-0.5 text-[13px] text-ink-muted">Combien de points chacun fait de plus ou de moins que le marché.</p>
+      <p className="mt-0.5 text-[13px] text-ink-muted">Écart avec tout le marché, en points, sur chaque période. Clique sur un secteur pour sa fiche, sur une période pour changer toute la page.</p>
       <div className="overflow-x-auto">
         <table className="num w-full border-collapse text-[13px]">
           <thead>
             <tr>
               <th className={`${th} pl-2 text-left`}>Secteur</th>
+              <th className={`${th} text-left`}>Mouvement</th>
               {SECTOR_PERIODS.map((p) => (
-                <th key={p.id} className={`${th} `}>
-                  <button type="button" title={p.name} onClick={() => onPeriod(p.id)} className={`w-full px-1.5 text-right hover:text-ink ${p.id === period.id ? 'font-bold text-ink' : ''}`}>{p.id}</button>
+                <th key={p.id} className={`${th} ${p.id === period.id ? `${on} rounded-t-lg` : ''}`}>
+                  <button type="button" title={p.name} onClick={() => onPeriod(p.id)} className={`w-full px-2.5 text-right hover:text-ink ${p.id === period.id ? 'font-bold text-ink' : ''}`}>{p.id}</button>
                 </th>
               ))}
-              {wide && <th className={`${th} pl-5 text-left`} title="Actions du secteur qui ont monté sur la période">Ses actions qui montent</th>}
-              <th className={`${th} pl-5 text-left`}>Cher ou pas ?</th>
+              <th className={`${th} pl-7 text-left`} title="Écart avec le marché : la période d’avant en clair, la période choisie en foncé">En courbe</th>
+              <th className={`${th} pl-6 text-left`}>Cher ou pas ?</th>
               <th className={`${th} pr-2 text-right`} title="Part de ce secteur dans tes titres et tes fonds, tous pays confondus">Ta part</th>
             </tr>
           </thead>
           <tbody>
-            {lines.map((l, i) => {
-              const info = SECTORS[l.name], x = g(l), share = shares.get(l.name), b = wide?.sectors[l.name];
-              const move = x?.move ?? 'stable', head = i === 0 || move !== (g(lines[i - 1])?.move ?? 'stable');
+            {lines.map((l) => {
+              const info = SECTORS[l.name], x = g(l), share = shares.get(l.name);
               return (
-                <Fragment key={l.name}>
-                {head && (
-                  <tr><th colSpan={2 + SECTOR_PERIODS.length + (wide ? 1 : 0) + 1} scope="rowgroup" className="px-2 pb-0.5 pt-3 text-left text-[13px] font-semibold text-brand">{GROUP[move]}</th></tr>
-                )}
-                <tr onClick={() => onPick(l.name)} className={`cursor-pointer hover:bg-bg-hover/40`}>
-                  <td className="whitespace-nowrap py-1.5 pl-2 pr-2.5">
+                <tr key={l.name} onClick={() => onPick(l.name)} className={`cursor-pointer border-t border-line hover:bg-bg-hover/40 ${l.name === picked ? 'bg-bg-hover/60' : ''}`}>
+                  <td className="whitespace-nowrap py-2 pl-2">
                     <button type="button" aria-pressed={l.name === picked} className="font-medium text-ink">{info.short}</button>
+                    <span className="ml-1.5 text-[11.5px] text-ink-muted" title={FAMILY_HINT[info.family]}>{info.family}</span>
                   </td>
+                  <td className={`whitespace-nowrap ${x && x.move !== 'stable' ? 'font-semibold text-ink' : 'text-ink-muted'}`}>{x ? MOVE_LABEL[x.move] : '—'}</td>
                   {SECTOR_PERIODS.map((p) => {
                     const v = l.gaps[p.id]?.gap;
-                    return <td key={p.id} className={`whitespace-nowrap px-1.5 text-right ${v === undefined ? 'text-ink-faint' : p.id === period.id ? `font-semibold ${tone(v)}` : 'text-ink-muted'}`}>{v === undefined ? '—' : signed(v)}</td>;
+                    return <td key={p.id} className={`whitespace-nowrap px-2.5 text-right ${p.id === period.id ? `${on} font-bold` : ''} ${v === undefined ? 'text-ink-faint' : tone(v)}`}>{v === undefined ? '—' : signed(v)}</td>;
                   })}
-                  {wide && b && (
-                    <td className="whitespace-nowrap pl-5"><span className="flex items-center gap-2">
-                      <span className="flex h-2 w-[72px] overflow-hidden rounded-full bg-bg-hover" aria-hidden="true"><i className="rounded-full bg-brand/70" style={{ width: `${(b.up / b.total) * 100}%` }} /></span>
-                      <span className="text-ink">{b.up}<span className="text-ink-muted"> sur {b.total}</span></span>
-                    </span></td>
-                  )}
-                  <td className={`whitespace-nowrap pl-5 ${l.value?.verdict === 'bas' || l.value?.verdict === 'haut' ? 'text-ink' : 'text-ink-muted'}`} title={l.value ? VERDICT_HINT[l.value.verdict] : undefined}>{l.value ? VERDICT_LABEL[l.value.verdict].replace(' que d’habitude', '').replace('Comme d’habitude', 'Habituel').replace('Repères partagés', 'Partagé') : values === undefined ? '…' : 'Pas lu'}</td>
+                  <td className="pl-7"><Spark line={l} view={view} days={period.days} /></td>
+                  <td className={`whitespace-nowrap pl-6 ${l.value?.verdict === 'bas' || l.value?.verdict === 'haut' ? 'text-ink' : 'text-ink-muted'}`} title={l.value ? VERDICT_HINT[l.value.verdict] : undefined}>{l.value ? VERDICT_LABEL[l.value.verdict] : values === undefined ? '…' : 'Pas lu'}</td>
                   <td className="whitespace-nowrap pr-2 text-right text-ink">{share ? `${fr(share, 0)}\u00a0%` : '—'}</td>
                 </tr>
-                </Fragment>
               );
             })}
           </tbody>
         </table>
       </div>
+      <p className="mt-2.5 text-[11.5px] text-ink-faint">
+        « Pas net » = écart trop petit (moins de 1 point sur 1 semaine ou 1 mois, 2 sur 3 ou 6 mois, 3 sur 1 an), ou un résultat qui s’inverse si on décale la période de quelques jours. Ça décrit ce qui se passe, ça ne prédit pas la suite.
+        « D’habitude » : par rapport aux niveaux des dernières années, un ordre de grandeur. Cours Yahoo Finance des fonds SPDR{view.zone === 'us' ? ' (hors dividendes)' : ''} ; valorisations lues sur les pages des fonds{' '}
+        <a href={view.zone === 'us' ? 'https://www.ssga.com/us/en/intermediary' : 'https://www.ssga.com/uk/en_gb/institutional'} target="_blank" rel="noreferrer" className="underline">State Street</a>{values?.date ? ` au ${dayMonth(values.date)}` : ''} ; historique d’Aswath Damodaran (NYU).
+        {view.missing.length ? ` Cours non lus : ${view.missing.map((n) => SECTORS[n].short).join(', ')}.` : ''}
+      </p>
     </section>
   );
 }

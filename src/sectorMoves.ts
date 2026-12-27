@@ -22,7 +22,7 @@ export const MOVE_LABEL: Record<Move, string> = { entre: '↗ Repart', tete: '�
 
 const back = (iso: string, days: number) => new Date(Date.parse(iso) - days * 86400000).toISOString().slice(0, 10);
 /** Day whose close a period starts from. The week starts from the close before its Monday, like « Marché de la semaine ». */
-const startOf = (last: string, days: number) => (days === 7 ? back(mondayOf(last), 3) : back(last, days));
+export const startOf = (last: string, days: number) => (days === 7 ? back(mondayOf(last), 3) : back(last, days));
 /** Start of the same length just before. */
 const beforeOf = (last: string, days: number) => back(startOf(last, days), days);
 /** Last close on this day or before it. */
@@ -134,11 +134,14 @@ export const listOf = (names: string[]) => cap(names.length > 1 ? `${names.slice
 export function namesOf(view: SectorView, p: SectorPeriod, move: Move): string[] {
   return view.lines.filter((l) => l.gaps[p]?.move === move).sort((a, b) => Math.abs(b.gaps[p]!.gap) - Math.abs(a.gaps[p]!.gap)).map((l) => l.name);
 }
+const COUNT = ['', '', '', '', 'Quatre', 'Cinq', 'Six', 'Sept', 'Huit', 'Neuf', 'Dix', 'Onze'];
 /** « L'énergie et la Tech repartent. L'industrie décroche. » */
 export function sectorSentence(view: SectorView, p: SectorPeriod): string {
   const part = (move: Move, one: string, many: string, none: string) => {
     const names = namesOf(view, p, move);
     if (!names.length) return none;
+    // Past three names, the count says more: the bars right below have the names.
+    if (names.length > 3) return `${COUNT[names.length]} secteurs ${many}.`;
     return `${listOf(names.map((n) => SECTORS[n].named))} ${names.length > 1 || SECTORS[names[0]].plural ? many : one}.`;
   };
   return `${part('entre', 'repart', 'repartent', 'Aucun secteur ne repart nettement.')} ${part('sort', 'décroche', 'décrochent', 'Aucun ne décroche nettement.')}`;

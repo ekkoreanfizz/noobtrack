@@ -10,8 +10,10 @@ export default function SectorRace({ view, period, picked, onPick }: { view: Sec
   const max = Math.max(1, ...lines.map(({ g }) => Math.abs(g.gap)));
   return (
     <section aria-label="Les secteurs face au marché" className={`${DASH_FRAME} flex flex-col px-4 py-4`}>
-      <div className="mb-2 grid grid-cols-[150px_1fr] items-end px-2">
-        <h2 className="text-[15px] font-semibold text-ink">Face au marché</h2>
+      <h2 className="px-2 text-[15px] font-semibold text-ink">Quels secteurs font mieux que le marché ?</h2>
+      <p className="mb-2 px-2 text-[13px] text-ink-muted">Points d’écart {period.now}. Clique sur un secteur pour sa fiche.</p>
+      <div className="mb-1 grid grid-cols-[150px_1fr] items-end px-2">
+        <span />
         <div className="grid grid-cols-2 text-[12.5px] text-ink-muted"><span className="border-r border-line-strong pr-3 text-right">Moins bien</span><span className="pl-3">Mieux</span></div>
       </div>
       <div className="num flex flex-1 flex-col justify-between">

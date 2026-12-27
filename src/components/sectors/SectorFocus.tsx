@@ -1,4 +1,4 @@
-import { mockBreadth } from '@/breadth';
+import type { Breadth } from '@/breadth';
 import { DASH_FRAME } from '@/components/dashboard/DashCard';
 import { fr } from '@/format';
 import { SECTORS } from '@/sectorFunds';
@@ -11,9 +11,9 @@ import { VERDICT_HINT } from '@/components/sectors/SectorSheet';
 const better = (v: number) => (v >= 0 ? 'mieux' : 'moins bien');
 
 /** The picked sector told simply: a sentence, its curve, its companies one dot each, who carries it, dear or not. */
-export default function SectorFocus({ view, period, line, share }: { view: SectorView; period: PeriodDef; line: SectorLine; share?: number }) {
-  const info = SECTORS[line.name], g = line.gaps[period.id], Icon = SECTOR_ICON[line.name], wide = mockBreadth(view.zone), b = wide?.sectors[line.name];
-  const names = (l: [string, number][]) => l.map(([t]) => wide!.names[t] ?? t).join(', ');
+export default function SectorFocus({ view, period, line, share, wide: b }: { view: SectorView; period: PeriodDef; line: SectorLine; share?: number; wide?: Breadth }) {
+  const info = SECTORS[line.name], g = line.gaps[period.id], Icon = SECTOR_ICON[line.name];
+  const names = (l: [string, number][]) => l.map(([n]) => n).join(', ');
   const v = line.value, at = v ? 50 + Math.max(-1, Math.min(1, v.score / 40)) * 46 : 50;
   return (
     <section aria-label={`Le secteur ${info.short}`} className={`${DASH_FRAME} flex flex-col gap-4 px-5 py-5`}>
@@ -26,13 +26,19 @@ export default function SectorFocus({ view, period, line, share }: { view: Secto
       </div>
       {g && <p className="num text-[15px] leading-snug text-ink"><b className="font-semibold">{fr(Math.abs(g.gap), 1)} points de {g.gap >= 0 ? 'mieux' : 'moins'} que le marché</b> {period.now}, {g.before * g.gap >= 0 ? 'comme' : 'alors qu’il faisait'} {g.before * g.gap >= 0 ? period.before : `${better(g.before)} ${period.before}`}.</p>}
       <SectorCurve pts={line.pts} market={view.market} period={period} name={info.short} />
+      {!b && (
+        <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-2 text-[13px]">
+          <dt className="text-ink-muted">Dedans</dt><dd className="text-ink">{info.inside}</dd>
+          <dt className="text-ink-muted">Le font bouger</dt><dd className="text-ink">{info.moves}</dd>
+        </dl>
+      )}
       {b && (
         <div>
           <p className="num mb-1.5 text-[13.5px] text-ink"><b className="font-semibold">{b.up}</b> de ses {b.total} actions montent</p>
           <div className="flex flex-wrap gap-[5px]" aria-hidden="true">{Array.from({ length: b.total }, (_, i) => <i key={i} className={`h-[9px] w-[9px] rounded-full ${i < b.up ? 'bg-brand' : 'bg-line-strong/60'}`} />)}</div>
           <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[13px]">
-            <dt className="text-ink-muted">Le portent</dt><dd className="text-ink">{names(b.lead.slice(0, 3))}</dd>
-            <dt className="text-ink-muted">Le freinent</dt><dd className="text-ink">{names(b.worst.slice(0, 2))}</dd>
+            {b.lead.length > 0 && <><dt className="text-ink-muted">Le portent</dt><dd className="text-ink">{names(b.lead.slice(0, 3))}</dd></>}
+            {b.worst.length > 0 && <><dt className="text-ink-muted">Le freinent</dt><dd className="text-ink">{names(b.worst.slice(0, 3))}</dd></>}
           </dl>
         </div>
       )}
