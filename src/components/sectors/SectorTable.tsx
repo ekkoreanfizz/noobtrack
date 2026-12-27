@@ -12,7 +12,7 @@ import { VERDICT_HINT } from '@/components/sectors/SectorSheet';
 export function SectorNotes({ view, values }: { view: SectorView; values: ValueReading | null | undefined }) {
   return (
       <p className="px-2 text-[11.5px] text-ink-faint">
-        « Rien de net » = écart trop petit (moins de 1 point sur 1 semaine ou 1 mois, 2 sur 3 ou 6 mois, 3 sur 1 an), ou un résultat qui s’inverse si on décale la période de quelques jours. Ça décrit ce qui se passe, ça ne prédit pas la suite.
+        Couleur pâle : écart trop petit (moins de 1 point sur 1 semaine ou 1 mois, 2 sur 3 ou 6 mois, 3 sur 1 an), ou un résultat qui s’inverse si on décale la période de quelques jours. Ça décrit ce qui se passe, ça ne prédit pas la suite.
         « D’habitude » : par rapport aux niveaux des dernières années, un ordre de grandeur. Cours Yahoo Finance des fonds SPDR{view.zone === 'us' ? ' (hors dividendes)' : ''} ; valorisations lues sur les pages des fonds{' '}
         <a href={view.zone === 'us' ? 'https://www.ssga.com/us/en/intermediary' : 'https://www.ssga.com/uk/en_gb/institutional'} target="_blank" rel="noreferrer" className="underline">State Street</a>{values?.date ? ` au ${dayMonth(values.date)}` : ''} ; historique d’Aswath Damodaran (NYU).
         {view.missing.length ? ` Cours non lus : ${view.missing.map((n) => SECTORS[n].short).join(', ')}.` : ''}

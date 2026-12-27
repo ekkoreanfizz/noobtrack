@@ -12,12 +12,13 @@ import { useSubSectors } from '@/useSubSectors';
 import { useLocalStorage } from '@/useLocalStorage';
 import { DASH_FRAME } from '@/components/dashboard/DashCard';
 import SectorBand from '@/components/sectors/SectorBand';
-import RotationMap from '@/components/sectors/RotationMap';
-import SectorSheet from '@/components/sectors/SectorSheet';
+import SectorRace from '@/components/sectors/SectorRace';
+import SectorTiles from '@/components/sectors/SectorTiles';
+import SectorFocus from '@/components/sectors/SectorFocus';
 import BigMoves from '@/components/sectors/BigMoves';
 import { takeOpen } from '@/sectorsOpen';
 import AllSectors from '@/components/sectors/AllSectors';
-import SectorTable, { SectorNotes } from '@/components/sectors/SectorTable';
+import { SectorNotes } from '@/components/sectors/SectorTable';
 
 const btn = (on: boolean) => `rounded-lg border px-3 py-1 text-[12.5px] ${on ? 'border-brand bg-brand font-semibold text-on-brand' : 'border-line text-ink-muted hover:bg-bg-hover hover:text-ink'}`;
 
@@ -48,6 +49,7 @@ export default function Sectors({ state }: { state: AppState }) {
   const first = view ? [...view.lines].filter((l) => l.gaps[period.id]).sort((a, b) =>
     Number(g(b.name)!.move === 'entre') - Number(g(a.name)!.move === 'entre') || g(b.name)!.gap - g(a.name)!.gap)[0]?.name : undefined;
   const line = view?.lines.find((l) => l.name === picked) ?? view?.lines.find((l) => l.name === first);
+  const tiles = (window as unknown as { __tuiles?: boolean }).__tuiles;
   const show = (all: boolean, key: string | null = null) => { setDetail(all); setSub(key); };
   const choosePeriod = (p: SectorPeriod) => setPeriod(p);
 
@@ -76,15 +78,12 @@ export default function Sectors({ state }: { state: AppState }) {
       {view && detail && <AllSectors view={view} subs={subs} period={period} picked={sub} onPick={setSub} />}
       {view && line && !detail && (
         <>
-          <SectorBand view={view} period={period} values={values} />
-          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
-            <SectorTable view={view} period={period} picked={line.name} shares={shares} values={values} onPick={setPicked} onPeriod={choosePeriod} />
-            <BigMoves tall subs={subs} period={period} onOpen={(k) => show(true, k)} />
+          <SectorBand view={view} period={period} />
+          <div className="grid gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+            {tiles ? <SectorTiles view={view} period={period} picked={line.name} onPick={setPicked} /> : <SectorRace view={view} period={period} picked={line.name} onPick={setPicked} />}
+            <SectorFocus view={view} period={period} line={line} share={shares.get(line.name)} />
           </div>
-          <div className="grid gap-4 lg:grid-cols-[1.25fr_1fr]">
-            <RotationMap view={view} period={period} picked={line.name} onPick={setPicked} />
-            <SectorSheet view={view} period={period} line={line} values={values} onPick={setPicked} />
-          </div>
+          <BigMoves subs={subs} period={period} onOpen={(k) => show(true, k)} />
           <SectorNotes view={view} values={values} />
         </>
       )}
