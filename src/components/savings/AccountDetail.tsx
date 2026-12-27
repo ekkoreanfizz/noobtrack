@@ -1,9 +1,9 @@
 import GlideBox from '@/components/GlideBox';
-import { useState } from 'react';
-import { ArrowDownLeft, ArrowUpRight } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { ArrowDownLeft, ArrowUpRight, X } from 'lucide-react';
 import type { SavingsAccount, SavingsDeposit } from '@/types';
 import { eur } from '@/format';
-import { Modal, RowMenu } from '@/components/ui';
+import { RowMenu } from '@/components/ui';
 import SavingsYears from '@/components/SavingsYears';
 
 const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
@@ -18,23 +18,32 @@ export interface MoveActions {
   delMove: (d: SavingsDeposit) => void;
 }
 
-/** « Mouvements et années » of one livret: its moves (newest first, with their actions) and its year-by-year table. */
+/** « Mouvements » of one livret, opened in the page under its row of cards: its moves (newest first, with their actions) beside its year-by-year table. */
 export default function AccountDetail({ account, deposits, actions, onClose, onPast }: {
-  account: SavingsAccount | null; deposits: SavingsDeposit[]; actions: MoveActions; onClose: () => void;
+  account: SavingsAccount; deposits: SavingsDeposit[]; actions: MoveActions; onClose: () => void;
   /** Notes a move from before the app, already in the balance. */
   onPast: (accountId: string) => void;
 }) {
   const [all, setAll] = useState(false);
-  const moves = account ? deposits.map((d, i) => ({ d, i })).filter(({ d }) => d.accountId === account.id)
-    .sort((a, b) => b.d.date.localeCompare(a.d.date) || b.i - a.i).map(({ d }) => d) : [];
+  const moves = deposits.map((d, i) => ({ d, i })).filter(({ d }) => d.accountId === account.id)
+    .sort((a, b) => b.d.date.localeCompare(a.d.date) || b.i - a.i).map(({ d }) => d);
   const shown = all ? moves : moves.slice(0, 8);
+  /* Opened under the fold: the page goes down just enough to show it. */
+  const box = useRef<HTMLElement>(null);
+  useEffect(() => { box.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, [account.id]);
+  /* Escape closes it, unless a menu or a window is open over the page. */
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !e.defaultPrevented && !document.querySelector('[role=dialog], [role=menu]')) onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
   return (
-    <Modal open={!!account} onClose={() => { setAll(false); onClose(); }} title={account ? `${account.name} · mouvements et années` : ''} maxWidth="max-w-2xl">
-      {account && (
-        <div className="flex flex-col gap-5">
+    <section ref={box} aria-label={`Mouvements · ${account.name}`} className="relative scroll-my-4 rounded-2xl border-[1.5px] border-brand bg-bg-card px-5 py-4">
+        <button type="button" onClick={onClose} aria-label="Fermer" title="Fermer (Échap)" className="absolute right-3 top-3 grid h-7 w-7 place-items-center rounded-full text-ink-muted hover:bg-bg-hover hover:text-ink"><X size={16} /></button>
+        <div className="grid items-start gap-x-8 gap-y-5 pr-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
           <section aria-label="Mouvements">
             <div className="flex items-center justify-between gap-2 border-b-[1.5px] border-line pb-2">
-              <h3 className="text-[15px] font-semibold text-ink">Mouvements</h3>
+              <h3 className="text-[15px] font-semibold text-ink">{account.name} · mouvements</h3>
               <span className="flex items-center gap-4">
               <button onClick={() => onPast(account.id)} title="Fait avant de noter ton solde dans l’appli : il remplit la courbe et le tableau, sans changer le solde" className="text-[13px] font-semibold text-brand hover:underline">+ Ancien versement</button>
               {moves.length > 8 && <button onClick={() => setAll((v) => !v)} className="text-[13px] font-semibold text-brand hover:underline">{all ? 'Réduire' : `Tout afficher (${moves.length}) ›`}</button>}
@@ -63,7 +72,6 @@ export default function AccountDetail({ account, deposits, actions, onClose, onP
           </section>
           <SavingsYears accounts={[account]} deposits={deposits.filter((d) => d.accountId === account.id)} />
         </div>
-      )}
-    </Modal>
+    </section>
   );
 }

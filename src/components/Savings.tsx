@@ -1,5 +1,5 @@
 import GlideBox from '@/components/GlideBox';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { AppState, SavingsAccount, SavingsDeposit } from '@/types';
 import { isoLocal, eur, eur0, uid } from '@/format';
 import { Modal, RowMenu } from '@/components/ui';
@@ -14,7 +14,7 @@ import { deleteLivret, livretEmptied } from '@/closedAccounts';
 import AccountDetail from '@/components/savings/AccountDetail';
 import EditAccountModal, { type EditForm } from '@/components/savings/EditAccountModal';
 import { DASH_FRAME } from '@/components/dashboard/DashCard';
-import { PiggyBank } from 'lucide-react';
+import { ChevronDown, PiggyBank } from 'lucide-react';
 import MoveModal, { type MoveForm } from '@/components/savings/MoveModal';
 import QuickMove from '@/components/savings/QuickMove';
 import { isStateSet, LIVRET_JEUNE_CEILING, PEL_CEILING, pelRate } from '@/savingsRules';
@@ -42,7 +42,7 @@ export default function Savings({ state, set, year, go }: { state: AppState; set
   const [editError, setEditError] = useState<string | null>(null);
   const [toDelete, setToDelete] = useState<SavingsAccount | null>(null);
   const [focusKey, setFocusKey] = useState(0);
-  const [detail, setDetail] = useState<string | null>(null);
+  const [detail, setDetail] = useState<string | null>(null), closeDetail = useCallback(() => setDetail(null), []);
   const [undo, setUndo] = useState<{ label: string; restore: () => void } | null>(null);
   const undoTimer = useRef<number>();
   useEffect(() => () => window.clearTimeout(undoTimer.current), []);
@@ -178,7 +178,7 @@ export default function Savings({ state, set, year, go }: { state: AppState; set
   };
   const editingOfficial = edit?.presetKey && isStateSet(edit.presetKey) ? livretRate(rates, edit.presetKey) : undefined;
 
-  const card = DASH_FRAME;
+  const card = DASH_FRAME, opened = accounts.findIndex((a) => a.id === detail);
 
   return (
     <div className="mx-auto flex max-w-[1160px] flex-col gap-4">
@@ -210,13 +210,13 @@ export default function Savings({ state, set, year, go }: { state: AppState; set
           <button onClick={openAdd} className="rounded-full border-[1.5px] border-dashed border-line-strong/60 px-3.5 py-1 text-[12.5px] font-semibold text-ink hover:bg-bg-hover">+ Ajouter un livret</button>
         </div>
         <GlideBox order={accounts.map((a) => a.id).join()} className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          {accounts.map((a) => {
+          {accounts.map((a, i) => {
             const fill = a.ceiling > 0 ? Math.min(100, (a.balance / a.ceiling) * 100) : 0;
             const room = a.ceiling > 0 ? a.ceiling - a.balance : null;
             const plan = planFor(a);
             const regulated = a.presetKey && REGULATED.includes(a.presetKey);
             return (
-              <section key={a.id} data-glide={a.id} className={`${card} px-5 py-4`}>
+              <section key={a.id} data-glide={a.id} style={{ order: i * 2 }} className={`${card} px-5 py-4 ${detail === a.id ? '!border-brand' : ''}`}>
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2.5">
                     <span aria-hidden="true" className="grid h-[30px] w-[30px] shrink-0 place-items-center rounded-lg bg-[#eef0e3] text-accent-teal"><PiggyBank size={15} /></span>
@@ -243,18 +243,19 @@ export default function Savings({ state, set, year, go }: { state: AppState; set
                 {plan && <p className={`num mt-3 text-[13px] ${plan.warn ? 'text-accent-amber' : 'text-ink-muted'}`} title="D’après la ligne de ton Budget reliée à ce livret">{eur0(plan.planned)} prévus par mois · {plan.note}</p>}
                 <div className="mt-3.5 flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
                   <QuickMove account={a} todayIso={todayIso} focusKey={a.id === payTo ? focusKey : 0} onMove={quickMove(a)} />
-                  <button onClick={() => setDetail(a.id)} className="py-1.5 text-[13px] font-semibold text-brand hover:underline">Mouvements ›</button>
+                  <button onClick={() => setDetail(detail === a.id ? null : a.id)} aria-expanded={detail === a.id} className="inline-flex items-center gap-1 py-1.5 text-[13px] font-semibold text-brand hover:underline">Mouvements<ChevronDown size={14} className={`transition-transform ${detail === a.id ? 'rotate-180' : ''}`} /></button>
                 </div>
               </section>
             );
           })}
-          <div data-glide="reserve" className={`grid ${accounts.length % 2 ? '' : 'md:col-span-2'}`}><ReserveCard reserve={reserve} set={set} go={go} /></div>
+          {/* Under the row of its card, on the whole width: the page stays in view. */}
+          {opened >= 0 && <div key={`detail-${accounts[opened].id}`} style={{ order: (opened | 1) * 2 + 1 }} className="md:col-span-2">
+            <AccountDetail account={accounts[opened]} deposits={state.savingsDeposits ?? []} onClose={closeDetail} onPast={(id) => openMove(id, 'in')} actions={{ setInBalance, setInterest, setOwned, delMove }} />
+          </div>}
+          <div data-glide="reserve" style={{ order: accounts.length * 2 }} className={`grid ${accounts.length % 2 ? '' : 'md:col-span-2'}`}><ReserveCard reserve={reserve} set={set} go={go} /></div>
         </GlideBox>
         </>
       )}
-
-      <AccountDetail account={accounts.find((a) => a.id === detail) ?? null} deposits={state.savingsDeposits ?? []} onClose={() => setDetail(null)} onPast={(id) => { setDetail(null); openMove(id, 'in'); }}
-        actions={{ setInBalance, setInterest, setOwned, delMove }} />
 
       {/* Versement / retrait */}
       {move && <MoveModal start={move} accounts={accounts} todayIso={todayIso} onClose={() => setMove(null)} onSave={saveMove} />}
