@@ -57,7 +57,8 @@ with sync_playwright() as p:
         res['pas de pastille sans vraie raison (un niveau proche)']='à surveiller' not in norm(row.inner_text())
         row.locator('button[title^="Ouvrir la fiche de Saint-Gobain"]').click(); pg.wait_for_timeout(2500)
         dlg=pg.get_by_role('dialog'); d=norm(dlg.inner_text())
-        res['fiche : RSI 10 jours']='RSI 10 jours' in d and 'Humeur des acheteurs' in d
+        res['fiche : RSI 10 jours']='10 jours' in d and 'survendu (sous 30)' in d
+        dlg.get_by_role('button',name='Un jour de plus').click(); res['fiche : RSI réglable et retenu']='11 jours' in norm(dlg.inner_text()) and pg.evaluate("localStorage.getItem('noobtrack-rsi-jours')")=='11'; dlg.get_by_role('button',name='Revenir à 10').click()
         res['fiche : écart au record (case 52 semaines)']='Record' in d and ('pour y revenir' in d or 'au plus haut' in d)
         res['fiche : tendances CT MT LT']=all(x in norm(dlg.get_by_label('Tendances',exact=True).inner_text()) for x in ['1 mois','2 mois et demi','10 mois'])
         # 1.9.8 : nouveau graphique (bougies, figures par un bouton)
