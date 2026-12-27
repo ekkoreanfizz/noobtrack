@@ -57,8 +57,8 @@ with sync_playwright() as p:
         res['pas de pastille sans vraie raison (un niveau proche)']='à surveiller' not in norm(row.inner_text())
         row.locator('button[title^="Ouvrir la fiche de Saint-Gobain"]').click(); pg.wait_for_timeout(2500)
         dlg=pg.get_by_role('dialog'); d=norm(dlg.inner_text())
-        res['fiche : RSI 10 jours']=dlg.get_by_role('radio',name='10',exact=True).get_attribute('aria-checked')=='true' and 'survendu (sous 30)' in d
-        dlg.get_by_role('radio',name='14',exact=True).click(); pg.wait_for_timeout(200); res['fiche : RSI réglable et retenu']=pg.evaluate("localStorage.getItem('noobtrack-rsi-jours')")=='14'; dlg.get_by_role('radio',name='10',exact=True).click()
+        res['fiche : RSI 10 jours']=dlg.get_by_label('Nombre de jours du RSI').input_value()=='10' and 'survendu (sous 30)' in d
+        j=dlg.get_by_label('Nombre de jours du RSI'); j.fill('14'); j.press('Enter'); j.fill('0'); j.press('Enter'); pg.wait_for_timeout(200); res['fiche : RSI réglable et retenu']=pg.evaluate("localStorage.getItem('noobtrack-rsi-jours')")=='14' and j.input_value()=='14'; j.fill('10')
         res['fiche : écart au record (case 52 semaines)']='Record' in d and ('pour y revenir' in d or 'au plus haut' in d)
         res['fiche : tendances CT MT LT']=all(x in norm(dlg.get_by_label('Tendances',exact=True).inner_text()) for x in ['1 mois','2 mois et demi','10 mois'])
         # 1.9.8 : nouveau graphique (bougies, figures par un bouton)

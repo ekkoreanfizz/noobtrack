@@ -57,4 +57,4 @@ Le graphique de la fiche a sa propre fiche : `graphique.md`. Projection et histo
 - `scores/CompanyFinder` (onglet « Trouver une entreprise »), `scores/ScoreCard`. « L’analyse » = 5 parties écrites à la main par la tâche du soir pour quelques entreprises (`Analysis`, dernière colonne).
   Pas de « pépites » dans l’appli : test trop faible, choix d'Aubin.
 - `fetchPricesBatch({ exact: true })` = symbole Yahoo pris tel quel (« EL » = Estée Lauder, pas EssilorLuxottica). Tests : `tests/logic/v34.ts`, `tests/e2e/scores_ui.py`.
-- `RsiCard` (demande d'Aubin) : titre « RSI », jours au choix (5, 10, 14, 20, 30, pastilles : pas de + ni de −, `noobtrack-rsi-jours`, commun à tous les titres), courbe rouge au-dessus de 70 et verte sous 30. Signaux et pastilles : toujours `rsi10`.
+- `RsiCard` (demande d'Aubin) : titre « RSI », jours tapés au clavier dans une case (2 à 100, ni boutons ni pastilles : choix d'Aubin, `noobtrack-rsi-jours`, commun à tous les titres), courbe rouge au-dessus de 70 et verte sous 30. Signaux et pastilles : toujours `rsi10`.
