@@ -10,8 +10,8 @@ import { downloadOperationsCsv } from '@/csvExport';
 import { FILE_MIRROR_EVENT, fileMirror } from '@/fileStore';
 import { DASH_FRAME } from '@/components/dashboard/DashCard';
 
-const card = `${DASH_FRAME} px-5 py-5 sm:px-6`;
-const btn = 'rounded-lg border border-line bg-bg-card px-3.5 py-2 text-[13px] font-medium text-ink hover:bg-bg-hover';
+const card = `${DASH_FRAME} p-6`;
+const btn = 'rounded-lg border border-line bg-bg-card px-4 py-2 text-[13px] font-medium text-ink hover:bg-bg-hover';
 const toNum = (v: string) => Math.max(0, Number(String(v).replace(/\s/g, '').replace(',', '.')) || 0);
 const n = (v?: number) => (v ? String(+v.toFixed(2)).replace('.', ',') : '');
 
@@ -52,23 +52,23 @@ export function BackupCard() {
   };
   return (
     <section className={card}>
-      <h2 className="border-b border-line pb-2 text-[15px] font-semibold text-ink">Sauvegarde</h2>
+      <h2 className="pb-1 text-[15px] font-semibold text-ink">Sauvegarde</h2>
       <p className="mt-2 text-[13px] text-ink-muted">Tes données sont sur ce PC. Garde une copie sur une clé USB ou un autre disque, au cas où il tomberait en panne. Pour la rouvrir, il faut le mot de passe du jour où tu l’as faite.</p>
-      <div className={`mt-3.5 rounded-lg px-3.5 py-3 text-[13px] ${late || age.never ? 'bg-warn-bg' : 'bg-bg-hover'}`}>
+      <div className={`mt-4 rounded-lg px-4 py-3 text-[13px] ${late || age.never ? 'bg-warn-bg' : 'bg-bg-hover'}`}>
         <strong className={late || age.never ? 'text-accent-amber' : 'text-ink'}>{label}</strong>
       </div>
       {mirror && (
-        <p className="mt-2.5 text-[13px] text-ink-muted">
+        <p className="mt-3 text-[13px] text-ink-muted">
           Copie automatique sur ce PC, à chaque changement : <span className="break-all text-ink">{mirror.folder}</span>
           {mirror.savedAt ? ` · dernière copie à ${new Date(mirror.savedAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` : ''}
         </p>
       )}
-      <div className="mt-3.5 flex flex-wrap gap-2">
+      <div className="mt-4 flex flex-wrap gap-2">
         <button onClick={exportBackup} className="btn-primary text-[13px]">Sauvegarder maintenant</button>
         <button onClick={() => fileRef.current?.click()} className={btn}>Restaurer une sauvegarde</button>
         <input ref={fileRef} type="file" accept="application/json,.json" className="hidden" aria-label="Fichier de sauvegarde" onChange={(e) => setPending(e.target.files?.[0] ?? null)} />
       </div>
-      <label className="mt-3.5 flex flex-wrap items-center gap-2 text-[13px] text-ink">Me le rappeler
+      <label className="mt-4 flex flex-wrap items-center gap-2 text-[13px] text-ink">Me le rappeler
         <select value={every} onChange={(e) => { const v = Number(e.target.value); setEvery(v); store.setItem(REMIND_DAYS_KEY, String(v)); window.dispatchEvent(new Event(BACKUP_EVENT)); }} className="input-base py-1 text-[13px]">
           {[7, 14, 30, 60, 90].map((d) => <option key={d} value={d}>tous les {d} jours</option>)}
           <option value={0}>jamais</option>
@@ -77,7 +77,7 @@ export function BackupCard() {
       {msg && <p className={`mt-3 text-[13px] ${msg.ok ? 'text-gain' : 'text-accent-red'}`}>{msg.text}</p>}
       <Modal open={!!pending} onClose={close} title="Restaurer cette sauvegarde ?" maxWidth="max-w-md">
         <p className="text-sm text-ink">« {pending?.name} » va remplacer toutes les données actuelles de l’appli.</p>
-        <p className="mt-1.5 text-xs text-ink-muted">Si tu as fait des changements depuis, sauvegarde-les d’abord.</p>
+        <p className="mt-2 text-xs text-ink-muted">Si tu as fait des changements depuis, sauvegarde-les d’abord.</p>
         {secret !== null && <div className="mt-4"><PasswordInput label="Mot de passe (ou clé de secours) de cette sauvegarde" value={secret} onChange={setSecret} auto />{wrong && <p role="alert" className="mt-2 text-[13px] text-accent-red">{wrong}</p>}</div>}
         <div className="mt-4 flex justify-end gap-2">
           <button onClick={close} className="btn-ghost">Annuler</button>
@@ -128,18 +128,18 @@ export function BrokersCard({ state, set }: { state: AppState; set: (fn: (p: App
   });
   const preview = form ? build(form) : null;
   const fld = (k: keyof BrokerForm, label: string, ph = '') => form && (
-    <label className="block"><span className="mb-1.5 block text-[12.5px] text-ink-muted">{label}</span>
+    <label className="block"><span className="mb-2 block text-[12.5px] text-ink-muted">{label}</span>
       <input inputMode="decimal" value={form[k] as string} onChange={(e) => setForm({ ...form, [k]: e.target.value })} placeholder={ph} className="input-base num w-full text-right" /></label>
   );
   return (
     <section className={card}>
-      <h2 className="border-b border-line pb-2 text-[15px] font-semibold text-ink">Courtiers et frais</h2>
+      <h2 className="pb-1 text-[15px] font-semibold text-ink">Courtiers et frais</h2>
       <p className="mt-2 text-[13px] text-ink-muted">Utilisés pour calculer les frais de chaque ordre. Sur un PEA, les frais d’un ordre passé en ligne sont plafonnés à 0,5 % : l’appli l’applique toute seule.</p>
       <div className="mt-3">
         {profiles.map((p) => {
           const used = usedBy(p.id);
           return (
-            <div key={p.id} className="num grid grid-cols-[minmax(0,1fr)_auto_28px] items-center gap-2.5 border-t border-line py-2.5">
+            <div key={p.id} className="num grid grid-cols-[minmax(0,1fr)_auto_28px] items-center gap-2 border-t border-line py-2">
               <div className="min-w-0"><div className="truncate font-medium text-ink">{p.name}</div><div className="text-xs text-ink-muted">{feeSummary(p)}{p.etfTiers?.every((x) => !x.fixedFee && !x.pctAfter) ? ' · ETF maison sans frais' : ''}{p.inactivityFee ? ` · inactivité ${n(p.inactivityFee)} €/mois` : ''}</div></div>
               <span className="text-right text-xs text-ink-muted">{used.length ? used.join(', ') : 'non utilisé'}</span>
               <RowMenu label={`Plus d’actions pour ${p.name}`} items={[
@@ -151,12 +151,12 @@ export function BrokersCard({ state, set }: { state: AppState; set: (fn: (p: App
           );
         })}
       </div>
-      <button onClick={() => { setError(null); setForm(toForm()); }} className="mt-2 text-[13px] font-semibold text-brand hover:underline">+ Ajouter un courtier</button>
+      <button onClick={() => { setError(null); setForm(toForm()); }} className="mt-2 text-[13px] font-medium text-brand hover:underline">+ Ajouter un courtier</button>
 
       <Modal side open={!!form} onClose={() => setForm(null)} title={form?.id ? 'Modifier le tarif' : 'Nouveau tarif de courtier'} maxWidth="max-w-lg">
         {form && preview && (
-          <div className="flex flex-col gap-3.5">
-            <label className="block"><span className="mb-1.5 block text-[12.5px] text-ink-muted">Nom</span>
+          <div className="flex flex-col gap-4">
+            <label className="block"><span className="mb-2 block text-[12.5px] text-ink-muted">Nom</span>
               <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Ex. Fortuneo — Starter" className="input-base w-full" /></label>
             <div className="grid grid-cols-2 gap-3">
               {fld('fixedFee', 'Frais fixes par ordre (€)', '1,99')}
@@ -170,7 +170,7 @@ export function BrokersCard({ state, set }: { state: AppState; set: (fn: (p: App
               {fld('monthlyFee', 'Abonnement (€/mois)', '0')}
               {fld('inactivityFee', 'Inactivité (€/mois)', '0')}
             </div>
-            <div className="num rounded-lg bg-bg-base px-3.5 py-2.5 text-[13px] text-ink-muted">
+            <div className="num rounded-lg bg-bg-base px-4 py-2 text-[13px] text-ink-muted">
               Exemples : ordre de 300 € → <strong className="text-ink">{eur(brokerFee(preview, 300))}</strong> · 1 000 € → <strong className="text-ink">{eur(brokerFee(preview, 1000))}</strong> · 5 000 € → <strong className="text-ink">{eur(brokerFee(preview, 5000))}</strong>
               <span className="block text-xs">Sur un PEA : au plus 0,5 % de l’ordre ({eur0(5)} pour 1 000 €).</span>
             </div>
@@ -190,15 +190,15 @@ export function DataCard({ state, year }: { state: AppState; year: number }) {
   const [typed, setTyped] = useState('');
   return (
     <section className={card}>
-      <h2 className="border-b border-line pb-2 text-[15px] font-semibold text-ink">Données</h2>
+      <h2 className="pb-1 text-[15px] font-semibold text-ink">Données</h2>
       <p className="mt-2 text-xs text-ink-muted">Exporte tes opérations pour les garder dans un tableur, ou repars de zéro. Le fichier .csv n’est pas protégé par ton mot de passe.</p>
       <div className="mt-4 flex flex-wrap gap-2">
         <button onClick={() => downloadOperationsCsv(state, year)} className={btn}>Exporter les opérations en tableur (.csv)</button>
-        <button onClick={() => { setTyped(''); setConfirmClear(true); }} className="rounded-lg border border-accent-red/40 px-3.5 py-2 text-[13px] font-medium text-accent-red hover:bg-accent-red/10">Tout effacer…</button>
+        <button onClick={() => { setTyped(''); setConfirmClear(true); }} className="rounded-lg border border-accent-red/40 px-4 py-2 text-[13px] font-medium text-accent-red hover:bg-accent-red/10">Tout effacer…</button>
       </div>
       <Modal open={confirmClear} onClose={() => setConfirmClear(false)} title="Tout effacer ?" maxWidth="max-w-md">
         <p className="text-sm text-ink">Toutes les données de l’appli seront supprimées : comptes, budget, réglages. C’est définitif.</p>
-        <p className="mt-1.5 text-xs text-ink-muted">Sauvegarde d’abord si tu veux pouvoir revenir en arrière. Pour confirmer, écris <strong>EFFACER</strong>.</p>
+        <p className="mt-2 text-xs text-ink-muted">Sauvegarde d’abord si tu veux pouvoir revenir en arrière. Pour confirmer, écris <strong>EFFACER</strong>.</p>
         <input value={typed} onChange={(e) => setTyped(e.target.value)} aria-label="Confirmation" className="input-base mt-3 w-full" />
         <div className="mt-4 flex justify-end gap-2">
           <button onClick={() => setConfirmClear(false)} className="btn-ghost">Annuler</button>

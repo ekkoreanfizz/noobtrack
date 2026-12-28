@@ -4,17 +4,17 @@ import { eur0, fr } from '@/format';
 import { lowerSavings, type MonthTotals } from '@/budgetYear';
 
 export const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
-const box = 'rounded-xl border border-white/15 bg-white/[0.08] px-3.5 py-2.5';
+const box = 'rounded-xl border border-white/15 bg-white/[0.08] px-3 py-2';
 const arrow = 'grid h-7 w-7 place-items-center rounded-full bg-white/10 text-white hover:bg-white/20 disabled:opacity-30';
 
-export const BAND = 'page-band grid gap-6 rounded-2xl border-[1.5px] border-[rgb(var(--band-1))] bg-[linear-gradient(135deg,rgb(var(--band-1))_0%,rgb(var(--band-2))_60%,rgb(var(--band-3))_100%)] px-6 py-6 text-white shadow-[0_3px_0_rgb(var(--band-0)),0_8px_20px_rgb(43_33_24/0.13)] sm:px-7 lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)]';
+export const BAND = 'page-band grid gap-6 rounded-2xl border-[1.5px] border-[rgb(var(--band-1))] bg-[linear-gradient(135deg,rgb(var(--band-1))_0%,rgb(var(--band-2))_60%,rgb(var(--band-3))_100%)] p-6 text-white shadow-[0_3px_0_rgb(var(--band-0)),0_8px_20px_rgb(43_33_24/0.13)] sm:px-6 lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)]';
 
 /** ‹ Novembre 2026 › */
 export function MonthNav({ year, month, onMonth, canBack, canNext }: { year: number; month: number; onMonth: (m: number) => void; canBack: boolean; canNext: boolean }) {
   return (
     <div className="flex items-center gap-2 text-[13px] text-[#e9dccd]">
       <button type="button" onClick={() => onMonth(month - 1)} disabled={!canBack} aria-label="Mois précédent" className={arrow}><ChevronLeft className="h-4 w-4" /></button>
-      <span className="min-w-[118px] text-center font-semibold text-white">{MONTHS[month].charAt(0).toUpperCase() + MONTHS[month].slice(1)} {year}</span>
+      <span className="min-w-[118px] text-center font-medium text-white">{MONTHS[month].charAt(0).toUpperCase() + MONTHS[month].slice(1)} {year}</span>
       <button type="button" onClick={() => onMonth(month + 1)} disabled={!canNext} aria-label="Mois suivant" className={arrow}><ChevronRight className="h-4 w-4" /></button>
     </div>
   );
@@ -40,17 +40,17 @@ export default function BudgetHero({ year, month, totals, editType, paid, schedu
         )}
         <div className="mt-3 text-[13px] text-[#e9dccd]">{reste >= 0 ? 'Reste libre prévu ce mois' : 'Il manque, d’après tes montants prévus'}</div>
         <div className={`font-display num mt-0.5 text-[40px] font-semibold leading-tight tracking-tight sm:text-[50px] ${reste < 0 ? 'text-[#ffc4b8]' : ''}`}>{reste < 0 ? '−' : ''}{eur0(Math.abs(reste))}</div>
-        <div className="num mt-1.5 flex flex-wrap gap-1.5 text-[12.5px]">
-          {reste < 0 && savings > 0 && <span className="rounded-full bg-white/15 px-2.5 py-0.5 font-semibold text-[#ffc4b8]" title={`Tes revenus moins tes dépenses ne couvrent pas les ${eur0(savings)} d’épargne prévus`}>épargne prévue : pas tenable</span>}
-          {income > 0 && reste >= 0 && <span className="rounded-full bg-white/15 px-2.5 py-0.5 font-semibold text-[#c9f0d6]" title="Épargne prévue divisée par les revenus du mois">taux d’épargne {fr(rate, 1)}{'\u00a0'}%</span>}
-          {!editType && <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[#f1e6da]" title="Un mois suit le budget type tant que tu ne modifies pas ses montants">{totals.custom ? 'montants propres à ce mois' : 'suit le budget type'}</span>}
+        <div className="num mt-2 flex flex-wrap gap-2 text-[12.5px]">
+          {reste < 0 && savings > 0 && <span className="rounded-full bg-white/15 px-2 py-0.5 font-medium text-[#ffc4b8]" title={`Tes revenus moins tes dépenses ne couvrent pas les ${eur0(savings)} d’épargne prévus`}>épargne prévue : pas tenable</span>}
+          {income > 0 && reste >= 0 && <span className="rounded-full bg-white/15 px-2 py-0.5 font-medium text-[#c9f0d6]" title="Épargne prévue divisée par les revenus du mois">taux d’épargne {fr(rate, 1)}{'\u00a0'}%</span>}
+          {!editType && <span className="rounded-full bg-white/10 px-2 py-0.5 text-[#f1e6da]" title="Un mois suit le budget type tant que tu ne modifies pas ses montants">{totals.custom ? 'montants propres à ce mois' : 'suit le budget type'}</span>}
         </div>
         <div className="num amount-boxes band-foot mt-4 gap-2">
-          <div className={box} title="Net versé du mois, loyers de l’Immobilier compris"><div className="text-xs text-[#e9dccd]">Revenus</div><div className="mt-0.5 text-[17px] font-semibold">{eur0(income)}</div><div className="text-[11.5px] text-[#e9dccd]">ce mois</div></div>
-          <div className={box} title={`${eur0(fixed)} de dépenses fixes et ${eur0(courantes)} de dépenses courantes`}><div className="text-xs text-[#e9dccd]">Dépenses</div><div className="mt-0.5 text-[17px] font-semibold">{eur0(spent)}</div><div className="text-[11.5px] text-[#e9dccd]">{eur0(fixed)} fixes</div></div>
+          <div className={box} title="Net versé du mois, loyers de l’Immobilier compris"><div className="text-xs text-[#e9dccd]">Revenus</div><div className="mt-0.5 text-[17px] font-medium">{eur0(income)}</div><div className="text-[11.5px] text-[#e9dccd]">ce mois</div></div>
+          <div className={box} title={`${eur0(fixed)} de dépenses fixes et ${eur0(courantes)} de dépenses courantes`}><div className="text-xs text-[#e9dccd]">Dépenses</div><div className="mt-0.5 text-[17px] font-medium">{eur0(spent)}</div><div className="text-[11.5px] text-[#e9dccd]">{eur0(fixed)} fixes</div></div>
           <div className={box} title={editType ? 'Épargne prévue chaque mois' : `Prévu : ${eur0(savings)}. Versé : ${eur0(paid)}${scheduled > 0 ? `, programmé : ${eur0(scheduled)}` : ''}`}>
             <div className="text-xs text-[#e9dccd]">Épargne</div>
-            <div className="mt-0.5 text-[17px] font-semibold">{eur0(editType ? savings : paid + scheduled)}</div>
+            <div className="mt-0.5 text-[17px] font-medium">{eur0(editType ? savings : paid + scheduled)}</div>
             {!editType && <div className="text-[11.5px] text-[#e9dccd]">sur {eur0(savings)}</div>}
           </div>
         </div>

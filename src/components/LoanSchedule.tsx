@@ -33,11 +33,11 @@ export default function LoanSchedule({ asset, today = new Date(), inWindow = fal
         {!inWindow && <h3 className="text-sm font-semibold text-ink">Échéancier du crédit</h3>}
         <span className="text-xs text-ink-muted">calculé avec ton taux et ta mensualité</span>
       </div>
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {[['Mensualités payées', `${paid.length} / ${rows.length}`], ['Intérêts payés', eur0(interestPaid)], ['Intérêts restants', eur0(interestLeft)], ['Fin du crédit', monthLabel(rows[rows.length - 1].month)]].map(([l, v]) => (
-          <div key={l} className="rounded-xl border-[1.5px] border-line bg-bg-hover/60 px-3 py-2.5">
+          <div key={l} className="rounded-xl border-[1.5px] border-line bg-bg-hover/60 px-3 py-2">
             <div className="text-xs text-ink-muted">{l}</div>
-            <div className="num mt-0.5 text-[17px] font-semibold text-ink">{v}</div>
+            <div className="num mt-0.5 text-[17px] font-medium text-ink">{v}</div>
           </div>
         ))}
       </div>
@@ -68,7 +68,7 @@ export default function LoanSchedule({ asset, today = new Date(), inWindow = fal
           </tbody>
         </table>
       )}
-      <div className="mt-2 flex gap-4 text-[13px] font-semibold text-brand">
+      <div className="mt-2 flex gap-4 text-[13px] font-medium text-brand">
         {open !== 'years' && (!inWindow || open === 'months') && <button onClick={() => setOpen('years')} className="hover:underline">Toutes les années</button>}
         {open !== 'months' && <button onClick={() => setOpen('months')} className="hover:underline">Mois par mois</button>}
         {open !== 'none' && !inWindow && <button onClick={() => setOpen('none')} className="text-ink-muted hover:underline">Réduire</button>}

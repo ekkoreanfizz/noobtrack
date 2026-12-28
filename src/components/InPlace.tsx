@@ -20,7 +20,7 @@ export default function InPlace({ label, onClose, children }: { label: string; o
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
   return (
-    <section ref={box} aria-label={label} className="relative scroll-my-4 rounded-2xl border-[1.5px] border-brand bg-bg-card py-4 pl-5 pr-12">
+    <section ref={box} aria-label={label} className="relative scroll-my-4 rounded-2xl border-[1.5px] border-brand bg-bg-card py-4 pl-6 pr-12">
       <button type="button" onClick={onClose} aria-label="Fermer" title="Fermer (Échap)" className="absolute right-3 top-3 grid h-7 w-7 place-items-center rounded-full text-ink-muted hover:bg-bg-hover hover:text-ink"><X size={16} /></button>
       {children}
     </section>

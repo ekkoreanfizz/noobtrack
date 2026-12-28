@@ -34,7 +34,7 @@ export default function TitleChart({ symbol, name, tie, plain = false, onFollow,
     } catch { setNote('Le cours n’a pas pu être lu (connexion). Réessaie plus tard.'); }
   };
   return (
-    <section aria-label="Graphique" className={`${DASH_FRAME} px-5 py-4`}>
+    <section aria-label="Graphique" className={`${DASH_FRAME} px-6 py-4`}>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-[15px] font-semibold text-ink">Le graphique de {name}</h2>
         {symbol && !plain && <div className="flex items-center gap-2">

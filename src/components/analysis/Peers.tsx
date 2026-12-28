@@ -91,7 +91,7 @@ export default function Peers({ line, own, symbol, state, set, store }: {
     <div className="rounded-xl border border-line bg-bg-card px-4 py-3">
       <div className="flex items-baseline justify-between gap-2">
         <h3 className="text-[15px] font-semibold text-ink">Face à ses concurrents</h3>
-        {peers.length < 6 && <button type="button" onClick={() => setAdding((a) => !a)} className="text-xs font-semibold text-brand hover:underline">{adding ? 'Fermer' : '+ Ajouter un concurrent'}</button>}
+        {peers.length < 6 && <button type="button" onClick={() => setAdding((a) => !a)} className="text-xs font-medium text-brand hover:underline">{adding ? 'Fermer' : '+ Ajouter un concurrent'}</button>}
       </div>
       {adding && <div className="mt-2"><TickerSearch autoFocus held={[]} onPick={(s) => { if (s.symbol && s.symbol !== symbol && !peers.some((p) => p.ticker === s.symbol)) save([...peers, { ticker: s.symbol, name: s.name }]); setAdding(false); }} /></div>}
       {/* Alone too: the line's own risk and worst fall are only told here. */}

@@ -18,7 +18,7 @@ export function useGlance({ symbol, isin, searching = false, fund = false, divid
     setPts(null);
     return watchCandles(symbol, '10y', { got: setPts, failed: () => setPts('err') });
   }, [symbol]);
-  const co = useCompany(fund ? undefined : isin);
+  const co = useCompany(fund ? undefined : isin, true);
   const chart = useMemo<Verdict>(() => (pts === 'err' ? { tone: 'none', word: 'Non lu', why: 'cours illisibles pour le moment' } : pts ? chartVerdict(trends(pts), watchSignals(pts)) : { tone: 'none', word: 'Lecture…', why: 'lecture des cours' }), [pts]);
   const company: Verdict = fund ? { tone: 'none', word: 'Fonds (ETF)', why: 'pas de comptes d’entreprise à lire' }
     : scoreVerdict(score) ?? companyVerdict(co.data?.years, !isin ? (searching ? 'searching' : 'noisin') : co.loading && !co.data ? 'loading' : co.error && !co.data ? 'error' : 'ok');

@@ -45,21 +45,27 @@ export async function handleCompany(body: unknown): Promise<{ status: number; js
     }
     const chosen = [...byEnd.entries()].sort((x, y) => y[0].localeCompare(x[0])).slice(0, MAX_REPORTS);
     if (!chosen.length) return { status: 200, json: { lei, name, reason: 'Aucun rapport annuel au format européen (ESEF) trouvé sur filings.xbrl.org.' } };
+    let failed = 0;
     const parsed = await Promise.all(chosen.map(async ([, f]) => {
       const url = `${XBRL}${f.attributes!.json_url}`;
       const viewer = f.attributes!.viewer_url ? `${XBRL}${f.attributes!.viewer_url}` : url;
-      try { return { url: viewer, ...parseReport(await getJson(url, 30000)) }; } catch { return null; }
+      let read: unknown;
+      try { read = await getJson(url, 30000); } catch (e) { if (!/^HTTP 4/.test(e instanceof Error ? e.message : '')) failed++; return null; }
+      try { return { url: viewer, ...parseReport(read) }; } catch { return null; }
     }));
     const ok = parsed.filter((p): p is NonNullable<typeof p> => !!p && p.years.length > 0);
     // Oldest report first, so each later one replaces the figures it restates.
     const ordered = [...ok].sort((a, b) => (a.years.at(-1)!.end).localeCompare(b.years.at(-1)!.end));
     const years: YearFigures[] = mergeReports(ordered.map((p) => p.years));
+    // No answer is not « no figures »: never kept as such.
+    if (failed && !years.length) throw new Error('timeout');
     const json = {
       lei, name, currency: ordered.at(-1)?.currency ?? null, years,
       reports: ordered.map((p) => ({ end: p.years.at(-1)!.end, url: p.url })),
       ...(years.length ? {} : { reason: 'Les rapports trouvés ne contiennent pas les chiffres attendus.' }),
+      ...(failed ? { partial: true } : {}),
     };
-    cache.set(isin, { at: Date.now(), json });
+    if (!failed) cache.set(isin, { at: Date.now(), json });
     return { status: 200, json };
   } catch (e) {
     return { status: 502, json: { error: said(e) } };

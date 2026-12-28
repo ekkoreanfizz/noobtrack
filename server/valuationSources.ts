@@ -1,6 +1,7 @@
 import { parseDividends, type SplitEvent } from './dividends';
 import { handleCompany } from './company';
 import type { YearFigures } from './companyFacts';
+import { askYahoo } from './yahooAsk';
 
 /**
  * Where the yearly figures of « Chère ou pas ? » come from, each put per share and in today's shares:
@@ -8,8 +9,7 @@ import type { YearFigures } from './companyFacts';
  *   the official European reports (`handleCompany`) and CompaniesMarketCap (older years). `valuation.ts` crosses them.
  * CompaniesMarketCap's figures may not be copied: read on the user's computer, never written in the repository.
  */
-const YAHOO = 'https://query1.finance.yahoo.com';
-const UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36';
+const YAHOO = ['https://query1.finance.yahoo.com', 'https://query2.finance.yahoo.com'];
 const APP = 'Noobtrack (appli de suivi de patrimoine)';
 
 export type Field = 'eps' | 'fcf' | 'ocf' | 'bv';
@@ -27,7 +27,21 @@ async function read(url: string, init: RequestInit = {}, ms = 12000): Promise<Re
     return new Response(await r.text());
   } finally { clearTimeout(timer); }
 }
-export const yahoo = async (path: string): Promise<unknown> => (await read(YAHOO + path, { headers: { 'User-Agent': UA, Accept: 'application/json' } })).json();
+/** Asked again when it drags (`yahooAsk.ts`), then at Yahoo's second address. */
+export async function yahoo(path: string): Promise<unknown> {
+  let last: unknown = null;
+  for (const host of YAHOO) {
+    try {
+      const { ok, status, data } = await askYahoo(host + path);
+      if (ok) return data;
+      last = new Error(`HTTP ${status}`);
+      if (status === 404) break;
+    } catch (e) { last = e; }
+  }
+  throw last;
+}
+/** An answer « not found » is an answer: null. Anything else is a failure. */
+export const orNone = <T>(p: Promise<T>): Promise<T | null> => p.catch((e: unknown) => { if (e instanceof Error && e.message === 'HTTP 404') return null; throw e; });
 
 /** The financial year a year end belongs to: one that closes in the first days of January is the year before. */
 export const yearOf = (end: string) => new Date(Date.parse(`${end}T12:00:00Z`) - 10 * 864e5).getUTCFullYear();

@@ -28,9 +28,9 @@ export default function RotationMap({ view, period, picked, onPick }: { view: Se
     taken.push(box(spot));
     return { ...p, x, y, spot };
   });
-  const corner = 'fill-ink text-[13.5px] font-semibold', axis = 'fill-ink-muted text-[11.5px]';
+  const corner = 'fill-ink text-[13.5px] font-medium', axis = 'fill-ink-muted text-[11.5px]';
   return (
-    <section aria-label="La carte des rotations" className={`${DASH_FRAME} px-5 py-4 sm:px-6`}>
+    <section aria-label="La carte des rotations" className={`${DASH_FRAME} px-6 py-4`}>
       <h2 className="text-[15px] font-semibold text-ink">La carte des rotations</h2>
       <p className="mt-0.5 text-[13px] text-ink-muted">En haut : devant le marché {period.now}. À droite : devant {period.before}.</p>
       <svg viewBox={`0 0 ${W} ${H}`} width="100%" className="num" role="img" aria-label="Chaque secteur placé selon son écart avec le marché, sur la période et sur celle d’avant">
@@ -49,7 +49,7 @@ export default function RotationMap({ view, period, picked, onPick }: { view: Se
           <g key={p.name} className="cursor-pointer" onClick={() => onPick(p.name)}>
             <title>{`${p.short}\u00a0: ${signed(p.gap)} pts ${period.now}, ${signed(p.before)} pts ${period.before}`}</title>
             <circle cx={p.x} cy={p.y} r={p.name === picked ? 8 : 6} strokeWidth="2" className={`stroke-brand ${p.move === 'stable' ? 'fill-bg-card' : 'fill-brand'}`} />
-            <text x={p.x + p.spot[0]} y={p.y + p.spot[1]} textAnchor={p.spot[2]} className={`fill-ink text-[12.5px] ${p.name === picked ? 'font-bold' : 'font-medium'}`}>{p.short}</text>
+            <text x={p.x + p.spot[0]} y={p.y + p.spot[1]} textAnchor={p.spot[2]} className={`fill-ink text-[12.5px] ${p.name === picked ? 'font-medium' : 'font-medium'}`}>{p.short}</text>
           </g>
         ))}
       </svg>

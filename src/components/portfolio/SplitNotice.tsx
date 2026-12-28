@@ -31,9 +31,9 @@ export default function SplitNotice({ state, set }: { state: AppState; set: (fn:
   const account = state.brokerEnvelopes.find((e) => e.id === f.envelopeId)?.name;
   const broken = !Number.isInteger(f.qtyAfter) && Number.isInteger(f.qtyBefore);
   return (
-    <section role="status" aria-label="Division d’actions" className="flex flex-wrap items-center gap-x-5 gap-y-3 rounded-2xl border border-accent-amber/40 bg-warn-bg px-5 py-4">
+    <section role="status" aria-label="Division d’actions" className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-2xl border border-accent-amber/40 bg-warn-bg px-6 py-4">
       <div className="min-w-[280px] flex-1 text-[13.5px] text-ink">
-        <p className="font-semibold">{f.name} : {splitWords(f.split)} le {dayFr(f.split.date)}</p>
+        <p className="font-medium">{f.name} : {splitWords(f.split)} le {dayFr(f.split.date)}</p>
         <p className="mt-1">Tes ordres d’avant{account ? ` (${account})` : ''} comptent encore {plural(f.qtyBefore, 'action')} à {eur(f.pruBefore)}. Corrigés : <b className="num">{qty(f.qtyAfter)} actions à {eur(f.pruAfter)}</b>, pour le même montant investi.</p>
         <p className="mt-1 text-[12.5px] text-ink-muted">Compare avec le nombre d’actions affiché par ta banque.{broken ? ' Elle ne garde que des actions entières : le reste t’a sans doute été versé en argent.' : ''}{fixes.length > 1 ? ` Encore ${plural(fixes.length - 1, 'autre ligne', 'autres lignes')} après celle-ci.` : ''}</p>
       </div>

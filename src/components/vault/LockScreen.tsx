@@ -9,7 +9,7 @@ import { lockReason, startOver, unlock, type Ask } from '@/vault/session';
 import { setPassword } from '@/vault/ways';
 
 const WHY = { inactif: 'Verrouillé après un moment sans activité', ailleurs: 'Ouvert dans une autre fenêtre : celle-ci s’est verrouillée', demande: 'Tes données sont verrouillées' };
-const link = 'text-[13px] font-semibold text-brand hover:underline';
+const link = 'text-[13px] font-medium text-brand hover:underline';
 const main = 'btn-primary w-full justify-center rounded-full py-3 text-[14px] disabled:opacity-40';
 
 /** The app is locked: Windows Hello, or the password behind a link (at once without Windows Hello); the recovery key when the password is forgotten. */
@@ -51,28 +51,28 @@ export default function LockScreen({ head, ask, onOpen, onDamaged }: { head: Hea
     <Frame title="Mot de passe oublié" sub="Entre ta clé de secours : tu choisiras ensuite un nouveau mot de passe.">
       <form onSubmit={(e) => { e.preventDefault(); void attempt((h) => openWithRescue(h, typed), 'Ce n’est pas la bonne clé.', () => setView('renew')); }}>
         <label className="block text-[13px] text-ink-muted">Clé de secours
-          <textarea value={typed} onChange={(e) => setTyped(e.target.value)} autoFocus rows={2} spellCheck={false} className="input-base mt-1.5 w-full resize-none py-2.5 font-mono text-[15px] uppercase text-ink" /></label>
+          <textarea value={typed} onChange={(e) => setTyped(e.target.value)} autoFocus rows={2} spellCheck={false} className="input-base mt-2 w-full resize-none py-2 font-mono text-[15px] uppercase text-ink" /></label>
         {alert}
         <button type="submit" disabled={busy || !readRescueKey(typed)} className={`${main} mt-4`}>{busy ? 'Ouverture…' : 'Ouvrir'}</button>
       </form>
-      <div className="mt-5 flex justify-between"><button type="button" className={link} onClick={() => go('open')}>‹ Retour</button><button type="button" className={link} onClick={() => go('lost')}>Je n’ai plus la clé</button></div>
+      <div className="mt-6 flex justify-between"><button type="button" className={link} onClick={() => go('open')}>‹ Retour</button><button type="button" className={link} onClick={() => go('lost')}>Je n’ai plus la clé</button></div>
     </Frame>
   );
   if (view === 'renew') return (
     <Frame title="Choisis un nouveau mot de passe" sub="Ta clé de secours reste la même.">
       <form onSubmit={(e) => { e.preventDefault(); if (!next) return; setBusy(true); setError(''); setPassword(next).then(() => { offerToRemember(next); onOpen(); }, () => setError('Le nouveau mot de passe n’a pas pu être enregistré. Réessaie.')).finally(() => setBusy(false)); }}>
         <NewPassword onReady={setNext} />{alert}
-        <button type="submit" disabled={!next || busy} className={`${main} mt-5`}>Enregistrer et ouvrir</button>
+        <button type="submit" disabled={!next || busy} className={`${main} mt-6`}>Enregistrer et ouvrir</button>
       </form>
     </Frame>
   );
   if (view === 'lost') return (
     <Frame title="Ni mot de passe, ni clé" sub="Les données ne peuvent plus être lues, par personne.">
       <p className="text-[13.5px] text-ink">Tu peux repartir de zéro, puis restaurer une sauvegarde dont tu connais le mot de passe. Les données illisibles sont mises de côté dans « donnees › copies », au cas où tu retrouverais la clé.</p>
-      <label className="mt-4 block text-[13px] text-ink-muted">Pour confirmer, écris <strong>EFFACER</strong><input value={typed} onChange={(e) => setTyped(e.target.value)} className="input-base mt-1.5 w-full" /></label>
+      <label className="mt-4 block text-[13px] text-ink-muted">Pour confirmer, écris <strong>EFFACER</strong><input value={typed} onChange={(e) => setTyped(e.target.value)} className="input-base mt-2 w-full" /></label>
       {alert}
       <button type="button" disabled={busy || typed.trim().toUpperCase() !== 'EFFACER'} onClick={() => { setBusy(true); startOver().catch(() => { setBusy(false); setError('Rien n’a été changé : l’appli n’a pas pu mettre les données de côté.'); }); }} className={`${main} mt-4`}>Repartir de zéro</button>
-      <button type="button" className={`${link} mt-5`} onClick={() => go('rescue')}>‹ Retour</button>
+      <button type="button" className={`${link} mt-6`} onClick={() => go('rescue')}>‹ Retour</button>
     </Frame>
   );
   return (
@@ -81,7 +81,7 @@ export default function LockScreen({ head, ask, onOpen, onDamaged }: { head: Hea
         {hello && !typing ? <div>
           <button type="button" autoFocus disabled={busy} onClick={() => void withHello()} className={`${main} focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/25`}>{busy ? 'Ouverture…' : 'Ouvrir avec Windows Hello'}</button>
           {alert}
-          <p className="mt-5 text-center"><button type="button" disabled={busy} className={link} onClick={() => change(true)}>Utiliser le mot de passe</button></p>
+          <p className="mt-6 text-center"><button type="button" disabled={busy} className={link} onClick={() => change(true)}>Utiliser le mot de passe</button></p>
         </div> : <div>
           <form onSubmit={withPassword}>
             <AppName />
@@ -89,7 +89,7 @@ export default function LockScreen({ head, ask, onOpen, onDamaged }: { head: Hea
             {alert}
             <button type="submit" disabled={busy} className={`${main} mt-4`}>{busy ? 'Ouverture…' : 'Ouvrir'}</button>
           </form>
-          <div className={`mt-5 flex ${hello ? 'justify-between' : 'justify-center'}`}>
+          <div className={`mt-6 flex ${hello ? 'justify-between' : 'justify-center'}`}>
             {hello && <button type="button" disabled={busy} className={link} onClick={() => change(false)}>‹ Revenir à Windows Hello</button>}
             <button type="button" className={link} onClick={() => go('rescue')}>Mot de passe oublié ?</button>
           </div>

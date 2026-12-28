@@ -196,7 +196,7 @@ export default function Budget({ state: current, set, year, stateFor, setYear }:
       if (s.target === '') return { text: 'Sans compte : le versé n’est pas suivi' };
       const guess = likelyTarget(s.name, targets);
       return guess
-        ? { text: <>Pas reliée à ton {guess.label}. <button type="button" onClick={() => setPlan((p) => linkSaving(p, s.id, guess.id, guess.label))} className="font-semibold text-brand hover:underline">Relier</button></>, warn: true }
+        ? { text: <>Pas reliée à ton {guess.label}. <button type="button" onClick={() => setPlan((p) => linkSaving(p, s.id, guess.id, guess.label))} className="font-medium text-brand hover:underline">Relier</button></>, warn: true }
         : { text: 'Reliée à aucun compte', warn: targets.length > 0 };
     }
     if (editType || !pi) return { text: `Vers ${label}` };
@@ -296,13 +296,13 @@ export default function Budget({ state: current, set, year, stateFor, setYear }:
   );
 
   return (
-    <div className="mx-auto flex max-w-page flex-col gap-5">
+    <div className="mx-auto flex max-w-page flex-col gap-6">
       {editType ? (
         <div>
           <h1 className="font-display text-[22px] font-semibold text-ink">Ton budget type</h1>
-          <p className="mt-1.5 text-[13px] text-ink-muted">
+          <p className="mt-2 text-[13px] text-ink-muted">
             Sert à tous les mois que tu n’as pas modifiés.{' '}
-            <button onClick={() => setEditType(false)} className="font-semibold text-brand hover:underline">Retour à {MONTHS[monthIdx]}</button>
+            <button onClick={() => setEditType(false)} className="font-medium text-brand hover:underline">Retour à {MONTHS[monthIdx]}</button>
           </p>
         </div>
       ) : (
@@ -311,8 +311,8 @@ export default function Budget({ state: current, set, year, stateFor, setYear }:
             <h1 className="font-display text-[22px] font-semibold text-ink">Budget</h1>
           </div>
           <div className="flex flex-wrap gap-2">
-            {isCustom && <button onClick={resetMonth} className="rounded-full border-[1.5px] border-line-strong/60 bg-bg-card px-3.5 py-1.5 text-[13px] font-semibold text-ink hover:bg-bg-hover" title={`${monthName} reprend les montants du budget type`}>Revenir au budget type</button>}
-            <button onClick={() => setEditType(true)} className="rounded-full bg-brand px-3.5 py-1.5 text-[13px] font-semibold text-white hover:opacity-90" title="Le budget type sert à tous les mois qui n’ont pas leurs propres montants">Modifier le budget type</button>
+            {isCustom && <button onClick={resetMonth} className="rounded-full border-[1.5px] border-line-strong/60 bg-bg-card px-4 py-1.5 text-[13px] font-medium text-ink hover:bg-bg-hover" title={`${monthName} reprend les montants du budget type`}>Revenir au budget type</button>}
+            <button onClick={() => setEditType(true)} className="rounded-full bg-brand px-4 py-1.5 text-[13px] font-medium text-white hover:opacity-90" title="Le budget type sert à tous les mois qui n’ont pas leurs propres montants">Modifier le budget type</button>
           </div>
         </div>
       )}
@@ -330,7 +330,7 @@ export default function Budget({ state: current, set, year, stateFor, setYear }:
       {!editType && !folded && <p className="-mt-2 text-[12.5px] text-ink-muted">{ownAmounts}</p>}
 
       {!editType && (
-        <section className={`${card} px-5 py-4`}>
+        <section className={`${card} px-6 py-4`}>
           <RealVsPlanned state={state} set={set} ym={`${thisYear}-${String(monthIdx + 1).padStart(2, '0')}`} planned={[...fixed, ...courantes]} onImport={() => setImporting(true)} />
         </section>
       )}
@@ -342,7 +342,7 @@ export default function Budget({ state: current, set, year, stateFor, setYear }:
         {folded ? (
           <FoldCard half={folded} id="budget-abonnements" title="Abonnements" summary={subscriptionsText(state)}><Subscriptions state={state} set={set} inFold /></FoldCard>
         ) : !editType && (state.realOps ?? []).length > 0 && (
-          <section className={`${card} col-span-full px-5 py-4`}>
+          <section className={`${card} col-span-full px-6 py-4`}>
             <Subscriptions state={state} set={set} />
           </section>
         )}
@@ -367,7 +367,7 @@ export default function Budget({ state: current, set, year, stateFor, setYear }:
       {undo && (
         <Toast className="num inset-x-4 bottom-24 z-50 flex items-center justify-between gap-4 rounded-lg bg-ink px-4 py-3 text-sm text-bg-base shadow-xl md:inset-x-auto md:bottom-7 md:left-1/2 md:-translate-x-1/2">
           {undo.label}
-          <button onClick={() => { undo.restore(); setUndo(null); }} className="font-semibold text-[#E9C9A8] hover:underline">Annuler</button>
+          <button onClick={() => { undo.restore(); setUndo(null); }} className="font-medium text-[#E9C9A8] hover:underline">Annuler</button>
         </Toast>
       )}
     </div>

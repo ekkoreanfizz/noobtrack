@@ -75,10 +75,10 @@ export default function RiskTab({ state, onOpenLine }: { state: AppState; onOpen
         </DashCard>
         <DashCard label="Ce qui pèse le plus">
           <DashTitle title="Ce qui pèse le plus" right={<span className={quiet}>clique pour ouvrir la fiche</span>} />
-          <ul className="num mb-2 mt-1.5">
+          <ul className="num mb-2 mt-2">
             {heavy.map((l) => { const pct = (l.value / total) * 100, alone = !l.fund && pct >= 10, p = positions.find((x) => x.ticker.toUpperCase() === l.key)!; return (
               <li key={l.key}><button type="button" onClick={() => onOpenLine(p)} className="block w-full rounded-lg px-1.5 py-1.5 text-left hover:bg-bg-hover">
-                <span className="flex items-center justify-between gap-2 text-[13.5px] text-ink"><span className="min-w-0 truncate">{l.name}{l.fund && <span className="text-ink-muted"> · fonds</span>}{alone && <span className="ml-2 rounded-full bg-warn-bg px-2 py-0.5 text-[11.5px] font-semibold text-accent-amber" title="Plus de 10 % de tes titres sur une seule entreprise : si elle va mal, ça se voit tout de suite">une seule entreprise</span>}</span><b className="font-semibold">{fr(pct, 0)}{'\u00a0'}%</b></span>
+                <span className="flex items-center justify-between gap-2 text-[13.5px] text-ink"><span className="min-w-0 truncate">{l.name}{l.fund && <span className="text-ink-muted"> · fonds</span>}{alone && <span className="ml-2 rounded-full bg-warn-bg px-2 py-0.5 text-[11.5px] font-medium text-accent-amber" title="Plus de 10 % de tes titres sur une seule entreprise : si elle va mal, ça se voit tout de suite">une seule entreprise</span>}</span><b className="font-medium">{fr(pct, 0)}{'\u00a0'}%</b></span>
                 <span className="mt-1 block h-2 overflow-hidden rounded-full bg-line-soft"><span className={`block h-full rounded-full ${alone ? 'bg-accent-amber' : 'bg-brand'}`} style={{ width: `${pct}%` }} /></span>
               </button></li>); })}
           </ul>

@@ -13,7 +13,7 @@ export default function BigMoves({ subs, period, onOpen }: { subs: SubLine[] | n
   const sides = [{ title: 'Les plus devant', rows: rows.filter((r) => r.gap > 0).slice(0, 5) }, { title: 'Les plus derrière', rows: rows.filter((r) => r.gap < 0).slice(-5).reverse() }];
   const max = Math.max(1, ...sides.flatMap((s) => s.rows.map((r) => Math.abs(r.gap))));
   return (
-    <section aria-label="Les plus gros mouvements" className={`${DASH_FRAME} px-5 py-4 sm:px-6`}>
+    <section aria-label="Les plus gros mouvements" className={`${DASH_FRAME} px-6 py-4`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="text-[15px] font-semibold text-ink">Les plus gros mouvements {period.now}</h2>

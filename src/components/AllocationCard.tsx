@@ -37,15 +37,15 @@ export default function AllocationCard({ state, set }: { state: AppState; set: (
           <div role="group" aria-label="Vue de la répartition" className="flex rounded-lg bg-bg-hover p-0.5 text-xs">
             {ALLOC_VIEWS.map((v) => (
               <button key={v.id} aria-pressed={view === v.id} onClick={() => { setEdit(null); save({ view: v.id }); }}
-                className={`rounded-md px-2.5 py-1 transition ${view === v.id ? 'bg-bg-card font-semibold text-ink shadow-sm' : 'text-ink-muted hover:text-ink'}`}>{v.label}</button>
+                className={`rounded-md px-2 py-1 transition ${view === v.id ? 'bg-bg-card font-medium text-ink shadow-sm' : 'text-ink-muted hover:text-ink'}`}>{v.label}</button>
             ))}
           </div>
-          {!edit && <button onClick={() => setEdit(Object.fromEntries(cats.map((c) => [c, targets[c] ? String(targets[c]) : ''])))} className="text-[13px] font-semibold text-brand hover:underline">{hasTargets ? 'Modifier la cible' : 'Fixer une cible'}</button>}
+          {!edit && <button onClick={() => setEdit(Object.fromEntries(cats.map((c) => [c, targets[c] ? String(targets[c]) : ''])))} className="text-[13px] font-medium text-brand hover:underline">{hasTargets ? 'Modifier la cible' : 'Fixer une cible'}</button>}
         </div>
       </div>
 
       {total <= 0 ? <p className="mt-3 text-sm text-ink-faint">Rien à répartir pour l’instant.</p> : (
-        <div className="num mt-4 grid grid-cols-[minmax(0,160px)_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2.5 text-[13px]">
+        <div className="num mt-4 grid grid-cols-[minmax(0,160px)_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 text-[13px]">
           {cats.map((c, i) => {
             const pct = ((items.get(c) ?? 0) / total) * 100;
             const t = targets[c];
@@ -87,11 +87,11 @@ export default function AllocationCard({ state, set }: { state: AppState; set: (
       )}
 
       {!edit && hasTargets && total > 0 && (
-        <div className="mt-4 flex flex-wrap items-center gap-2 rounded-lg bg-bg-base px-3.5 py-2.5 text-[13px] text-ink">
+        <div className="mt-4 flex flex-wrap items-center gap-2 rounded-lg bg-bg-base px-4 py-2 text-[13px] text-ink">
           <span>Ton prochain versement de</span>
           <input inputMode="decimal" aria-label="Montant du prochain versement" value={amount ? String(amount) : ''} onChange={(e) => save({ nextAmount: num(e.target.value) })} placeholder="0" className="input-base w-20 px-2 py-1 text-right text-[13px]" />
           <span>€ :</span>
-          {plan.length ? <span className="font-semibold">{plan.map((x) => `${eur0(x.amount)} en ${x.cat.toLowerCase()}`).join(', ')}</span> : <span className="text-ink-muted">indique un montant.</span>}
+          {plan.length ? <span className="font-medium">{plan.map((x) => `${eur0(x.amount)} en ${x.cat.toLowerCase()}`).join(', ')}</span> : <span className="text-ink-muted">indique un montant.</span>}
         </div>
       )}
       {!edit && hasTargets && <p className="mt-2 text-xs text-ink-muted">Le trait noir marque ta cible. Le conseil ne dit jamais de vendre : seulement où mettre l’argent qui arrive.</p>}

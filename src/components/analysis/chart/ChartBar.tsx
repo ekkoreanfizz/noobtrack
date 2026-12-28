@@ -19,16 +19,16 @@ export default function ChartBar({ e }: { e: TitleEngine }) {
   } else return null;
   return (
     <div role="group" aria-label="Tracé sélectionné" className="num absolute left-1/2 top-10 z-[4] flex -translate-x-1/2 items-center gap-1 whitespace-nowrap rounded-[10px] border border-line bg-bg-card py-1 pl-3 pr-1.5 text-[13px] text-ink shadow-lg">
-      <b className="font-semibold">{name}</b><span className="mx-1.5 text-[12.5px] text-ink-muted">{text}</span>
+      <b className="font-medium">{name}</b><span className="mx-1.5 text-[12.5px] text-ink-muted">{text}</span>
       {sel && !('up' in sel) && PENS.map(([c, label]) => (
         <button key={c} type="button" title={label} aria-label={label} aria-pressed={(sel.c ?? PENS[0][0]) === c} onClick={() => e.paint(c)} className="grid h-7 w-7 place-items-center rounded-md hover:bg-bg-hover">
           <i className="h-[15px] w-[15px] rounded-full" style={{ background: penColor(c, e.c), boxShadow: (sel.c ?? PENS[0][0]) === c ? `0 0 0 2px rgb(var(--bg-card)), 0 0 0 4px ${penColor(c, e.c)}` : undefined }} />
         </button>
       ))}
       {!(sel && 'up' in sel) && <span role="group" aria-label="Épaisseur" className="mx-1 flex items-center text-[12.5px] text-ink-muted">Épaisseur
-        {([[-1, '−', 'Plus fin'], [1, '+', 'Plus épais']] as const).map(([k, sign, label]) => <button key={k} type="button" title={label} aria-label={label} onClick={() => e.thicken(k)} className="ml-1 grid h-7 w-7 place-items-center rounded-md border border-line text-[15px] font-semibold leading-none text-ink hover:bg-bg-hover">{sign}</button>)}
+        {([[-1, '−', 'Plus fin'], [1, '+', 'Plus épais']] as const).map(([k, sign, label]) => <button key={k} type="button" title={label} aria-label={label} onClick={() => e.thicken(k)} className="ml-1 grid h-7 w-7 place-items-center rounded-md border border-line text-[15px] font-medium leading-none text-ink hover:bg-bg-hover">{sign}</button>)}
       </span>}
-      <button type="button" title="Touche Suppr" onClick={() => e.remove()} className="flex h-7 items-center gap-1 rounded-md px-2 font-semibold text-accent-red hover:bg-bg-hover"><ChartIcon name="corbeille" />Supprimer</button>
+      <button type="button" title="Touche Suppr" onClick={() => e.remove()} className="flex h-7 items-center gap-1 rounded-md px-2 font-medium text-accent-red hover:bg-bg-hover"><ChartIcon name="corbeille" />Supprimer</button>
     </div>
   );
 }

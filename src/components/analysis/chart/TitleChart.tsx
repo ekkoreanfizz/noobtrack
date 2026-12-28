@@ -86,15 +86,15 @@ export default function TitleChart({ symbol, daily, monthly, unit, ccyNote, orde
       {!wide && <>
       <div className="mb-2.5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <div className="num flex flex-wrap items-baseline gap-x-3"><b className="text-[22px] font-semibold text-ink">{nf(data.last[4])}{unit}</b><span className="text-[12.5px] text-ink-muted">{ccyNote.trim()}</span>
-          {e?.perf && <><strong className={`text-[15px] font-semibold ${e.perf.pct >= 0 ? 'text-gain' : 'text-accent-red'}`}>{pc(e.perf.pct)}</strong><span className="text-[13px] text-ink-muted">{e.perf.words}</span></>}</div>
+          {e?.perf && <><strong className={`text-[15px] font-medium ${e.perf.pct >= 0 ? 'text-gain' : 'text-accent-red'}`}>{pc(e.perf.pct)}</strong><span className="text-[13px] text-ink-muted">{e.perf.words}</span></>}</div>
         <div className="flex flex-wrap items-center gap-2.5 text-[12.5px] text-ink-muted">{e?.long && <>
           {seen ? <>
-            <span>Vue par Tino, {seen.video ? <a className="font-semibold text-ink underline underline-offset-2" target="_blank" rel="noreferrer" href={`https://www.youtube.com/watch?v=${seen.video}${seen.at ? `&t=${seen.at}s` : ''}`}>vidéo du {day(seen.date)}</a> : `vidéo de ${day(seen.date, { month: 'long', year: 'numeric' })}`}</span>
-            <select aria-label="Tracés à montrer" value={e.whose} onChange={(x) => e.setWhose(x.target.value as Whose)} title="Ton choix est gardé pour toutes les actions que Tino a analysées" className="rounded-lg border border-line bg-bg-card px-2 py-0.5 font-semibold text-ink">
+            <span>Vue par Tino, {seen.video ? <a className="font-medium text-ink underline underline-offset-2" target="_blank" rel="noreferrer" href={`https://www.youtube.com/watch?v=${seen.video}${seen.at ? `&t=${seen.at}s` : ''}`}>vidéo du {day(seen.date)}</a> : `vidéo de ${day(seen.date, { month: 'long', year: 'numeric' })}`}</span>
+            <select aria-label="Tracés à montrer" value={e.whose} onChange={(x) => e.setWhose(x.target.value as Whose)} title="Ton choix est gardé pour toutes les actions que Tino a analysées" className="rounded-lg border border-line bg-bg-card px-2 py-0.5 font-medium text-ink">
               {(Object.keys(WHOSE) as Whose[]).map((w) => <option key={w} value={w}>{WHOSE[w]}</option>)}
             </select>
           </> : <span>Tracés calculés par l’appli</span>}
-          {edited(e.store.zones) && <button type="button" onClick={() => e.resetZones()} className="rounded-lg border border-line px-2.5 py-0.5 font-semibold text-brand hover:bg-bg-hover">Annuler mes changements</button>}
+          {edited(e.store.zones) && <button type="button" onClick={() => e.resetZones()} className="rounded-lg border border-line px-2.5 py-0.5 font-medium text-brand hover:bg-bg-hover">Annuler mes changements</button>}
         </>}{!big && size}</div>
       </div>
       {e && <ChartTiles tiles={e.tiles} valuation={e.long ? valuation : undefined} c={e.c} off={(k) => e.off.has(k)} onToggle={(k) => e.toggleTile(k)} />}
@@ -124,7 +124,7 @@ export default function TitleChart({ symbol, daily, monthly, unit, ccyNote, orde
           title={`${e.set.show.volume ? 'Masquer' : 'Afficher'} le volume sous le graphique : combien d’actions ont été échangées pendant chaque bougie`}><i className="h-2.5 w-2 opacity-60" style={{ background: c.text }} />Volume</button>}
         {e && !wide && <button type="button" aria-pressed={e.set.show.rsi} onClick={() => e.toggleUnder('rsi')} className={toggle(e.set.show.rsi)} style={e.set.show.rsi ? { borderColor: c.f, background: `${c.f}18` } : undefined}
           title={`${e.set.show.rsi ? 'Masquer' : 'Afficher'} le RSI sous le graphique : l’élan du cours sur 10 bougies, de 0 à 100. Sous 30, il a beaucoup baissé ; au-dessus de 70, beaucoup monté`}><i className="h-0.5 w-3.5" style={{ background: c.f }} />RSI</button>}
-        {e?.free && <button type="button" onClick={() => e.home()} title={`Revenir à la vue de départ : ${unitOf(e.unit).start}`} aria-label="↺ Vue de départ" className="rounded-[9px] border border-brand px-3 py-1.5 text-[13px] font-semibold text-brand hover:bg-bg-hover">↺{wide ? '' : ' Vue de départ'}</button>}
+        {e?.free && <button type="button" onClick={() => e.home()} title={`Revenir à la vue de départ : ${unitOf(e.unit).start}`} aria-label="↺ Vue de départ" className="rounded-[9px] border border-brand px-3 py-1.5 text-[13px] font-medium text-brand hover:bg-bg-hover">↺{wide ? '' : ' Vue de départ'}</button>}
         {e && <button type="button" aria-pressed={e.set.show.figures} onClick={() => e.toggle('figures')} className={toggle(e.set.show.figures)} style={e.set.show.figures ? { borderColor: c.f, background: `${c.f}18` } : undefined}
           title={`${e.set.show.figures ? 'Masquer' : 'Afficher'} les figures chartistes (drapeau, triangle, double sommet…) et les bougies particulières (marteau, avalement…)`}><i className="h-2.5 w-2.5 rounded-full border-2" style={{ borderColor: c.f, background: e.set.show.figures ? c.f : undefined }} />Figures{count || !wide ? ` · ${count || 'aucune'}` : ''}</button>}
         {e?.hasOrders && <button type="button" aria-pressed={e.set.show.moi} onClick={() => e.toggle('moi')} className={toggle(e.set.show.moi)} style={e.set.show.moi ? { borderColor: c.moi, background: `${c.moi}18` } : undefined}
@@ -165,5 +165,5 @@ function Legend({ e }: { e: TitleEngine }) {
   const [, tick] = useReducer((n: number) => n + 1, 0);
   useEffect(() => e.onLegend(tick), [e]);
   if (!e.legend.length) return null;
-  return <div className="num pointer-events-none absolute left-[54px] top-2 z-[3] flex max-w-[calc(100%-140px)] flex-wrap gap-x-2.5 rounded-md bg-bg-card/90 px-2 py-0.5 text-[12.5px] text-ink">{e.legend.map((x, i) => <b key={i} className={`font-semibold ${x.tone && x.tone in TONE ? TONE[x.tone as keyof typeof TONE] : ''}`} style={x.tone === 'moi' || x.tone === 'f' ? { color: e.c[x.tone] } : undefined}>{x.text}</b>)}</div>;
+  return <div className="num pointer-events-none absolute left-[54px] top-2 z-[3] flex max-w-[calc(100%-140px)] flex-wrap gap-x-2.5 rounded-md bg-bg-card/90 px-2 py-0.5 text-[12.5px] text-ink">{e.legend.map((x, i) => <b key={i} className={`font-medium ${x.tone && x.tone in TONE ? TONE[x.tone as keyof typeof TONE] : ''}`} style={x.tone === 'moi' || x.tone === 'f' ? { color: e.c[x.tone] } : undefined}>{x.text}</b>)}</div>;
 }

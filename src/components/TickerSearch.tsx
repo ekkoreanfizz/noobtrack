@@ -99,17 +99,17 @@ export default function TickerSearch({ held, onPick, autoFocus, onText }: {
               aria-selected={i === active}
               onMouseDown={(e) => { e.preventDefault(); pick(r); }}
               onMouseEnter={() => setActive(i)}
-              className={`flex w-full items-center justify-between gap-3 border-b border-line px-3 py-2.5 text-left last:border-0 ${i === active ? 'bg-bg-hover' : ''}`}
+              className={`flex w-full items-center justify-between gap-3 border-b border-line px-3 py-2 text-left last:border-0 ${i === active ? 'bg-bg-hover' : ''}`}
             >
               <span className="min-w-0">
                 <span className="block truncate text-sm font-medium text-ink">{r.name}</span>
                 <span className="block truncate text-xs text-ink-muted">{[r.symbol, r.isin, r.exchange, r.type].filter(Boolean).join(' · ')}</span>
               </span>
-              {r.held && <span className="shrink-0 rounded-full bg-bg-hover px-2 py-0.5 text-[11px] font-semibold text-brand">déjà détenu</span>}
+              {r.held && <span className="shrink-0 rounded-full bg-bg-hover px-2 py-0.5 text-[11px] font-medium text-brand">déjà détenu</span>}
             </button>
           ))}
           {results.length === 0 && !loading && (
-            <div className="px-3 py-2.5 text-sm text-ink-muted">
+            <div className="px-3 py-2 text-sm text-ink-muted">
               {error ? `Recherche indisponible (${error}). Saisis le ticker à la main ci-dessous.` : 'Aucun résultat. Essaie le ticker ou l’ISIN, ou saisis-le à la main ci-dessous.'}
             </div>
           )}

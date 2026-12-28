@@ -68,12 +68,12 @@ export default function PerformanceTab({ state: all, onImport, onDividends, onOp
       {lines.length > 0 && (
         <TabBand name="Ce que tu as gagné" label="Gagné en tout" value={signed(latent + sold + dividends)} tone={toneOf(latent + sold + dividends)} title="Plus-value en cours, ventes et dividendes, avant impôt"
           note={`sur ${eur0(lines.reduce((s, p) => s + p.cost, 0))} investis`}
-          foot={shownRate !== null && <><b className="font-semibold text-white">{short ? 'Rendement' : 'Rendement par an'}</b> : ce que ton argent a rapporté, ventes et dividendes compris, selon la date de chaque achat.</>}>
+          foot={shownRate !== null && <><b className="font-medium text-white">{short ? 'Rendement' : 'Rendement par an'}</b> : ce que ton argent a rapporté, ventes et dividendes compris, selon la date de chaque achat.</>}>
           <BandBoxes>
             <HeroBox label="Sur tes lignes" value={signed(latent)} tone={toneOf(latent)} title="Ce que valent tes lignes, moins ce que tu les as payées, frais compris">pas encore encaissé</HeroBox>
             {Math.abs(sold) > 0.5 && <HeroBox label="Sur tes ventes" value={signed(sold)} tone={toneOf(sold)} title="Prix de vente, moins les frais, moins ton prix de revient moyen">encaissé</HeroBox>}
             {(dividends > 0.5 || missing > 0) && <HeroBox label="Dividendes" value={signed(dividends)} tone={toneOf(dividends)} title="Tous les dividendes notés dans l’appli">
-              {missing ? <button type="button" onClick={onDividends} className="font-semibold text-white hover:underline">{plural(missing, 'dividende')} à ajouter ›</button> : 'reçus'}</HeroBox>}
+              {missing ? <button type="button" onClick={onDividends} className="font-medium text-white hover:underline">{plural(missing, 'dividende')} à ajouter ›</button> : 'reçus'}</HeroBox>}
             {shownRate !== null && <HeroBox label={short ? 'Rendement' : 'Rendement par an'} tone={toneOf(shownRate * 10)} value={`${shownRate >= 0 ? '+' : '−'}${fr(Math.abs(shownRate), 1)}\u00a0%`}
               title={`Cours, dividendes et frais, en tenant compte de la date de chaque achat et de chaque vente. Une ligne que tu avais déjà en l’ajoutant compte à partir de ce jour-là.${contracts.length ? ` Sans ${contracts.map((e) => e.name).join(', ')}, qui n’a pas d’achats datés.` : ''}`}>depuis le {longDay(first)}</HeroBox>}
           </BandBoxes>
@@ -82,7 +82,7 @@ export default function PerformanceTab({ state: all, onImport, onDividends, onOp
       {(positions.length > 0 || !contracts.length) && (
         <DashCard label="Évolution de tes titres">
           <PerformanceCurve title="Évolution de tes titres" orders={state.brokerOrders} holdings={state.holdings} envelopes={state.brokerEnvelopes} dividends={state.dividends} />
-          {positions.length > 0 && <p className="mt-1 text-[12.5px] text-ink-muted"><b className="font-semibold text-ink">Toi, en %</b> : tes titres sans l’effet de tes versements, pour te comparer à un indice.</p>}
+          {positions.length > 0 && <p className="mt-1 text-[12.5px] text-ink-muted"><b className="font-medium text-ink">Toi, en %</b> : tes titres sans l’effet de tes versements, pour te comparer à un indice.</p>}
           {contracts.length > 0 && <p className="mt-1 text-[12.5px] text-ink-muted">Sans {contracts.map((e) => e.name).join(', ')} : choisis ce compte en haut pour voir son évolution, lue sur les relevés.</p>}
         </DashCard>
       )}

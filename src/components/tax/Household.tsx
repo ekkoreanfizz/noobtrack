@@ -12,7 +12,7 @@ const STATUSES: { value: ProfessionalStatus; label: string; help: string }[] = [
   { value: 'micro_bic', label: 'Micro-BIC', help: 'Vente de marchandises en micro-entreprise : abattement forfaitaire de 71 %.' },
   { value: 'reel_controlee', label: 'Réel', help: 'Bénéfice réel ou déclaration contrôlée : aucun abattement forfaitaire.' },
 ];
-const seg = (on: boolean) => `whitespace-nowrap rounded-md px-1 py-1.5 text-center text-[13px] ${on ? 'bg-bg-card font-semibold text-ink shadow-sm' : 'text-ink-muted hover:text-ink'}`;
+const seg = (on: boolean) => `whitespace-nowrap rounded-md px-1 py-1.5 text-center text-[13px] ${on ? 'bg-bg-card font-medium text-ink shadow-sm' : 'text-ink-muted hover:text-ink'}`;
 const num = (v: string) => Math.max(0, Number(v.replace(/\s/g, '').replace(',', '.')) || 0);
 
 /** « Ton foyer »: what is asked to work out the tax. */
@@ -35,10 +35,10 @@ export default function Household({ prof, save, income, setIncome, withheld, set
       <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-ink-muted">€</span>
     </div>
   );
-  const cap = 'mb-1.5 block text-[12.5px] text-ink-muted';
+  const cap = 'mb-2 block text-[12.5px] text-ink-muted';
   return (
-    <section className={`${DASH_FRAME} px-5 py-5 sm:px-6`}>
-      <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line pb-2">
+    <section className={`${DASH_FRAME} p-6`}>
+      <div className="flex flex-wrap items-baseline justify-between gap-2 pb-1">
         <h2 className="text-[15px] font-semibold text-ink">Ton foyer</h2>
         <span className="num text-[13px] text-ink-muted">{fr(h.parts, h.parts % 1 ? (h.parts * 2) % 1 ? 2 : 1 : 0)} part{h.parts >= 2 ? 's' : ''} fiscale{h.parts >= 2 ? 's' : ''}</span>
       </div>
@@ -48,7 +48,7 @@ export default function Household({ prof, save, income, setIncome, withheld, set
           {money('Revenu net imposable de l’année', income, setIncome, 'Sur ta fiche de paie de décembre')}
           {!income && payFromBudget > 0 && (
             <span className="num mt-1 block text-xs text-ink-muted">D’après ton budget : {eur0(payFromBudget)} nets versés par an, en général un peu moins que le net imposable.{' '}
-              <button type="button" onClick={() => setIncome(String(Math.round(payFromBudget)))} className="font-semibold text-brand hover:underline" title="Une première estimation, en attendant ta fiche de paie">Utiliser ce montant</button></span>
+              <button type="button" onClick={() => setIncome(String(Math.round(payFromBudget)))} className="font-medium text-brand hover:underline" title="Une première estimation, en attendant ta fiche de paie">Utiliser ce montant</button></span>
           )}
         </div>
         <div>
@@ -77,15 +77,15 @@ export default function Household({ prof, save, income, setIncome, withheld, set
           </div>
         </div>
       </div>
-      <div className="mt-2.5 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-ink-muted">
+      <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-ink-muted">
         {!h.couple && h.children > 0 && (
           <label className="flex cursor-pointer items-center gap-2"><input type="checkbox" checked={h.solo} onChange={(e) => set({ soloParent: e.target.checked })} className="h-4 w-4 accent-brand" /> Je vis seul avec {h.children > 1 ? 'mes enfants' : 'mon enfant'} (une demi-part de plus)</label>
         )}
-        {!custom ? <button onClick={() => setCustom(true)} className="font-semibold text-brand hover:underline">Garde alternée, invalidité… : saisir mes parts</button> : (
+        {!custom ? <button onClick={() => setCustom(true)} className="font-medium text-brand hover:underline">Garde alternée, invalidité… : saisir mes parts</button> : (
           <label className="flex items-center gap-2">Nombre de parts
             <input inputMode="decimal" aria-label="Nombre de parts" defaultValue={prof.customParts ? String(prof.customParts).replace('.', ',') : ''} placeholder={fr(h.parts, 1)}
               onChange={(e) => { const n = num(e.target.value); save({ customParts: n >= 1 ? n : undefined }); }} className="input-base num w-20 text-right" />
-            <button onClick={() => { setCustom(false); save({ customParts: undefined }); }} className="font-semibold text-brand hover:underline">Annuler</button>
+            <button onClick={() => { setCustom(false); save({ customParts: undefined }); }} className="font-medium text-brand hover:underline">Annuler</button>
           </label>
         )}
       </div>

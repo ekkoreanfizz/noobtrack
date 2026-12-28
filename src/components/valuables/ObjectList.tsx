@@ -16,7 +16,7 @@ const monthFr = (iso?: string) => (iso ? `${iso.slice(5, 7)}/${iso.slice(0, 4)}`
 export default function ObjectList({ items, sort, onSort, onOpen }: { items: Valuable[]; sort: Sort<Col>; onSort: (k: Col) => void; onOpen: (v: Valuable) => void }) {
   const th = (k: Col, label: string, right = true) => <SortTh k={k} label={label} sort={sort} onSort={onSort} right={right} className={`py-2 font-medium ${right ? 'pl-3 text-right' : 'text-left'}`} />;
   return (
-    <section aria-label="Liste des objets" className={`${DASH_FRAME} px-5 py-3 sm:px-6`}>
+    <section aria-label="Liste des objets" className={`${DASH_FRAME} px-6 py-3`}>
       <div className="overflow-x-auto">
         <table className="num w-full min-w-[620px] text-[13.5px]">
           <thead><tr className="text-[12.5px] text-ink-muted">{th('name', 'Objet', false)}{th('bought', 'Acheté en')}{th('paid', 'Payé')}{th('value', 'Valeur')}{th('date', 'Prix de')}{th('gain', '+/−')}</tr></thead>
@@ -31,7 +31,7 @@ export default function ObjectList({ items, sort, onSort, onOpen }: { items: Val
                   </td>
                   <td className="py-2 pl-3 text-right text-ink-muted">{monthFr(v.purchaseDate)}</td>
                   <td className="py-2 pl-3 text-right text-ink-muted">{v.purchasePrice > 0 ? eur0(paidTotal(v)) : '—'}</td>
-                  <td className="py-2 pl-3 text-right font-semibold text-ink">{eur0(currentValue(v))}</td>
+                  <td className="py-2 pl-3 text-right font-medium text-ink">{eur0(currentValue(v))}</td>
                   <td className={`py-2 pl-3 text-right ${old ? 'text-accent-amber' : 'text-ink-muted'}`} title={old ? 'Prix de plus de six mois' : undefined}>{monthFr(lastEstimate(v)?.date)}</td>
                   <td className={`py-2 pl-3 text-right ${gainTone(p)}`}>{p === null ? '—' : `${p >= 0 ? '+' : '−'}${fr(Math.abs(p), 1)}\u00a0%`}</td>
                 </tr>

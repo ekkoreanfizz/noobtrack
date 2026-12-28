@@ -26,19 +26,19 @@ export default function SectorBand({ view, period, values, wide, day }: { view: 
   return (
     <section aria-label="Les secteurs en bref" className={BAND_CLASS}>
       <div className="text-[13px] text-[#e9dccd]">{SECTOR_FUNDS[view.zone].label} · {day ? `séance du ${dayMonth(day.date)} · points d’écart avec le marché` : `${period.now} contre ${period.before} · cours du ${dayMonth(view.last)}`}</div>
-      <div className="mt-1.5 grid gap-x-8 gap-y-3 lg:grid-cols-[1fr_1.15fr]">
+      <div className="mt-2 grid gap-x-8 gap-y-3 lg:grid-cols-[1fr_1.15fr]">
         <div>
           <p className="text-[20px] font-semibold leading-snug">{day ? daySentence(day) : sectorSentence(view, period.id)}</p>
           {market !== undefined && <p className="num mt-1 text-[14px] text-[#f3e9de]">{flat ? `${who} n’a presque pas bougé` : `${who} ${market > 0 ? 'gagne' : 'perd'} ${fr(Math.abs(market), 1)}\u00a0%`} {period.now}.</p>}
         </div>
         {wide === undefined ? <p className="self-center text-[13px] text-[#e9dccd]">Lecture des 500 actions…</p> : wide ? (
           <div className="num text-[13.5px]">
-            <div className="flex items-baseline justify-between font-semibold"><span>{wide.up} actions montent</span><span>{wide.down} baissent</span></div>
+            <div className="flex items-baseline justify-between font-medium"><span>{wide.up} actions montent</span><span>{wide.down} baissent</span></div>
             <div className="my-1.5 flex h-2.5 gap-0.5 overflow-hidden rounded-full" aria-hidden="true"><i className="bg-[#f0dfc8]" style={{ flex: wide.up }} /><i className="bg-white/25" style={{ flex: wide.down }} /></div>
             {text && <p className="text-[#f3e9de]">{text}</p>}
           </div>
         ) : (
-          <dl className="grid gap-x-5 gap-y-3 self-start sm:grid-cols-2">
+          <dl className="grid gap-x-6 gap-y-3 self-start sm:grid-cols-2">
             {([['Moins chers que d’habitude', 'bas'], ['Plus chers que d’habitude', 'haut']] as [string, Verdict][]).map(([title, v]) => (
               <div key={v} className="border-t border-white/25 pt-2"><dt className="text-[12.5px] text-[#e9dccd]">{title}</dt><dd className="text-[13.5px]">{by(v)}</dd></div>
             ))}

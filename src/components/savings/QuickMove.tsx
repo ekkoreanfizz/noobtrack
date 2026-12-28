@@ -32,14 +32,14 @@ export default function QuickMove({ account: a, todayIso, focusKey, onMove }: {
     onMove(side * amount, date || todayIso);
     setText(''); setDate(todayIso); setPickDate(false); setError(null);
   };
-  const ghost = 'rounded-full border-[1.5px] border-line-strong/60 bg-bg-card px-4 py-1.5 text-[13px] font-semibold text-ink hover:bg-bg-hover disabled:opacity-40';
+  const ghost = 'rounded-full border-[1.5px] border-line-strong/60 bg-bg-card px-4 py-1.5 text-[13px] font-medium text-ink hover:bg-bg-hover disabled:opacity-40';
   return (
     <div>
       <div className="flex flex-wrap items-center gap-2">
-        <label className="num flex w-[130px] items-center gap-1 rounded-full border-[1.5px] border-line-strong/60 bg-bg-card px-3.5 py-1.5 text-[13.5px] focus-within:border-brand">
+        <label className="num flex w-[130px] items-center gap-1 rounded-full border-[1.5px] border-line-strong/60 bg-bg-card px-4 py-1.5 text-[13.5px] focus-within:border-brand">
           <input ref={input} value={text} inputMode="decimal" placeholder="Montant" aria-label={`Montant à verser ou retirer, ${a.name}`}
             onChange={(e) => { setText(e.target.value.replace(/[^\d.,\s]/g, '')); setError(null); }}
-            onKeyDown={(e) => { if (e.key === 'Enter' && !full) go(1); }} className="w-full min-w-0 bg-transparent text-right font-semibold text-ink outline-none placeholder:font-normal placeholder:text-ink-faint" />
+            onKeyDown={(e) => { if (e.key === 'Enter' && !full) go(1); }} className="w-full min-w-0 bg-transparent text-right font-medium text-ink outline-none placeholder:font-normal placeholder:text-ink-faint" />
           <span className="text-ink-muted">€</span>
         </label>
         {!full && <button type="button" onClick={() => go(1)} className="btn-primary rounded-full py-1.5 text-[13px]">Verser</button>}
@@ -48,7 +48,7 @@ export default function QuickMove({ account: a, todayIso, focusKey, onMove }: {
           ? <input type="date" aria-label="Date du mouvement" value={date} max={todayIso} onChange={(e) => setDate(e.target.value)} className="input-base py-1 text-[13px]" />
           : typed && <button type="button" onClick={() => setPickDate(true)} title="Changer la date" className="text-[12.5px] text-ink-muted underline decoration-dotted underline-offset-2 hover:text-ink">aujourd’hui</button>}
       </div>
-      {error && <p role="alert" className="mt-1.5 text-[12.5px] text-accent-red">{error}</p>}
+      {error && <p role="alert" className="mt-2 text-[12.5px] text-accent-red">{error}</p>}
     </div>
   );
 }

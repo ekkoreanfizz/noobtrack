@@ -9,7 +9,7 @@ export default function ThemePanel() {
     <div role="radiogroup" aria-label={label} className="grid max-w-[420px] gap-1 rounded-xl bg-bg-hover p-1 text-sm" style={{ gridTemplateColumns: `repeat(${opts.length}, 1fr)` }}>
       {opts.map((o) => (
         <button key={o.v} role="radio" aria-checked={value === o.v} onClick={() => on(o.v)}
-          className={`rounded-lg py-1.5 transition ${value === o.v ? 'bg-bg-card font-semibold text-ink shadow-sm' : 'text-ink-muted hover:text-ink'}`}>
+          className={`rounded-lg py-1.5 transition ${value === o.v ? 'bg-bg-card font-medium text-ink shadow-sm' : 'text-ink-muted hover:text-ink'}`}>
           {o.label}
         </button>
       ))}
@@ -17,12 +17,12 @@ export default function ThemePanel() {
   );
   const Row = ({ title, sub, children }: { title: string; sub: string; children: React.ReactNode }) => (
     <div className="grid gap-x-6 gap-y-2 border-t border-line py-4 first:border-0 sm:grid-cols-[260px_minmax(0,1fr)] sm:items-center">
-      <div><div className="font-semibold text-ink">{title}</div><div className="text-[12.5px] text-ink-muted">{sub}</div></div>
+      <div><div className="font-medium text-ink">{title}</div><div className="text-[12.5px] text-ink-muted">{sub}</div></div>
       <div>{children}</div>
     </div>
   );
   return (
-    <Panel title="Apparence" subtitle="Tout s’applique tout de suite, et seulement sur cet appareil." bodyClass="px-5 pb-3">
+    <Panel title="Apparence" subtitle="Tout s’applique tout de suite, et seulement sur cet appareil." bodyClass="px-6 pb-3">
       <Row title="Thème" sub="Auto suit le réglage de ton appareil.">
         <Seg label="Thème" value={ap.theme} on={(v) => setAppearance({ theme: v })} opts={[{ v: 'light', label: 'Clair' }, { v: 'dark', label: 'Sombre' }, { v: 'auto', label: 'Auto' }]} />
       </Row>
@@ -32,7 +32,7 @@ export default function ThemePanel() {
             const on = !ap.primary && ap.accent === a.id;
             return (
               <button key={a.id} role="radio" aria-checked={on} onClick={() => setAppearance({ accent: a.id, primary: undefined })}
-                className={`flex flex-col items-center gap-1.5 text-xs ${on ? 'font-semibold text-ink' : 'text-ink-muted'}`}>
+                className={`flex flex-col items-center gap-2 text-xs ${on ? 'font-medium text-ink' : 'text-ink-muted'}`}>
                 <span className="h-10 w-10 rounded-full" style={{ background: a.light, boxShadow: on ? `0 0 0 2px rgb(var(--bg-card)), 0 0 0 4px ${a.light}` : 'none' }} />
                 {a.label}
               </button>
@@ -48,7 +48,7 @@ export default function ThemePanel() {
               const on = (ap.secondary ?? SECONDARIES[0].hex).toLowerCase() === c.hex.toLowerCase();
               return (
                 <button key={c.id} role="radio" aria-checked={on} onClick={() => setAppearance({ secondary: i === 0 ? undefined : c.hex })}
-                  className={`flex flex-col items-center gap-1.5 text-xs ${on ? 'font-semibold text-ink' : 'text-ink-muted'}`}>
+                  className={`flex flex-col items-center gap-2 text-xs ${on ? 'font-medium text-ink' : 'text-ink-muted'}`}>
                   <span className="h-10 w-10 rounded-full" style={{ background: c.hex, boxShadow: on ? `0 0 0 2px rgb(var(--bg-card)), 0 0 0 4px ${c.hex}` : 'none' }} />
                   {c.label}
                 </button>
@@ -60,8 +60,8 @@ export default function ThemePanel() {
             {[[60, 48], [30, 38], [74, 66]].map(([a, b], i) => (
               <span key={i} className="flex items-end gap-1"><span className="w-3 rounded-t bg-brand" style={{ height: a / 2 }} /><span className="w-3 rounded-t bg-second" style={{ height: b / 2 }} /></span>
             ))}
-            <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-brand" />Toi</span>
-            <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-second" />Indice comparé</span>
+            <span className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-sm bg-brand" />Toi</span>
+            <span className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-sm bg-second" />Indice comparé</span>
           </div>
         </div>
       </Row>
@@ -69,7 +69,7 @@ export default function ThemePanel() {
         <div role="radiogroup" aria-label="Police" className="grid gap-2 [grid-template-columns:repeat(auto-fill,minmax(150px,1fr))]">
           {FONTS.map((f) => (
             <button key={f.id} role="radio" aria-checked={ap.font === f.id} onClick={() => setAppearance({ font: f.id })}
-              className={`rounded-xl border px-3 py-2.5 text-left transition ${ap.font === f.id ? 'border-brand bg-brand-glow' : 'border-line hover:border-line-strong'}`}>
+              className={`rounded-xl border px-3 py-2 text-left transition ${ap.font === f.id ? 'border-brand bg-brand-glow' : 'border-line hover:border-line-strong'}`}>
               <span className="block text-[22px] font-semibold leading-tight text-ink" style={{ fontFamily: f.display }}>119 339 €</span>
               <span className="block text-sm font-medium text-ink" style={{ fontFamily: f.body }}>{f.label}</span>
               <span className="block text-[11.5px] text-ink-muted" style={{ fontFamily: f.body }}>{f.sub}</span>
@@ -89,7 +89,7 @@ export default function ThemePanel() {
         </select>
       </Row>
       <div className="flex justify-end border-t border-line pt-3">
-        <button onClick={() => setAppearance({ ...DEFAULT_APPEARANCE })} className="text-[13px] font-semibold text-brand hover:underline">Revenir aux réglages d’origine</button>
+        <button onClick={() => setAppearance({ ...DEFAULT_APPEARANCE })} className="text-[13px] font-medium text-brand hover:underline">Revenir aux réglages d’origine</button>
       </div>
     </Panel>
   );
@@ -106,7 +106,7 @@ function Switch({ label, on, onChange }: { label: string; on: boolean; onChange:
 /** Free colour choice: a round swatch opening the system colour picker. */
 function ColorPick({ label, value, fallback, onPick }: { label: string; value?: string; fallback: string; onPick: (hex: string) => void }) {
   return (
-    <label className={`flex cursor-pointer flex-col items-center gap-1.5 text-xs ${value ? 'font-semibold text-ink' : 'text-ink-muted'}`}>
+    <label className={`flex cursor-pointer flex-col items-center gap-2 text-xs ${value ? 'font-medium text-ink' : 'text-ink-muted'}`}>
       <span className="relative grid h-10 w-10 place-items-center overflow-hidden rounded-full border border-dashed border-line-strong"
         style={value ? { background: value, borderStyle: 'solid', boxShadow: `0 0 0 2px rgb(var(--bg-card)), 0 0 0 4px ${value}` } : undefined}>
         {!value && <span className="text-lg leading-none text-ink-muted">+</span>}

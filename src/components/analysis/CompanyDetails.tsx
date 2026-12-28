@@ -32,10 +32,10 @@ export default function CompanyDetails({ years, tests, ccy }: { years: YearFigur
           </BarChart>
         </ResponsiveContainer>
       </div>
-      <h4 className="mt-3 text-[13.5px] font-semibold text-ink">Détail de la note de solidité</h4>
+      <h4 className="mt-3 text-[13.5px] font-medium text-ink">Détail de la note de solidité</h4>
       <ul className="mt-1 grid gap-x-4 gap-y-1 sm:grid-cols-2" aria-label="Tests de solidité">
         {tests.map((t) => (
-          <li key={t.label} className="flex items-start gap-1.5 text-[13px] text-ink" title={t.hint}>
+          <li key={t.label} className="flex items-start gap-2 text-[13px] text-ink" title={t.hint}>
             {t.ok === null ? <Minus size={15} className="mt-0.5 shrink-0 text-ink-faint" /> : t.ok ? <Check size={15} className="mt-0.5 shrink-0 text-gain" /> : <X size={15} className="mt-0.5 shrink-0 text-accent-red" />}
             <span className={t.ok === null ? 'text-ink-faint' : ''}>{t.label}{t.ok === null && ' (chiffre non publié)'}</span>
           </li>

@@ -53,8 +53,8 @@ export default function ProjectionScenarios({ start, monthly, years, rates, setR
         </ResponsiveContainer>
       </div>
       <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-muted">
-        {SCENARIOS.map((s) => <span key={s.key} className="flex items-center gap-1.5"><span className="h-0.5 w-3" style={{ background: s.color }} />{s.label} ({plain(rates[s.key])}&nbsp;%)</span>)}
-        <span className="flex items-center gap-1.5"><span className="h-0 w-3 border-t border-dashed border-ink-muted" />Versé, sans gains ({eur0(paid)})</span>
+        {SCENARIOS.map((s) => <span key={s.key} className="flex items-center gap-2"><span className="h-0.5 w-3" style={{ background: s.color }} />{s.label} ({plain(rates[s.key])}&nbsp;%)</span>)}
+        <span className="flex items-center gap-2"><span className="h-0 w-3 border-t border-dashed border-ink-muted" />Versé, sans gains ({eur0(paid)})</span>
       </div>
     </div>
   );

@@ -21,7 +21,7 @@ export default function GainByLine({ lines, onOpen }: { lines: ComputedPosition[
               <button type="button" onClick={() => onOpen(p)} title={`Ouvrir la fiche de ${p.name}`} className="-mx-1.5 block w-[calc(100%+12px)] rounded-lg px-1.5 py-1.5 text-left hover:bg-bg-hover">
                 <span className="flex items-center justify-between gap-3 text-[13.5px]">
                   <span className="min-w-0 truncate text-ink">{p.name}</span>
-                  <span className="shrink-0 whitespace-nowrap"><b className={`font-semibold ${gain ? 'text-gain' : 'text-accent-red'}`}>{gain ? '+' : '−'}{eur0(Math.abs(p.pnl))}</b>{p.cost > 0 && <span className="ml-2 inline-block w-[58px] text-right text-[12.5px] text-ink-muted">{gain ? '+' : '−'}{fr(Math.abs((p.pnl / p.cost) * 100), 1)}{'\u00a0'}%</span>}</span>
+                  <span className="shrink-0 whitespace-nowrap"><b className={`font-medium ${gain ? 'text-gain' : 'text-accent-red'}`}>{gain ? '+' : '−'}{eur0(Math.abs(p.pnl))}</b>{p.cost > 0 && <span className="ml-2 inline-block w-[58px] text-right text-[12.5px] text-ink-muted">{gain ? '+' : '−'}{fr(Math.abs((p.pnl / p.cost) * 100), 1)}{'\u00a0'}%</span>}</span>
                 </span>
                 <span className="mt-1 block h-[7px] overflow-hidden rounded-full bg-line-soft"><span className={`block h-full rounded-full ${gain ? 'bg-gain/75' : 'bg-accent-red/75'}`} style={{ width: `${(Math.abs(p.pnl) / top) * 100}%` }} /></span>
               </button>
@@ -33,8 +33,8 @@ export default function GainByLine({ lines, onOpen }: { lines: ComputedPosition[
   );
   return (
     <DashCard label="Ce qui fait ton gain">
-      <DashTitle title="Ce qui fait ton gain" right={up.length > MAX || down.length > MAX ? <button type="button" onClick={() => setAll(!all)} className="text-[13px] font-semibold text-brand hover:underline">{all ? 'Réduire' : `Tout voir (${up.length + down.length}) ›`}</button> : undefined} />
-      <div className="mt-3 grid gap-x-10 gap-y-4 md:grid-cols-2">{column('En gain', up, true)}{column('En perte', down, false)}</div>
+      <DashTitle title="Ce qui fait ton gain" right={up.length > MAX || down.length > MAX ? <button type="button" onClick={() => setAll(!all)} className="text-[13px] font-medium text-brand hover:underline">{all ? 'Réduire' : `Tout voir (${up.length + down.length}) ›`}</button> : undefined} />
+      <div className="mt-3 grid gap-x-12 gap-y-4 md:grid-cols-2">{column('En gain', up, true)}{column('En perte', down, false)}</div>
     </DashCard>
   );
 }

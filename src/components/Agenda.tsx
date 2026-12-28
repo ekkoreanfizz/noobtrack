@@ -12,7 +12,7 @@ import SectorResults from '@/components/agenda/SectorResults';
 export default function Agenda({ state, go }: { state: AppState; go?: (t: TabId) => void }) {
   const { events, undated, today, failed, readAt } = useAgenda(state);
   return (
-    <div className="mx-auto flex max-w-page flex-col gap-4">
+    <div className="mx-auto flex max-w-page flex-col gap-6">
       <MarketHead tab="agenda" go={go} sub="Les grosses dates à venir : décisions sur les taux, chiffres de l’économie et résultats des grandes entreprises de chaque secteur." />
       <AgendaBand events={events} today={today} />
       <OwnResults events={events} undated={undated} today={today} />

@@ -11,14 +11,14 @@ import { headNow, lock } from '@/vault/session';
 import { offerToRemember } from '@/vault/remember';
 import { changePassword, renewRescue, turnOffHello, turnOnHello } from '@/vault/ways';
 
-const card = `${DASH_FRAME} px-5 py-5 sm:px-6`;
-const title = 'border-b border-line pb-2 text-[15px] font-semibold text-ink';
+const card = `${DASH_FRAME} p-6`;
+const title = 'pb-1 text-[15px] font-semibold text-ink';
 const NOT_SAVED = 'Le changement n’a pas pu être enregistré : rien n’a changé. Réessaie.';
 
 function Row({ name, sub, children }: { name: string; sub: string; children: ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-4 border-t border-line py-3 first:border-0">
-      <div className="min-w-0"><div className="text-[14px] font-semibold text-ink">{name}</div><div className="text-[12.5px] text-ink-muted">{sub}</div></div>
+      <div className="min-w-0"><div className="text-[14px] font-medium text-ink">{name}</div><div className="text-[12.5px] text-ink-muted">{sub}</div></div>
       <div className="shrink-0">{children}</div>
     </div>
   );
@@ -55,7 +55,7 @@ export default function SecurityPanel() {
   return (
     <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
       <section className={card}>
-        <div className={`${title} flex items-center justify-between`}><h2>Ouverture de l’appli</h2><span className="rounded-full bg-gain/15 px-2.5 py-0.5 text-xs font-semibold text-gain">données chiffrées</span></div>
+        <div className={`${title} flex items-center justify-between`}><h2>Ouverture de l’appli</h2><span className="rounded-full bg-gain/15 px-2 py-0.5 text-xs font-medium text-gain">données chiffrées</span></div>
         <Row name="Mot de passe" sub="Demandé à chaque ouverture"><button type="button" onClick={() => show('password')} className="btn-ghost text-[13px]">Changer</button></Row>
         <Row name="Windows Hello" sub={can === false && !head.hello ? 'Pas disponible sur ce PC ou ce navigateur' : 'Visage, empreinte ou code PIN de ton PC'}>
           <button type="button" role="switch" aria-checked={!!head.hello} aria-label="Windows Hello" disabled={busy || (can !== true && !head.hello)} onClick={() => void hello()} className={`relative h-[22px] w-[38px] rounded-full transition disabled:opacity-40 ${head.hello ? 'bg-brand' : 'bg-line-strong'}`}>
@@ -65,7 +65,7 @@ export default function SecurityPanel() {
           <select aria-label="Verrouiller toute seule" value={minutes} onChange={(e) => { const m = Number(e.target.value); setMinutes(m); setLockMinutes(m); }} className="input-base py-1.5 text-[13px]">
             {LOCK_CHOICES.map((m) => <option key={m} value={m}>{m === 0 ? 'jamais' : m === 60 ? 'après 1 heure' : `après ${m} minutes`}</option>)}</select>
         </Row>
-        <button type="button" onClick={() => void lock('demande')} className="mt-1 text-[13px] font-semibold text-brand hover:underline">Verrouiller maintenant</button>
+        <button type="button" onClick={() => void lock('demande')} className="mt-1 text-[13px] font-medium text-brand hover:underline">Verrouiller maintenant</button>
         {msg && <p role="status" className={`mt-3 text-[13px] ${msg.ok ? 'text-gain' : 'text-accent-red'}`}>{msg.text}</p>}
       </section>
       <section className={card}>

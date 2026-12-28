@@ -32,23 +32,23 @@ export default function AddPerson({ follows }: { follows: Follows }) {
   return (
     <div>
       <form onSubmit={(e) => { e.preventDefault(); add(); }}>
-        <label className="block text-[13.5px] font-semibold text-ink" htmlFor="suivre-adresse">Colle l’adresse de sa chaîne YouTube ou de son Substack</label>
+        <label className="block text-[13.5px] font-medium text-ink" htmlFor="suivre-adresse">Colle l’adresse de sa chaîne YouTube ou de son Substack</label>
         <div className="mt-2 flex gap-2">
           <input id="suivre-adresse" value={url} onChange={(e) => { setUrl(e.target.value); setNote(null); }} placeholder="youtube.com/@nom ou nom.substack.com" autoComplete="off" spellCheck={false} className="min-w-0 flex-1 rounded-xl border-[1.5px] border-line-strong/60 bg-bg-input px-3 py-2 text-[13.5px] text-ink" />
-          <button type="submit" disabled={!url.trim() || busy} className="btn-primary shrink-0 rounded-full px-5 py-2 text-[13px] disabled:opacity-40">{busy ? 'Recherche…' : 'Ajouter'}</button>
+          <button type="submit" disabled={!url.trim() || busy} className="btn-primary shrink-0 rounded-full px-6 py-2 text-[13px] disabled:opacity-40">{busy ? 'Recherche…' : 'Ajouter'}</button>
         </div>
       </form>
       {note && <p role="status" className={`mt-2 rounded-lg px-3 py-2 text-[13px] text-ink ${note.ok ? 'bg-gain/15' : 'bg-warn-bg'}`}>{note.text}</p>}
-      <h3 className="mb-1 mt-5 text-[14px] font-semibold text-ink">Des idées pour commencer</h3>
+      <h3 className="mb-1 mt-6 text-[14px] font-semibold text-ink">Des idées pour commencer</h3>
       <ul>
         {IDEAS.map((x, i) => {
           const key = x.channel?.id ?? x.author!.url, on = has(key);
           return (
             <li key={key} className="flex items-center gap-3 border-t border-line py-3">
               <Avatar person={{ key, name: x.name, tone: i }} size={44} />
-              <span className="min-w-0 flex-1"><span className="block text-[14px] font-semibold text-ink">{x.name}</span><span className="block text-[12.5px] text-ink-muted">{x.what}</span><span className="block text-[12.5px] text-ink-muted">{x.more}</span></span>
+              <span className="min-w-0 flex-1"><span className="block text-[14px] font-medium text-ink">{x.name}</span><span className="block text-[12.5px] text-ink-muted">{x.what}</span><span className="block text-[12.5px] text-ink-muted">{x.more}</span></span>
               <button type="button" aria-pressed={on} aria-label={on ? `Ne plus suivre ${x.name}` : `Suivre ${x.name}`} title={on ? 'Clique pour ne plus suivre' : undefined} onClick={() => (on ? follows.remove(key) : follows.add(x))}
-                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border-[1.5px] px-4 py-1.5 text-[13px] font-semibold ${on ? 'border-line-strong/60 bg-bg-card text-ink hover:bg-bg-hover' : 'border-brand bg-brand text-on-brand hover:opacity-90'}`}>{on ? <Check size={13} /> : <Plus size={13} />}{on ? 'Suivi' : 'Suivre'}</button>
+                className={`inline-flex shrink-0 items-center gap-2 rounded-full border-[1.5px] px-4 py-1.5 text-[13px] font-medium ${on ? 'border-line-strong/60 bg-bg-card text-ink hover:bg-bg-hover' : 'border-brand bg-brand text-on-brand hover:opacity-90'}`}>{on ? <Check size={13} /> : <Plus size={13} />}{on ? 'Suivi' : 'Suivre'}</button>
             </li>
           );
         })}

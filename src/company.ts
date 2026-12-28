@@ -12,7 +12,7 @@ export interface YearFigures {
   assets?: number; equity?: number; currentAssets?: number; currentLiabilities?: number; liabilities?: number; noncurrentLiabilities?: number;
   cash?: number; cfo?: number; eps?: number; debtLong?: number; debtShort?: number; leaseLong?: number; leaseShort?: number; retained?: number; da?: number;
 }
-export interface CompanyData { lei: string | null; name?: string | null; currency?: string | null; years?: YearFigures[]; reports?: { end: string; url: string }[]; reason?: string }
+export interface CompanyData { lei: string | null; name?: string | null; currency?: string | null; years?: YearFigures[]; reports?: { end: string; url: string }[]; reason?: string; /** A report did not answer. */ partial?: boolean }
 export interface Test { label: string; hint: string; ok: boolean | null }
 
 const n = (x: number | undefined): x is number => typeof x === 'number' && Number.isFinite(x);

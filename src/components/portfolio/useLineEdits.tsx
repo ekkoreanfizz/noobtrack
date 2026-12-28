@@ -130,20 +130,20 @@ export function useLineEdits({ state, set }: LineEditsCtx) {
         {editingPosition && (
           <div>
             <p className="text-sm text-ink-muted mb-4">
-              Modifier le ticker, le nom et les secteurs pour <span className="font-semibold text-ink">{editingPosition.name}</span> ({editingPosition.ticker}). Les changements s'appliquent à toutes les transactions de cette position.
+              Modifier le ticker, le nom et les secteurs pour <span className="font-medium text-ink">{editingPosition.name}</span> ({editingPosition.ticker}). Les changements s'appliquent à toutes les transactions de cette position.
             </p>
             <label className="block mb-3">
-              <span className="label-cap block mb-1.5">Ticker</span>
+              <span className="label-cap block mb-2">Ticker</span>
               <input type="text" value={editPosForm.ticker} onChange={(e) => setEditPosForm({ ...editPosForm, ticker: e.target.value })}
                 placeholder="EPA:AI" className="input-base w-full" />
             </label>
             <label className="block mb-3">
-              <span className="label-cap block mb-1.5">Nom</span>
+              <span className="label-cap block mb-2">Nom</span>
               <input type="text" value={editPosForm.name} onChange={(e) => setEditPosForm({ ...editPosForm, name: e.target.value })}
                 placeholder="Air Liquide" className="input-base w-full" />
             </label>
             <label className="block mb-3">
-              <span className="label-cap block mb-1.5">Code ISIN</span>
+              <span className="label-cap block mb-2">Code ISIN</span>
               <input type="text" value={editPosForm.isin} onChange={(e) => setEditPosForm({ ...editPosForm, isin: e.target.value.toUpperCase() })}
                 placeholder="FR0000120074" maxLength={12} className="input-base w-full" />
             </label>
@@ -166,20 +166,20 @@ export function useLineEdits({ state, set }: LineEditsCtx) {
         {editingOrder && (
           <div>
             <p className="text-sm text-ink-muted mb-4">
-              Modifier le ticker et le nom pour l'ordre <span className="font-semibold text-ink">{editingOrder.side === 'buy' ? 'Achat' : 'Vente'}</span> du {editingOrder.date}.
+              Modifier le ticker et le nom pour l'ordre <span className="font-medium text-ink">{editingOrder.side === 'buy' ? 'Achat' : 'Vente'}</span> du {editingOrder.date}.
             </p>
             <label className="block mb-3">
-              <span className="label-cap block mb-1.5">Ticker</span>
+              <span className="label-cap block mb-2">Ticker</span>
               <input type="text" value={editOrderForm.ticker} onChange={(e) => setEditOrderForm({ ...editOrderForm, ticker: e.target.value })}
                 placeholder="EPA:AI" className="input-base w-full" />
             </label>
             <label className="block mb-3">
-              <span className="label-cap block mb-1.5">Nom</span>
+              <span className="label-cap block mb-2">Nom</span>
               <input type="text" value={editOrderForm.name} onChange={(e) => setEditOrderForm({ ...editOrderForm, name: e.target.value })}
                 placeholder="Air Liquide" className="input-base w-full" />
             </label>
             <label className="block mb-3">
-              <span className="label-cap block mb-1.5">Code ISIN</span>
+              <span className="label-cap block mb-2">Code ISIN</span>
               <input type="text" value={editOrderForm.isin} onChange={(e) => setEditOrderForm({ ...editOrderForm, isin: e.target.value.toUpperCase() })}
                 placeholder="FR0000120074" maxLength={12} className="input-base w-full" />
             </label>
@@ -203,7 +203,7 @@ export function useLineEdits({ state, set }: LineEditsCtx) {
           return (
             <div>
               <p className="text-sm text-ink-muted">
-                Supprimer la position <span className="font-semibold text-ink">{positionToDelete.name}</span> ({positionToDelete.ticker}) ?
+                Supprimer la position <span className="font-medium text-ink">{positionToDelete.name}</span> ({positionToDelete.ticker}) ?
               </p>
               <p className="text-xs text-ink-faint mt-2">
                 {posOrders.length} transaction{posOrders.length > 1 ? 's' : ''} sera supprimée{posOrders.length > 1 ? 's' : ''} et le cash de l'enveloppe {env?.name ?? ''} sera ajusté de <span className="font-medium text-ink">{env?.currency === 'USD' ? usdFmt(Math.abs(netCost), 0) : eur0(Math.abs(netCost))}</span> ({netCost >= 0 ? 'débit' : 'crédit'}).

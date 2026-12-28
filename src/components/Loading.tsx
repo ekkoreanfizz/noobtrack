@@ -5,7 +5,7 @@ export default function Loading({ text, rows = 3, page = false, className = '' }
     <div role="status" title={text} className={className}>
       <span className="sr-only">{text}</span>
       {page ? (
-        <div aria-hidden="true" className="mx-auto flex max-w-page flex-col gap-5">
+        <div aria-hidden="true" className="mx-auto flex max-w-page flex-col gap-6">
           <div className={`${bar} h-7 w-48`} /><div className={`${bar} h-[250px] rounded-2xl`} /><div className={`${bar} h-[180px] rounded-2xl`} />
         </div>
       ) : (

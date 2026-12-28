@@ -8,7 +8,7 @@ export default function UpdateProgress({ stage, version }: { stage: UpdateStage;
   return (
     <div className="w-full text-[13px] text-ink">
       <div className="flex items-baseline justify-between gap-4">
-        <span className="font-semibold">Mise à jour vers Noobitracker {version}</span>
+        <span className="font-medium">Mise à jour vers Noobitracker {version}</span>
         <span className="tabular-nums">{word}</span>
       </div>
       <div role="progressbar" aria-label="Avancée de la mise à jour" aria-valuemin={0} aria-valuemax={100} aria-valuenow={downloading ? pct : undefined} aria-valuetext={word} className="mt-2 h-1.5 overflow-hidden rounded-full bg-brand/20">

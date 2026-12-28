@@ -27,7 +27,7 @@ export default function PriceChart({ pts, symbol, ccyNote, unit, orders = NONE, 
         {tr.map((t) => (
           <div key={t.days} className="rounded-lg bg-bg-hover/60 px-3 py-2" title={`Cours face à sa moyenne des ${t.days} dernières séances et pente de cette moyenne : au-dessus d’une moyenne qui monte = haussière, sous une moyenne qui baisse = baissière, sinon neutre.`}>
             <div className="text-xs text-ink-muted">Tendance sur {t.label} · {t.days} jours de bourse<Help text={HELP.trends} /></div>
-            <div className="mt-0.5 flex items-center gap-2"><span className={`rounded-full px-2 py-0.5 text-[12.5px] font-semibold ${TREND_CLS[t.state]}`}>{t.state}</span>
+            <div className="mt-0.5 flex items-center gap-2"><span className={`rounded-full px-2 py-0.5 text-[12.5px] font-medium ${TREND_CLS[t.state]}`}>{t.state}</span>
               {t.gapPct !== null && <span className="num text-xs text-ink-muted">cours {t.gapPct >= 0 ? '+' : '−'}{fr(Math.abs(t.gapPct), 1)}{'\u00a0'}% face à sa moyenne</span>}</div>
           </div>
         ))}
@@ -36,7 +36,7 @@ export default function PriceChart({ pts, symbol, ccyNote, unit, orders = NONE, 
   const trendRows = (
     <div aria-label="Tendances" className="border-t border-line pt-4">
       <h3 className="mb-2 text-[14px] font-semibold text-ink">Tendances<Help text={HELP.trends} /></h3>
-      {tr.map((t) => <div key={t.days} className="flex items-baseline justify-between gap-2 py-[3px] text-[13px] text-ink-muted" title={`Cours face à sa moyenne des ${t.days} dernières séances et pente de cette moyenne${t.gapPct === null ? '' : ` : ${t.gapPct >= 0 ? '+' : '−'}${fr(Math.abs(t.gapPct), 1)}\u00a0%`}`}><span>{t.label}</span><b className={`font-semibold ${ARROW[t.state][1]}`}>{ARROW[t.state][0]} {t.state}</b></div>)}
+      {tr.map((t) => <div key={t.days} className="flex items-baseline justify-between gap-2 py-[3px] text-[13px] text-ink-muted" title={`Cours face à sa moyenne des ${t.days} dernières séances et pente de cette moyenne${t.gapPct === null ? '' : ` : ${t.gapPct >= 0 ? '+' : '−'}${fr(Math.abs(t.gapPct), 1)}\u00a0%`}`}><span>{t.label}</span><b className={`font-medium ${ARROW[t.state][1]}`}>{ARROW[t.state][0]} {t.state}</b></div>)}
     </div>
   );
   const short = all === 'err' && <p className="mb-2 rounded-lg bg-warn-bg px-3 py-2 text-[13px] text-ink">Tout l’historique n’a pas pu être lu sur Yahoo Finance : le graphique s’arrête à 10 ans, sans les bougies d’un mois.</p>;

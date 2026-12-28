@@ -61,8 +61,8 @@ export default function RiskSheet({ line, state, set, peerStore, valuation, verd
   const record = rec ? ` Record${since ? ` depuis ${since}` : ''} : ${fr(rec.high, 2)} le ${dayLabel(rec.date, true)}${rec.pct <= -1 ? `, il faudrait ${pctS((1 / (1 + rec.pct / 100) - 1) * 100)} pour y revenir` : ', au plus haut'}.` : '';
   const facts = <>
     <div className="-mt-4 text-[13px] text-ink-muted">
-      {gain !== null ? <><b className={`text-[16px] font-semibold ${toneOf(gain)}`}>{pctS(gain)}</b> sur ton PRU, {won >= 0 ? '+' : '−'}{eur(Math.abs(won), 0)}</> : year !== null && <><b className={`text-[16px] font-semibold ${toneOf(year)}`}>{pctS(year)}</b> sur 1 an</>}
-      {gain !== null && dated && vs && <div className="mt-0.5">ETF MSCI World : <b className={`font-semibold ${toneOf(vs.fund)}`}>{pctS(vs.fund)}</b><Help text={HELP.sinceBuy} /></div>}
+      {gain !== null ? <><b className={`text-[16px] font-medium ${toneOf(gain)}`}>{pctS(gain)}</b> sur ton PRU, {won >= 0 ? '+' : '−'}{eur(Math.abs(won), 0)}</> : year !== null && <><b className={`text-[16px] font-medium ${toneOf(year)}`}>{pctS(year)}</b> sur 1 an</>}
+      {gain !== null && dated && vs && <div className="mt-0.5">ETF MSCI World : <b className={`font-medium ${toneOf(vs.fund)}`}>{pctS(vs.fund)}</b><Help text={HELP.sinceBuy} /></div>}
     </div>
     {r52 && <div className="border-t border-line pt-4">
       <h3 className="mb-3 text-[14px] font-semibold text-ink">Sur 52 semaines<Help text={HELP.range52 + record} /></h3>

@@ -19,7 +19,7 @@ import { currentValue, isStale, lastEstimate, unitValue, withEstimate } from '@/
 
 type Shown = { what: 'add' | 'import' | 'prices' } | { what: 'open' | 'edit' | 'delete'; id: string } | null;
 const VIEW = 'noobtrack-objets-vue';
-const pill = 'rounded-full border-[1.5px] border-line-strong/60 bg-bg-card px-4 py-1.5 text-[13px] font-semibold text-ink hover:bg-bg-hover';
+const pill = 'rounded-full border-[1.5px] border-line-strong/60 bg-bg-card px-4 py-1.5 text-[13px] font-medium text-ink hover:bg-bg-hover';
 
 /** « Objets de valeur »: collections, watches, gold… standing on shelves (or as a list), counted in net worth at the price typed. */
 export default function Valuables({ state, set }: { state: AppState; set: (fn: (p: AppState) => AppState) => void }) {
@@ -64,10 +64,10 @@ export default function Valuables({ state, set }: { state: AppState; set: (fn: (
     write((l) => (was ? l.map((x) => (x.id === was.id ? v : x)) : [...l, v]));
   };
   const show = (v: 'vitrine' | 'liste') => { setView(v); try { store.setItem(VIEW, v); } catch { /* not kept */ } };
-  const chip = (on: boolean) => `rounded-full border-[1.5px] px-3.5 py-1.5 text-[13px] transition-colors ${on ? 'border-brand bg-brand font-semibold text-on-brand' : 'border-line bg-bg-card text-ink hover:bg-bg-hover'}`;
+  const chip = (on: boolean) => `rounded-full border-[1.5px] px-4 py-1.5 text-[13px] transition-colors ${on ? 'border-brand bg-brand font-medium text-on-brand' : 'border-line bg-bg-card text-ink hover:bg-bg-hover'}`;
 
   return (
-    <div className="mx-auto flex max-w-page flex-col gap-4">
+    <div className="mx-auto flex max-w-page flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-display text-[22px] font-semibold text-ink">Objets de valeur</h1>
         <div className="flex flex-wrap gap-2">

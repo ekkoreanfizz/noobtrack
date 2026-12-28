@@ -13,7 +13,7 @@ type Tone = keyof typeof TAG;
 
 /** « Entreprise »: what the official annual reports say about the company (European companies with an ISIN). */
 export default function CompanySheet({ isin, searching = false, symbol, price, scored = false }: { isin?: string; searching?: boolean; symbol: string; price: number; /** Its score is shown above, with what is for and against: here, the figures only. */ scored?: boolean }) {
-  const { data, error, loading, at, reload } = useCompany(isin);
+  const { data, error, loading, at, reload } = useCompany(isin, true);
   const [candles, setCandles] = useState<{ ccy: string | null; pts: Candle[] } | null>(null);
   useEffect(() => watchCandles(symbol, '10y', { got: (pts, ccy) => setCandles({ ccy, pts }), failed: () => undefined }), [symbol]);
   const [splits, setSplits] = useState<{ date: string; from: number; to: number }[]>([]);
@@ -40,7 +40,7 @@ export default function CompanySheet({ isin, searching = false, symbol, price, s
   if (!isin && searching) return <p className={`${tile} text-[13.5px] text-ink-muted`}>Recherche du code ISIN dans le registre officiel européen… (la première fois peut prendre une minute)</p>;
   if (!isin) return <p className={`${tile} text-[13.5px] text-ink`}>Pour lire les comptes de l’entreprise, il faut son code ISIN (12 caractères, par exemple FR0000120073). L’appli l’a cherché sans trouver de code sûr. Tu peux l’ajouter à l’ordre d’achat, ou chercher le titre par son ISIN.</p>;
   if (loading && !data) return <p className={`${tile} text-[13.5px] text-ink-muted`}>Lecture des rapports annuels officiels… (la première fois peut prendre une trentaine de secondes)</p>;
-  if (error && !data) return <div className={`${tile} text-[13.5px] text-ink`}>Les comptes n’ont pas pu être lus ({error}). <button type="button" onClick={reload} className="font-semibold text-brand hover:underline">Réessayer</button></div>;
+  if (error && !data) return <div className={`${tile} text-[13.5px] text-ink`}>Les comptes n’ont pas pu être lus ({error}). <button type="button" onClick={reload} className="font-medium text-brand hover:underline">Réessayer</button></div>;
   if (!last) return <p className={`${tile} text-[13.5px] text-ink`}>{data?.reason ?? 'Pas de chiffres trouvés.'} Les comptes officiels au format européen ne concernent que les sociétés cotées dans l’Union européenne, depuis les rapports 2020 ou 2021 (les sociétés américaines viendront plus tard).</p>;
 
   const dTone: Tone | null = dy === undefined ? null : dy < 2 ? 'good' : dy <= 4 ? 'mid' : 'bad';
@@ -51,7 +51,7 @@ export default function CompanySheet({ isin, searching = false, symbol, price, s
     pTone && `une entreprise ${pTone === 'good' ? 'solide' : pTone === 'mid' ? 'moyennement solide' : 'fragile'} (note ${pio!.score} sur ${pio!.out})`,
     dTone && (dy === 0 ? 'sans dette nette' : dTone === 'good' ? 'peu endettée' : dTone === 'mid' ? 'moyennement endettée' : 'très endettée'),
   ].filter(Boolean);
-  const Tag = ({ t, children }: { t: Tone | null; children: string }) => (t ? <span className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[12px] font-semibold ${TAG[t]}`}>{children}</span> : null);
+  const Tag = ({ t, children }: { t: Tone | null; children: string }) => (t ? <span className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[12px] font-medium ${TAG[t]}`}>{children}</span> : null);
   const lastYear = last.end.slice(0, 4);
 
   return (
@@ -86,10 +86,10 @@ export default function CompanySheet({ isin, searching = false, symbol, price, s
         <div className={tile}>
           {scored ? <>
             <h3 className="text-[15px] font-semibold text-ink">Dans ses comptes annuels</h3>
-            {pts.strong.length + pts.weak.length ? <ul className="mt-1 list-disc space-y-0.5 pl-5 text-[13.5px] text-ink">{[...pts.strong, ...pts.weak].map((s) => <li key={s}>{s}</li>)}</ul> : <p className="mt-1 text-[13px] text-ink-muted">Rien de marquant dans les chiffres publiés.</p>}
+            {pts.strong.length + pts.weak.length ? <ul className="mt-1 list-disc space-y-0.5 pl-6 text-[13.5px] text-ink">{[...pts.strong, ...pts.weak].map((s) => <li key={s}>{s}</li>)}</ul> : <p className="mt-1 text-[13px] text-ink-muted">Rien de marquant dans les chiffres publiés.</p>}
           </> : ([['Pour', pts.strong], ['Contre', pts.weak]] as const).map(([title, l]) => (
             <div key={title} className="mb-3"><h3 className="text-[15px] font-semibold text-ink">{title}</h3>
-              {l.length ? <ul className="mt-1 list-disc space-y-0.5 pl-5 text-[13.5px] text-ink">{l.map((s) => <li key={s}>{s}</li>)}</ul> : <p className="mt-1 text-[13px] text-ink-muted">Rien de marquant dans les chiffres publiés.</p>}</div>
+              {l.length ? <ul className="mt-1 list-disc space-y-0.5 pl-6 text-[13.5px] text-ink">{l.map((s) => <li key={s}>{s}</li>)}</ul> : <p className="mt-1 text-[13px] text-ink-muted">Rien de marquant dans les chiffres publiés.</p>}</div>
           ))}
           {m !== undefined && <p className="mt-3 text-[12.5px] text-ink-muted">Marge d’exploitation {lastYear} : {fr(m * 100, 1)}{'\u00a0'}% des ventes.</p>}
           <p className="mt-2 text-[11.5px] text-ink-faint">Phrases écrites par des règles fixes à partir des comptes, pas par une IA.</p>

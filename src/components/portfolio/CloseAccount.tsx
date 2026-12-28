@@ -12,14 +12,14 @@ import { closingValue, CURRENT_ACCOUNT, isOpen, type ClosePart } from '@/closeAc
 
 const num = (v: string) => { const n = Number(v.replace(/[\s\u00a0\u202f]/g, '').replace(',', '.')); return Number.isFinite(n) && n > 0 ? n : 0; };
 const clean = (v: string) => v.replace(/[^\d.,\s]/g, '');
-const title = 'border-b-[1.5px] border-line pb-2 text-[14px] font-semibold text-ink';
+const title = 'pb-1 text-[14px] font-semibold text-ink';
 const row = 'flex items-center justify-between gap-3 border-b border-line-soft py-2 text-[13.5px]';
 
 function Euros({ value, onChange, label, placeholder, className = '' }: { value: string; onChange: (v: string) => void; label: string; placeholder?: string; className?: string }) {
   return (
-    <label className={`num flex shrink-0 items-center gap-1 rounded-full border-[1.5px] border-line-strong/60 bg-bg-card px-3.5 py-1.5 text-[13.5px] focus-within:border-brand ${className}`}>
+    <label className={`num flex shrink-0 items-center gap-1 rounded-full border-[1.5px] border-line-strong/60 bg-bg-card px-4 py-1.5 text-[13.5px] focus-within:border-brand ${className}`}>
       <input value={value} inputMode="decimal" aria-label={label} placeholder={placeholder} onChange={(e) => onChange(clean(e.target.value))}
-        className="w-full min-w-0 bg-transparent text-right font-semibold text-ink outline-none placeholder:font-normal placeholder:text-ink-faint" />
+        className="w-full min-w-0 bg-transparent text-right font-medium text-ink outline-none placeholder:font-normal placeholder:text-ink-faint" />
       <span className="text-ink-muted">€</span>
     </label>
   );
@@ -66,17 +66,17 @@ export default function CloseAccount({ state, env, positions, onSave, onClose }:
   const pea = env.kind === 'PEA' || env.kind === 'PEA-PME', age = yearsSince(env.openedOn);
   const atSource = pea && age !== null && age >= 5;
   const flip = (id: string) => { setOn((o) => (o.includes(id) ? o.filter((x) => x !== id) : [...o, id])); setTyped((t) => Object.fromEntries(Object.entries(t).filter(([k]) => k !== id))); };
-  const link = 'font-semibold text-brand hover:underline';
+  const link = 'font-medium text-brand hover:underline';
 
   return (
     <Modal open onClose={onClose} title={`Fermer le compte ${env.name}`} maxWidth="max-w-xl">
-      <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-6">
         <section aria-label="Ce qui sort du compte">
           <h3 className={title}>Ce qui sort du compte</h3>
           {positions.length > 0 && <div className={row}>
             <span className="text-ink">{positions.length > 1 ? `${plural(positions.length, 'ligne')} vendues` : '1 ligne vendue'} au dernier cours
               <button type="button" aria-expanded={showPrices} onClick={() => setShowPrices((v) => !v)} className={`ml-2 text-[12.5px] ${link}`}>{showPrices ? 'Replier' : 'Corriger les prix'}</button></span>
-            <span className="num font-semibold text-ink">{eur(lines)}</span></div>}
+            <span className="num font-medium text-ink">{eur(lines)}</span></div>}
           <Unfold open={showPrices}>
             <div className="border-b border-line-soft py-1 pl-3">
               {positions.map((p) => (
@@ -87,15 +87,15 @@ export default function CloseAccount({ state, env, positions, onSave, onClose }:
               ))}
             </div>
           </Unfold>
-          <div className={row}><span className="text-ink">Liquidités</span><span className="num font-semibold text-ink">{eur(cash)}</span></div>
-          <div className="flex items-center justify-between gap-3 pt-2"><span className="text-[13.5px] font-semibold text-ink">Total</span><span className="num font-display text-[17px] font-semibold text-ink">{eur(total)}</span></div>
+          <div className={row}><span className="text-ink">Liquidités</span><span className="num font-medium text-ink">{eur(cash)}</span></div>
+          <div className="flex items-center justify-between gap-3 pt-2"><span className="text-[13.5px] font-medium text-ink">Total</span><span className="num font-display text-[17px] font-semibold text-ink">{eur(total)}</span></div>
         </section>
 
         {!empty && <section aria-label="Ce que tu as vraiment reçu">
           <h3 className={title}>Ce que tu as vraiment reçu</h3>
           <div className="mt-3 flex flex-wrap items-center gap-3 text-[13.5px]">
             <Euros label="Somme reçue" placeholder="Montant" value={got} onChange={setGot} className="w-[160px]" />
-            {received > 0 ? !error && <span className="num text-ink-muted">Impôt et frais : <b className="font-semibold text-ink">{eur(gap)}</b></span>
+            {received > 0 ? !error && <span className="num text-ink-muted">Impôt et frais : <b className="font-medium text-ink">{eur(gap)}</b></span>
               : atSource && tax?.tax != null ? <span className="num text-ink-muted">Environ {eur0(total - tax.tax)} après impôt <button type="button" onClick={() => setGot(fr(total - tax.tax!))} className={`ml-1 ${link}`}>Utiliser</button></span>
                 : <button type="button" onClick={() => setGot(fr(total))} className={link}>Tout le total</button>}
           </div>
@@ -110,19 +110,19 @@ export default function CloseAccount({ state, env, positions, onSave, onClose }:
             {targets.map((t) => { const full = t.room <= 0.005; return (
               <button key={t.id} type="button" aria-pressed={on.includes(t.id)} disabled={full} onClick={() => flip(t.id)}
                 title={full ? 'Plafond déjà atteint' : t.id === CURRENT_ACCOUNT ? 'L’appli ne suit pas ce compte : cet argent sortira de ton patrimoine affiché' : undefined}
-                className={`rounded-full border-[1.5px] px-3.5 py-1.5 text-[13px] font-semibold disabled:opacity-40 ${on.includes(t.id) ? 'border-brand bg-brand text-on-brand' : 'border-line-strong/60 bg-bg-card text-ink hover:bg-bg-hover'}`}>{t.name}</button>); })}
+                className={`rounded-full border-[1.5px] px-4 py-1.5 text-[13px] font-medium disabled:opacity-40 ${on.includes(t.id) ? 'border-brand bg-brand text-on-brand' : 'border-line-strong/60 bg-bg-card text-ink hover:bg-bg-hover'}`}>{t.name}</button>); })}
           </div>
           {received > 0 && !(received > total + 0.005) && <div className="mt-2">
             {parts.map((p) => (
               <div key={p.id} className={row}>
                 <span className="text-ink">{p.name}
-                  {Number.isFinite(p.room) && Math.abs(p.amount - p.room) < 0.005 && <span className="ml-2 rounded-full bg-warn-bg px-2 py-px text-[12px] font-semibold text-accent-amber">plafond atteint</span>}
+                  {Number.isFinite(p.room) && Math.abs(p.amount - p.room) < 0.005 && <span className="ml-2 rounded-full bg-warn-bg px-2 py-px text-[12px] font-medium text-accent-amber">plafond atteint</span>}
                   {p.id === CURRENT_ACCOUNT && <span className="ml-2 text-[12.5px] text-ink-muted">sort de ton patrimoine affiché</span>}</span>
                 <Euros label={`Montant pour ${p.name}`} value={p.text} onChange={(v) => setTyped((t) => ({ ...t, [p.id]: v }))} className="w-[140px]" />
               </div>
             ))}
             <div className="flex items-center justify-between gap-3 pt-2 text-[13.5px]"><span className="text-ink-muted">{left < -0.005 ? 'En trop' : 'Reste à placer'}</span>
-              <span className={`num font-semibold ${Math.abs(left) > 0.005 ? 'text-accent-red' : 'text-gain'}`}>{eur(Math.abs(left) < 0.005 ? 0 : Math.abs(left))}</span></div>
+              <span className={`num font-medium ${Math.abs(left) > 0.005 ? 'text-accent-red' : 'text-gain'}`}>{eur(Math.abs(left) < 0.005 ? 0 : Math.abs(left))}</span></div>
           </div>}
         </section>}
 

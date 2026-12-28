@@ -11,7 +11,7 @@ import { useChosenIndices } from '@/useChosenIndices';
 import { FIRST, eur0, fr } from '@/format';
 
 /** The brown band, shared with « Marché de la semaine ». */
-export const BAND_CLASS = 'rounded-2xl border-[1.5px] border-[rgb(var(--band-1))] bg-[linear-gradient(135deg,rgb(var(--band-1))_0%,rgb(var(--band-2))_60%,rgb(var(--band-3))_100%)] px-6 py-6 text-white shadow-[0_3px_0_rgb(var(--band-0)),0_8px_20px_rgb(43_33_24/0.13)] sm:px-7';
+export const BAND_CLASS = 'rounded-2xl border-[1.5px] border-[rgb(var(--band-1))] bg-[linear-gradient(135deg,rgb(var(--band-1))_0%,rgb(var(--band-2))_60%,rgb(var(--band-3))_100%)] p-6 text-white shadow-[0_3px_0_rgb(var(--band-0)),0_8px_20px_rgb(43_33_24/0.13)] sm:px-6';
 export const pct = (v: number, d = 1) => `${v >= 0 ? '+' : '−'}${fr(Math.abs(v), d)}\u00a0%`;
 export const signed = (v: number) => `${v >= 0 ? '+' : '−'}${eur0(Math.abs(v))}`;
 export const up = (v: number) => (v > 0.005 ? 'text-[#c9f0d6]' : v < -0.005 ? 'text-[#ffc9c2]' : 'text-[#f1e6da]');
@@ -57,7 +57,7 @@ export default function SessionBand({ state, picked, onPick }: { state: AppState
   const gain = recap && recap.covered > 0 ? (
     <div className="flex flex-wrap items-baseline gap-x-3">
       <span className="font-display num text-[40px] font-semibold leading-tight tracking-tight sm:text-[46px]">{signed(recap.dayEur)}</span>
-      <span className={`num text-[17px] font-semibold ${up(recap.dayPct)}`}>{pct(recap.dayPct, 2)}</span>
+      <span className={`num text-[17px] font-medium ${up(recap.dayPct)}`}>{pct(recap.dayPct, 2)}</span>
     </div>
   ) : <p className="mt-2 text-[13px] text-[#e9dccd]">{positions.length ? 'Les cours de tes lignes n’ont pas encore été lus.' : 'Ajoute tes actions et tes ETF dans Investissements pour voir ta journée ici.'}</p>;
 
@@ -67,12 +67,12 @@ export default function SessionBand({ state, picked, onPick }: { state: AppState
         <div className="min-w-0">
           <div className="text-[13px] text-[#e9dccd]">{head}</div>
           {gain}
-          <div className="num mt-0.5 text-[13px] text-[#e9dccd]">tes placements sur la séance{mood && <> · ambiance du marché américain <b className="font-semibold text-white" title={mood.hint}>{mood.label}</b></>}</div>
+          <div className="num mt-0.5 text-[13px] text-[#e9dccd]">tes placements sur la séance{mood && <> · ambiance du marché américain <b className="font-medium text-white" title={mood.hint}>{mood.label}</b></>}</div>
         </div>
         {best && (
           <div className="num grid grid-cols-2 gap-x-8 text-[13px]">
-            <div className="min-w-0" title={best.name}><div className="text-xs text-[#e9dccd]">Ta meilleure ligne</div><div className="max-w-[180px] truncate font-semibold">{best.name}</div><div className={`text-[17px] font-semibold ${up(best.pct)}`}>{pct(best.pct)}</div></div>
-            {worst && <div className="min-w-0" title={worst.name}><div className="text-xs text-[#e9dccd]">Ta moins bonne</div><div className="max-w-[180px] truncate font-semibold">{worst.name}</div><div className={`text-[17px] font-semibold ${up(worst.pct)}`}>{pct(worst.pct)}</div></div>}
+            <div className="min-w-0" title={best.name}><div className="text-xs text-[#e9dccd]">Ta meilleure ligne</div><div className="max-w-[180px] truncate font-medium">{best.name}</div><div className={`text-[17px] font-medium ${up(best.pct)}`}>{pct(best.pct)}</div></div>
+            {worst && <div className="min-w-0" title={worst.name}><div className="text-xs text-[#e9dccd]">Ta moins bonne</div><div className="max-w-[180px] truncate font-medium">{worst.name}</div><div className={`text-[17px] font-medium ${up(worst.pct)}`}>{pct(worst.pct)}</div></div>}
           </div>
         )}
       </div>
@@ -83,7 +83,7 @@ export default function SessionBand({ state, picked, onPick }: { state: AppState
           return ok(i) && (
             <button type="button" disabled={!INDEX_QUERY[i.id]} onClick={() => onPick(i.id)} aria-pressed={picked === i.id} title={tip(i)}
               className={`min-w-0 rounded-r-lg border-l-[3px] px-2 py-1.5 text-left ${i.changePercent! >= 0 ? 'border-[#9fdcb4]' : 'border-[#f2a99f]'} ${picked === i.id ? 'bg-white/20' : INDEX_QUERY[i.id] ? 'hover:bg-white/10' : 'cursor-default'}`}>
-              <div className="truncate text-[13px] font-semibold">{infoOf(i.id)?.short ?? i.label}</div>
+              <div className="truncate text-[13px] font-medium">{infoOf(i.id)?.short ?? i.label}</div>
               <div className={`text-[20px] font-semibold leading-tight ${up(i.changePercent!)}`}>{pct(i.changePercent!)}</div>
               {level(i) && <div className="text-[11px] leading-snug text-[#e0cfbd]">{level(i)}</div>}
             </button>

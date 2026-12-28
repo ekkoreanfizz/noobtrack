@@ -24,21 +24,21 @@ export default function BilanInvest({ state, from, to, gain, startValue, dividen
   const pct = gain !== null && startValue ? (gain / startValue) * 100 : null;
   // A line that lost is never among the best, nor one that gained among the worst.
   const best = moves?.filter((m) => m.pct > 0).slice(0, 3) ?? [], worst = moves?.filter((m) => m.pct < 0).slice(-3).reverse() ?? [];
-  const tile = 'rounded-xl border-[1.5px] border-line bg-bg-hover/60 px-3 py-2.5';
+  const tile = 'rounded-xl border-[1.5px] border-line bg-bg-hover/60 px-3 py-2';
   return (
-    <section className={`${DASH_FRAME} px-5 py-4`} aria-label="Performance des investissements">
-      <h2 className="border-b border-line pb-2 text-[15px] font-semibold text-ink">Performance des investissements {over ? `du ${dayFr(from)} au ${dayFr(to)}` : `depuis le ${dayFr(from)}`}</h2>
+    <section className={`${DASH_FRAME} px-6 py-4`} aria-label="Performance des investissements">
+      <h2 className="pb-1 text-[15px] font-semibold text-ink">Performance des investissements {over ? `du ${dayFr(from)} au ${dayFr(to)}` : `depuis le ${dayFr(from)}`}</h2>
       <div className="num mt-3 grid gap-2 [grid-template-columns:repeat(auto-fit,minmax(125px,1fr))]">
-        <div className={tile} title="Hausse ou baisse des cours, ventes et dividendes : sans les versements ni les lignes entrées dans l’appli"><div className="text-xs text-ink-muted">Gagné</div><div className={`text-[18px] font-semibold ${gain === null ? 'text-ink' : tone(gain)}`}>{gain === null ? '—' : signed(gain)}</div></div>
-        <div className={tile} title="Gagné ÷ valeur des comptes au début de la période"><div className="text-xs text-ink-muted">Performance</div><div className={`text-[18px] font-semibold ${pct === null ? 'text-ink' : tone(pct)}`}>{pct === null ? '—' : pctS(pct)}</div></div>
-        <div className={tile} title="Gains des ventes faites sur la période"><div className="text-xs text-ink-muted">Plus-values réalisées</div><div className={`text-[18px] font-semibold ${tone(realized)}`}>{signed(realized)}</div></div>
-        <div className={tile}><div className="text-xs text-ink-muted">Dividendes</div><div className="text-[18px] font-semibold text-ink">{eur0(dividends)}</div>{fees > 0.5 && <div className="text-xs text-ink-muted">frais d’ordres : {eur0(fees)}</div>}</div>
+        <div className={tile} title="Hausse ou baisse des cours, ventes et dividendes : sans les versements ni les lignes entrées dans l’appli"><div className="text-xs text-ink-muted">Gagné</div><div className={`text-[18px] font-medium ${gain === null ? 'text-ink' : tone(gain)}`}>{gain === null ? '—' : signed(gain)}</div></div>
+        <div className={tile} title="Gagné ÷ valeur des comptes au début de la période"><div className="text-xs text-ink-muted">Performance</div><div className={`text-[18px] font-medium ${pct === null ? 'text-ink' : tone(pct)}`}>{pct === null ? '—' : pctS(pct)}</div></div>
+        <div className={tile} title="Gains des ventes faites sur la période"><div className="text-xs text-ink-muted">Plus-values réalisées</div><div className={`text-[18px] font-medium ${tone(realized)}`}>{signed(realized)}</div></div>
+        <div className={tile}><div className="text-xs text-ink-muted">Dividendes</div><div className="text-[18px] font-medium text-ink">{eur0(dividends)}</div>{fees > 0.5 && <div className="text-xs text-ink-muted">frais d’ordres : {eur0(fees)}</div>}</div>
       </div>
       {moves === null ? <Loading text="Lecture des cours de la période…" className="mt-3" /> : moves.length > 0 && (
         <div className="mt-3 grid gap-4 sm:grid-cols-2">
           {[{ t: 'En hausse', l: best }, { t: 'En baisse', l: worst }].filter((g) => g.l.length).map((g) => (
             <div key={g.t}><div className="text-xs text-ink-muted">{g.t}</div>
-              {g.l.map((m) => <div key={m.ticker} className="num flex justify-between border-b border-line py-1.5 text-[13px] last:border-0"><span className="truncate pr-2 text-ink">{m.name}</span><span className={`font-semibold ${tone(m.pct)}`}>{pctS(m.pct)}</span></div>)}
+              {g.l.map((m) => <div key={m.ticker} className="num flex justify-between border-b border-line py-1.5 text-[13px] last:border-0"><span className="truncate pr-2 text-ink">{m.name}</span><span className={`font-medium ${tone(m.pct)}`}>{pctS(m.pct)}</span></div>)}
             </div>
           ))}
         </div>

@@ -17,12 +17,12 @@ export default function ContractEvolution({ statements, onImport }: { statements
     <div>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-[15px] font-semibold text-ink">Évolution du contrat</h2>
-        <button onClick={onImport} className="text-[13px] font-semibold text-brand hover:underline">Importer un nouveau relevé</button>
+        <button onClick={onImport} className="text-[13px] font-medium text-brand hover:underline">Importer un nouveau relevé</button>
       </div>
       <div className="num mt-2 flex flex-wrap gap-x-6 gap-y-1 text-[13px]">
-        <div><div className="text-xs text-ink-muted">Au {dateFr(last.date)}</div><div className="text-[17px] font-semibold text-ink">{eur(last.value)}</div></div>
+        <div><div className="text-xs text-ink-muted">Au {dateFr(last.date)}</div><div className="text-[17px] font-medium text-ink">{eur(last.value)}</div></div>
         <div><div className="text-xs text-ink-muted">Total versé</div><div className="text-[17px] text-ink">{eur(last.paidIn)}</div></div>
-        <div><div className="text-xs text-ink-muted">Plus-value</div><div className={`text-[17px] font-semibold ${gain >= 0 ? 'text-gain' : 'text-accent-red'}`}>{gain >= 0 ? '+' : '−'}{eur(Math.abs(gain))}{last.paidIn > 0 ? ` (${gain >= 0 ? '+' : '−'}${fr(Math.abs(gain / last.paidIn) * 100, 1)} %)` : ''}</div></div>
+        <div><div className="text-xs text-ink-muted">Plus-value</div><div className={`text-[17px] font-medium ${gain >= 0 ? 'text-gain' : 'text-accent-red'}`}>{gain >= 0 ? '+' : '−'}{eur(Math.abs(gain))}{last.paidIn > 0 ? ` (${gain >= 0 ? '+' : '−'}${fr(Math.abs(gain / last.paidIn) * 100, 1)} %)` : ''}</div></div>
         {prev && (() => {
           // Gain since the previous statement, money paid in between left out.
           const g = last.value - prev.value - (last.paidIn - prev.paidIn);
@@ -38,7 +38,7 @@ export default function ContractEvolution({ statements, onImport }: { statements
               <YAxis tick={{ fill: colors.muted, fontSize: 11 }} axisLine={false} tickLine={false} width={56} tickFormatter={(v) => `${Math.round(v / 100) / 10} k`} />
               <Tooltip content={chartTip({
                 title: (l) => `Relevé du ${String(l)}`, value: (v) => eur0(v), name: (k) => (k === 'valeur' ? 'Valeur' : 'Total versé'),
-                total: (r) => <span className="flex justify-between gap-3"><span className="text-ink-muted">Plus-value</span><span className="font-semibold">{eur0((Number(r.valeur) || 0) - (Number(r.verse) || 0))}</span></span>,
+                total: (r) => <span className="flex justify-between gap-3"><span className="text-ink-muted">Plus-value</span><span className="font-medium">{eur0((Number(r.valeur) || 0) - (Number(r.verse) || 0))}</span></span>,
               })} />
               <Line dataKey="verse" stroke="rgb(var(--second))" strokeDasharray="4 4" strokeWidth={2} dot={false} />
               <Line dataKey="valeur" stroke="rgb(var(--brand))" strokeWidth={2.5} dot={{ r: 3 }} />

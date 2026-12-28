@@ -33,10 +33,10 @@ export default function DataChoice({ conflict, onChoose }: { conflict: DataConfl
       <div className="w-full max-w-[720px]">
         <div className="grid h-11 w-11 place-items-center rounded-xl bg-brand"><LogoMark size={29} className="text-white" /></div>
         <h1 className="font-display mt-6 text-[26px] font-semibold leading-tight text-ink">Quelles données veux-tu garder ?</h1>
-        <p className="mt-1.5 text-[14.5px] text-ink-muted">Ce navigateur et le dossier de l’appli n’ont pas les mêmes. Choisis les bonnes : les autres sont mises de côté dans « donnees › copies », rien n’est perdu.</p>
+        <p className="mt-2 text-[14.5px] text-ink-muted">Ce navigateur et le dossier de l’appli n’ont pas les mêmes. Choisis les bonnes : les autres sont mises de côté dans « donnees › copies », rien n’est perdu.</p>
         <div className="mt-6 grid gap-3 sm:grid-cols-2">
           {cards.map((c) => (
-            <div key={c.title} className="flex flex-col rounded-xl border border-line bg-bg-card p-[18px]">
+            <div key={c.title} className="flex flex-col rounded-xl border border-line bg-bg-card p-4">
               <h2 className="text-[15px] font-semibold text-ink">{c.title}</h2>
               <p className="mt-0.5 text-[12.5px] text-ink-muted">{c.sub}</p>
               <ul className="num mt-3 flex-1 space-y-1 text-[13.5px] text-ink">{c.list.map((f) => <li key={f}>{f}</li>)}</ul>

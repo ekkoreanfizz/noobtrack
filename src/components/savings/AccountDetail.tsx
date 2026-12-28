@@ -31,25 +31,25 @@ export default function AccountDetail({ account, deposits, actions, onClose, onP
   const shown = all ? moves : moves.slice(0, 8);
   return (
     <InPlace label={`Mouvements · ${account.name}`} onClose={onClose}>
-        <div className="grid items-start gap-x-8 gap-y-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+        <div className="grid items-start gap-x-8 gap-y-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
           <section aria-label="Mouvements">
-            <div className="flex items-center justify-between gap-2 border-b-[1.5px] border-line pb-2">
-              <h3 className="text-[15px] font-semibold text-ink">{account.name} · mouvements</h3>
+            <div className="flex items-center justify-between gap-2 pb-1">
+              <h3 className="text-[15px] font-semibold text-ink">Mouvements {account.name}</h3>
               <span className="flex items-center gap-4">
-              <button onClick={() => onPast(account.id)} title="Fait avant de noter ton solde dans l’appli : il remplit la courbe et le tableau, sans changer le solde" className="text-[13px] font-semibold text-brand hover:underline">+ Ancien versement</button>
-              {moves.length > 8 && <button onClick={() => setAll((v) => !v)} className="text-[13px] font-semibold text-brand hover:underline">{all ? 'Réduire' : `Tout afficher (${moves.length}) ›`}</button>}
+              <button onClick={() => onPast(account.id)} title="Fait avant de noter ton solde dans l’appli : il remplit la courbe et le tableau, sans changer le solde" className="text-[13px] font-medium text-brand hover:underline">+ Ancien versement</button>
+              {moves.length > 8 && <button onClick={() => setAll((v) => !v)} className="text-[13px] font-medium text-brand hover:underline">{all ? 'Réduire' : `Tout afficher (${moves.length}) ›`}</button>}
               </span>
             </div>
             {moves.length === 0 ? <p className="mt-3 text-sm text-ink-faint">Aucun versement ni retrait noté sur ce livret.</p> : <GlideBox order={`${all}${shown.map((d) => d.id).join()}`}>{shown.map((d) => {
               const pos = d.amount >= 0;
               return (
-                <div key={d.id} data-glide={d.id} className="num grid grid-cols-[30px_minmax(0,1fr)_auto_28px] items-center gap-3 border-b border-line-soft py-2.5 text-sm">
-                  <span aria-hidden="true" className={`grid h-[30px] w-[30px] place-items-center rounded-lg ${pos ? 'bg-gain/10 text-gain' : 'bg-accent-red/10 text-accent-red'}`}>{pos ? <ArrowDownLeft size={15} /> : <ArrowUpRight size={15} />}</span>
+                <div key={d.id} data-glide={d.id} className="num grid grid-cols-[18px_minmax(0,1fr)_auto_28px] items-center gap-3 border-b border-line-soft py-2 text-sm">
+                  <span aria-hidden="true" className={`grid place-items-center ${pos ? 'text-gain' : 'text-accent-red'}`}>{pos ? <ArrowDownLeft size={18} /> : <ArrowUpRight size={18} />}</span>
                   <div className="min-w-0">
-                    <div className="font-semibold text-ink">{d.interest ? 'Intérêts' : pos ? 'Versement' : 'Retrait'}{d.inBalance && <span className="ml-2 text-xs font-normal text-ink-muted" title="Noté après coup : déjà compris dans le solde, il ne l’a pas changé">déjà dans le solde</span>}{d.owned && !d.interest && <span className="ml-2 text-xs font-normal text-ink-muted" title={OWNED_TIP}>déjà à toi, pas de l’épargne</span>}</div>
+                    <div className="font-medium text-ink">{d.interest ? 'Intérêts' : pos ? 'Versement' : 'Retrait'}{d.inBalance && <span className="ml-2 text-xs font-normal text-ink-muted" title="Noté après coup : déjà compris dans le solde, il ne l’a pas changé">déjà dans le solde</span>}{d.owned && !d.interest && <span className="ml-2 text-xs font-normal text-ink-muted" title={OWNED_TIP}>déjà à toi, pas de l’épargne</span>}</div>
                     <div className="text-[12.5px] text-ink-muted">{longDate(d.date)}</div>
                   </div>
-                  <span className={`text-right font-semibold ${pos ? 'text-gain' : 'text-accent-red'}`}>{pos ? '+' : '−'}{eur(Math.abs(d.amount))}</span>
+                  <span className={`text-right font-medium ${pos ? 'text-gain' : 'text-accent-red'}`}>{pos ? '+' : '−'}{eur(Math.abs(d.amount))}</span>
                   <RowMenu label="Plus d’actions sur ce mouvement" items={[
                     d.inBalance ? { label: `Ajouter au solde (${pos ? '+' : '−'}${eur(Math.abs(d.amount))})`, onClick: () => actions.setInBalance(d, false) }
                       : { label: 'Déjà compris dans le solde (le retirer du solde)', onClick: () => actions.setInBalance(d, true) },

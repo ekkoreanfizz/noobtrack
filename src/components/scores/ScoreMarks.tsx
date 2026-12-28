@@ -19,7 +19,7 @@ export function ScoreBar({ company, k }: { company: CompanyScore; k: ScoreKey })
   return (
     <div className="min-w-0" title={SCORE_HELP[k]}>
       <div className="truncate text-xs text-ink-muted">{SCORE_NAMES[k]}</div>
-      <div className="num text-sm font-semibold text-ink">{v ?? '–'}</div>
+      <div className="num text-sm font-medium text-ink">{v ?? '–'}</div>
       <div className="mt-0.5 h-[5px] overflow-hidden rounded-full bg-line"><div className="h-full rounded-full" style={{ width: `${v ?? 0}%`, background: colorOf(v) }} /></div>
     </div>
   );
@@ -31,7 +31,7 @@ export function ScoreChip({ company, k, className = '' }: { company: CompanyScor
   return (
     <span className={`block text-center ${className}`} title={SCORE_HELP[k]}>
       <span className="block text-xs text-ink-muted">{SCORE_NAMES[k]}</span>
-      <span className="num mt-1 inline-block min-w-[44px] rounded-full px-2.5 py-0.5 text-sm font-semibold" style={{ color: v === null ? 'rgb(var(--ink-muted))' : `rgb(var(${c}))`, background: `rgb(var(${c}) / 0.12)` }}>{v ?? '–'}</span>
+      <span className="num mt-1 inline-block min-w-[44px] rounded-full px-2 py-0.5 text-sm font-medium" style={{ color: v === null ? 'rgb(var(--ink-muted))' : `rgb(var(${c}))`, background: `rgb(var(${c}) / 0.12)` }}>{v ?? '–'}</span>
     </span>
   );
 }

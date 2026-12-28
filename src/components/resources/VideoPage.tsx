@@ -27,8 +27,8 @@ function PartChart({ at, part, mine, onFollow, state, set }: { at: string | null
   const cur = list.find((x) => x.symbol === pick) ?? list[0];
   return (
     <>
-      <div className="flex flex-wrap items-center gap-1.5"><span className="mr-1 text-[13px] text-ink-muted">Graphique à regarder pendant qu’il parle :</span>
-        {list.map((x) => <button key={x.symbol} type="button" aria-pressed={x === cur} onClick={() => setPick(x.symbol)} className={`inline-flex items-center gap-1.5 rounded-full border-[1.5px] px-3 py-1 text-[12.5px] ${x === cur ? 'border-brand bg-brand font-semibold text-on-brand' : 'border-line bg-bg-card font-medium text-ink hover:bg-bg-hover'}`}>{x.name}{x.tie && x !== cur && <TieBadge tie={x.tie} short />}</button>)}
+      <div className="flex flex-wrap items-center gap-2"><span className="mr-1 text-[13px] text-ink-muted">Graphique à regarder pendant qu’il parle :</span>
+        {list.map((x) => <button key={x.symbol} type="button" aria-pressed={x === cur} onClick={() => setPick(x.symbol)} className={`inline-flex items-center gap-2 rounded-full border-[1.5px] px-3 py-1 text-[12.5px] ${x === cur ? 'border-brand bg-brand font-medium text-on-brand' : 'border-line bg-bg-card font-medium text-ink hover:bg-bg-hover'}`}>{x.name}{x.tie && x !== cur && <TieBadge tie={x.tie} short />}</button>)}
       </div>
       <TitleChart symbol={cur.symbol} name={cur.name} tie={cur.tie} plain={isMarket(cur.symbol)} onFollow={onFollow} state={state} set={set} />
     </>
@@ -48,7 +48,7 @@ export default function VideoPage({ video, summaries, mine, pasted, state, set }
     const n = `${v.titles.length} titre${v.titles.length > 1 ? 's' : ''}`;
     const moments: Moment[] = v.titles.map((t) => ({ key: seenKey(video, t), name: (t.symbol && mine.nameOf(t.symbol)) || t.name, symbol: t.symbol, tie: mine.tie(t.symbol), at: t.at, time: t.time }));
     return (
-      <PlayerView key="t" summaries={told} video={video} moments={moments} short={n} heading={`${n} dans cette vidéo`} foot={v.pasted && <button type="button" onClick={v.forget} className="font-semibold text-brand hover:underline">Revenir aux parties de la vidéo</button>}>
+      <PlayerView key="t" summaries={told} video={video} moments={moments} short={n} heading={`${n} dans cette vidéo`} foot={v.pasted && <button type="button" onClick={v.forget} className="font-medium text-brand hover:underline">Revenir aux parties de la vidéo</button>}>
         {(m) => <TitleChart symbol={m.symbol} name={m.name} tie={m.tie} plain={!!m.symbol && isMarket(m.symbol)} onFollow={mine.follow} state={state} set={set} />}
       </PlayerView>
     );
@@ -59,7 +59,7 @@ export default function VideoPage({ video, summaries, mine, pasted, state, set }
     <PlayerView key="p" summaries={told} video={video} moments={parts} short="Sommaire" heading="Les parties de la vidéo" foot={!video.chapters.length && <span className="text-ink-muted">L’auteur n’a pas indiqué les parties de cette vidéo.</span>}>
       {(m) => <>
         {isMarketPoint(video) && <PasteSteps title="De quelles actions parle-t-il ?" why="Son sommaire ne les nomme pas. Avec la transcription de la vidéo, l’appli les retrouve et te donne la minute de chacune."
-          steps={[<>Ouvre <a href={video.link} target="_blank" rel="noreferrer" className="font-semibold text-brand hover:underline">la vidéo sur YouTube</a> et affiche sa transcription</>, 'Copie tout le texte, avec les minutes']} button="Trouver ses titres" onPaste={v.paste}
+          steps={[<>Ouvre <a href={video.link} target="_blank" rel="noreferrer" className="font-medium text-brand hover:underline">la vidéo sur YouTube</a> et affiche sa transcription</>, 'Copie tout le texte, avec les minutes']} button="Trouver ses titres" onPaste={v.paste}
           how="Copie d’abord la transcription sur YouTube, avec les minutes, puis reviens cliquer ici." none="Aucun titre reconnu. Vérifie que les minutes (« 6:05 ») sont dans le texte copié." />}
         {video.chapters.length > 0 && <PartChart key={m.key} at={m.symbol ?? chartOf(m.name)} part={m.name} mine={charts} onFollow={mine.follow} state={state} set={set} />}
       </>}

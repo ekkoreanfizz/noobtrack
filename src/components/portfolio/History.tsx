@@ -40,7 +40,7 @@ export default function History({ orders, view, envelopes, onEdit, onDelete, onO
   if (!scopeOrders.length) return bare ? <p className="text-[13.5px] text-ink-muted">Aucune opération notée.</p> : null;
   const rows = histQuery ? histOrders : showEnvHistory ? scopeOrders : scopeOrders.slice(0, few);
   return (
-        <section className={bare ? '' : `${card} px-5 py-4`}>
+        <section className={bare ? '' : `${card} px-6 py-4`}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-[15px] font-semibold text-ink">Historique <span className="font-normal text-ink-muted">· {plural(scopeOrders.length, 'opération')}</span></h2>
             <div className="flex items-center gap-3">
@@ -50,7 +50,7 @@ export default function History({ orders, view, envelopes, onEdit, onDelete, onO
                   <input type="search" value={histQuery} onChange={(e) => setHistQuery(e.target.value)} placeholder="Nom, date, montant…" aria-label="Chercher dans l’historique" className="input-base w-52 py-1.5 pl-8 text-[13px]" />
                 </label>
               )}
-              {scopeOrders.length > few && !histQuery && <button onClick={() => setShowEnvHistory((s) => !s)} className="text-[13px] font-semibold text-brand hover:underline">{showEnvHistory ? 'Réduire' : 'Tout afficher ›'}</button>}
+              {scopeOrders.length > few && !histQuery && <button onClick={() => setShowEnvHistory((s) => !s)} className="text-[13px] font-medium text-brand hover:underline">{showEnvHistory ? 'Réduire' : 'Tout afficher ›'}</button>}
             </div>
           </div>
           {histQuery && <p className="mt-1 text-xs text-ink-muted">{plural(histOrders.length, 'opération trouvée', 'opérations trouvées')}</p>}
@@ -59,9 +59,9 @@ export default function History({ orders, view, envelopes, onEdit, onDelete, onO
               const amt = orderAmount(o);
               const cashFlow = o.ticker === 'DEPOT' || o.ticker === 'DCA';
               return (
-                <div key={o.id} data-glide={o.id} className="num grid grid-cols-[84px_84px_minmax(0,1fr)_auto_28px] items-center gap-3 border-t border-line py-2.5 text-sm">
+                <div key={o.id} data-glide={o.id} className="num grid grid-cols-[84px_84px_minmax(0,1fr)_auto_28px] items-center gap-3 border-t border-line py-2 text-sm">
                   <span className="text-ink-muted">{o.date.split('-').reverse().join('/')}</span>
-                  <span className={`text-xs font-semibold ${cashFlow ? 'text-gain' : o.side === 'buy' ? 'text-accent-blue' : 'text-accent-amber'}`}>{typeLabel(o)}</span>
+                  <span className={`text-xs font-medium ${cashFlow ? 'text-gain' : o.side === 'buy' ? 'text-accent-blue' : 'text-accent-amber'}`}>{typeLabel(o)}</span>
                   <span className="truncate text-ink">{cashFlow ? (view === 'all' ? state.brokerEnvelopes.find((e) => e.id === o.envelopeId)?.name : 'Liquidités') + (o.owned ? ' · déjà à toi, pas de l’épargne' : '') : `${o.name} · ${qty(o.qty)} × ${o.currency === 'USD' && o.priceCcy ? `${usdFmt(o.priceCcy)} (1 € = ${fr(o.fxRate ?? 0, 4)} $)` : eur(o.price)}`}</span>
                   <span className={`text-right font-medium ${amt >= 0 ? 'text-gain' : 'text-ink'}`}>{signedMoney(amt, o.envelopeId)}</span>
                   {/* Closed account: its operations are undone together, with « Rouvrir ». */}

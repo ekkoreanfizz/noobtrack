@@ -88,14 +88,14 @@ export default function SectorRing({ items, total, sub = false }: { items: RepIt
               } } : {})}
               className={`flex items-center justify-between gap-3 py-2 border-line-soft ${r.lines.length ? 'cursor-pointer' : ''} ${pin?.label === r.label || (!pin && hover === i) ? 'bg-bg-hover' : ''}`}>
               <span className="flex min-w-0 items-center gap-2"><span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: r.color }} /><span className="flex min-w-0 flex-wrap items-baseline gap-x-2 leading-snug text-ink">{r.label}{sub && r.note && <span className="text-[12.5px] text-ink-muted">{r.note}</span>}</span></span>
-              <b className="shrink-0 font-semibold text-ink">{fr((r.value / sum) * 100, 1)}&nbsp;%</b>
+              <b className="shrink-0 font-medium text-ink">{fr((r.value / sum) * 100, 1)}&nbsp;%</b>
             </li>
           ))}
         </ul>
       </div>
       {bubble && shown && <LinesBubble label={shown.label} value={shown.value} total={sum} lines={shown.lines} note={shown.group ? `Regroupe : ${shown.group}` : undefined} spot={bubble} pinned={!!pin} onClose={() => setPin(null)} />}
       {(hiddenCount > 0 || all) && !(sub && rows.length <= MAX_ROWS && !all) && (
-        <button onClick={() => setAll(!all)} className="mt-2 text-[12.5px] font-semibold text-brand hover:underline">{all ? 'Réduire' : `Tout voir (${items.filter((i) => i.value > 0.005).length} ${sub ? 'lignes' : 'secteurs'}) ›`}</button>
+        <button onClick={() => setAll(!all)} className="mt-2 text-[12.5px] font-medium text-brand hover:underline">{all ? 'Réduire' : `Tout voir (${items.filter((i) => i.value > 0.005).length} ${sub ? 'lignes' : 'secteurs'}) ›`}</button>
       )}
     </div>
   );

@@ -25,10 +25,10 @@ export default function RsiTag({ e }: { e: TitleEngine }) {
   if (top === null) return null;
   return (
     <div className="num absolute left-[54px] z-[3] flex items-center gap-1.5 rounded-md bg-bg-card/90 px-1.5 text-[11.5px] text-ink-muted" style={{ top: top - 23 }}>
-      <b className="font-semibold text-ink">RSI</b>
+      <b className="font-medium text-ink">RSI</b>
       <input inputMode="numeric" value={text} onChange={(x) => type(x.target.value)} onFocus={(x) => x.target.select()} onBlur={() => setText(String(days))} onKeyDown={(x) => { if (x.key === 'Enter') x.currentTarget.blur(); }}
-        aria-label="Nombre de bougies du RSI" title={`De ${RSI_MIN} à ${RSI_MAX}`} className="input-base num w-[34px] rounded px-0.5 py-0 text-center text-[11.5px] font-semibold" />{WORD[e.unit]}<Help text={HELP.rsi} />
-      {mood && <span className={`rounded-full px-2 font-semibold ${mood.c}`}>{Math.round(now!)} {mood.t}</span>}
+        aria-label="Nombre de bougies du RSI" title={`De ${RSI_MIN} à ${RSI_MAX}`} className="input-base num w-[34px] rounded px-0.5 py-0 text-center text-[11.5px] font-medium" />{WORD[e.unit]}<Help text={HELP.rsi} />
+      {mood && <span className={`rounded-full px-2 font-medium ${mood.c}`}>{Math.round(now!)} {mood.t}</span>}
     </div>
   );
 }

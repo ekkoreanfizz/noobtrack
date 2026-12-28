@@ -22,7 +22,7 @@ export interface Mix { etf: number; stock: number; cash: number }
 /** A small framed box on the band (« Aujourd’hui », « Dividendes »…). */
 export function HeroBox({ label, value, tone, children, title }: { label: string; value: string; tone?: 'up' | 'down'; children?: ReactNode; title?: string }) {
   return (
-    <div className="rounded-xl border border-white/15 bg-white/[0.08] px-3.5 py-2.5" title={title}>
+    <div className="rounded-xl border border-white/15 bg-white/[0.08] px-3 py-2" title={title}>
       <div className="text-[12px] text-[#e9dccd]">{label}</div>
       <div className={`font-display num mt-0.5 text-[19px] font-semibold ${tone === 'up' ? 'text-[#c9f0d6]' : tone === 'down' ? 'text-[#ffc9c2]' : 'text-white'}`}>{value}</div>
       {children && <div className="mt-0.5 text-[11.5px] text-[#e9dccd]">{children}</div>}
@@ -59,34 +59,34 @@ export default function InvestHero({ label, total, pnl, pnlPct, invested, mix, b
   const gapNote = perf && sinceFirst && invested > 0 && Math.abs(pnlPct - perf.toi) >= 2
     ? `\nLa courbe part du ${dayMonth(start)} (premier ordre noté), la plus-value de ${pct(pnlPct)} part de tes prix d’achat.` : '';
   return (
-    <section aria-label={label} className="page-band grid gap-6 rounded-2xl border-[1.5px] border-[rgb(var(--band-1))] bg-[linear-gradient(135deg,rgb(var(--band-1))_0%,rgb(var(--band-2))_60%,rgb(var(--band-3))_100%)] px-6 py-6 text-white shadow-[0_3px_0_rgb(var(--band-0)),0_8px_20px_rgb(43_33_24/0.13)] sm:px-7 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
+    <section aria-label={label} className="page-band grid gap-6 rounded-2xl border-[1.5px] border-[rgb(var(--band-1))] bg-[linear-gradient(135deg,rgb(var(--band-1))_0%,rgb(var(--band-2))_60%,rgb(var(--band-3))_100%)] p-6 text-white shadow-[0_3px_0_rgb(var(--band-0)),0_8px_20px_rgb(43_33_24/0.13)] sm:px-6 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
       <div className="flex min-w-0 flex-col">
         <div className="text-[13px] text-[#e9dccd]">{label}</div>
         <div className="font-display num mt-1 text-[40px] font-semibold leading-tight tracking-tight sm:text-[50px]"><Amount value={total} /></div>
         {invested > 0 && (
-          <div className="num mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px]" title="Ce que tes lignes gagnent (ou perdent) par rapport à leur prix d’achat, frais compris. Pas encore encaissé.">
-            <span className={`rounded-full bg-white/15 px-2.5 py-0.5 font-semibold ${pnl >= 0 ? 'text-[#c9f0d6]' : 'text-[#ffc9c2]'}`}>{pnl >= 0 ? '▲' : '▼'} {signed(pnl)} · {pct(pnlPct)}</span>
+          <div className="num mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px]" title="Ce que tes lignes gagnent (ou perdent) par rapport à leur prix d’achat, frais compris. Pas encore encaissé.">
+            <span className={`rounded-full bg-white/15 px-2 py-0.5 font-medium ${pnl >= 0 ? 'text-[#c9f0d6]' : 'text-[#ffc9c2]'}`}>{pnl >= 0 ? '▲' : '▼'} {signed(pnl)} · {pct(pnlPct)}</span>
             <span className="text-[#e9dccd]">de plus-value sur {eur0(invested)} investis</span>
           </div>
         )}
         {sum > 0 && (
           <>
-            <div className="mt-5 flex h-2.5 gap-0.5 overflow-hidden rounded-full" role="img" aria-label={parts.map(([, l], i) => `${l} ${pcts[i]}\u00a0%`).join(', ')}>
+            <div className="mt-6 flex h-2.5 gap-0.5 overflow-hidden rounded-full" role="img" aria-label={parts.map(([, l], i) => `${l} ${pcts[i]}\u00a0%`).join(', ')}>
               {parts.map(([k]) => <i key={k} style={{ width: `${(mix[k] / sum) * 100}%`, background: MIX_COLORS[k] }} />)}
             </div>
-            <div className="num mt-2.5 flex flex-wrap gap-x-3.5 gap-y-1 text-[12.5px] text-[#e9dccd]">
+            <div className="num mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[12.5px] text-[#e9dccd]">
               {parts.map(([k, l], i) => (
                 <span key={k} className="whitespace-nowrap" title={`${l} : ${eur0(mix[k])}`}><span style={{ color: MIX_COLORS[k] }}>●</span> {l}{'\u00a0'}{pcts[i]}{'\u00a0'}%</span>
               ))}
             </div>
           </>
         )}
-        <div className="band-foot mt-4 grid grid-cols-2 gap-2.5">{boxes}</div>
+        <div className="band-foot mt-4 grid grid-cols-2 gap-2">{boxes}</div>
       </div>
       <div className="flex min-w-0 flex-col">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="num text-[13px] text-[#e9dccd]" title={`Ta performance, versements retirés (un achat n’est pas un gain) et dividendes notés compris.${gapNote}`}>
-            <div>{curveLabel} {words}{/* From the first order, only the gain on the left gives a percentage: two different ones side by side were confusing. */}{perf && !sinceFirst && <> · <b className="font-semibold text-white">{pct(perf.toi)}</b></>}{leftOut.length > 0 && perf && <span title="Un compte lu sur relevé n’a pas d’ordres datés : sa performance jour par jour ne peut pas être calculée."> (hors {leftOut.join(' et ')})</span>}</div>
+            <div>{curveLabel} {words}{/* From the first order, only the gain on the left gives a percentage: two different ones side by side were confusing. */}{perf && !sinceFirst && <> · <b className="font-medium text-white">{pct(perf.toi)}</b></>}{leftOut.length > 0 && perf && <span title="Un compte lu sur relevé n’a pas d’ordres datés : sa performance jour par jour ne peut pas être calculée."> (hors {leftOut.join(' et ')})</span>}</div>
           </div>
           <PeriodButtons value={perf?.period ?? asked} onChange={setPeriod} first={perf?.first ?? ''} last={perf?.last ?? ''} />
         </div>

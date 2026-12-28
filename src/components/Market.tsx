@@ -40,7 +40,7 @@ function MarketPage({ state, w, set, go }: { state: AppState; set?: (fn: (p: App
   const today = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).replace(...FIRST);
   return (
     <CustomProvider value={custom}>
-    <div className="mx-auto flex max-w-page flex-col gap-4">
+    <div className="mx-auto flex max-w-page flex-col gap-6">
       <MarketHead tab={week ? 'marketWeek' : 'market'} go={go} right={<CustomButton />} sub={week ? 'Ta rétrospective depuis lundi : tes placements, les indices, les matières premières et les titres de la vidéo du vendredi.' : `${today.charAt(0).toUpperCase() + today.slice(1)} · la séance, les indices et les matières premières (relus toutes les 15 minutes).`} />
       {w ? <WeekBand week={w.week} failed={w.failed} hasLines={w.hasLines} />
         : <SessionBand state={state} picked={picked} onPick={(id) => setPicked((p) => (p === id ? null : id))} />}
@@ -50,7 +50,7 @@ function MarketPage({ state, w, set, go }: { state: AppState; set?: (fn: (p: App
         { id: 'matieres', label: LABELS.matieres, width: 'half' as const, node: <Commodities week={week} /> },
         ...(week ? [] : [{ id: 'tendances', label: LABELS.tendances, width: 'half' as const, node: <IndexTrendsCard /> }]),
         ...(week ? [] : [{ id: 'seance', label: 'Tes lignes aujourd’hui', width: 'half' as const, node: hasLines ? <DailyRecap state={state} page bare pickedIndex={picked} /> : (
-          <section className={`${DASH_FRAME} px-5 py-4 text-[13px] text-ink-muted sm:px-6`}>
+          <section className={`${DASH_FRAME} px-6 py-4 text-[13px] text-ink-muted`}>
             <h2 className="text-[15px] font-semibold text-ink">La séance</h2>
             <p className="mt-1">Ajoute tes actions et tes ETF dans Investissements : tu verras ici comment ils ont bougé dans la journée et pourquoi.</p>
           </section>
