@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Bar, BarChart, Cell, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { AppState } from '@/types';
+import Retry from '@/components/Retry';
+import { useRetry } from '@/useRetry';
 import { lineDividends, watchDividendHistory, type DivResults } from '@/dividendStats';
 import { upcomingDividends } from '@/dividendsAuto';
 import { chartTip } from '@/components/ChartTip';
@@ -18,10 +20,12 @@ const dayLabel = (iso: string) => `${Number(iso.slice(8, 10))} ${MONTHS[Number(i
 export default function UpcomingDividends({ state }: { state: AppState }) {
   const [results, setResults] = useState<DivResults | null>(null);
   const [failed, setFailed] = useState(false);
+  const again = useRetry();
   useEffect(() => {
+    setFailed(false);
     return watchDividendHistory(state, { got: setResults, failed: () => setFailed(true) });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state.brokerOrders.length]);
+  }, [state.brokerOrders.length, again]);
   const lines = useMemo(() => (results ? lineDividends(state, results) : []), [state, results]);
   const rows = useMemo(() => {
     if (!results) return [];
@@ -47,7 +51,7 @@ export default function UpcomingDividends({ state }: { state: AppState }) {
   const how = `Estimés : les versements de l’an dernier reconduits, ${state.brokerEnvelopes.length === 1 ? 'avec tes actions d’aujourd’hui sur ce compte.' : 'avec tes actions d’aujourd’hui, tous comptes (PEA et comptes-titres).'}`;
   if (failed || !results || total <= 0) return (
     <TabBand name={name} label={name} value={failed ? '—' : !results ? '…' : eur0(0)}
-      note={failed ? 'L’historique des dividendes n’a pas pu être lu (connexion ou Yahoo Finance indisponible). Réessaie plus tard.' : !results ? 'Lecture de l’historique des dividendes…' : 'Aucun dividende attendu sur tes lignes : tes ETF sont peut-être capitalisants (ils réinvestissent eux-mêmes).'} />
+      note={failed ? <>L’historique des dividendes n’a pas pu être lu (connexion ou Yahoo Finance indisponible). <Retry onBand /></> : !results ? 'Lecture de l’historique des dividendes…' : 'Aucun dividende attendu sur tes lignes : tes ETF sont peut-être capitalisants (ils réinvestissent eux-mêmes).'} />
   );
   return (
     <TabBand name={name} label={name} value={eur0(total)} title="Somme des versements estimés sur les 12 prochains mois" foot={how}

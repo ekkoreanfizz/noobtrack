@@ -62,7 +62,7 @@ export default function EnvelopesCard({ envs, positionsOf, holdingOf, cashEur, d
             <button key={e.id} onClick={() => onOpen(e.id)} title={`Ouvrir ${e.name} et ses lignes`}
               className="account-row max-h-[130px] w-full flex-1 rounded-xl border-[1.5px] border-line bg-bg-base/40 px-4 py-3 text-left hover:border-line-strong hover:bg-bg-hover/50">
               <span className="flex min-w-0 items-center gap-3">
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand text-[12px] font-medium text-white">{short(e.kind === 'CTO' ? 'CTO' : e.name)}</span>
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand text-[12px] font-medium text-on-brand">{short(e.kind === 'CTO' ? 'CTO' : e.name)}</span>
                 <span className="min-w-0">
                   <span className="block truncate text-[15px] font-medium leading-5 text-ink">{e.name}</span>
                   {e.currency === 'USD' && <span className="block text-[12.5px] text-ink-muted">en dollars</span>}

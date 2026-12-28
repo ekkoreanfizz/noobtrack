@@ -21,7 +21,7 @@
     --brand-soft: 90 61 41;
     --on-brand: 255 255 255;
     --brand-glow: rgba(107, 74, 50, 0.1);
-    --gain: 30 122 76;
+    --gain: 25 105 64;
     --bar: 63 58 54;
     --cash: 133 126 115;
     --second: 133 126 115;
@@ -255,7 +255,7 @@
   }
   @container (min-width: 900px) {
     .account-row {
-      grid-template-columns: minmax(0, 210px) minmax(150px, 1fr) auto 20px;
+      grid-template-columns: minmax(0, 250px) minmax(150px, 1fr) auto 20px;
     }
     .account-bar {
       grid-column: auto;

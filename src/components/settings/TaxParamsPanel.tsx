@@ -97,9 +97,9 @@ export default function TaxParamsPanel({ state, set }: { state: AppState; set: (
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-ink-faint border-b border-line-soft">
-                  <th className="text-left font-medium uppercase text-[11px] tracking-wider py-2">Tranche</th>
-                  <th className="text-right font-medium uppercase text-[11px] tracking-wider py-2">Seuil de début (€)</th>
-                  <th className="text-right font-medium uppercase text-[11px] tracking-wider py-2">Taux (%)</th>
+                  <th className="text-left font-medium text-[12.5px] py-2">Tranche</th>
+                  <th className="text-right font-medium text-[12.5px] py-2">Seuil de début (€)</th>
+                  <th className="text-right font-medium text-[12.5px] py-2">Taux (%)</th>
                   <th className="w-10"></th>
                 </tr>
               </thead>

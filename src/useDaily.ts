@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useRetry } from '@/useRetry';
 import type { AppState } from '@/types';
 import { computePositions } from '@/positions';
 import { fetchDaily, type DayQuote } from '@/recap';
@@ -26,7 +27,7 @@ export async function getDaily(state: AppState, force = false): Promise<Map<stri
 /** Daily change of each line (key `envelopeId|ticker`), or null while it is being read. */
 export function useDaily(state: AppState, enabled = true): Map<string, DayQuote> | null {
   const sig = linesSig(state);
-  const [, tick] = useState(0);
+  const [, tick] = useState(0), again = useRetry();
   useEffect(() => {
     const fn = () => tick((n) => n + 1);
     listeners.add(fn);
@@ -35,6 +36,6 @@ export function useDaily(state: AppState, enabled = true): Map<string, DayQuote>
   useEffect(() => {
     if (enabled && sig) void getDaily(state).catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sig, enabled]);
+  }, [sig, enabled, again]);
   return cache && cache.sig === sig ? cache.daily : null;
 }

@@ -1,5 +1,6 @@
 import { store } from '@/store';
 import { useEffect, useMemo, useState } from 'react';
+import { useRetry } from '@/useRetry';
 import { fetchCandles, type Candle } from '@/priceStats';
 import type { Zone } from '@/sectorRotation';
 import { SECTOR_FUNDS } from '@/sectorFunds';
@@ -37,7 +38,7 @@ function valuesOf(zone: Zone): Promise<ValueReading | null> {
 export function useSectors(zone: Zone) {
   const [candles, setCandles] = useState<{ zone: Zone; map: Record<string, Candle[]> } | null>(null);
   const [read, setRead] = useState<{ zone: Zone; v: ValueReading | null } | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState(false), again = useRetry();
   useEffect(() => {
     let live = true;
     setFailed(false);
@@ -50,7 +51,7 @@ export function useSectors(zone: Zone) {
     }).catch(() => { if (live) setFailed(true); });
     void valuesOf(zone).then((v) => { if (live) setRead({ zone, v }); });
     return () => { live = false; };
-  }, [zone]);
+  }, [zone, again]);
   const values = read?.zone === zone ? read.v : undefined;
   const view = useMemo(() => (candles?.zone === zone ? sectorView(zone, candles.map, values?.values ?? null) : null), [candles, zone, values]);
   return { view, values, failed };

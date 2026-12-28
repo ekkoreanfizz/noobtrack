@@ -24,7 +24,7 @@ export default function BandIndices({ title, hint, empty, tile }: { title: strin
         <div className="mt-3 grid grid-cols-2 gap-x-6 gap-y-3 rounded-xl border border-white/20 bg-black/15 p-4 md:grid-cols-4">
           {ZONES.map((z) => (
             <div key={z.id} role="group" aria-label={z.label}>
-              <p className="mb-1 text-[11px] font-medium uppercase tracking-[0.08em] text-[#e0cfbd]">{z.label}</p>
+              <p className="mb-1 text-[12px] font-medium text-[#e0cfbd]">{z.label}</p>
               {MARKET_INDICES.filter((i) => i.zone === z.id).map((i) => {
                 const on = chosen.includes(i.id);
                 return (
@@ -43,7 +43,7 @@ export default function BandIndices({ title, hint, empty, tile }: { title: strin
           {groups.map((g) => (
             // Each zone's width follows the number of its indices: no hole when one has more than the others.
             <div key={g.id} className="min-w-0 rounded-xl border border-white/15 bg-white/[0.07] px-2 pb-2 pt-3" style={{ flex: `${Math.min(g.tiles.length, 4)} 1 ${Math.min(g.tiles.length, 4) * 118}px` }}>
-              <div className="mb-2 px-2 text-[11px] font-medium uppercase tracking-[0.08em] text-[#e0cfbd]">{g.label}</div>
+              <div className="mb-2 px-2 text-[12px] font-medium text-[#e0cfbd]">{g.label}</div>
               <div className="grid gap-2 [grid-template-columns:repeat(auto-fit,minmax(104px,1fr))]">{g.tiles.map((t) => <div key={t.id} className="grid min-w-0">{t.node}</div>)}</div>
             </div>
           ))}

@@ -43,7 +43,7 @@ export function Choice<T extends string | number>({ label, options, value, onPic
       <div className="mt-2 flex flex-wrap gap-2">
         {options.map((o) => (
           <button key={o.id} type="button" aria-pressed={value === o.id} onClick={() => onPick(o.id)}
-            className={`num rounded-full border-[1.5px] px-3 py-1 text-[13px] ${value === o.id ? 'border-brand bg-brand font-medium text-white' : 'border-line-strong/60 bg-bg-card text-ink hover:bg-bg-hover'}`}>{o.label}</button>
+            className={`num rounded-full border-[1.5px] px-3 py-1 text-[13px] ${value === o.id ? 'border-brand bg-brand font-medium text-on-brand' : 'border-line-strong/60 bg-bg-card text-ink hover:bg-bg-hover'}`}>{o.label}</button>
         ))}
       </div>
     </div>

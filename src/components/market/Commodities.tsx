@@ -1,4 +1,6 @@
 import Loading from '@/components/Loading';
+import Retry from '@/components/Retry';
+import { useRetry } from '@/useRetry';
 import { useEffect, useMemo, useState } from 'react';
 import { Check, SlidersHorizontal } from 'lucide-react';
 import { DASH_FRAME } from '@/components/dashboard/DashCard';
@@ -22,9 +24,10 @@ const DEFAULT = ['brent', 'gaz', 'cuivre', 'argent', 'ble', 'cacao'];
 export default function Commodities({ week = false }: { week?: boolean }) {
   const [items, setItems] = useState<Item[] | null>(null);
   const [shown, setShown] = useLocalStorage<string[]>('noobtrack-matieres', DEFAULT);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(false), again = useRetry();
   useEffect(() => {
     let live = true;
+    setItems((l) => (l?.length ? l : null));
     fetch('/api/matieres', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ week }) })
       .then((r) => (r.ok ? r.json() : null))
       .then(async (j) => {
@@ -41,7 +44,7 @@ export default function Commodities({ week = false }: { week?: boolean }) {
       .then((l) => live && setItems(l))
       .catch(() => live && setItems([]));
     return () => { live = false; };
-  }, [week]);
+  }, [week, again]);
   const list = useMemo(() => (items ?? []).filter((i) => shown.includes(i.id)), [items, shown]);
   const toggle = (id: string) => setShown((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
   return (
@@ -63,7 +66,7 @@ export default function Commodities({ week = false }: { week?: boolean }) {
               <div className="grid [grid-template-columns:repeat(auto-fit,minmax(180px,1fr))] gap-x-4 gap-y-3">
                 {GROUPS.map((g) => (
                   <div key={g.id}>
-                    <p className="mb-1 text-[11px] font-medium uppercase tracking-wide text-ink-muted">{g.label}</p>
+                    <p className="mb-1 text-[12.5px] font-medium text-ink-muted">{g.label}</p>
                     {(items ?? []).filter((i) => i.group === g.id).map((i) => (
                       <button key={i.id} type="button" onClick={() => toggle(i.id)} className="flex w-full items-center gap-2 rounded-md px-1.5 py-1 text-left text-[13px] text-ink hover:bg-bg-hover">
                         <span className={`grid h-4 w-4 place-items-center rounded border-[1.5px] ${shown.includes(i.id) ? 'border-[rgb(var(--band-2))] bg-[rgb(var(--band-2))] text-white' : 'border-line-strong'}`}>
@@ -78,7 +81,7 @@ export default function Commodities({ week = false }: { week?: boolean }) {
             </div>
           )}
       {items === null ? <Loading text="Lecture des cours…" className="mt-3" />
-        : !items.length ? <p className="mt-3 text-[13px] text-ink-muted">Cours indisponibles pour le moment.</p>
+        : !items.length ? <p className="mt-3 text-[13px] text-ink-muted">Cours indisponibles pour le moment. <Retry /></p>
         : !list.length ? <p className="mt-3 text-[13px] text-ink-muted">Aucune matière choisie : clique sur « Choisir » pour en ajouter.</p>
         : (
           <div className="commodity-groups mt-3 grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(230px,1fr))]">
@@ -87,7 +90,7 @@ export default function Commodities({ week = false }: { week?: boolean }) {
               if (!rows.length) return null;
               return (
                 <div key={g.id} className="rounded-xl border-[1.5px] border-line bg-bg-hover/60 px-3 py-2">
-                  <p className="mb-1 text-[11px] font-medium uppercase tracking-wide text-ink-muted">{g.label}</p>
+                  <p className="mb-1 text-[12.5px] font-medium text-ink-muted">{g.label}</p>
                   {rows.map((i) => <Row key={i.id} item={i} />)}
                 </div>
               );
@@ -108,7 +111,7 @@ function Row({ item }: { item: Item }) {
     <div className="flex items-center gap-2 py-1 text-[13px]">
       <span className="min-w-0 flex-1 leading-tight text-ink">{item.label}{item.unit && <span className="block text-[11.5px] text-ink-muted">{shortUnit(item.unit)}</span>}</span>
       <span className="tabular-nums text-ink-muted" title={item.unit ? `Prix du contrat à terme, en ${item.unit} (tel que Yahoo Finance le cote)` : undefined}>{item.price == null ? '—' : fr(item.price, item.price < 10 ? 3 : 2)}</span>
-      <span className={`w-[62px] rounded-full px-1.5 py-0.5 text-right text-[12px] font-medium tabular-nums ${c == null ? 'text-ink-muted' : up ? 'bg-[#dcf2e3] text-[#1f7a45]' : 'bg-[#fbe1dc] text-[#b23a2a]'}`}>
+      <span className={`min-w-[62px] rounded-full px-1.5 py-0.5 text-right text-[12px] font-medium tabular-nums ${c == null ? 'text-ink-muted' : up ? 'bg-gain/10 text-gain' : 'bg-accent-red/10 text-accent-red'}`}>
         {c == null ? '—' : `${up ? '+' : ''}${fr(c, 2)}\u00a0%`}
       </span>
     </div>

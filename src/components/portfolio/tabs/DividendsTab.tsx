@@ -10,6 +10,8 @@ import UpcomingDividends from '@/components/portfolio/UpcomingDividends';
 import DividendProjection from '@/components/portfolio/DividendProjection';
 import { DashCard, DashTitle } from '@/components/dashboard/DashCard';
 import InPlace from '@/components/InPlace';
+import Retry from '@/components/Retry';
+import { useRetry } from '@/useRetry';
 import { eur0, fr } from '@/format';
 
 const pct = (v: number | null) => (v === null ? '—' : `${fr(v, 1)}\u00a0%`);
@@ -19,10 +21,12 @@ export default function DividendsTab({ state, set, onOpenLine, onAdd }: { state:
   const [results, setResults] = useState<DivResults | 'panne' | null>(null), [info, setInfo] = useState<ClosesInfo | null>(null);
   const [list, setList] = useState(false), [finder, setFinder] = useState(false), hide = useCallback(() => setList(false), []);
   const { found, status, search } = useFoundDividends(state);
+  const again = useRetry();
   useEffect(() => {
+    setResults((r) => (r === 'panne' ? null : r));
     return watchDividendHistory(state, { got: (r, i) => { setResults(r); setInfo(i); }, failed: () => setResults('panne') });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state.brokerOrders.length]);
+  }, [state.brokerOrders.length, again]);
   const lines = useMemo(() => (results && results !== 'panne' ? lineDividends(state, results).map((l) => ({ ...l, year: l.perShare12 * l.qty })).filter((l) => l.year > 0).sort((a, b) => b.year - a.year) : null), [state, results]);
   const envOf = (id: string) => state.brokerEnvelopes.find((e) => e.id === id);
   const fxOf = (id: string) => { const e = envOf(id); return e?.currency === 'USD' && e.fxRate ? e.fxRate : 1; };
@@ -74,7 +78,7 @@ export default function DividendsTab({ state, set, onOpenLine, onAdd }: { state:
         </DashCard>}
         <DashCard label="Ce que verse chaque titre">
           <DashTitle title="Ce que verse chaque titre" right={<span className="text-[12.5px] text-ink-muted">sur 12 mois</span>} />
-          {!lines ? <p className="mt-3 text-[13px] text-ink-muted">{results === 'panne' ? 'L’historique des dividendes n’a pas pu être lu (connexion ou Yahoo Finance indisponible). Réessaie plus tard.' : 'Lecture de l’historique des dividendes…'}</p>
+          {!lines ? <p className="mt-3 text-[13px] text-ink-muted">{results === 'panne' ? <>L’historique des dividendes n’a pas pu être lu (connexion ou Yahoo Finance indisponible). <Retry /></> : 'Lecture de l’historique des dividendes…'}</p>
             : !lines.length ? <p className="mt-3 text-[13px] text-ink-muted">Aucune de ces lignes n’a versé de dividende ces 12 derniers mois.</p> : (
               <table className="num mt-2 w-full text-[13.5px]">
                 <thead><tr className="text-left text-[12.5px] text-ink-muted"><th className="py-1.5 font-normal">Titre</th><th className="py-1.5 text-right font-normal">Par an</th><th className="py-1.5 text-right font-normal">Sur le cours du jour</th><th className="py-1.5 text-right font-normal" title="Le dividende d’un an par rapport au prix que tu as payé">Sur ton prix d’achat</th></tr></thead>

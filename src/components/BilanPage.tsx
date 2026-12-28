@@ -18,6 +18,8 @@ import { markReportSeen, readAutomations, readyMonth } from '@/automations';
 import { usePrinting } from '@/usePrinting';
 import { storyYear } from '@/yearStory';
 
+/** 12 000 → « 12 k » on the axis; a plain space would send the « k » to a second line. */
+const kilo = (v: number | string) => (Number(v) === 0 ? '0' : `${fr(Number(v) / 1000, Math.abs(Number(v)) < 10000 ? 1 : 0)}\u00a0k`);
 const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 const SHORT = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 const shortDate = (iso: string) => `Au ${Number(iso.slice(8, 10)) === 1 ? '1er' : Number(iso.slice(8, 10))} ${MONTHS[Number(iso.slice(5, 7)) - 1]}`;
@@ -136,7 +138,7 @@ function Period({ mode, tabs, ...props }: Props & { mode: 'month' | 'year'; tabs
             {printing ? (
               <BarChart width={565} height={200} data={b.months.map((m) => ({ mois: SHORT[Number(m.ym.slice(5)) - 1], ecart: m.change }))}>
                 <XAxis dataKey="mois" tick={{ fontSize: 11, fill: cc.muted }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fontSize: 11, fill: cc.muted }} axisLine={false} tickLine={false} width={56} tickFormatter={(v) => (Math.abs(Number(v)) < 10000 ? `${fr(Number(v) / 1000, 1)} k` : `${fr(Number(v) / 1000, 0)} k`)} />
+                <YAxis tick={{ fontSize: 11, fill: cc.muted }} axisLine={false} tickLine={false} width={56} tickFormatter={kilo} />
                 <Tooltip cursor={{ fill: 'rgb(var(--line) / 0.4)' }} content={chartTip({ value: (v) => signed(v), name: () => 'Écart du patrimoine' })} />
                 <Bar dataKey="ecart" radius={[4, 4, 0, 0]} maxBarSize={36}>
                   {b.months.map((m) => <Cell key={m.ym} fill={(m.change ?? 0) >= 0 ? 'rgb(var(--gain))' : 'rgb(var(--accent-red))'} />)}
@@ -146,7 +148,7 @@ function Period({ mode, tabs, ...props }: Props & { mode: 'month' | 'year'; tabs
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={b.months.map((m) => ({ mois: SHORT[Number(m.ym.slice(5)) - 1], ecart: m.change }))}>
                 <XAxis dataKey="mois" tick={{ fontSize: 11, fill: cc.muted }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fontSize: 11, fill: cc.muted }} axisLine={false} tickLine={false} width={56} tickFormatter={(v) => (Math.abs(Number(v)) < 10000 ? `${fr(Number(v) / 1000, 1)} k` : `${fr(Number(v) / 1000, 0)} k`)} />
+                <YAxis tick={{ fontSize: 11, fill: cc.muted }} axisLine={false} tickLine={false} width={56} tickFormatter={kilo} />
                 <Tooltip cursor={{ fill: 'rgb(var(--line) / 0.4)' }} content={chartTip({ value: (v) => signed(v), name: () => 'Écart du patrimoine' })} />
                 <Bar dataKey="ecart" radius={[4, 4, 0, 0]} maxBarSize={36}>
                   {b.months.map((m) => <Cell key={m.ym} fill={(m.change ?? 0) >= 0 ? 'rgb(var(--gain))' : 'rgb(var(--accent-red))'} />)}

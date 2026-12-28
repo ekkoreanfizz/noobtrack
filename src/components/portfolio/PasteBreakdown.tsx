@@ -50,7 +50,7 @@ export default function PasteBreakdown({ name, onClose, onSave }: {
       )}
       <div className="mt-4 win-foot justify-end">
         <button onClick={onClose} className="rounded-md border border-line px-3 py-1.5 text-[12.5px] text-ink hover:bg-bg-hover">Annuler</button>
-        <button onClick={save} disabled={!ok} className="rounded-md bg-brand px-3 py-1.5 text-[12.5px] font-medium text-white hover:opacity-90 disabled:opacity-40">Enregistrer</button>
+        <button onClick={save} disabled={!ok} className="rounded-md bg-brand px-3 py-1.5 text-[12.5px] font-medium text-on-brand hover:opacity-90 disabled:opacity-40">Enregistrer</button>
       </div>
     </Modal>
   );

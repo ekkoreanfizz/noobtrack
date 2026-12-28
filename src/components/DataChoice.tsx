@@ -31,7 +31,7 @@ export default function DataChoice({ conflict, onChoose }: { conflict: DataConfl
   return (
     <div className="grid min-h-[calc(100vh/var(--ui-zoom,1))] place-items-center bg-bg-base px-4 py-10">
       <div className="w-full max-w-[720px]">
-        <div className="grid h-11 w-11 place-items-center rounded-xl bg-brand"><LogoMark size={29} className="text-white" /></div>
+        <div className="grid h-11 w-11 place-items-center rounded-xl bg-brand"><LogoMark size={29} className="text-on-brand" /></div>
         <h1 className="font-display mt-6 text-[26px] font-semibold leading-tight text-ink">Quelles données veux-tu garder ?</h1>
         <p className="mt-2 text-[14.5px] text-ink-muted">Ce navigateur et le dossier de l’appli n’ont pas les mêmes. Choisis les bonnes : les autres sont mises de côté dans « donnees › copies », rien n’est perdu.</p>
         <div className="mt-6 grid gap-3 sm:grid-cols-2">

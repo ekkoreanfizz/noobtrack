@@ -6,6 +6,8 @@ import { lineDividends, watchDividendHistory, type DivResults } from '@/dividend
 import { projectDividends } from '@/dividendProjection';
 import { ageNow, assumptions, realRate, SCENARIOS, type ScenarioKey } from '@/retirement';
 import FoldCard from '@/components/FoldCard';
+import Retry from '@/components/Retry';
+import { useRetry } from '@/useRetry';
 import { DASH_FRAME } from '@/components/dashboard/DashCard';
 import { eur0, fr, niceTicks } from '@/format';
 
@@ -27,10 +29,12 @@ export default function DividendProjection({ state }: { state: AppState }) {
   const text = s.monthly;
   const setText = (monthly: string) => setS({ ...s, monthly });
   const [open, setOpen] = useState<'' | 'titres' | 'hypotheses'>('');
+  const again = useRetry();
   useEffect(() => {
+    setFailed(false);
     return watchDividendHistory(state, { got: setResults, failed: () => setFailed(true) });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state.brokerOrders.length]);
+  }, [state.brokerOrders.length, again]);
   const paying = useMemo(() => (results ? lineDividends(state, results).filter((l) => l.perShare12 > 0) : []), [state, results]);
   const monthly = num(text);
   const start = new Date().getFullYear();
@@ -56,7 +60,7 @@ export default function DividendProjection({ state }: { state: AppState }) {
   if (failed || !results || !paying.length) return (
     <section aria-label="Projection des dividendes" className={frame}>
       <h2 className="text-[15px] font-semibold text-ink">{TITLE}</h2>
-      <p className="mt-1 text-[13px] text-ink-muted">{failed ? 'L’historique des dividendes n’a pas pu être lu (connexion ou Yahoo Finance indisponible). Réessaie plus tard.'
+      <p className="mt-1 text-[13px] text-ink-muted">{failed ? <>L’historique des dividendes n’a pas pu être lu (connexion ou Yahoo Finance indisponible). <Retry /></>
         : !results ? 'Lecture des dividendes…' : 'Aucune de tes lignes ne verse de dividende pour l’instant (les ETF capitalisants réinvestissent eux-mêmes) : rien à projeter.'}</p>
     </section>
   );

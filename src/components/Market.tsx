@@ -55,7 +55,7 @@ function MarketPage({ state, w, set, go }: { state: AppState; set?: (fn: (p: App
             <p className="mt-1">Ajoute tes actions et tes ETF dans Investissements : tu verras ici comment ils ont bougé dans la journée et pourquoi.</p>
           </section>
         ) }]),
-        ...(w ? [{ id: 'semaine', label: LABELS.semaine, width: 'half' as const, node: <WeekSummary week={w.week} failed={w.failed} hasLines={w.hasLines} reading={w.reading} /> }] : []),
+        ...(w ? [{ id: 'semaine', label: LABELS.semaine, width: 'half' as const, node: <WeekSummary count={w.count} week={w.week} failed={w.failed} hasLines={w.hasLines} reading={w.reading} /> }] : []),
         ...(week && set ? [{ id: 'video', label: LABELS.video, width: 'full' as const, node: <VideoWeek state={state} set={set} go={go} /> }] : []),
       ]} />
       </div>

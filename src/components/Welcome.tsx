@@ -36,7 +36,7 @@ export default function Welcome({ onEmpty, onDemo }: { onEmpty: () => void; onDe
       <div className="w-full max-w-[720px]">
         <div className="flex items-center gap-3">
           <div className="grid h-11 w-11 place-items-center rounded-xl bg-brand">
-            <LogoMark size={29} className="text-white" />
+            <LogoMark size={29} className="text-on-brand" />
           </div>
           <span className="font-display text-[22px] font-semibold text-ink">Noobitracker</span>
         </div>
@@ -45,7 +45,7 @@ export default function Welcome({ onEmpty, onDemo }: { onEmpty: () => void; onDe
         <div className="mt-8 grid gap-3 sm:grid-cols-3">
           {choices.map((c) => (
             <button key={c.title} onClick={c.action}
-              className={`rounded-xl border p-4 text-left transition ${c.primary ? 'border-brand bg-brand text-white hover:opacity-95' : 'border-line bg-bg-card text-ink hover:border-line-strong'}`}>
+              className={`rounded-xl border p-4 text-left transition ${c.primary ? 'border-brand bg-brand text-on-brand hover:opacity-95' : 'border-line bg-bg-card text-ink hover:border-line-strong'}`}>
               <div className="text-xl" aria-hidden="true">{c.icon}</div>
               <div className="mt-2 text-[15px] font-medium">{c.title}</div>
               <div className="mt-1 text-[13px] opacity-85">{c.text}</div>

@@ -12,6 +12,8 @@ import { dividendsOf } from '@/returnRate';
 import { useLocalStorage } from '@/useLocalStorage';
 import { useChartColors } from '@/theme';
 import OldCloses from '@/components/OldCloses';
+import Retry from '@/components/Retry';
+import { useRetry } from '@/useRetry';
 import TickerSearch from '@/components/TickerSearch';
 import { eur, fr, niceTicks } from '@/format';
 
@@ -48,7 +50,7 @@ export default function PerformanceCurve({ orders, holdings, title, envelopes, d
   const [picking, setPicking] = useState(false);
   const [closes, setCloses] = useState<Map<string, DailyCloses> | null>(null);
   const [info, setInfo] = useState<ClosesInfo | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null), again = useRetry();
 
   const tickers = useMemo(() => tickersOf(orders), [orders]);
   const range = closesRange(orders);
@@ -58,7 +60,7 @@ export default function PerformanceCurve({ orders, holdings, title, envelopes, d
     if (!tickers.length) return;
     setError(null);
     return watchLineCloses(tickers, bench.symbol.toUpperCase(), range, { got: (c, i) => { setCloses(c); setInfo(i); }, failed: (e) => { setError(said(e)); setCloses(null); } });
-  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [key, again]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const daily = useMemo(() => closes && dailyPerformance({
     orders: orders.map((o) => ({ ...o, ticker: o.ticker.toUpperCase() })), closes,
@@ -155,7 +157,7 @@ export default function PerformanceCurve({ orders, holdings, title, envelopes, d
       {picking && mode === 'perf' && <div className="mt-2 flex max-w-md items-center gap-3"><div className="flex-1"><TickerSearch autoFocus held={[]} onPick={(s) => { setBench({ symbol: s.symbol, label: s.name }); setPicking(false); }} /></div><button onClick={() => setPicking(false)} className="text-[13px] font-medium text-brand hover:underline">Fermer</button></div>}
 
       {!tickers.length ? <p className={box}>Enregistre tes lignes pour voir leur évolution.</p>
-        : error ? <p className={box}>Historique des cours indisponible pour l’instant ({error}). Il faut une connexion internet : réessaie plus tard.</p>
+        : error ? <p className={box}>Historique des cours indisponible pour l’instant ({error}). Il faut une connexion internet. <Retry /></p>
         : !daily ? <p className="mt-3 text-[13px] text-ink-muted">Récupération de l’historique des cours…</p>
         : !(mode === 'perf' ? perfView : valueView) ? <p className={box}>Pas encore assez de jours de cotation depuis ton premier ordre pour tracer la courbe. Reviens dans quelques jours.</p>
         : (

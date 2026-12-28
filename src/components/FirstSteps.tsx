@@ -50,7 +50,7 @@ export default function FirstSteps({ state, onAction, onHide }: { state: AppStat
             </div>
             {!s.done && (
               <button onClick={() => onAction(s.action)}
-                className={`col-start-2 justify-self-start rounded-lg border px-4 py-2 text-[13px] font-medium sm:col-start-auto ${s === next ? 'border-brand bg-brand text-white' : 'border-line text-ink hover:bg-bg-hover'}`}>{s.cta}</button>
+                className={`col-start-2 justify-self-start rounded-lg border px-4 py-2 text-[13px] font-medium sm:col-start-auto ${s === next ? 'border-brand bg-brand text-on-brand' : 'border-line text-ink hover:bg-bg-hover'}`}>{s.cta}</button>
             )}
           </div>
         ))}

@@ -312,7 +312,7 @@ export default function Budget({ state: current, set, year, stateFor, setYear }:
           </div>
           <div className="flex flex-wrap gap-2">
             {isCustom && <button onClick={resetMonth} className="rounded-full border-[1.5px] border-line-strong/60 bg-bg-card px-4 py-1.5 text-[13px] font-medium text-ink hover:bg-bg-hover" title={`${monthName} reprend les montants du budget type`}>Revenir au budget type</button>}
-            <button onClick={() => setEditType(true)} className="rounded-full bg-brand px-4 py-1.5 text-[13px] font-medium text-white hover:opacity-90" title="Le budget type sert à tous les mois qui n’ont pas leurs propres montants">Modifier le budget type</button>
+            <button onClick={() => setEditType(true)} className="rounded-full bg-brand px-4 py-1.5 text-[13px] font-medium text-on-brand hover:opacity-90" title="Le budget type sert à tous les mois qui n’ont pas leurs propres montants">Modifier le budget type</button>
           </div>
         </div>
       )}

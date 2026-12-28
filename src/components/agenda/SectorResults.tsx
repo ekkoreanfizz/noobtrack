@@ -1,4 +1,5 @@
 import Unfold from '@/components/Unfold';
+import Retry from '@/components/Retry';
 import { useState } from 'react';
 import { DASH_FRAME, DashTitle } from '@/components/dashboard/DashCard';
 import { SECTORS } from '@/sectorFunds';
@@ -20,7 +21,7 @@ export default function SectorResults({ events, read, failed }: { events: Agenda
   return (
     <section aria-label="Résultats par secteur" className={`${DASH_FRAME} px-6 py-4`}>
       <DashTitle title="Résultats par secteur" />
-      {!read ? <p className="mt-3 text-[13px] text-ink-muted">{failed ? 'Les dates de résultats n’ont pas pu être lues (connexion ou Yahoo Finance indisponible). Réessaie plus tard.' : 'Lecture des dates de résultats…'}</p>
+      {!read ? <p className="mt-3 text-[13px] text-ink-muted">{failed ? <>Les dates de résultats n’ont pas pu être lues (connexion ou Yahoo Finance indisponible). <Retry /></> : 'Lecture des dates de résultats…'}</p>
         : !sectors.length ? <p className="mt-3 text-[13px] text-ink-muted">Aucune date connue pour le moment.</p>
         : sectors.map((s) => (
           <div key={s.sector} className="border-b border-line py-2 last:border-0">

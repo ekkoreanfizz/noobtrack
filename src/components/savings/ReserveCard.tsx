@@ -30,7 +30,7 @@ export default function ReserveCard({ reserve, set, go, wide }: { /** On the who
           <span className="mr-1 text-ink-muted">Je veux garder</span>
           {[3, 4, 6, 9, 12].map((m) => (
             <button key={m} type="button" aria-pressed={goal === m} onClick={() => { set((p) => ({ ...p, reserveMonths: m })); setEdit(false); }}
-              className={`num rounded-full border-[1.5px] px-3 py-1 ${goal === m ? 'border-brand bg-brand font-medium text-white' : 'border-line-strong/60 bg-bg-card text-ink hover:bg-bg-hover'}`}>{m} mois</button>
+              className={`num rounded-full border-[1.5px] px-3 py-1 ${goal === m ? 'border-brand bg-brand font-medium text-on-brand' : 'border-line-strong/60 bg-bg-card text-ink hover:bg-bg-hover'}`}>{m} mois</button>
           ))}
         </div>
       )}

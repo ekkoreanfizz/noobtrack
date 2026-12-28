@@ -92,11 +92,11 @@ export default function Settings({
           <table className="w-full text-sm">
             <thead>
               <tr className="text-ink-faint border-b border-line-soft">
-                <th className="text-left font-medium uppercase text-[11px] tracking-wider py-2">Enveloppe</th>
-                <th className="text-right font-medium uppercase text-[11px] tracking-wider py-2">Flat Tax / Impôt (%)</th>
-                <th className="text-right font-medium uppercase text-[11px] tracking-wider py-2">Cotisations sociales (%)</th>
-                <th className="text-right font-medium uppercase text-[11px] tracking-wider py-2">TTF (%)</th>
-                <th className="text-right font-medium uppercase text-[11px] tracking-wider py-2">Total PFU (%)</th>
+                <th className="text-left font-medium text-[12.5px] py-2">Enveloppe</th>
+                <th className="text-right font-medium text-[12.5px] py-2">Flat Tax / Impôt (%)</th>
+                <th className="text-right font-medium text-[12.5px] py-2">Cotisations sociales (%)</th>
+                <th className="text-right font-medium text-[12.5px] py-2">TTF (%)</th>
+                <th className="text-right font-medium text-[12.5px] py-2">Total PFU (%)</th>
               </tr>
             </thead>
             <tbody>
