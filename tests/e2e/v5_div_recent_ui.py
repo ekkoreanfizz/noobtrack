@@ -20,7 +20,7 @@ with sync_playwright() as p:
     def card(): return pg.locator('main').inner_text()
     def wait_upcoming():
         for _ in range(20):
-            if 'Attendu sur 12 mois' in card() and 'Saint-Gobain' in card(): return True
+            if 'par mois en moyenne' in card() and 'Saint-Gobain' in card(): return True
             pg.wait_for_timeout(250)
         return False
     pg.get_by_role('button',name='Investissements').first.click(); pg.wait_for_timeout(700); pg.get_by_role('tab',name='Dividendes',exact=True).click(); pg.wait_for_timeout(1500)

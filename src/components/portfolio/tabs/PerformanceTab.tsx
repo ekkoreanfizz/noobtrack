@@ -9,6 +9,8 @@ import { closesRange, fetchLineCloses } from '@/lineCloses';
 import type { DailyCloses } from '@/dailyPerformance';
 import { flowsOf, rateOfReturn } from '@/returnRate';
 import GainByLine from '@/components/portfolio/tabs/GainByLine';
+import TabBand, { BandBoxes, toneOf } from '@/components/portfolio/tabs/TabBand';
+import { HeroBox } from '@/components/portfolio/InvestHero';
 import PerformanceCurve from '@/components/PerformanceCurve';
 import ContractEvolution from '@/components/ContractEvolution';
 import { DashCard } from '@/components/dashboard/DashCard';
@@ -16,18 +18,7 @@ import { onlyAccounts } from '@/components/portfolio/tabs/ScopePills';
 import { FIRST, eur0, fr, plural } from '@/format';
 
 const signed = (v: number) => `${v > 0.5 ? '+' : v < -0.5 ? '−' : ''}${eur0(Math.abs(v))}`;
-const tone = (v: number) => (v > 0.5 ? 'text-gain' : v < -0.5 ? 'text-accent-red' : 'text-ink');
 const longDay = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }).replace(...FIRST);
-
-function Figure({ label, value, color, note, title, big }: { label: string; value: string; color: string; note?: React.ReactNode; title: string; big?: boolean }) {
-  return (
-    <div title={title} className="px-4 first:pl-0">
-      <div className="text-[13px] text-ink-muted">{label}</div>
-      <div className={`font-display num mt-0.5 whitespace-nowrap font-semibold ${big ? 'text-[27px] leading-8' : 'text-[19px] leading-8'} ${color}`}>{value}</div>
-      {note && <div className="num text-[12.5px] text-ink-muted">{note}</div>}
-    </div>
-  );
-}
 
 /** Investissements › Performance: gain on the prices, dividends, yearly return with everything in, then the curve against an index. */
 export default function PerformanceTab({ state: all, onImport, onDividends, onOpenLine }: { state: AppState; onImport: (envelopeId: string) => void; onDividends: () => void; onOpenLine: (p: ComputedPosition) => void }) {
@@ -77,18 +68,18 @@ export default function PerformanceTab({ state: all, onImport, onDividends, onOp
   return (
     <>
       {lines.length > 0 && (
-        <DashCard label="Ce que tu as gagné">
-          <div className="flex flex-wrap items-start gap-y-4 [&>*+*]:border-l [&>*+*]:border-line [&>*]:min-w-[150px] [&>*]:flex-1">
-            <Figure big label="Gagné en tout" value={signed(latent + sold + dividends)} color={tone(latent + sold + dividends)} title="Plus-value en cours, ventes et dividendes, avant impôt" note={`sur ${eur0(lines.reduce((s, p) => s + p.cost, 0))} investis`} />
-            <Figure label="Sur tes lignes" value={signed(latent)} color={tone(latent)} title="Ce que valent tes lignes, moins ce que tu les as payées, frais compris" note="pas encore encaissé" />
-            {Math.abs(sold) > 0.5 && <Figure label="Sur tes ventes" value={signed(sold)} color={tone(sold)} title="Prix de vente, moins les frais, moins ton prix de revient moyen" note="encaissé" />}
-            {(dividends > 0.5 || missing > 0) && <Figure label="Dividendes" value={signed(dividends)} color={tone(dividends)} title="Tous les dividendes notés dans l’appli"
-              note={missing ? <button type="button" onClick={onDividends} className="font-semibold text-brand hover:underline">{plural(missing, 'dividende')} à ajouter ›</button> : 'reçus'} />}
-            {shownRate !== null && <Figure label={short ? 'Rendement' : 'Rendement par an'} color={tone(shownRate * 10)} value={`${shownRate >= 0 ? '+' : '−'}${fr(Math.abs(shownRate), 1)}\u00a0%`}
-              title={`Cours, dividendes et frais, en tenant compte de la date de chaque achat et de chaque vente. Une ligne que tu avais déjà en l’ajoutant compte à partir de ce jour-là.${contracts.length ? ` Sans ${contracts.map((e) => e.name).join(', ')}, qui n’a pas d’achats datés.` : ''}`} note={`depuis le ${longDay(first)}`} />}
-          </div>
-          {shownRate !== null && <p className="mt-3 border-t border-line-soft pt-2.5 text-[12.5px] text-ink-muted"><b className="font-semibold text-ink">{short ? 'Rendement' : 'Rendement par an'}</b> : ce que ton argent a rapporté, ventes et dividendes compris, selon la date de chaque achat.</p>}
-        </DashCard>
+        <TabBand name="Ce que tu as gagné" label="Gagné en tout" value={signed(latent + sold + dividends)} tone={toneOf(latent + sold + dividends)} title="Plus-value en cours, ventes et dividendes, avant impôt"
+          note={`sur ${eur0(lines.reduce((s, p) => s + p.cost, 0))} investis`}
+          foot={shownRate !== null && <><b className="font-semibold text-white">{short ? 'Rendement' : 'Rendement par an'}</b> : ce que ton argent a rapporté, ventes et dividendes compris, selon la date de chaque achat.</>}>
+          <BandBoxes>
+            <HeroBox label="Sur tes lignes" value={signed(latent)} tone={toneOf(latent)} title="Ce que valent tes lignes, moins ce que tu les as payées, frais compris">pas encore encaissé</HeroBox>
+            {Math.abs(sold) > 0.5 && <HeroBox label="Sur tes ventes" value={signed(sold)} tone={toneOf(sold)} title="Prix de vente, moins les frais, moins ton prix de revient moyen">encaissé</HeroBox>}
+            {(dividends > 0.5 || missing > 0) && <HeroBox label="Dividendes" value={signed(dividends)} tone={toneOf(dividends)} title="Tous les dividendes notés dans l’appli">
+              {missing ? <button type="button" onClick={onDividends} className="font-semibold text-white hover:underline">{plural(missing, 'dividende')} à ajouter ›</button> : 'reçus'}</HeroBox>}
+            {shownRate !== null && <HeroBox label={short ? 'Rendement' : 'Rendement par an'} tone={toneOf(shownRate * 10)} value={`${shownRate >= 0 ? '+' : '−'}${fr(Math.abs(shownRate), 1)}\u00a0%`}
+              title={`Cours, dividendes et frais, en tenant compte de la date de chaque achat et de chaque vente. Une ligne que tu avais déjà en l’ajoutant compte à partir de ce jour-là.${contracts.length ? ` Sans ${contracts.map((e) => e.name).join(', ')}, qui n’a pas d’achats datés.` : ''}`}>depuis le {longDay(first)}</HeroBox>}
+          </BandBoxes>
+        </TabBand>
       )}
       {(positions.length > 0 || !contracts.length) && (
         <DashCard label="Évolution de tes titres">

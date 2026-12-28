@@ -7,6 +7,7 @@ import { investGain, postOf, periodFrom, showPct } from '@/netWorthPeriod';
 import { simulate } from '@/components/portfolio/ReinforceSim';
 import { bigMovers } from '@/components/MoveAlert';
 import { fundCosts } from '@/components/portfolio/FundCosts';
+import { isHedged } from '@/portfolioRisk';
 import { overlapOf } from '@/components/portfolio/FundOverlap';
 import { parseTer } from '../../server/justetf';
 import { parseCandles } from '../../server/priceHistory';
@@ -113,6 +114,9 @@ eq('frais : 6 000 × 0,38 % + 4 000 × 0,15 %', fc.yearly, 28.8);
 const ov = overlapOf([pp('W', 6000), pp('S', 4000)], [{ ...etf('W', 0.38, 70), isin: 'IE1' }, { ...etf('S', 0.15, 100), isin: 'IE2' }]);
 eq('recoupement : 2 fonds surtout aux États-Unis', ov.same.length, 2);
 eq('recoupement : pays principal', ov.main, 'États-Unis');
+const bond = { ...etf('B', 0.15, 84), name: 'USD Corp Bond', isin: 'IE3' };
+eq('recoupement : un fonds d’obligations ne compte pas', overlapOf([pp('W', 6000), { ...pp('B', 4000), name: bond.name }], [{ ...etf('W', 0.38, 70), isin: 'IE1' }, bond]).same.length, 1);
+eq('dollar : un fonds « Hedged » est protégé', [isHedged('MSCI USA UCITS ETF HEDGED (ACC)'), isHedged('MSCI USA Unhedged'), isHedged('MSCI USA')].join(), 'true,false,false');
 
 console.log(`v7 : ${ok} OK, ${ko} KO`);
 export const v7 = { ok, ko };

@@ -16,7 +16,7 @@ export default function FallChart({ fall }: { fall: Fall }) {
   // Under the point, clear of the curve, where there is room for it.
   const place = at > 0.08 && at < 0.92 && (worst.pct - ticks[0]) / -ticks[0] > 0.14 ? 'bottom' : at < 0.75 ? 'right' : 'left';
   return (
-    <div className="mt-3 h-[230px]" role="img" aria-label={`Plus forte baisse : ${pct(worst.pct)} en ${month(worst.date)}`}>
+    <div className="mt-3 min-h-[260px] flex-1" role="img" aria-label={`Plus forte baisse : ${pct(worst.pct)} en ${month(worst.date)}`}>
       <ResponsiveContainer width="100%" height="100%">
         <AreaChart data={points} margin={{ top: 6, right: 10, left: 0, bottom: 0 }}>
           <CartesianGrid vertical={false} stroke="rgb(var(--line))" />
