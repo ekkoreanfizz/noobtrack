@@ -130,7 +130,7 @@ export class TitleEngine {
     this.ahead = future(this.unit, rows[rows.length - 1][0]); this.axis = [...rows.map((r) => msOf(r[0])), ...this.ahead.map(msOf)];
     this.volume = chart.addSeries(HistogramSeries, { priceScaleId: 'v', priceLineVisible: false, lastValueVisible: false });
     chart.priceScale('v').applyOptions({ scaleMargins: { top: this.orders.rsiDays ? 0.91 : 0.86, bottom: 0 } });
-    this.volume.setData(!set.show.volume ? [] : rows.map((r) => ({ time: timeOf(r[0]), value: r[5], color: c.vol })));
+    this.volume.setData(!set.show.volume ? [] : rows.map((r) => ({ time: timeOf(r[0]), value: r[5], color: r[4] >= r[1] ? c.vol.up : c.vol.down })));
     this.ghost = chart.addSeries(LineSeries, { ...quiet, color: 'transparent' });
     this.ghost.setData(this.ahead.map((x) => ({ time: timeOf(x), value: this.now })));
     const mark = { priceFormat, priceLineVisible: false, lastValueVisible: false, autoscaleInfoProvider: this.fit };
