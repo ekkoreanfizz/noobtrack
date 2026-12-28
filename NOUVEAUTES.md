@@ -1,5 +1,7 @@
-- Marché : en arrivant, l'actualité du jour est à gauche et la tendance des indices à sa droite, au lieu d'un long bloc de texte
-- Marché : choisis toi-même les indices du cadre brun, pour Jour et Semaine, avec le bouton « Choisir » : 21 au choix, dont DAX, Dow Jones, Nikkei et Ethereum. Clique sur un indice pour voir les articles du jour
-- Actualité du jour : elle se relit toute seule toutes les 15 minutes, même si la page reste ouverte, et donne son heure d'écriture quand elle est connue
-- Grand écran : toutes les pages sont plus larges, avec moins de vide sur les côtés
-- Vue d'ensemble : moins de vide dans le cadre du haut, la répartition en prend toute la hauteur. Les durées de la courbe sont toujours les mêmes cinq, ici et dans Investissements ; une durée est grisée tant qu'il n'y a pas assez de jours
+- Épargne : sur « 1 an » et « Tout », la courbe a un point par mois au lieu des marches d'escalier. Le cadre du haut montre le montant de chaque livret
+- Épargne : les mêmes cinq durées que sur les autres pages, avec « 1 sem. » et « 1 mois »
+- Tes comptes : le gain du jour de chaque compte, à côté du gain depuis l'achat
+- Investissements : les secteurs passent avant la carte des pays. Double-clique sur un secteur pour voir tes titres dedans, ETF compris pour leur part
+- Investissements : la comparaison avec le MSCI World n'est plus que dans l'onglet Performance, et les dividendes à venir que dans l'onglet Dividendes. La page d'un compte ne les répète plus
+- Investissements : la courbe part de 0 la veille de ton premier achat
+- Vue d'ensemble : « Plus haut » et « Plus bas » sont retirés de la courbe

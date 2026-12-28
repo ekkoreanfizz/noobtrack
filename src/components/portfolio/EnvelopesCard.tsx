@@ -4,24 +4,34 @@ import type { BrokerEnvelope, Holding } from '@/types';
 import type { ComputedPosition } from '@/positions';
 import { DashCard, DashTitle } from '@/components/dashboard/DashCard';
 import { lineKind } from '@/exposureLines';
+import { sessionWord } from '@/brief';
+import { dayGain, noQuoteText, noQuoteToday } from '@/dayGain';
+import type { DayQuote } from '@/recap';
 import { eur0, fr, wholePercents } from '@/format';
 
 /** ETF, shares, cash on the light cards (the band uses lighter shades of the same). */
 export const SUPPORT_COLORS = { etf: '#24566f', stock: '#76804c', cash: '#d9ccb8' };
 const KINDS = [{ key: 'stock', label: 'Actions', ink: '#fff' }, { key: 'etf', label: 'ETF', ink: '#fff' }, { key: 'cash', label: 'Liquidités', ink: '#4a3b2c' }] as const;
 const signed = (v: number) => `${v >= 0 ? '+' : '−'}${eur0(Math.abs(v))}`;
-const chip = (v: number) => (v >= 0 ? 'bg-gain/10 text-gain' : 'bg-accent-red/10 text-accent-red');
-/** « +630 € (+8,7 %) »: the gain, then what it is compared with the price paid. */
-const gainText = (pnl: number, cost: number) => `${signed(pnl)}${cost > 0 ? ` (${pnl >= 0 ? '+' : '−'}${fr(Math.abs((pnl / cost) * 100), 1)}\u00a0%)` : ''}`;
+const chipBox = (v: number) => `num inline-block whitespace-nowrap rounded-full px-2 py-px text-[12.5px] font-semibold ${v >= 0 ? 'bg-gain/10 text-gain' : 'bg-accent-red/10 text-accent-red'}`;
+/** « +630 € (+8,7 %) » */
+const gainText = (v: number, pct: number | null) => `${signed(v)}${pct === null ? '' : ` (${pct >= 0 ? '+' : '−'}${fr(Math.abs(pct), 1)}\u00a0%)`}`;
 const short = (name: string) => name.replace(/[^A-Za-zÀ-ÿ0-9]/g, '').slice(0, 3).toUpperCase() || '?';
 
+/** A change beside the amount, with its name above it. */
+const Change = ({ label, title, children }: { label: string; title: string; children: ReactNode }) => (
+  <span title={title} className="account-gain flex flex-col items-end gap-0.5"><span className="whitespace-nowrap text-[11.5px] leading-4 text-ink-muted">{label}</span>{children}</span>
+);
+
 /**
- * « Tes comptes » (all accounts): one framed row per account, with one bar (shares, ETF, cash), its value and gain.
+ * « Tes comptes » (all accounts): one framed row per account, with one bar (shares, ETF, cash), its value, the day's change and the gain since the purchases.
  * No total row: the band above already gives it. A click on the row opens the account and its lines.
  */
-export default function EnvelopesCard({ envs, positionsOf, holdingOf, cashEur, onOpen, onAdd, children }: {
+export default function EnvelopesCard({ envs, positionsOf, holdingOf, cashEur, daily, onOpen, onAdd, children }: {
   envs: BrokerEnvelope[]; positionsOf: (id: string) => ComputedPosition[]; holdingOf: (p: ComputedPosition) => Holding | undefined;
   cashEur: (e: BrokerEnvelope) => number;
+  /** The day's change of each line (null while the prices are read). */
+  daily: Map<string, DayQuote> | null;
   onOpen: (id: string) => void; onAdd: () => void;
   /** Under the rows: the closed accounts. */
   children?: ReactNode;
@@ -35,6 +45,7 @@ export default function EnvelopesCard({ envs, positionsOf, holdingOf, cashEur, o
     return { e, ps, mix, pnl, cost, total: mix.etf + mix.stock + mix.cash };
   }).sort((a, b) => b.total - a.total);
   // The names are written in the bars where they fit: the colours are explained once, beside the title, for the narrow pieces.
+  const word = sessionWord(daily);
   const kinds = KINDS.filter(({ key }) => rows.some((r) => r.mix[key] > 0.5));
   return (
     <DashCard label="Tes comptes">
@@ -46,7 +57,7 @@ export default function EnvelopesCard({ envs, positionsOf, holdingOf, cashEur, o
       <div className="mt-3 flex flex-1 flex-col gap-2.5">
         {rows.map(({ e, ps, mix, pnl, cost, total }) => {
           const parts = KINDS.filter((k) => mix[k.key] > 0.5);
-          const pcts = wholePercents(parts.map((k) => mix[k.key]));
+          const pcts = wholePercents(parts.map((k) => mix[k.key])), day = dayGain(ps, daily);
           return (
             <button key={e.id} onClick={() => onOpen(e.id)} title={`Ouvrir ${e.name} et ses lignes`}
               className="account-row max-h-[130px] w-full flex-1 rounded-xl border-[1.5px] border-line bg-bg-base/40 px-4 py-3 text-left hover:border-line-strong hover:bg-bg-hover/50">
@@ -64,9 +75,12 @@ export default function EnvelopesCard({ envs, positionsOf, holdingOf, cashEur, o
                   </span>
                 ))}
               </span>
-              <span className="flex flex-wrap items-center justify-end gap-x-4">
-                <span className="font-display num text-[17px] font-semibold leading-6 text-ink">{eur0(total)}</span>
-                <span className="account-gain flex justify-end">{ps.length > 0 && <span title="Plus-value en cours : ce que valent tes lignes, moins ce que tu les as payées" className={`num inline-block whitespace-nowrap rounded-full px-2 py-px text-[12.5px] font-semibold ${chip(pnl)}`}>{gainText(pnl, cost)}</span>}</span>
+              <span className="flex flex-wrap items-center justify-end gap-x-5">
+                <span className="account-total font-display num text-right text-[17px] font-semibold leading-6 text-ink">{eur0(total)}</span>
+                {ps.length > 0 && <Change label={word} title={`Variation depuis la clôture de la veille, sur les lignes qui ont un cours du jour.${noQuoteText(noQuoteToday(ps, daily))}`}>
+                  {day ? <span className={chipBox(day.eur)}>{gainText(day.eur, day.pct)}</span> : <span className="text-[12.5px] text-ink-muted">{daily ? 'pas de cours du jour' : 'cours pas encore lus'}</span>}
+                </Change>}
+                {ps.length > 0 && <Change label="Depuis l’achat" title="Plus-value en cours : ce que valent tes lignes, moins ce que tu les as payées"><span className={chipBox(pnl)}>{gainText(pnl, cost > 0 ? (pnl / cost) * 100 : null)}</span></Change>}
               </span>
               <ChevronRight className="h-5 w-5 text-brand" aria-hidden />
             </button>

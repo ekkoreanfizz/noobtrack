@@ -248,16 +248,20 @@
     grid-column: 1 / -1;
     order: 1;
   }
-  @container (min-width: 720px) {
+  @container (min-width: 900px) {
     .account-row {
-      grid-template-columns: minmax(0, 230px) minmax(150px, 1fr) minmax(150px, 280px) 20px;
+      grid-template-columns: minmax(0, 210px) minmax(150px, 1fr) auto 20px;
     }
     .account-bar {
       grid-column: auto;
       order: 0;
     }
+    /* The same widths on every row, so that the bars end level. */
+    .account-total {
+      min-width: 104px;
+    }
     .account-gain {
-      width: 158px;
+      min-width: 160px;
     }
   }
   .map-and-list {

@@ -317,7 +317,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
       {/* Pays, secteurs (et, masquées par défaut, les autres cartes : composition, dividendes, frais…) */}
       {shownTab === 'comptes' && <><Breakdowns state={state} set={set} view={view} viewEnv={viewEnv} positions={positions} scopePositions={scopePositions} scopeCash={scopeCash} holdingOf={holdingOf} envOf={envOf}
         onAddDividend={() => setDividendFor({ envelopeId: '', ticker: '', name: '' })} onImportStatement={(id) => setContractImport(id)} sectorsHidden={custom.layout.hidden.includes('secteurs')}
-        accounts={view === 'all' && state.brokerEnvelopes.length > 0 ? <EnvelopesCard envs={state.brokerEnvelopes.filter(isOpen)} positionsOf={envPositionsOf} holdingOf={holdingOf} cashEur={cashEur}
+        accounts={view === 'all' && state.brokerEnvelopes.length > 0 ? <EnvelopesCard envs={state.brokerEnvelopes.filter(isOpen)} positionsOf={envPositionsOf} holdingOf={holdingOf} cashEur={cashEur} daily={daily}
           onOpen={setSelectedEnvId} onAdd={() => setShowAddEnv(true)}><ClosedAccounts state={state} set={set} /></EnvelopesCard> : undefined} />
       <CustomBar labels={view === 'all' ? OVERVIEW_LABELS : LABELS} /></>}
 
