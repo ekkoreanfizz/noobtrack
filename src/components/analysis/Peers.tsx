@@ -88,7 +88,7 @@ export default function Peers({ line, own, symbol, state, set, store }: {
 
   const th = 'py-1.5 font-normal';
   return (
-    <div className="flex-1 rounded-xl border border-line bg-bg-card px-4 py-3">
+    <div className="rounded-xl border border-line bg-bg-card px-4 py-3">
       <div className="flex items-baseline justify-between gap-2">
         <h3 className="text-[15px] font-semibold text-ink">Face à ses concurrents</h3>
         {peers.length < 6 && <button type="button" onClick={() => setAdding((a) => !a)} className="text-xs font-semibold text-brand hover:underline">{adding ? 'Fermer' : '+ Ajouter un concurrent'}</button>}
@@ -100,7 +100,7 @@ export default function Peers({ line, own, symbol, state, set, store }: {
           <table className="num w-full min-w-[760px] text-[13px]">
             <thead><tr className="border-b border-line text-left text-xs text-ink-muted">
               <th className={th}>Entreprise</th><th className={`${th} text-right`} title="Dernier cours lu (dans la devise de cotation)">Cours</th><th className={`${th} text-right`} title="Variation de la dernière séance (en direct pendant la séance)">Jour</th><th className={`${th} text-right`} title="Évolution du cours sur 1 an">1 an</th><th className={`${th} text-right`} title="Évolution du cours sur 5 ans (ou depuis sa cotation)">5 ans</th>
-              <th className={`${th} text-right`} title="Dividendes des 12 derniers mois ÷ cours">Rendement dividende</th><th className={`${th} text-right`} title="Pire baisse d’un plus haut à un plus bas, sur 1 an">Pire baisse 1 an</th><th className={`${th} text-right`} title={RISK_HINT}>Risque</th><th className="w-6" />
+              <th className={`${th} text-right`} title="Dividendes des 12 derniers mois ÷ cours">Dividende</th><th className={`${th} text-right`} title="Pire baisse d’un plus haut à un plus bas, sur 1 an">Pire baisse 1 an</th><th className={`${th} text-right`} title={RISK_HINT}>Risque</th><th className="w-6" />
             </tr></thead>
             <tbody>
               {(rows ?? []).map((r) => (
@@ -121,7 +121,6 @@ export default function Peers({ line, own, symbol, state, set, store }: {
           {!rows && <Loading text="Lecture des cours…" className="py-2" />}
         </div>
       )}
-      <p className="mt-2 text-[11.5px] text-ink-faint">Cours et dividendes de Yahoo Finance{peers.some((p) => p.suggested) ? ' ; concurrents « suggérés » : entreprises du même métier que Yahoo Finance rapproche de ta ligne' : ''}. Le PER, les marges et la dette viendront plus tard (chiffres officiels des entreprises).</p>
     </div>
   );
 }

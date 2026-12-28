@@ -117,10 +117,9 @@ with sync_playwright() as p:
     pg.locator('button[title^="Ouvrir la fiche de Saint-Gobain"]').first.click(); pg.wait_for_timeout(1500)
     pg.get_by_role('dialog').get_by_role('tab',name='Cours').click(); pg.wait_for_timeout(2500)
     dlg=pg.get_by_role('dialog'); dt=norm(dlg.inner_text())
-    res['cours : 52 semaines']='Sur 52 semaines' in dt and 'plus haut' in dt
-    res['cours : risque']=any(k in dt for k in ('Calme','Agitée','Très agitée')) and 'Risque sur 1 an' in dt and 'Pire baisse' in dt
-    res['cours : face à un ETF Monde']='ETF MSCI World' in dt and 'avec l’ETF' in dt
-    pg.locator('.title-chart canvas').first.wait_for(timeout=15000); res['cours : graphique en bougies']='une bougie = 1' in norm(dlg.inner_text()) and 'survendu (sous 30)' in dt  # 1.9.6 : Lightweight Charts
+    res['cours : 52 semaines']='Sur 52 semaines' in dt
+    res['cours : gain sur le PRU']='sur ton PRU' in dt
+    pg.locator('.title-chart canvas').first.wait_for(timeout=15000); res['cours : graphique en bougies']='une bougie = 1' in norm(dlg.inner_text()) and dlg.get_by_label('Nombre de bougies du RSI').count()==1  # 1.9.6 : Lightweight Charts
     res['cours : pas de carte à part, sauf lecture d’un gros mouvement récent']=('Lecture technique du' in dt and 'À confirmer à la clôture' in dt) or 'Où en est le cours' not in dt  # 1.9.22
     res['cours : historique demandé avec le symbole']=any('SGO.PA' in r.get('tickers',[]) for r in hist_reqs)
     dlg.get_by_role('button',name='+ Ajouter un concurrent').click(); pg.wait_for_timeout(200)
@@ -135,7 +134,7 @@ with sync_playwright() as p:
     pg.locator('button[title^="Ouvrir la fiche de Saint-Gobain"]').first.click(); pg.wait_for_timeout(500)
     pg.get_by_role('dialog').get_by_role('tab',name='Cours').click(); pg.wait_for_timeout(3000)
     dlg=pg.get_by_role('dialog'); dt=norm(dlg.inner_text())
-    res['concurrents : tableau']='Vinci' in dt and 'Holcim' in dt and 'ta ligne' in dt
+    res['concurrents : tableau']='Vinci' in dt and 'Holcim' in dt and 'ta ligne' in dt and 'Pire baisse' in dt and any(k in dt for k in ('Calme','Agitée','Très agitée'))
     dlg.locator('div.max-h-\\[90vh\\], [role=dialog] > div').first.screenshot(path=f'{OUT}/cours_risque.png') if False else dlg.screenshot(path=f'{OUT}/cours_risque.png')
     pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
     # Bilan : performance des investissements

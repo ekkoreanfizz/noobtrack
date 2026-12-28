@@ -60,7 +60,7 @@ function SheetBody({ line, dividend, state, set, accountName, actions, subtitle,
       {(score || !single) && <div className="mb-2.5 flex items-center gap-4">{score && <ScoreLine score={score} />}{!single && <div className="min-w-0 flex-1"><SheetTabs tab={shown} tabs={useful} onTab={setTab} /></div>}</div>}
       <ErrorBoundary what="Cet onglet" on={shown}>{shown === 'entreprise' ? <div key="e">{score && <ScoreCard score={score} />}<CompanySheet scored={!!score} isin={code} searching={searching} symbol={symbol} price={line.price} /></div> : shown === 'prix' ? <ValueSheet key="p" v={valuation} symbol={symbol} name={line.name} peers={peerStore?.peers ?? holding?.peers ?? NO_PEERS} />
         : shown === 'dividende' && dividend ? <DividendSheet key="d" line={dividend} set={set} /> : <RiskSheet key="r" line={line} state={state} set={set} peerStore={peerStore} valuation={valuation} verdict={single ? tabs[0].verdict : undefined} />}</ErrorBoundary>
-      <div className="mt-3 flex justify-end"><button onClick={onClose} className="btn-primary">Terminé</button></div>
+      {shown !== 'risque' && <div className="mt-3 flex justify-end"><button onClick={onClose} className="btn-primary">Terminé</button></div>}
     </Modal>
   );
 }

@@ -32,15 +32,15 @@ with sync_playwright() as p:
         pg.get_by_role('button',name='Mes titres').first.click(); pg.wait_for_timeout(1200)
         pg.locator('button[title^="Ouvrir la fiche de Saint-Gobain"]').first.click(); pg.locator('.title-chart canvas').first.wait_for(timeout=15000); pg.wait_for_timeout(600)
         pg.locator('.title-chart').scroll_into_view_if_needed(); pg.wait_for_timeout(200)
-    ouvre(); dlg=pg.get_by_role('dialog'); box=pg.locator('[data-chart-box]'); tuiles=dlg.get_by_role('group',name='Repères du graphique')
+    ouvre(); dlg=pg.get_by_role('dialog'); box=pg.locator('[data-chart-box]'); tuiles=dlg.get_by_role('group',name='Repères du graphique'); dits=lambda: ' '.join(x.get_attribute('title') or '' for x in tuiles.locator('button').all())
     garde=lambda: json.loads(pg.evaluate("localStorage.getItem('noobtrack-traces')") or '{}').get(T,{})
     outil=lambda n: pg.get_by_role('toolbar').get_by_role('button',name=n,exact=True).click()
     P=lambda x,y: (lambda b:(b['x']+b['width']*x,b['y']+b['height']*y))(box.bounding_box())
     b=lambda n: dlg.get_by_role('button',name=n,exact=True)
     res['ouvre en bougies 1 mois']=b('1M').get_attribute('aria-pressed')=='true' and 'une bougie = 1 mois' in norm(dlg.inner_text())
-    res['tuiles : soutien et bande']='soutien' in tuiles.inner_text()
+    res['tuiles : soutien et bande']='soutien' in dits()
     h0=box.bounding_box(); t=tuiles.locator('button:enabled').first; t.click(); pg.wait_for_timeout(200)
-    res['tuile : clic = masqué']='masqué' in t.inner_text(); h1=box.bounding_box(); t.click()
+    res['tuile : clic = masqué']=t.get_attribute('aria-pressed')=='false'; h1=box.bounding_box(); t.click()
     res['tuile : le graphique ne bouge pas']=all(abs(h0[k]-h1[k])<1 for k in h0)
     pg.mouse.move(*P(.5,.4)); pg.wait_for_timeout(300)
     res['légende sous la souris']='%' in norm(pg.locator('.title-chart').inner_text())
@@ -55,7 +55,7 @@ with sync_playwright() as p:
     pg.screenshot(path=f'{OUT}/graphique_outils.png')
     outil('Mesurer'); pg.mouse.click(*P(.3,.6)); pg.mouse.click(*P(.6,.3)); pg.wait_for_timeout(200); pg.screenshot(path=f'{OUT}/graphique_mesure.png'); pg.keyboard.press('Escape')
     pg.mouse.click(*P(.45,.45),button='right'); pg.wait_for_timeout(200); pg.get_by_role('menuitem',name='Zone autour de').click(); pg.wait_for_timeout(300)
-    z=garde()['zones']['add']; res['clic droit : zone ajoutée']=len(z)==1 and 'à toi' in tuiles.inner_text()
+    z=garde()['zones']['add']; res['clic droit : zone ajoutée']=len(z)==1 and 'à toi' in dits()
     pg.mouse.move(*P(.7,.45)); pg.mouse.down(); pg.mouse.move(*P(.7,.55),steps=4); pg.mouse.up(); pg.wait_for_timeout(300); z2=garde()['zones']['add'][0]
     res['zone déplacée à la souris']=z2['hi']<z[0]['hi'] and abs((z2['hi']-z2['lo'])-(z[0]['hi']-z[0]['lo']))<.05
     res['une zone se voit sélectionnée']='Glisse la zone' in dlg.inner_text()
@@ -69,11 +69,11 @@ with sync_playwright() as p:
     if choix.count():
         z=garde().get('zones'); choix.select_option('Les deux'); pg.wait_for_timeout(300); t=dlg.get_by_role('table',name='Écart entre les tracés'); res['tracés : les deux, avec le tableau des écarts']=t.count()==1 and 'Support 1' in t.inner_text() and 'pointillés' in dlg.inner_text()
         t.scroll_into_view_if_needed(); pg.screenshot(path=f'{OUT}/graphique_ecarts.png')
-        choix.select_option('Appli'); pg.wait_for_timeout(300); res['tracés : appli seule, choix gardé']=t.count()==0 and 'vidéo' not in tuiles.inner_text() and '"whose":"Appli"' in pg.evaluate("localStorage.getItem('noobtrack-fiche-graphique')")
-        choix.select_option('Tino'); pg.wait_for_timeout(300); res['tracés : retour à Tino, rien de changé']='vidéo' in tuiles.inner_text() and garde().get('zones')==z; box.scroll_into_view_if_needed()
+        choix.select_option('Appli'); pg.wait_for_timeout(300); res['tracés : appli seule, choix gardé']=t.count()==0 and 'vidéo' not in dits() and '"whose":"Appli"' in pg.evaluate("localStorage.getItem('noobtrack-fiche-graphique')")
+        choix.select_option('Tino'); pg.wait_for_timeout(300); res['tracés : retour à Tino, rien de changé']='vidéo' in dits() and garde().get('zones')==z; box.scroll_into_view_if_needed()
     else: res['tracés : choix présent']=False
     haut=lambda: pg.locator('.title-chart canvas').count(); aff=lambda: json.loads(pg.evaluate("localStorage.getItem('noobtrack-fiche-graphique')"))['show']
-    res['un seul RSI : la carte, pas de bouton sur le graphique']=dlg.get_by_role('button',name='RSI',exact=True).count()==0 and dlg.get_by_label('Nombre de jours du RSI').count()==1
+    res['un seul RSI : dans le graphique, sans bouton']=dlg.get_by_role('button',name='RSI',exact=True).count()==0 and dlg.get_by_label('Nombre de bougies du RSI').count()==1
     b('Volume').click(); pg.wait_for_timeout(300); off=aff()['volume']; muet='barres grises' not in dlg.inner_text(); b('Volume').click(); pg.wait_for_timeout(300); res['volume : se masque et revient, choix gardé']=not off and muet and aff()['volume'] and 'barres grises' in dlg.inner_text()
     for u,w in (('1H','heure'),('1J','jour'),('1S','semaine')):
         b(u).click(); pg.wait_for_timeout(1200); res[f'bougies {u}']=f'une bougie = 1 {w}' in norm(dlg.inner_text()) and b(u).get_attribute('aria-pressed')=='true'
