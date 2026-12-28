@@ -5,7 +5,7 @@ import type { LineDividend } from '@/dividendStats';
 import { fr } from '@/format';
 import OldCloses from '@/components/OldCloses';
 import type { ClosesInfo } from '@/lineCloses';
-import { bigMoves, range52, readingAt, versusFund, watchCandles, type Candle } from '@/priceStats';
+import { bigMoves, datedOrders, range52, readingAt, versusFund, watchCandles, type Candle } from '@/priceStats';
 import SheetFacts from '@/components/analysis/SheetFacts';
 import TechReading from '@/components/analysis/TechReading';
 import Peers, { type PeerStore } from '@/components/analysis/Peers';
@@ -66,7 +66,9 @@ export default function RiskSheet({ line, state, set, peerStore, valuation, verd
   /* The candles are in the currency of the listing, whatever the line says (a title that is not held has its price in euros). */
   const foreign = ccy ? ccy !== 'EUR' : line.toEur !== 1, ccyNote = foreign ? ' (devise de cotation)' : '', unit = !foreign ? '\u00a0€' : ccy === 'USD' ? '\u00a0$' : '';
 
-  const facts = (card: boolean) => pts && <SheetFacts card={card} pts={pts} move={reading ? null : last ?? null} held={line.qty > 0} name={line.name} first={first} vs={vs} reading={world === null && !!first} />;
+  /* A line entered as « déjà détenue », or at a price the title did not have that day: the date is the one of the entry, not of the purchase. */
+  const undated = pts && line.avgCost > 0 && orders.length && (orders.some((o) => o.initial) || !datedOrders(mine, pts)) ? (line.price / line.avgCost - 1) * 100 : null;
+  const facts = (card: boolean) => pts && <SheetFacts card={card} pts={pts} move={reading ? null : last ?? null} held={line.qty > 0} name={line.name} first={first} vs={vs} undated={undated} reading={world === null && !!first} />;
   const year = (
             <div className="num border-t border-line pt-2.5">
               <div className="text-[12.5px] font-semibold text-ink">Sur 52 semaines, en clôture{ccyNote}<Help text={HELP.range52} /></div>

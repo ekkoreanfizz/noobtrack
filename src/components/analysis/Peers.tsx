@@ -9,7 +9,7 @@ import { fr } from '@/format';
 import { pctS, RISK_CLS, toneOf } from '@/components/analysis/fmt';
 
 /** Where the peers of a title are kept when it is not a line (the watchlist keeps them with the followed title). */
-export interface PeerStore { peers: Peer[]; auto: boolean; save: (next: Peer[]) => void }
+export interface PeerStore { peers: Peer[]; auto?: boolean | 2; save: (next: Peer[]) => void }
 export interface Peer { ticker: string; name: string; suggested?: boolean }
 
 interface Row { ticker: string; name: string; own: boolean; suggested?: boolean; price: number | null; day: number | null; y1: number | null; y5: number | null; yieldPct: number | null; dd: number | null; risk: string | null; error?: boolean }
@@ -41,18 +41,19 @@ export default function Peers({ line, own, symbol, state, set, store }: {
 }) {
   const holding = state.holdings.find((h) => h.ticker === line.ticker && h.envelopeId === line.envelopeId);
   const peers = store ? store.peers : holding?.peers ?? [];
-  const auto = store ? store.auto : !!holding?.peersAuto;
+  /* Suggested before 1.9.41, some were of another trade (spirits beside perfumes): searched once more. */
+  const known = store ? store.auto : holding?.peersAuto, auto = known === 2 || (!!known && !peers.some((p) => p.suggested));
   const save = (next: Peer[]) => (store ? store.save(next) : set((p) => ({
-    ...p, holdings: p.holdings.map((h) => (h.ticker === line.ticker && h.envelopeId === line.envelopeId ? { ...h, peers: next, peersAuto: true } : h)),
+    ...p, holdings: p.holdings.map((h) => (h.ticker === line.ticker && h.envelopeId === line.envelopeId ? { ...h, peers: next, peersAuto: 2 } : h)),
   })));
   const [rows, setRows] = useState<Row[] | null>(null);
   const [adding, setAdding] = useState(false);
   const key = peers.map((p) => p.ticker).join(',');
   const [suggesting, setSuggesting] = useState(false);
 
-  // Once per line: a few shares of the same industry (or sector), from Yahoo Finance; the user removes what doesn't fit.
+  // Once per line: a few shares of the same industry, from Yahoo Finance; the user removes what doesn't fit.
   useEffect(() => {
-    if ((!holding && !store) || auto || peers.length) return;
+    if ((!holding && !store) || auto || (!known && peers.length)) return;
     let live = true;
     setSuggesting(true);
     fetch('/api/concurrents', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ symbol }) })
@@ -60,7 +61,8 @@ export default function Peers({ line, own, symbol, state, set, store }: {
       .then((j: { peers?: { ticker: string; name: string }[] }) => {
         if (!live) return;
         const found = (j.peers ?? []).map((p) => ({ ticker: p.ticker, name: p.name, suggested: true }));
-        save(found);
+        const kept = peers.filter((p) => !p.suggested);
+        save([...kept, ...found.filter((p) => !kept.some((k) => k.ticker === p.ticker))].slice(0, 6));
       })
       .catch(() => { /* tried again next time the sheet opens */ })
       .finally(() => live && setSuggesting(false));
@@ -92,7 +94,7 @@ export default function Peers({ line, own, symbol, state, set, store }: {
         {peers.length < 6 && <button type="button" onClick={() => setAdding((a) => !a)} className="text-xs font-semibold text-brand hover:underline">{adding ? 'Fermer' : '+ Ajouter un concurrent'}</button>}
       </div>
       {adding && <div className="mt-2"><TickerSearch autoFocus held={[]} onPick={(s) => { if (s.symbol && s.symbol !== symbol && !peers.some((p) => p.ticker === s.symbol)) save([...peers, { ticker: s.symbol, name: s.name }]); setAdding(false); }} /></div>}
-      {peers.length === 0 && !adding && <p className="mt-2 text-[13px] text-ink-muted">{suggesting ? 'Recherche d’entreprises du même secteur…' : 'Ajoute 2 ou 3 entreprises du même secteur pour comparer leur cours, leur dividende et leur risque à ta ligne.'}</p>}
+      {peers.length === 0 && !adding && <p className="mt-2 text-[13px] text-ink-muted">{suggesting ? 'Recherche d’entreprises du même métier…' : 'Ajoute 2 ou 3 entreprises du même secteur pour comparer leur cours, leur dividende et leur risque à ta ligne.'}</p>}
       {peers.length > 0 && (
         <div className="mt-1 overflow-x-auto">
           <table className="num w-full min-w-[760px] text-[13px]">
@@ -103,7 +105,7 @@ export default function Peers({ line, own, symbol, state, set, store }: {
             <tbody>
               {(rows ?? []).map((r) => (
                 <tr key={r.ticker} className="border-b border-line last:border-0">
-                  <td className="py-2">{r.own ? <><b className="text-ink">{r.name}</b> <span className="text-xs text-ink-muted">· ta ligne</span></> : <span className="text-ink">{r.name}</span>}{r.suggested && <span className="ml-1.5 rounded-full bg-bg-hover px-1.5 py-px text-[10.5px] text-ink-muted" title="Ajouté automatiquement : une entreprise du même secteur que Yahoo Finance rapproche de ta ligne. Retire-la avec la croix si elle ne te parle pas.">suggéré</span>}{r.error && <span className="ml-1 text-xs text-ink-faint">(cours introuvable)</span>}</td>
+                  <td className="py-2">{r.own ? <><b className="text-ink">{r.name}</b> <span className="text-xs text-ink-muted">· ta ligne</span></> : <span className="text-ink">{r.name}</span>}{r.suggested && <span className="ml-1.5 rounded-full bg-bg-hover px-1.5 py-px text-[10.5px] text-ink-muted" title="Ajouté automatiquement : une entreprise du même métier que Yahoo Finance rapproche de ta ligne. Retire-la avec la croix si elle ne te parle pas.">suggéré</span>}{r.error && <span className="ml-1 text-xs text-ink-faint">(cours introuvable)</span>}</td>
                   <td className="py-2 text-right text-ink">{r.price === null ? '—' : fr(r.price, 2)}</td>
                   <td className={`py-2 text-right ${toneOf(r.day)}`}>{pctS(r.day)}</td>
                   <td className={`py-2 text-right ${toneOf(r.y1)}`}>{pctS(r.y1)}</td>
@@ -119,7 +121,7 @@ export default function Peers({ line, own, symbol, state, set, store }: {
           {!rows && <Loading text="Lecture des cours…" className="py-2" />}
         </div>
       )}
-      <p className="mt-2 text-[11.5px] text-ink-faint">Cours et dividendes de Yahoo Finance{peers.some((p) => p.suggested) ? ' ; concurrents « suggérés » : entreprises du même secteur que Yahoo Finance rapproche de ta ligne' : ''}. Le PER, les marges et la dette viendront plus tard (chiffres officiels des entreprises).</p>
+      <p className="mt-2 text-[11.5px] text-ink-faint">Cours et dividendes de Yahoo Finance{peers.some((p) => p.suggested) ? ' ; concurrents « suggérés » : entreprises du même métier que Yahoo Finance rapproche de ta ligne' : ''}. Le PER, les marges et la dette viendront plus tard (chiffres officiels des entreprises).</p>
     </div>
   );
 }

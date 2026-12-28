@@ -193,6 +193,11 @@ export function sentenceOf(x: Pick<Reading, 'pct' | 'sma20' | 'sma50' | 'broke' 
   return `${s}. À confirmer à la clôture des prochains jours.`;
 }
 
+/** Were these orders really passed on their date? Not when a price is more than 8 % away from that day's close (the average cost of a bank, typed later). */
+export function datedOrders(orders: { date: string; px: number }[], pts: { date: string; close: number }[]): boolean {
+  return orders.every((o) => { let c: number | null = null; for (const p of pts) { if (p.date > o.date) break; c = p.close; } return c === null || Math.abs(o.px / c - 1) <= 0.08; });
+}
+
 /**
  * The same money in an ETF MSCI World, on the same dates: each buy (and sell) of the line is replayed
  * on the ETF at that day's close. Returns the % gain of each on the money still invested.

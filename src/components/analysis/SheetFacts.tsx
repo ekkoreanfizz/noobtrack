@@ -10,14 +10,15 @@ const block = 'num text-[12px] leading-snug text-ink-muted', ruled = ' border-t 
 const two = (cells: [string, number | null][]) => <div className="mt-0.5 flex gap-5">{cells.map(([label, v]) => <div key={label}><div>{label}</div><div className={`text-[16px] font-semibold ${v === null ? 'text-ink-faint' : toneOf(v)}`}>{v === null ? '—' : pctS(v)}</div></div>)}</div>;
 
 /** Under the 52 weeks beside the chart, or in a card of their own (`card`) when the window is too low: how much the title moves, its last big move, and the same money in an ETF World (or its change when it is not held). */
-export default function SheetFacts({ pts, move, held, name, first, vs, reading, card = false }: {
-  pts: Candle[]; /** Left out when the technical reading already tells it. */ move: { index: number; pct: number } | null; held: boolean; name: string; first: string | null; vs: ReturnType<typeof versusFund> | null; reading: boolean; card?: boolean;
+export default function SheetFacts({ pts, move, held, name, first, vs, undated = null, reading, card = false }: {
+  pts: Candle[]; /** Left out when the technical reading already tells it. */ move: { index: number; pct: number } | null; held: boolean; name: string; first: string | null; vs: ReturnType<typeof versusFund> | null; /** Gain on the average cost, when the real date of the purchase is not known: no ETF to compare with. */ undated?: number | null; reading: boolean; card?: boolean;
 }) {
   const risk = riskOf(pts), dd = maxDrawdown(pts), last = pts[pts.length - 1], then = move && pts[move.index];
   const ago = (n: number) => (pts.length > n ? (last.close / pts[pts.length - 1 - n].close - 1) * 100 : null);
   let since: ReactNode;
   if (!held) since = <><div className={head}>Le cours a fait<Help text={HELP.perf} /></div>{two([['sur 1 an', ago(252)], ['sur 5 ans', ago(1260)]])}</>;
-  else since = <div title="Chaque achat (et vente) de cette ligne rejoué sur un ETF MSCI World (Amundi, CW8) au cours de clôture du même jour. Pour une ligne entrée comme « déjà détenue », la date est celle de la saisie, pas celle de ton vrai achat.">
+  else if (undated !== null) since = <><div className={head}>Ta ligne, face à ton PRU</div><div className={`text-[16px] font-semibold ${toneOf(undated)}`}>{pctS(undated)}</div><div>Date d’achat non connue : pas de comparaison avec un ETF.</div></>;
+  else since = <div title="Chaque achat (et vente) de cette ligne rejoué sur un ETF MSCI World (Amundi, CW8) au cours de clôture du même jour.">
     <div className={head}>Depuis ton achat{first ? ` (${dayLabel(first, true)})` : ''}<Help text={HELP.sinceBuy} /></div>
     {vs ? <>{two([[name.length > 18 ? 'Ta ligne' : name, vs.line], ['ETF MSCI World', vs.fund]])}<div className="mt-0.5">≈ <b className="text-ink">{eur(Math.abs(vs.diff), 0)}</b> de {vs.diff >= 0 ? 'plus' : 'moins'} avec l’ETF</div></> : <div>{reading ? 'Lecture…' : 'Pas d’achat enregistré à comparer.'}</div>}
   </div>;
