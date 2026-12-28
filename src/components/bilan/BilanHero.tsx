@@ -43,7 +43,7 @@ export default function BilanHero({ nav, endNet, change, period, tiles, parts, e
         {empty ? (
           <p className="mt-4 max-w-md text-[13.5px] text-[#f1e6da]">{empty}</p>
         ) : (
-          <div className="num mt-2 flex flex-1 flex-col justify-evenly gap-2">
+          <div className="num mt-2 flex flex-1 flex-col justify-evenly gap-1">
             {rows.map((p) => (
               <div key={p.label} className="grid grid-cols-[minmax(0,13fr)_minmax(0,16fr)_100px] items-center gap-3">
                 <div className="truncate text-[13px] text-white" title={p.label}>{p.label}</div>
