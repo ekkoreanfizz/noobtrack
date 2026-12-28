@@ -73,7 +73,7 @@ export default function Analysis({ state, set }: { state: AppState; set: (fn: (p
   const hasLines = state.brokerOrders.some((o) => o.ticker !== 'DEPOT' && o.ticker !== 'DCA');
 
   return (
-    <div className="mx-auto flex max-w-[1160px] flex-col gap-4">
+    <div className="mx-auto flex max-w-page flex-col gap-4">
       <div>
         <h1 className="font-display text-[22px] font-semibold text-ink">Mes titres</h1>
         <p className="text-[13px] text-ink-muted">Ce qui bouge sur tes lignes, le verdict de chacune, et la fiche de n’importe quel titre.</p>

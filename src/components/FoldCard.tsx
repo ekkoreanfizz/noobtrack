@@ -5,7 +5,11 @@ import { useLocalStorage } from '@/useLocalStorage';
 import { DASH_FRAME } from '@/components/dashboard/DashCard';
 
 /** A card kept on one line (its title and what matters most) until it is opened; the choice is kept from one visit to the next. */
-export default function FoldCard({ id, title, summary, children }: { id: string; title: string; summary: ReactNode; children: ReactNode }) {
+export default function FoldCard({ id, title, summary, half, children }: {
+  id: string; title: string; summary: ReactNode; children: ReactNode;
+  /** In a grid of two columns: half of the line while folded, the whole line once opened. */
+  half?: boolean;
+}) {
   const [open, setOpen] = useLocalStorage<Record<string, boolean>>('noobtrack-cartes-ouvertes', {});
   const on = !!open[id], body = useId();
   const box = useRef<HTMLDivElement>(null), clicked = useRef(false);
@@ -14,7 +18,7 @@ export default function FoldCard({ id, title, summary, children }: { id: string;
   const flip = () => { if (on && box.current) unfold(box.current, false, save); else { clicked.current = true; save(); } };
   useLayoutEffect(() => { if (on && clicked.current && box.current) unfold(box.current, true); clicked.current = false; }, [on]);
   return (
-    <section className={`${DASH_FRAME} col-span-full`} aria-label={title}>
+    <section className={`${DASH_FRAME} ${half && !on ? '' : 'col-span-full'}`} aria-label={title}>
       {/* The title is the button; it covers the whole line. */}
       <div className="relative flex flex-wrap items-baseline gap-x-6 gap-y-1 rounded-2xl px-5 py-4 hover:bg-bg-hover/50">
         <h2 className="shrink-0 text-[15px] font-semibold text-ink"><button type="button" aria-expanded={on} aria-controls={on ? body : undefined} onClick={flip} className="text-left after:absolute after:inset-0 after:rounded-2xl">{title}</button></h2>

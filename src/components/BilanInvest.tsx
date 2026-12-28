@@ -28,7 +28,7 @@ export default function BilanInvest({ state, from, to, gain, startValue, dividen
   return (
     <section className={`${DASH_FRAME} px-5 py-4`} aria-label="Performance des investissements">
       <h2 className="border-b border-line pb-2 text-[15px] font-semibold text-ink">Performance des investissements {over ? `du ${dayFr(from)} au ${dayFr(to)}` : `depuis le ${dayFr(from)}`}</h2>
-      <div className="num mt-3 grid grid-cols-2 gap-2 lg:grid-cols-4">
+      <div className="num mt-3 grid gap-2 [grid-template-columns:repeat(auto-fit,minmax(125px,1fr))]">
         <div className={tile} title="Hausse ou baisse des cours, ventes et dividendes : sans les versements ni les lignes entrées dans l’appli"><div className="text-xs text-ink-muted">Gagné</div><div className={`text-[18px] font-semibold ${gain === null ? 'text-ink' : tone(gain)}`}>{gain === null ? '—' : signed(gain)}</div></div>
         <div className={tile} title="Gagné ÷ valeur des comptes au début de la période"><div className="text-xs text-ink-muted">Performance</div><div className={`text-[18px] font-semibold ${pct === null ? 'text-ink' : tone(pct)}`}>{pct === null ? '—' : pctS(pct)}</div></div>
         <div className={tile} title="Gains des ventes faites sur la période"><div className="text-xs text-ink-muted">Plus-values réalisées</div><div className={`text-[18px] font-semibold ${tone(realized)}`}>{signed(realized)}</div></div>

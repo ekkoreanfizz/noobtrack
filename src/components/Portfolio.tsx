@@ -258,7 +258,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
 
   return (
     <CustomProvider value={custom}>
-    <div className="mx-auto flex max-w-[1160px] flex-col gap-5">
+    <div className="mx-auto flex max-w-page flex-col gap-5">
       {view === 'all' && (
         <>
           <div className="flex flex-wrap items-center justify-between gap-3">

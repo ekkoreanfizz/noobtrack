@@ -45,12 +45,12 @@ export default function Commodities({ week = false }: { week?: boolean }) {
   const toggle = (id: string) => setShown((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
   return (
     <section className={`${DASH_FRAME} px-5 py-4 sm:px-6`}>
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div>
+      <div className="flex flex-wrap items-start justify-between gap-2 sm:flex-nowrap">
+        <div className="min-w-0">
           <h2 className="text-[15px] font-semibold text-ink">Matières premières</h2>
           <p className="text-[12.5px] text-ink-muted">{week ? 'Depuis lundi. ' : ''}Le pétrole pèse sur l’inflation et sur la Bourse ; le cuivre suit la santé de l’économie.</p>
         </div>
-        <div>
+        <div className="shrink-0">
           <button type="button" onClick={() => setOpen((o) => !o)} title="Choisir les matières affichées"
             className="inline-flex items-center gap-1.5 rounded-full border-[1.5px] border-line-strong/60 bg-bg-card px-3.5 py-1 text-[12.5px] font-semibold text-ink hover:bg-bg-hover">
             <SlidersHorizontal size={13} /> {open ? 'Terminé' : `Choisir (${shown.length})`}
@@ -80,7 +80,7 @@ export default function Commodities({ week = false }: { week?: boolean }) {
         : !items.length ? <p className="mt-3 text-[13px] text-ink-muted">Cours indisponibles pour le moment.</p>
         : !list.length ? <p className="mt-3 text-[13px] text-ink-muted">Aucune matière choisie : clique sur « Choisir » pour en ajouter.</p>
         : (
-          <div className="mt-3 grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(200px,1fr))]">
+          <div className="commodity-groups mt-3 grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(200px,1fr))]">
             {GROUPS.map((g) => {
               const rows = list.filter((i) => i.group === g.id);
               if (!rows.length) return null;

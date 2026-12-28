@@ -1,4 +1,3 @@
-import { Search } from 'lucide-react';
 import type { AppState } from '@/types';
 import type { WatchItem } from '@/watchlist';
 import TickerSearch from '@/components/TickerSearch';
@@ -24,8 +23,7 @@ export default function TitleTool({ state, set, watch, setWatch, onText }: {
   };
   return (
     <section className={`${DASH_FRAME} px-5 py-4 sm:px-6`} aria-label="Chercher un titre">
-      <h2 className="flex items-center gap-2 text-[15px] font-semibold text-ink"><Search size={16} className="text-brand" aria-hidden="true" />Chercher une entreprise ou un titre</h2>
-      <div className="mt-3"><TickerSearch held={held} onText={onText} onPick={(s) => pick({ symbol: s.symbol, name: s.name, isin: s.isin, type: s.type })} /></div>
+      <TickerSearch held={held} onText={onText} onPick={(s) => pick({ symbol: s.symbol, name: s.name, isin: s.isin, type: s.type })} />
       {status && <p className="mt-2 text-[13px] text-ink-muted">{status}</p>}
       {recent.length > 0 && (
         <div className="mt-2.5 flex flex-wrap items-center gap-1.5">

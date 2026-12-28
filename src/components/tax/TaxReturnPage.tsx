@@ -27,7 +27,7 @@ export default function TaxReturnPage({ state, year, years, onYear, prof, save, 
   );
   const done = count(r.todo);
   return (
-    <div className="mx-auto flex max-w-[1160px] flex-col gap-5">
+    <div className="mx-auto flex max-w-page flex-col gap-5">
       <div>
         <button onClick={onBack} className="text-[13px] font-semibold text-brand hover:underline">‹ Fiscalité</button>
         <div className="mt-1 flex flex-wrap items-end justify-between gap-3">

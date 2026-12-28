@@ -35,6 +35,9 @@ function useYearView({ state, year: currentYear, stateFor }: Props, year: number
 
 type Tab = 'month' | 'year' | 'story';
 
+/** Two cards side by side; a card alone takes the whole line. On paper, one under the other. */
+const PAIR = 'grid grid-cols-1 gap-4 lg:grid-cols-2 print:block print:space-y-4 print:!break-inside-auto [&>*]:min-w-0 [&>:only-child]:col-span-full';
+
 /** The page « Bilan » in three tabs: a month, a year, and « Mon année » on one page. */
 export default function BilanPage(props: Props) {
   const { year: currentYear, years = [currentYear] } = props;
@@ -79,7 +82,7 @@ function Period({ mode, tabs, ...props }: Props & { mode: 'month' | 'year'; tabs
   const period = mode === 'month' ? 'sur le mois' : 'sur l’année';
 
   return (
-    <div className="bilan-print mx-auto flex max-w-[1160px] flex-col gap-5">
+    <div className="bilan-print mx-auto flex max-w-page flex-col gap-5">
       <div>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="font-display text-[22px] font-semibold text-ink">Bilan</h1>
@@ -114,6 +117,7 @@ function Period({ mode, tabs, ...props }: Props & { mode: 'month' | 'year'; tabs
         )} />
       {b.change !== null && b.partialFrom && <p className="-mt-2 text-xs text-ink-muted">L’historique commence le {b.partialFrom.split('-').reverse().join('/')} : le bilan part de ce jour-là.</p>}
 
+      <div className={PAIR}>
       {b.posts.length > 0 && <PostsTable posts={b.posts} from={b.partialFrom ? shortDate(b.partialFrom) : `Au 1er ${MONTHS[mode === 'month' ? month : 0]}`} to={shortDate(b.to)} />}
 
       {(() => {
@@ -122,13 +126,15 @@ function Period({ mode, tabs, ...props }: Props & { mode: 'month' | 'year'; tabs
         const gain = pf.length ? investGain(state, pf, p0 && p0.date < from ? p0.date : from, b.to) : null;
         return <BilanInvest state={state} from={from} to={b.to} gain={gain} startValue={p0?.value ?? null} dividends={b.dividends} fees={b.fees} />;
       })()}
+      </div>
 
+      <div className={PAIR}>
       {mode === 'year' && b.months && b.months.some((m) => m.change !== null) && (
         <section className={`${card} px-5 py-4`}>
           <h2 className="border-b border-line pb-2 text-[15px] font-semibold text-ink">Patrimoine mois par mois</h2>
           <div className="mt-2 h-[200px]">
             {printing ? (
-              <BarChart width={640} height={200} data={b.months.map((m) => ({ mois: SHORT[Number(m.ym.slice(5)) - 1], ecart: m.change }))}>
+              <BarChart width={565} height={200} data={b.months.map((m) => ({ mois: SHORT[Number(m.ym.slice(5)) - 1], ecart: m.change }))}>
                 <XAxis dataKey="mois" tick={{ fontSize: 11, fill: cc.muted }} axisLine={false} tickLine={false} />
                 <YAxis tick={{ fontSize: 11, fill: cc.muted }} axisLine={false} tickLine={false} width={56} tickFormatter={(v) => (Math.abs(Number(v)) < 10000 ? `${fr(Number(v) / 1000, 1)} k` : `${fr(Number(v) / 1000, 0)} k`)} />
                 <Tooltip cursor={{ fill: 'rgb(var(--line) / 0.4)' }} content={chartTip({ value: (v) => signed(v), name: () => 'Écart du patrimoine' })} />
@@ -154,7 +160,7 @@ function Period({ mode, tabs, ...props }: Props & { mode: 'month' | 'year'; tabs
 
       <section className={`${card} px-5 py-4`}>
         <h2 className="border-b border-line pb-2 text-[15px] font-semibold text-ink">Budget {mode === 'month' ? 'du mois' : 'de l’année'}</h2>
-        <div className="mt-3 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        <div className={`mt-3 grid gap-5 ${mode === 'year' ? '' : 'lg:grid-cols-2'}`}>
           <div>
             <div className="num amount-boxes gap-2">
               {[['Revenus', eur0(b.income)], [b.spentFromStatements ? (b.statementMonths < b.budgetMonths ? 'Dépensé et prévu' : 'Dépensé') : 'Dépenses prévues', eur0(b.spent)], ['Épargne', eur0(b.budgetSaved)], [b.left >= 0 ? 'Reste libre' : 'Il manque', eur0(Math.abs(b.left))]].map(([l, v]) => (
@@ -178,6 +184,7 @@ function Period({ mode, tabs, ...props }: Props & { mode: 'month' | 'year'; tabs
           </div>
         </div>
       </section>
+      </div>
     </div>
   );
 }

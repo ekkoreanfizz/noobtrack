@@ -296,7 +296,7 @@ export default function Budget({ state: current, set, year, stateFor, setYear }:
   );
 
   return (
-    <div className="mx-auto flex max-w-[1160px] flex-col gap-5">
+    <div className="mx-auto flex max-w-page flex-col gap-5">
       {editType ? (
         <div>
           <h1 className="font-display text-[22px] font-semibold text-ink">Ton budget type</h1>
@@ -334,33 +334,35 @@ export default function Budget({ state: current, set, year, stateFor, setYear }:
           <RealVsPlanned state={state} set={set} ym={`${thisYear}-${String(monthIdx + 1).padStart(2, '0')}`} planned={[...fixed, ...courantes]} onImport={() => setImporting(true)} />
         </section>
       )}
-      {!editType && (state.realOps ?? []).length > 0 && (
-        <FoldCard id="budget-a-verifier" title="Prélèvements à vérifier" summary={debitChecksText(state)}><DebitChecks state={state} set={set} /></FoldCard>
-      )}
-      {folded ? (
-        <FoldCard id="budget-abonnements" title="Abonnements" summary={subscriptionsText(state)}><Subscriptions state={state} set={set} inFold /></FoldCard>
-      ) : !editType && (state.realOps ?? []).length > 0 && (
-        <section className={`${card} px-5 py-4`}>
-          <Subscriptions state={state} set={set} />
-        </section>
-      )}
+      {/* Folded cards go two by two; an opened one takes the whole line and the next ones fill the hole. */}
+      <div className="grid grid-flow-row-dense grid-cols-1 gap-4 lg:grid-cols-2 [&>section]:min-w-0">
+        {!editType && (state.realOps ?? []).length > 0 && (
+          <FoldCard half={folded} id="budget-a-verifier" title="Prélèvements à vérifier" summary={debitChecksText(state)}><DebitChecks state={state} set={set} /></FoldCard>
+        )}
+        {folded ? (
+          <FoldCard half={folded} id="budget-abonnements" title="Abonnements" summary={subscriptionsText(state)}><Subscriptions state={state} set={set} inFold /></FoldCard>
+        ) : !editType && (state.realOps ?? []).length > 0 && (
+          <section className={`${card} col-span-full px-5 py-4`}>
+            <Subscriptions state={state} set={set} />
+          </section>
+        )}
+        {folded ? (
+          <>
+            <FoldCard half={folded} id="budget-flux" title="Où vont tes revenus" summary={totalIncome > 0 ? `budget prévu : ${eur0(totalIncome)} par mois, ${reste < 0 ? `il manque ${eur0(-reste)}` : `${fr(savingRate, 1)}\u00a0% épargnés`}` : 'aucun revenu prévu'}><FlowCard incomes={flowIncomes} groups={flowGroups} /></FoldCard>
+            <FoldCard half={folded} id="budget-prevus" title="Mes montants prévus" summary={`Revenus ${eur0(totalIncome)} · fixes ${eur0(totalFixed)} · courantes ${eur0(totalCourantes)} · épargne ${eur0(totalSavings)}`}>
+              <p className="mb-3 text-[12.5px] text-ink-muted">{ownAmounts}</p>
+              {blocks}
+            </FoldCard>
+            <FoldCard id="budget-mois" title="Mois par mois" summary={[...(real!.income > 0 ? [real!] : []), ...before].map((r) => `${MONTHS[Number(r.ym.slice(5)) - 1]} ${eur0(r.left)}`).join(' · ') || 'réel et prévu, sur l’année'}>
+              <p className="text-[12.5px] text-ink-muted">Ce qu’il t’est resté les mois importés ; en plus clair, ce qui est prévu les autres mois. Clique sur un mois pour l’ouvrir.</p>
+              <MonthBars months={months} onMonth={openMonth} height={210} />
+            </FoldCard>
+          </>
+        ) : !editType && (
+          <FoldCard id="budget-mois" title="Mois par mois" summary="reste libre prévu, sur l’année"><MonthBars months={months} onMonth={openMonth} height={210} /></FoldCard>
+        )}
+      </div>
       <StatementImport open={importing} onClose={() => setImporting(false)} onSaved={(ym) => openMonth(Number(ym.slice(5)) - 1, Number(ym.slice(0, 4)))} state={state} set={set} />
-
-      {folded ? (
-        <>
-          <FoldCard id="budget-flux" title="Où vont tes revenus" summary={totalIncome > 0 ? `budget prévu : ${eur0(totalIncome)} par mois, ${reste < 0 ? `il manque ${eur0(-reste)}` : `${fr(savingRate, 1)}\u00a0% épargnés`}` : 'aucun revenu prévu'}><FlowCard incomes={flowIncomes} groups={flowGroups} /></FoldCard>
-          <FoldCard id="budget-prevus" title="Mes montants prévus" summary={`Revenus ${eur0(totalIncome)} · fixes ${eur0(totalFixed)} · courantes ${eur0(totalCourantes)} · épargne ${eur0(totalSavings)}`}>
-            <p className="mb-3 text-[12.5px] text-ink-muted">{ownAmounts}</p>
-            {blocks}
-          </FoldCard>
-          <FoldCard id="budget-mois" title="Mois par mois" summary={[...(real!.income > 0 ? [real!] : []), ...before].map((r) => `${MONTHS[Number(r.ym.slice(5)) - 1]} ${eur0(r.left)}`).join(' · ') || 'réel et prévu, sur l’année'}>
-            <p className="text-[12.5px] text-ink-muted">Ce qu’il t’est resté les mois importés ; en plus clair, ce qui est prévu les autres mois. Clique sur un mois pour l’ouvrir.</p>
-            <MonthBars months={months} onMonth={openMonth} height={210} />
-          </FoldCard>
-        </>
-      ) : !editType && (
-        <FoldCard id="budget-mois" title="Mois par mois" summary="reste libre prévu, sur l’année"><MonthBars months={months} onMonth={openMonth} height={210} /></FoldCard>
-      )}
 
       {undo && (
         <Toast className="num inset-x-4 bottom-24 z-50 flex items-center justify-between gap-4 rounded-lg bg-ink px-4 py-3 text-sm text-bg-base shadow-xl md:inset-x-auto md:bottom-7 md:left-1/2 md:-translate-x-1/2">

@@ -169,6 +169,12 @@
       grid-column: span 1;
     }
   }
+  /* Commodities in half a line: two groups side by side, a third one under them on the whole width. */
+  @container (max-width: 720px) {
+    .commodity-groups > :last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+    }
+  }
   /* The summary of a folded card: beside the title when the card is wide, on its own line otherwise. */
   .fold-summary {
     order: 1;
@@ -355,6 +361,8 @@
 @media print {
   aside, header, nav, .no-print, [role='status'] { display: none !important; }
   body, #root, main { background: #fff !important; }
+  /* On screen the page scrolls inside the window; on paper it must run over every sheet, not stop at the first. */
+  #root > *, #main-scroll { display: block !important; height: auto !important; overflow: visible !important; }
   .bilan-print { color: #111; }
   .bilan-print [data-amount] { filter: none !important; transition: none !important; }
   .bilan-print section, .bilan-print > div { break-inside: avoid; }

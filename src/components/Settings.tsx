@@ -44,7 +44,7 @@ export default function Settings({
 
 
   return (
-    <div className="mx-auto flex max-w-[1160px] flex-col gap-5">
+    <div className="mx-auto flex max-w-page flex-col gap-5">
       <h1 className="font-display text-[22px] font-semibold text-ink">Réglages</h1>
       <PageTabs label="Réglages" tabs={TABS} value={tab} onChange={setTab} />
 

@@ -116,7 +116,7 @@ export default function RetirementTab({ state, set }: { state: AppState; set: (f
               <>
                 <div role="group" aria-label="Tes comptes retraite" className="border-b-[1.5px] border-line-soft py-2.5">
                   <div className="text-[14px] text-ink">Quels comptes sont pour ta retraite ?</div>
-                  <div className="mt-1.5 grid gap-1">
+                  <div className="mt-1.5 grid gap-x-7 gap-y-1 lg:grid-cols-2">
                     {accounts.map((a) => (
                       <label key={a.id} className="num flex cursor-pointer items-center gap-2.5 rounded-lg py-1 text-[14px] text-ink">
                         <input type="checkbox" checked={a.on} onChange={(e) => pick(a.id, e.target.checked)} className="h-[18px] w-[18px] accent-brand" />{a.name}<span className={`ml-auto ${a.on ? 'font-semibold text-ink' : 'text-ink-muted'}`}>{eur0(a.value)}</span>

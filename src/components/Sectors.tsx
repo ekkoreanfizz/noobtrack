@@ -57,7 +57,7 @@ export default function Sectors({ state }: { state: AppState }) {
   const choosePeriod = (p: SectorPeriod) => setPeriod(p);
 
   return (
-    <div className="mx-auto flex max-w-[1160px] flex-col gap-4">
+    <div className="mx-auto flex max-w-page flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-display text-[22px] font-semibold text-ink">Secteurs</h1>
