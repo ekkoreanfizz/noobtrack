@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { growthOf, isBank, marksOf, positionOf, startPlan, trendOf, twelveMonths, type Mark, type MarkKey, type Plan } from '@/valuation';
 import { usePeerPers, type Valuation } from '@/useValuation';
 import { useZones } from '@/components/analysis/value/useZones';
+import OldCloses from '@/components/OldCloses';
 import ValueBand from '@/components/analysis/value/ValueBand';
 import ZoneCards, { type Margin } from '@/components/analysis/value/ZoneCards';
 import Gauges from '@/components/analysis/value/Gauges';
@@ -13,12 +14,12 @@ type Tab = 'from' | 'why' | 'goal';
 const SOURCES = { yahoo: 'Yahoo Finance', sec: 'comptes officiels déposés à la SEC (États-Unis)', esef: 'rapports annuels officiels européens', cmc: 'CompaniesMarketCap' };
 
 /** « Prix »: the price against what the share usually costs, the zones where to look again, and why. Informs, never a signal. */
-export default function ValueSheet({ v, symbol, name, peers }: { v: Valuation; symbol: string; name: string; peers: { ticker: string; name: string }[] }) {
-  const zones = useZones(symbol), found = usePeerPers(symbol, peers, v.status === 'ok');
+export default function ValueSheet({ v, symbol, name, peers }: { v: Valuation & { reload: () => void }; symbol: string; name: string; peers: { ticker: string; name: string }[] }) {
+  const zones = useZones(symbol), found = usePeerPers(symbol, peers, v.status === 'ok' && !v.reading);
   const [picked, setPicked] = useState<Partial<Record<MarkKey, boolean>>>({}), [margin, setMargin] = useState<Margin>('10'), [mine, setMine] = useState<Plan | null>(null), [tab, setTab] = useState<Tab>('from'), [hot, setHot] = useState<number | null>(null);
   const marks = useMemo(() => (found.length > 1 ? marksOf(v.data, v.daily, v.divs, found) : v.marks), [v, found]), trend = useMemo(() => trendOf(v.daily), [v.daily]);
   if (v.status === 'loading' || !zones) return <p className="rounded-xl border border-line bg-bg-card px-4 py-3 text-[13.5px] text-ink-muted">Lecture de 10 ans de comptes et de cours… (la première fois peut prendre une vingtaine de secondes)</p>;
-  if (v.status === 'error') return <p className="rounded-xl border border-line bg-bg-card px-4 py-3 text-[13.5px] text-ink">Les comptes ou les cours n’ont pas pu être lus ({v.reason}). Rouvre la fiche dans quelques minutes pour réessayer.</p>;
+  if (v.status === 'error') return <p className="rounded-xl border border-line bg-bg-card px-4 py-3 text-[13.5px] text-ink">Les comptes ou les cours n’ont pas pu être lus ({v.reason?.replace(', réessaie dans un moment', '')}). {v.reading && 'L’appli réessaie toute seule. '}<button type="button" onClick={v.reload} className="font-semibold text-brand hover:underline">Réessayer</button></p>;
   const isOn = (m: Mark) => picked[m.key] ?? m.on, on = marks.filter(isOn), ok = v.status === 'ok', price = v.daily.at(-1)?.close ?? zones.price, ccy = ok ? v.ccy : zones.ccy;
   if (!price) return <p className="rounded-xl border border-line bg-bg-card px-4 py-3 text-[13.5px] text-ink">{v.reason}</p>;
   const pos = ok ? positionOf(price, on) : null, now = ok ? twelveMonths(v.data, 'eps')(Date.now()) : undefined, eps = now && now > 0 ? now : null, usual = marks.find((m) => m.key === 'per'), div = marks.find((m) => m.key === 'div');
@@ -27,6 +28,7 @@ export default function ValueSheet({ v, symbol, name, peers }: { v: Valuation; s
   const last = v.data.years?.at(-1)?.end.slice(0, 4), year12 = v.data.ttm?.eps !== undefined;
   return (
     <div className="flex flex-col gap-3.5">
+      {v.closes && <OldCloses info={v.closes} className="px-0.5 text-[13px] text-ink-muted" />}
       <ValueBand price={price} ccy={ccy} pos={pos} on={on} reason={v.reason} zones={zones} hot={hot} />
       {ok && <p className="px-0.5 text-[14px] text-ink-muted"><b className="text-ink">Une information, pas un signal.</b> « Chère » ne veut pas dire « à éviter », « bon marché » ne veut pas dire « à acheter ».</p>}
       <ZoneCards symbol={symbol} price={price} ccy={ccy} zones={zones.list} on={on} pos={pos} eps={eps} plan={known ? plan : null} own={!!mine} margin={margin} onMargin={setMargin} onHot={setHot} />

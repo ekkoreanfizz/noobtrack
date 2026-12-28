@@ -1,7 +1,7 @@
 import { said } from '../src/said';
 import type { SplitEvent } from './dividends';
 import { currencyOf } from './currency';
-import { emptySeries, FIELDS, perShare, readAccounts, readEsef, readRates, readSec, readSite, readSplits, sharesSince, yahoo, yearOf, type Field, type Series, type SiteData } from './valuationSources';
+import { emptySeries, FIELDS, orNone, perShare, readAccounts, readEsef, readRates, readSec, readSite, readSplits, sharesSince, yahoo, yearOf, type Field, type Series, type SiteData } from './valuationSources';
 
 /**
  * Ten years of figures per share for « Chère ou pas ? » (Fiche › Chère ou pas ?).
@@ -14,6 +14,8 @@ export type SourceKey = 'yahoo' | 'sec' | 'esef' | 'cmc';
 export interface ValueYear { end: string; eps?: number; fcf?: number; ocf?: number; bv?: number }
 export interface Balance { end: string; netDebt?: number; currentAssets?: number; liabilities?: number }
 
+/** The site of older years is searched page after page: the sheet does not wait for it longer. */
+const SITE_MS = 15000;
 const median = (a: number[]) => { const s = [...a].sort((x, y) => x - y), i = s.length >> 1; return s.length % 2 ? s[i] : (s[i - 1] + s[i]) / 2; };
 
 /**
@@ -74,9 +76,9 @@ export async function handleValuation(body: unknown): Promise<{ status: number; 
   try {
     const [acc, { splits, currency: listed }, found] = await Promise.all([
       readAccounts(symbol), readSplits(symbol),
-      yahoo(`/v1/finance/search?q=${encodeURIComponent(symbol)}&quotesCount=5&newsCount=0`) as Promise<{ quotes?: Record<string, string | undefined>[] }>,
+      (yahoo(`/v1/finance/search?q=${encodeURIComponent(symbol)}&quotesCount=5&newsCount=0`) as Promise<{ quotes?: Record<string, string | undefined>[] }>).catch(() => null),
     ]);
-    const info = found.quotes?.find((q) => q.symbol?.toUpperCase() === symbol.toUpperCase()), name = info?.longname ?? info?.shortname ?? symbol, sector = info?.sector ?? null;
+    const info = found?.quotes?.find((q) => q.symbol?.toUpperCase() === symbol.toUpperCase()), name = info?.longname ?? info?.shortname ?? symbol, sector = info?.sector ?? null;
     if (!acc.years.length || !acc.currency || !listed) return { status: 200, json: { reason: 'Yahoo Finance ne donne pas les comptes de cette entreprise.' } };
     const base = emptySeries(), shares = new Map<number, number>(), ends = new Map<number, string>();
     for (const y of acc.years) {
@@ -86,8 +88,11 @@ export async function handleValuation(body: unknown): Promise<{ status: number; 
       for (const f of FIELDS) if (p[f] !== undefined) base[f].set(k, p[f]!);
     }
     const quote = currencyOf(listed), safe = <T>(p: Promise<T | null>) => p.catch(() => null);
+    // Without its name, the dollar or the site of older years, the answer is shorter: read again sooner.
+    let partial = !found;
+    const short = () => { partial = true; return null; }, inTime = <T>(p: Promise<T | null>) => Promise.race([p, new Promise<null>((done) => setTimeout(() => done(short()), SITE_MS))]);
     const [toUsd, toQuote, site, sec, esef] = await Promise.all([
-      safe(readRates(acc.currency, 'USD')), quote ? safe(readRates(acc.currency, quote.code)) : null, safe(readSite(symbol, name)),
+      orNone(readRates(acc.currency, 'USD')).catch(short), quote ? orNone(readRates(acc.currency, quote.code)) : null, inTime(safe(readSite(symbol, name))),
       safe(readSec(symbol, name, splits, acc.currency)), /^[A-Z]{2}[A-Z0-9]{9}[0-9]$/.test(isin) ? safe(readEsef(isin, splits, acc.currency)) : null,
     ]);
     if (!toQuote || !quote) return { status: 200, json: { reason: 'Pas de taux de change pour comparer les comptes au cours.' } };
@@ -113,9 +118,9 @@ export async function handleValuation(body: unknown): Promise<{ status: number; 
       name, sector, industry: info?.industry ?? null, currency: listed, accounts: acc.currency, years,
       ttm: t && tp ? { end: t.end, eps: out(tp.eps, toQuote()), fcf: out(tp.fcf, toQuote()), ocf: out(tp.ocf, toQuote()) } : null,
       balance: acc.years.map((y): Balance => ({ end: y.end, netDebt: y.v.NetDebt, currentAssets: y.v.CurrentAssets, liabilities: y.v.TotalLiabilitiesNetMinorityInterest })),
-      sources: used, checked,
+      sources: used, checked, ...(partial ? { partial } : {}),
     };
-    cache.set(id, { at: Date.now(), json });
+    if (!partial) cache.set(id, { at: Date.now(), json });
     return { status: 200, json };
   } catch (e) {
     return { status: 502, json: { error: said(e) } };
