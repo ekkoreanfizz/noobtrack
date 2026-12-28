@@ -8,7 +8,7 @@ import { HELP } from '@/helpTexts';
 
 const WORD = { h: 'heures', j: 'jours', s: 'semaines', m: 'mois' };
 
-/** On the strip of the RSI, inside the chart: its number of candles, typed, and where it stands now. */
+/** Just over the strip of the RSI, on the volume, so as not to hide its line: its number of candles, typed, and where it stands now. */
 export default function RsiTag({ e }: { e: TitleEngine }) {
   const [days, setDays] = useState(savedDays), [text, setText] = useState(String(days)), [top, setTop] = useState<number | null>(null);
   useEffect(() => {
@@ -22,7 +22,7 @@ export default function RsiTag({ e }: { e: TitleEngine }) {
   const mood = now === null ? null : now <= RSI_LOW ? { t: 'Survendu', c: 'bg-gain text-white' } : now >= RSI_HIGH ? { t: 'Suracheté', c: 'bg-accent-red text-white' } : { t: 'Neutre', c: 'bg-bg-hover text-ink' };
   if (top === null) return null;
   return (
-    <div className="num absolute left-[54px] z-[3] flex items-center gap-2 rounded-md bg-bg-card/90 px-2 py-0.5 text-[12.5px] text-ink-muted" style={{ top: top + 5 }}>
+    <div className="num absolute left-[54px] z-[3] flex items-center gap-2 rounded-md bg-bg-card/90 px-2 py-0.5 text-[12.5px] text-ink-muted" style={{ top: top - 30 }}>
       <b className="font-semibold text-ink">RSI</b>
       <input inputMode="numeric" value={text} onChange={(x) => type(x.target.value)} onFocus={(x) => x.target.select()} onBlur={() => setText(String(days))} onKeyDown={(x) => { if (x.key === 'Enter') x.currentTarget.blur(); }}
         aria-label="Nombre de bougies du RSI" title={`De ${RSI_MIN} à ${RSI_MAX}`} className="input-base num w-[46px] rounded-md px-1 py-0 text-center text-[13px] font-semibold" />{WORD[e.unit]}<Help text={HELP.rsi} />

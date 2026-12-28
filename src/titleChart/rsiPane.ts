@@ -27,13 +27,13 @@ export function addRsiFills(chart: IChartApi, c: Palette, rows: Row[], values: (
 /** A thin strip under the candles, with the RSI and its two thresholds. Removing the series removes the strip. */
 export function addRsi(chart: IChartApi, c: Palette, rows: Row[], values: (number | null)[], word: string, px: (n: number) => number): ISeriesApi<SeriesType> {
   const s = chart.addSeries(LineSeries, {
-    color: c.f, lineWidth: word ? 2 : 3, priceLineVisible: false, lastValueVisible: true, priceFormat: whole,
+    color: c.f, lineWidth: word ? 2 : 1, priceLineVisible: false, lastValueVisible: true, priceFormat: whole,
     autoscaleInfoProvider: () => ({ priceRange: { minValue: 0, maxValue: 100 } }),
   }, 1);
   s.setData(rows.flatMap((r, i) => (values[i] === null ? [] : [{ time: timeOf(r[0]), value: values[i]!, ...(word ? {} : { color: values[i]! >= RSI_HIGH ? c.down : values[i]! <= RSI_LOW ? c.up : c.ink }) }])));
   for (const [price, color] of [[RSI_LOW, c.s], [RSI_HIGH, c.r]] as const) s.createPriceLine({ price, color: word ? color : price === RSI_HIGH ? c.down : c.up, lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: !word, title: '' });
   const [top, strip] = chart.panes();
-  top.setStretchFactor(5); strip.setStretchFactor(word ? 1 : 1.5);
+  top.setStretchFactor(5); strip.setStretchFactor(word ? 1 : 0.75);
   strip.priceScale('right').applyOptions({ scaleMargins: word ? { top: 0.06, bottom: 0.06 } : { top: 0, bottom: 0 } });
   if (word) createTextWatermark(strip, { horzAlign: 'left', vertAlign: 'top', lines: [{ text: ` RSI ${RSI_N} ${word}`, color: c.text, fontSize: px(11), fontFamily: getComputedStyle(document.body).fontFamily }] });
   return s;
