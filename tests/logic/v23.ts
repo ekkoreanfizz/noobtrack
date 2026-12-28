@@ -1,5 +1,6 @@
 import { PAGES, parseFundPage } from '../../server/sectorValues';
 import { parseCandles } from '../../server/priceHistory';
+import { dayMoves, dayPeriod, type DayQuotes } from '@/useDayMoves';
 import type { Candle } from '@/priceStats';
 import { SUBS, subSeries, subTickers } from '@/subSectors';
 import { FALLS, SECTOR_FUNDS, SECTORS, USUAL } from '@/sectorFunds';
@@ -80,6 +81,19 @@ for (const z of ['europe', 'us'] as const) {
   eq(`${z} : chaque grand secteur a son détail`, Object.keys(SUBS[z]).sort().join(), names);
   eq(`${z} : aucun ticker en double dans la liste lue`, new Set(subTickers(z)).size, subTickers(z).length);
 }
+
+// Secteurs, « Aujourd'hui » : variation de la séance, jamais deux jours différents.
+const D = '2026-12-23T16:30:00.000Z';
+const quotes: DayQuotes = new Map([...subTickers('europe'), ...Object.values(SECTOR_FUNDS.europe.funds), 'ERO.PA'].map((t) => [t, { changePercent: 1, marketTime: D }]));
+quotes.set('EUDF.DE', { changePercent: 4, marketTime: D });
+quotes.set('MC.PA', { changePercent: -9, marketTime: D });
+quotes.set('EXV1.DE', { changePercent: 8, marketTime: '2026-12-22T16:30:00.000Z' });
+const dm = dayMoves('europe', quotes)!, gapsOf = (n: string) => [...dm.subs].filter(([k]) => k.endsWith(`-${n}`)).map(([, g]) => g);
+eq('séance : marché et date', [dm.pct, dm.date, dm.big.size], [1, '2026-12-23', 11]);
+eq('séance : défense devant, luxe derrière (moyenne du panier)', [gapsOf('Défense'), gapsOf('Luxe')], [[3], [-2]]);
+eq('séance : cours d’un autre jour écarté', gapsOf('Banques'), []);
+eq('séance : marché non lu', dayMoves('europe', new Map()), null);
+eq('séance : mots selon le jour', [dayPeriod('2026-12-23', '2026-12-23').now, dayPeriod('2026-12-23', '2026-12-24').now.replace('\u00a0', ' ')], ['aujourd’hui', 'à la séance du 23 déc.']);
 
 // Yahoo laisse parfois la dernière séance sans clôture alors que son cours est là.
 const day = (d: string) => Date.parse(`${d}T08:00:00Z`) / 1000;

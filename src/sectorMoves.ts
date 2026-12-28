@@ -6,7 +6,8 @@ import { MARKET, SECTOR_FUNDS, SECTORS, USUAL } from '@/sectorFunds';
  * « Secteurs »: which sectors start again and which drop, over one period against the same length just before.
  * Everything is the sector fund's change minus the market fund's, in points. It describes, it does not predict.
  */
-export type SectorPeriod = '1S' | '1M' | '3M' | '6M' | '1A';
+/** '1J' = the session (`useDayMoves.ts`): it has no period before, so it is not in `SECTOR_PERIODS`. */
+export type SectorPeriod = '1J' | '1S' | '1M' | '3M' | '6M' | '1A';
 export interface PeriodDef { id: SectorPeriod; /** 7 = the week since Monday, not the last 7 days. */ days: number; /** The start is moved by this many days to see if the sign holds. */ shift: number; /** Under this gap, « pas net ». */ min: number; name: string; now: string; before: string }
 export const SECTOR_PERIODS: PeriodDef[] = [
   { id: '1S', days: 7, shift: 1, min: 1, name: 'Cette semaine, depuis lundi', now: 'cette semaine', before: 'la semaine d’avant' },

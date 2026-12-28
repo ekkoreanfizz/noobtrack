@@ -76,6 +76,13 @@ with sync_playwright() as p:
         every_btn.click(); res['valorisations en panne : fiche']='non lu' in sheet()
         page_marche(pg,'Jour'); pg.wait_for_timeout(600); res['Marché : plus de carte des secteurs']=pg.get_by_role('region',name='Secteurs devant et derrière').count()==0
         nav()
+        pg.get_by_role('button',name='Grands secteurs').click(); pg.get_by_role('button',name='Europe',exact=True).click(); pg.get_by_role('button',name='Aujourd’hui',exact=True).click(); band.get_by_text('En tête').wait_for(); t=norm(band.inner_text())
+        res['aujourd’hui : phrase et marché']='En tête : l’énergie (+2,0). En queue : les matériaux (−3,0).' in t and 'gagne 1,0 % aujourd’hui' in t
+        res['aujourd’hui : barres']=race.get_by_role('button').count()==11 and '+2,0' in norm(race.get_by_role('button').first.inner_text())
+        res['aujourd’hui : fiche sans période d’avant']='2,0 points de mieux que le marché aujourd’hui.' in focus() and 'Sa courbe depuis lundi' in focus()
+        big.get_by_role('button',name='Défense').click(); pg.wait_for_timeout(300); t=norm(every.inner_text())
+        res['aujourd’hui : tout le détail, sans tableau']='WisdomTree' in t and '+3,0' in t and tab.count()==0
+        pg.get_by_role('button',name='1M',exact=True).first.click(); pg.wait_for_timeout(300); res['retour à 1M : le tableau revient']=tab.count()==1
         pg.route('**/api/historique',lambda r: js(r,{},500)); pg.reload(); pg.wait_for_timeout(1200); nav()
         res['cours en panne : message']=pg.get_by_text('Les cours des secteurs n’ont pas pu être lus').count()==1
     except Exception as e: errs.append(str(e)[:400])

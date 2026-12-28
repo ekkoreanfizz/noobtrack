@@ -4,7 +4,7 @@ paths:
   - "src/components/{market,agenda,sectors}/**"
   - "src/components/dashboard/BriefCard.tsx"
   - "src/{recap,recapText,newsKind,weekSummary,brief,marketDays,dayGain,agenda,agendaCompanies,sectorMoves,breadth,sectorFunds,sectorRotation,subSectors}.ts"
-  - "src/{useWeek,useIndices,useSeen,useAgenda,useSectors,useBreadth,useSubSectors}.ts"
+  - "src/{useWeek,useIndices,useSeen,useAgenda,useSectors,useBreadth,useSubSectors,useDayMoves}.ts"
   - "server/{market,agenda,commodities,futuresContract,sectorValues,sectorBreadth,scores}.ts"
   - "{agenda,actualite}.json"
   - "tests/logic/v29.ts"
@@ -40,6 +40,7 @@ paths:
   Carte `BigMoves` (5 devant, 5 derrière) et onglet « Tout le détail » : `AllSectors`, puis carte des rotations, fiche complète et tableau des 11 grands secteurs (choix d'Aubin : rien à déplier).
   Un cours manquant dans un panier = pas de chiffre. Pas de « cher ou pas » par sous-secteur (aucune source).
 - Pas de carte de secteurs dans Marché (choix d'Aubin, 28/12/2026) : la page Secteurs suffit.
+- « Aujourd’hui » dans Secteurs (`'1J'`, `useDayMoves.ts`, demandé le 28/12/2026) : variation de chaque cotation, hors `SECTOR_PERIODS` (pas de période d’avant) ; mêmes cartes, courbe de la semaine, ni carte des rotations ni tableau.
 
 ## Agenda
 - `components/Agenda.tsx` + `components/agenda/*`, calcul `agenda.ts`, `useAgenda.ts`. Taux, inflation et emploi = `agenda.json` (racine, dates des calendriers officiels, heures de Paris), lu sur GitHub `main` par `/api/agenda` :

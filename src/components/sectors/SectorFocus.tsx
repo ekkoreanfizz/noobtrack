@@ -4,7 +4,7 @@ import { fr } from '@/format';
 import { SECTORS } from '@/sectorFunds';
 import { SECTOR_PERIODS, type PeriodDef, type SectorLine, type SectorView } from '@/sectorMoves';
 import { signed } from '@/components/sectors/RotationMap';
-import SectorCurve from '@/components/sectors/SectorCurve';
+import { CurveOf } from '@/components/sectors/SectorCurve';
 import { SECTOR_ICON } from '@/components/sectors/sectorIcon';
 import { VERDICT_HINT } from '@/components/sectors/SectorSheet';
 
@@ -24,8 +24,8 @@ export default function SectorFocus({ view, period, line, share, wide: b }: { vi
           <p className="num text-[13px] text-ink-muted">{share ? `${fr(share, 0)}\u00a0% de tes titres` : 'Pas dans tes titres'}</p>
         </div>
       </div>
-      {g && <p className="num text-[15px] leading-snug text-ink"><b className="font-semibold">{fr(Math.abs(g.gap), 1)} points de {g.gap >= 0 ? 'mieux' : 'moins'} que le marché</b> {period.now}, {g.before * g.gap >= 0 ? 'comme' : 'alors qu’il faisait'} {g.before * g.gap >= 0 ? period.before : `${better(g.before)} ${period.before}`}.</p>}
-      <SectorCurve pts={line.pts} market={view.market} period={period} name={info.short} />
+      {g && <p className="num text-[15px] leading-snug text-ink"><b className="font-semibold">{fr(Math.abs(g.gap), 1)} point{Math.abs(g.gap) >= 1.95 ? 's' : ''} de {g.gap >= 0 ? 'mieux' : 'moins'} que le marché</b> {period.now}{!period.before ? '' : g.before * g.gap >= 0 ? `, comme ${period.before}` : `, alors qu’il faisait ${better(g.before)} ${period.before}`}.</p>}
+      <CurveOf pts={line.pts} market={view.market} period={period} name={info.short} />
       {!b && (
         <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-2 text-[13px]">
           <dt className="text-ink-muted">Dedans</dt><dd className="text-ink">{info.inside}</dd>

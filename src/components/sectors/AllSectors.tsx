@@ -4,7 +4,7 @@ import { SECTORS } from '@/sectorFunds';
 import { MOVE_LABEL, type PeriodDef, type SectorView } from '@/sectorMoves';
 import { subKey, type SubLine } from '@/useSubSectors';
 import { signed } from '@/components/sectors/RotationMap';
-import SectorCurve from '@/components/sectors/SectorCurve';
+import { CurveOf } from '@/components/sectors/SectorCurve';
 import SubBars from '@/components/sectors/SubBars';
 
 /** Everything in one place: the 11 sectors, best first, each with all it holds. A click on a line opens its curve. */
@@ -18,7 +18,7 @@ export default function AllSectors({ view, subs, period, picked, onPick }: { vie
   useEffect(() => { if (picked) document.getElementById(`sous-secteur-${picked}`)?.scrollIntoView({ block: 'center' }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const under = open && (
     <div className="px-2 pb-3 pt-1">
-      <SectorCurve pts={open.pts} market={view.market} period={period} name={open.sub.name} />
+      <CurveOf pts={open.pts} market={view.market} period={period} name={open.sub.name} />
       <p className="text-[12px] text-ink-muted">D’après : {open.sub.label}.{open.gaps[period.id]?.move ? ` Mouvement : ${MOVE_LABEL[open.gaps[period.id]!.move!].toLowerCase()}.` : ''}</p>
     </div>
   );
