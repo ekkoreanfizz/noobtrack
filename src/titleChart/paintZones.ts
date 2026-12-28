@@ -81,30 +81,24 @@ export class ZonePainter implements ISeriesPrimitive<Time> {
     return r.length ? [this.e.X(msOf(r.reduce((a, b) => (far(b) < far(a) ? b : a))[0])), this.e.Y(q.price)] : null;
   }
 
-  /** Circles what the price already did: an oval on each contact, red arrow where it was pushed back, blue one where it bounced; in green, the supports it would meet next. */
+  /** What the price already did with a zone: a red arrow where it was pushed back, a blue one where it bounced. No oval (Aubin). */
   private marks(x: Pen, w: number) {
-    const { c, bands, zones, now, today, X, Y, px } = this.e, u = px(1), oval = (cx: number, cy: number, rx: number, ry: number, rgb: string, edge: string) => { x.beginPath(); x.ellipse(cx, cy, rx, ry, 0, 0, 7); x.fillStyle = `rgba(${rgb},.42)`; x.fill(); x.strokeStyle = edge; x.lineWidth = 1.5; x.stroke(); };
+    const { c, zones, Y, px } = this.e;
     const arrow = (cx: number, y: number, up: boolean) => {
       const k = up ? 1 : -1, h = px(13), a = px(5);
       x.beginPath(); x.moveTo(cx, y); x.lineTo(cx - a, y + k * a * 1.3); x.lineTo(cx - a * 0.4, y + k * a * 1.3); x.lineTo(cx - a * 0.4, y + k * h); x.lineTo(cx + a * 0.4, y + k * h); x.lineTo(cx + a * 0.4, y + k * a * 1.3); x.lineTo(cx + a, y + k * a * 1.3); x.closePath();
       x.strokeStyle = c.halo; x.lineWidth = 3; x.stroke(); x.fillStyle = up ? c.s : c.r; x.fill();
     };
-    for (const l of bands) for (const q of l.touches) { const p = this.spot(q); if (p && p[0] > 0 && p[0] < w) oval(p[0], p[1], px(11), px(11), c.oval.on, `rgba(${c.oval.on},.9)`); }
     for (const z of zones) {
-      const mid = (Y(z.hi) + Y(z.lo)) / 2, tall = Math.min(Math.max((Y(z.lo) - Y(z.hi)) / 2 + 5 * u, px(10)), px(60)), seen: NonNullable<typeof z.pts>[] = [];
+      const mid = (Y(z.hi) + Y(z.lo)) / 2, tall = (Y(z.lo) - Y(z.hi)) / 2, seen: NonNullable<typeof z.pts>[] = [];
       if (!(Math.abs(mid) < 1e6)) continue;
-      /* The contacts of a same summit or a same low are circled together. */
+      /* The contacts of a same summit or a same low count for one. */
       for (const q of [...(z.pts ?? [])].sort((a, b) => a.date.localeCompare(b.date))) { const g = seen[seen.length - 1]; if (g && monthOf(Date.parse(q.date)) - monthOf(Date.parse(g[g.length - 1].date)) <= 8) g.push(q); else seen.push([q]); }
       for (const g of seen) {
         const at = g.flatMap((q) => { const p = this.spot(q); return p ? [{ x: p[0], y: p[1], top: q.top }] : []; });
         if (!at.length) continue;
-        const a = Math.min(...at.map((p) => p.x)), b = Math.max(...at.map((p) => p.x));
-        if (b < 0 || a > w) continue;
-        oval((a + b) / 2, mid, (b - a) / 2 + px(13), tall, c.oval.on, `rgba(${c.oval.on},.95)`);
-        for (const top of [true, false]) { const same = at.filter((p) => p.top === top); if (!same.length) continue; const p = same.reduce((m, q) => ((top ? q.y < m.y : q.y > m.y) ? q : m)); arrow(p.x, top ? Math.max(Math.min(p.y, mid - tall), mid - tall - px(24)) - px(5) : Math.min(Math.max(p.y, mid + tall), mid + tall + px(24)) + px(5), !top); }
+        for (const top of [true, false]) { const same = at.filter((p) => p.top === top); const p = same.length ? same.reduce((m, q) => ((top ? q.y < m.y : q.y > m.y) ? q : m)) : null; if (p && p.x > 0 && p.x < w) arrow(p.x, top ? Math.max(Math.min(p.y, mid - tall), mid - tall - px(24)) - px(5) : Math.min(Math.max(p.y, mid + tall), mid + tall + px(24)) + px(5), !top); }
       }
-      const x0 = X(today), room = w - x0;
-      if (z.color === 's' && z.hi < now && room > px(130)) oval(x0 + room * 0.42, mid, Math.min(px(30), room * 0.16), tall, c.oval.next, c.r);
     }
   }
 

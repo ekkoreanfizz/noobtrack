@@ -78,7 +78,13 @@ with sync_playwright() as p:
     res['un seul RSI : dans le graphique, sans bouton']=dlg.get_by_role('button',name='RSI',exact=True).count()==0 and dlg.get_by_label('Nombre de bougies du RSI').count()==1
     b('Volume').click(); pg.wait_for_timeout(300); off=aff()['volume']; muet='barres du bas' not in note(); b('Volume').click(); pg.wait_for_timeout(300); res['volume : se masque et revient, choix gardé']=not off and muet and aff()['volume'] and 'barres du bas' in note()
     vue=lambda: hash(box.screenshot()); allume=vue(); b('Contacts').click(); pg.wait_for_timeout(300); eteint=vue(); sans=aff()['marques']; b('Contacts').click(); pg.wait_for_timeout(300)
-    res['contacts : ovales et flèches, masqués d’un clic']=allume!=eteint and not sans and aff()['marques']
+    res['contacts : flèches masquées d’un clic']=allume!=eteint and not sans and aff()['marques']
+    traits=lambda: [x for x in garde().get('droites',[]) if x.get('ink')]; r=box.bounding_box(); X=lambda k: r['x']+r['width']*k; H=lambda k: r['y']+r['height']*k
+    b('Stylo').click(); pg.mouse.move(X(.55),H(.62)); pg.mouse.down()
+    for k in range(1,16): pg.mouse.move(X(.55+k*.015),H(.62+(.1 if k%8>3 else 0)+k*.002))
+    pg.mouse.up(); pg.wait_for_timeout(300); un=traits(); pg.keyboard.press('Escape')
+    pg.mouse.click(X(.55),H(.62)); pg.wait_for_timeout(300); choisi=dlg.get_by_role('group',name='Tracé sélectionné').count()==1 and 'stylo' in dlg.get_by_role('group',name='Tracé sélectionné').inner_text(); pg.keyboard.press('Delete'); pg.wait_for_timeout(300)
+    res['stylo : dessine, se choisit, se supprime']=len(un)==1 and len(un[0]['ink'])>4 and choisi and not traits()
     for u,w in (('1H','heure'),('1J','jour'),('1S','semaine')):
         b(u).click(); pg.wait_for_timeout(1200); res[f'bougies {u}']=f'une bougie = 1 {w}' in note() and b(u).get_attribute('aria-pressed')=='true'
         pg.screenshot(path=f'{OUT}/graphique_{u}.png')

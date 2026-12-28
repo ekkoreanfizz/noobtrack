@@ -1,7 +1,8 @@
 /*
  * Zones read by eye on the monthly charts of Le Podcast de la Bourse: prices are therefore
- * approximate, and counted in the shares of `CHECKED` (Interparfums gave 1 free for 20 on 8 July 2026, after the video:
- * read 17-20.8 and 6.3-9.7). Monthly drawings only, the most recent video of each title. `line`: the band under the lows
+ * approximate, and counted in the shares of `CHECKED`. Interparfums: his chart leaves out free shares of 2020 and 2021 (its
+ * 2019 close is 21 % over the company's own, once adjusted) and the 1 for 20 of July 2026 came after. His zone, read 17-20.8,
+ * is put back on the candles it rests on (2017 and March 2020); the one at 6.3-9.7 rests on nothing once they are right. Monthly drawings only, the most recent video of each title. `line`: the band under the lows
  * [month, price, a month's slope, contacts]; `up`: how far above it its parallel over the tops was drawn, and its contacts.
  */
 /** [month, price, a month's slope, contacts] */
@@ -71,7 +72,7 @@ const ZONES: Record<string, Record<string, [number, number][]>> = {
     'OSE.PA': [[2.6, 3.1]], 'XYL': [[73.5, 79], [50, 60]], 'BABA': [[52, 62]], 'PANW': [[212, 221], [119, 127], [87, 98]],
   },
   '2026-06-26': {
-    'RI.PA': [[56, 61.7], [37, 46.5], [16, 22.5]], 'ITP.PA': [[16.2, 19.8], [6, 9.2]], 'BVI.PA': [[24.4, 24.9], [20.3, 21], [14.6, 15.6]], 'VETO.PA': [[33.5, 43]],
+    'RI.PA': [[56, 61.7], [37, 46.5], [16, 22.5]], 'ITP.PA': [[13.4, 16.4]], 'BVI.PA': [[24.4, 24.9], [20.3, 21], [14.6, 15.6]], 'VETO.PA': [[33.5, 43]],
     'SW.PA': [[40.8, 46], [25.7, 29.7], [14.9, 18.8]], 'ERF.PA': [[44, 48.7], [24, 30]], 'RBT.PA': [[762, 775], [492, 560]], 'IPS.PA': [[31, 33.8], [15.4, 18.1]], 'SCHP.PA': [[62.5, 68.8]],
     'FR.PA': [[6.6, 8.9], [2.4, 3.9]], 'BN.PA': [[45.5, 47.2], [30.3, 34.3]], 'ACN': [[121, 139], [64, 83]], 'UNH': [[205, 273], [437, 450]], 'AXON': [[328, 340]], 'VIV.PA': [[2.85, 3]],
     'VLTSA.PA': [[5.75, 5.95]],

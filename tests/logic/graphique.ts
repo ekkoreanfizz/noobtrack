@@ -14,6 +14,7 @@ import { reachedOn } from '@/titleChart/store';
 import { span } from '@/titleChart/text';
 import { longTiles, shortTiles } from '@/titleChart/tiles';
 import type { Figure, Row, Slant } from '@/titleChart/types';
+import { thin } from '@/titleChart/pointer';
 import { bandOf, drawingOf, splitsFrom, standing, videoOf } from '@/titleChart/videoZones';
 import { channelTop, oldTops, tighten, lastHigh, broken, brokenSince, lastLow, pastOf, refusals } from '@/titleChart/zones';
 
@@ -87,7 +88,8 @@ const row = (i: number, o: number, h: number, l: number, c: number, v = 100): Ro
   eq('RSI : 10 bougies avant la première valeur, entre 0 et 100', [d.mood('m').findIndex((v) => v !== null), d.mood('m').every((v) => v === null || (v >= 0 && v <= 100))], [10, true]);
   eq('l’appli seule : ni zones ni bande de la vidéo', [aloneData(drawn).video, aloneData(drawn).band], [null, null]);
   const deux = [{ date: '2027-03-01', from: 1, to: 2 }], avant = [{ date: '2026-07-08', from: 20, to: 21 }];
-  eq('split : les prix lus dans la vidéo suivent ceux de Yahoo', [drawingOf('ITP.PA', deux)?.zones, drawingOf('ITP.PA', avant)?.zones, drawingOf('SU.PA', deux)?.line?.slice(1, 3), drawingOf('SU.PA', deux)?.up?.[0]], [[[8.1, 9.9], [3, 4.6]], [[16.2, 19.8], [6, 9.2]], [30.15, 0.905], 42.5]);
+  eq('split : les prix lus dans la vidéo suivent ceux de Yahoo', [drawingOf('ITP.PA', deux)?.zones, drawingOf('ITP.PA', avant)?.zones, drawingOf('SU.PA', deux)?.line?.slice(1, 3), drawingOf('SU.PA', deux)?.up?.[0]], [[[6.7, 8.2]], [[13.4, 16.4]], [30.15, 0.905], 42.5]);
+  eq('stylo : un trait droit garde ses deux bouts, un angle garde sa pointe', [thin([[0, 0], [5, 0.2], [10, 0]]), thin([[0, 0], [5, 9], [10, 0]]).length], [[[0, 0], [10, 0]], 3]);
   eq('split : la bande de février aussi', [bandOf('LR.PA', mc(400), deux)?.line[1], bandOf('LR.PA', mc(400))?.line[1]], [5.45, 10.9]);
   eq('split : cherché seulement pour un titre dessiné', [splitsFrom('ZZZ.PA'), splitsFrom('MC.PA')], [null, '2026-12-28']);
   eq('vidéo : le titre dessiné, sinon rien', [videoOf('SU.PA')?.date, videoOf('ZZZ.PA')], ['2026-12-18', null]);

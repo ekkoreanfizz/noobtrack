@@ -18,7 +18,7 @@ import { channelTile, longTiles, shortTiles, type Tile } from '@/titleChart/tile
 import type { Alert, Anchor, Drawn, Figure, LineRole, Order, Reading, Row, Slant, TitleStore, Unit, Zone, ZoneItem } from '@/titleChart/types';
 import { onLine } from '@/titleChart/zones';
 
-export type Tool = 'zone' | 'droite' | 'horizontale' | 'canal' | 'mesure' | 'alerte';
+export type Tool = 'zone' | 'stylo' | 'droite' | 'horizontale' | 'canal' | 'mesure' | 'alerte';
 export interface DrawnZone { id: string | null; lo: number; hi: number; first: string; color: 's' | 'r'; pts?: ZoneItem['zone']['pts'] }
 export type DrawnBand = Slant & { id: LineRole; color: 's' | 'r' };
 export interface Said { text: string; tone?: 'up' | 'down' | 'moi' | 'f' | 'plain' }
@@ -39,7 +39,7 @@ export class TitleEngine {
   tiles: Tile[] = [];
   off = new Set<string>();
   signs: Sign[] = []; recentSigns: Sign[] = []; figures: Figure[] = [];
-  tool: Tool | null = null; pts: Anchor[] = []; mouse: Anchor | null = null; measure: [Anchor, Anchor] | null = null;
+  tool: Tool | null = null; pts: Anchor[] = []; mouse: Anchor | null = null; /** The stroke being drawn. */ ink: Anchor[] = []; measure: [Anchor, Anchor] | null = null;
   sel: Drawn | Alert | null = null; zsel: string | null = null;
   magnet = true; past: string[] = []; free = false;
   store: TitleStore;
@@ -96,6 +96,8 @@ export class TitleEngine {
   }
   /** The library only places whole candles: in between, the place is worked out. */
   X = (t: number) => { const p = this.posOf(t), i = Math.floor(p), ts = this.chart.timeScale(), at = (k: number) => ts.logicalToCoordinate(k as never) ?? 0; return at(i) + (at(i + 1) - at(i)) * (p - i); };
+  /** Time at a place on the axis, between two candles too. */
+  timeAt(p: number): number { const a = this.axis, i = Math.min(Math.max(Math.floor(p), 0), a.length - 2); return a[i] + (a[i + 1] - a[i]) * Math.min(Math.max(p - i, 0), 1); }
   /** The candle that holds a date, whatever a candle stands for. */
   at(iso: string): number {
     const s = this.rows;
@@ -286,7 +288,7 @@ export class TitleEngine {
     else { this.store.droites = this.store.droites.filter((d) => d !== s); this.store.alertes = this.store.alertes.filter((d) => d !== s); this.sel = null; }
     this.save();
   }
-  setTool(t: Tool | null) { this.tool = this.tool === t ? null : t; this.pts = []; this.mouse = null; this.measure = null; this.sel = null; this.zsel = null; this.draw(); this.emit(); }
+  setTool(t: Tool | null) { this.tool = this.tool === t ? null : t; this.pts = []; this.ink = []; this.mouse = null; this.measure = null; this.sel = null; this.zsel = null; this.draw(); this.emit(); }
   zoneOf(id: string | null): Zone | null { return this.reading.zones.find((z) => z.zone.id === id)?.zone ?? null; }
 
   /* ---- Words ---- */

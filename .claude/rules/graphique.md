@@ -28,7 +28,9 @@ paths:
 - `lastHigh` = dernier grand sommet en résistance (sous le corps si d'autres sommets ont buté là), pas s'il se confond avec le haut du canal.
 - Zones des vidéos `videoZones.ts` : prix relevés dans les vidéos publiques, toujours avec leur date, jamais ceux des vidéos réservées aux abonnés (dépôt public) ; clôture d'un mois sous la zone = « cassée depuis la vidéo ».
   Prix comptés en actions du jour `CHECKED` ; un split ou des actions gratuites donnés après sont appliqués tout seuls (`drawingOf`, `useSplits.ts`). Nouvelle vidéo : relever les prix tels quels, sauf s'il y a eu un split entre sa date et `CHECKED`.
-- Bouton Contacts (`marks` dans `paintZones.ts`, demande d'Aubin du 28/12/2026 « comme lui ») : ovale jaune = le cours a touché la zone, flèche rouge = repoussé, flèche bleue = rebond, ovale vert = soutien plus bas, sans dire que le cours ira. Allumé au départ, en semaines et en mois.
+- Bouton Contacts (`marks` dans `paintZones.ts`) : flèche rouge = repoussé, flèche bleue = rebond, en semaines et en mois. Pas d'ovales (Aubin, 28/12/2026).
+- Stylo (`Drawn.ink`, `thin` dans `pointer.ts`) : trait à main levée, noir au départ, gardé avec les autres tracés.
+- Comment Tino fait ses zones (348 zones) : bougies en mois ; un prix touché plusieurs fois (63 %, contre 51 % au hasard), souvent un ancien plafond devenu plancher (39 % contre 29 %) ; bords sur les mèches et les corps ; épaisseur médiane 11 %. Ses vieux cours peuvent oublier des actions gratuites (Interparfums) : replacer la zone sur les bougies qu'elle touche chez lui.
   `BANDS` = droites de Tino ; un support cassé de 5 % en clôture mensuelle depuis la vidéo disparaît (`standing`).
 - Titre sans vidéo : `reading.ts` montre les 3 meilleures zones calculées sous le cours (`TitleData.floors`) ; « support le plus proche » ajouté seulement en Complet ou s'il y a une vidéo.
 - `compare.ts` (`Whose` dans les réglages du graphique : tracés de Tino, de l'appli, ou les deux ; `aloneData` = le titre lu sans les vidéos).

@@ -13,6 +13,7 @@ export default function ChartBar({ e }: { e: TitleEngine }) {
   else if (line) { name = `${e.zsel === 'tendance' ? 'Bande de soutien' : 'Bande du haut'} · ${np(onLine(line, e.today))}${d.eu} aujourd’hui`; text = line.brokenAt ? 'Glisse la bande' : 'Glisse la bande, ou un rond pour l’incliner'; }
   else if (sel && 'up' in sel) { name = 'Alerte'; text = `quand le cours ${sel.v < now ? 'descend' : 'monte'} à ${nf(sel.v)}${d.eu} (${gap(sel.v)}), dans « À regarder aujourd’hui »`; }
   else if (sel && sel.h) { name = 'Droite horizontale'; text = `${nf(sel.v!)}${d.eu} (${gap(sel.v!)})`; }
+  else if (sel?.ink) { name = 'Trait au stylo'; text = 'Glisse-le pour le déplacer'; }
   else if (sel) {
     const at = e.rows.length - 1, v = e.valueAt(sel, at), w = sel.off ? e.valueAt(sel, at, sel.off) : null;
     name = w === null ? 'Droite' : 'Canal'; text = w === null ? `${nf(v)}${d.eu} aujourd’hui (${gap(v)})` : `${nf(Math.min(v, w))} – ${nf(Math.max(v, w))}${d.eu} aujourd’hui`;
