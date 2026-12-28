@@ -29,6 +29,9 @@ const ISIN = /^[A-Z]{2}[A-Z0-9]{9}\d$/;
 /** Yahoo's symbol of a line, null for a line it does not quote. */
 export const symbolOf = (p: { ticker: string }, daily?: { symbol?: string }): string | null => daily?.symbol ?? (ISIN.test(p.ticker.toUpperCase()) ? null : p.ticker);
 
+/** A fund hedged against currencies (« Hedged », « couvert ») does not follow the dollar. */
+export const isHedged = (name: string) => /\bhedged\b|\bcouvert(e|ure)?\b/i.test(name) && !/unhedged/i.test(name);
+
 /** The same title held in two accounts counts once. */
 export function riskLines(positions: ComputedPosition[], holdings: Holding[], symbol: (p: ComputedPosition) => string | null): RiskLine[] {
   const m = new Map<string, RiskLine>();
@@ -81,7 +84,7 @@ export const CRISES = [
   { id: '2022', name: 'hausse des taux', months: 9, dates: 'du 3 janvier au 12 octobre 2022' },
 ];
 export type CrisisResults = Record<string, { changes: Record<string, number | null> } | { error: string }>;
-export interface CrisisLoss { id: string; loss: number; pct: number; /** Lines counted with an index, not listed yet. */ byIndex: string[]; /** Lines left out: no price then, and no fair index. */ left: string[] }
+export interface CrisisLoss { id: string; loss: number; pct: number; /** Value of the lines counted. */ base: number; /** Lines counted with an index, not listed yet. */ byIndex: string[]; /** Lines left out: no price then, and no fair index. */ left: string[] }
 
 export function crisisLosses(lines: RiskLine[], res: CrisisResults): CrisisLoss[] {
   const change = (s: string | null, id: string) => { const r = s ? res[s] : undefined; return r && 'changes' in r ? r.changes[id] : null; };
@@ -94,7 +97,7 @@ export function crisisLosses(lines: RiskLine[], res: CrisisResults): CrisisLoss[
       if (own === null || own === undefined) byIndex.push(l.name);
       loss += (l.value * pct) / 100; base += l.value;
     }
-    return { id, loss, pct: base ? (loss / base) * 100 : 0, byIndex, left };
+    return { id, loss, pct: base ? (loss / base) * 100 : 0, base, byIndex, left };
   });
 }
 

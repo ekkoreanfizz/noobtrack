@@ -20,7 +20,7 @@ with sync_playwright() as p:
     res['recherche auto à l’ouverture']=len(calls)==1 and calls[0].get('from','')<=f'{y}-06-01'
     t=norm(pg.inner_text('main'))
     res['bandeau 3 dividendes trouvés']='3 dividendes trouvés' in t
-    res['à venir : 3 versements estimés']='Attendu sur 12 mois' in t and 'juin' in t and 'oct' in t
+    res['à venir : 3 versements estimés']='par mois en moyenne' in t and 'juin' in t and 'oct' in t
     pg.screenshot(path='out/div_card.png')
     pg.get_by_role('button',name='Vérifier ›').click(); pg.wait_for_timeout(400)
     d=pg.get_by_role('dialog'); dt=norm(d.inner_text())

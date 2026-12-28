@@ -2,13 +2,15 @@ import type { Holding } from '@/types';
 import type { ComputedPosition } from '@/positions';
 import { breakdown, exposureOf, isFund, UNKNOWN } from '@/exposure';
 import { exposurePositions } from '@/exposureLines';
+import { assetClass } from '@/allocation';
+import Help from '@/components/analysis/Help';
 import { fr } from '@/format';
 
-/** Funds that invest mostly in the same country, and where the whole money goes (countries, then the biggest sector). */
+/** Share funds that invest mostly in the same country (a bond fund lends money, it holds none of these shares), and where the whole money goes (countries, then the biggest sector). */
 export function overlapOf(positions: ComputedPosition[], holdings: Holding[]) {
   const holdingOf = (p: ComputedPosition) => holdings.find((h) => h.ticker === p.ticker && h.envelopeId === p.envelopeId);
   const expo = exposurePositions(positions, holdings);
-  const funds = expo.kept.filter((p) => isFund(holdingOf(p))).map((p) => ({ name: p.name, value: p.value, countries: exposureOf(holdingOf(p)).countries }));
+  const funds = expo.kept.filter((p) => isFund(holdingOf(p)) && assetClass(holdingOf(p), p.name) === 'Actions').map((p) => ({ name: p.name, value: p.value, countries: exposureOf(holdingOf(p)).countries }));
   // The country the most money of the funds goes to.
   const byCountry = new Map<string, number>();
   for (const f of funds) for (const [c, pct] of Object.entries(f.countries)) if (c !== UNKNOWN) byCountry.set(c, (byCountry.get(c) ?? 0) + (f.value * pct) / 100);
@@ -42,8 +44,9 @@ export function OverlapLine({ positions, holdings }: { positions: ComputedPositi
   const { same, main } = overlapOf(positions, holdings);
   if (same.length < 2 || !main) return null;
   return (
-    <p className="num mt-2 border-t border-line-soft pt-2.5 text-[13.5px] text-ink" title="Les plus grandes entreprises de ce pays s’y retrouvent plusieurs fois. Calculé avec les pays connus de chaque fonds, pas entreprise par entreprise.">
-      <b className="font-semibold">ETF qui se recoupent</b> : {same.map((f) => `${f.name} (${fr(f.pct, 0)}\u00a0%)`).join(' et ')}, surtout {main === 'États-Unis' ? 'aux États-Unis' : `en ${main}`}.
+    <p className="mt-auto border-t border-line-soft pt-2.5 text-[13px] text-ink-muted">
+      <b className="font-semibold text-ink">{same.length} ETF se recoupent</b> : ils suivent surtout {main === 'États-Unis' ? 'les États-Unis' : `le même pays (${main})`}, avec les mêmes grandes entreprises.
+      <Help text={`${same.map((f) => `${f.name} : ${fr(f.pct, 0)}\u00a0%`).join('\n')}\n\nCalculé avec les pays connus de chaque ETF d’actions, pas entreprise par entreprise.`} />
     </p>
   );
 }
