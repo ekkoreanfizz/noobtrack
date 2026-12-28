@@ -1,1 +1,5 @@
-- Tes comptes : le gain du jour et le gain « Global » de chaque compte sont centrés, avec un nom plus simple
+- Investissements plus simple : les chiffres répétés sont enlevés, un seul pourcentage en haut, et l'onglet Performance explique les autres
+- Page d'un compte plus courte : les secteurs et les pays tiennent sur une ligne, « Voir » les ouvre
+- Dividendes et Mon risque allégés : la projection sur 20 ans est repliée, les ETF qui se recoupent tiennent en une phrase
+- Marché : les matières premières sont juste sous le cadre brun, avec leur nom entier, et les variations du gaz et du pétrole sont corrigées
+- Marché : la carte des secteurs est retirée, la page Secteurs suffit ; elle a maintenant un bouton « Aujourd'hui »

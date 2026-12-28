@@ -5,12 +5,16 @@ import { arrange, type CardWidth, type Layout } from '@/components/DashboardLayo
 import { appear, calm, glide, spots, vanish, type Spot } from '@/motion';
 
 /** `width`: its width at the start, for a page whose cards can take the whole line or half of it (absent: always the whole line). */
-export interface CustomBlock { id: string; label: string; node: ReactNode; width?: CardWidth }
+export interface CustomBlock { id: string; label: string; node: ReactNode; width?: CardWidth; /** A long half card: the two half cards after it stack beside it. */ tall?: boolean }
 
-/** A half card with no half card beside it takes the whole line: never a hole in the page. */
-export function linesOf(cards: { id: string; width: CardWidth }[]): Map<string, CardWidth> {
-  const out = new Map<string, CardWidth>();
+/** A half card with no half card beside it takes the whole line: never a hole in the page. `tall`: a half card over two lines. */
+export function linesOf(cards: { id: string; width: CardWidth; tall?: boolean }[]): Map<string, CardWidth | 'tall'> {
+  const out = new Map<string, CardWidth | 'tall'>();
   for (let i = 0; i < cards.length; i++) {
+    if (cards[i].tall && [0, 1, 2].every((k) => cards[i + k]?.width === 'half')) {
+      out.set(cards[i].id, 'tall').set(cards[++i].id, 'half').set(cards[++i].id, 'half');
+      continue;
+    }
     const pair = cards[i].width === 'half' && cards[i + 1]?.width === 'half';
     out.set(cards[i].id, pair ? 'half' : 'full');
     if (pair) out.set(cards[++i].id, 'half');
@@ -47,7 +51,7 @@ export default function CustomCards({ blocks, layout, setLayout, editing, onDone
     for (const id of out) stops.current.set(id, vanish(elementsOf(id), () => { stops.current.delete(id); measure(); setLeaving((l) => l.filter((x) => x !== id)); }));
   };
   const widthOf = (id: string): CardWidth => layout.width?.[id] ?? byId.get(id)!.width ?? 'full';
-  const sized = blocks.some((b) => b.width), lines = linesOf(shown.map((id) => ({ id, width: widthOf(id) })));
+  const sized = blocks.some((b) => b.width), lines = linesOf(shown.map((id) => ({ id, width: widthOf(id), tall: byId.get(id)!.tall })));
   const key = shown.map((id) => `${id}:${lines.get(id)}`).join();
   useLayoutEffect(() => {
     const old = before.current;

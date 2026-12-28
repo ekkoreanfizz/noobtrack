@@ -3,9 +3,9 @@ paths:
   - "src/components/{Market,DailyRecap,RecapRow,Agenda,Sectors}.tsx"
   - "src/components/{market,agenda,sectors}/**"
   - "src/components/dashboard/BriefCard.tsx"
-  - "src/{recap,recapText,newsKind,weekSummary,brief,marketDays,dayGain,agenda,agendaCompanies,sectorMoves,breadth,sectorFunds,sectorRotation,sectorsOpen,subSectors}.ts"
-  - "src/{useWeek,useIndices,useSeen,useAgenda,useSectors,useBreadth,useSubSectors,useShortMoves}.ts"
-  - "server/{market,agenda,commodities,sectorValues,sectorBreadth,scores}.ts"
+  - "src/{recap,recapText,newsKind,weekSummary,brief,marketDays,dayGain,agenda,agendaCompanies,sectorMoves,breadth,sectorFunds,sectorRotation,subSectors}.ts"
+  - "src/{useWeek,useIndices,useSeen,useAgenda,useSectors,useBreadth,useSubSectors,useDayMoves}.ts"
+  - "server/{market,agenda,commodities,futuresContract,sectorValues,sectorBreadth,scores}.ts"
   - "{agenda,actualite}.json"
   - "tests/logic/v29.ts"
   - "tests/e2e/{agenda,leger}_ui.py"
@@ -21,8 +21,8 @@ paths:
   (gain via `investGain` si un jour noté ~7 j avant, sinon estimation sur les lignes). `VideoWeek` dans Marché de la semaine.
 - Indices du cadre brun, au choix (`noobtrack-indices`, Jour et Semaine ensemble) : liste `src/marketIndices.ts` (lue aussi par le serveur, `/api/marche { ids }`), choix et cases `market/BandIndices.tsx`. Test `indices_ui.py`.
   Ajouter un indice : vérifier d’abord que Yahoo le donne. L’actualité écrite n’explique que les indices de départ ; pour les autres, un clic cherche les articles du jour.
-- Matières premières `market/Commodities.tsx` + `/api/matieres` (`server/commodities.ts`, contrats Yahoo `=F`, prix tels que Yahoo les cote).
-- « Matières premières » et « Tes lignes » (Jour et Semaine) : une demi-ligne chacune au départ ; la largeur choisie dans « Personnaliser » passe avant.
+- Matières premières `market/Commodities.tsx` + `/api/matieres` (`server/commodities.ts`, contrats Yahoo `=F`, prix tels que Yahoo les cote). Variation du jour : celle de Yahoo (`futuresChange`), pas les barres `=F`, qui sautent d’un contrat à l’autre ; semaine : le contrat coté, retrouvé par `server/futuresContract.ts` (sinon « — »).
+- Jour : l’actualité (`tall`, deux lignes) à gauche, « Matières premières » puis la tendance empilées à droite. Semaine : « Matières premières » et « Tes lignes » côte à côte. Partout, la largeur choisie dans « Personnaliser » passe avant.
 - « Ton brief » : `brief.ts` + `dashboard/BriefCard`. `marketDays.ts` = jours fermés d'Euronext, relevés pour 2026 et 2027 : ajouter 2028 fin 2027.
 - Actualité du soir, et du matin en semaine (vers 10 h) : `actualite.json` (racine), lu sur GitHub `main` par `/api/actualite` (`server/scores.ts`) : pousser ce seul fichier met l'appli à jour. `market/DayNewsCard.tsx` (Marché du jour).
   Seulement nos phrases et les liens des sources. Relue toutes les 15 min, page ouverte (`useScores.ts`) ; `heure` facultatif.
@@ -39,8 +39,8 @@ paths:
 - Sous-secteurs : `subSectors.ts` (`SUBS` : un fonds s'il suit le thème seul, sinon un panier de grandes entreprises à poids égal, en euros ; `subSeries`), lus après les grands secteurs (`useSubSectors.ts`).
   Carte `BigMoves` (5 devant, 5 derrière) et onglet « Tout le détail » : `AllSectors`, puis carte des rotations, fiche complète et tableau des 11 grands secteurs (choix d'Aubin : rien à déplier).
   Un cours manquant dans un panier = pas de chiffre. Pas de « cher ou pas » par sous-secteur (aucune source).
-- « Où va l'argent » (Marché du jour / de la semaine) = version courte de Secteurs, mêmes fonds : `market/MarketSectors.tsx` + `useShortMoves.ts` (séance : variation de chaque cotation, car il manque parfois des jours
-  dans les barres Yahoo des fonds européens ; semaine : mêmes chiffres que « 1S »), clic → `sectorsOpen.ts`.
+- Pas de carte de secteurs dans Marché (choix d'Aubin, 28/12/2026) : la page Secteurs suffit.
+- « Aujourd’hui » dans Secteurs (`'1J'`, `useDayMoves.ts`, demandé le 28/12/2026) : variation de chaque cotation, hors `SECTOR_PERIODS` (pas de période d’avant) ; mêmes cartes, courbe de la semaine, ni carte des rotations ni tableau.
 
 ## Agenda
 - `components/Agenda.tsx` + `components/agenda/*`, calcul `agenda.ts`, `useAgenda.ts`. Taux, inflation et emploi = `agenda.json` (racine, dates des calendriers officiels, heures de Paris), lu sur GitHub `main` par `/api/agenda` :

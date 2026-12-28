@@ -6,7 +6,8 @@ import { MARKET, SECTOR_FUNDS, SECTORS, USUAL } from '@/sectorFunds';
  * « Secteurs »: which sectors start again and which drop, over one period against the same length just before.
  * Everything is the sector fund's change minus the market fund's, in points. It describes, it does not predict.
  */
-export type SectorPeriod = '1S' | '1M' | '3M' | '6M' | '1A';
+/** '1J' = the session (`useDayMoves.ts`): it has no period before, so it is not in `SECTOR_PERIODS`. */
+export type SectorPeriod = '1J' | '1S' | '1M' | '3M' | '6M' | '1A';
 export interface PeriodDef { id: SectorPeriod; /** 7 = the week since Monday, not the last 7 days. */ days: number; /** The start is moved by this many days to see if the sign holds. */ shift: number; /** Under this gap, « pas net ». */ min: number; name: string; now: string; before: string }
 export const SECTOR_PERIODS: PeriodDef[] = [
   { id: '1S', days: 7, shift: 1, min: 1, name: 'Cette semaine, depuis lundi', now: 'cette semaine', before: 'la semaine d’avant' },
@@ -55,13 +56,6 @@ export function sectorGap(pts: Candle[], market: Candle[], p: PeriodDef): Sector
 export function gapOnly(pts: Candle[], market: Candle[], p: PeriodDef): number | null {
   const last = market[market.length - 1]?.date;
   return last ? gap(pts, market, startOf(last, p.days), last) : null;
-}
-
-/** The market since Monday: its change, the close it starts from and the last day. */
-export function weekSpan(market: Candle[]): { from: string; to: string; pct: number } | null {
-  const last = market[market.length - 1]?.date;
-  const from = last ? startOf(last, 7) : '', pct = last ? change(market, from, last) : null;
-  return pct === null ? null : { from, to: last, pct };
 }
 
 /** Sector and market in % since the start of the period, on the market's days. */

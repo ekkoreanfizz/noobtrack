@@ -165,8 +165,12 @@
     grid-column: 1 / -1;
   }
   @media (min-width: 1024px) {
-    .custom-grid > [data-width='half'] > * {
+    .custom-grid > [data-width='half'] > *,
+    .custom-grid > [data-width='tall'] > * {
       grid-column: span 1;
+    }
+    .custom-grid > [data-width='tall'] > * {
+      grid-row: span 2;
     }
   }
   /* News in a card on the whole line: two by two, a last one alone takes the line. */

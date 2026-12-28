@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import type { Candle } from '@/priceStats';
 import { dayMonth } from '@/chartDates';
-import { sectorCurve, type PeriodDef } from '@/sectorMoves';
+import { SECTOR_PERIODS, sectorCurve, type PeriodDef } from '@/sectorMoves';
 import { signed } from '@/components/sectors/RotationMap';
 
 const X0 = 46, X1 = 340, Y0 = 10, Y1 = 128;
@@ -58,4 +58,10 @@ export default function SectorCurve({ pts, market, period, name }: { pts: Candle
       <text x={X1 + 8} y={ym + 4} className={axis}>Marché {signed(end.market)}{'\u00a0'}%</text>
     </svg>
   );
+}
+
+/** The curve of the page's period; a single session has none, so the week is drawn and said so. */
+export function CurveOf(p: { pts: Candle[]; market: Candle[]; period: PeriodDef; name: string }) {
+  if (p.period.id !== '1J') return <SectorCurve {...p} />;
+  return <div><p className="mb-1 text-[12px] text-ink-muted">Sa courbe depuis lundi</p><SectorCurve {...p} period={SECTOR_PERIODS[0]} /></div>;
 }

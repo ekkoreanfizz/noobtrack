@@ -3,7 +3,6 @@ import { useMemo, useState } from 'react';
 import type { AppState } from '@/types';
 import { computePositions } from '@/positions';
 import DailyRecap from '@/components/DailyRecap';
-import MarketSectors from '@/components/market/MarketSectors';
 import VideoWeek from '@/components/market/VideoWeek';
 import type { TabId } from '@/components/Sidebar';
 import WeekSummary from '@/components/market/WeekSummary';
@@ -16,7 +15,7 @@ import Commodities from '@/components/market/Commodities';
 import { DASH_FRAME } from '@/components/dashboard/DashCard';
 import { CustomBar, CustomBlocks, CustomButton, CustomProvider, useCustomPage } from '@/components/CustomBlocks';
 
-const LABELS: Record<string, string> = { actu: 'L’actualité du jour', tendances: 'La tendance des indices', seance: 'La séance', semaine: 'Tes lignes depuis lundi', secteurs: 'Secteurs devant et derrière', matieres: 'Matières premières', video: 'Les titres de la vidéo du vendredi' };
+const LABELS: Record<string, string> = { actu: 'L’actualité du jour', tendances: 'La tendance des indices', seance: 'La séance', semaine: 'Tes lignes depuis lundi', matieres: 'Matières premières', video: 'Les titres de la vidéo du vendredi' };
 
 /**
  * Tabs « Jour » and « Semaine » of « Marché »: the day (the session, the indices, the user's lines, the sectors ahead and behind) or, with `week`,
@@ -42,13 +41,14 @@ function MarketPage({ state, w, set, go }: { state: AppState; set?: (fn: (p: App
   return (
     <CustomProvider value={custom}>
     <div className="mx-auto flex max-w-page flex-col gap-4">
-      <MarketHead tab={week ? 'marketWeek' : 'market'} go={go} right={<CustomButton />} sub={week ? 'Ta rétrospective depuis lundi : tes placements, les indices, les matières premières, les secteurs et les titres de la vidéo du vendredi.' : `${today.charAt(0).toUpperCase() + today.slice(1)} · la séance, les indices et les secteurs devant ou derrière (relus toutes les 15 minutes).`} />
+      <MarketHead tab={week ? 'marketWeek' : 'market'} go={go} right={<CustomButton />} sub={week ? 'Ta rétrospective depuis lundi : tes placements, les indices, les matières premières et les titres de la vidéo du vendredi.' : `${today.charAt(0).toUpperCase() + today.slice(1)} · la séance, les indices et les matières premières (relus toutes les 15 minutes).`} />
       {w ? <WeekBand week={w.week} failed={w.failed} hasLines={w.hasLines} />
         : <SessionBand state={state} picked={picked} onPick={(id) => setPicked((p) => (p === id ? null : id))} />}
       <div className="custom-grid">
       <CustomBlocks blocks={[
-        ...(week ? [] : [{ id: 'actu', label: LABELS.actu, width: 'half' as const, node: <DayNewsCard /> }, { id: 'tendances', label: LABELS.tendances, width: 'half' as const, node: <IndexTrendsCard /> }]),
+        ...(week ? [] : [{ id: 'actu', label: LABELS.actu, width: 'half' as const, tall: true, node: <DayNewsCard /> }]),
         { id: 'matieres', label: LABELS.matieres, width: 'half' as const, node: <Commodities week={week} /> },
+        ...(week ? [] : [{ id: 'tendances', label: LABELS.tendances, width: 'half' as const, node: <IndexTrendsCard /> }]),
         ...(week ? [] : [{ id: 'seance', label: 'Tes lignes aujourd’hui', width: 'half' as const, node: hasLines ? <DailyRecap state={state} page bare pickedIndex={picked} /> : (
           <section className={`${DASH_FRAME} px-5 py-4 text-[13px] text-ink-muted sm:px-6`}>
             <h2 className="text-[15px] font-semibold text-ink">La séance</h2>
@@ -56,7 +56,6 @@ function MarketPage({ state, w, set, go }: { state: AppState; set?: (fn: (p: App
           </section>
         ) }]),
         ...(w ? [{ id: 'semaine', label: LABELS.semaine, width: 'half' as const, node: <WeekSummary week={w.week} failed={w.failed} hasLines={w.hasLines} reading={w.reading} /> }] : []),
-        { id: 'secteurs', label: LABELS.secteurs, width: 'full' as const, node: <MarketSectors week={week} go={go} /> },
         ...(week && set ? [{ id: 'video', label: LABELS.video, width: 'full' as const, node: <VideoWeek state={state} set={set} go={go} /> }] : []),
       ]} />
       </div>

@@ -12,6 +12,10 @@ const widths = (...w: ('half' | 'full')[]) => [...linesOf(w.map((width, i) => ({
 eq('deux moitiés voisines partagent la ligne', widths('half', 'half'), ['half', 'half']);
 eq('une moitié seule prend toute la ligne', widths('half', 'full', 'half'), ['full', 'full', 'full']);
 eq('trois moitiés : la dernière prend toute la ligne', widths('half', 'half', 'half'), ['half', 'half', 'full']);
+const tall = (...w: ('half' | 'full')[]) => [...linesOf(w.map((width, i) => ({ id: String(i), width, tall: i === 0 }))).values()];
+eq('longue carte : deux moitiés empilées à côté', tall('half', 'half', 'half', 'half', 'full'), ['tall', 'half', 'half', 'full', 'full']);
+eq('longue carte suivie d’une seule moitié : une ligne à deux', tall('half', 'half', 'full'), ['half', 'half', 'full']);
+eq('longue carte mise en pleine largeur', tall('full', 'half', 'half'), ['full', 'half', 'half']);
 eq('largeurs lues : le reste est ignoré', widthsOf({ a: 'half', b: 'grand', c: 'full' }), { a: 'half', c: 'full' });
 eq('largeurs jamais enregistrées', widthsOf(undefined), {});
 
