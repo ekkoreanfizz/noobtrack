@@ -22,6 +22,7 @@ with sync_playwright() as p:
     res['le bien fait bien sauter le total de plus de 10 %']=home>0.12*now['total']
     t=load([(12,-620),(11,-540),(9,-700),(8,-390),(5,-450),(3,-120),(2,-260),(1,0),(0,0)],2); print(t)
     d=int(D(12)[8:]); res['bien ajouté : la courbe part du premier jour']=f'depuis le {d} ' in t and '1 sem.' in t
+    res['ni « Plus haut » ni « Plus bas »']='Plus haut' not in t and 'Plus bas' not in t
     res['bien ajouté : pas compté comme une hausse']='€' not in t.split('Évolution')[1].split('Tout')[0] or '+620 €' in t
     box=hero.locator('.recharts-wrapper').bounding_box(); pg.mouse.move(box['x']+box['width']*.13,box['y']+60)
     res['bulle : ajouts compris']=hero.get_by_text('Patrimoine net, ajouts compris').count()==1

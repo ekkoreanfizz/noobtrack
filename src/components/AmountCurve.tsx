@@ -21,12 +21,14 @@ function PointLabel({ viewBox, text, above, side, c }: { c: typeof BAND; viewBox
  * The app's curve of an amount: a scale in euros, the days at their real distance, the highest and lowest points
  * named, a dot on today, and in the bubble the change since the day recorded before.
  */
-export default function AmountCurve({ rows, today, name, steps, monthly, onCard, print }: {
+export default function AmountCurve({ rows, today, name, steps, monthly, onCard, print, noExtremes }: {
   rows: { date: string; value: number }[]; today: string; name: (date: string) => string;
   /** The amount only changes on the days given (livrets): flat from one to the next. */
   steps?: boolean;
   /** One row a month (its last day, then today): each point has its month under it. */
   monthly?: boolean;
+  /** Leaves out « Plus haut » and « Plus bas » (overview, asked by Aubin). */
+  noExtremes?: boolean;
   /** Drawn on a white card instead of a coloured band. */
   onCard?: boolean;
   /** Fixed size while the page is printed (a responsive chart keeps the screen's). */
@@ -34,7 +36,7 @@ export default function AmountCurve({ rows, today, name, steps, monthly, onCard,
 }) {
   const c = onCard ? CARD : BAND, fill = onCard ? 'cardFill' : 'bandFill';
   const data = rows.map((r, i) => ({ ...r, t: dayMs(r.date), before: rows[i - 1] }));
-  const first = data[0], last = data[data.length - 1], marks = extremes(data);
+  const first = data[0], last = data[data.length - 1], marks = noExtremes ? null : extremes(data);
   const scale = amountScale(data.map((d) => d.value)), axis = timeAxis(first.date, last.date, 8);
   const side = (t: number) => { const at = (t - first.t) / (last.t - first.t); return at < 0.12 ? 'start' : at > 0.88 ? 'end' : 'middle'; };
   // Short curve: the days are counted back from the last one, so that today always has its label.
