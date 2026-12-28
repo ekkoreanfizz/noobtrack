@@ -96,7 +96,7 @@ with sync_playwright() as p:
             if pg.locator('button[aria-label="Fermer"]').count(): pg.locator('button[aria-label="Fermer"]').last.click(force=True); pg.wait_for_timeout(300)
         st=json.loads(pg.evaluate("localStorage.getItem('fin-tracker-v2')")); s=st['years'][str(st['currentYear'])]
         h=[x for x in s['holdings'] if x['ticker']=='SGO.PA'][0]
-        res['concurrents : suggérés une seule fois']=h.get('peersAuto') is True and h['peers'][0].get('suggested') is True
+        res['concurrents : suggérés une seule fois']=h.get('peersAuto')==2 and h['peers'][0].get('suggested') is True
         # Budget : épargne reliée au compte du même nom
         pg.get_by_role('button',name='Budget').first.click(); pg.wait_for_timeout(1200)
         st=json.loads(pg.evaluate("localStorage.getItem('fin-tracker-v2')")); s=st['years'][str(st['currentYear'])]
