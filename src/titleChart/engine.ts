@@ -10,7 +10,7 @@ import { ZonePainter, type ChannelShape } from '@/titleChart/paintZones';
 import { contacts } from '@/maSupports';
 import { MEANS, penColor, type Palette } from '@/titleChart/palette';
 import { edited, readTitle } from '@/titleChart/reading';
-import { addRsi, rsiWord } from '@/titleChart/rsiPane';
+import { addRsi, addRsiFills, rsiWord } from '@/titleChart/rsiPane';
 import { writeSettings, type Settings, type ShowKey } from '@/titleChart/settings';
 import { readDrawn, writeDrawn } from '@/titleChart/store';
 import { compact, day, MY, nf, pc } from '@/titleChart/text';
@@ -45,12 +45,12 @@ export class TitleEngine {
   store: TitleStore;
   perf: { pct: number; words: string } | null = null;
   legend: Said[] = [];
-  private volume!: Series; private mood: Series | null = null; moods: (number | null)[] = []; private lines: Series[] = []; private tags: IPriceLine[] = []; private means: Series[] = []; private ghost!: Series; private markers!: ISeriesMarkersPluginApi<Time>;
+  private volume!: Series; private mood: Series | null = null; moods: (number | null)[] = []; private lines: Series[] = []; private fills: Series[] = []; private tags: IPriceLine[] = []; private means: Series[] = []; private ghost!: Series; private markers!: ISeriesMarkersPluginApi<Time>;
   private ahead: string[] = []; private later = new Map<number, [string, number][]>(); private ordersAt = new Map<string, Order[]>();
   private busy = false; private wait = 0; private listeners = new Set<() => void>(); private hearers = new Set<() => void>();
   private zonePainter = new ZonePainter(this); private drawnPainter = new DrawnPainter(this);
 
-  constructor(readonly box: HTMLElement, public d: TitleData, public set: Settings, readonly c: Palette, private orders: { list: Order[]; avg: number | null; /** The page already has an RSI of its own. */ noRsi?: boolean }) {
+  constructor(readonly box: HTMLElement, public d: TitleData, public set: Settings, readonly c: Palette, private orders: { list: Order[]; avg: number | null; /** The page already has an RSI of its own. */ noRsi?: boolean; /** In a sheet: the RSI is always there, on this number of candles. */ rsiDays?: number }) {
     this.store = readDrawn(d.symbol);
     const line = { color: c.text, labelBackgroundColor: c.label };
     this.chart = createChart(box, {
@@ -72,7 +72,10 @@ export class TitleEngine {
   emit() { this.listeners.forEach((f) => f()); }
 
   get unit(): Unit { return this.set.unit; }
-  get rsiOn() { return this.set.show.rsi && !this.orders.noRsi; }
+  /** Where the strip of the RSI starts, in pixels of the screen. */
+  get rsiTop() { return this.chart.panes()[0].getHeight(); }
+  setRsiDays(n: number) { this.orders.rsiDays = n; this.keep(() => {}); }
+  get rsiOn() { return this.orders.rsiDays ? true : this.set.show.rsi && !this.orders.noRsi; }
   get long() { return isLong(this.unit); }
   get rows(): Row[] { return this.d.rows(this.unit); }
   get hasOrders() { return this.orders.list.length > 0; }
@@ -122,8 +125,8 @@ export class TitleEngine {
 
   private build() {
     const { chart, c, rows, set } = this;
-    for (const s of [this.price, this.volume, this.ghost, this.mood, ...this.means, ...this.lines]) if (s) chart.removeSeries(s);
-    this.lines = []; this.tags = []; this.means = []; this.mood = null; this.moods = this.d.mood(this.unit);
+    for (const s of [this.price, this.volume, this.ghost, this.mood, ...this.means, ...this.lines, ...this.fills]) if (s) chart.removeSeries(s);
+    this.lines = []; this.fills = []; this.tags = []; this.means = []; this.mood = null; this.moods = this.d.mood(this.unit, this.orders.rsiDays);
     this.ahead = future(this.unit, rows[rows.length - 1][0]); this.axis = [...rows.map((r) => msOf(r[0])), ...this.ahead.map(msOf)];
     this.volume = chart.addSeries(HistogramSeries, { priceScaleId: 'v', priceLineVisible: false, lastValueVisible: false });
     chart.priceScale('v').applyOptions({ scaleMargins: { top: 0.91, bottom: 0 } });
@@ -139,7 +142,8 @@ export class TitleEngine {
       const v = this.d.average(this.unit, a), s = chart.addSeries(LineSeries, { color: MEANS[a], lineWidth: 2, ...quiet });
       s.setData(rows.flatMap((r, i) => (v[i] === null ? [] : [{ time: timeOf(r[0]), value: v[i]! }]))); this.means.push(s);
     }
-    if (this.rsiOn) this.mood = addRsi(chart, c, rows, this.moods, { h: 'heures', j: 'jours', s: 'semaines', m: 'mois' }[this.unit], (n) => this.px(n));
+    if (this.orders.rsiDays) this.fills = addRsiFills(chart, c, rows, this.moods);
+    if (this.rsiOn) this.mood = addRsi(chart, c, rows, this.moods, this.orders.rsiDays ? '' : { h: 'heures', j: 'jours', s: 'semaines', m: 'mois' }[this.unit], (n) => this.px(n));
     chart.priceScale('right').applyOptions({ autoScale: true, mode: PriceScaleMode.Normal, scaleMargins: { top: 0.07, bottom: set.show.volume ? 0.08 : 0.04 } });
     this.signs = candleSigns(rows); this.draw();
   }

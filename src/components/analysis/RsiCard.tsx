@@ -7,17 +7,12 @@ import { useChartColors } from '@/theme';
 import { fr } from '@/format';
 import type { Candle } from '@/priceStats';
 import { rsi } from '@/priceStats';
-import { store } from '@/store';
+import { RSI_MAX, RSI_MIN, savedDays, saveDays, validDays } from '@/titleChart/rsiDays';
 import { dayLabel } from '@/components/analysis/fmt';
 import Help from '@/components/analysis/Help';
 import { HELP } from '@/helpTexts';
 
 const tile = 'rounded-xl border border-line bg-bg-card px-4 py-3';
-
-/** Days of the RSI: chosen on the card, kept for every title. The badges and signals of the app stay on 10 days. */
-const KEY = 'noobtrack-rsi-jours', USUAL = 10, MIN = 2, MAX = 100;
-const valid = (n: number) => Number.isInteger(n) && n >= MIN && n <= MAX;
-const savedDays = () => { const n = Number(store.getItem(KEY)); return valid(n) ? n : USUAL; };
 
 /** The RSI over the last 6 months, on the number of days chosen. */
 export default function RsiCard({ pts }: { pts: Candle[] }) {
@@ -25,7 +20,7 @@ export default function RsiCard({ pts }: { pts: Candle[] }) {
   const [days, setDays] = useState(savedDays);
   const [text, setText] = useState(String(days));
   // The curve follows as soon as the number is a possible one; anything else is put back when leaving the box.
-  const type = (t: string) => { const clean = t.replace(/\D/g, '').slice(0, 3), n = Number(clean); setText(clean); if (valid(n)) { setDays(n); store.setItem(KEY, String(n)); } };
+  const type = (t: string) => { const clean = t.replace(/\D/g, '').slice(0, 3), n = Number(clean); setText(clean); if (validDays(n)) { setDays(n); saveDays(n); } };
   const r = rsi(pts, days);
   const from = Math.max(0, pts.length - 126);
   const data = pts.slice(from).map((p, i) => ({ date: p.date, rsi: r[from + i] }));
@@ -45,7 +40,7 @@ export default function RsiCard({ pts }: { pts: Candle[] }) {
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-xs text-ink-muted"><b className="text-[16px] font-semibold text-ink">RSI</b>
             <input inputMode="numeric" value={text} onChange={(e) => type(e.target.value)} onFocus={(e) => e.target.select()} onBlur={() => setText(String(days))} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
-              aria-label="Nombre de jours du RSI" title={`De ${MIN} à ${MAX} jours`} className="input-base num w-[58px] rounded-lg px-2 py-1 text-center text-[14px] font-semibold" /><span className="text-[13px]">jours{F() === 'F' && ' · 6 derniers mois'}</span><Help text={HELP.rsi} /></div>
+              aria-label="Nombre de jours du RSI" title={`De ${RSI_MIN} à ${RSI_MAX} jours`} className="input-base num w-[58px] rounded-lg px-2 py-1 text-center text-[14px] font-semibold" /><span className="text-[13px]">jours{F() === 'F' && ' · 6 derniers mois'}</span><Help text={HELP.rsi} /></div>
           {mood && <div className="flex items-center gap-2.5 text-[13px] text-ink-muted">{mood.d}<span className={`flex items-baseline gap-2 rounded-full px-4 py-1 font-semibold ${mood.c}`}><b className="text-[22px] leading-tight">{fr(last!, 0)}</b><span className="text-[14px]">{mood.t}</span></span></div>}
         </div>
         <div className="mt-1 flex-1" style={{ minHeight: F() === 'F' ? 110 : F() ? 150 : 230 }}>

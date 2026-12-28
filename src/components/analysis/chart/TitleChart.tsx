@@ -1,4 +1,6 @@
 import { F } from '@/forme';
+import RsiTag from '@/components/analysis/chart/RsiTag';
+import { savedDays } from '@/titleChart/rsiDays';
 import { createPortal } from 'react-dom';
 import { useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
 import { fetchCandles, type Candle } from '@/priceStats';
@@ -53,7 +55,7 @@ export default function TitleChart({ symbol, daily, monthly, unit, ccyNote, orde
   useEffect(() => {
     if (!box.current) return;
     const [list, pru] = JSON.parse(ordersSig) as [Order[], number | null];
-    const x = new TitleEngine(box.current, latest.current, readSettings(), paletteOf(theme === 'dark'), { list, avg: pru, noRsi: wide });
+    const x = new TitleEngine(box.current, latest.current, readSettings(), paletteOf(theme === 'dark'), { list, avg: pru, noRsi: wide, rsiDays: wide && F() === 'G' ? savedDays() : undefined });
     const stop = x.on(refresh), quiet = listen(x, {
       plus: (y) => { const b = plus.current; if (!b) return; b.hidden = y === null; if (y !== null) { const z = currentUiZoom(); b.dataset.y = String(y); b.style.top = `${y / z - 11}px`; b.style.left = `${RAIL + x.chart.timeScale().width() / z - 24}px`; } },
       menu: setMenu, cursor: (k) => { if (wrap.current) wrap.current.dataset.cursor = k; },
@@ -120,9 +122,10 @@ export default function TitleChart({ symbol, daily, monthly, unit, ccyNote, orde
         </div>
         {(big || wide) && size}
       </div>
-      <div ref={wrap} data-f={F()} className={`title-chart relative ${big ? 'min-h-0 flex-1' : wide ? (verdict ? 'h-[calc(96vh/var(--ui-zoom,1)-154px)] min-h-[440px]' : 'h-[calc(96vh/var(--ui-zoom,1)-204px)] min-h-[440px]') : e?.rsiOn ? 'h-[min(660px,calc(68vh/var(--ui-zoom,1)))] min-h-[530px]' : 'h-[min(560px,calc(58vh/var(--ui-zoom,1)))] min-h-[440px]'} overflow-hidden rounded-lg border border-line`} onMouseLeave={() => { if (plus.current) plus.current.hidden = true; }} style={{ background: c.bg, height: wide && !big && F() ? `calc(96vh / var(--ui-zoom, 1) - ${{ A: 485, B: 600, C: 313, D: 345, E: 625, F: 668 }[F()]}px)` : undefined }}>
+      <div ref={wrap} data-f={F()} className={`title-chart relative ${big ? 'min-h-0 flex-1' : wide ? (verdict ? 'h-[calc(96vh/var(--ui-zoom,1)-154px)] min-h-[440px]' : 'h-[calc(96vh/var(--ui-zoom,1)-204px)] min-h-[440px]') : e?.rsiOn ? 'h-[min(660px,calc(68vh/var(--ui-zoom,1)))] min-h-[530px]' : 'h-[min(560px,calc(58vh/var(--ui-zoom,1)))] min-h-[440px]'} overflow-hidden rounded-lg border border-line`} onMouseLeave={() => { if (plus.current) plus.current.hidden = true; }} style={{ background: c.bg, minHeight: wide && !big && F() === 'G' ? 512 : undefined, height: wide && !big && F() ? `calc(96vh / var(--ui-zoom, 1) - ${{ A: 485, B: 600, C: 313, D: 345, E: 625, F: 668, G: 481 }[F()]}px)` : undefined }}>
         {e && <ChartRail e={e} />}
         {e && <Legend e={e} />}
+        {e && wide && F() === 'G' && <RsiTag e={e} />}
         {e && <ChartBar e={e} />}
         {e?.tool && <div role="status" className="pointer-events-none absolute bottom-9 left-1/2 z-[3] -translate-x-1/2 whitespace-nowrap rounded-lg bg-[#4A3021] px-3 py-1.5 text-[13px] text-white">{TOOLS[e.tool].steps[e.pts.length]} · Échap pour annuler</div>}
         <button ref={plus} type="button" hidden aria-label="Ajouter à ce prix" onClick={() => { if (!e) return; const y = Number(plus.current!.dataset.y); plus.current!.hidden = true; setMenu({ x: e.chart.timeScale().width() - 250 * zoom, y }); }} className="absolute z-[4] h-[22px] w-[22px] rounded-md bg-[#4A3021] text-[17px] leading-5 text-white hover:bg-brand">+</button>
@@ -134,7 +137,7 @@ export default function TitleChart({ symbol, daily, monthly, unit, ccyNote, orde
         </div>}
         <div className="absolute inset-y-0 left-[46px] right-0"><div ref={box} data-chart-box className="h-full w-full" style={{ zoom: 1 / zoom }} /></div>
       </div>
-      <div style={'EF'.includes(F() || '-') && wide ? { display: 'none' } : undefined} className="mt-2 flex flex-wrap justify-between gap-x-4 gap-y-0.5 text-[12.5px] text-ink-muted">
+      <div style={'EFG'.includes(F() || '-') && wide ? { display: 'none' } : undefined} className="mt-2 flex flex-wrap justify-between gap-x-4 gap-y-0.5 text-[12.5px] text-ink-muted">
         <span>une bougie = 1 {e ? unitOf(e.unit).word : 'mois'} · bleu : ce qui soutient · rouge : ce qui freine{e?.set.show.volume ? ' · barres grises : volume' : ''}{e?.ghosts ? ' · pointillés : l’appli seule' : ''}</span>
         <span>Clic droit : alerte ou droite à ce prix · Molette : voir plus ou moins de temps · Glisser : se déplacer</span>
       </div>
@@ -145,7 +148,7 @@ export default function TitleChart({ symbol, daily, monthly, unit, ccyNote, orde
       {e?.ghosts && <GapTable e={e} />}
       {e?.set.show.figures && <FigureCards e={e} daily={daily} />}
       {wide && document.getElementById('notes-ici') && createPortal(<>Graphique : une bougie = 1 {e ? unitOf(e.unit).word : 'mois'} · bleu : ce qui soutient · rouge : ce qui freine · barres grises : volume. Clic droit : alerte ou droite à ce prix. Molette : voir plus ou moins de temps. Cours Yahoo Finance, non ajustés des dividendes.{video && ` Zones de la vidéo relevées à l’œil (${day(video.date, MY)}) : prix approchés.`} <a className="underline" href="https://www.tradingview.com/" target="_blank" rel="noreferrer">Lightweight Charts™ de TradingView</a>. Des repères, ni avis ni conseil.</>, document.getElementById('notes-ici')!)}
-      <p hidden={'EF'.includes(F() || '-') && wide} className="mt-2 text-[11.5px] text-ink-faint">Cours Yahoo Finance, non ajustés des dividendes.{video && ` Zones de la vidéo relevées à l’œil (${day(video.date, MY)}) : prix approchés.`} Graphique : <a className="underline" href="https://www.tradingview.com/" target="_blank" rel="noreferrer">Lightweight Charts™ de TradingView</a>. Des repères, ni avis ni conseil.</p>
+      <p hidden={'EFG'.includes(F() || '-') && wide} className="mt-2 text-[11.5px] text-ink-faint">Cours Yahoo Finance, non ajustés des dividendes.{video && ` Zones de la vidéo relevées à l’œil (${day(video.date, MY)}) : prix approchés.`} Graphique : <a className="underline" href="https://www.tradingview.com/" target="_blank" rel="noreferrer">Lightweight Charts™ de TradingView</a>. Des repères, ni avis ni conseil.</p>
     </div>
   );
 }

@@ -98,7 +98,7 @@ export default function Peers({ line, own, symbol, state, set, store }: {
       {peers.length === 0 && !adding && <p className="mt-2 text-[13px] text-ink-muted">{suggesting ? 'Recherche d’entreprises du même métier…' : 'Ajoute 2 ou 3 entreprises du même secteur pour comparer leur cours, leur dividende et leur risque à ta ligne.'}</p>}
       {peers.length > 0 && (
         <div className="mt-1 overflow-x-auto">
-          <table className="num w-full text-[13px]" style={{ minWidth: F() ? undefined : 760 }} data-court={F() === 'F' ? '' : F()}>
+          <table className="num w-full text-[13px]" style={{ minWidth: F() ? undefined : 760 }} data-court={'FG'.includes(F() || '-') ? '' : F()}>
             <thead><tr className="border-b border-line text-left text-xs text-ink-muted">
               <th className={th}>Entreprise</th><th className={`${th} text-right`} title="Dernier cours lu (dans la devise de cotation)">Cours</th><th className={`${th} text-right`} title="Variation de la dernière séance (en direct pendant la séance)">Jour</th><th className={`${th} text-right`} title="Évolution du cours sur 1 an">1 an</th><th className={`${th} text-right`} title="Évolution du cours sur 5 ans (ou depuis sa cotation)">5 ans</th>
               <th className={`${th} text-right`} title="Dividendes des 12 derniers mois ÷ cours">{F() ? 'Dividende' : 'Rendement dividende'}</th><th className={`${th} text-right`} title="Pire baisse d’un plus haut à un plus bas, sur 1 an">Pire baisse 1 an</th><th className={`${th} text-right`} title={RISK_HINT}>Risque</th><th className="w-6" />
