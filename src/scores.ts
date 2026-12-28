@@ -15,7 +15,8 @@ export interface Scores { date: string; list: CompanyScore[] }
 export type Trend = -1 | 0 | 1;
 export interface IndexTrend { name: string; place: string; short: Trend; mid: Trend; long: Trend }
 export interface NewsItem extends Source { title: string }
-export interface DayNews { date: string; title: string; summary: string; day: NewsItem[]; background: NewsItem[]; indices: IndexTrend[] }
+/** `time`: « 9 h 52 », when it was written, if the file says it. */
+export interface DayNews { date: string; time: string | null; title: string; summary: string; day: NewsItem[]; background: NewsItem[]; indices: IndexTrend[] }
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const str = (v: unknown): v is string => typeof v === 'string';
@@ -53,9 +54,9 @@ const news = (v: unknown): NewsItem[] => rows(v).flatMap(([title, text, source, 
 const trend = (v: unknown): v is Trend => v === -1 || v === 0 || v === 1;
 
 export function parseDayNews(json: unknown): DayNews | null {
-  const j = json as { v?: number; date?: unknown; titre?: unknown; resume?: unknown; jour?: unknown; fond?: unknown; indices?: unknown } | null;
+  const j = json as { v?: number; date?: unknown; heure?: unknown; titre?: unknown; resume?: unknown; jour?: unknown; fond?: unknown; indices?: unknown } | null;
   if (j?.v !== 1 || !str(j.date) || !DATE.test(j.date) || !str(j.titre) || !str(j.resume)) return null;
-  return { date: j.date, title: j.titre, summary: j.resume, day: news(j.jour), background: news(j.fond),
+  return { date: j.date, time: str(j.heure) && /^\d{1,2} h \d{2}$/.test(j.heure) ? j.heure : null, title: j.titre, summary: j.resume, day: news(j.jour), background: news(j.fond),
     indices: rows(j.indices).flatMap(([name, place, short, mid, long]) => (str(name) && str(place) && trend(short) && trend(mid) && trend(long) ? [{ name, place, short, mid, long }] : [])) };
 }
 

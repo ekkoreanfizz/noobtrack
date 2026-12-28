@@ -1,7 +1,7 @@
 /**
  * POST /api/scores → scores.json | { error }        the scores of about 1 260 large companies
  * POST /api/actualite → actualite.json | { error }  the day's news and the trend of the indices
- * Both are at the root of the project, written again each evening and read on GitHub, so that they show up without
+ * Both are at the root of the project, written again each evening (the news on weekday mornings too) and read on GitHub, so that they show up without
  * updating the app. Two fixed addresses: nothing about the user is sent.
  */
 const BASE = 'https://raw.githubusercontent.com/ekkoreanfizz/noobtrack/main/';

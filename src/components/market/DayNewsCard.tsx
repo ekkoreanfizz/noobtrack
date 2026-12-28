@@ -22,13 +22,13 @@ function Items({ items }: { items: NewsItem[] }) {
   );
 }
 
-/** « L’actualité du jour »: written each evening from sources that are named and linked (actualite.json). */
+/** « L’actualité du jour »: written each evening, and each weekday morning, from sources that are named and linked (actualite.json). */
 export function DayNewsCard() {
   const { data, failed, retry } = useDayNews();
   const [more, setMore] = useState(false);
   return (
     <section className={FRAME} aria-label="L’actualité du jour">
-      <DashTitle title="L’actualité du jour" right={data && <span className="text-xs text-ink-muted">écrite le {longDay(data.date)}</span>} />
+      <DashTitle title="L’actualité du jour" right={data && <span className="text-xs text-ink-muted">écrite le {longDay(data.date)}{data.time && ` à ${data.time}`}</span>} />
       {!data ? (failed
         ? <p className="mt-3 text-[13px] text-ink-muted">L’actualité n’a pas pu être lue (connexion). <button type="button" onClick={retry} className="font-semibold text-brand hover:underline">Réessayer</button></p>
         : <Loading text="Lecture de l’actualité…" className="mt-3" />) : (

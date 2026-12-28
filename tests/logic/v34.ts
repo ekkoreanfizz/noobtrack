@@ -23,6 +23,7 @@ ok('filtres : pays et secteur', ids({ country: 'France' }) === 'AAA.PA' && ids({
 ok('couleurs : 67 et 34', [67, 66, 34, 33, null].map(toneOf).join() === 'good,mid,mid,bad,none');
 const n = parseDayNews({ v: 1, date: '2026-12-24', titre: 'T', resume: 'R', jour: [['A', 'b', 'S', 'https://a.fr'], ['A', 'b', 'S', 'http://a.fr']], fond: [], indices: [['CAC 40', 'France', 1, 0, -1], ['X', 'Y', 2, 0, 0]] })!;
 ok('actualité : lien non sûr et tendance inconnue écartés', n.day.length === 1 && n.indices.length === 1 && n.indices[0].long === -1);
+ok('actualité : heure facultative, écartée si elle est mal écrite', n.time === null && parseDayNews({ v: 1, date: '2026-12-28', heure: '9 h 52', titre: 'T', resume: 'R' })!.time === '9 h 52' && parseDayNews({ v: 1, date: '2026-12-28', heure: '<b>', titre: 'T', resume: 'R' })!.time === null);
 ok('actualité : fichier inattendu → rien', parseDayNews({ v: 1, date: 'hier', titre: 'T', resume: 'R' }) === null);
 ok('phrase du haut : ni prix ni graphique', shortVerdict('Fondamentaux solides, bonne croissance, prix moyen face à ses gains et cours sous sa moyenne de 10 mois.') === 'Fondamentaux solides, bonne croissance.');
 ok('phrase du haut : société financière et perte', shortVerdict('Fondamentaux fragiles, elle vient de perdre de l\'argent. C\'est une société financière : son cash et sa dette ne se lisent pas comme ceux des autres, donc la note regarde surtout ce qu\'elle gagne.') === 'Fondamentaux fragiles, elle vient de perdre de l\'argent.');
