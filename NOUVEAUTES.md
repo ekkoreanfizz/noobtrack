@@ -1,7 +1,1 @@
-- Épargne : sur « 1 an » et « Tout », la courbe a un point par mois au lieu des marches d'escalier. Le cadre du haut montre le montant de chaque livret
-- Épargne : les mêmes cinq durées que sur les autres pages, avec « 1 sem. » et « 1 mois »
-- Tes comptes : le gain du jour de chaque compte, à côté du gain depuis l'achat
-- Investissements : les secteurs passent avant la carte des pays. Double-clique sur un secteur pour voir tes titres dedans, ETF compris pour leur part
-- Investissements : la comparaison avec le MSCI World n'est plus que dans l'onglet Performance, et les dividendes à venir que dans l'onglet Dividendes. La page d'un compte ne les répète plus
-- Investissements : la courbe part de 0 la veille de ton premier achat
-- Vue d'ensemble : « Plus haut » et « Plus bas » sont retirés de la courbe
+- Tes comptes : le gain du jour et le gain « Global » de chaque compte sont centrés, avec un nom plus simple
