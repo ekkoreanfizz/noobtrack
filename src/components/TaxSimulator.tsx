@@ -95,7 +95,7 @@ function Simulator({ state, set, go, onReturn }: Props & { onReturn: () => void 
   const card = `${DASH_FRAME} px-5 py-5 sm:px-6`;
 
   return (
-    <div className="mx-auto flex max-w-[1160px] flex-col gap-5">
+    <div className="mx-auto flex max-w-page flex-col gap-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-display text-[22px] font-semibold text-ink">Fiscalité</h1>

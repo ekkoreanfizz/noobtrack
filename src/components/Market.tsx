@@ -41,7 +41,7 @@ function MarketPage({ state, w, set, go }: { state: AppState; set?: (fn: (p: App
   const today = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).replace(...FIRST);
   return (
     <CustomProvider value={custom}>
-    <div className="mx-auto flex max-w-[1160px] flex-col gap-4">
+    <div className="mx-auto flex max-w-page flex-col gap-4">
       <MarketHead tab={week ? 'marketWeek' : 'market'} go={go} right={<CustomButton />} sub={week ? 'Ta rétrospective depuis lundi : tes placements, les indices, les matières premières, les secteurs et les titres de la vidéo du vendredi.' : `${today.charAt(0).toUpperCase() + today.slice(1)} · la séance, les indices et les secteurs devant ou derrière (relus toutes les 15 minutes).`} />
       {w ? <WeekBand week={w.week} failed={w.failed} hasLines={w.hasLines} />
         : <SessionBand state={state} picked={picked} onPick={(id) => setPicked((p) => (p === id ? null : id))} />}

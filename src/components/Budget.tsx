@@ -296,7 +296,7 @@ export default function Budget({ state: current, set, year, stateFor, setYear }:
   );
 
   return (
-    <div className="mx-auto flex max-w-[1160px] flex-col gap-5">
+    <div className="mx-auto flex max-w-page flex-col gap-5">
       {editType ? (
         <div>
           <h1 className="font-display text-[22px] font-semibold text-ink">Ton budget type</h1>

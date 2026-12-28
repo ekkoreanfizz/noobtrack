@@ -128,7 +128,7 @@ export default function Dashboard({ state, year, set, go, onAction }: {
   const tile = `${DASH_FRAME} px-4 py-3.5 sm:px-5`;
 
   return (
-    <div className="mx-auto flex max-w-[1160px] flex-col gap-4">
+    <div className="mx-auto flex max-w-page flex-col gap-4">
       {/* En-tête */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-display text-[22px] font-semibold text-ink">Vue d’ensemble</h1>

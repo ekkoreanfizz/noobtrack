@@ -79,7 +79,7 @@ function Period({ mode, tabs, ...props }: Props & { mode: 'month' | 'year'; tabs
   const period = mode === 'month' ? 'sur le mois' : 'sur l’année';
 
   return (
-    <div className="bilan-print mx-auto flex max-w-[1160px] flex-col gap-5">
+    <div className="bilan-print mx-auto flex max-w-page flex-col gap-5">
       <div>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="font-display text-[22px] font-semibold text-ink">Bilan</h1>

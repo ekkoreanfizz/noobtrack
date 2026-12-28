@@ -122,12 +122,12 @@ export default function EmployeeSavings({ state, set, year }: { state: AppState;
     employeePlans: m.kind === 'releve' || laterStatement(m) ? p.employeePlans : (p.employeePlans ?? []).map((x) => (x.id === m.planId ? { ...x, balance: +Math.max(0, x.balance - m.amount).toFixed(2) } : x)),
   })));
 
-  const card = DASH_FRAME, opened = plans.findIndex((p) => p.id === detail);
+  const card = DASH_FRAME, opened = plans.findIndex((p) => p.id === detail), alone = plans.length === 1;
   const btn = 'rounded-full border-[1.5px] border-line-strong/60 bg-bg-card px-4 py-1.5 text-[13px] font-semibold text-ink hover:bg-bg-hover';
   const tile = 'rounded-xl border-[1.5px] border-line bg-bg-hover/60 px-3 py-2.5';
 
   return (
-    <div className="mx-auto flex max-w-[1160px] flex-col gap-4">
+    <div className="mx-auto flex max-w-page flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-display text-[22px] font-semibold text-ink">Épargne salariale</h1>
         <button onClick={openAdd} className={btn}>+ Ajouter un plan</button>
@@ -142,7 +142,7 @@ export default function EmployeeSavings({ state, set, year }: { state: AppState;
           <button onClick={openAdd} className="btn-primary mt-4">+ Ajouter un plan</button>
         </section>
       ) : (
-        <GlideBox order={plans.map((p) => p.id).join()} className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <GlideBox order={plans.map((p) => p.id).join()} className={`grid grid-cols-1 gap-4 ${alone ? '' : 'md:grid-cols-2'}`}>
           {plans.map((p, i) => {
             const retire = isRetirementPlan(p.kind);
             const av = p.available !== undefined ? Math.min(p.available, p.balance) : undefined;
@@ -155,6 +155,8 @@ export default function EmployeeSavings({ state, set, year }: { state: AppState;
             const Icon = retire ? Landmark : Briefcase;
             return (
               <section key={p.id} data-glide={p.id} style={{ order: i * 2 }} className={`${card} flex flex-col px-5 py-4 ${detail === p.id ? '!border-brand' : ''}`}>
+                <div className={alone ? 'grid items-start gap-x-10 lg:grid-cols-2' : ''}>
+                <div>
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex min-w-0 items-center gap-2.5">
                     <span aria-hidden="true" className={`grid h-[30px] w-[30px] shrink-0 place-items-center rounded-lg ${retire ? 'bg-[#e3eef3] text-accent-blue' : 'bg-[#eef0e3] text-accent-teal'}`}><Icon size={15} /></span>
@@ -177,6 +179,8 @@ export default function EmployeeSavings({ state, set, year }: { state: AppState;
                     : av !== undefined ? <><span>{eur0(av)} disponibles</span><span>{eur0(p.balance - av)} bloqués</span></>
                       : <><span>part disponible non renseignée</span><button onClick={() => openMove(p.id, 'releve')} className="font-semibold text-brand hover:underline">L’ajouter</button></>}
                 </div>
+                </div>
+                <div>
                 <div className="num mt-3.5 grid grid-cols-2 gap-2.5 text-[13px]">
                   <div className={tile} title={`Tes versements : ${eur(mine)} · de ton entreprise : ${eur(company)}`}>
                     <div className="text-ink-muted">Mis en {y}</div>
@@ -194,6 +198,8 @@ export default function EmployeeSavings({ state, set, year }: { state: AppState;
                 </div>
                 <PlanFunds plan={p} onEdit={() => setFundsOf(p.id)} />
                 {retire && <p className="mt-2.5 text-[12.5px] text-ink-muted">{p.kind === 'PERCO' ? 'Ancien PERCO : tes versements volontaires ne se déduisent pas de ton revenu. Ceux d’un PER collectif, si.' : 'Tes versements volontaires peuvent se déduire de ton revenu (plafond PER) : ils sont repris dans Fiscalité.'}</p>}
+                </div>
+                </div>
                 <div className="mt-auto flex flex-wrap items-center gap-2 pt-3.5">
                   <button onClick={() => openMove(p.id)} className="btn-primary rounded-full py-1.5 text-[13px]">Verser</button>
                   <button onClick={() => openMove(p.id, 'releve')} className={btn}>{p.funds?.length ? 'Mettre à jour les fonds' : 'Mettre à jour le solde'}</button>
@@ -202,7 +208,7 @@ export default function EmployeeSavings({ state, set, year }: { state: AppState;
               </section>
             );
           })}
-          {opened >= 0 && <div key={`detail-${plans[opened].id}`} style={{ order: (opened | 1) * 2 + 1 }} className="md:col-span-2">
+          {opened >= 0 && <div key={`detail-${plans[opened].id}`} style={{ order: (opened | 1) * 2 + 1 }} className={alone ? '' : 'md:col-span-2'}>
             <PlanMoves plan={plans[opened]} moves={moves} onDelete={delMove} onClose={closeDetail} /></div>}
         </GlideBox>
       )}

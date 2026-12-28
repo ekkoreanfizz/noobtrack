@@ -9,6 +9,7 @@ paths:
 ---
 # Immobilier, Crédits, Objets de valeur
 
+- Un seul bien, crédit ou plan : il prend toute la largeur (dessin à côté du détail, carte en deux colonnes), jamais une demi-page vide.
 - Immobilier : `realestate/*` (`House` = dessin rempli à la part possédée, `AssetTile`, `AssetDetail`, `AddProperty` en 3 étapes, `PropertyForm`), bandeau `RealEstateHero`, `LoanSchedule`.
 - Changement de prêt `loanChange.ts` (`compareLoans`, `changeLoan`, `undoLoanChange`) + `LoanChangeWindow` : les anciens prêts vont dans `asset.pastLoans` (`PastLoan`), `loanSchedule` enchaîne toutes les périodes,
   `loanExpenses(state, 'AAAA-MM')` = mensualité du mois voulu. Pénalités préremplies au maximum légal, garantie et dossier laissés vides. `ROUNDING` : le reste d'arrondi part avec la dernière mensualité.

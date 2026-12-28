@@ -59,7 +59,7 @@ export default function Resources({ state, set }: { state: AppState; set: (fn: (
   const reading = releases.reading || (authors.length > 0 && !posts);
 
   return (
-    <div ref={top} className="mx-auto flex max-w-[1160px] scroll-mt-10 flex-col gap-4">
+    <div ref={top} className="mx-auto flex max-w-page scroll-mt-10 flex-col gap-4">
       {item && (video || post) ? (
         <>
           <div><button type="button" onClick={() => show(null)} className="inline-flex items-center gap-1 rounded-full border-[1.5px] border-line-strong/60 bg-bg-card px-3.5 py-1.5 text-[13px] font-semibold text-ink hover:bg-bg-hover"><ChevronLeft size={14} />Toutes les sorties</button></div>

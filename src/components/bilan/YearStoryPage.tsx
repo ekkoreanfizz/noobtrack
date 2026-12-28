@@ -68,7 +68,7 @@ export default function YearStoryPage({ state, year, years, onYear, tabs }: { st
   ];
 
   return (
-    <div className="bilan-print mx-auto flex max-w-[1160px] flex-col gap-5">
+    <div className="bilan-print mx-auto flex max-w-page flex-col gap-5">
       <div>
         <div className="flex flex-wrap items-end justify-between gap-3">
           <h1 className="font-display text-[22px] font-semibold text-ink">Mon année {year}</h1>

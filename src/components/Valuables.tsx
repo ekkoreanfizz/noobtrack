@@ -67,7 +67,7 @@ export default function Valuables({ state, set }: { state: AppState; set: (fn: (
   const chip = (on: boolean) => `rounded-full border-[1.5px] px-3.5 py-1.5 text-[13px] transition-colors ${on ? 'border-brand bg-brand font-semibold text-on-brand' : 'border-line bg-bg-card text-ink hover:bg-bg-hover'}`;
 
   return (
-    <div className="mx-auto flex max-w-[1160px] flex-col gap-4">
+    <div className="mx-auto flex max-w-page flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-display text-[22px] font-semibold text-ink">Objets de valeur</h1>
         <div className="flex flex-wrap gap-2">
