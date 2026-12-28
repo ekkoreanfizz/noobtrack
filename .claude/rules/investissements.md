@@ -14,6 +14,7 @@ paths:
 
 - Page en onglets (`portfolio/tabs/*` : `InvestTabs`, `ScopePills` = un compte ou tous) : AccountView, OrderPanel + useOrderForm, History, Breakdowns, DcaSection, useLineEdits, NewAccountForm.
   `EnvelopesCard` → `AccountView` (« ‹ Tous les comptes »), `UpcomingDividends` (compte PEA/CTO, petite en vue globale), `DividendProjection` (vue globale), `RealizedCard`.
+- Récap d'une vente (`SaleRecap.tsx`, calcul `saleRecap.ts`) : s'ouvre à l'enregistrement de la vente et au clic sur un nom de `RealizedCard`. Il compte les dividendes, `RealizedCard` non ; durée et ETF Monde absents pour une ligne « déjà détenue ».
   Cartes de `Breakdowns` masquables une par une (`BREAKDOWN_LABELS`) ; Composition et Frais (`RealFees` + `FundCosts`) en `FoldCard` (`BREAKDOWN_BACK`). Test : `show_all_invest(pg)` (`seed.py`) affiche les cartes masquées au départ.
 - « Fermer ce compte » (`closeAccount.ts`, fenêtre `CloseAccount`, liste `ClosedAccounts` sous « Tes comptes ») : ventes, retrait et versements notés d'un coup, le compte garde ses opérations et reçoit `closed` (de quoi « Rouvrir »).
   Tout choix ou rappel de compte passe par `isOpen`, les calculs gardent les comptes fermés. Impôt estimé = `placementTax`. Tests : `tests/logic/v42.ts`, `tests/e2e/fermer_ui.py`.
