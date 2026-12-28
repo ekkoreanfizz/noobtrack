@@ -19,20 +19,20 @@ with sync_playwright() as p:
         h0=heads(pg)
         res['investissements : disposition inchangée hors mode']='Frais' in h0 and pg.get_by_role('switch',name='Afficher Frais').count()==0
         pg.get_by_role('button',name='Personnaliser').first.click(); pg.wait_for_timeout(400)
-        res['mode : boutons sur chaque carte']=all(pg.get_by_role('switch',name=f'Afficher {x}').count()==1 for x in ['Secteurs','Pays','Composition','Frais'])  # refonte : l’historique et les versements sont dans des fenêtres
+        res['mode : boutons sur chaque carte']=all(pg.get_by_role('switch',name=f'Afficher {x}').count()==1 for x in ['Secteurs','Pays','Frais'])  # refonte : l’historique et les versements sont dans des fenêtres
         pg.screenshot(path=f'{OUT}/v12_personnaliser.png')
         def order_ok(h, up):  # True si Secteurs est au-dessus de Pays (ordre d’origine) ; False une fois Pays monté
             si=[i for i,x in enumerate(h) if x.startswith('Secteurs')]; pi=[i for i,x in enumerate(h) if x.startswith('Pays')]
             return bool(si and pi and ((si[0]<pi[0])==up))
-        pg.get_by_role('switch',name='Afficher Composition').click(); pg.wait_for_timeout(500)
-        res['masquer : carte partie']=not any(x.startswith('Composition') for x in heads(pg))
-        res['masquer : remise en un clic proposée']=pg.get_by_role('switch',name='Afficher Composition').get_attribute('aria-checked')=='false'
+        pg.get_by_role('switch',name='Afficher Frais').click(); pg.wait_for_timeout(500)
+        res['masquer : carte partie']=not any(x.startswith('Frais') for x in heads(pg))
+        res['masquer : remise en un clic proposée']=pg.get_by_role('switch',name='Afficher Frais').get_attribute('aria-checked')=='false'
         pg.get_by_role('button',name='Déplacer Pays').press('ArrowUp'); pg.wait_for_timeout(500)
         res['déplacer : Pays au-dessus de Secteurs']=order_ok(h0,True) and order_ok(heads(pg),False)
         pg.get_by_role('button',name='Terminer').last.click(); pg.wait_for_timeout(500)
         pg.reload(); pg.wait_for_timeout(1500)
         pg.get_by_role('button',name='Investissements').first.click(); pg.wait_for_timeout(2500)
-        h=heads(pg); res['gardé après rechargement']=not any(x.startswith('Composition') for x in h) and order_ok(h,False)
+        h=heads(pg); res['gardé après rechargement']=not any(x.startswith('Frais') for x in h) and order_ok(h,False)
         pg.get_by_role('button',name='Personnaliser').first.click(); pg.wait_for_timeout(500)
         pg.get_by_role('button',name='Ordre d’origine').click(); pg.wait_for_timeout(500)
         h=heads(pg); res['ordre d’origine : l’ordre revient']=order_ok(h,True)

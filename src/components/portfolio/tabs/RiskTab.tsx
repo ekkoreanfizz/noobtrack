@@ -9,7 +9,7 @@ import { breakdown } from '@/exposure';
 import { CRISES, crisisLosses, fallsOf, fetchCrises, PROXY_NAMES, riskLines, symbolOf, type CrisisResults } from '@/portfolioRisk';
 import { DashCard, DashTitle } from '@/components/dashboard/DashCard';
 import FallChart from '@/components/portfolio/tabs/FallChart';
-import FundOverlap, { overlapOf } from '@/components/portfolio/FundOverlap';
+import { OverlapLine } from '@/components/portfolio/FundOverlap';
 import { eur0, fr } from '@/format';
 
 const names = (l: string[]) => (l.length > 3 ? `${l.slice(0, 3).join(', ')} et ${l.length - 3} autres` : l.join(', '));
@@ -87,9 +87,9 @@ export default function RiskTab({ state, onOpenLine }: { state: AppState; onOpen
           </ul>
           {dollar && dollar.pct >= 1 && <div className="num mt-2 flex flex-wrap justify-between gap-2 border-t border-line-soft pt-2.5 text-[13.5px] text-ink" title="La part de tes titres placée dans des entreprises américaines, fonds compris. Leur valeur en euros baisse quand le dollar baisse.">
             <span>Entreprises en dollars : <b className="font-semibold">{fr(dollar.pct, 0)}{'\u00a0'}%</b></span><span>si le dollar baisse de 10{'\u00a0'}% : <b className="font-semibold text-accent-red">−{eur0(dollar.value * 0.1)}</b></span></div>}
+          <OverlapLine positions={positions} holdings={state.holdings} />
         </DashCard>
       </div>
-      {overlapOf(positions, state.holdings).same.length >= 2 && <DashCard label="ETF qui se recoupent"><FundOverlap positions={positions} holdings={state.holdings} /></DashCard>}
     </>
   );
 }

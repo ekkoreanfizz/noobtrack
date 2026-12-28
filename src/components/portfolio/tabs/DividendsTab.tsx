@@ -32,6 +32,9 @@ export default function DividendsTab({ state, set, onOpenLine, onAdd }: { state:
   const years = Array.from({ length: Math.min(now - first + 1, 8) }, (_, i, y = now - Math.min(now - first, 7) + i) => ({ year: String(y), eur: received.filter((d) => d.date.startsWith(String(y))).reduce((s, d) => s + d.amount / fxOf(d.envelopeId), 0) }));
   const twice = new Set(lines?.filter((l, i) => lines.findIndex((x) => x.ticker === l.ticker) !== i).map((l) => l.ticker));
   const open = (key: string) => { const p = computePositions(state).find((x) => `${x.envelopeId}|${x.ticker}` === key); if (p) onOpenLine(p); };
+  const seeAll = <button type="button" onClick={() => setList((v) => !v)} aria-expanded={list} className="text-[13px] font-semibold text-brand hover:underline">Voir, chercher ou ajouter ›</button>;
+  // A chart from two years on: before, one line says it all.
+  const chart = total > 0 && years.length > 1;
   if (!state.brokerEnvelopes.length) return <DashCard><p className="py-4 text-center text-[13.5px] text-ink-muted">Les dividendes concernent les PEA et les comptes-titres : une assurance vie ou un PER les réinvestit tout seul.</p></DashCard>;
   return (
     <>
@@ -42,10 +45,19 @@ export default function DividendsTab({ state, set, onOpenLine, onAdd }: { state:
         </div>)}
       <DividendsFinder open={finder} onClose={() => setFinder(false)} found={found} status={status} search={() => void search(true)} envOf={envOf} set={set} />
       <UpcomingDividends state={state} />
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
+      {!chart && (
         <DashCard label="Déjà reçus">
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <h2 className="text-[15px] font-semibold text-ink">Déjà reçus</h2>
+            {total > 0 ? <span className="num text-[13.5px] text-ink-muted"><b className="text-[15px] font-semibold text-gain">{eur0(total)}</b> en {now}</span>
+              : <span className="text-[13px] text-ink-muted">Aucun dividende noté pour l’instant. L’appli peut retrouver ceux que tu as reçus.</span>}
+            <span className="ml-auto">{seeAll}</span>
+          </div>
+        </DashCard>
+      )}
+      <div className={chart ? 'grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]' : ''}>
+        {chart && <DashCard label="Déjà reçus">
           <DashTitle title="Déjà reçus" right={<span className="num text-[15px] font-semibold text-gain">{eur0(total)}</span>} />
-          {total > 0 ? (
             <div className="num mt-3 h-[200px]">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={years} margin={{ top: 22, right: 4, left: 4, bottom: 0 }}>
@@ -57,9 +69,8 @@ export default function DividendsTab({ state, set, onOpenLine, onAdd }: { state:
                 </BarChart>
               </ResponsiveContainer>
             </div>
-          ) : <p className="mt-3 text-[13px] text-ink-muted">Aucun dividende noté pour l’instant. L’appli peut retrouver ceux que tu as reçus.</p>}
-          <button type="button" onClick={() => setList((v) => !v)} aria-expanded={list} className="mt-auto self-start pt-3 text-[13px] font-semibold text-brand hover:underline">Voir, chercher ou ajouter ›</button>
-        </DashCard>
+          <div className="mt-auto pt-3">{seeAll}</div>
+        </DashCard>}
         <DashCard label="Ce que verse chaque titre">
           <DashTitle title="Ce que verse chaque titre" right={<span className="text-[12.5px] text-ink-muted">sur 12 mois</span>} />
           {!lines ? <p className="mt-3 text-[13px] text-ink-muted">{results === 'panne' ? 'L’historique des dividendes n’a pas pu être lu (connexion ou Yahoo Finance indisponible). Réessaie plus tard.' : 'Lecture de l’historique des dividendes…'}</p>

@@ -14,7 +14,9 @@ paths:
 
 - Page en onglets (`portfolio/tabs/*` : `InvestTabs`, `ScopePills` = un compte ou tous) : AccountView, OrderPanel + useOrderForm, History, Breakdowns, DcaSection, useLineEdits, NewAccountForm.
   `EnvelopesCard` → `AccountView` (« ‹ Tous les comptes »), `UpcomingDividends` (onglet Dividendes seulement : ne pas répéter dans un compte ce que montre un onglet), `DividendProjection` (vue globale), `RealizedCard`.
-  Cartes de `Breakdowns` masquables une par une (`BREAKDOWN_LABELS`) ; Composition et Frais (`RealFees` + `FundCosts`) en `FoldCard` (`BREAKDOWN_BACK`). Test : `show_all_invest(pg)` (`seed.py`) affiche les cartes masquées au départ.
+  Ne pas répéter un chiffre déjà à l'écran (demande d'Aubin, 28/12/2026) : cadre brun d'un compte sans courtier ni nombre de lignes, pas de « Plus grosse ligne », total des titres écrit une fois (pastilles), projection des dividendes repliée, « Déjà reçus » sur une ligne tant qu'il n'y a qu'une année, ETF qui se recoupent = une ligne de « Ce qui pèse le plus » (`OverlapLine`).
+  Cadre brun : pas de pourcentage de performance depuis le premier ordre à côté de la plus-value (deux chiffres différents) ; la performance et le rendement sont expliqués dans l'onglet Performance.
+  Cartes de `Breakdowns` masquables une par une (`BREAKDOWN_LABELS`) ; Composition (seulement s'il y a autre chose que des actions et des liquidités) et Frais (`RealFees` + `FundCosts`) en `FoldCard` (`BREAKDOWN_BACK`). Test : `show_all_invest(pg)` (`seed.py`) affiche les cartes masquées au départ.
 - Récap d'une vente (`SaleRecap.tsx`, calcul `saleRecap.ts`) : s'ouvre à l'enregistrement de la vente et au clic sur un nom de `RealizedCard`. Il compte les dividendes, `RealizedCard` non ; durée et ETF Monde absents pour une ligne « déjà détenue ».
 - « Fermer ce compte » (`closeAccount.ts`, fenêtre `CloseAccount`, liste `ClosedAccounts` sous « Tes comptes ») : ventes, retrait et versements notés d'un coup, le compte garde ses opérations et reçoit `closed` (de quoi « Rouvrir »).
   Tout choix ou rappel de compte passe par `isOpen`, les calculs gardent les comptes fermés. Impôt estimé = `placementTax`. Tests : `tests/logic/v42.ts`, `tests/e2e/fermer_ui.py`.
@@ -22,7 +24,7 @@ paths:
 - Actions rapides : renvoyées toutes les 100 ms jusqu'à ce que la page les prenne (`e.preventDefault()` dans chaque écouteur).
 
 ## Pays, secteurs, activités
-- Page de tous les comptes : « Tes comptes » (carte `comptes`), puis Secteurs, puis Pays, sur toute la largeur. Chaque compte montre son gain du jour (`dayGain`, « pas de cours du jour » plutôt qu'un faux 0 €) et son gain « Global » (mot d'Aubin), centrés sous leur nom. Un ordre choisi dans « Personnaliser » est respecté.
+- Page de tous les comptes : « Tes comptes » (carte `comptes`), puis Secteurs, puis Pays, sur toute la largeur. Chaque compte montre son gain du jour (`dayGain`, « pas de cours du jour » plutôt qu'un faux 0 €) et son gain « Global » (mot d'Aubin), centrés sous leur nom. Un ordre choisi dans « Personnaliser » est respecté. Dans un compte : « Secteurs et pays » en une seule `FoldCard`, repliée ; le filtre des lignes ne change pas les secteurs.
 - Double-clic sur un pays ou un secteur : ses titres dans la même bulle (`LinesBubble.tsx`), un ETF compté pour sa part.
 - `exposure.ts` (presets d'indices/fonds par ISIN avec source et date, `note` = info, `caveat` = vrai doute « à vérifier »), `continents.ts`.
 - Par priorité : collé à la main (`h.exposure`, `PasteBreakdown`) > fiche vérifiée (`INDEX_PRESETS`) > justETF (`h.fetched`, `server/justetf.ts` + `fundFetch.ts`, lu à l'ajout puis tous les 3 mois ; 4–5 premiers seulement).

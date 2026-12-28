@@ -64,7 +64,7 @@ function sinceText(at: number): string {
   return days === 1 ? `hier à ${hour}` : `le ${d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }).replace(...FIRST)} à ${hour}`;
 }
 
-const LABELS: Record<string, string> = Object.fromEntries(Object.entries(BREAKDOWN_LABELS).filter(([id]) => id !== 'comptes'));
+const LABELS: Record<string, string> = { ...Object.fromEntries(Object.entries(BREAKDOWN_LABELS).filter(([id]) => id !== 'comptes' && id !== 'pays')), secteurs: 'Secteurs et pays' };
 /** Over all the accounts, these cards have their own tab. */
 const OVERVIEW_LABELS = Object.fromEntries(Object.entries(BREAKDOWN_LABELS).filter(([id]) => !IN_TABS.includes(id)));
 

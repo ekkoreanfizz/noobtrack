@@ -22,11 +22,11 @@ with sync_playwright() as p:
     menu('Budget'); menu('Marché'); res['marché : dernier onglet rouvert']=onglet()=='Agenda'
     menu('Mes titres'); s=pg.get_by_role('region',name='Chercher un titre'); res['mes titres : recherche en haut']=s.get_by_role('combobox').count()==1 and pg.get_by_role('region',name='Ma watchlist').count()==1
     menu('Investissements'); t=norm(pg.inner_text('main'))
-    c=pg.get_by_role('button',name='Composition',exact=True); f=pg.get_by_role('button',name='Frais',exact=True)
-    res['repliées, de retour, avec leur résumé']=c.get_attribute('aria-expanded')=='false' and f.get_attribute('aria-expanded')=='false' and 'Liquidités' in t and 'Courtage, taxe et gestion' in t
+    f=pg.get_by_role('button',name='Frais',exact=True)
+    res['repliées, de retour, avec leur résumé']=f.get_attribute('aria-expanded')=='false' and 'Courtage, taxe et gestion' in t
     res['masqué par choix : reste masqué']=pg.get_by_role('region',name='Pays').count()==0
     f.click(); pg.wait_for_timeout(300); res['Voir ouvre le détail']='Courtage + TTF' in norm(pg.inner_text('main'))
-    pg.reload(); pg.wait_for_timeout(1200); menu('Investissements'); res['ouverture retenue']=f.get_attribute('aria-expanded')=='true' and c.get_attribute('aria-expanded')=='false'
+    pg.reload(); pg.wait_for_timeout(1200); menu('Investissements'); res['ouverture retenue']=f.get_attribute('aria-expanded')=='true'
     menu('Avenir'); res['avenir : deux onglets, courbe dans Retraite']=pg.get_by_role('tab').all_inner_texts()==['Retraite','Transmission'] and pg.get_by_role('heading',name='Ton épargne retraite, année par année').count()==1
     res['aucune erreur']=not errs
 for k,v in res.items(): print('OK' if v else 'KO',k)

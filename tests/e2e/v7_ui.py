@@ -95,7 +95,7 @@ with sync_playwright() as p:
     res['réalisé : Veolia vendue en partie']='Veolia' in rt and 'en partie' in rt
     if rc.count(): rc.scroll_into_view_if_needed(); rc.screenshot(path=f'{OUT}/realise.png')
     pg.get_by_role('tab',name='Mon risque').click(); pg.wait_for_timeout(1500)  # onglet Mon risque
-    ov=pg.locator('section:has(h2:text("Tes ETF qui se recoupent"))').first
+    ov=pg.get_by_role('region',name='Ce qui pèse le plus').locator('p',has_text='ETF qui se recoupent').first
     res['recoupement affiché']=ov.count()==1 and 'États-Unis' in norm(ov.inner_text())
     if ov.count(): ov.scroll_into_view_if_needed(); ov.screenshot(path=f'{OUT}/recoupement.png')
     pg.get_by_role('tab',name='Mes comptes').click(); pg.wait_for_timeout(800)

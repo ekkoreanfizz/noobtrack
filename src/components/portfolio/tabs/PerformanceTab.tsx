@@ -87,11 +87,13 @@ export default function PerformanceTab({ state: all, onImport, onDividends, onOp
             {shownRate !== null && <Figure label={short ? 'Rendement' : 'Rendement par an'} color={tone(shownRate * 10)} value={`${shownRate >= 0 ? '+' : '−'}${fr(Math.abs(shownRate), 1)}\u00a0%`}
               title={`Cours, dividendes et frais, en tenant compte de la date de chaque achat et de chaque vente. Une ligne que tu avais déjà en l’ajoutant compte à partir de ce jour-là.${contracts.length ? ` Sans ${contracts.map((e) => e.name).join(', ')}, qui n’a pas d’achats datés.` : ''}`} note={`depuis le ${longDay(first)}`} />}
           </div>
+          {shownRate !== null && <p className="mt-3 border-t border-line-soft pt-2.5 text-[12.5px] text-ink-muted"><b className="font-semibold text-ink">{short ? 'Rendement' : 'Rendement par an'}</b> : ce que ton argent a rapporté, ventes et dividendes compris, selon la date de chaque achat.</p>}
         </DashCard>
       )}
       {(positions.length > 0 || !contracts.length) && (
         <DashCard label="Évolution de tes titres">
           <PerformanceCurve title="Évolution de tes titres" orders={state.brokerOrders} holdings={state.holdings} envelopes={state.brokerEnvelopes} dividends={state.dividends} />
+          {positions.length > 0 && <p className="mt-1 text-[12.5px] text-ink-muted"><b className="font-semibold text-ink">Toi, en %</b> : tes titres sans l’effet de tes versements, pour te comparer à un indice.</p>}
           {contracts.length > 0 && <p className="mt-1 text-[12.5px] text-ink-muted">Sans {contracts.map((e) => e.name).join(', ')} : choisis ce compte en haut pour voir son évolution, lue sur les relevés.</p>}
         </DashCard>
       )}

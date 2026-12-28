@@ -5,6 +5,7 @@ import type { AppState } from '@/types';
 import { fetchDividendHistory, lineDividends, type DivResults } from '@/dividendStats';
 import { projectDividends } from '@/dividendProjection';
 import { ageNow, assumptions, realRate, SCENARIOS, type ScenarioKey } from '@/retirement';
+import FoldCard from '@/components/FoldCard';
 import { DASH_FRAME } from '@/components/dashboard/DashCard';
 import { eur0, fr, niceTicks } from '@/format';
 
@@ -52,11 +53,11 @@ export default function DividendProjection({ state }: { state: AppState }) {
   const age = ageNow(state.retirement, start);
   const lineAt = (key: string, n: number) => (n === 0 ? undefined : res.mid.rows[n - 1]?.[key]);
 
-  const title = <h2 className="text-[15px] font-semibold text-ink">Combien tes dividendes peuvent te rapporter par mois ?</h2>;
+  const TITLE = 'Combien tes dividendes peuvent te rapporter par mois ?';
   const frame = `${DASH_FRAME} col-span-full px-5 py-5 sm:px-6`;
   if (failed || !results || !paying.length) return (
     <section aria-label="Projection des dividendes" className={frame}>
-      {title}
+      <h2 className="text-[15px] font-semibold text-ink">{TITLE}</h2>
       <p className="mt-1 text-[13px] text-ink-muted">{failed ? 'L’historique des dividendes n’a pas pu être lu (connexion ou Yahoo Finance indisponible). Réessaie plus tard.'
         : !results ? 'Lecture des dividendes…' : 'Aucune de tes lignes ne verse de dividende pour l’instant (les ETF capitalisants réinvestissent eux-mêmes) : rien à projeter.'}</p>
     </section>
@@ -64,9 +65,8 @@ export default function DividendProjection({ state }: { state: AppState }) {
   const shown = [...SCENARIOS].reverse();
 
   return (
-    <section aria-label="Projection des dividendes" className={frame}>
-      {title}
-      <div className="mt-4 grid items-stretch gap-x-10 gap-y-5 lg:grid-cols-[330px_minmax(0,1fr)]">
+    <div className="col-span-full [container-type:inline-size]"><FoldCard id="projection-dividendes" title={TITLE} summary={`environ ${eur0(end.mid)} dans ${years} an${years > 1 ? 's' : ''}, en ajoutant ${eur0(monthly)} par mois`}>
+      <div className="grid items-stretch gap-x-10 gap-y-5 lg:grid-cols-[330px_minmax(0,1fr)]">
         <div className="flex flex-col gap-5">
           <label className="flex items-center justify-between gap-3 text-[13.5px] text-ink">Si tu ajoutes chaque mois
             <span className="num flex items-center gap-1 rounded-xl border-[1.5px] border-line bg-bg-card px-2.5 py-1 focus-within:border-brand">
@@ -149,6 +149,6 @@ export default function DividendProjection({ state }: { state: AppState }) {
           </ul>
         </div>
       )}
-    </section>
+    </FoldCard></div>
   );
 }

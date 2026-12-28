@@ -85,7 +85,7 @@ export default function InvestHero({ label, total, pnl, pnlPct, invested, mix, b
       <div className="flex min-w-0 flex-col">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="num text-[13px] text-[#e9dccd]" title={`Ta performance, versements retirés (un achat n’est pas un gain) et dividendes notés compris.${gapNote}`}>
-            <div>{curveLabel} {words}{perf && <> · <b className="font-semibold text-white">{pct(perf.toi)}</b></>}{leftOut.length > 0 && perf && <span title="Un compte lu sur relevé n’a pas d’ordres datés : sa performance jour par jour ne peut pas être calculée."> (hors {leftOut.join(' et ')})</span>}</div>
+            <div>{curveLabel} {words}{/* From the first order, only the gain on the left gives a percentage: two different ones side by side were confusing. */}{perf && !sinceFirst && <> · <b className="font-semibold text-white">{pct(perf.toi)}</b></>}{leftOut.length > 0 && perf && <span title="Un compte lu sur relevé n’a pas d’ordres datés : sa performance jour par jour ne peut pas être calculée."> (hors {leftOut.join(' et ')})</span>}</div>
           </div>
           <PeriodButtons value={perf?.period ?? asked} onChange={setPeriod} first={perf?.first ?? ''} last={perf?.last ?? ''} />
         </div>

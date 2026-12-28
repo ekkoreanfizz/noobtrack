@@ -11,8 +11,10 @@ const month = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('f
 export default function FallChart({ fall }: { fall: Fall }) {
   const { points, worst } = fall;
   const years = [...new Set(points.map((p) => p.date.slice(0, 4)))].map((y) => points.find((p) => p.date.startsWith(y))!.date).filter((d) => Number(d.slice(5, 7)) === 1);
-  const right = points.findIndex((p) => p.date === worst.date) < points.length * 0.75;
+  const at = points.findIndex((p) => p.date === worst.date) / points.length;
   const ticks = niceTicks(Math.min(worst.pct, -5), 0, 4);
+  // Under the point, clear of the curve, where there is room for it.
+  const place = at > 0.08 && at < 0.92 && (worst.pct - ticks[0]) / -ticks[0] > 0.14 ? 'bottom' : at < 0.75 ? 'right' : 'left';
   return (
     <div className="mt-3 h-[230px]" role="img" aria-label={`Plus forte baisse : ${pct(worst.pct)} en ${month(worst.date)}`}>
       <ResponsiveContainer width="100%" height="100%">
@@ -22,7 +24,7 @@ export default function FallChart({ fall }: { fall: Fall }) {
           <YAxis domain={[ticks[0], 0]} ticks={ticks} tickFormatter={(v: number) => pct(v)} width={52} tick={{ fontSize: 12, fill: 'rgb(var(--ink-muted))' }} axisLine={false} tickLine={false} />
           <Tooltip content={chartTip({ title: (d) => new Date(`${d}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }).replace(...FIRST), value: (v) => pct(v, 1), name: () => 'Sous le plus haut' })} />
           <Area dataKey="pct" baseValue={0} stroke={RED} strokeWidth={1.6} fill={RED} fillOpacity={0.12} dot={false} isAnimationActive={false} />
-          <ReferenceDot x={worst.date} y={worst.pct} r={5} fill={RED} stroke="rgb(var(--bg-card))" label={{ value: `${pct(worst.pct)} en ${month(worst.date)}`, position: right ? 'right' : 'left', fill: RED, fontSize: 13, fontWeight: 600 }} />
+          <ReferenceDot x={worst.date} y={worst.pct} r={5} fill={RED} stroke="rgb(var(--bg-card))" label={{ value: `${pct(worst.pct)} en ${month(worst.date)}`, position: place, fill: RED, fontSize: 13, fontWeight: 600 }} />
         </AreaChart>
       </ResponsiveContainer>
     </div>

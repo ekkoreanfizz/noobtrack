@@ -26,7 +26,7 @@ with sync_playwright() as p:
     cal=pg.get_by_role('region',name='Tes dividendes des 12 prochains mois'); ct=norm(cal.inner_text())
     res['dividendes à venir : tuiles']='Attendu sur 12 mois' in ct and 'Prochain détachement' in ct
     cal.screenshot(path=os.path.join(OUT,'analyse_calendrier.png'))
-    pr=pg.get_by_role('region',name='Projection des dividendes'); pr.scroll_into_view_if_needed(); pt=norm(pr.inner_text())
+    pr=pg.get_by_role('region',name='Combien tes dividendes peuvent te rapporter par mois ?'); pr.get_by_role('button').first.click(); pg.wait_for_timeout(500); pr.scroll_into_view_if_needed(); pt=norm(pr.inner_text())
     # 1.9.1 : « Combien tes dividendes peuvent te rapporter par mois ? »
     res['projection : trois rendements']=all(x in pt for x in ('Prudent','Moyen','Favorable','par an'))
     def far(n): pr.get_by_label('Nombre d’années').fill(str(n)); pg.wait_for_timeout(200)

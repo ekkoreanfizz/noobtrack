@@ -80,35 +80,49 @@ export default function Breakdowns({ state, set, view, viewEnv, positions, scope
   if (!scopePositions.length) return accounts ? <div className="custom-grid"><div data-width="full" className="contents">{accounts}</div></div> : null;
   // One choice for the sectors and the countries, in the sectors' card. Its amounts say what they are worked out on: not written again in the titles.
   const picker = both && <LineKindPicker kind={kind} onChange={setKind} amounts={amounts} />;
-  const scope = view === 'all' ? '' : ` du ${viewEnv?.name ?? 'compte'}`;
   const basis = [...(picker ? [] : [`sur ${eur0(expo.total)} de titres`]), ...(kind === 'stock' || (canSub && sub.on) ? [] : ['ETF selon leur indice'])].join(' · ');
+  const subPicker = canSub && <span role="radiogroup" aria-label="Détail des secteurs" className="flex shrink-0 rounded-full bg-bg-hover p-[3px]">
+    {[false, true].map((on) => <button key={String(on)} type="button" role="radio" aria-checked={sub.on === on} onClick={() => setSub({ on })} className={`rounded-full px-3 py-1 text-[12.5px] ${sub.on === on ? 'bg-brand font-semibold text-on-brand' : 'text-ink-muted hover:text-ink'}`}>{on ? 'Sous-secteurs' : 'Secteurs'}</button>)}
+  </span>;
+  const ring = <SectorRing key={String(sub.on)} items={canSub && sub.on ? subSectorItems(expo.kept, state.holdings, industries) : repSectors} total={expo.total} sub={canSub && sub.on} />;
+  const map = (
+    <div className="map-and-list">
+      <ExposureMap positions={expo.kept} holdings={state.holdings} hover={countryHover} onHover={setCountryHover} />
+      <div>
+        <Repartition items={repCountries} total={expo.total} hover={countryHover} onHover={setCountryHover} color={MAP_BLUE} hint="Clique sur un pays pour voir tes lignes dedans." />
+        <FundSources holdings={state.holdings.filter((h) => view === 'all' || h.envelopeId === view)} set={set} />
+      </div>
+    </div>
+  );
   return (
         <div className="custom-grid">
           <CustomBlocks blocks={[
             ...(accounts ? [{ id: 'comptes', label: 'Tes comptes', width: 'full' as const, node: accounts }] : []),
-            { id: 'secteurs', label: 'Secteurs', width: 'full' as const, node: (
+            ...(view === 'all' ? [
+              { id: 'secteurs', label: 'Secteurs', width: 'full' as const, node: (
           <DashCard label="Secteurs" className="col-span-full">
-            <DashTitle title={`Secteurs${scope}${of}`} right={<span className="flex items-center gap-4"><span className="num wide-only text-[12.5px] text-ink-muted">{basis}</span>
-              {canSub && <span role="radiogroup" aria-label="Détail des secteurs" className="flex shrink-0 rounded-full bg-bg-hover p-[3px]">
-                {[false, true].map((on) => <button key={String(on)} type="button" role="radio" aria-checked={sub.on === on} onClick={() => setSub({ on })} className={`rounded-full px-3 py-1 text-[12.5px] ${sub.on === on ? 'bg-brand font-semibold text-on-brand' : 'text-ink-muted hover:text-ink'}`}>{on ? 'Sous-secteurs' : 'Secteurs'}</button>)}
-              </span>}</span>} />
+            <DashTitle title={`Secteurs${of}`} right={<span className="flex items-center gap-4"><span className="num wide-only text-[12.5px] text-ink-muted">{basis}</span>{subPicker}</span>} />
             {picker && <div className="mt-2">{picker}</div>}
-            <div className="mt-3"><SectorRing key={String(sub.on)} items={canSub && sub.on ? subSectorItems(expo.kept, state.holdings, industries) : repSectors} total={expo.total} sub={canSub && sub.on} /></div>
+            <div className="mt-3">{ring}</div>
           </DashCard>
-            ) },
-            { id: 'pays', label: 'Pays', width: 'full' as const, node: (
+              ) },
+              { id: 'pays', label: 'Pays', width: 'full' as const, node: (
           <DashCard label="Pays" className="col-span-full">
-            <DashTitle title={`Pays${scope}${of}`} right={expo.apart > 0.005 && <span className="num wide-only text-[12.5px] text-ink-muted">{outside(expo.apart)}</span>} />
+            <DashTitle title={`Pays${of}`} right={expo.apart > 0.005 && <span className="num wide-only text-[12.5px] text-ink-muted">{outside(expo.apart)}</span>} />
             {sectorsHidden && picker && <div className="mt-3">{picker}</div>}
-            <div className="map-and-list mt-4">
-              <ExposureMap positions={expo.kept} holdings={state.holdings} hover={countryHover} onHover={setCountryHover} />
-              <div>
-                <Repartition items={repCountries} total={expo.total} hover={countryHover} onHover={setCountryHover} color={MAP_BLUE} hint="Clique sur un pays pour voir tes lignes dedans." />
-                <FundSources holdings={state.holdings.filter((h) => view === 'all' || h.envelopeId === view)} set={set} />
-              </div>
-            </div>
+            <div className="mt-4">{map}</div>
           </DashCard>
-            ) },
+              ) },
+            // In an account, both on one line until opened: the page of all the accounts already shows them.
+            ] : [{ id: 'secteurs', label: 'Secteurs et pays', width: 'full' as const, node: (
+          <FoldCard id="secteurs-pays" title={`Secteurs et pays du ${viewEnv?.name ?? 'compte'}`} summary={[...repSectors.filter((i) => !i.muted).slice(0, 2), ...repCountries.filter((i) => !i.muted).slice(0, 2)].map((i) => `${i.label} ${fr((i.value / expo.total) * 100, 0)}\u00a0%`).join(' · ')}>
+            {picker}
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-3"><h3 className="text-[14px] font-semibold text-ink">Secteurs</h3><span className="flex items-center gap-4"><span className="num wide-only text-[12.5px] text-ink-muted">{basis}</span>{subPicker}</span></div>
+            <div className="mt-3">{ring}</div>
+            <h3 className="mt-5 border-t border-line pt-4 text-[14px] font-semibold text-ink">Pays</h3>
+            <div className="mt-2">{map}</div>
+          </FoldCard>
+            ) }]),
             // Shares and cash only: the band's bar already says it, and there « Actions » leaves the ETF out.
             ...([...byClass.keys()].every((c) => c === 'Actions') ? [] : [{ id: 'composition', label: 'Composition', width: 'half' as const, node: (
           <FoldCard id="composition" title="Composition" summary={repComposition.map((i) => `${i.label} ${fr((i.value / (scopeStocks + scopeCash)) * 100, 1)}\u00a0%`).join(' · ')}>

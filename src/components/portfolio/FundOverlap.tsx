@@ -36,3 +36,14 @@ export default function FundOverlap({ positions, holdings }: { positions: Comput
     </div>
   );
 }
+
+/** The same in one line, under « Ce qui pèse le plus » (Mon risque). */
+export function OverlapLine({ positions, holdings }: { positions: ComputedPosition[]; holdings: Holding[] }) {
+  const { same, main } = overlapOf(positions, holdings);
+  if (same.length < 2 || !main) return null;
+  return (
+    <p className="num mt-2 border-t border-line-soft pt-2.5 text-[13.5px] text-ink" title="Les plus grandes entreprises de ce pays s’y retrouvent plusieurs fois. Calculé avec les pays connus de chaque fonds, pas entreprise par entreprise.">
+      <b className="font-semibold">ETF qui se recoupent</b> : {same.map((f) => `${f.name} (${fr(f.pct, 0)}\u00a0%)`).join(' et ')}, surtout {main === 'États-Unis' ? 'aux États-Unis' : `en ${main}`}.
+    </p>
+  );
+}
