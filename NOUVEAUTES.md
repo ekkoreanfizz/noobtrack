@@ -1,7 +1,9 @@
-- Investissements : les courbes s'affichent tout de suite avec les derniers cours connus, puis se mettent à jour seules (la toute première fois après la mise à jour, il faut encore les lire)
-- Fiche d'un titre et dividendes : pareil, plus besoin d'attendre Yahoo à chaque ouverture
-- Si les cours affichés datent d'un autre jour, c'est écrit
-- Un titre qui tarde à répondre chez Yahoo est redemandé, au lieu de bloquer toute la page
-- Investissements : Performance, Mon risque et Dividendes s'ouvrent sur un cadre de couleur avec les chiffres importants en grand
-- Mon risque : plus de longues listes de noms de fonds, elles s'affichent au survol du « ? »
-- Mon risque corrigé : les fonds d'obligations ne comptent plus dans les ETF qui se recoupent, et les fonds protégés contre le change (« Hedged ») ne comptent plus dans la baisse du dollar
+- Nouveau style dans toute l'appli : moins de gras, plus d'air, des espaces réguliers partout
+- Vue d'ensemble : le cadre du haut remplit la fenêtre, les montants tiennent dans une seule carte, « Ta journée » et « À venir et à faire » sont côte à côte
+- Fiche d'un titre : elle s'ouvre en pleine page à côté du menu, sans rien flouter, avec le RSI en bande fine dans le graphique, les prochaines dates à droite et les concurrents en bas
+- Graphique : volume en vert ou en rouge comme sa bougie, trois soutiens au plus en « Facile », zones plus fines, et le recul jusqu'au soutien suivant (« puis −26 % »)
+- Graphique : des flèches montrent où le cours a touché une zone (bouton « Contacts »)
+- Graphique : un stylo pour dessiner à main levée ; le trait se déplace, change de couleur et se supprime
+- Zones des vidéos : elles s'ajustent toutes seules quand une action est divisée ou que des actions gratuites sont données
+- Onglets « Prix » et « Entreprise » : si Yahoo tarde, les derniers chiffres connus restent affichés avec leur date, et la lecture est relancée
+- Huit défauts d'affichage corrigés : noms coupés dans Mes titres, textes peu lisibles en mode sombre, page Marché qui sautait
