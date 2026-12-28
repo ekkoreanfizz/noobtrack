@@ -76,7 +76,7 @@ with sync_playwright() as p:
     else: res['tracés : choix présent']=False
     haut=lambda: pg.locator('.title-chart canvas').count(); aff=lambda: json.loads(pg.evaluate("localStorage.getItem('noobtrack-fiche-graphique')"))['show']
     res['un seul RSI : dans le graphique, sans bouton']=dlg.get_by_role('button',name='RSI',exact=True).count()==0 and dlg.get_by_label('Nombre de bougies du RSI').count()==1
-    b('Volume').click(); pg.wait_for_timeout(300); off=aff()['volume']; muet='barres grises' not in note(); b('Volume').click(); pg.wait_for_timeout(300); res['volume : se masque et revient, choix gardé']=not off and muet and aff()['volume'] and 'barres grises' in note()
+    b('Volume').click(); pg.wait_for_timeout(300); off=aff()['volume']; muet='barres du bas' not in note(); b('Volume').click(); pg.wait_for_timeout(300); res['volume : se masque et revient, choix gardé']=not off and muet and aff()['volume'] and 'barres du bas' in note()
     for u,w in (('1H','heure'),('1J','jour'),('1S','semaine')):
         b(u).click(); pg.wait_for_timeout(1200); res[f'bougies {u}']=f'une bougie = 1 {w}' in note() and b(u).get_attribute('aria-pressed')=='true'
         pg.screenshot(path=f'{OUT}/graphique_{u}.png')

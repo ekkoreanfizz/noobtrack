@@ -73,7 +73,7 @@ export default function TitleChart({ symbol, daily, monthly, unit, ccyNote, orde
   const item = (label: string, run: () => void) => <button key={label} type="button" role="menuitem" onClick={() => { setMenu(null); run(); }} className="block w-full rounded-md px-3 py-1.5 text-left text-[13.5px] text-ink hover:bg-bg-hover">{label}</button>;
   const count = e ? e.figures.length + e.recentSigns.length : 0;
   const size = <button type="button" aria-label={big ? 'Réduire' : 'Agrandir'} onClick={() => setBig(!big)} title={big ? 'Revenir à la fiche (Échap)' : 'Voir le graphique sur tout l’écran'} className={toggle(false)}>{big ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}{big ? 'Réduire' : !wide && 'Agrandir'}</button>;
-  const legend = `une bougie = 1 ${e ? unitOf(e.unit).word : 'mois'} · bleu : ce qui soutient · rouge : ce qui freine${e?.set.show.volume ? ' · barres grises : volume' : ''}${e?.ghosts ? ' · pointillés : l’appli seule' : ''}`;
+  const legend = `une bougie = 1 ${e ? unitOf(e.unit).word : 'mois'} · bleu : ce qui soutient · rouge : ce qui freine${e?.set.show.volume ? ' · barres du bas : volume, vert si le cours a monté, rouge s’il a baissé' : ''}${e?.ghosts ? ' · pointillés : l’appli seule' : ''}`;
   const hands = 'Clic droit : alerte ou droite à ce prix · Molette : voir plus ou moins de temps · Glisser : se déplacer';
   const approx = video ? ` Zones de la vidéo relevées à l’œil (${day(video.date, MY)}) : prix approchés.` : '';
   const under = <>
@@ -121,7 +121,7 @@ export default function TitleChart({ symbol, daily, monthly, unit, ccyNote, orde
           ); })}
         </div>}
         {e && <button type="button" aria-pressed={e.set.show.volume} onClick={() => e.toggleUnder('volume')} className={toggle(e.set.show.volume)} style={e.set.show.volume ? { borderColor: c.text, background: `${c.text}18` } : undefined}
-          title={`${e.set.show.volume ? 'Masquer' : 'Afficher'} le volume sous le graphique : combien d’actions ont été échangées pendant chaque bougie`}><i className="h-2.5 w-2 opacity-60" style={{ background: c.text }} />Volume</button>}
+          title={`${e.set.show.volume ? 'Masquer' : 'Afficher'} le volume sous le graphique : combien d’actions ont été échangées pendant chaque bougie`}><i className="flex h-2.5 items-end gap-px"><i className="h-1.5 w-1" style={{ background: c.up }} /><i className="h-2.5 w-1" style={{ background: c.down }} /></i>Volume</button>}
         {e && !wide && <button type="button" aria-pressed={e.set.show.rsi} onClick={() => e.toggleUnder('rsi')} className={toggle(e.set.show.rsi)} style={e.set.show.rsi ? { borderColor: c.f, background: `${c.f}18` } : undefined}
           title={`${e.set.show.rsi ? 'Masquer' : 'Afficher'} le RSI sous le graphique : l’élan du cours sur 10 bougies, de 0 à 100. Sous 30, il a beaucoup baissé ; au-dessus de 70, beaucoup monté`}><i className="h-0.5 w-3.5" style={{ background: c.f }} />RSI</button>}
         {e?.free && <button type="button" onClick={() => e.home()} title={`Revenir à la vue de départ : ${unitOf(e.unit).start}`} aria-label="↺ Vue de départ" className="rounded-[9px] border border-brand px-3 py-1.5 text-[13px] font-medium text-brand hover:bg-bg-hover">↺{wide ? '' : ' Vue de départ'}</button>}
