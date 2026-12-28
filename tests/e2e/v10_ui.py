@@ -52,7 +52,7 @@ with sync_playwright() as p:
         res['accueil : plus de « Nouvel ordre »']=pg.get_by_role('button',name='+ Nouvel ordre').count()==0
         res['accueil : petit lien actualiser']=pg.get_by_role('button',name='actualiser',exact=True).count()==1 and pg.get_by_role('button',name='Actualiser les cours').count()==0
         res['accueil : plus de « depuis le … » avec l’argent versé']=not re.search(r'depuis le \d+ \w+\s*$',t.split('\n')[3] if len(t.split('\n'))>3 else '')
-        ms=pg.get_by_role('region',name='Ton brief'); mt=norm(ms.inner_text()) if ms.count() else ''
+        ms=pg.get_by_role('region',name='Ta journée'); mt=norm(ms.inner_text()) if ms.count() else ''
         res['accueil 1.9.0 : brief (tes titres, plus gros mouvements, ambiance)']='tes titres ont' in mt and 'Ambiance' in mt and '€' in mt.split('tes titres ont')[1].split('Ambiance')[0]
         res['accueil : récap, secteurs et lectures partis']=pg.get_by_role('region',name='Récap du jour').count()==0 and pg.get_by_role('region',name='Mes lectures').count()==0
         ms.screenshot(path=f'{OUT}/v10_marche_accueil.png'); pg.screenshot(path=f'{OUT}/v10_accueil.png')

@@ -291,6 +291,11 @@
     .page-band :has(+ .band-foot) {
       margin-bottom: 1rem;
     }
+    /* Overview: right under the page's head (no alert, no first steps), its band takes the height the window has left, so that the page ends at its foot.
+       32.75rem: head, amounts, the two cards of the day at their shortest, gaps and margins. */
+    .dash-head + .dash-band {
+      min-height: clamp(22.75rem, calc(100vh / var(--ui-zoom, 1) - 32.75rem), 47rem);
+    }
   }
 
   .input-base {
@@ -364,7 +369,7 @@ button.rounded-full.press:active { transform: scale(0.97); }
 @keyframes waiting { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
 .waiting { animation: waiting 1.4s ease-in-out infinite; }
 /* « Personnaliser » is open: the page leaves room for its column. */
-@media (min-width: 1024px) { html[data-perso] #main-scroll { padding-right: 316px; } html[data-perso] .perso-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1024px) { html[data-perso] #main-scroll { padding-right: 316px; } html[data-perso] .perso-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } html[data-perso] .dash-tiles > :nth-child(odd) { border-left-color: transparent; } }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; } }
 
 /* Hors @layer : ces classes sont posées par le code (accent-${id}), Tailwind ne doit pas les retirer. */

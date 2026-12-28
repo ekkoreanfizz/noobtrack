@@ -16,14 +16,14 @@ paths:
   Bandeaux `market/SessionBand` (`BAND_CLASS`) et `WeekBand`. Tests : `page_marche(pg, onglet)` dans `seed.py`, `tests/e2e/leger_ui.py`.
 - Récap du jour : `components/DailyRecap.tsx` + `recap.ts` (variation de la séance, comparaison à l'indice, ambiance par le VIX), mode `page` (« La séance », toutes les lignes, relu toutes les 15 min).
   Serveur `server/market.ts` (`/api/marche` indices, `/api/actus` titres Google Actualités FR + Yahoo ; synthèse sans IA : `newsKind.ts` + `explainLine`). Indices partagés `useIndices.ts`.
-  Gain du jour : `dayGain.ts` (`gainByName` pour « Ton brief ») ; variation du jour : voir `investissements.md`. « nouveau » lu : `useSeen.ts`.
+  Gain du jour : `dayGain.ts` (`gainByName` pour « Ta journée ») ; variation du jour : voir `investissements.md`. « nouveau » lu : `useSeen.ts`.
 - Semaine = depuis la clôture du vendredi d'avant (`useWeek`, `changeSinceMonday`), aussi pour « 1S » de Secteurs (`startOf`). « La semaine » `market/WeekSummary.tsx` + `weekSummary.ts`
   (gain via `investGain` si un jour noté ~7 j avant, sinon estimation sur les lignes). `VideoWeek` dans Marché de la semaine.
 - Indices du cadre brun, au choix (`noobtrack-indices`, Jour et Semaine ensemble) : liste `src/marketIndices.ts` (lue aussi par le serveur, `/api/marche { ids }`), choix et cases `market/BandIndices.tsx`. Test `indices_ui.py`.
   Ajouter un indice : vérifier d’abord que Yahoo le donne. L’actualité écrite n’explique que les indices de départ ; pour les autres, un clic cherche les articles du jour.
 - Matières premières `market/Commodities.tsx` + `/api/matieres` (`server/commodities.ts`, contrats Yahoo `=F`, prix tels que Yahoo les cote). Variation du jour : celle de Yahoo (`futuresChange`), pas les barres `=F`, qui sautent d’un contrat à l’autre ; semaine : le contrat coté, retrouvé par `server/futuresContract.ts` (sinon « — »).
 - Jour : l’actualité (`tall`, deux lignes) à gauche, « Matières premières » puis la tendance empilées à droite. Semaine : « Matières premières » et « Tes lignes » côte à côte. Partout, la largeur choisie dans « Personnaliser » passe avant.
-- « Ton brief » : `brief.ts` + `dashboard/BriefCard`. `marketDays.ts` = jours fermés d'Euronext, relevés pour 2026 et 2027 : ajouter 2028 fin 2027.
+- « Ta journée » et « À venir et à faire » : `brief.ts` + `dashboard/BriefCard`. `marketDays.ts` = jours fermés d'Euronext, relevés pour 2026 et 2027 : ajouter 2028 fin 2027.
 - Actualité du soir, et du matin en semaine (vers 10 h) : `actualite.json` (racine), lu sur GitHub `main` par `/api/actualite` (`server/scores.ts`) : pousser ce seul fichier met l'appli à jour. `market/DayNewsCard.tsx` (Marché du jour).
   Seulement nos phrases et les liens des sources. Relue toutes les 15 min, page ouverte (`useScores.ts`) ; `heure` facultatif.
 

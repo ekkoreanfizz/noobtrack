@@ -40,7 +40,7 @@ function useNextDividend(state: AppState): NextDividend | null {
   return next;
 }
 
-/** « Ton brief »: the last session in one sentence, the line that weighed the most, the one that moved the most and the mood; beside it, what comes next and what is to be done. */
+/** Two cards. « Ta journée »: the last session in one sentence, the line that weighed the most, the one that moved the most and the mood. « À venir et à faire »: what comes next and what is to be done. */
 export default function BriefCard({ state, positions, daily, todos, go }: { state: AppState; positions: ComputedPosition[]; daily: Map<string, DayQuote> | null; todos: Todo[]; go: (t: TabId) => void }) {
   const indices = useIndices();
   const { events, today } = useAgenda(state);
@@ -66,12 +66,12 @@ export default function BriefCard({ state, positions, daily, todos, go }: { stat
     </li>
   );
   return (
-    <DashCard label="Ton brief">
-      <DashTitle title={<>Ton brief <span className="font-normal text-ink-muted">{longDay(past && b ? b.day : today)}</span></>} right={before && (
-        <button type="button" onClick={() => setPast((v) => !v)} className="text-[13px] font-medium text-brand hover:underline">{past ? 'revenir à aujourd’hui ›' : `voir celui de ${dayWord(before.day, today).toLowerCase() === 'hier' ? 'la veille' : longDay(before.day)} ›`}</button>
-      )} />
-      <div className="mt-2 grid gap-x-12 gap-y-6 lg:grid-cols-2">
-        <div ref={session}>
+    <div className="grid gap-6 lg:grid-cols-2">
+      <DashCard label="Ta journée" className="lg:min-h-[14.875rem]">
+        <DashTitle title={<>Ta journée <span className="font-normal text-ink-muted">{longDay(past && b ? b.day : today)}</span></>} right={before && (
+          <button type="button" onClick={() => setPast((v) => !v)} className="text-[13px] font-medium text-brand hover:underline">{past ? 'revenir à aujourd’hui ›' : `voir celle de ${dayWord(before.day, today).toLowerCase() === 'hier' ? 'la veille' : longDay(before.day)} ›`}</button>
+        )} />
+        <div ref={session} className="mt-2">
           {b ? (
             <>
               <p className="num text-[17px] leading-snug text-ink" title={past ? undefined : `Variation de la séance sur tes lignes cotées.${noQuoteText(missing)}`}>
@@ -91,14 +91,13 @@ export default function BriefCard({ state, positions, daily, todos, go }: { stat
             </>
           ) : <div className="text-sm text-ink-muted">{!positions.length ? 'Ajoute tes titres dans Investissements : tu verras ici ce qu’ils ont fait à chaque séance.' : daily === null ? <Loading text="Lecture des cours…" /> : 'Aucun cours lu pour l’instant : réessaie avec « actualiser ».'}</div>}
         </div>
-        <div>
-          <div className="flex items-baseline justify-between gap-2"><h3 className="text-[13px] font-medium text-ink-muted">À venir et à faire</h3>
-            {rows.length > SHOWN && <button type="button" aria-expanded={all} onClick={() => setAll((v) => !v)} className="text-[13px] font-medium text-brand hover:underline">{all ? 'Réduire' : `Tout voir (${rows.length}) ›`}</button>}</div>
-          {rows.length === 0 && <p className="text-sm text-ink-muted">Rien de prévu et rien d’urgent.</p>}
-          <ul>{rows.slice(0, SHOWN).map((r, i) => item(r, i > 0))}</ul>
-          <Unfold open={all && rows.length > SHOWN}><ul>{rows.slice(SHOWN).map((r) => item(r, true))}</ul></Unfold>
-        </div>
-      </div>
-    </DashCard>
+      </DashCard>
+      <DashCard label="À venir et à faire" className="lg:min-h-[14.875rem]">
+        <DashTitle title="À venir et à faire" right={rows.length > SHOWN && <button type="button" aria-expanded={all} onClick={() => setAll((v) => !v)} className="text-[13px] font-medium text-brand hover:underline">{all ? 'Réduire' : `Tout voir (${rows.length}) ›`}</button>} />
+        {rows.length === 0 && <p className="text-sm text-ink-muted">Rien de prévu et rien d’urgent.</p>}
+        <ul>{rows.slice(0, SHOWN).map((r, i) => item(r, i > 0))}</ul>
+        <Unfold open={all && rows.length > SHOWN}><ul>{rows.slice(SHOWN).map((r) => item(r, true))}</ul></Unfold>
+      </DashCard>
+    </div>
   );
 }

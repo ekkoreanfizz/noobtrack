@@ -33,6 +33,7 @@ export default function DashHero({ netWorth, debt = 0, earned, posts, snaps, car
   const first = snaps[0]?.date ?? '', last = snaps[snaps.length - 1]?.date ?? '';
   const [asked, setPeriod] = useState<CurvePeriod>('1y');
   const period = openPeriod(asked, first, last);
+  const lines = posts.length + (debt > 0.5 ? 1 : 0);
   const total = posts.reduce((s, p) => s + p.value, 0), pcts = wholePercents(posts.map((p) => p.value));
   const from = snaps.length ? periodFrom(period, last, first) : '';
   const a = snaps.length ? at(snaps, from) : undefined;
@@ -47,10 +48,10 @@ export default function DashHero({ netWorth, debt = 0, earned, posts, snaps, car
   const twice = change !== null && !!earned && Math.abs(change - earned.gain) < 1;
 
   return (
-    <section aria-label="Patrimoine net" className="page-band grid gap-6 rounded-2xl border-[1.5px] border-[rgb(var(--band-1))] bg-[linear-gradient(135deg,rgb(var(--band-1))_0%,rgb(var(--band-2))_60%,rgb(var(--band-3))_100%)] p-6 text-white shadow-[0_3px_0_rgb(var(--band-0)),0_8px_20px_rgb(43_33_24/0.13)] lg:gap-12 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
+    <section aria-label="Patrimoine net" className="page-band dash-band grid gap-6 rounded-2xl border-[1.5px] border-[rgb(var(--band-1))] bg-[linear-gradient(135deg,rgb(var(--band-1))_0%,rgb(var(--band-2))_60%,rgb(var(--band-3))_100%)] p-6 text-white shadow-[0_3px_0_rgb(var(--band-0)),0_8px_20px_rgb(43_33_24/0.13)] lg:gap-12 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
       <div className="flex min-w-0 flex-col">
         <div className="text-[13px] text-[#e9dccd]">Patrimoine net</div>
-        <div className="font-display num mt-1 text-[40px] font-semibold leading-tight tracking-tight sm:text-[50px]"><Amount value={netWorth} /></div>
+        <div className="font-display num mt-1 text-[40px] font-semibold leading-tight tracking-tight sm:text-[56px]"><Amount value={netWorth} /></div>
         {earned && (
           <div className="num mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px]"
             title="Ce que tes placements ont rapporté (hausse ou baisse des cours, ventes, dividendes). L’argent que tu as versé n’est pas compté : ce n’est pas un gain.">
@@ -60,20 +61,21 @@ export default function DashHero({ netWorth, debt = 0, earned, posts, snaps, car
         )}
         {total > 0 && (
           <>
-            <div className="mt-6 flex h-2 shrink-0 gap-0.5 overflow-hidden rounded-full" role="img" aria-label={`Répartition : ${posts.map((p, i) => `${p.label} ${pcts[i]} %`).join(', ')}`}>
+            {/* The lines share the height left in the band, up to 80 px each; in a taller band, the split rests at the bottom. */}
+            <div className="min-h-6 flex-1" />
+            <div className="flex h-2.5 shrink-0 gap-0.5 overflow-hidden rounded-full" role="img" aria-label={`Répartition : ${posts.map((p, i) => `${p.label} ${pcts[i]} %`).join(', ')}`}>
               {posts.map((p, i) => <i key={p.label} className="transition-[width] duration-500" style={{ width: `${(p.value / total) * 100}%`, background: POST_COLORS[i % POST_COLORS.length] }} />)}
             </div>
-            {/* The lines share the height left in the band, whatever their number: no hole above them. */}
-            <ul className="num mt-2 flex flex-1 flex-col divide-y divide-white/10 text-[14px] text-[#e9dccd]">
+            <ul className="num mt-2 flex flex-[100] flex-col divide-y divide-white/10 text-[15px] text-[#e9dccd]" style={{ maxHeight: 80 * lines }}>
               {posts.map((p, i) => (
                 <li key={p.label} className="flex min-h-[25px] flex-1 items-center gap-2">
                   <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full" style={{ background: POST_COLORS[i % POST_COLORS.length] }} />
                   <span className="min-w-0 flex-1 truncate">{p.label}</span>
                   {!CARDS.includes(p.label) && <span>{eur0(p.value)}</span>}
-                  <span className="w-11 shrink-0 text-right text-[15px] font-medium text-white">{pcts[i]}{'\u00a0'}%</span>
+                  <span className="w-11 shrink-0 text-right font-medium text-white">{pcts[i]}{'\u00a0'}%</span>
                 </li>
               ))}
-              {debt > 0.5 && <li className="flex min-h-[25px] flex-1 items-center gap-2" title="Tes crédits hors immobilier, retirés de ton patrimoine net (page Crédits)"><span className="flex-1 pl-5">Crédits</span><span className="text-[15px] font-medium text-white">−{eur0(debt)}</span><span className="w-11 shrink-0" /></li>}
+              {debt > 0.5 && <li className="flex min-h-[25px] flex-1 items-center gap-2" title="Tes crédits hors immobilier, retirés de ton patrimoine net (page Crédits)"><span className="flex-1 pl-5">Crédits</span><span className="font-medium text-white">−{eur0(debt)}</span><span className="w-11 shrink-0" /></li>}
             </ul>
           </>
         )}

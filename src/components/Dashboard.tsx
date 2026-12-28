@@ -126,12 +126,12 @@ export default function Dashboard({ state, year, set, go, onAction }: {
   ];
 
   const earnedLabel = earned ? (earned.since.endsWith('-01') ? 'ce mois-ci' : `depuis le ${dayMonth(earned.since)}`) : '';
-  const tile = `${DASH_FRAME} px-6 py-4`;
+  const tile = 'border-l-[1.5px] border-line px-6 first:border-l-0 focus-visible:-outline-offset-2';
 
   return (
     <div className="mx-auto flex max-w-page flex-col gap-6">
       {/* En-tête */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="dash-head flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-display text-[22px] font-semibold text-ink">Vue d’ensemble</h1>
         <div className="flex flex-wrap items-center gap-2">
           {positions.length > 0 && (
@@ -152,15 +152,15 @@ export default function Dashboard({ state, year, set, go, onAction }: {
 
       <DashHero netWorth={totals.netWorth} debt={totals.otherDebt} earned={earned ? { gain: earned.gain, label: earnedLabel } : null} posts={patri} snaps={history.days} carried={history.carried} />
 
-      {/* Tuiles */}
-      <div className="perso-2 grid grid-cols-2 gap-4 lg:grid-cols-4">
+      {/* The amounts, in one card */}
+      <div className={`${DASH_FRAME} dash-tiles perso-2 grid grid-cols-2 gap-y-6 py-5 lg:grid-cols-4`}>
         {kpis.map((k) => (
-          <button key={k.label} onClick={() => go(k.go)} className={`${tile} press group flex flex-col text-left hover:border-line-strong`}>
+          <button key={k.label} onClick={() => go(k.go)} className={`${tile} press group flex min-w-0 flex-col text-left`}>
             <div className="flex items-center justify-between gap-2 text-[13px] text-ink-muted">
               <span className="flex min-w-0 items-center gap-2"><span aria-hidden="true" className={`shrink-0 ${k.ic}`}>{k.icon}</span><span className="truncate">{k.label}</span></span>
               <ChevronRight size={15} className="shrink-0 text-ink-faint transition-colors duration-150 group-hover:text-ink" />
             </div>
-            <div className="font-display num mt-3 text-[22px] font-semibold leading-8 text-ink sm:text-[26px]"><Amount value={k.value} /></div>
+            <div className="font-display num mt-3 text-[22px] font-semibold leading-8 text-ink sm:text-[28px]"><Amount value={k.value} /></div>
             <div className={`num mt-1 flex flex-wrap items-center gap-2 text-xs sm:text-[13px] ${k.tone === 'gain' && !k.chip ? 'text-gain' : k.tone === 'loss' && !k.chip ? 'text-accent-red' : 'text-ink-muted'}`}>
               {k.chip && <span title={k.chipTitle} className={`whitespace-nowrap rounded-full px-2 py-px text-xs font-medium ${k.tone === 'loss' ? 'bg-accent-red/10 text-accent-red' : 'bg-gain/10 text-gain'}`}>{k.chip}</span>}
               {k.sub && <span>{k.sub}</span>}

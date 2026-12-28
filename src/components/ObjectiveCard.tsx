@@ -89,7 +89,7 @@ export default function ObjectiveCard({ objective, values, monthly, set, year, s
       <>
         {head(`Objectif : ${objective.label}`)}
         <div className="num mt-3 flex flex-wrap items-baseline gap-x-2">
-          <span className="font-display text-[22px] font-semibold leading-8 text-ink sm:text-[26px]"><Amount value={now} /></span>
+          <span className="font-display text-[22px] font-semibold leading-8 text-ink sm:text-[28px]"><Amount value={now} /></span>
           <span className="text-[13px] text-ink-muted">/ {eur0(objective.target)}{yearly ? ` en ${year}` : ''}</span>
         </div>
         <div className="relative mt-3 h-2 overflow-hidden rounded-full bg-line-soft" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)} aria-label={`Progression vers ${objective.label}`}>
@@ -101,7 +101,7 @@ export default function ObjectiveCard({ objective, values, monthly, set, year, s
 
   return (
     <>
-      <button onClick={open} title={tip} className={`${className} press group flex flex-col text-left hover:border-line-strong`}>{body}</button>
+      <button onClick={open} title={tip} className={`${className} press group flex min-w-0 flex-col text-left`}>{body}</button>
       <Modal side open={!!edit} onClose={() => { setEdit(null); setError(null); }} title="Mon objectif" maxWidth="max-w-sm">
         {edit && (
           <div className="flex flex-col gap-3.5">
