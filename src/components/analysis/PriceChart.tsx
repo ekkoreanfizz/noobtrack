@@ -4,6 +4,7 @@ import { watchCandles, type Candle } from '@/priceStats';
 import { trends } from '@/chartTrends';
 import type { Valuation } from '@/useValuation';
 import type { Verdict } from '@/glance';
+import NextDates from '@/components/analysis/NextDates';
 import Help from '@/components/analysis/Help';
 import { HELP } from '@/helpTexts';
 import type { Order } from '@/titleChart/types';
@@ -39,7 +40,7 @@ export default function PriceChart({ pts, symbol, ccyNote, unit, orders = NONE, 
     </div>
   );
   const short = all === 'err' && <p className="mb-2 rounded-lg bg-warn-bg px-3 py-2 text-[13px] text-ink">Tout l’historique n’a pas pu être lu sur Yahoo Finance : le graphique s’arrête à 10 ans, sans les bougies d’un mois.</p>;
-  const chart = all === null ? wait : <Suspense fallback={wait}><TitleChart key={symbol} symbol={symbol} daily={pts} monthly={all === 'err' ? null : all} unit={unit || '\u00a0'} ccyNote={ccyNote} orders={orders} avg={avg} valuation={valuation} verdict={verdict} aside={sheet ? <>{facts}{trendRows}</> : undefined} below={sheet ? <>{children}{below}</> : undefined} /></Suspense>;
+  const chart = all === null ? wait : <Suspense fallback={wait}><TitleChart key={symbol} symbol={symbol} daily={pts} monthly={all === 'err' ? null : all} unit={unit || '\u00a0'} ccyNote={ccyNote} orders={orders} avg={avg} valuation={valuation} verdict={verdict} aside={sheet ? <>{facts}{trendRows}<NextDates symbol={symbol} /></> : undefined} below={sheet ? <>{children}{below}</> : undefined} /></Suspense>;
   if (sheet) return <>{short}{chart}</>;
   return (
     <div className="rounded-xl border border-line bg-bg-card px-4 py-3">

@@ -17,6 +17,8 @@ import { Seg } from '@/components/analysis/chart/Seg';
 import RsiTag from '@/components/analysis/chart/RsiTag';
 import { savedDays } from '@/titleChart/rsiDays';
 import ChartRail, { TOOLS } from '@/components/analysis/chart/ChartRail';
+import MeansMenu from '@/components/analysis/chart/MeansMenu';
+import Help from '@/components/analysis/Help';
 import ChartTiles from '@/components/analysis/chart/ChartTiles';
 import FigureCards from '@/components/analysis/chart/FigureCards';
 import GapTable from '@/components/analysis/chart/GapTable';
@@ -73,6 +75,7 @@ export default function TitleChart({ symbol, daily, monthly, unit, ccyNote, orde
   const size = <button type="button" aria-label={big ? 'Réduire' : 'Agrandir'} onClick={() => setBig(!big)} title={big ? 'Revenir à la fiche (Échap)' : 'Voir le graphique sur tout l’écran'} className={toggle(false)}>{big ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}{big ? 'Réduire' : !wide && 'Agrandir'}</button>;
   const legend = `une bougie = 1 ${e ? unitOf(e.unit).word : 'mois'} · bleu : ce qui soutient · rouge : ce qui freine${e?.set.show.volume ? ' · barres grises : volume' : ''}${e?.ghosts ? ' · pointillés : l’appli seule' : ''}`;
   const hands = 'Clic droit : alerte ou droite à ce prix · Molette : voir plus ou moins de temps · Glisser : se déplacer';
+  const approx = video ? ` Zones de la vidéo relevées à l’œil (${day(video.date, MY)}) : prix approchés.` : '';
   const under = <>
     {!!e?.store.alertes.length && <EveningOff className="mt-2.5" />}
     {e?.ghosts && <GapTable e={e} />}
@@ -110,8 +113,9 @@ export default function TitleChart({ symbol, daily, monthly, unit, ccyNote, orde
         <span className="hidden flex-1 sm:block" />
         <button type="button" aria-expanded={more} onClick={() => setMore(!more)} className={`${toggle(more)} sm:hidden`}>Options {more ? '▴' : '▾'}</button>
         <div className={`${more ? 'flex' : 'hidden'} flex-wrap items-center gap-2 sm:flex`}>
-        {e && <div role="group" aria-label="Moyennes du cours" className="flex gap-1">
-          {AVERAGES.filter((n) => !wide || !e.lacks(n)).map((n) => { const no = e.lacks(n), on = !no && e.set.means.includes(n), word = unitOf(e.unit).word; return (
+        {e && wide && <MeansMenu e={e} />}
+        {e && !wide && <div role="group" aria-label="Moyennes du cours" className="flex gap-1">
+          {AVERAGES.map((n) => { const no = e.lacks(n), on = !no && e.set.means.includes(n), word = unitOf(e.unit).word; return (
             <button key={n} type="button" aria-pressed={on} disabled={no} onClick={() => e.toggleMean(n)} className={`${toggle(on)} disabled:opacity-40`} style={on ? { borderColor: MEANS[n], background: `${MEANS[n]}18` } : undefined}
               title={no ? `Il faut ${n} bougies pour la calculer, ce titre en a ${e.rows.length}` : `Moyenne des ${n} dernières bougies (1 bougie = 1 ${word})`}><i className="h-0.5 w-3.5" style={{ background: MEANS[n] }} />M{n}</button>
           ); })}
@@ -150,7 +154,7 @@ export default function TitleChart({ symbol, daily, monthly, unit, ccyNote, orde
       </div>
       {!wide && under}
       {below}
-      <p className={wide ? 'px-1 text-[11.5px] leading-snug text-ink-faint' : 'mt-2 text-[11.5px] text-ink-faint'}>{wide && <>{legend}. {hands}. </>}Cours Yahoo Finance, non ajustés des dividendes.{video && ` Zones de la vidéo relevées à l’œil (${day(video.date, MY)}) : prix approchés.`} Graphique : <a className="underline" href="https://www.tradingview.com/" target="_blank" rel="noreferrer">Lightweight Charts™ de TradingView</a>. Des repères, ni avis ni conseil.</p>
+      <p className={wide ? 'px-1 text-[11.5px] text-ink-faint' : 'mt-2 text-[11.5px] text-ink-faint'}>Cours Yahoo Finance, non ajustés des dividendes.{!wide && approx} Graphique : <a className="underline" href="https://www.tradingview.com/" target="_blank" rel="noreferrer">Lightweight Charts™ de TradingView</a>. Des repères, ni avis ni conseil.{wide && <Help text={`${legend[0].toUpperCase()}${legend.slice(1)}.${approx}\n${hands}.`} />}</p>
     </div>
   );
 }
