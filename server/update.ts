@@ -49,18 +49,20 @@ const CUT = 'le téléchargement s’est interrompu. Vérifie ta connexion, puis
 
 /**
  * Downloads a file, following GitHub's redirect to its storage. Gives up when the connection is cut, or when nothing
- * comes for `silence` ms. `get`: replaced in the tests.
+ * comes for `silence` ms. `get`: replaced in the tests. `onFile` receives the file being written (its `bytesWritten` = how far it is).
  */
-export function download(url: string, to: string, silence = 30000, get: typeof https.get = https.get, hops = 0): Promise<void> {
+export function download(url: string, to: string, silence = 30000, get: typeof https.get = https.get, hops = 0, onFile?: (f: fs.WriteStream) => void): Promise<void> {
   return new Promise((resolve, reject) => {
     const req = get(url, { headers: { 'User-Agent': 'Noobtrack', Accept: 'application/octet-stream' }, timeout: silence }, (res) => {
       if (res.statusCode && res.statusCode >= 300 && res.statusCode < 400 && res.headers.location && hops < 5) {
         res.resume();
-        download(res.headers.location, to, silence, get, hops + 1).then(resolve, reject);
+        download(res.headers.location, to, silence, get, hops + 1, onFile).then(resolve, reject);
         return;
       }
       if (res.statusCode !== 200) { res.resume(); reject(new Error(`téléchargement : HTTP ${res.statusCode}`)); return; }
-      pipeline(res, fs.createWriteStream(to), (e) => {
+      const file = fs.createWriteStream(to);
+      onFile?.(file);
+      pipeline(res, file, (e) => {
         if (!e) resolve();
         // ENOSPC, EACCES…: the disk, not the connection.
         else reject(new Error(/^E(NOSPC|ACCES|PERM|ROFS|BUSY)$/.test((e as NodeJS.ErrnoException).code ?? '') ? `impossible d’écrire le fichier (${(e as NodeJS.ErrnoException).code})` : CUT));
@@ -86,9 +88,20 @@ export async function checkUpdate(current: string): Promise<UpdateInfo & { url?:
 }
 
 let running: ReturnType<typeof install> | null = null;
+/** The file being downloaded and its published size; null once it is whole. */
+let coming: { file: fs.WriteStream | null; size: number } | null = null;
+/** Where the installation under way stands (null: none). The page asks while it waits. */
+export function updateProgress(): { step: 'download' | 'install'; got: number; size: number } | null {
+  if (!running) return null;
+  return coming ? { step: 'download', got: coming.file?.bytesWritten ?? 0, size: coming.size } : { step: 'install', got: 0, size: 0 };
+}
+
 /** One installation at a time, even asked from two places. */
 export function applyUpdate(current: string, log: (m: string) => void) {
-  running ??= install(current, log).finally(() => { running = null; });
+  if (!running) {
+    coming = { file: null, size: 0 };
+    running = install(current, log).finally(() => { running = null; coming = null; });
+  }
   return running;
 }
 
@@ -102,7 +115,9 @@ async function install(current: string, log: (m: string) => void): Promise<{ ok:
   const dir = path.dirname(exe);
   const tmp = path.join(dir, 'Noobtrack-nouveau.exe');
   try {
-    await download(info.url, tmp);
+    coming = { file: null, size: info.size ?? 0 };
+    await download(info.url, tmp, undefined, undefined, 0, (file) => { coming = { file, size: info.size ?? 0 }; });
+    coming = null;
     const sha = crypto.createHash('sha256').update(fs.readFileSync(tmp)).digest('hex');
     if (sha !== info.sha) { fs.rmSync(tmp, { force: true }); return { ok: false, error: 'fichier téléchargé différent de celui publié (empreinte SHA-256) : mise à jour annulée' }; }
     const old = path.join(dir, OLD);
