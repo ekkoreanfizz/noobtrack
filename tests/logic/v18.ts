@@ -18,3 +18,9 @@ for (let n = 2; n <= 14; n++) for (const m of [false, true]) eq(`pair (${n}${m ?
 eq('Tout voir : toutes les lignes', sectorRows(items(11, true), true).length, 12);
 console.log(`v18 : ${ok} OK, ${ko} KO`);
 if (ko) process.exit(1);
+{
+  const line = (name: string, value: number) => ({ name, value });
+  const many = Array.from({ length: 12 }, (_, i) => ({ label: `S${i}`, value: 100 - i, lines: [line('ETF Monde', 60 - i), line(`Action ${i}`, 40)] }));
+  const r = sectorRows(many, false), last = r[r.length - 1];
+  eq('« Autres » : les titres de ses secteurs, un ETF compté une fois', [last.lines[0], last.lines.length], [line('ETF Monde', 51 + 50 + 49), 4]);
+}

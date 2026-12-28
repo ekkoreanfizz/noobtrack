@@ -1,14 +1,14 @@
 import Amount from '@/components/Amount';
 import AmountCurve from '@/components/AmountCurve';
+import PeriodButtons from '@/components/PeriodButtons';
+import { openPeriod, type CurvePeriod } from '@/chartDates';
 import { useMemo, useState } from 'react';
 import type { SavingsAccount, SavingsDeposit } from '@/types';
-import { isoLocal, eur0 } from '@/format';
-import { paidPerMonth, paidInYear, savingsCurve, savingsFrom, type SavingsPeriod } from '@/components/savings/savingsHistory';
+import { isoLocal, eur0, wholePercents } from '@/format';
+import { bandColor } from '@/components/savings/livretColors';
+import { paidPerMonth, paidInYear, monthlyCurve, savingsCurve, savingsFrom } from '@/components/savings/savingsHistory';
 
-const PERIODS: { key: SavingsPeriod; label: string; words: string }[] = [
-  { key: '6m', label: '6 mois', words: 'sur 6 mois' }, { key: '1y', label: '1 an', words: 'sur 1 an' }, { key: 'all', label: 'Tout', words: 'depuis le premier mouvement' },
-];
-const COLORS = ['#c4cf8f', '#8fc1d6', '#e8d5c0', '#e3b5d3', '#f0c674'];
+const WORDS: Record<CurvePeriod, string> = { '1w': 'sur 7 jours', '1m': 'sur 1 mois', '6m': 'sur 6 mois', '1y': 'sur 1 an', all: 'depuis le premier mouvement' };
 const signed = (v: number) => `${v > 0.5 ? '+' : v < -0.5 ? '−' : ''}${eur0(Math.abs(v))}`;
 const box = 'rounded-xl border border-white/15 bg-white/[0.08] px-3 py-2.5';
 
@@ -19,12 +19,15 @@ export default function SavingsHero({ accounts, deposits, interest, year, ratesT
   ratesTip: string; ratesOk: boolean | null;
 }) {
   const today = isoLocal();
-  const [period, setPeriod] = useState<SavingsPeriod>('1y');
-  const total = accounts.reduce((s, a) => s + a.balance, 0);
+  const [asked, setPeriod] = useState<CurvePeriod>('1y');
+  const first = savingsFrom('all', today, deposits), period = openPeriod(asked, first, today);
+  const total = accounts.reduce((s, a) => s + a.balance, 0), pcts = wholePercents(accounts.map((a) => a.balance));
   const room = accounts.reduce((s, a) => s + (a.ceiling > 0 ? Math.max(0, a.ceiling - a.balance) : 0), 0);
   const hasCeiling = accounts.some((a) => a.ceiling > 0);
+  // A year or more: one point a month. Shorter: each payment on its day.
+  const monthly = period === '1y' || period === 'all';
   const from = savingsFrom(period, today, deposits);
-  const curve = useMemo(() => savingsCurve(accounts, deposits, from, today), [accounts, deposits, from, today]);
+  const curve = useMemo(() => (monthly ? monthlyCurve : savingsCurve)(accounts, deposits, from, today), [monthly, accounts, deposits, from, today]);
   const perMonth = paidPerMonth(deposits.filter((d) => accounts.some((a) => a.id === d.accountId)), from, today);
   const change = curve.length >= 2 ? curve[curve.length - 1].value - curve[0].value : 0;
   const interestNoted = deposits.filter((d) => d.interest && d.date > from && d.date <= today).reduce((s, d) => s + d.amount, 0);
@@ -41,34 +44,38 @@ export default function SavingsHero({ accounts, deposits, interest, year, ratesT
         </div>
         {total > 0 && (
           <>
-            <div className="mt-5 flex h-2.5 gap-0.5 overflow-hidden rounded-full">
-              {accounts.filter((a) => a.balance > 0).map((a, i) => <i key={a.id} className="transition-[width] duration-500" style={{ width: `${(a.balance / total) * 100}%`, background: COLORS[i % COLORS.length] }} />)}
+            <div className="mt-5 flex h-3 shrink-0 gap-0.5 overflow-hidden rounded-full">
+              {accounts.map((a, i) => a.balance > 0 && <i key={a.id} className="transition-[width] duration-500" style={{ width: `${(a.balance / total) * 100}%`, background: bandColor(i) }} />)}
             </div>
-            <div className="num mt-2.5 flex flex-wrap gap-x-3.5 gap-y-1 text-[12.5px] text-[#e9dccd]">
-              {accounts.filter((a) => a.balance > 0).map((a, i) => <span key={a.id} className="whitespace-nowrap"><span style={{ color: COLORS[i % COLORS.length] }}>●</span> {a.name}{'\u00a0'}{Math.round((a.balance / total) * 100)}{'\u00a0'}%</span>)}
-            </div>
+            <ul className="num mt-1.5 flex flex-1 flex-col divide-y divide-white/15 text-[14px] text-[#e9dccd]">
+              {accounts.map((a, i) => a.balance > 0 && (
+                <li key={a.id} className="flex min-h-[23px] flex-1 items-center gap-2.5">
+                  <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: bandColor(i) }} />
+                  <span className="min-w-0 flex-1 truncate">{a.name}</span>
+                  <span className="text-[15px] font-semibold text-white">{eur0(a.balance)}</span>
+                  <span className="w-11 shrink-0 text-right">{pcts[i]}{'\u00a0'}%</span>
+                </li>
+              ))}
+            </ul>
           </>
         )}
-        <div className="num amount-boxes band-foot mt-4 gap-2.5">
+        <div className="num amount-boxes mt-3 gap-2.5">
           <div className={box} title="Versements moins retraits de l’année, sans les intérêts"><div className="text-xs text-[#e9dccd]">Versé en {year}</div><div className="mt-0.5 text-[19px] font-semibold">{signed(paidInYear(deposits, year))}</div></div>
           <div className={box} title="Ce que tu peux encore verser avant d’atteindre les plafonds de tes livrets"><div className="text-xs text-[#e9dccd]">Place restante</div><div className="mt-0.5 text-[19px] font-semibold">{hasCeiling ? eur0(room) : 'sans plafond'}</div></div>
         </div>
       </div>
       <div className="flex min-w-0 flex-col">
         <div className="flex flex-wrap items-start justify-between gap-2">
-          <span className="num text-[13px] text-[#e9dccd]">Évolution {PERIODS.find((p) => p.key === period)!.words} · <b className="font-semibold text-white">{signed(change)}</b>
+          <span className="num text-[13px] text-[#e9dccd]">Évolution {WORDS[period]} · <b className="font-semibold text-white">{signed(change)}</b>
             {interestNoted > 0.5 && <> dont {eur0(interestNoted)} d’intérêts</>}
             {perMonth !== null && <span className="block" title="Versements moins retraits, sans les intérêts, divisés par le nombre de mois depuis le premier mouvement de la période">en moyenne <b className="font-semibold text-white">{eur0(Math.abs(perMonth))}</b> {perMonth < 0 ? 'retirés' : 'versés'} par mois</span>}</span>
-          <div className="flex gap-0.5 rounded-full bg-white/10 p-[3px]" role="group" aria-label="Période">
-            {PERIODS.map((p) => <button key={p.key} type="button" aria-pressed={period === p.key} onClick={() => setPeriod(p.key)}
-              className={`rounded-full px-3 py-1 text-xs font-medium ${period === p.key ? 'bg-white text-[rgb(var(--band-1))]' : 'text-[#f1e6da] hover:bg-white/10'}`}>{p.label}</button>)}
-          </div>
+          <PeriodButtons value={period} onChange={setPeriod} first={first} last={today} />
         </div>
         {flat ? (
           <p className="mt-6 max-w-md text-[13px] text-[#e9dccd]">La courbe se dessinera avec tes versements et retraits : note-les avec « Verser » et « Retirer ».</p>
         ) : (
           <div className="relative mt-2 min-h-[200px] flex-1">
-            <AmountCurve steps rows={curve} today={today} name={() => 'Épargne'} />
+            <AmountCurve steps={!monthly} monthly={monthly} rows={curve} today={today} name={() => 'Épargne'} />
           </div>
         )}
       </div>

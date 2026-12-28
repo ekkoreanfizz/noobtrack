@@ -44,8 +44,8 @@ with sync_playwright() as p:
         # Investissements : même panneau, zoom de l'appli à 120 %
         pg.get_by_role('button',name='Agrandir').first.click() if pg.get_by_role('button',name='Agrandir').count() else pg.evaluate("localStorage.setItem('noobtrack-zoom','120')")
         pg.reload(); pg.wait_for_timeout(1200); pg.get_by_role('button',name='Investissements').first.click(); pg.wait_for_timeout(1500)
-        pg.get_by_role('button',name='Personnaliser').first.click(); pg.wait_for_timeout(500); r=rows(); drag('secteurs','pays','invest_zoom'); pg.wait_for_timeout(800)
-        res['investissements zoomés : Secteurs avant Pays']=rows().index('secteurs')<rows().index('pays') and page().index('secteurs')<page().index('pays')
+        pg.get_by_role('button',name='Personnaliser').first.click(); pg.wait_for_timeout(500); r=rows(); drag('pays','secteurs','invest_zoom'); pg.wait_for_timeout(800)
+        res['investissements zoomés : Pays avant Secteurs']=r.index('secteurs')<r.index('pays') and rows().index('pays')<rows().index('secteurs') and page().index('pays')<page().index('secteurs')
         pg.locator('aside nav button').first.click(); pg.wait_for_timeout(500); res['changer de page ferme le panneau']=panel.count()==0
         # Windows réglé sans animations
         q=b.new_context(viewport={'width':1440,'height':900},reduced_motion='reduce').new_page(); seed(q); q.reload(); q.wait_for_timeout(1200)

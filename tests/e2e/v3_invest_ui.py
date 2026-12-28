@@ -22,7 +22,7 @@ with sync_playwright() as p:
     pg=b.new_page(viewport={'width':1440,'height':900}); pg.on('pageerror',lambda e: errs.append(str(e)[:300]))
     pg.route('**/api/benchmark-history', hist); pg.route('**/api/stock-quotes', quotes)
     y=seed(pg)
-    pg.get_by_role('button',name='Investissements').first.click(); pg.wait_for_timeout(1500)
+    pg.get_by_role('button',name='Investissements').first.click(); pg.locator('svg[aria-label^="Carte du monde"]').wait_for(); pg.wait_for_timeout(1500)
     t=norm(pg.inner_text('main'))
     res['demande journalière']=any(r.get('interval')=='1d' for r in reqs)
     res['carte du monde']=pg.locator('svg[aria-label^="Carte du monde"]').count()==1

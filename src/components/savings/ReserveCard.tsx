@@ -41,7 +41,7 @@ export default function ReserveCard({ reserve, set, go, wide }: { /** On the who
         <div className={`h-full rounded-full transition-[width] duration-500 ${beyond >= 0 ? 'bg-accent-teal' : 'bg-accent-amber'}`} style={{ width: at(months) }} />
         <i aria-hidden="true" className="absolute -bottom-1 -top-1 w-0.5 bg-ink" style={{ left: at(goal) }} />
       </div>
-      <div className="relative mt-1.5 h-4 text-[12.5px] text-ink-muted"><span className="num absolute -translate-x-1/2 whitespace-nowrap" style={{ left: at(goal) }}>ton but : {goal} mois</span></div>
+      <div className={`relative mt-1.5 h-4 ${wide ? '' : 'mb-1.5 '}text-[12.5px] text-ink-muted`}><span className="num absolute -translate-x-1/2 whitespace-nowrap" style={{ left: `clamp(48px, ${at(goal)}, calc(100% - 48px))` }}>ton but : {goal} mois</span></div>
       </div>
       <div className={wide ? 'lg:[&>:first-child]:border-t-0' : ''}>
       <div className={row} title="Dépenses fixes et courantes prévues ce mois-ci, crédits compris, sans l’épargne"><span className="text-ink">Tes dépenses, d’après le Budget</span><b className="font-semibold text-ink">{eur0(spend)} par mois</b></div>

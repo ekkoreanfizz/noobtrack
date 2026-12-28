@@ -13,10 +13,10 @@ const dayLabel = (iso: string) => `${Number(iso.slice(8, 10))} ${MONTHS[Number(i
 const tile = 'rounded-xl border-[1.5px] border-line bg-bg-hover/60 px-3 py-2.5';
 
 /**
- * « Tes dividendes des 12 prochains mois » of one account (PEA, compte-titres; life insurance and PER reinvest them):
+ * « Tes dividendes des 12 prochains mois » of the accounts in `state` (PEA, compte-titres; life insurance and PER reinvest them):
  * last year's payments one year later, with today's shares, month by month.
  */
-export default function UpcomingDividends({ state, envelopeId }: { state: AppState; /** Only this account's lines (all accounts when left out). */ envelopeId?: string }) {
+export default function UpcomingDividends({ state }: { state: AppState }) {
   const [results, setResults] = useState<DivResults | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -25,14 +25,14 @@ export default function UpcomingDividends({ state, envelopeId }: { state: AppSta
     return () => { live = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.brokerOrders.length]);
-  const lines = useMemo(() => (results ? lineDividends(state, results).filter((l) => !envelopeId || l.envelopeId === envelopeId) : []), [state, results, envelopeId]);
+  const lines = useMemo(() => (results ? lineDividends(state, results) : []), [state, results]);
   const rows = useMemo(() => {
     if (!results) return [];
-    return upcomingDividends(state, results).filter((u) => !envelopeId || u.envelopeId === envelopeId).map((u) => {
+    return upcomingDividends(state, results).map((u) => {
       const fx = lines.find((l) => l.ticker === u.ticker && l.envelopeId === u.envelopeId)?.toEur ?? (u.currency === 'EUR' ? 1 : null);
       return { ...u, eur: fx === null ? 0 : u.amount * fx };
     });
-  }, [state, results, lines, envelopeId]);
+  }, [state, results, lines]);
   const total = rows.reduce((s, r) => s + r.eur, 0);
   const valued = lines.reduce((s, l) => s + l.value, 0);
   const now = new Date();
@@ -50,7 +50,7 @@ export default function UpcomingDividends({ state, envelopeId }: { state: AppSta
   return (
     <section aria-label="Tes dividendes des 12 prochains mois" className={`${DASH_FRAME} col-span-full px-5 py-4 sm:px-6`}>
       <h2 className="text-[15px] font-semibold text-ink">Tes dividendes des 12 prochains mois</h2>
-      <p className="mt-0.5 text-[13px] text-ink-muted">Estimés : les versements de l’an dernier reconduits, {envelopeId || state.brokerEnvelopes.length === 1 ? 'avec tes actions d’aujourd’hui sur ce compte.' : 'avec tes actions d’aujourd’hui, tous comptes (PEA et comptes-titres).'}</p>
+      <p className="mt-0.5 text-[13px] text-ink-muted">Estimés : les versements de l’an dernier reconduits, {state.brokerEnvelopes.length === 1 ? 'avec tes actions d’aujourd’hui sur ce compte.' : 'avec tes actions d’aujourd’hui, tous comptes (PEA et comptes-titres).'}</p>
       {failed ? <p className="mt-3 rounded-lg bg-warn-bg px-3 py-2 text-[13px] text-ink">L’historique des dividendes n’a pas pu être lu (connexion ou Yahoo Finance indisponible). Réessaie plus tard.</p>
         : !results ? <Loading text="Lecture de l’historique des dividendes…" className="mt-3" />
         : total <= 0 ? <p className="mt-3 text-[13px] text-ink-muted">Aucun dividende attendu sur tes lignes : tes ETF sont peut-être capitalisants (ils réinvestissent eux-mêmes).</p> : (

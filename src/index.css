@@ -240,6 +240,26 @@
       border-top-width: 0;
     }
   }
+  /* « Tes comptes »: a row is on one line in a wide card; in half a line, its bar goes under the name and the amounts. */
+  .account-row {
+    @apply grid grid-cols-[minmax(0,1fr)_auto_20px] items-center gap-x-5 gap-y-2.5;
+  }
+  .account-bar {
+    grid-column: 1 / -1;
+    order: 1;
+  }
+  @container (min-width: 720px) {
+    .account-row {
+      grid-template-columns: minmax(0, 230px) minmax(150px, 1fr) minmax(150px, 280px) 20px;
+    }
+    .account-bar {
+      grid-column: auto;
+      order: 0;
+    }
+    .account-gain {
+      width: 158px;
+    }
+  }
   .map-and-list {
     @apply grid grid-cols-1 gap-6;
   }

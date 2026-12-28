@@ -7,6 +7,7 @@ import { SAVINGS_PRESETS } from '@/defaults';
 import { appliedRates, livretRate } from '@/rates';
 import { getMonthData, savedInMonth } from '@/budgetPlan';
 import { QUICK_ACTION_EVENT, type TabId } from '@/components/Sidebar';
+import { cardColor } from '@/components/savings/livretColors';
 import SavingsHero from '@/components/savings/SavingsHero';
 import ReserveCard from '@/components/savings/ReserveCard';
 import { reserveOf } from '@/reserve';
@@ -219,7 +220,7 @@ export default function Savings({ state, set, year, go }: { state: AppState; set
               <section key={a.id} data-glide={a.id} style={{ order: i * 2 }} className={`${card} flex flex-col px-5 py-3.5 ${detail === a.id ? '!border-brand' : ''}`}>
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2.5">
-                    <span aria-hidden="true" className="grid h-[30px] w-[30px] shrink-0 place-items-center rounded-lg bg-[#eef0e3] text-accent-teal"><PiggyBank size={15} /></span>
+                    <span aria-hidden="true" className="grid h-[30px] w-[30px] shrink-0 place-items-center rounded-lg" style={{ color: cardColor(i), background: `${cardColor(i)}22` }}><PiggyBank size={15} /></span>
                     <div>
                     <h2 className="text-base font-semibold text-ink">{a.name}</h2>
                     <div className="num text-[13px] text-ink-muted">{pct(a.rate)} %{regulated ? ' net · réglementé' : a.presetKey === 'pel' ? ` brut${a.openedOn ? ` · ouvert le ${dateFr(a.openedOn)}` : ''}` : ''}{interestOf(a) >= 0.5 && <span title="Au taux d’aujourd’hui, sur le solde d’aujourd’hui"> · <span className="text-gain">≈ +{eur0(interestOf(a))} par an</span></span>}</div>
@@ -234,7 +235,7 @@ export default function Savings({ state, set, year, go }: { state: AppState; set
                 <div className="font-display num mt-2 flex flex-wrap items-baseline justify-between gap-x-3 text-[26px] font-semibold text-ink"><span>{eur(a.balance)}</span><button onClick={() => setDetail(detail === a.id ? null : a.id)} aria-expanded={detail === a.id} className="inline-flex items-center gap-1 font-sans text-[13px] font-semibold text-brand hover:underline">Mouvements<ChevronDown size={14} className={`transition-transform ${detail === a.id ? 'rotate-180' : ''}`} /></button></div>
                 {a.ceiling > 0 ? (
                   <>
-                    <div className="mt-2.5 h-2.5 overflow-hidden rounded-full bg-line-soft"><div className="h-full rounded-full bg-accent-teal transition-[width] duration-500" style={{ width: `${fill}%` }} /></div>
+                    <div className="mt-2.5 h-2.5 overflow-hidden rounded-full bg-line-soft"><div className="h-full rounded-full transition-[width] duration-500" style={{ width: `${fill}%`, background: cardColor(i) }} /></div>
                     <div className="num mt-1.5 flex justify-between text-[12.5px] text-ink-muted">
                       <span>{room! > 0 ? `encore ${eur0(room!)} de place` : 'plafond atteint'}</span><span>plafond {eur0(a.ceiling)}</span>
                     </div>

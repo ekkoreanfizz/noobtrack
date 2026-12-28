@@ -1,4 +1,4 @@
-import { currentUiZoom } from '@/uiZoom';
+import LinesBubble, { spotIn, type BubbleSpot } from '@/components/LinesBubble';
 import { useMemo, useState } from 'react';
 import { geoNaturalEarth1, geoPath } from 'd3-geo';
 import { feature } from 'topojson-client';
@@ -7,7 +7,7 @@ import world from 'world-atlas/countries-110m.json';
 import type { Holding } from '@/types';
 import type { ComputedPosition } from '@/positions';
 import { exposureOf, UNKNOWN } from '@/exposure';
-import { eur0, fr } from '@/format';
+import { fr } from '@/format';
 import { continentOf, ISO } from '@/continents';
 
 const BY_ISO = Object.fromEntries(Object.entries(ISO).map(([k, v]) => [v, k]));
@@ -59,9 +59,9 @@ export default function ExposureMap({ positions, holdings, hover, onHover, conti
   continents?: boolean;
 }) {
   // Double-click pins the country's bubble, with the lines that invest there.
-  const [pin, setPin] = useState<{ c: string; x: number; y: number } | null>(null);
+  const [pin, setPin] = useState<({ c: string } & BubbleSpot) | null>(null);
   const [zoom, setZoom] = useState<Zoom>('monde');
-  const [tip, setTip] = useState<{ c: string; x: number; y: number } | null>(null);
+  const [tip, setTip] = useState<({ c: string } & BubbleSpot) | null>(null);
   const { byCountry, total } = useMemo(() => {
     const m = new Map<string, { value: number; lines: Map<string, number> }>();
     let t = 0;
@@ -93,17 +93,16 @@ export default function ExposureMap({ positions, holdings, hover, onHover, conti
   const unknown = byCountry.get(UNKNOWN)?.value ?? 0;
   const contList = [...continents].sort((a, b) => (a[0] === 'Autres' ? 1 : b[0] === 'Autres' ? -1 : b[1] - a[1]));
 
+  const boxOf = (e: React.MouseEvent) => (e.currentTarget as SVGGraphicsElement).ownerSVGElement ?? e.currentTarget;
   const enter = (name: string, e: React.MouseEvent) => {
-    const box = ((e.currentTarget as SVGGraphicsElement).ownerSVGElement ?? e.currentTarget).getBoundingClientRect();
-    setTip({ c: name, x: (e.clientX - box.left) / currentUiZoom(), y: (e.clientY - box.top) / currentUiZoom() });
+    setTip({ c: name, ...spotIn(boxOf(e), e) });
     onHover?.(name);
   };
   const leave = () => { setTip(null); onHover?.(null); };
   const events = (name: string | undefined, v: number) => (name && v > 0 ? {
     onMouseMove: (e: React.MouseEvent) => enter(name, e), onMouseLeave: leave,
     onDoubleClick: (e: React.MouseEvent) => {
-      const box = ((e.currentTarget as SVGGraphicsElement).ownerSVGElement ?? e.currentTarget).getBoundingClientRect();
-      setPin(pin?.c === name ? null : { c: name, x: (e.clientX - box.left) / currentUiZoom(), y: (e.clientY - box.top) / currentUiZoom() });
+      setPin(pin?.c === name ? null : { c: name, ...spotIn(boxOf(e), e) });
     },
   } : {});
   const bubble = pin ?? tip;
@@ -144,23 +143,8 @@ export default function ExposureMap({ positions, holdings, hover, onHover, conti
           })}
         </svg>
         {bubble && byCountry.get(bubble.c) && (
-          <div className={`num absolute z-10 min-w-[170px] rounded-lg border border-line bg-bg-card px-3 py-2 text-xs leading-relaxed shadow-lg ${pin ? 'max-w-[360px]' : 'pointer-events-none'}`}
-            style={{ left: bubble.x + 14, top: bubble.y + 14, transform: bubble.x > 420 ? 'translateX(calc(-100% - 28px))' : undefined }}>
-            <div className="flex items-start justify-between gap-3">
-              <div className="text-[13px] font-semibold text-ink">{bubble.c}</div>
-              {pin && <button onClick={() => setPin(null)} aria-label="Fermer" className="-mr-1 rounded px-1 text-ink-muted hover:text-ink">×</button>}
-            </div>
-            <div className="text-ink">{fr(share(bubble.c) * 100, 1)}&nbsp;% · {eur0(byCountry.get(bubble.c)!.value)}</div>
-            {pin ? (
-              <ul className="mt-1.5 space-y-0.5 border-t border-line pt-1.5">
-                {[...byCountry.get(bubble.c)!.lines].sort((a, b) => b[1] - a[1]).map(([n, v]) => (
-                  <li key={n} className="flex justify-between gap-3"><span className="min-w-0 truncate text-ink" title={n}>{n}</span><span className="shrink-0 text-ink-muted">{eur0(v)}</span></li>
-                ))}
-              </ul>
-            ) : (
-              <div className="text-ink-muted">{byCountry.get(bubble.c)!.lines.size} ligne{byCountry.get(bubble.c)!.lines.size > 1 ? 's' : ''} · double-clic pour le détail</div>
-            )}
-          </div>
+          <LinesBubble label={bubble.c} value={byCountry.get(bubble.c)!.value} total={total} spot={bubble} pinned={!!pin} onClose={() => setPin(null)}
+            lines={[...byCountry.get(bubble.c)!.lines].map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value)} />
         )}
       </div>
       <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-ink-muted">

@@ -52,18 +52,26 @@ export const industryFr = (name?: string | null) => INDUSTRIES[(name ?? '').repl
 /** What the funds hold: they only publish their big sectors, so they stay in one block. */
 export const FUNDS_BLOCK = 'Tes ETF et fonds';
 
+/** The same line in two accounts counts once, the biggest lines first. */
+function together(lines: { name: string; value: number }[]) {
+  const m = new Map<string, number>();
+  for (const l of lines) m.set(l.name, (m.get(l.name) ?? 0) + l.value);
+  return [...m].map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value);
+}
+
 /** The shares by sub-sector, the biggest first, each with the names behind it (`note`); then the funds in one block. */
 export function subSectorItems(positions: ComputedPosition[], holdings: Holding[], industries: Record<string, string>): RepItem[] {
-  const subs = new Map<string, { value: number; names: string[] }>();
+  const subs = new Map<string, { value: number; names: string[]; lines: { name: string; value: number }[] }>();
   let funds = 0;
+  const fundLines: { name: string; value: number }[] = [];
   for (const p of positions) {
     const h = holdings.find((x) => x.ticker === p.ticker && x.envelopeId === p.envelopeId);
-    if (isFund(h)) { funds += p.value; continue; }
-    const label = industryFr(industries[p.ticker]), x = subs.get(label) ?? { value: 0, names: [] }, name = h?.name ?? p.name;
-    subs.set(label, { value: x.value + p.value, names: x.names.includes(name) ? x.names : [...x.names, name] });
+    if (isFund(h)) { funds += p.value; fundLines.push({ name: p.name, value: p.value }); continue; }
+    const label = industryFr(industries[p.ticker]), x = subs.get(label) ?? { value: 0, names: [], lines: [] }, name = h?.name ?? p.name;
+    subs.set(label, { value: x.value + p.value, names: x.names.includes(name) ? x.names : [...x.names, name], lines: [...x.lines, { name, value: p.value }] });
   }
   return [
-    ...[...subs].map(([label, x]) => ({ label, value: x.value, note: x.names.join(', ') })).sort((a, b) => b.value - a.value),
-    ...(funds > 0.005 ? [{ label: FUNDS_BLOCK, value: funds, muted: true, note: 'sans sous-secteurs publiés' }] : []),
+    ...[...subs].map(([label, x]) => ({ label, value: x.value, note: x.names.join(', '), lines: together(x.lines) })).sort((a, b) => b.value - a.value),
+    ...(funds > 0.005 ? [{ label: FUNDS_BLOCK, value: funds, muted: true, note: 'sans sous-secteurs publiés', lines: together(fundLines) }] : []),
   ];
 }

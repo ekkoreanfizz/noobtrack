@@ -21,8 +21,11 @@ with sync_playwright() as p:
     pg=b.new_page(viewport={'width':1440,'height':1000}); pg.on('pageerror',lambda e: errs.append(str(e)[:300]))
     pg.route('**/api/dividends',dividends); pg.route('**/api/stock-quotes',quotes); pg.route('**/api/marche',lambda r: r.fulfill(status=200,content_type='application/json',body='{"indices":[]}')); pg.route('**/api/actus',lambda r: r.fulfill(status=200,content_type='application/json',body='{"news":{}}')); pg.route('**/api/justetf**',lambda r: r.fulfill(status=404,body=''))
     seed(pg)
-    # Refonte : projection dans la vue de tous les comptes, dividendes à venir et variation du jour dans la vue du PEA
+    # Refonte : projection dans la vue de tous les comptes, dividendes à venir dans l’onglet Dividendes, variation du jour dans la vue du PEA
     pg.get_by_role('button',name='Investissements').first.click(); pg.wait_for_timeout(700); pg.get_by_role('tab',name='Dividendes',exact=True).click(); pg.wait_for_timeout(1500)
+    cal=pg.get_by_role('region',name='Tes dividendes des 12 prochains mois'); ct=norm(cal.inner_text())
+    res['dividendes à venir : tuiles']='Attendu sur 12 mois' in ct and 'Prochain détachement' in ct
+    cal.screenshot(path=os.path.join(OUT,'analyse_calendrier.png'))
     pr=pg.get_by_role('region',name='Projection des dividendes'); pr.scroll_into_view_if_needed(); pt=norm(pr.inner_text())
     # 1.9.1 : « Combien tes dividendes peuvent te rapporter par mois ? »
     res['projection : trois rendements']=all(x in pt for x in ('Prudent','Moyen','Favorable','par an'))
@@ -46,9 +49,7 @@ with sync_playwright() as p:
     t=norm(pg.inner_text('main'))
     res['lignes : variation du jour sous le cours']='−2,50 %' in t and '+0,40 %' in t
     res['lignes : total du jour']='Aujourd’hui' in t
-    cal=pg.get_by_role('region',name='Tes dividendes des 12 prochains mois'); ct=norm(cal.inner_text())
-    res['dividendes à venir : tuiles']='Attendu sur 12 mois' in ct and 'Prochain détachement' in ct
-    cal.screenshot(path=os.path.join(OUT,'analyse_calendrier.png'))
+    res['compte : dividendes à venir et MSCI World seulement dans les onglets']='12 prochains mois' not in t and 'MSCI World +' not in t and 'MSCI World −' not in t and 'attendus sur 12 mois' in t
     # Mes titres : une carte par ligne avec 3 verdicts
     pg.get_by_role('button',name='Mes titres').first.click(); pg.wait_for_timeout(2500)
     t=norm(pg.inner_text('main'))

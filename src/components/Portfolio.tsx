@@ -64,9 +64,9 @@ function sinceText(at: number): string {
   return days === 1 ? `hier à ${hour}` : `le ${d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }).replace(...FIRST)} à ${hour}`;
 }
 
-const LABELS: Record<string, string> = { ...BREAKDOWN_LABELS };
+const LABELS: Record<string, string> = Object.fromEntries(Object.entries(BREAKDOWN_LABELS).filter(([id]) => id !== 'comptes'));
 /** Over all the accounts, these cards have their own tab. */
-const OVERVIEW_LABELS = Object.fromEntries(Object.entries(LABELS).filter(([id]) => !IN_TABS.includes(id)));
+const OVERVIEW_LABELS = Object.fromEntries(Object.entries(BREAKDOWN_LABELS).filter(([id]) => !IN_TABS.includes(id)));
 
 export default function Portfolio({ state, set }: { state: AppState; set: (fn: (p: AppState) => AppState) => void }) {
   // Country under the mouse, on the map or in the list next to it: both light it up.
@@ -286,8 +286,6 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
                 <HeroBox label={`Dividendes ${new Date().getFullYear()}`} value={eur0(divYear)} title="Dividendes notés dans l’appli cette année, tous comptes">reçus cette année</HeroBox>
               </>} />
           )}
-          {shownTab === 'comptes' && state.brokerEnvelopes.length > 0 && <EnvelopesCard envs={state.brokerEnvelopes.filter(isOpen)} positionsOf={envPositionsOf} holdingOf={holdingOf} cashEur={cashEur}
-            onOpen={setSelectedEnvId} onAdd={() => setShowAddEnv(true)}><ClosedAccounts state={state} set={set} /></EnvelopesCard>}
         </>
       )}
 
@@ -318,7 +316,9 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
 
       {/* Pays, secteurs (et, masquées par défaut, les autres cartes : composition, dividendes, frais…) */}
       {shownTab === 'comptes' && <><Breakdowns state={state} set={set} view={view} viewEnv={viewEnv} positions={positions} scopePositions={scopePositions} scopeCash={scopeCash} holdingOf={holdingOf} envOf={envOf}
-        onAddDividend={() => setDividendFor({ envelopeId: '', ticker: '', name: '' })} onImportStatement={(id) => setContractImport(id)} />
+        onAddDividend={() => setDividendFor({ envelopeId: '', ticker: '', name: '' })} onImportStatement={(id) => setContractImport(id)} sectorsHidden={custom.layout.hidden.includes('secteurs')}
+        accounts={view === 'all' && state.brokerEnvelopes.length > 0 ? <EnvelopesCard envs={state.brokerEnvelopes.filter(isOpen)} positionsOf={envPositionsOf} holdingOf={holdingOf} cashEur={cashEur}
+          onOpen={setSelectedEnvId} onAdd={() => setShowAddEnv(true)}><ClosedAccounts state={state} set={set} /></EnvelopesCard> : undefined} />
       <CustomBar labels={view === 'all' ? OVERVIEW_LABELS : LABELS} /></>}
 
       <Modal side open={panel === 'versements'} onClose={() => setPanel(null)} title={view === 'all' ? 'Versements programmés' : `Versements programmés · ${viewEnv?.name ?? ''}`} maxWidth="max-w-3xl">

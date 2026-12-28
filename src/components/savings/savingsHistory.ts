@@ -1,18 +1,15 @@
+import type { CurvePeriod } from '@/chartDates';
+import { periodStart } from '@/dailyPerformance';
 import type { SavingsAccount, SavingsDeposit } from '@/types';
 
-export type SavingsPeriod = '6m' | '1y' | 'all';
-
 /** Start of the period (ISO date); for « all », the day before the first recorded move, so that this move is in the change. */
-export function savingsFrom(period: SavingsPeriod, today: string, deposits: SavingsDeposit[]): string {
-  const d = new Date(today + 'T12:00:00');
+export function savingsFrom(period: CurvePeriod, today: string, deposits: SavingsDeposit[]): string {
   if (period === 'all') {
     const first = deposits.reduce((m, x) => (x.date < m ? x.date : m), today);
     if (!deposits.length) return today;
-    d.setTime(Date.parse(first + 'T12:00:00') - 864e5);
-    return d.toISOString().slice(0, 10);
+    return new Date(Date.parse(`${first}T12:00:00Z`) - 864e5).toISOString().slice(0, 10);
   }
-  d.setMonth(d.getMonth() - (period === '6m' ? 6 : 12));
-  return d.toISOString().slice(0, 10);
+  return periodStart(today, period)!;
 }
 
 /**
@@ -26,6 +23,22 @@ export function savingsCurve(accounts: SavingsAccount[], deposits: SavingsDeposi
   const at = (day: string) => Math.max(0, now - moves.filter((d) => d.date > day).reduce((s, d) => s + d.amount, 0));
   const days = [...new Set([from, ...moves.map((d) => d.date).filter((d) => d > from), today])].sort();
   return days.map((date) => ({ date, value: Math.round(at(date) * 100) / 100 }));
+}
+
+/** The same balances with one point a month: the last day of each month, then today. The first one is the start of the period. */
+export function monthlyCurve(accounts: SavingsAccount[], deposits: SavingsDeposit[], from: string, today: string) {
+  const days = savingsCurve(accounts, deposits, from, today), out = [days[0]];
+  const d = new Date(`${from.slice(0, 7)}-01T12:00:00Z`);
+  for (;;) {
+    d.setUTCMonth(d.getUTCMonth() + 1, 0);
+    const end = d.toISOString().slice(0, 10);
+    if (end >= today) break;
+    if (end > from) out.push({ date: end, value: days.filter((x) => x.date <= end).at(-1)!.value });
+    d.setUTCDate(d.getUTCDate() + 1);
+  }
+  if (today > from) out.push(days[days.length - 1]);
+  // A start a few days before the end of its month would put two points side by side: the month's one says it all.
+  return out.length > 2 && Date.parse(out[1].date) - Date.parse(out[0].date) < 10 * 864e5 && out[1].value === out[0].value ? out.slice(1) : out;
 }
 
 /** Put aside per month over the period (deposits minus withdrawals, interest left out), from its first move on. Null with less than 2 months. */

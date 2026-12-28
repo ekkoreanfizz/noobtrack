@@ -2,7 +2,7 @@ import Amount from '@/components/Amount';
 import PeriodButtons from '@/components/PeriodButtons';
 import { dayMonth, dayMs, msDay, timeAxis, type CurvePeriod } from '@/chartDates';
 import { useState, type ReactNode } from 'react';
-import { Area, CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Area, CartesianGrid, ComposedChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { BrokerOrder } from '@/types';
 import { chartTip } from '@/components/ChartTip';
 import { wholePercents, eur0, fr, niceTicks } from '@/format';
@@ -15,11 +15,6 @@ export const MIX_COLORS = { etf: '#8fc1d6', stock: '#c4cf8f', cash: '#e8d5c0' };
 const fmtDate = (iso: string) => iso.split('-').reverse().join('/');
 const pct = (v: number, d = 1) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${fr(Math.abs(v), d)}\u00a0%`;
 const signed = (v: number) => `${v >= 0 ? '+' : '−'}${eur0(Math.abs(v))}`;
-
-/** Sample of a curve's stroke, next to its name. */
-const Mark = ({ color, dashed }: { color: string; dashed?: boolean }) => (
-  <svg aria-hidden="true" width="18" height="8" className="mr-0.5 inline-block align-middle"><line x1="0" y1="4" x2="18" y2="4" stroke={color} strokeWidth="2.2" strokeDasharray={dashed ? '5 3' : undefined} /></svg>
-);
 
 export interface Mix { etf: number; stock: number; cash: number }
 
@@ -36,7 +31,7 @@ export function HeroBox({ label, value, tone, children, title }: { label: string
 
 /**
  * Investissements' band (all accounts or one): the value, the unrealized gain, ETF / shares / cash in one bar,
- * two boxes, and the performance curve against the MSCI World.
+ * two boxes, and the performance curve.
  */
 export default function InvestHero({ label, total, pnl, pnlPct, invested, mix, boxes, orders, dividends, curveLabel, leftOut = [] }: {
   label: string; total: number; pnl: number; pnlPct: number; invested: number; mix: Mix; boxes: ReactNode;
@@ -49,13 +44,13 @@ export default function InvestHero({ label, total, pnl, pnlPct, invested, mix, b
   const sum = mix.etf + mix.stock + mix.cash;
   const parts = ([['stock', 'Actions'], ['etf', 'ETF'], ['cash', 'Liquidités']] as const).filter(([k]) => mix[k] > 0.5);
   const pcts = wholePercents(parts.map(([k]) => mix[k]));
-  const start = perf?.rows[0]?.date ?? '';
+  const start = perf ? (perf.period === 'all' ? perf.first : perf.rows[0].date) : '';
   const words = perf ? (perf.period === 'all' ? `depuis le ${dayMonth(start)}` : WORDS[perf.period]) : '';
   const sinceFirst = !!perf && start === perf.first;
   const rows = perf?.rows.map((r) => ({ ...r, t: dayMs(r.date) })) ?? [];
-  const axis = perf ? timeAxis(start, perf.rows.at(-1)!.date) : null;
-  // The scale: round percentages around both curves, 0 always in view (that is where they start).
-  const values = [0, ...rows.flatMap((r) => [r.toi, r.world])].filter((v): v is number => typeof v === 'number');
+  const axis = perf ? timeAxis(perf.rows[0].date, perf.rows.at(-1)!.date) : null;
+  // The scale: round percentages around the curve, 0 always in view (that is where it starts).
+  const values = [0, ...rows.map((r) => r.toi)];
   const low = Math.min(...values), high = Math.max(...values), air = (high - low) * 0.06 || 0.5;
   const domain: [number, number] = [low - air, high + air];
   const ticks = niceTicks(low, high, 4).filter((v) => v >= domain[0] && v <= domain[1]);
@@ -89,14 +84,8 @@ export default function InvestHero({ label, total, pnl, pnlPct, invested, mix, b
       </div>
       <div className="flex min-w-0 flex-col">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="num text-[13px] text-[#e9dccd]" title={`Ta performance, versements retirés (un achat n’est pas un gain) et dividendes notés compris, comparée au MSCI World (ETF Amundi CW8, en euros, qui réinvestit ses dividendes).${gapNote}`}>
-            <div>{curveLabel} {words}{leftOut.length > 0 && perf && <span title="Un compte lu sur relevé n’a pas d’ordres datés : sa performance jour par jour ne peut pas être calculée."> (hors {leftOut.join(' et ')})</span>}</div>
-            {perf && (
-              <div className="mt-0.5 flex flex-wrap gap-x-4">
-                <span className="whitespace-nowrap"><Mark color="#fff" /> Toi <b className="font-semibold text-white">{pct(perf.toi)}</b></span>
-                {perf.world !== null && <span className="whitespace-nowrap"><Mark color="#e9c9a8" dashed /> MSCI World <b className="font-semibold text-[#f3dcc3]">{pct(perf.world)}</b></span>}
-              </div>
-            )}
+          <div className="num text-[13px] text-[#e9dccd]" title={`Ta performance, versements retirés (un achat n’est pas un gain) et dividendes notés compris.${gapNote}`}>
+            <div>{curveLabel} {words}{perf && <> · <b className="font-semibold text-white">{pct(perf.toi)}</b></>}{leftOut.length > 0 && perf && <span title="Un compte lu sur relevé n’a pas d’ordres datés : sa performance jour par jour ne peut pas être calculée."> (hors {leftOut.join(' et ')})</span>}</div>
           </div>
           <PeriodButtons value={perf?.period ?? asked} onChange={setPeriod} first={perf?.first ?? ''} last={perf?.last ?? ''} />
         </div>
@@ -107,11 +96,10 @@ export default function InvestHero({ label, total, pnl, pnlPct, invested, mix, b
                   <defs><linearGradient id="investFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#fff" stopOpacity={0.25} /><stop offset="100%" stopColor="#fff" stopOpacity={0} /></linearGradient></defs>
                   <XAxis {...axis} tick={{ fill: '#e0cfbd', fontSize: 11 }} minTickGap={24} axisLine={false} tickLine={false} />
                   <CartesianGrid syncWithTicks vertical={false} stroke="#fff" strokeOpacity={0.12} />
-                  <YAxis ticks={ticks} domain={domain} interval={0} width={46} tick={{ fill: '#e0cfbd', fontSize: 11 }} tickFormatter={(v: number) => pct(v, digits)} axisLine={false} tickLine={false} />
+                  <YAxis ticks={ticks} domain={domain} interval={0} width={Math.max(46, ...ticks.map((v) => pct(v, digits).length * 6.6 + 14))} tick={{ fill: '#e0cfbd', fontSize: 11 }} tickFormatter={(v: number) => pct(v, digits)} axisLine={false} tickLine={false} />
                   {low < 0 && <ReferenceLine y={0} stroke="#fff" strokeOpacity={0.35} />}
-                  <Tooltip content={chartTip({ title: (d) => fmtDate(msDay(Number(d))), value: (v) => pct(v, 2), name: (k) => (k === 'toi' ? 'Toi' : 'MSCI World') })} />
+                  <Tooltip content={chartTip({ title: (d) => fmtDate(msDay(Number(d))), value: (v) => pct(v, 2), name: () => 'Toi' })} />
                   <Area type="linear" baseValue={domain[0]} dataKey="toi" stroke="#fff" strokeWidth={2.2} fill="url(#investFill)" dot={false} isAnimationActive={false} />
-                  <Line type="linear" dataKey="world" stroke="#e9c9a8" strokeWidth={1.6} strokeDasharray="5 4" dot={false} isAnimationActive={false} connectNulls />
                 </ComposedChart>
               </ResponsiveContainer>
             </div>

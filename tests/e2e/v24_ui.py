@@ -53,6 +53,12 @@ with sync_playwright() as p:
     res['invest : points de départ expliqués']=hero.locator('[title*="part de tes prix d’achat"]').count()==1
     res['invest : une seule ligne sans cours']='1 ligne sans cours du jour' in t
     hero.screenshot(path=f'{OUT}/v24_invest.png')
+    res['invest : pas de MSCI World dans la vue d’ensemble des comptes']='MSCI World' not in t
+    # Secteurs : un double-clic montre les titres dedans, comme sur la carte des pays.
+    sec=pg.get_by_role('region',name='Secteurs',exact=True); sec.locator('li').first.dblclick(); d=sec.get_by_role('dialog'); d.wait_for()
+    res['secteurs : double-clic, tes titres et leurs montants']=d.locator('li').count()>=1 and '€' in d.locator('li').first.inner_text()
+    pg.keyboard.press('Escape'); d.wait_for(state='detached'); res['secteurs : Échap referme']=d.count()==0
+    m=pg.get_by_role('region',name='Pays',exact=True); m.locator('path[data-country="États-Unis"]').dblclick(); res['carte : même bulle']=m.get_by_role('dialog').locator('li').count()>=1
     grp=lambda r:[(b.inner_text(),b.is_enabled()) for b in r.get_by_role('group',name='Période').get_by_role('button').all()]
     res['mêmes durées partout, les trop longues grisées']=grp(hero)==[('1 sem.',True),('1 mois',False),('6 mois',False),('1 an',False),('Tout',True)] and 'à partir du' not in t
     pg.get_by_role('button',name='Vue d’ensemble').first.click(); pg.wait_for_timeout(1500); hero=pg.get_by_role('region',name='Patrimoine net')

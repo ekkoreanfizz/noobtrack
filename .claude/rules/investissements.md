@@ -13,7 +13,7 @@ paths:
 # Investissements : comptes, cours, performance, dividendes
 
 - Page en onglets (`portfolio/tabs/*` : `InvestTabs`, `ScopePills` = un compte ou tous) : AccountView, OrderPanel + useOrderForm, History, Breakdowns, DcaSection, useLineEdits, NewAccountForm.
-  `EnvelopesCard` → `AccountView` (« ‹ Tous les comptes »), `UpcomingDividends` (compte PEA/CTO, petite en vue globale), `DividendProjection` (vue globale), `RealizedCard`.
+  `EnvelopesCard` → `AccountView` (« ‹ Tous les comptes »), `UpcomingDividends` (onglet Dividendes seulement : ne pas répéter dans un compte ce que montre un onglet), `DividendProjection` (vue globale), `RealizedCard`.
   Cartes de `Breakdowns` masquables une par une (`BREAKDOWN_LABELS`) ; Composition et Frais (`RealFees` + `FundCosts`) en `FoldCard` (`BREAKDOWN_BACK`). Test : `show_all_invest(pg)` (`seed.py`) affiche les cartes masquées au départ.
 - Récap d'une vente (`SaleRecap.tsx`, calcul `saleRecap.ts`) : s'ouvre à l'enregistrement de la vente et au clic sur un nom de `RealizedCard`. Il compte les dividendes, `RealizedCard` non ; durée et ETF Monde absents pour une ligne « déjà détenue ».
 - « Fermer ce compte » (`closeAccount.ts`, fenêtre `CloseAccount`, liste `ClosedAccounts` sous « Tes comptes ») : ventes, retrait et versements notés d'un coup, le compte garde ses opérations et reçoit `closed` (de quoi « Rouvrir »).
@@ -22,6 +22,8 @@ paths:
 - Actions rapides : renvoyées toutes les 100 ms jusqu'à ce que la page les prenne (`e.preventDefault()` dans chaque écouteur).
 
 ## Pays, secteurs, activités
+- Page de tous les comptes : « Tes comptes » (carte `comptes`), puis Secteurs, puis Pays, sur toute la largeur. Un ordre choisi dans « Personnaliser » est respecté.
+- Double-clic sur un pays ou un secteur : ses titres dans la même bulle (`LinesBubble.tsx`), un ETF compté pour sa part.
 - `exposure.ts` (presets d'indices/fonds par ISIN avec source et date, `note` = info, `caveat` = vrai doute « à vérifier »), `continents.ts`.
 - Par priorité : collé à la main (`h.exposure`, `PasteBreakdown`) > fiche vérifiée (`INDEX_PRESETS`) > justETF (`h.fetched`, `server/justetf.ts` + `fundFetch.ts`, lu à l'ajout puis tous les 3 mois ; 4–5 premiers seulement).
   Noms traduits dans `fundNames.ts`. Liste des sources : `components/portfolio/FundSources.tsx` (sous la carte des pays).
@@ -50,7 +52,9 @@ paths:
 - `returnRate.ts` : rendement annuel ; `dividendsOf` = dividendes dans les courbes, au jour de détachement s'il est connu (`dailyPerformance({ dividends })`). `perGain` (`todos.ts`).
   Comparaison à des ETF en euros qui réinvestissent (`BENCHMARKS` de `YearlyPerformance.tsx`, `old` = ancien indice enregistré). Tests : `tests/logic/v31.ts`.
 - Courbes : `timeAxis` + `t: dayMs(date)` (jours à leur vraie distance), durée `1w`, graduations `niceTicks`, dates `src/chartDates.ts` (`axisDate` jour/mois si ≤ 92 j, `monthTicks`, `periodWords` « depuis le … ») ;
-  `PeriodButtons` + `openPeriod` : cinq durées, celles que l'historique ne couvre pas encore sont grisées.
+  `PeriodButtons` + `openPeriod` : les mêmes cinq durées sur Vue d'ensemble, Épargne et Investissements, celles que l'historique ne couvre pas encore sont grisées.
+- Bande d'Investissements (tous les comptes ou un seul) : pas de MSCI World, la comparaison est dans l'onglet Performance. Depuis le premier achat, la courbe part de 0 la veille (le premier jour compte l'écart entre prix payé et clôture).
+- Épargne : un point par mois (`monthlyCurve`) sur 1 an et Tout, chaque mouvement à son jour sur les durées plus courtes.
 
 ## Dividendes
 - Un dividende est noté dans la devise de son compte : toujours passer par `dividendEur` (`returnRate.ts`) pour l'additionner.

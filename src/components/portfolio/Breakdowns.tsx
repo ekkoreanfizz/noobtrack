@@ -1,7 +1,5 @@
 import { CustomBlocks } from '@/components/CustomBlocks';
-import { isContractKind } from '@/contracts';
-import UpcomingDividends from '@/components/portfolio/UpcomingDividends';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { FileUp } from 'lucide-react';
 import type { AppState, BrokerEnvelope, Holding } from '@/types';
 import type { ComputedPosition } from '@/positions';
@@ -32,20 +30,23 @@ import ContractEvolution from '@/components/ContractEvolution';
 import PerformanceCurve from '@/components/PerformanceCurve';
 
 const card = DASH_FRAME;
-export const BREAKDOWN_LABELS: Record<string, string> = { avenir: 'Dividendes à venir', projection: 'Projection des dividendes', secteurs: 'Secteurs', composition: 'Composition', pays: 'Pays', realise: 'Plus-values réalisées', recoupement: 'ETF qui se recoupent', dividendes: 'Dividendes reçus', frais: 'Frais', evolution: 'Évolution du contrat', courbe: 'Évolution détaillée' };
+export const BREAKDOWN_LABELS: Record<string, string> = { comptes: 'Tes comptes', projection: 'Projection des dividendes', secteurs: 'Secteurs', composition: 'Composition', pays: 'Pays', realise: 'Plus-values réalisées', recoupement: 'ETF qui se recoupent', dividendes: 'Dividendes reçus', frais: 'Frais', evolution: 'Évolution du contrat', courbe: 'Évolution détaillée' };
 /** Over all the accounts, shown in the tabs Performance, Mon risque and Dividendes instead. */
-export const IN_TABS = ['avenir', 'projection', 'dividendes', 'courbe', 'recoupement'];
+export const IN_TABS = ['projection', 'dividendes', 'courbe', 'recoupement'];
 /** Cards hidden by default since 1.9.0 (the band and « À savoir » say the essentials); « Personnaliser » brings them back. */
 export const BREAKDOWN_EXTRAS = ['realise', 'recoupement', 'dividendes', 'courbe'];
 /** Hidden by default from 1.9.0 to 1.9.22, shown again since they take one line. */
 export const BREAKDOWN_BACK = ['composition', 'couts', 'frais'];
 
 /** Below the lines: sectors, composition, countries, dividends, fees, and the performance (or the statements' evolution). */
-export default function Breakdowns({ state, set, view, viewEnv, positions, scopePositions, scopeCash, holdingOf, envOf, onAddDividend, onImportStatement }: {
+export default function Breakdowns({ state, set, view, viewEnv, positions, scopePositions, scopeCash, holdingOf, envOf, onAddDividend, onImportStatement, accounts, sectorsHidden }: {
   state: AppState; set: (fn: (p: AppState) => AppState) => void; view: string; viewEnv: BrokerEnvelope | null | undefined;
   positions: ComputedPosition[]; scopePositions: ComputedPosition[]; scopeCash: number;
   holdingOf: (p: ComputedPosition) => Holding | undefined; envOf: (id: string) => BrokerEnvelope | undefined;
   onAddDividend: () => void; onImportStatement: (envelopeId: string) => void;
+  /** Over all the accounts: the card « Tes comptes », above the sectors. */
+  accounts?: ReactNode;
+  sectorsHidden: boolean;
 }) {
   // Country under the mouse, on the map or in the list next to it: both light it up.
   const [countryHover, setCountryHover] = useState<string | null>(null);
@@ -76,16 +77,29 @@ export default function Breakdowns({ state, set, view, viewEnv, positions, scope
   const year = new Date().getFullYear(), feeEnvs = view === 'all' ? state.brokerEnvelopes : state.brokerEnvelopes.filter((e) => e.id === view);
   const costs = fundCosts(scopePositions, state.holdings), fees = realFees(feeEnvs, state, positions, cashEur, year);
   const feesText = [`Courtage, taxe et gestion ${year} : ${eur(fees.reduce((s, r) => s + r.paid + r.yearly, 0))}`, ...(costs.avg !== null ? [`dans tes ETF : environ ${eur0(costs.yearly)} par an`] : [])].join(' · ');
-  if (!scopePositions.length) return null;
+  if (!scopePositions.length) return accounts ? <div className="custom-grid"><div data-width="full" className="contents">{accounts}</div></div> : null;
+  // One choice for the sectors and the countries: above them in an account, in the sectors' card on the page of all the accounts.
+  const picker = both && <LineKindPicker kind={kind} onChange={setKind} amounts={amounts} />, all = view === 'all';
   const scope = view === 'all' ? '(tous comptes)' : `du ${viewEnv?.name ?? 'compte'}`;
   return (
         <div className="custom-grid">
-          {both && <LineKindPicker kind={kind} onChange={setKind} amounts={amounts} />}
+          {!all && picker}
           <CustomBlocks blocks={[
-            ...(view !== 'all' && viewEnv && !isContractKind(viewEnv.kind) ? [{ id: 'avenir', label: 'Dividendes à venir', width: 'full' as const, node: <UpcomingDividends state={state} envelopeId={view} /> }] : []),
+            ...(accounts ? [{ id: 'comptes', label: 'Tes comptes', width: 'full' as const, node: accounts }] : []),
+            { id: 'secteurs', label: 'Secteurs', width: 'full' as const, node: (
+          <DashCard label="Secteurs" className="col-span-full">
+            <DashTitle title={`Secteurs ${scope}`} right={<span className="flex items-center gap-4"><span className="num wide-only text-[12.5px] text-ink-muted">sur {eur0(expo.total)} de titres{of}{kind === 'stock' || (canSub && sub.on) ? '' : ' · ETF selon leur indice'}</span>
+              {canSub && <span role="radiogroup" aria-label="Détail des secteurs" className="flex shrink-0 rounded-full bg-bg-hover p-[3px]">
+                {[false, true].map((on) => <button key={String(on)} type="button" role="radio" aria-checked={sub.on === on} onClick={() => setSub({ on })} className={`rounded-full px-3 py-1 text-[12.5px] ${sub.on === on ? 'bg-brand font-semibold text-on-brand' : 'text-ink-muted hover:text-ink'}`}>{on ? 'Sous-secteurs' : 'Secteurs'}</button>)}
+              </span>}</span>} />
+            {all && picker && <div className="mt-2">{picker}</div>}
+            <div className={all ? 'mt-3' : 'mt-4'}><SectorRing key={String(sub.on)} items={canSub && sub.on ? subSectorItems(expo.kept, state.holdings, industries) : repSectors} total={expo.total} sub={canSub && sub.on} /></div>
+          </DashCard>
+            ) },
             { id: 'pays', label: 'Pays', width: 'full' as const, node: (
           <DashCard label="Pays" className="col-span-full">
             <DashTitle title={`Pays · où sont tes entreprises ${scope}`} right={<span className="num wide-only text-[12.5px] text-ink-muted">sur {eur0(expo.total)} de titres{of} ({outside(expo.apart)})</span>} />
+            {all && sectorsHidden && picker && <div className="mt-3">{picker}</div>}
             <div className="map-and-list mt-4">
               <ExposureMap positions={expo.kept} holdings={state.holdings} hover={countryHover} onHover={setCountryHover} />
               <div>
@@ -93,15 +107,6 @@ export default function Breakdowns({ state, set, view, viewEnv, positions, scope
                 <FundSources holdings={state.holdings.filter((h) => view === 'all' || h.envelopeId === view)} set={set} />
               </div>
             </div>
-          </DashCard>
-            ) },
-            { id: 'secteurs', label: 'Secteurs', width: 'full' as const, node: (
-          <DashCard label="Secteurs" className="col-span-full">
-            <DashTitle title={`Secteurs ${scope}`} right={<span className="flex items-center gap-4"><span className="num wide-only text-[12.5px] text-ink-muted">sur {eur0(expo.total)} de titres{of}{kind === 'stock' || (canSub && sub.on) ? '' : ' · ETF selon leur indice'}</span>
-              {canSub && <span role="radiogroup" aria-label="Détail des secteurs" className="flex shrink-0 rounded-full bg-bg-hover p-[3px]">
-                {[false, true].map((on) => <button key={String(on)} type="button" role="radio" aria-checked={sub.on === on} onClick={() => setSub({ on })} className={`rounded-full px-3 py-1 text-[12.5px] ${sub.on === on ? 'bg-brand font-semibold text-on-brand' : 'text-ink-muted hover:text-ink'}`}>{on ? 'Sous-secteurs' : 'Secteurs'}</button>)}
-              </span>}</span>} />
-            <div className="mt-4"><SectorRing key={String(sub.on)} items={canSub && sub.on ? subSectorItems(expo.kept, state.holdings, industries) : repSectors} total={expo.total} sub={canSub && sub.on} /></div>
           </DashCard>
             ) },
             { id: 'composition', label: 'Composition', width: 'half' as const, node: (
