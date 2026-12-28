@@ -108,7 +108,7 @@ export default function TitleChart({ symbol, daily, monthly, unit, ccyNote, orde
         <Seg label="Durée d’une bougie" value={hourly === 'wait' && wantsHours ? 'h' : e?.unit ?? 'm'} items={UNITS} onPick={pick} disabled={(u) => (u === 'h' ? hourly === 'none' : u === 'm' && !data.units.includes('m'))}
           titles={(u) => (u === 'h' && hourly === 'none' ? 'Yahoo Finance n’a pas les heures de ce titre' : `Une bougie = 1 ${unitOf(u).word}. Ouvre sur ${unitOf(u).start}${u === 'h' ? ' (Yahoo donne environ 3 ans d’heures)' : ''}`)} />
         {e?.long && <span className="flex items-center gap-2 sm:ml-1.5">Zones<Seg label="Nombre de zones" value={e.set.detail} items={[{ id: 'Facile', label: 'Facile' }, { id: 'Complet', label: 'Complet' }]} onPick={(v) => e.setDetail(v)}
-          titles={(n) => (n === 'Facile' ? (video ? 'Les zones de la vidéo, plus le support et la résistance les plus proches s’il en manque' : 'Les 3 supports les plus utiles, et la résistance la plus proche') : video ? 'Les zones de la vidéo, et celles du calcul en plus' : 'Jusqu’à 5 zones : plus de repères, mais les dernières sont moins sûres')} /></span>}
+          titles={(n) => (n === 'Facile' ? 'Les 3 soutiens les plus proches du cours, et ce qui le bloque au-dessus' : `Tout : jusqu’à 6 zones${video ? ', celles de la vidéo et celles du calcul' : ''}. Les plus éloignées servent peu aujourd’hui`)} /></span>}
         {hourly === 'wait' && wantsHours && <span role="status">Lecture des heures…</span>}
         <span className="hidden flex-1 sm:block" />
         <button type="button" aria-expanded={more} onClick={() => setMore(!more)} className={`${toggle(more)} sm:hidden`}>Options {more ? '▴' : '▾'}</button>

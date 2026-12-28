@@ -8,7 +8,7 @@ export type Row = [date: string, open: number, high: number, low: number, close:
 export interface Touch { date: string; price: number }
 /** `src`: read in a video, computed by the app, or set by hand. */
 export type Source = 'v' | 'c' | 'm';
-export interface Zone { id: string; lo: number; hi: number; src: Source }
+export interface Zone { id: string; lo: number; hi: number; src: Source; /** As it was read, before `tighten`. */ whole?: { lo: number; hi: number } }
 /** What the price already did with a zone; `ev`: each time it was pushed back. */
 export interface Past { ceilings: number; floors: number; crossed: { date: string; up: boolean; /** The month it came in. */ from: string } | null; sinceCross: number; fromBelow: boolean; ev: { top: boolean; a: number; b: number }[] }
 export interface Slant { kind: 'support' | 'resistance'; from: Touch; perMonth: number; thick: number; touches: Touch[]; brokenAt: string | null; channel: { up: number } | null; vid?: boolean; moi?: boolean }

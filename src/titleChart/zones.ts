@@ -113,6 +113,21 @@ export function oldTops(m: Row[], now: number): Zone[] {
   return out;
 }
 
+/** Widest zone drawn, as a share of its price: beyond, it no longer says where to look. */
+const WIDE = 0.08;
+/** A wide zone brought down to the part where the price turned the most (tops and lows, two months around), the closest to the price when several tie. */
+export function tighten(m: Row[], z: Zone, now: number): Zone {
+  const size = z.hi * WIDE;
+  if (z.hi - z.lo <= size * 1.15 || (now >= z.lo && now <= z.hi)) return z;
+  const p = m.slice(-LOOK), turns = p.flatMap((x, i) => {
+    const near = p.slice(Math.max(0, i - 2), i + 3);
+    return [...(near.every((y) => y[2] <= x[2]) ? [x[2]] : []), ...(near.every((y) => y[3] >= x[3]) ? [x[3]] : [])];
+  }).filter((v) => v >= z.lo && v <= z.hi);
+  const tops = [z.hi, z.lo + size, ...turns, ...turns.map((v) => v + size)].map((v) => Math.min(z.hi, Math.max(v, z.lo + size))), held = (hi: number) => turns.filter((v) => v <= hi + 1e-9 && v >= hi - size - 1e-9).length;
+  const hi = tops.sort((a, b) => held(b) - held(a) || Math.abs(a - now) - Math.abs(b - now))[0];
+  return { ...z, lo: hi - size, hi, whole: { lo: z.lo, hi: z.hi } };
+}
+
 /** A zone lost on a monthly close less than a year ago is a broken structure: it no longer holds the price. */
 export function broken(m: Row[], z: Band): boolean {
   const p = m.slice(-14, -1).map((x) => x[4]), i = p.findIndex((v) => v > z.hi);

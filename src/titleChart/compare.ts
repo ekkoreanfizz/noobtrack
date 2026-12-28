@@ -18,7 +18,7 @@ const words = (his: number, own: number) => { const g = Math.round((own / his - 
 
 /** The supports of the video beside the ones the app finds without it, from the highest to the lowest, then the slanted band. What the user moved by hand is left out. */
 export function gaps(d: TitleData, own: Reading, detail: Detail): Gap[] {
-  const r = readTitle(d, detail), t = Date.parse(d.last[0]), text = (z: { lo: number; hi: number }) => `${np(z.lo)} – ${np(z.hi)}${d.eu}`;
+  const r = readTitle(d, detail, undefined, true), t = Date.parse(d.last[0]), text = (z: { lo: number; hi: number }) => `${np(z.lo)} – ${np(z.hi)}${d.eu}`;
   const his = r.zones.filter((z) => !z.above && z.zone.src === 'v').map((z) => z.zone), mine = own.zones.filter((z) => !z.above).map((z) => z.zone);
   const pairs = his.flatMap((a) => mine.map((b) => ({ a, b, far: Math.abs(middle(b) / middle(a) - 1) }))).filter((p) => p.far <= NEAR).sort((p, q) => p.far - q.far), kept: typeof pairs = [];
   for (const p of pairs) if (!kept.some((k) => k.a === p.a || k.b === p.b)) kept.push(p);

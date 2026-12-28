@@ -45,11 +45,11 @@ export function longTiles(d: TitleData, r: Reading, changed: boolean): Tile[] {
   const below = [...floors, ...lows.filter((l) => !holds(l))].sort((a, b) => topOf(b) - topOf(a));
   const rank = (x: ZoneItem | LineItem) => { const i = below.indexOf(x); return i ? `${i + 1}e soutien` : '1er soutien'; };
   const zone = (x: ZoneItem): Tile => {
-    const z = x.zone, edge = x.above ? z.lo : z.hi, inside = now >= z.lo && now <= z.hi, g = (edge / now - 1) * 100, lost = z.src === 'v' && d.video ? brokenSince(d.rows('m'), z, d.video.date) : null;
+    const z = x.zone, edge = x.above ? z.lo : z.hi, inside = now >= z.lo && now <= z.hi, g = (edge / now - 1) * 100, lost = z.src === 'v' && d.video ? brokenSince(d.rows('m'), { ...z, ...z.whole }, d.video.date) : null;
     return {
       key: z.id, color: x.above ? 'r' : 's', ...(x.above ? {} : { band: { lo: z.lo, hi: z.hi } }), name: x.above ? (inside ? 'Zone à franchir' : x.role === 'apres' ? 'Plafond suivant' : '1er plafond') : rank(x), value: `${np(z.lo)} – ${np(z.hi)}${d.eu}`,
       gap: inside ? 'dedans' : Math.abs(g) < 0.5 ? 'au contact' : pc(g), note: mixed ? FROM[z.src] : '',
-      why: lost ? `Cassée depuis la vidéo : ${day(lost, { month: 'long' })} a clôturé dessous` : zoneWhy(x), tip: zoneProofs(d, z),
+      why: lost ? `Cassée depuis la vidéo : ${day(lost, { month: 'long' })} a clôturé dessous` : zoneWhy(x), tip: `${z.whole ? `Zone ${z.src === 'v' ? 'de Tino' : 'calculée'} : ${np(z.whole.lo)} – ${np(z.whole.hi)}${d.eu}, resserrée là où le cours s’est le plus retourné.\n` : ''}${zoneProofs(d, z)}`,
     };
   };
   const line = (x: LineItem): Tile => {

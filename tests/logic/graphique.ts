@@ -15,7 +15,7 @@ import { span } from '@/titleChart/text';
 import { longTiles, shortTiles } from '@/titleChart/tiles';
 import type { Figure, Row, Slant } from '@/titleChart/types';
 import { bandOf, standing, videoOf } from '@/titleChart/videoZones';
-import { channelTop, oldTops, lastHigh, broken, brokenSince, lastLow, pastOf, refusals } from '@/titleChart/zones';
+import { channelTop, oldTops, tighten, lastHigh, broken, brokenSince, lastLow, pastOf, refusals } from '@/titleChart/zones';
 
 // Graphique d'un titre : zones, bande, canal, tracés à la main, alertes, bougies à l'heure. Cours inventés.
 let ok = 0, ko = 0;
@@ -44,6 +44,9 @@ const row = (i: number, o: number, h: number, l: number, c: number, v = 100): Ro
   eq('ancien sommet franchi : devient un support', oldTops(hill(150), 150).map((x) => [x.lo <= 100, x.hi >= 100 && x.hi <= 101]), [[true, true]]);
   eq('sommet jamais franchi : pas un support', oldTops(hill(95), 95), []);
 
+  eq('zone trop large : resserrée là où le cours se retourne', (({ lo, hi, whole }) => [Math.round(lo), Math.round(hi), whole])(tighten(m, { id: 'v0', src: 'v', lo: 70, hi: 100 }, 135)), [92, 100, { lo: 70, hi: 100 }]);
+  eq('zone fine : pas touchée', tighten(m, { id: 'v0', src: 'v', lo: 93, hi: 100 }, 135).whole, undefined);
+
   /* A channel that rises 1 a month: lows every 24 months, tops half-way. */
   const wave = (i: number) => 50 + i + 40 * (0.5 - 0.5 * Math.cos((i / 24) * 2 * Math.PI));
   const daily: Candle[] = [], monthly: Candle[] = [];
@@ -61,7 +64,7 @@ const row = (i: number, o: number, h: number, l: number, c: number, v = 100): Ro
   const peak = Array.from({ length: 60 }, (_, i) => { const c = 100 - Math.min(Math.abs(i - 40) * 2, 25); return row(i, c, c + 1, c - 1, c); });
   eq('dernier grand sommet : résistance', lastHigh(peak, peak[59][4])?.hi, 101);
   eq('dernier grand sommet : plus rien une fois dépassé en clôture', lastHigh([...peak, row(60, 104, 105, 103, 104)], 104), null);
-  eq('jamais plus de 5 zones', autoZones(d, 'Complet').length <= 5, true);
+  eq('jamais plus de 6 zones, 3 soutiens en Facile', autoZones(d, 'Complet').length <= 6 && autoZones(d, 'Facile').filter((x) => x.lo <= d.last[4]).length <= 3, true);
   eq('unités : pas d’heures sans cours à l’heure', d.units, ['j', 's', 'm']);
   eq('tuiles : une par zone et par bande', longTiles(d, read, false).length, read.zones.length + read.lines.length);
   eq('tuiles du moment : support, résistance, ligne', shortTiles(d, 'j').length, 3);

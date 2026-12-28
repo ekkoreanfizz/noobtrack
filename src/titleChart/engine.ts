@@ -169,7 +169,7 @@ export class TitleEngine {
     const { chart, c, d, set, store } = this, { show } = set, long = this.long, view = d.view(this.unit), on = (k: string) => !this.off.has(k);
     this.lines.forEach((s) => chart.removeSeries(s)); this.tags.forEach((t) => this.price.removePriceLine(t)); this.lines = []; this.tags = []; this.later = new Map();
     const base = this.whose === 'Appli' ? this.solo : d;
-    this.reading = readTitle(base, set.detail, store.zones); this.ghosts = long && this.whose === 'Les deux' ? this.own() : null;
+    this.reading = readTitle(base, set.detail, store.zones, this.whose === 'Les deux'); this.ghosts = long && this.whose === 'Les deux' ? this.own() : null;
     const tag = (price: number, color: string, o: Partial<Parameters<Series['createPriceLine']>[0]> = {}) => this.tags.push(this.price.createPriceLine({ price, color, lineWidth: 1, axisLabelVisible: true, title: '', ...o }));
     if (long) {
       this.zones = this.reading.zones.filter((z) => on(z.zone.id)).map(({ above, zone: z }) => ({ id: z.id, lo: z.lo, hi: z.hi, first: z.first, color: above ? 'r' : 's' }));
@@ -245,7 +245,7 @@ export class TitleEngine {
   get drawn() { return !!this.d.video || !!this.d.band; }
   private alone: TitleData | null = null;
   private get solo() { return (this.alone ??= aloneData(this.d)); }
-  own(): Reading { return readTitle(this.solo, this.set.detail); }
+  own(): Reading { return readTitle(this.solo, this.set.detail, undefined, true); }
   get whose(): Whose { return this.drawn ? this.set.whose : 'Tino'; }
   setWhose(whose: Whose) { this.change({ whose }); this.zsel = null; if (this.tool === 'zone') this.tool = null; this.draw(); this.emit(); }
   /** The hours arrive after the rest. */
