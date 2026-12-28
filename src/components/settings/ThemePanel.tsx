@@ -80,10 +80,7 @@ export default function ThemePanel() {
       <Row title="Taille du texte" sub="Agrandit toute l’appli, chiffres compris.">
         <Seg label="Taille du texte" value={ap.textSize} on={(v) => setAppearance({ textSize: v })} opts={[{ v: 'small', label: 'Petite' }, { v: 'normal', label: 'Normale' }, { v: 'large', label: 'Grande' }]} />
       </Row>
-      <Row title="Cacher les montants" sub="Comme l’œil en haut du menu ; la flèche à côté choisit où. Survole un montant pour le voir.">
-        <Switch label="Cacher les montants" on={ap.discreet} onChange={(v) => setAppearance({ discreet: v })} />
-      </Row>
-      <Row title="Montants dans le menu" sub="À gauche, à côté du nom de chaque page (sur ordinateur).">
+      <Row title="Montants dans le menu" sub="À gauche, à côté du nom de chaque page. Éteint, ils disparaissent.">
         <Switch label="Montants dans le menu" on={ap.menuAmounts} onChange={(v) => setAppearance({ menuAmounts: v })} />
       </Row>
       <Row title="Page au démarrage" sub="La page qui s’ouvre quand tu lances l’appli.">

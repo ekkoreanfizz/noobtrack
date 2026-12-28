@@ -8,7 +8,7 @@ import ErrorBoundary from '@/components/ErrorBoundary';
 import StorageAlert from '@/components/StorageAlert';
 import { useAutoQuotes } from '@/useAutoQuotes';
 import { useFillIsins } from '@/useIsins';
-import { lazy, Suspense, useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
+import { lazy, Suspense, useState, useEffect, useRef, useCallback } from 'react';
 import type { AppState, MultiYearState } from '@/types';
 import { defaultMultiYearState, defaultYearState, demoMultiYearState } from '@/defaults';
 import { profileForNewYear } from '@/taxReturn';
@@ -120,8 +120,6 @@ function AppInner() {
   const [multi, setMulti] = useLocalStorage<MultiYearState>(MAIN_STATE_KEY, defaultMultiYearState);
   const { appearance } = useTheme();
   const [tab, setTab] = useState<TabId>(() => appearance.startPage as TabId);
-  // Read by index.css: the amounts can be hidden on the home page only, or on the others only.
-  useLayoutEffect(() => { document.documentElement.dataset.page = tab === 'dashboard' ? 'home' : 'pages'; }, [tab]);
   const [ratesFirst, setRatesFirst] = useState(false);
   const [welcome, setWelcome] = useState(isFirstRun);
 
