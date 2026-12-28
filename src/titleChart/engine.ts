@@ -15,11 +15,11 @@ import { writeSettings, type Settings, type ShowKey } from '@/titleChart/setting
 import { readDrawn, writeDrawn } from '@/titleChart/store';
 import { compact, day, MY, nf, pc } from '@/titleChart/text';
 import { channelTile, longTiles, shortTiles, type Tile } from '@/titleChart/tiles';
-import type { Alert, Anchor, Drawn, Figure, LineRole, Order, Reading, Row, Slant, TitleStore, Unit, Zone } from '@/titleChart/types';
+import type { Alert, Anchor, Drawn, Figure, LineRole, Order, Reading, Row, Slant, TitleStore, Unit, Zone, ZoneItem } from '@/titleChart/types';
 import { onLine } from '@/titleChart/zones';
 
 export type Tool = 'zone' | 'droite' | 'horizontale' | 'canal' | 'mesure' | 'alerte';
-export interface DrawnZone { id: string | null; lo: number; hi: number; first: string; color: 's' | 'r' }
+export interface DrawnZone { id: string | null; lo: number; hi: number; first: string; color: 's' | 'r'; pts?: ZoneItem['zone']['pts'] }
 export type DrawnBand = Slant & { id: LineRole; color: 's' | 'r' };
 export interface Said { text: string; tone?: 'up' | 'down' | 'moi' | 'f' | 'plain' }
 type Series = ISeriesApi<SeriesType>;
@@ -172,7 +172,7 @@ export class TitleEngine {
     this.reading = readTitle(base, set.detail, store.zones, this.whose === 'Les deux'); this.ghosts = long && this.whose === 'Les deux' ? this.own() : null;
     const tag = (price: number, color: string, o: Partial<Parameters<Series['createPriceLine']>[0]> = {}) => this.tags.push(this.price.createPriceLine({ price, color, lineWidth: 1, axisLabelVisible: true, title: '', ...o }));
     if (long) {
-      this.zones = this.reading.zones.filter((z) => on(z.zone.id)).map(({ above, zone: z }) => ({ id: z.id, lo: z.lo, hi: z.hi, first: z.first, color: above ? 'r' : 's' }));
+      this.zones = this.reading.zones.filter((z) => on(z.zone.id)).map(({ above, zone: z }) => ({ id: z.id, lo: z.lo, hi: z.hi, first: z.first, color: above ? 'r' : 's', pts: z.pts }));
       this.bands = this.reading.lines.filter((l) => on(l.role === 'tendance' ? 'bas' : 'haut')).map(({ role, line }) => ({ ...line, id: role, color: role === 'tendance' ? 's' : 'r' }));
       for (const l of this.bands) if (!l.brokenAt) this.ahead.forEach((x) => { const v = onLine(l, msOf(x)); if (v > 0) this.note(msOf(x), l.color === 's' ? 'Bande du bas' : 'Bande du haut', v); });
       this.tiles = longTiles(base, this.reading, edited(store.zones));

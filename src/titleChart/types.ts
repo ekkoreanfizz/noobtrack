@@ -1,5 +1,6 @@
 import type { Figure } from '@/components/analysis/chartFigures';
 import type { Candle } from '@/priceStats';
+import type { SplitEvent } from '@/titleChart/videoZones';
 
 /** What the title's chart is made of: candles of an hour, a day, a week or a month, and what is read on them. */
 export type Unit = 'h' | 'j' | 's' | 'm';
@@ -29,5 +30,5 @@ export interface Alert { v: number; up: boolean; d: string }
 export interface TitleStore { droites: Drawn[]; alertes: Alert[]; zones?: ZoneEdits }
 
 export interface Order { date: string; n: number; px: number }
-export interface ChartInput { symbol: string; unit: string; daily: Candle[]; monthly: Candle[] | null; hourly: Candle[] | null; /** Without the drawings of the videos. */ alone?: boolean }
+export interface ChartInput { symbol: string; unit: string; daily: Candle[]; monthly: Candle[] | null; hourly: Candle[] | null; /** Without the drawings of the videos. */ alone?: boolean; /** Splits and free shares since the videos. */ splits?: SplitEvent[] }
 export type { Figure };

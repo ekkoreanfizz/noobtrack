@@ -14,7 +14,7 @@ import { reachedOn } from '@/titleChart/store';
 import { span } from '@/titleChart/text';
 import { longTiles, shortTiles } from '@/titleChart/tiles';
 import type { Figure, Row, Slant } from '@/titleChart/types';
-import { bandOf, standing, videoOf } from '@/titleChart/videoZones';
+import { bandOf, drawingOf, splitsFrom, standing, videoOf } from '@/titleChart/videoZones';
 import { channelTop, oldTops, tighten, lastHigh, broken, brokenSince, lastLow, pastOf, refusals } from '@/titleChart/zones';
 
 // Graphique d'un titre : zones, bande, canal, tracés à la main, alertes, bougies à l'heure. Cours inventés.
@@ -86,6 +86,10 @@ const row = (i: number, o: number, h: number, l: number, c: number, v = 100): Ro
   eq('moyenne 100 semaines : revenir par en dessous n’est pas un contact', contacts(weekly([170, 160, 165, 183, 182]), 100).length, 0);
   eq('RSI : 10 bougies avant la première valeur, entre 0 et 100', [d.mood('m').findIndex((v) => v !== null), d.mood('m').every((v) => v === null || (v >= 0 && v <= 100))], [10, true]);
   eq('l’appli seule : ni zones ni bande de la vidéo', [aloneData(drawn).video, aloneData(drawn).band], [null, null]);
+  const deux = [{ date: '2027-03-01', from: 1, to: 2 }], avant = [{ date: '2026-07-08', from: 20, to: 21 }];
+  eq('split : les prix lus dans la vidéo suivent ceux de Yahoo', [drawingOf('ITP.PA', deux)?.zones, drawingOf('ITP.PA', avant)?.zones, drawingOf('SU.PA', deux)?.line?.slice(1, 3), drawingOf('SU.PA', deux)?.up?.[0]], [[[8.1, 9.9], [3, 4.6]], [[16.2, 19.8], [6, 9.2]], [30.15, 0.905], 42.5]);
+  eq('split : la bande de février aussi', [bandOf('LR.PA', mc(400), deux)?.line[1], bandOf('LR.PA', mc(400))?.line[1]], [5.45, 10.9]);
+  eq('split : cherché seulement pour un titre dessiné', [splitsFrom('ZZZ.PA'), splitsFrom('MC.PA')], [null, '2026-12-28']);
   eq('vidéo : le titre dessiné, sinon rien', [videoOf('SU.PA')?.date, videoOf('ZZZ.PA')], ['2026-12-18', null]);
 
   eq('alerte : atteinte par le plus haut du lendemain', reachedOn({ v: 10, up: true, d: '2026-01-01' }, [{ date: '2026-01-01', close: 9, high: 11, low: 8, volume: 1 }, { date: '2026-01-02', close: 9, high: 10, low: 8, volume: 1 }]), '2026-01-02');
