@@ -10,7 +10,7 @@ export default function WatchBadge({ signals, results }: { signals: string[] | u
   if (!text) return null;
   return (
     <span title={`${[...(results ? [`résultats le ${results.split('-').reverse().join('/')}`] : []), ...(signals ?? [])].join(' ; ')}. Repéré par des règles fixes, ni avis ni conseil.`}
-      className="ml-2 whitespace-nowrap rounded-full bg-warn-bg px-2 py-0.5 align-middle text-[11px] font-semibold text-accent-amber">{text}</span>
+      className="ml-2 whitespace-nowrap rounded-full bg-warn-bg px-2 py-0.5 align-middle text-[11px] font-medium text-accent-amber">{text}</span>
   );
 }
 

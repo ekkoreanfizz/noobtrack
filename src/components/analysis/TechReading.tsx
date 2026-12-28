@@ -19,7 +19,7 @@ export default function TechReading({ r }: { r: Reading }) {
         {cells.map((c) => <div key={c.label} title={c.title} className="rounded-lg bg-bg-hover px-3 py-2 text-xs text-ink-muted">{c.label}<b className={`mt-0.5 block text-[13px] ${c.cls}`}>{c.value}</b></div>)}
       </div>
       <p className="mt-2 rounded-lg bg-warn-bg px-3 py-2 text-[13.5px] text-ink">{r.sentence}</p>
-      <p className="mt-1.5 text-[11.5px] text-ink-faint" title="Gros mouvement : au moins 3 % en une séance et deux fois le mouvement habituel du titre. La phrase vient de règles fixes : cassure d’un plus bas ou d’un plus haut de 20 séances, passage de la moyenne 20 jours, position face à la moyenne 50 jours, RSI sous 30 ou au-dessus de 70, volume 1,5 fois sa moyenne.">Calculé avec l’historique Yahoo Finance, selon des règles fixes (affichées au survol). Ni avis, ni conseil.</p>
+      <p className="mt-2 text-[11.5px] text-ink-faint" title="Gros mouvement : au moins 3 % en une séance et deux fois le mouvement habituel du titre. La phrase vient de règles fixes : cassure d’un plus bas ou d’un plus haut de 20 séances, passage de la moyenne 20 jours, position face à la moyenne 50 jours, RSI sous 30 ou au-dessus de 70, volume 1,5 fois sa moyenne.">Calculé avec l’historique Yahoo Finance, selon des règles fixes (affichées au survol). Ni avis, ni conseil.</p>
     </div>
   );
 }

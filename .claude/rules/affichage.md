@@ -19,8 +19,8 @@ paths:
   Contrôlé par `tests/e2e/hauteurs_ui.py`.
 - Classe `.amount-boxes` (`index.css`) pour toute rangée de cases avec des montants. Test `debordements_ui.py` (détecteur `debords.py`).
 
-- Vue d'ensemble (maquettes validées le 28/12/2026) : gras (`font-semibold`) pour les grands montants, les titres de carte et le gain du jour seulement ; 24 px entre les blocs et dans les cartes, 16 px entre les cartes d'une rangée ;
-  icônes sans carré de couleur, pas de « · » dans les titres. Un montant donné par une carte n'est pas répété dans le bandeau (`CARDS`, `DashHero`).
+- Style de toute l'appli (validé le 28/12/2026) : gras (`font-semibold`) pour les grands montants, les titres de carte et les totaux seulement, `font-medium` ailleurs ; espaces 4, 8, 12, 16, 24 px (24 entre les blocs et dans les cartes, 16 entre les cartes d'une rangée) ;
+  pas de trait sous un titre de carte, icônes sans carré de couleur, pas de « · » dans les titres. Vue d'ensemble : un montant donné par une carte n'est pas répété dans le bandeau (`CARDS`, `DashHero`).
 
 ## Fenêtres (règle validée par Aubin le 27/12/2026)
 - Petit détail (mouvements, historique, dividendes reçus, ventes d'un compte fermé) : dans la page, sous ce qu'on a cliqué, avec `InPlace` (pleine largeur dans une grille : `order`). Liquidités : `portfolio/CashForm`, dans la case même.

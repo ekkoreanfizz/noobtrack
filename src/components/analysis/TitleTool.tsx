@@ -22,11 +22,11 @@ export default function TitleTool({ state, set, watch, setWatch, onText }: {
     void openSheet(s);
   };
   return (
-    <section className={`${DASH_FRAME} px-5 py-4 sm:px-6`} aria-label="Chercher un titre">
+    <section className={`${DASH_FRAME} px-6 py-4`} aria-label="Chercher un titre">
       <TickerSearch held={held} onText={onText} onPick={(s) => pick({ symbol: s.symbol, name: s.name, isin: s.isin, type: s.type })} />
       {status && <p className="mt-2 text-[13px] text-ink-muted">{status}</p>}
       {recent.length > 0 && (
-        <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+        <div className="mt-3 flex flex-wrap items-center gap-2">
           <span className="mr-1 text-[12.5px] text-ink-muted">Dernières recherches :</span>
           <div className="contents">
             {recent.map((r) => (

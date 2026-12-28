@@ -30,7 +30,7 @@ export default function FigureCards({ e, daily }: { e: TitleEngine; daily: Candl
     if (!b) return <>Jamais vue confirmée sur ce titre depuis {test.since}.</>;
     const pct = Math.round((b.right / b.cases) * 100);
     return (
-      <><b className="font-semibold text-ink" title="Une fois la figure confirmée, le cours est allé dans le sens attendu 20 séances plus tard">Sur ce titre : {b.right} fois sur {b.cases}</b>
+      <><b className="font-medium text-ink" title="Une fois la figure confirmée, le cours est allé dans le sens attendu 20 séances plus tard">Sur ce titre : {b.right} fois sur {b.cases}</b>
         {b.cases >= 20 && <span className="relative h-2 w-[86px] shrink-0 rounded-full bg-bg-hover" title="Trait noir : le hasard"><i className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${pct}%`, background: e.c.f }} /><u className="absolute -inset-y-[3px] w-0.5 bg-ink" style={{ left: `${b.chance}%` }} /></span>}
         <span>{b.cases >= 20 && `${pct}\u00a0%, contre ${b.chance}\u00a0% au hasard : `}{verdict(b.cases, b.z)}{unit !== 'j' && ' (testé en 1J)'}</span></>
     );
@@ -39,7 +39,7 @@ export default function FigureCards({ e, daily }: { e: TitleEngine; daily: Candl
     const p = proof(name);
     return (
       <article key={key} className="flex-[1_1_330px] rounded-[10px] border border-line px-3.5 py-2.5 text-[13px]">
-        <h4 className="flex justify-between gap-2.5 text-[14px] font-semibold text-ink">{title}<span className="text-[12.5px] font-normal text-ink-muted">{state}</span></h4>
+        <h4 className="flex justify-between gap-2.5 text-[14px] font-medium text-ink">{title}<span className="text-[12.5px] font-normal text-ink-muted">{state}</span></h4>
         <p className="mt-1 text-ink">{body}</p>
         <details className="mt-1"><summary className="cursor-pointer text-[12.5px] text-ink-muted underline underline-offset-2 hover:text-ink">Comment c’est repéré</summary><p className="mt-1 text-[12.5px] text-ink-muted">{rule}</p></details>
         {p && <div className="num mt-2 flex flex-wrap items-center gap-2 border-t border-line pt-2 text-[12.5px] text-ink-muted">{p}</div>}
@@ -66,9 +66,9 @@ function Table({ test }: { test: TitleTest }) {
   const lines = Object.entries(SHARES).map(([name, all]) => ({ name, all, b: test.by[name] })).sort((a, b) => (b.b?.cases ?? 0) - (a.b?.cases ?? 0)), pct = '\u00a0%';
   return (
     <details className="w-full rounded-[10px] border border-line px-3.5 py-2.5 text-[13px]">
-      <summary className="cursor-pointer font-semibold text-ink">Voir le backtest de toutes les figures sur ce titre</summary>
+      <summary className="cursor-pointer font-medium text-ink">Voir le backtest de toutes les figures sur ce titre</summary>
       <p className="mt-2 max-w-[95ch] text-ink-muted">Testé sur ce titre depuis {test.since}, en bougies 1 jour, en ne regardant que ce qui était connu le jour même. Réussite : le cours est allé dans le sens attendu 20 séances plus tard. Hasard : la même chose en partant de n’importe quel jour. Sous 20 cas, on ne peut rien conclure. L’avant-dernière colonne compare avec 57 grandes actions françaises sur 10 ans (testées en décembre 2026). Frais non comptés.</p>
-      <div className="mt-2 overflow-x-auto"><table className="num w-full text-[12.5px] [&_td]:whitespace-nowrap [&_td]:border-b [&_td]:border-line [&_td]:px-2.5 [&_td]:py-1 [&_th]:px-2.5 [&_th]:py-1 [&_th]:text-left [&_th]:font-semibold [&_th]:text-ink-muted">
+      <div className="mt-2 overflow-x-auto"><table className="num w-full text-[12.5px] [&_td]:whitespace-nowrap [&_td]:border-b [&_td]:border-line [&_td]:px-2.5 [&_td]:py-1 [&_th]:px-2.5 [&_th]:py-1 [&_th]:text-left [&_th]:font-medium [&_th]:text-ink-muted">
         <thead><tr>{['Figure', 'Sens attendu', 'Cas', 'Réussite', 'Hasard', '57 actions', 'Verdict sur ce titre'].map((h) => <th key={h}>{h}</th>)}</tr></thead>
         <tbody>{lines.map(({ name, all, b }) => <tr key={name}><td>{name}</td><td>{all[0] > 0 ? 'hausse' : 'baisse'}</td><td>{b?.cases ?? 0}</td><td>{b ? Math.round((b.right / b.cases) * 100) + pct : '–'}</td><td>{b ? b.chance + pct : '–'}</td><td>{all[2]}{pct} (hasard {all[3]}{pct})</td><td>{b ? verdict(b.cases, b.z) : 'jamais vue'}</td></tr>)}</tbody>
       </table></div>

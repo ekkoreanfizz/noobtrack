@@ -13,7 +13,7 @@ export default function EveningOff({ className = '' }: { className?: string }) {
   return (
     <div role="status" className={`flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-lg bg-warn-bg px-3 py-2 text-[13px] text-ink ${className}`}>
       <span>{state === 'failed' ? 'Windows a refusé. Réessaie, ou redémarre l’appli.' : 'Les notifications sont coupées : tu ne verras l’alerte qu’en ouvrant l’appli.'}</span>
-      <button type="button" disabled={state === 'busy'} onClick={turn} className="font-semibold text-brand hover:underline disabled:opacity-50">Activer</button>
+      <button type="button" disabled={state === 'busy'} onClick={turn} className="font-medium text-brand hover:underline disabled:opacity-50">Activer</button>
     </div>
   );
 }

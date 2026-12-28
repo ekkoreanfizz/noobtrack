@@ -38,25 +38,25 @@ export default function TitleCard({ name, sub, symbol, day, stats, pts, isin, fu
       <button type="button" onClick={onOpen} className="block w-full px-4 pb-3 pt-3.5 text-left" title={`Ouvrir la fiche de ${name} : graphique, entreprise, dividende`}>
         <div className={`flex items-start justify-between gap-3 ${onRemove ? "pr-6" : ""}`}>
           <div className="min-w-0">
-            <div className="flex items-center gap-1.5"><span className="truncate text-[15px] font-semibold text-ink">{name}</span>{badge}</div>
+            <div className="flex items-center gap-2"><span className="truncate text-[15px] font-medium text-ink">{name}</span>{badge}</div>
             <div className="truncate text-xs text-ink-muted">{sub}</div>
           </div>
-          {day !== null && <span className={`num shrink-0 rounded-full px-2 py-0.5 text-[12.5px] font-semibold ${day >= 0 ? 'bg-[#dcf2e3] text-[#1f7a45]' : 'bg-[#fbe1dc] text-[#b23a2a]'}`} title="Depuis la clôture de la veille">{pct(day, 2)}</span>}
+          {day !== null && <span className={`num shrink-0 rounded-full px-2 py-0.5 text-[12.5px] font-medium ${day >= 0 ? 'bg-[#dcf2e3] text-[#1f7a45]' : 'bg-[#fbe1dc] text-[#b23a2a]'}`} title="Depuis la clôture de la veille">{pct(day, 2)}</span>}
         </div>
         <div className="num mt-3 grid grid-cols-3 gap-2">
           {stats.map((s) => (
-            <div key={s.label} className="min-w-0 rounded-lg bg-bg-hover/70 px-2.5 py-1.5" title={s.hint}>
+            <div key={s.label} className="min-w-0 rounded-lg bg-bg-hover/70 px-2 py-1.5" title={s.hint}>
               <div className="truncate text-[11px] text-ink-muted">{s.label}</div>
-              <div className={`truncate text-[13.5px] font-semibold ${s.tone === undefined ? 'text-ink' : tone(s.tone)}`}>{s.value}</div>
+              <div className={`truncate text-[13.5px] font-medium ${s.tone === undefined ? 'text-ink' : tone(s.tone)}`}>{s.value}</div>
             </div>
           ))}
         </div>
-        <div className="mt-2.5 grid grid-cols-3 gap-2 border-t border-line pt-2.5">
+        <div className="mt-3 grid grid-cols-3 gap-2 border-t border-line pt-3">
           {verdicts.map(([label, v]) => (
             <div key={label} className="min-w-0 text-[12.5px]" title={`${label} : ${v.word}, ${v.why}`}>
               <div className="text-[11px] text-ink-muted">{label}</div>
-              <div className="flex items-center gap-1.5"><i className={`h-2 w-2 shrink-0 rounded-full ${DOT[v.tone]}`} />
-              <span className="min-w-0 truncate font-semibold text-ink">{v.word}</span></div>
+              <div className="flex items-center gap-2"><i className={`h-2 w-2 shrink-0 rounded-full ${DOT[v.tone]}`} />
+              <span className="min-w-0 truncate font-medium text-ink">{v.word}</span></div>
             </div>
           ))}
         </div>
