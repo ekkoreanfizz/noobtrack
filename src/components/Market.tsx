@@ -47,8 +47,9 @@ function MarketPage({ state, w, set, go }: { state: AppState; set?: (fn: (p: App
         : <SessionBand state={state} picked={picked} onPick={(id) => setPicked((p) => (p === id ? null : id))} />}
       <div className="custom-grid">
       <CustomBlocks blocks={[
-        ...(week ? [] : [{ id: 'actu', label: LABELS.actu, width: 'half' as const, node: <DayNewsCard /> }, { id: 'tendances', label: LABELS.tendances, width: 'half' as const, node: <IndexTrendsCard /> }]),
+        ...(week ? [] : [{ id: 'actu', label: LABELS.actu, width: 'half' as const, tall: true, node: <DayNewsCard /> }]),
         { id: 'matieres', label: LABELS.matieres, width: 'half' as const, node: <Commodities week={week} /> },
+        ...(week ? [] : [{ id: 'tendances', label: LABELS.tendances, width: 'half' as const, node: <IndexTrendsCard /> }]),
         ...(week ? [] : [{ id: 'seance', label: 'Tes lignes aujourd’hui', width: 'half' as const, node: hasLines ? <DailyRecap state={state} page bare pickedIndex={picked} /> : (
           <section className={`${DASH_FRAME} px-5 py-4 text-[13px] text-ink-muted sm:px-6`}>
             <h2 className="text-[15px] font-semibold text-ink">La séance</h2>

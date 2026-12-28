@@ -312,6 +312,15 @@ export function previousDayMissing(meta: { regularMarketTime?: number; previousC
   return false;
 }
 
+/**
+ * Day change of a futures contract, as Yahoo works it out on the same contract. The daily bars of a `=F` symbol jump from
+ * one contract to the next (natural gas, 28/12/2026: -19.8 % read on the bars, -11.8 % on the February contract).
+ */
+export function futuresChange(symbol: string, meta: { regularMarketChangePercent?: number }): number | null {
+  const pct = meta.regularMarketChangePercent;
+  return symbol.endsWith("=F") && typeof pct === "number" && Number.isFinite(pct) && pct > -100 ? pct : null;
+}
+
 /** Close of the previous session read on the hourly bars (last hour of that day), or null. */
 async function hourlyPreviousClose(yahooSymbol: string, meta: { regularMarketTime?: number; exchangeTimezoneName?: string }): Promise<number | null> {
   try {
@@ -373,7 +382,7 @@ export async function fetchChartQuote(yahooSymbol: string, originalTicker?: stri
     }
 
     // Change worked out in the exchange's currency (the previous close is in it), then put on the euro price.
-    const changePercent = nativePrice != null && prevClose != null && prevClose > 0 ? ((nativePrice - prevClose) / prevClose) * 100 : null;
+    const changePercent = futuresChange(yahooSymbol, meta) ?? (nativePrice != null && prevClose != null && prevClose > 0 ? ((nativePrice - prevClose) / prevClose) * 100 : null);
     const change = price != null && changePercent != null ? price - price / (1 + changePercent / 100) : null;
 
     return {

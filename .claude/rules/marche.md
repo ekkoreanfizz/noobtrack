@@ -21,8 +21,8 @@ paths:
   (gain via `investGain` si un jour noté ~7 j avant, sinon estimation sur les lignes). `VideoWeek` dans Marché de la semaine.
 - Indices du cadre brun, au choix (`noobtrack-indices`, Jour et Semaine ensemble) : liste `src/marketIndices.ts` (lue aussi par le serveur, `/api/marche { ids }`), choix et cases `market/BandIndices.tsx`. Test `indices_ui.py`.
   Ajouter un indice : vérifier d’abord que Yahoo le donne. L’actualité écrite n’explique que les indices de départ ; pour les autres, un clic cherche les articles du jour.
-- Matières premières `market/Commodities.tsx` + `/api/matieres` (`server/commodities.ts`, contrats Yahoo `=F`, prix tels que Yahoo les cote).
-- « Matières premières » et « Tes lignes » (Jour et Semaine) : une demi-ligne chacune au départ ; la largeur choisie dans « Personnaliser » passe avant.
+- Matières premières `market/Commodities.tsx` + `/api/matieres` (`server/commodities.ts`, contrats Yahoo `=F`, prix tels que Yahoo les cote). Variation du jour : celle de Yahoo (`futuresChange`), pas les barres `=F`, qui sautent d’un contrat à l’autre ; semaine : le contrat coté, retrouvé par `server/futuresContract.ts` (sinon « — »).
+- Jour : l’actualité (`tall`, deux lignes) à gauche, « Matières premières » puis la tendance empilées à droite. Semaine : « Matières premières » et « Tes lignes » côte à côte. Partout, la largeur choisie dans « Personnaliser » passe avant.
 - « Ton brief » : `brief.ts` + `dashboard/BriefCard`. `marketDays.ts` = jours fermés d'Euronext, relevés pour 2026 et 2027 : ajouter 2028 fin 2027.
 - Actualité du soir, et du matin en semaine (vers 10 h) : `actualite.json` (racine), lu sur GitHub `main` par `/api/actualite` (`server/scores.ts`) : pousser ce seul fichier met l'appli à jour. `market/DayNewsCard.tsx` (Marché du jour).
   Seulement nos phrases et les liens des sources. Relue toutes les 15 min, page ouverte (`useScores.ts`) ; `heure` facultatif.

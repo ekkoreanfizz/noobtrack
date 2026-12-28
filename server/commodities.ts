@@ -1,8 +1,10 @@
 import { fetchChartQuote } from './stockQuotes';
+import { contractOf } from './futuresContract';
 
 /**
  * Commodities of the day (Yahoo Finance futures, list checked on finance.yahoo.com/markets/commodities).
- *   POST /api/matieres → { items: [{ id, group, label, symbol, price, changePercent, marketTime }] }
+ *   POST /api/matieres { week? } → { items: [{ id, group, label, symbol, price, changePercent, marketTime, contract? }] }
+ *   (`week`: also the contract being quoted, to follow the same one since Monday)
  * Prices are given as Yahoo quotes them (dollars or US cents, per barrel, ounce, pound, bushel…).
  */
 export const COMMODITIES: { id: string; group: 'energie' | 'metaux' | 'agricole'; label: string; symbol: string; /** How Yahoo quotes the contract. */ unit: string }[] = [
@@ -29,10 +31,11 @@ export const COMMODITIES: { id: string; group: 'energie' | 'metaux' | 'agricole'
   { id: 'orange', group: 'agricole', label: 'Jus d’orange', symbol: 'OJ=F', unit: 'cents de dollar par livre (453 g)' },
 ];
 
-export async function handleCommodities(): Promise<{ status: number; json: unknown }> {
+export async function handleCommodities(body?: unknown): Promise<{ status: number; json: unknown }> {
+  const week = (body as { week?: unknown } | null)?.week === true;
   const items = await Promise.all(COMMODITIES.map(async (c) => {
     const q = await fetchChartQuote(c.symbol, c.symbol);
-    return { ...c, price: q.nativePrice ?? q.price, changePercent: q.changePercent, marketTime: q.marketTime ?? null };
+    return { ...c, price: q.nativePrice ?? q.price, changePercent: q.changePercent, marketTime: q.marketTime ?? null, ...(week ? { contract: await contractOf(c.symbol, q.nativePrice ?? null, q.changePercent) } : {}) };
   }));
   return { status: 200, json: { items } };
 }

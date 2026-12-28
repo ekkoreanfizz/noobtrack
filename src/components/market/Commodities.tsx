@@ -7,7 +7,7 @@ import { fr } from '@/format';
 import { fetchCandles } from '@/priceStats';
 import { changeSinceMonday } from '@/sectorRotation';
 
-interface Item { id: string; group: Group; label: string; symbol?: string; unit?: string; price: number | null; changePercent: number | null }
+interface Item { id: string; group: Group; label: string; symbol?: string; contract?: string | null; unit?: string; price: number | null; changePercent: number | null }
 type Group = 'energie' | 'metaux' | 'agricole';
 const GROUPS: { id: Group; label: string }[] = [
   { id: 'energie', label: 'Énergie' }, { id: 'metaux', label: 'Métaux' }, { id: 'agricole', label: 'Produits agricoles' },
@@ -16,7 +16,8 @@ const DEFAULT = ['brent', 'gaz', 'cuivre', 'argent', 'ble', 'cacao'];
 
 /**
  * Commodities of the day (/api/matieres); the person picks which ones show (`noobtrack-matieres`).
- * With `week`: the change since Monday (against the Friday before), from the daily closes (/api/historique).
+ * With `week`: the change since Monday (against the Friday before), from the daily closes (/api/historique)
+ * of the contract being quoted: the bars of a `=F` symbol jump when the contract changes. Contract not found: no change shown.
  */
 export default function Commodities({ week = false }: { week?: boolean }) {
   const [items, setItems] = useState<Item[] | null>(null);
@@ -24,14 +25,14 @@ export default function Commodities({ week = false }: { week?: boolean }) {
   const [open, setOpen] = useState(false);
   useEffect(() => {
     let live = true;
-    fetch('/api/matieres', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
+    fetch('/api/matieres', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ week }) })
       .then((r) => (r.ok ? r.json() : null))
       .then(async (j) => {
         const list: Item[] = Array.isArray(j?.items) ? j.items : [];
         if (!week || !list.length) return list;
-        const res = await fetchCandles(list.map((i) => i.symbol ?? '').filter(Boolean));
+        const res = await fetchCandles(list.map((i) => i.contract ?? '').filter(Boolean));
         return list.map((i) => {
-          const r = i.symbol ? res[i.symbol] : undefined;
+          const r = i.contract ? res[i.contract] : undefined;
           const pts = r && 'points' in r ? r.points : [];
           const c = changeSinceMonday(pts);
           return { ...i, price: pts.length ? pts[pts.length - 1].close : i.price, changePercent: c ? c.pct : null };
@@ -105,7 +106,7 @@ function Row({ item }: { item: Item }) {
   const up = (c ?? 0) >= 0;
   return (
     <div className="flex items-center gap-2 py-1 text-[13px]">
-      <span className="min-w-0 flex-1 truncate text-ink">{item.label}{item.unit && <span className="text-[11.5px] text-ink-muted"> · {shortUnit(item.unit)}</span>}</span>
+      <span className="min-w-0 flex-1 leading-tight text-ink">{item.label}{item.unit && <span className="block text-[11.5px] text-ink-muted">{shortUnit(item.unit)}</span>}</span>
       <span className="tabular-nums text-ink-muted" title={item.unit ? `Prix du contrat à terme, en ${item.unit} (tel que Yahoo Finance le cote)` : undefined}>{item.price == null ? '—' : fr(item.price, item.price < 10 ? 3 : 2)}</span>
       <span className={`w-[62px] rounded-full px-1.5 py-0.5 text-right text-[12px] font-semibold tabular-nums ${c == null ? 'text-ink-muted' : up ? 'bg-[#dcf2e3] text-[#1f7a45]' : 'bg-[#fbe1dc] text-[#b23a2a]'}`}>
         {c == null ? '—' : `${up ? '+' : ''}${fr(c, 2)}\u00a0%`}
