@@ -1,8 +1,5 @@
-- Quand tu enregistres une vente, un récap s'ouvre à droite : ce que tu as gagné dividendes compris, combien de temps tu as gardé le titre, la courbe avec tes achats et ta vente, et ce qu'un ETF Monde aurait fait avec le même argent. Pour le revoir : clique sur le nom du titre dans « Plus-values réalisées »
-- Plus-values réalisées : la durée de détention de chaque titre vendu, et son rendement par an s'il a été gardé au moins un an
-- Moins de place perdue : pages plus larges, cartes côte à côte dans Budget, Bilan, Marché, Crédits, Fiscalité, Avenir et Mes titres. Le PDF du bilan, qui s'arrêtait à la première feuille, est de nouveau complet
-- Montants du menu : l'œil et le flou sont retirés. Pour faire disparaître les montants de gauche : Réglages, « Montants dans le menu »
-- RSI : courbe rouge au-dessus de 70, verte sous 30, et tu tapes le nombre de jours que tu veux
-- Budget et Épargne salariale : une échelle en euros à gauche des barres
-- Entreprise : la dette est complète quand le rapport la donne en plusieurs lignes, comme pour Schneider, Vinci ou Saint-Gobain
-- Mise à jour : une barre montre l'avancée du téléchargement, puis l'installation et le redémarrage. Tu la verras à partir de la prochaine mise à jour
+- Marché : en arrivant, l'actualité du jour est à gauche et la tendance des indices à sa droite, au lieu d'un long bloc de texte
+- Marché : choisis toi-même les indices du cadre brun, pour Jour et Semaine, avec le bouton « Choisir » : 21 au choix, dont DAX, Dow Jones, Nikkei et Ethereum. Clique sur un indice pour voir les articles du jour
+- Actualité du jour : elle se relit toute seule toutes les 15 minutes, même si la page reste ouverte, et donne son heure d'écriture quand elle est connue
+- Grand écran : toutes les pages sont plus larges, avec moins de vide sur les côtés
+- Vue d'ensemble : moins de vide dans le cadre du haut, la répartition en prend toute la hauteur. Les durées de la courbe sont toujours les mêmes cinq, ici et dans Investissements ; une durée est grisée tant qu'il n'y a pas assez de jours
