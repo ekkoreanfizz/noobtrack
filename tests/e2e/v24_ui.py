@@ -53,8 +53,8 @@ with sync_playwright() as p:
     res['invest : points de départ expliqués']=hero.locator('[title*="part de tes prix d’achat"]').count()==1
     res['invest : une seule ligne sans cours']='1 ligne sans cours du jour' in t
     hero.screenshot(path=f'{OUT}/v24_invest.png')
-    grp=lambda r:[b.inner_text() for b in r.get_by_role('group',name='Période').get_by_role('button').all()]
-    res['durées trop longues absentes']=grp(hero)==['1 sem.','Tout'] and 'à partir du' not in t
+    grp=lambda r:[(b.inner_text(),b.is_enabled()) for b in r.get_by_role('group',name='Période').get_by_role('button').all()]
+    res['mêmes durées partout, les trop longues grisées']=grp(hero)==[('1 sem.',True),('1 mois',False),('6 mois',False),('1 an',False),('Tout',True)] and 'à partir du' not in t
     pg.get_by_role('button',name='Vue d’ensemble').first.click(); pg.wait_for_timeout(1500); hero=pg.get_by_role('region',name='Patrimoine net')
     path=lambda: hero.locator('path.recharts-area-curve').get_attribute('d'); full=path()
     hero.get_by_role('button',name='1 sem.').click(); pg.wait_for_timeout(500)

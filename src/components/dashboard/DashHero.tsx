@@ -58,19 +58,20 @@ export default function DashHero({ netWorth, debt = 0, earned, posts, snaps, car
         )}
         {total > 0 && (
           <>
-            <div className="band-foot mt-5 flex h-2.5 gap-0.5 overflow-hidden rounded-full" role="img" aria-label={`Répartition : ${posts.map((p, i) => `${p.label} ${pcts[i]} %`).join(', ')}`}>
+            <div className="mt-6 flex h-3 shrink-0 gap-0.5 overflow-hidden rounded-full" role="img" aria-label={`Répartition : ${posts.map((p, i) => `${p.label} ${pcts[i]} %`).join(', ')}`}>
               {posts.map((p, i) => <i key={p.label} style={{ width: `${(p.value / total) * 100}%`, background: POST_COLORS[i % POST_COLORS.length] }} />)}
             </div>
-            <ul className="num mt-3 space-y-1.5 text-[13px] text-[#e9dccd]">
+            {/* The lines share the height left in the band, whatever their number: no hole above them. */}
+            <ul className="num mt-2 flex flex-1 flex-col divide-y divide-white/15 text-[14px] text-[#e9dccd]">
               {posts.map((p, i) => (
-                <li key={p.label} className="flex items-baseline gap-2">
-                  <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full" style={{ background: POST_COLORS[i % POST_COLORS.length] }} />
+                <li key={p.label} className="flex min-h-[25px] flex-1 items-center gap-2.5">
+                  <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: POST_COLORS[i % POST_COLORS.length] }} />
                   <span className="min-w-0 flex-1 truncate">{p.label}</span>
-                  <span className="font-semibold text-white">{eur0(p.value)}</span>
+                  <span className="text-[15px] font-semibold text-white">{eur0(p.value)}</span>
                   <span className="w-11 shrink-0 text-right">{pcts[i]}{'\u00a0'}%</span>
                 </li>
               ))}
-              {debt > 0.5 && <li className="flex items-baseline gap-2" title="Tes crédits hors immobilier, retirés de ton patrimoine net (page Crédits)"><span className="flex-1 pl-4">Crédits</span><span className="font-semibold text-white">−{eur0(debt)}</span><span className="w-11 shrink-0" /></li>}
+              {debt > 0.5 && <li className="flex min-h-[25px] flex-1 items-center gap-2.5" title="Tes crédits hors immobilier, retirés de ton patrimoine net (page Crédits)"><span className="flex-1 pl-5">Crédits</span><span className="text-[15px] font-semibold text-white">−{eur0(debt)}</span><span className="w-11 shrink-0" /></li>}
             </ul>
           </>
         )}

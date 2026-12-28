@@ -50,7 +50,7 @@ paths:
 - `returnRate.ts` : rendement annuel ; `dividendsOf` = dividendes dans les courbes, au jour de détachement s'il est connu (`dailyPerformance({ dividends })`). `perGain` (`todos.ts`).
   Comparaison à des ETF en euros qui réinvestissent (`BENCHMARKS` de `YearlyPerformance.tsx`, `old` = ancien indice enregistré). Tests : `tests/logic/v31.ts`.
 - Courbes : `timeAxis` + `t: dayMs(date)` (jours à leur vraie distance), durée `1w`, graduations `niceTicks`, dates `src/chartDates.ts` (`axisDate` jour/mois si ≤ 92 j, `monthTicks`, `periodWords` « depuis le … ») ;
-  `PeriodButtons` + `openPeriod` n'affiche que les durées ouvertes.
+  `PeriodButtons` + `openPeriod` : cinq durées, celles que l'historique ne couvre pas encore sont grisées.
 
 ## Dividendes
 - Un dividende est noté dans la devise de son compte : toujours passer par `dividendEur` (`returnRate.ts`) pour l'additionner.
