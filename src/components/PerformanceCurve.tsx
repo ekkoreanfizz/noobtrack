@@ -6,11 +6,12 @@ import { useEffect, useMemo, useState } from 'react';
 import { Area, CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { BrokerEnvelope, BrokerOrder, DividendPayment, Holding } from '@/types';
 import { dailyPerformance, periodStart, rebase, type DailyCloses } from '@/dailyPerformance';
-import { closesRange, fetchLineCloses, tickersOf } from '@/lineCloses';
+import { closesRange, tickersOf, watchLineCloses, type ClosesInfo } from '@/lineCloses';
 import YearlyPerformance, { BENCHMARKS } from '@/components/YearlyPerformance';
 import { dividendsOf } from '@/returnRate';
 import { useLocalStorage } from '@/useLocalStorage';
 import { useChartColors } from '@/theme';
+import OldCloses from '@/components/OldCloses';
 import TickerSearch from '@/components/TickerSearch';
 import { eur, fr, niceTicks } from '@/format';
 
@@ -46,6 +47,7 @@ export default function PerformanceCurve({ orders, holdings, title, envelopes, d
   const bench = BENCHMARKS.find((b) => b.old === savedBench.symbol) ?? savedBench;
   const [picking, setPicking] = useState(false);
   const [closes, setCloses] = useState<Map<string, DailyCloses> | null>(null);
+  const [info, setInfo] = useState<ClosesInfo | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const tickers = useMemo(() => tickersOf(orders), [orders]);
@@ -54,11 +56,8 @@ export default function PerformanceCurve({ orders, holdings, title, envelopes, d
 
   useEffect(() => {
     if (!tickers.length) return;
-    let off = false;
     setError(null);
-    fetchLineCloses(tickers, bench.symbol.toUpperCase(), range).then((c) => { if (!off) setCloses(c); })
-      .catch((e) => { if (!off) { setError(said(e)); setCloses(null); } });
-    return () => { off = true; };
+    return watchLineCloses(tickers, bench.symbol.toUpperCase(), range, { got: (c, i) => { setCloses(c); setInfo(i); }, failed: (e) => { setError(said(e)); setCloses(null); } });
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const daily = useMemo(() => closes && dailyPerformance({
@@ -186,6 +185,7 @@ export default function PerformanceCurve({ orders, holdings, title, envelopes, d
           </div>
         )}
       {mode === 'perf' && perfView && perfView.bench === null && <p className="mt-1 text-xs text-ink-muted">Pas de cours de {bench.label} au début de cette période : choisis une durée plus courte pour comparer.</p>}
+      {daily && info?.old && <OldCloses info={info} className="mt-1 text-xs text-ink-muted" />}
       {daily && daily.missing.length > 0 && <p className="mt-1 text-xs text-ink-muted">Historique introuvable pour {daily.missing.map((t) => names.get(t) ?? t).join(', ')} : compté à son dernier prix d’achat.</p>}
       {mode === 'perf' && daily && closes && <YearlyPerformance perf={daily.perf} closes={closes.get(bench.symbol.toUpperCase())} label={bench.label} />}
     </div>

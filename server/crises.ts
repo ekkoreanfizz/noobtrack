@@ -1,6 +1,7 @@
 import { said } from '../src/said';
 import { closesInEur, currencyOf, type DayClose } from './currency';
 import { toYahooSymbol } from './stockQuotes';
+import { askYahoo } from './yahooAsk';
 
 /**
  * POST /api/crises { symbols: string[] }
@@ -25,17 +26,16 @@ const cache = new Map<string, Record<string, number | null>>();
 async function closes(symbol: string): Promise<{ currency: string | null; points: DayClose[] }> {
   let last = new Error('échec');
   for (const host of HOSTS) {
-    const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 10000);
     try {
-      const resp = await fetch(`https://${host}/v8/finance/chart/${encodeURIComponent(symbol)}?interval=1d&period1=${FROM}&period2=${TO}`,
-        { signal: ctrl.signal, headers: { 'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36', Accept: 'application/json' } });
-      const r = (await resp.json())?.chart, res = r?.result?.[0];
+      const { ok, status, data } = await askYahoo(`https://${host}/v8/finance/chart/${encodeURIComponent(symbol)}?interval=1d&period1=${FROM}&period2=${TO}`, 10000);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const r = (data as any)?.chart, res = r?.result?.[0];
       // Listed after the crises: an answer without any day, not a failure.
-      if (!resp.ok && !/data doesn.t exist|no data found/i.test(r?.error?.description ?? '')) { last = new Error(`HTTP ${resp.status}`); continue; }
+      if (!ok && !/data doesn.t exist|no data found/i.test(r?.error?.description ?? '')) { last = new Error(`HTTP ${status}`); continue; }
       const ts: number[] = res?.timestamp ?? [], c: (number | null)[] = res?.indicators?.quote?.[0]?.close ?? [];
       const points = ts.flatMap((t, i) => (typeof c[i] === 'number' && c[i]! > 0 ? [{ date: new Date(t * 1000).toISOString().slice(0, 10), close: c[i]! }] : []));
       return { currency: POINTS_IN[symbol] ?? res?.meta?.currency ?? null, points };
-    } catch (e) { last = e instanceof Error ? e : new Error(String(e)); } finally { clearTimeout(timer); }
+    } catch (e) { last = e instanceof Error ? e : new Error(String(e)); }
   }
   throw last;
 }
@@ -61,7 +61,7 @@ export async function handleCrises(input: unknown): Promise<{ status: number; js
   const rates = new Map<string, Promise<DayClose[]>>();
   const rate = (code: string) => { if (!rates.has(code)) rates.set(code, closes(`EUR${code}=X`).then((r) => r.points)); return rates.get(code)!; };
   const results: Record<string, { changes: Record<string, number | null> } | { error: string }> = {};
-  for (let i = 0; i < symbols.length; i += 6) await Promise.all(symbols.slice(i, i + 6).map(async (s) => {
+  await Promise.all(symbols.map(async (s) => {
     try {
       if (!cache.has(s)) {
         const r = await closes(toYahooSymbol(s));

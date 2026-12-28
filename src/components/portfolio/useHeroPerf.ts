@@ -3,27 +3,25 @@ import type { BrokerOrder } from '@/types';
 import type { Flow } from '@/returnRate';
 import { openPeriod, type CurvePeriod } from '@/chartDates';
 import { dailyPerformance, periodStart, type DailyCloses } from '@/dailyPerformance';
-import { closesRange, fetchLineCloses, tickersOf } from '@/lineCloses';
+import { closesRange, tickersOf, watchLineCloses, type ClosesInfo } from '@/lineCloses';
 
 export interface HeroRow { date: string; toi: number }
 
 /**
  * The band's curve: the performance of the lines (payments taken out, dividends in, like « Évolution »),
- * over the period chosen (« Tout » while the history is shorter than it). Null while loading or with less than 2 days.
+ * over the period chosen (« Tout » while the history is shorter than it). `perf`: null while loading or with less than 2 days.
  */
 export function useHeroPerf(orders: BrokerOrder[], asked: CurvePeriod, dividends?: Flow[]) {
-  const [closes, setCloses] = useState<Map<string, DailyCloses> | null>(null);
+  const [closes, setCloses] = useState<Map<string, DailyCloses> | null>(null), [info, setInfo] = useState<ClosesInfo | null>(null);
   const tickers = useMemo(() => tickersOf(orders), [orders]);
   const range = closesRange(orders);
   const key = [...tickers, range].join(',');
   useEffect(() => {
     if (!tickers.length) { setCloses(null); return; }
-    let off = false;
-    fetchLineCloses(tickers, null, range).then((c) => { if (!off) setCloses(c); }).catch(() => { if (!off) setCloses(null); });
-    return () => { off = true; };
+    return watchLineCloses(tickers, null, range, { got: (c, i) => { setCloses(c); setInfo(i); }, failed: () => { setCloses(null); setInfo({ old: null, failed: true }); } });
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  return useMemo(() => {
+  const perf = useMemo(() => {
     if (!closes) return null;
     const daily = dailyPerformance({ orders: orders.map((o) => ({ ...o, ticker: o.ticker.toUpperCase() })), closes, dividends });
     const last = daily.perf.at(-1)?.date;
@@ -39,4 +37,5 @@ export function useHeroPerf(orders: BrokerOrder[], asked: CurvePeriod, dividends
     if (!from) rows.unshift({ date: new Date(Date.parse(`${first}T12:00:00Z`) - 864e5).toISOString().slice(0, 10), toi: 0 });
     return { rows, first, last, period, toi: rows.at(-1)!.toi };
   }, [closes, orders, asked, dividends]);
+  return { perf, info };
 }

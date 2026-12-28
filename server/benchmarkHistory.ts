@@ -1,6 +1,7 @@
 
 
 import { toYahooSymbol } from "./stockQuotes";
+import { askYahoo } from "./yahooAsk";
 import { closesInEur, currencyOf, type DayClose } from "./currency";
 
 interface BenchmarkPoint {
@@ -30,7 +31,6 @@ const RANGE_MAP: Record<string, string> = {
 
 // The lines of the portfolio, then the index they are compared to.
 const MAX_SERIES = 60;
-const MAX_CONCURRENT = 6;
 const SYMBOL_RE = /^[A-Za-z0-9^.=:_-]{1,20}$/;
 
 function isValidSymbol(s: string): boolean {
@@ -78,24 +78,15 @@ export async function handleBenchmarkHistory(input: unknown): Promise<{ status: 
       fetches.push({ key: t, symbol: toYahooSymbol(t) });
     }
 
-    const capped = fetches.slice(0, MAX_SERIES);
-    const fetchResults: { key: string; data: { date: string; close: number }[] | null; error: string | null }[] = [];
-
-    for (let i = 0; i < capped.length; i += MAX_CONCURRENT) {
-      const batch = capped.slice(i, i + MAX_CONCURRENT);
-      const settled = await Promise.all(
-        batch.map(async (f) => {
-          try {
-            const series = await fetchBenchmark(f.symbol, yahooRange, interval);
-            const data = inEur.has(f.key) ? await euros(series) : series.points;
-            return { key: f.key, data, error: null as string | null };
-          } catch (e) {
-            return { key: f.key, data: null, error: e instanceof Error ? e.message : String(e) };
-          }
-        }),
-      );
-      fetchResults.push(...settled);
-    }
+    // askYahoo keeps the number of readings at once low.
+    const fetchResults = await Promise.all(fetches.slice(0, MAX_SERIES).map(async (f) => {
+      try {
+        const series = await fetchBenchmark(f.symbol, yahooRange, interval);
+        return { key: f.key, data: inEur.has(f.key) ? await euros(series) : series.points, error: null as string | null };
+      } catch (e) {
+        return { key: f.key, data: null, error: e instanceof Error ? e.message : String(e) };
+      }
+    }));
 
     const seriesMaps: { key: string; map: Map<string, number> }[] = [];
     const errors: Record<string, string> = {};
@@ -140,27 +131,15 @@ async function fetchBenchmark(
   for (const host of YAHOO_HOSTS) {
     const url = `https://${host}/v8/finance/chart/${encodeURIComponent(symbol)}?interval=${interval}&range=${range}`;
 
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 8000);
-
     try {
-      const resp = await fetch(url, {
-        signal: controller.signal,
-        headers: {
-          // Same short User-Agent as the quotes (which Yahoo answers): a full browser
-          // User-Agent without Yahoo's cookies gets HTTP 429 (seen on 9 December 2026).
-          "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36",
-          "Accept": "application/json",
-        },
-      });
-      clearTimeout(timeout);
-
-      if (!resp.ok) {
-        lastErr = new Error(`HTTP ${resp.status} for ${symbol}@${host}`);
+      const { ok, status, data: answer } = await askYahoo(url);
+      if (!ok) {
+        lastErr = new Error(`HTTP ${status} for ${symbol}@${host}`);
         continue;
       }
 
-      const data = await resp.json();
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const data = answer as any;
       const result = data?.chart?.result?.[0];
       if (!result) {
         lastErr = new Error(`no data for ${symbol}@${host}`);
@@ -185,7 +164,6 @@ async function fetchBenchmark(
 
       return { currency: typeof result.meta?.currency === "string" ? result.meta.currency : null, points: out };
     } catch (e) {
-      clearTimeout(timeout);
       lastErr = e instanceof Error ? e : new Error(String(e));
       continue;
     }

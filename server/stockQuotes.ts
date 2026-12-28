@@ -1,5 +1,6 @@
 import { yahooSymbolsFromJustEtf } from "./justetf";
 import { eurPerUnit } from "./currency";
+import { askYahoo } from "./yahooAsk";
 import { zoneDay } from "./zoneDay";
 
 
@@ -341,11 +342,7 @@ export async function fetchChartQuote(yahooSymbol: string, originalTicker?: stri
   const ticker = originalTicker ?? yahooSymbol;
 
   try {
-    const resp = await fetch(chartUrl, {
-      headers: {
-        "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36",
-      },
-    });
+    const resp = await askYahoo(chartUrl);
 
     if (!resp.ok) {
       // Try without exchange prefix as fallback
@@ -356,8 +353,8 @@ export async function fetchChartQuote(yahooSymbol: string, originalTicker?: stri
       return { ticker, price: null, change: null, changePercent: null, currency: null, name: null, error: `HTTP ${resp.status}` };
     }
 
-    const data = await resp.json();
-    const result = data?.chart?.result?.[0];
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const result = (resp.data as any)?.chart?.result?.[0];
     if (!result) {
       return { ticker, price: null, change: null, changePercent: null, currency: null, name: null, error: "no data" };
     }

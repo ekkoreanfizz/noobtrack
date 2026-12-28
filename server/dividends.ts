@@ -2,6 +2,7 @@ import { said } from '../src/said';
 import { eurPerUnit } from './currency';
 import { fixDividends } from './dividendFixes';
 import { toYahooSymbol } from './stockQuotes';
+import { askYahoo } from './yahooAsk';
 
 /**
  * POST /api/dividends { tickers: string[], from: 'YYYY-MM-DD' }
@@ -43,16 +44,12 @@ async function fetchOne(symbol: string, from: number): Promise<History> {
   const to = Math.floor(Date.now() / 1000);
   for (const host of HOSTS) {
     const url = `https://${host}/v8/finance/chart/${encodeURIComponent(symbol)}?interval=1d&period1=${from}&period2=${to}&events=div,split`;
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 8000);
     try {
-      const resp = await fetch(url, { signal: controller.signal, headers: { 'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36', Accept: 'application/json' } });
-      clearTimeout(timer);
-      if (!resp.ok) { last = new Error(`HTTP ${resp.status}`); continue; }
-      const h = parseDividends(await resp.json());
+      const { ok, status, data } = await askYahoo(url);
+      if (!ok) { last = new Error(`HTTP ${status}`); continue; }
+      const h = parseDividends(data);
       return { ...h, dividends: fixDividends(symbol, h.dividends, h.splits, new Date(from * 1000).toISOString().slice(0, 10)) };
     } catch (e) {
-      clearTimeout(timer);
       last = e instanceof Error ? e : new Error(String(e));
     }
   }
@@ -67,10 +64,8 @@ export async function handleDividends(input: unknown): Promise<{ status: number;
   if (!tickers.length || !fromIso) return { status: 400, json: { error: 'tickers et from attendus' } };
   const from = Math.floor(new Date(`${fromIso}T00:00:00Z`).getTime() / 1000);
   const out: Record<string, (History & { toEur: number | null }) | { error: string }> = {};
-  for (let i = 0; i < tickers.length; i += 6) {
-    await Promise.all(tickers.slice(i, i + 6).map(async (t) => {
-      try { const h = await fetchOne(toYahooSymbol(t), from); out[t] = { ...h, toEur: await eurPerUnit(h.currency) }; } catch (e) { out[t] = { error: said(e, 'échec') }; }
-    }));
-  }
+  await Promise.all(tickers.map(async (t) => {
+    try { const h = await fetchOne(toYahooSymbol(t), from); out[t] = { ...h, toEur: await eurPerUnit(h.currency) }; } catch (e) { out[t] = { error: said(e, 'échec') }; }
+  }));
   return { status: 200, json: { results: out } };
 }

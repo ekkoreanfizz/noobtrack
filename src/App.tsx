@@ -7,6 +7,7 @@ import { isMarketTab, keepMarketTab, lastMarketTab } from '@/components/market/M
 import ErrorBoundary from '@/components/ErrorBoundary';
 import StorageAlert from '@/components/StorageAlert';
 import { useAutoQuotes } from '@/useAutoQuotes';
+import { useWarmCloses } from '@/useWarmCloses';
 import { useFillIsins } from '@/useIsins';
 import { lazy, Suspense, useState, useEffect, useRef, useCallback } from 'react';
 import type { AppState, MultiYearState } from '@/types';
@@ -156,6 +157,7 @@ function AppInner() {
 
   useDailySnapshots(welcome ? defaultYearState(year) : state);
   useAutoQuotes(state, set, !welcome && !multi.demo);
+  useWarmCloses(state, !welcome && !multi.demo);
   useFillIsins(state, set, !welcome && !multi.demo);
   useEveningSync(state);
 

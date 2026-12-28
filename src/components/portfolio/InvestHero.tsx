@@ -1,4 +1,5 @@
 import Amount from '@/components/Amount';
+import OldCloses from '@/components/OldCloses';
 import PeriodButtons from '@/components/PeriodButtons';
 import { dayMonth, dayMs, msDay, timeAxis, type CurvePeriod } from '@/chartDates';
 import { useState, type ReactNode } from 'react';
@@ -40,7 +41,7 @@ export default function InvestHero({ label, total, pnl, pnlPct, invested, mix, b
   leftOut?: string[];
 }) {
   const [asked, setPeriod] = useState<CurvePeriod>('1y');
-  const perf = useHeroPerf(orders, asked, dividends);
+  const { perf, info } = useHeroPerf(orders, asked, dividends);
   const sum = mix.etf + mix.stock + mix.cash;
   const parts = ([['stock', 'Actions'], ['etf', 'ETF'], ['cash', 'Liquidités']] as const).filter(([k]) => mix[k] > 0.5);
   const pcts = wholePercents(parts.map(([k]) => mix[k]));
@@ -89,6 +90,7 @@ export default function InvestHero({ label, total, pnl, pnlPct, invested, mix, b
           </div>
           <PeriodButtons value={perf?.period ?? asked} onChange={setPeriod} first={perf?.first ?? ''} last={perf?.last ?? ''} />
         </div>
+        {perf && info?.old && <OldCloses info={info} className="mt-1 text-[12px] text-[#e9dccd]" />}
         {perf ? (
             <div className="mt-2 min-h-[200px] flex-1">
               <ResponsiveContainer width="100%" height="100%">
@@ -104,7 +106,7 @@ export default function InvestHero({ label, total, pnl, pnlPct, invested, mix, b
               </ResponsiveContainer>
             </div>
         ) : (
-          <p className="mt-6 max-w-md text-[13px] text-[#e9dccd]">{orders.some((o) => o.ticker !== 'DEPOT' && o.ticker !== 'DCA') ? 'Courbe en cours de lecture… (il faut les cours de Yahoo et au moins 2 jours).' : 'La courbe apparaîtra avec ton premier achat : ouvre un compte, puis « Nouvel ordre ».'}</p>
+          <p className="mt-6 max-w-md text-[13px] text-[#e9dccd]">{orders.some((o) => o.ticker !== 'DEPOT' && o.ticker !== 'DCA') ? info?.failed ? 'Les cours n’ont pas pu être lus. Vérifie ta connexion internet, puis reviens sur cette page.' : info ? 'La courbe apparaîtra après 2 jours de cotation.' : 'Lecture des cours…' : 'La courbe apparaîtra avec ton premier achat : ouvre un compte, puis « Nouvel ordre ».'}</p>
         )}
       </div>
     </section>

@@ -1,5 +1,6 @@
 import { said } from '../src/said';
 import { toYahooSymbol } from './stockQuotes';
+import { askYahoo } from './yahooAsk';
 import { zoneDay } from './zoneDay';
 
 /**
@@ -113,17 +114,13 @@ async function fetchOne(symbol: string, range: string): Promise<{ currency: stri
     // 'range=max' gives quarters for the oldest indices (S&P 500): with dates instead, Yahoo keeps the months.
     const span = range === 'max' || range === 'jours' ? `interval=${range === 'max' ? '1mo' : '1d'}&period1=0&period2=${Math.ceil(Date.now() / 1000)}` : range === 'heures' ? 'interval=1h&range=730d' : `interval=1d&range=${range}`;
     const url = `https://${host}/v8/finance/chart/${encodeURIComponent(symbol)}?${span}`;
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 8000);
     try {
-      const resp = await fetch(url, { signal: controller.signal, headers: { 'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36', Accept: 'application/json' } });
-      clearTimeout(timer);
-      if (!resp.ok) { last = new Error(`HTTP ${resp.status}`); continue; }
-      const data = await resp.json(), out = range === 'heures' ? parseHours(data) : parseCandles(data, range === 'max');
+      const { ok, status, data } = await askYahoo(url);
+      if (!ok) { last = new Error(`HTTP ${status}`); continue; }
+      const out = range === 'heures' ? parseHours(data) : parseCandles(data, range === 'max');
       if (out.points.length) return range === 'heures' || range === 'max' ? out : { ...out, points: await withoutHoles(host, symbol, out.points) };
       last = new Error('aucun cours');
     } catch (e) {
-      clearTimeout(timer);
       last = e instanceof Error ? e : new Error(String(e));
     }
   }
@@ -137,10 +134,8 @@ export async function handlePriceHistory(input: unknown): Promise<{ status: numb
   const range = RANGES.has(body?.range) ? body.range : '1y';
   if (!tickers.length) return { status: 400, json: { error: 'tickers attendus' } };
   const out: Record<string, { currency: string | null; points: Candle[] } | { error: string }> = {};
-  for (let i = 0; i < tickers.length; i += 6) {
-    await Promise.all(tickers.slice(i, i + 6).map(async (t) => {
-      try { out[t] = await fetchOne(toYahooSymbol(t), range); } catch (e) { out[t] = { error: said(e, 'échec') }; }
-    }));
-  }
+  await Promise.all(tickers.map(async (t) => {
+    try { out[t] = await fetchOne(toYahooSymbol(t), range); } catch (e) { out[t] = { error: said(e, 'échec') }; }
+  }));
   return { status: 200, json: { results: out } };
 }

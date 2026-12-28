@@ -3,7 +3,7 @@ import type { AppState } from '@/types';
 import { computePositions, type ComputedPosition } from '@/positions';
 import { useDaily } from '@/useDaily';
 import { keyOf } from '@/recap';
-import { fetchLineCloses } from '@/lineCloses';
+import { watchLineCloses } from '@/lineCloses';
 import type { DailyCloses } from '@/dailyPerformance';
 import { breakdown } from '@/exposure';
 import { CRISES, crisisLosses, fallsOf, fetchCrises, PROXY_NAMES, riskLines, symbolOf, type CrisisResults } from '@/portfolioRisk';
@@ -27,9 +27,7 @@ export default function RiskTab({ state, onOpenLine }: { state: AppState; onOpen
   const [crises, setCrises] = useState<CrisisResults | 'panne' | null>(null);
   useEffect(() => {
     if (!symbols) return;
-    let live = true;
-    fetchLineCloses(symbols.split(','), null, '5y').then((c) => live && setCloses(c)).catch(() => live && setCloses('panne'));
-    return () => { live = false; };
+    return watchLineCloses(symbols.split(','), null, '5y', { got: setCloses, failed: () => setCloses('panne') });
   }, [symbols]);
   const proxies = lines.map((l) => `${l.key}${l.proxy ?? ''}`).join(',');
   useEffect(() => {

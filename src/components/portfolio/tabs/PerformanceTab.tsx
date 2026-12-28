@@ -5,7 +5,7 @@ import { realizedGains } from '@/realized';
 import { fromStatements } from '@/contractApply';
 import { fetchDividendHistory } from '@/dividendStats';
 import { newDividends } from '@/dividendsAuto';
-import { closesRange, fetchLineCloses } from '@/lineCloses';
+import { closesRange, watchLineCloses } from '@/lineCloses';
 import type { DailyCloses } from '@/dailyPerformance';
 import { flowsOf, rateOfReturn } from '@/returnRate';
 import GainByLine from '@/components/portfolio/tabs/GainByLine';
@@ -50,9 +50,7 @@ export default function PerformanceTab({ state: all, onImport, onDividends, onOp
   const [missing, setMissing] = useState(0);
   useEffect(() => {
     if (!initial) return;
-    let live = true;
-    fetchLineCloses(initial.split(','), null, closesRange(state.brokerOrders)).then((c) => live && setCloses(c)).catch(() => live && setCloses(new Map()));
-    return () => { live = false; };
+    return watchLineCloses(initial.split(','), null, closesRange(state.brokerOrders), { got: setCloses, failed: () => setCloses(new Map()) });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initial]);
   useEffect(() => {
