@@ -66,9 +66,6 @@ export default function DividendProjection({ state }: { state: AppState }) {
   return (
     <section aria-label="Projection des dividendes" className={frame}>
       {title}
-      <p className="num mt-1 text-[13px] text-ink-muted">
-        Aujourd’hui, tes {paying.length} lignes qui versent un dividende ({eur0(value0)}) te rapportent <b className="text-ink">{eur0(today)} par an</b>, soit <b className="text-ink">{eur0(today / 12)} par mois</b> en moyenne.
-      </p>
       <div className="mt-4 grid items-stretch gap-x-10 gap-y-5 lg:grid-cols-[330px_minmax(0,1fr)]">
         <div className="flex flex-col gap-5">
           <label className="flex items-center justify-between gap-3 text-[13.5px] text-ink">Si tu ajoutes chaque mois

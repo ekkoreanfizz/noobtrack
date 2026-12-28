@@ -9,7 +9,6 @@ import type { AppState, BrokerEnvelope, Holding, OrderSide } from '@/types';
 import type { ComputedPosition } from '@/positions';
 import { useSort } from '@/components/SortHeader';
 import LinesTable, { LINE_COLS, lineSortValue } from '@/components/portfolio/LinesTable';
-import { useLineKind } from '@/components/portfolio/LineKindPicker';
 import { useDaily } from '@/useDaily';
 import LineSheet from '@/components/portfolio/LineSheet';
 import { dayGain, noQuoteText, noQuoteToday } from '@/dayGain';
@@ -21,7 +20,7 @@ import { exposureOf, isFund, presetById, presetFor, UNKNOWN } from '@/exposure';
 import { contractPreset, contractSummary, feesOf, isContractKind, OTHER_CONTRACT, presetsFor, type ContractFees } from '@/contracts';
 import { peaStatus, taxedAtSale, yearsSince } from '@/envelopeTax';
 import { fromStatements } from '@/contractApply';
-import { lineKind } from '@/exposureLines';
+import { lineKind, type LineKind } from '@/exposureLines';
 import { dividendsOf } from '@/returnRate';
 import { DashCard, DashTitle } from '@/components/dashboard/DashCard';
 import InvestHero, { HeroBox } from '@/components/portfolio/InvestHero';
@@ -52,7 +51,7 @@ export default function AccountView(props: AccountProps) {
   const closeCash = useCallback(() => setShowCashPrompt(null), [setShowCashPrompt]);
   const [envNameDraft, setEnvNameDraft] = useState('');
   const [isRenamingEnv, setIsRenamingEnv] = useState(false);
-  const [lineFilter, setLineFilter] = useLineKind();
+  const [lineFilter, setLineFilter] = useState<LineKind>('all');
   const [closing, setClosing] = useState(false);
   const [showFees, setShowFees] = useState(false);
   const [feesDraft, setFeesDraft] = useState<Record<keyof ContractFees, string> | null>(null);
@@ -113,7 +112,6 @@ export default function AccountView(props: AccountProps) {
   const today = dayGain(envPositions, daily);
   const noQuote = noQuoteToday(envPositions, daily);
   const heroOrders = fromStatements(state, viewEnv.id) ? [] : state.brokerOrders.filter((o) => o.envelopeId === viewEnv.id);
-  const broker = viewEnv.brokerId ? state.brokerFeeProfiles[viewEnv.brokerId]?.name : null;
   const fiscal = fiscalPill(viewEnv, taxCfg ? taxCfg.flatTax + taxCfg.socialContrib : null);
   const link = 'font-semibold text-brand hover:underline';
   return (
@@ -222,7 +220,7 @@ export default function AccountView(props: AccountProps) {
         </DashCard>
       </Unfold>
 
-      <InvestHero label={[viewEnv.kind === viewEnv.name ? viewEnv.kind : `${viewEnv.name} (${viewEnv.kind})`, broker, plural(envPositions.length, 'ligne')].filter(Boolean).join(' · ')}
+      <InvestHero label={viewEnv.kind === viewEnv.name ? 'Valeur du compte' : `Valeur du compte (${viewEnv.kind})`}
         total={stocks + cashEur(viewEnv)} pnl={pnl} pnlPct={cost ? (pnl / cost) * 100 : 0} invested={cost} mix={mix}
         orders={heroOrders} dividends={dividendsOf(heroOrders, [viewEnv], state.dividends, true)} curveLabel={`Performance du ${viewEnv.name}`}
         boxes={<>
