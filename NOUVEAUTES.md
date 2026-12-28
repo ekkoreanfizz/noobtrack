@@ -1,5 +1,4 @@
-- Investissements plus simple : les chiffres répétés sont enlevés, un seul pourcentage en haut, et l'onglet Performance explique les autres
-- Page d'un compte plus courte : les secteurs et les pays tiennent sur une ligne, « Voir » les ouvre
-- Dividendes et Mon risque allégés : la projection sur 20 ans est repliée, les ETF qui se recoupent tiennent en une phrase
-- Marché : les matières premières sont juste sous le cadre brun, avec leur nom entier, et les variations du gaz et du pétrole sont corrigées
-- Marché : la carte des secteurs est retirée, la page Secteurs suffit ; elle a maintenant un bouton « Aujourd'hui »
+- Fiche d'un titre : le graphique se voit en entier dès l'ouverture, avec ses réglages sur une seule ligne
+- Fiche d'un titre : « Depuis ton achat » et « Risque » sont à côté du graphique, le RSI et les concurrents côte à côte, donc moins à défiler
+- Un seul RSI dans la fiche : celui où tu tapes le nombre de jours
+- « Sur 52 semaines » précise que le plus haut et le plus bas sont des cours de clôture

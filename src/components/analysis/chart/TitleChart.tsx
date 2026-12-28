@@ -51,14 +51,14 @@ export default function TitleChart({ symbol, daily, monthly, unit, ccyNote, orde
   useEffect(() => {
     if (!box.current) return;
     const [list, pru] = JSON.parse(ordersSig) as [Order[], number | null];
-    const x = new TitleEngine(box.current, latest.current, readSettings(), paletteOf(theme === 'dark'), { list, avg: pru });
+    const x = new TitleEngine(box.current, latest.current, readSettings(), paletteOf(theme === 'dark'), { list, avg: pru, noRsi: wide });
     const stop = x.on(refresh), quiet = listen(x, {
       plus: (y) => { const b = plus.current; if (!b) return; b.hidden = y === null; if (y !== null) { const z = currentUiZoom(); b.dataset.y = String(y); b.style.top = `${y / z - 11}px`; b.style.left = `${RAIL + x.chart.timeScale().width() / z - 24}px`; } },
       menu: setMenu, cursor: (k) => { if (wrap.current) wrap.current.dataset.cursor = k; },
     });
     setEngine(x); setMenu(null);
     return () => { quiet(); stop(); x.destroy(); setEngine(null); };
-  }, [symbol, daily, monthly, theme, zoom, ordersSig]);
+  }, [symbol, daily, monthly, theme, zoom, ordersSig, wide]);
   useEffect(() => { const f = () => setZoom(currentUiZoom()); window.addEventListener('resize', f); return () => window.removeEventListener('resize', f); }, []);
   /* The hours have come: the chart opens on them, if they were asked for. */
   useEffect(() => { if (!e || e.d === data) return; e.setData(data); if (wantsHours && data.units.includes('h')) e.setUnit('h'); else refresh(); setWantsHours(false); }, [e, data, wantsHours]);
@@ -108,17 +108,17 @@ export default function TitleChart({ symbol, daily, monthly, unit, ccyNote, orde
         </div>}
         {e && <button type="button" aria-pressed={e.set.show.volume} onClick={() => e.toggleUnder('volume')} className={toggle(e.set.show.volume)} style={e.set.show.volume ? { borderColor: c.text, background: `${c.text}18` } : undefined}
           title={`${e.set.show.volume ? 'Masquer' : 'Afficher'} le volume sous le graphique : combien d’actions ont été échangées pendant chaque bougie`}><i className="h-2.5 w-2 opacity-60" style={{ background: c.text }} />Volume</button>}
-        {e && <button type="button" aria-pressed={e.set.show.rsi} onClick={() => e.toggleUnder('rsi')} className={toggle(e.set.show.rsi)} style={e.set.show.rsi ? { borderColor: c.f, background: `${c.f}18` } : undefined}
+        {e && !wide && <button type="button" aria-pressed={e.set.show.rsi} onClick={() => e.toggleUnder('rsi')} className={toggle(e.set.show.rsi)} style={e.set.show.rsi ? { borderColor: c.f, background: `${c.f}18` } : undefined}
           title={`${e.set.show.rsi ? 'Masquer' : 'Afficher'} le RSI sous le graphique : l’élan du cours sur 10 bougies, de 0 à 100. Sous 30, il a beaucoup baissé ; au-dessus de 70, beaucoup monté`}><i className="h-0.5 w-3.5" style={{ background: c.f }} />RSI</button>}
-        {e?.free && <button type="button" onClick={() => e.home()} title={`Revenir à la vue de départ : ${unitOf(e.unit).start}`} className="rounded-[9px] border border-brand px-3 py-1.5 text-[13px] font-semibold text-brand hover:bg-bg-hover">↺ Vue de départ</button>}
+        {e?.free && <button type="button" onClick={() => e.home()} title={`Revenir à la vue de départ : ${unitOf(e.unit).start}`} aria-label="↺ Vue de départ" className="rounded-[9px] border border-brand px-3 py-1.5 text-[13px] font-semibold text-brand hover:bg-bg-hover">↺{wide ? '' : ' Vue de départ'}</button>}
         {e && <button type="button" aria-pressed={e.set.show.figures} onClick={() => e.toggle('figures')} className={toggle(e.set.show.figures)} style={e.set.show.figures ? { borderColor: c.f, background: `${c.f}18` } : undefined}
           title={`${e.set.show.figures ? 'Masquer' : 'Afficher'} les figures chartistes (drapeau, triangle, double sommet…) et les bougies particulières (marteau, avalement…)`}><i className="h-2.5 w-2.5 rounded-full border-2" style={{ borderColor: c.f, background: e.set.show.figures ? c.f : undefined }} />Figures · {count || 'aucune'}</button>}
         {e?.hasOrders && <button type="button" aria-pressed={e.set.show.moi} onClick={() => e.toggle('moi')} className={toggle(e.set.show.moi)} style={e.set.show.moi ? { borderColor: c.moi, background: `${c.moi}18` } : undefined}
-          title={`${e.set.show.moi ? 'Masquer' : 'Afficher'} ton PRU, tes achats et tes ventes sur le graphique`}><i className="h-2.5 w-2.5 rounded-full border-2" style={{ borderColor: c.moi, background: e.set.show.moi ? c.moi : undefined }} />Mes ordres{e.set.show.moi && avg ? ` · PRU ${nf(avg)}${unit} (${pc((e.now / avg - 1) * 100)})` : ''}</button>}
+          title={`${e.set.show.moi ? 'Masquer' : 'Afficher'} ton PRU, tes achats et tes ventes sur le graphique`}><i className="h-2.5 w-2.5 rounded-full border-2" style={{ borderColor: c.moi, background: e.set.show.moi ? c.moi : undefined }} />Mes ordres{!wide && e.set.show.moi && avg ? ` · PRU ${nf(avg)}${unit} (${pc((e.now / avg - 1) * 100)})` : ''}</button>}
         </div>
         {(big || wide) && size}
       </div>
-      <div ref={wrap} className={`title-chart relative ${big ? 'min-h-0 flex-1' : wide ? (verdict ? 'h-[calc(96vh/var(--ui-zoom,1)-154px)] min-h-[440px]' : 'h-[calc(96vh/var(--ui-zoom,1)-204px)] min-h-[440px]') : e?.set.show.rsi ? 'h-[min(660px,calc(68vh/var(--ui-zoom,1)))] min-h-[530px]' : 'h-[min(560px,calc(58vh/var(--ui-zoom,1)))] min-h-[440px]'} overflow-hidden rounded-lg border border-line`} onMouseLeave={() => { if (plus.current) plus.current.hidden = true; }} style={{ background: c.bg }}>
+      <div ref={wrap} className={`title-chart relative ${big ? 'min-h-0 flex-1' : wide ? (verdict ? 'h-[calc(96vh/var(--ui-zoom,1)-154px)] min-h-[440px]' : 'h-[calc(96vh/var(--ui-zoom,1)-204px)] min-h-[440px]') : e?.rsiOn ? 'h-[min(660px,calc(68vh/var(--ui-zoom,1)))] min-h-[530px]' : 'h-[min(560px,calc(58vh/var(--ui-zoom,1)))] min-h-[440px]'} overflow-hidden rounded-lg border border-line`} onMouseLeave={() => { if (plus.current) plus.current.hidden = true; }} style={{ background: c.bg }}>
         {e && <ChartRail e={e} />}
         {e && <Legend e={e} />}
         {e && <ChartBar e={e} />}

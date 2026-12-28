@@ -28,7 +28,7 @@ export default function ChartAside({ data, e, seen, unit, ccyNote, valuation, ve
         <div className="mb-1 flex flex-wrap items-baseline justify-between gap-x-2 text-[12px] text-ink-muted">
           <h3 className="text-[12.5px] font-semibold text-ink">Soutiens et plafonds</h3>
           {e?.long && (seen ? <>
-            <select aria-label="Tracés à montrer" value={e.whose} onChange={(x) => e.setWhose(x.target.value as Whose)} title="Ton choix est gardé pour toutes les actions que Tino a analysées" className="rounded-lg border border-line bg-bg-card px-1.5 py-0.5 font-semibold text-ink">
+            <select aria-label="Tracés à montrer" value={e.whose} onChange={(x) => e.setWhose(x.target.value as Whose)} title="Ton choix est gardé pour toutes les actions que Tino a analysées" className="rounded-lg border border-line bg-bg-card px-1 py-0.5 text-[11.5px] font-semibold text-ink">
               {(Object.keys(WHOSE) as Whose[]).map((w) => <option key={w} value={w}>{WHOSE[w]}</option>)}
             </select>
             <span className="w-full">Vue par Tino, {from}</span>

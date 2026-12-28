@@ -73,7 +73,7 @@ with sync_playwright() as p:
         choix.select_option('Tino'); pg.wait_for_timeout(300); res['tracés : retour à Tino, rien de changé']='vidéo' in tuiles.inner_text() and garde().get('zones')==z; box.scroll_into_view_if_needed()
     else: res['tracés : choix présent']=False
     haut=lambda: pg.locator('.title-chart canvas').count(); aff=lambda: json.loads(pg.evaluate("localStorage.getItem('noobtrack-fiche-graphique')"))['show']
-    h0=haut(); b('RSI').click(); pg.wait_for_timeout(300); h1=haut(); on=aff()['rsi']; b('RSI').click(); pg.wait_for_timeout(300); res['RSI : s’active et se masque, choix gardé']=h1>h0 and haut()==h0 and on and not aff()['rsi']  # une 2e bande dans le même cadre
+    res['un seul RSI : la carte, pas de bouton sur le graphique']=dlg.get_by_role('button',name='RSI',exact=True).count()==0 and dlg.get_by_label('Nombre de jours du RSI').count()==1
     b('Volume').click(); pg.wait_for_timeout(300); off=aff()['volume']; muet='barres grises' not in dlg.inner_text(); b('Volume').click(); pg.wait_for_timeout(300); res['volume : se masque et revient, choix gardé']=not off and muet and aff()['volume'] and 'barres grises' in dlg.inner_text()
     for u,w in (('1H','heure'),('1J','jour'),('1S','semaine')):
         b(u).click(); pg.wait_for_timeout(1200); res[f'bougies {u}']=f'une bougie = 1 {w}' in norm(dlg.inner_text()) and b(u).get_attribute('aria-pressed')=='true'
