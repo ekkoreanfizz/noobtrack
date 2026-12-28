@@ -6,8 +6,6 @@ paths:
   - "src/components/**/*Band.tsx"
   - "src/{motion,slidingMark,savedMark,uiZoom,useSoftExit,useGlide}.ts"
   - "src/{theme,App}.tsx"
-  - "src/hiddenAmounts.ts"
-  - "src/components/HideAmounts.tsx"
   - "src/index.css"
   - "tailwind.config.js"
   - "tests/e2e/{cacher,perso,anim,hauteurs,debordements,zoom}_ui.py"
@@ -26,11 +24,6 @@ paths:
 - Tout ce qui se remplit ou se compare : `<Modal side>`, panneau à droite, page nette et qui défile encore ; un clic sur la page ferme, sauf si quelque chose a été saisi.
 - Au centre avec un fond flou (`Modal` sans `side`) : supprimer, tout effacer, restaurer, fermer un compte, mot de passe, fiche d'un titre, vidéo.
 - Boutons du bas : classe `win-foot` (toujours visibles quand le contenu défile), enfant direct du bloc qui remplit la fenêtre.
-
-## Cacher les montants
-- L'œil du menu (`HideAmounts.tsx`, sa flèche choisit où : `hideIn` = menu, Vue d'ensemble, autres pages ; aussi dans Réglages › Apparence) : `appearance.discreet` → `html.discreet`. `src/hiddenAmounts.ts` marque `data-amount` tout élément dont le texte contient un montant
-  (rien à ajouter dans les écrans), `index.css` le floute selon la taille du texte. Noms, dates et pourcentages restent lisibles ; un survol montre le montant ; le PDF du Bilan n'est pas flouté.
-- Un montant dessiné dans un `<canvas>` n'est pas caché : l'écrire en HTML ou en SVG. Test : `tests/e2e/cacher_ui.py`.
 
 ## Tenir dans la fenêtre
 - Vue d'ensemble (brief à 3 lignes) et Épargne (3 livrets par rangée, réserve dessous) tiennent sans défiler dans la fenêtre d'Aubin (1917 × 1009) : contenu fini avant 877 px à zoom 1 (Playwright : 2396 × 1261, `device_scale_factor` 0,8).
