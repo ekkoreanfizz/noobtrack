@@ -17,8 +17,8 @@ export interface Test { label: string; hint: string; ok: boolean | null }
 
 const n = (x: number | undefined): x is number => typeof x === 'number' && Number.isFinite(x);
 const div = (a: number | undefined, b: number | undefined) => (n(a) && n(b) && b !== 0 ? a / b : undefined);
-/** Borrowings (bank loans and bonds, leases included), what is owed after the cash. */
-export const debtOf = (y: YearFigures) => (n(y.debtLong) || n(y.debtShort) ? (y.debtLong ?? 0) + (y.debtShort ?? 0) + (y.leaseLong ?? 0) + (y.leaseShort ?? 0) : undefined);
+/** Borrowings (bank loans and bonds, leases included), what is owed after the cash. Nothing without the long-term part: a short part alone would look like « no debt ». */
+export const debtOf = (y: YearFigures) => (n(y.debtLong) ? y.debtLong + (y.debtShort ?? 0) + (y.leaseLong ?? 0) + (y.leaseShort ?? 0) : undefined);
 export const netDebtOf = (y: YearFigures) => { const d = debtOf(y); return n(d) ? d - (y.cash ?? 0) : undefined; };
 export const marginOf = (y: YearFigures) => div(y.opIncome, y.revenue);
 const liabilitiesOf = (y: YearFigures) => y.liabilities ?? (n(y.noncurrentLiabilities) && n(y.currentLiabilities) ? y.noncurrentLiabilities + y.currentLiabilities : n(y.assets) && n(y.equity) ? y.assets - y.equity : undefined);

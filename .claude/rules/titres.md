@@ -37,6 +37,7 @@ Le graphique de la fiche a sa propre fiche : `graphique.md`. Projection et histo
 ## Onglet « Entreprise »
 - `analysis/CompanySheet.tsx` + `CompanyDetails.tsx`, `SheetTabs` 'entreprise', ISIN via ordres/holding ou `WatchItem.isin`. Serveur `server/company.ts` (`/api/entreprise` { isin } : GLEIF `lei-records?filter[isin]=`
   → filings.xbrl.org `/api/entities/{lei}/filings` → xBRL-JSON), lecture `server/companyFacts.ts` (`parseReport`, `mergeReports` ; fin de période exclusive → veille).
+  Dette : une ligne de total si elle existe, sinon ses morceaux additionnés (`PARTS` : Saint-Gobain, Vinci, Schneider) ; sans dette longue, rien d'affiché. Lecture changée → monter `READING` (`useCompany.ts`).
 - Calculs `src/company.ts` (PER, perHistory, debtYears, piotroski, altman) + `companyPoints.ts`. Cache `noobtrack-entreprise` 30 j (`useCompany.ts`). Format vérifié sur Air Liquide ; ESEF ≈ 5 ans. PER : `afterSplits` (`epsFrom` = rapport d'où vient le bénéfice).
 - `useCompany` : 2 lectures à la fois, sinon le navigateur (6 appels) retenait les cours du graphique.
 
