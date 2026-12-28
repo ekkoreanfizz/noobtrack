@@ -23,11 +23,11 @@ export default function CompanyFinder({ onPick, status, text }: { onPick: (c: Co
   const facts = useMemo(() => factsOf(data?.list ?? []), [data]);
   const chips: ScoreKey[] = [f.sort === 'long' ? 'global' : 'long', f.sort === 'short' ? 'global' : 'short'];
   return (
-    <section className={`${DASH_FRAME} px-5 py-4 sm:px-6`} aria-label="Entreprises notées">
+    <section className={`${DASH_FRAME} px-6 py-4`} aria-label="Entreprises notées">
       <h2 className="text-[15px] font-semibold text-ink">{data ? `${fr(data.list.length, 0)} grandes entreprises notées` : 'Les grandes entreprises notées'}</h2>
       <p className="text-[13px] text-ink-muted">Une note sur 100, refaite les soirs de bourse. Elle décrit l’entreprise aujourd’hui, elle ne prédit pas son cours. Ni avis ni conseil.</p>
       {!data ? (failed
-        ? <p className="mt-3 text-[13px] text-ink-muted">Les notes n’ont pas pu être lues (connexion). <button type="button" onClick={retry} className="font-semibold text-brand hover:underline">Réessayer</button></p>
+        ? <p className="mt-3 text-[13px] text-ink-muted">Les notes n’ont pas pu être lues (connexion). <button type="button" onClick={retry} className="font-medium text-brand hover:underline">Réessayer</button></p>
         : <Loading text="Lecture des notes…" className="mt-3" />) : (
         <>
           <div className="mt-3 flex flex-wrap gap-2">
@@ -35,14 +35,14 @@ export default function CompanyFinder({ onPick, status, text }: { onPick: (c: Co
             <select aria-label="Secteur" value={f.sector} onChange={(e) => change({ sector: e.target.value })} className={field}><option value="">Tous les secteurs</option>{sectors.map((c) => <option key={c}>{c}</option>)}</select>
             <select aria-label="Trier par" value={f.sort} onChange={(e) => change({ sort: e.target.value as ScoreKey })} className={field}>{(Object.keys(SCORE_NAMES) as ScoreKey[]).map((k) => <option key={k} value={k}>Tri : {SCORE_NAMES[k].toLowerCase()}</option>)}</select>
           </div>
-          {status && <p role="status" className="mt-2.5 text-[13px] text-ink-muted">{status}</p>}
-          {found.length === 0 ? <p className="mt-4 text-[13px] text-ink-muted">Aucune entreprise notée ne correspond. Pour les autres, choisis le titre sous la recherche. <button type="button" onClick={() => change(START)} className="font-semibold text-brand hover:underline">Tout afficher</button></p> : (
+          {status && <p role="status" className="mt-3 text-[13px] text-ink-muted">{status}</p>}
+          {found.length === 0 ? <p className="mt-4 text-[13px] text-ink-muted">Aucune entreprise notée ne correspond. Pour les autres, choisis le titre sous la recherche. <button type="button" onClick={() => change(START)} className="font-medium text-brand hover:underline">Tout afficher</button></p> : (
             <ul className="mt-3">
               {found.slice(0, shown).map((c) => (
                 <li key={c.symbol} className="border-t border-line">
-                  <button type="button" onClick={() => onPick(c)} title={`Ouvrir la fiche de ${c.name}`} className="flex w-full flex-wrap items-center gap-x-5 gap-y-2 rounded-lg px-1 py-2.5 text-left hover:bg-bg-hover">
+                  <button type="button" onClick={() => onPick(c)} title={`Ouvrir la fiche de ${c.name}`} className="flex w-full flex-wrap items-center gap-x-6 gap-y-2 rounded-lg px-1 py-2 text-left hover:bg-bg-hover">
                     <ScoreRing value={c[f.sort]} label={SCORE_NAMES[f.sort]} />
-                    <span className="w-[210px] min-w-0 flex-auto sm:flex-none"><span className="block text-sm font-semibold text-ink">{c.name}</span><span className="block text-[12.5px] text-ink-muted">{c.country}, {c.sector}</span></span>
+                    <span className="w-[210px] min-w-0 flex-auto sm:flex-none"><span className="block text-sm font-medium text-ink">{c.name}</span><span className="block text-[12.5px] text-ink-muted">{c.country}, {c.sector}</span></span>
                     <span className="min-w-[min(220px,100%)] flex-1 text-[13px] leading-snug text-ink-muted">{facts(c)}</span>
                     <span className="flex shrink-0 gap-x-4">{chips.map((k) => <ScoreChip key={k} company={c} k={k} className="w-[84px]" />)}</span>
                   </button>
@@ -50,7 +50,7 @@ export default function CompanyFinder({ onPick, status, text }: { onPick: (c: Co
               ))}
             </ul>
           )}
-          {found.length > shown && <button type="button" onClick={() => setShown((n) => n + PAGE)} className="mt-3 text-[13px] font-semibold text-brand hover:underline">Voir {Math.min(PAGE, found.length - shown)} de plus sur {fr(found.length - shown, 0)}</button>}
+          {found.length > shown && <button type="button" onClick={() => setShown((n) => n + PAGE)} className="mt-3 text-[13px] font-medium text-brand hover:underline">Voir {Math.min(PAGE, found.length - shown)} de plus sur {fr(found.length - shown, 0)}</button>}
         </>
       )}
     </section>

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ChevronRight, Target } from 'lucide-react';
 import type { AppState, Objective, ObjectiveMeasure } from '@/types';
 import { eur0, fr } from '@/format';
+import Amount from '@/components/Amount';
 import { Modal } from '@/components/ui';
 
 const MEASURES: { id: ObjectiveMeasure; label: string }[] = [
@@ -49,11 +50,11 @@ export default function ObjectiveCard({ objective, values, monthly, set, year, s
   const today = new Date();
   const head = (label: string) => (
     <div className="flex items-center justify-between gap-2">
-      <span className="flex min-w-0 items-center gap-2.5 text-[13px] text-ink-muted">
-        <span aria-hidden="true" className="grid h-[30px] w-[30px] shrink-0 place-items-center rounded-lg bg-warn-bg text-accent-amber"><Target size={15} /></span>
+      <span className="flex min-w-0 items-center gap-2 text-[13px] text-ink-muted">
+        <span aria-hidden="true" className="shrink-0 text-accent-amber"><Target size={18} /></span>
         <span className="truncate">{label}</span>
       </span>
-      <ChevronRight size={15} className="shrink-0 text-ink-faint" />
+      <ChevronRight size={15} className="shrink-0 text-ink-faint transition-colors duration-150 group-hover:text-ink" />
     </div>
   );
   let body: React.ReactNode;
@@ -86,12 +87,12 @@ export default function ObjectiveCard({ objective, values, monthly, set, year, s
       'Clique pour le modifier.'].filter(Boolean).join('\n');
     body = (
       <>
-        {head(`Objectif · ${objective.label}`)}
-        <div className="num mt-1.5 flex flex-wrap items-baseline gap-x-1.5">
-          <span className="font-display text-[22px] font-semibold text-ink sm:text-[25px]">{eur0(now)}</span>
+        {head(`Objectif : ${objective.label}`)}
+        <div className="num mt-3 flex flex-wrap items-baseline gap-x-2">
+          <span className="font-display text-[22px] font-semibold leading-8 text-ink sm:text-[26px]"><Amount value={now} /></span>
           <span className="text-[13px] text-ink-muted">/ {eur0(objective.target)}{yearly ? ` en ${year}` : ''}</span>
         </div>
-        <div className="relative mt-2 h-2 overflow-hidden rounded-full bg-line-soft" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)} aria-label={`Progression vers ${objective.label}`}>
+        <div className="relative mt-3 h-2 overflow-hidden rounded-full bg-line-soft" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)} aria-label={`Progression vers ${objective.label}`}>
           <div className={`absolute inset-y-0 left-0 rounded-full transition-[width] duration-500 ${done ? 'bg-gain' : 'bg-brand'}`} style={{ width: `${pct}%` }} />
         </div>
       </>
@@ -100,7 +101,7 @@ export default function ObjectiveCard({ objective, values, monthly, set, year, s
 
   return (
     <>
-      <button onClick={open} title={tip} className={`${className} flex flex-col text-left transition hover:border-line-strong`}>{body}</button>
+      <button onClick={open} title={tip} className={`${className} press group flex flex-col text-left hover:border-line-strong`}>{body}</button>
       <Modal side open={!!edit} onClose={() => { setEdit(null); setError(null); }} title="Mon objectif" maxWidth="max-w-sm">
         {edit && (
           <div className="flex flex-col gap-3.5">

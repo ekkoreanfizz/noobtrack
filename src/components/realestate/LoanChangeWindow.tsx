@@ -33,11 +33,11 @@ export default function LoanChangeWindow({ a, today, onClose, onSave }: { a: Rea
 
   return (
     <Modal side open onClose={onClose} title={`Mon prêt change · ${a.name}`} maxWidth="max-w-[860px]">
-      <form className="num grid gap-5" onSubmit={(e) => { e.preventDefault(); if (c) onSave(change); }}>
-        <div role="radiogroup" aria-label="Ce qui change" className="grid gap-2.5 sm:grid-cols-2">
+      <form className="num grid gap-6" onSubmit={(e) => { e.preventDefault(); if (c) onSave(change); }}>
+        <div role="radiogroup" aria-label="Ce qui change" className="grid gap-2 sm:grid-cols-2">
           {HOWS.map(([k, name, sub]) => (
-            <button key={k} type="button" role="radio" aria-checked={how === k} onClick={() => setHow(k)} className={`rounded-2xl border-[1.5px] bg-bg-card p-3.5 text-left transition-colors ${how === k ? 'border-brand ring-1 ring-brand' : 'border-line hover:border-brand'}`}>
-              <b className="block font-semibold text-ink">{name}</b><span className="text-[13.5px] text-ink-muted">{sub}</span>
+            <button key={k} type="button" role="radio" aria-checked={how === k} onClick={() => setHow(k)} className={`rounded-2xl border-[1.5px] bg-bg-card p-4 text-left transition-colors ${how === k ? 'border-brand ring-1 ring-brand' : 'border-line hover:border-brand'}`}>
+              <b className="block font-medium text-ink">{name}</b><span className="text-[13.5px] text-ink-muted">{sub}</span>
             </button>
           ))}
         </div>
@@ -53,16 +53,16 @@ export default function LoanChangeWindow({ a, today, onClose, onSave }: { a: Rea
               <UnitInput label="Garantie" value={f.guarantee} onChange={put('guarantee')} placeholder="0" />
               <UnitInput label="Frais de dossier" value={f.file} onChange={put('file')} placeholder="0" />
             </> : <UnitInput label="Frais d’avenant" value={f.amendment} onChange={put('amendment')} placeholder="0" />}
-            <label className="flex cursor-pointer items-center gap-2.5 text-sm text-ink min-[420px]:col-span-2">
+            <label className="flex cursor-pointer items-center gap-2 text-sm text-ink min-[420px]:col-span-2">
               <input type="checkbox" checked={inLoan} onChange={(e) => setInLoan(e.target.checked)} className="h-[18px] w-[18px] accent-brand" />Ajouter les frais au prêt</label>
             {how === 'rachat' && penalty === null && <p className="text-[13px] text-ink-muted min-[420px]:col-span-2">Pénalités : le maximum légal, à remplacer par le montant de ton contrat.</p>}
           </div>
-          <div className={`${DASH_FRAME} grid content-start gap-1 p-[18px]`} aria-live="polite">
+          <div className={`${DASH_FRAME} grid content-start gap-1 p-4`} aria-live="polite">
             {!c ? <p className="text-sm text-ink-muted">{ready ? 'Ce prêt ne peut pas être calculé : vérifie le taux et la durée.' : 'Indique le nouveau taux et la durée pour voir ce que tu gagnes.'}</p> : <>
               <span className="text-[13.5px] text-ink-muted">{c.gain >= 0 ? 'Tu gagnes' : 'Tu perds'}, frais compris</span>
               <div className={`font-display text-[34px] font-semibold leading-tight ${c.gain >= 0 ? 'text-gain' : 'text-accent-red'}`}>{eur0(Math.abs(c.gain))}</div>
-              <p className="mb-2.5 text-[13.5px] text-ink-muted">{c.wonBack === null ? (fees > 0 ? 'Les frais ne sont jamais rattrapés.' : 'Ce prêt coûte plus cher.') : c.wonBack === 0 ? 'Gagnant dès le premier mois.' : `${fees > 0 ? `Frais de ${eur0(fees)} rattrapés` : 'Gagnant'} en ${lengthText(c.wonBack)}.`}</p>
-              <div className="flex justify-between gap-3 border-b-[1.5px] border-line py-2 text-sm"><span className="text-ink-muted">Mensualité</span><b className="whitespace-nowrap font-semibold text-ink">{eur0(c.before)} → {eur0(c.after)}</b></div>
+              <p className="mb-3 text-[13.5px] text-ink-muted">{c.wonBack === null ? (fees > 0 ? 'Les frais ne sont jamais rattrapés.' : 'Ce prêt coûte plus cher.') : c.wonBack === 0 ? 'Gagnant dès le premier mois.' : `${fees > 0 ? `Frais de ${eur0(fees)} rattrapés` : 'Gagnant'} en ${lengthText(c.wonBack)}.`}</p>
+              <div className="flex justify-between gap-3 border-b-[1.5px] border-line py-2 text-sm"><span className="text-ink-muted">Mensualité</span><b className="whitespace-nowrap font-medium text-ink">{eur0(c.before)} → {eur0(c.after)}</b></div>
               <div className="pt-2 text-sm text-ink-muted">Coût restant du crédit</div>
               <div className="text-[13.5px] text-ink">Aujourd’hui, {eur0(c.costBefore)}</div>{bar(c.costBefore, false)}
               <div className="mt-1 text-[13.5px] text-ink">Après, {eur0(c.costAfter)}</div>{bar(c.costAfter, true)}

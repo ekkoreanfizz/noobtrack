@@ -20,7 +20,7 @@ export default function PasteBreakdown({ name, onClose, onSave }: {
   };
   const tab = (a: 'countries' | 'sectors', label: string) => (
     <button onClick={() => setAxis(a)} aria-pressed={axis === a}
-      className={`rounded-md px-3 py-1 text-[12.5px] transition ${axis === a ? 'bg-bg-card font-semibold text-ink shadow-sm' : 'text-ink-muted hover:text-ink'}`}>{label}</button>
+      className={`rounded-md px-3 py-1 text-[12.5px] transition ${axis === a ? 'bg-bg-card font-medium text-ink shadow-sm' : 'text-ink-muted hover:text-ink'}`}>{label}</button>
   );
   return (
     <Modal side open onClose={onClose} title="Coller la répartition" maxWidth="max-w-md">
@@ -35,14 +35,14 @@ export default function PasteBreakdown({ name, onClose, onSave }: {
         className="mt-2 h-32 w-full rounded-lg border border-line bg-bg-card p-2 font-mono text-[12px] text-ink outline-none focus:border-line-strong" />
       {text.trim() && (
         <div className="mt-3 text-[12.5px]" data-testid="apercu-colle">
-          <div className="mb-1 font-semibold text-ink">Ce que l’appli a compris :</div>
+          <div className="mb-1 font-medium text-ink">Ce que l’appli a compris :</div>
           {parsed.rows.length === 0 ? <p className="text-ink-muted">Aucune ligne avec un pourcentage n’a été trouvée.</p> : (
             <ul className="num max-h-44 space-y-0.5 overflow-y-auto">
               {parsed.rows.map((r) => <li key={r.name} className="flex justify-between gap-3"><span className="truncate text-ink">{r.name}</span><span className="text-ink-muted">{fr(r.pct, 2)}&nbsp;%</span></li>)}
             </ul>
           )}
           {parsed.rows.length > 0 && (
-            <p className={`num mt-1.5 ${off <= 2 ? 'text-gain' : 'text-accent-amber'}`}>
+            <p className={`num mt-2 ${off <= 2 ? 'text-gain' : 'text-accent-amber'}`}>
               {off <= 2 ? `✓ Total ${fr(parsed.total, 1)}\u00a0%` : parsed.total > 102 ? `Total ${fr(parsed.total, 1)}\u00a0% : plus de 100 %, vérifie le tableau collé.` : `Total ${fr(parsed.total, 1)}\u00a0% : le reste sera compté en « Non renseigné ».`}
             </p>
           )}

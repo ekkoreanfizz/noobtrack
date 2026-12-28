@@ -15,14 +15,14 @@ export default function RecapRow({ t, right }: { t: TwoLines; right?: React.Reac
     <div>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[14px] font-semibold text-ink">{t.headline}</p>
+          <p className="text-[14px] font-medium text-ink">{t.headline}</p>
           {t.detail && <p className="mt-0.5 text-[13px] text-ink-muted">{t.detail}</p>}
         </div>
         {right}
       </div>
       {t.articles.length > 0 && (
         <>
-          <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline">
+          <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-brand hover:underline">
             {open ? 'Masquer' : 'Voir'} {t.articles.length > 1 ? `les ${t.articles.length} articles` : 'l’article'} <ChevronDown size={12} className={open ? 'rotate-180' : ''} />
           </button>
           <Unfold open={open}>

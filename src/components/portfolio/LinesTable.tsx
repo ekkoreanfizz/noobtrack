@@ -86,7 +86,7 @@ export default function LinesTable({ state, env, shown, stocks, sort, toggle, dr
               className={`border-b border-line last:border-0 hover:bg-bg-hover/60 ${drag ? 'cursor-grab' : 'cursor-pointer'} ${dragged === r.ticker ? 'opacity-40' : ''} ${over === r.ticker && dragged && dragged !== r.ticker ? 'bg-bg-hover' : ''}`}>
               <td className="max-w-[360px] py-2 pl-1 pr-3">
                 <div className="flex items-center gap-3">
-                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-[11px] font-bold text-white" style={{ background: isFund(h) ? SUPPORT_COLORS.etf : SUPPORT_COLORS.stock }} aria-hidden>{initials(short)}</span>
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-[11px] font-medium text-white" style={{ background: isFund(h) ? SUPPORT_COLORS.etf : SUPPORT_COLORS.stock }} aria-hidden>{initials(short)}</span>
                 <div className="min-w-0">
                 <div className="flex items-center gap-2"><span className="truncate font-medium text-ink" title={r.name}>{short}</span>
                   {r.currency === 'USD' && !usdEnv && <span className="shrink-0 rounded bg-bg-hover px-1.5 py-px text-[10.5px] font-medium text-ink-muted" title="Titre coté en dollars">USD</span>}</div>
@@ -102,14 +102,14 @@ export default function LinesTable({ state, env, shown, stocks, sort, toggle, dr
                   : <div className="text-xs text-ink-muted" title={h?.manualPrice ? (env.statements?.length ? 'Valeur de la part d’après le relevé de l’assureur : pas de cours en Bourse pour ce support' : 'Cours saisi à la main : pas de variation du jour') : 'Variation du jour pas encore connue'}>—</div>}
               </td>
               <td className="py-2 pl-3 text-right">
-                <div className="font-semibold text-ink">{usdLine ? usdFmt(r.qty * r.priceCcy!) : eur(r.value)}</div>
+                <div className="font-medium text-ink">{usdLine ? usdFmt(r.qty * r.priceCcy!) : eur(r.value)}</div>
                 <div className="mt-1 flex items-center justify-end gap-2 text-xs text-ink-muted" title={`${fr(weight, 1)} % des titres du compte`}>
                   <span className="h-1 w-12 overflow-hidden rounded-full bg-bg-hover"><span className="block h-full rounded-full bg-ink-muted/70" style={{ width: `${Math.min(100, weight)}%` }} /></span>
                   <span className="w-12 text-right">{fr(weight, 1)}&nbsp;%</span>
                 </div>
               </td>
               <td className={`py-2 pl-3 text-right ${pnlCls(r.pnl)}`}>
-                <div className="font-semibold">{signedPct(r.pnlPct)}</div><div className="text-xs">{signedEur(r.pnl)}</div>
+                <div className="font-medium">{signedPct(r.pnlPct)}</div><div className="text-xs">{signedEur(r.pnl)}</div>
                 {r.fxEffect !== undefined && Math.abs(r.fxEffect) >= 0.005 && <div className="text-xs text-ink-muted" title="Part de la plus-value due au dollar depuis l’achat">dont change {signedEur(r.fxEffect)}</div>}
               </td>
               <td className="py-2 pl-3">

@@ -75,7 +75,7 @@ export default function TaxParamsPanel({ state, set }: { state: AppState; set: (
       <Panel
         title="Paramètres Fiscaux"
         subtitle="Barème de l'impôt sur le revenu, abattements, décote, PER et dons — adaptez aux évolutions de l'administration fiscale"
-        bodyClass="p-5"
+        bodyClass="p-6"
         right={<Scale className="h-4 w-4 text-brand" />}
       >
         <div className="flex items-start gap-2 rounded-lg bg-bg-hover p-3 text-xs text-ink-faint mb-4">
@@ -87,8 +87,8 @@ export default function TaxParamsPanel({ state, set }: { state: AppState; set: (
         </div>
 
         {/* Barème progressif */}
-        <div className="mb-5">
-          <h4 className="text-sm font-semibold text-ink mb-2">Barème progressif de l'impôt sur le revenu</h4>
+        <div className="mb-6">
+          <h4 className="text-sm font-medium text-ink mb-2">Barème progressif de l'impôt sur le revenu</h4>
           <p className="text-xs text-ink-faint mb-3">
             Les tranches sont appliquées de manière cumulative sur le revenu net imposable
             après abattement. La première tranche commence à 0 €.
@@ -97,17 +97,17 @@ export default function TaxParamsPanel({ state, set }: { state: AppState; set: (
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-ink-faint border-b border-line-soft">
-                  <th className="text-left font-semibold uppercase text-[11px] tracking-wider py-2.5">Tranche</th>
-                  <th className="text-right font-semibold uppercase text-[11px] tracking-wider py-2.5">Seuil de début (€)</th>
-                  <th className="text-right font-semibold uppercase text-[11px] tracking-wider py-2.5">Taux (%)</th>
+                  <th className="text-left font-medium uppercase text-[11px] tracking-wider py-2">Tranche</th>
+                  <th className="text-right font-medium uppercase text-[11px] tracking-wider py-2">Seuil de début (€)</th>
+                  <th className="text-right font-medium uppercase text-[11px] tracking-wider py-2">Taux (%)</th>
                   <th className="w-10"></th>
                 </tr>
               </thead>
               <tbody>
                 {sortedBrackets.map((b, i) => (
                   <tr key={b.id} className="border-b border-line-soft">
-                    <td className="py-2.5 font-medium text-ink">{i === 0 ? 'Tranche 0\u00a0% (non imposable)' : `Tranche ${qty(b.rate)}\u00a0%`}</td>
-                    <td className="py-2.5 text-right">
+                    <td className="py-2 font-medium text-ink">{i === 0 ? 'Tranche 0\u00a0% (non imposable)' : `Tranche ${qty(b.rate)}\u00a0%`}</td>
+                    <td className="py-2 text-right">
                       <DecimalInput
                         value={b.limit}
                         onChange={(e) => setBracketLimit(b.id, Math.max(0, Number(e.target.value) || 0))}
@@ -115,7 +115,7 @@ export default function TaxParamsPanel({ state, set }: { state: AppState; set: (
                         disabled={i === 0}
                       />
                     </td>
-                    <td className="py-2.5 text-right">
+                    <td className="py-2 text-right">
                       <DecimalInput
                         step="0.1"
                         value={b.rate}
@@ -123,7 +123,7 @@ export default function TaxParamsPanel({ state, set }: { state: AppState; set: (
                         className="input-base w-24 text-right num"
                       />
                     </td>
-                    <td className="py-2.5 text-center">
+                    <td className="py-2 text-center">
                       {i > 0 && (
                         <button
                           onClick={() => removeBracket(b.id)}
@@ -141,7 +141,7 @@ export default function TaxParamsPanel({ state, set }: { state: AppState; set: (
           </div>
           <button
             onClick={addBracket}
-            className="mt-3 flex items-center gap-1.5 text-xs font-medium text-brand hover:text-brand-dark transition"
+            className="mt-3 flex items-center gap-2 text-xs font-medium text-brand hover:text-brand-dark transition"
           >
             <Plus className="h-3.5 w-3.5" />
             Ajouter une tranche
@@ -149,8 +149,8 @@ export default function TaxParamsPanel({ state, set }: { state: AppState; set: (
         </div>
 
         {/* Abattements par statut professionnel */}
-        <div className="mb-5">
-          <h4 className="text-sm font-semibold text-ink mb-2 flex items-center gap-2">
+        <div className="mb-6">
+          <h4 className="text-sm font-medium text-ink mb-2 flex items-center gap-2">
             <Briefcase className="h-4 w-4 text-brand" />
             Abattements par statut professionnel
           </h4>
@@ -163,7 +163,7 @@ export default function TaxParamsPanel({ state, set }: { state: AppState; set: (
               const abat = state.taxParams.abattements[s.value];
               return (
                 <div key={s.value} className="rounded-lg border border-line-soft bg-bg-hover p-4">
-                  <h5 className="text-sm font-semibold text-ink mb-3">{s.label}</h5>
+                  <h5 className="text-sm font-medium text-ink mb-3">{s.label}</h5>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                     <TaxField
                       label="Taux d'abattement (%)"
@@ -210,8 +210,8 @@ export default function TaxParamsPanel({ state, set }: { state: AppState; set: (
         </div>
 
         {/* Décote & Prélèvements sociaux */}
-        <div className="mb-5">
-          <h4 className="text-sm font-semibold text-ink mb-2">Décote & Prélèvements sociaux</h4>
+        <div className="mb-6">
+          <h4 className="text-sm font-medium text-ink mb-2">Décote & Prélèvements sociaux</h4>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             <TaxField
               label="Décote : forfait célibataire (€)"
@@ -245,8 +245,8 @@ export default function TaxParamsPanel({ state, set }: { state: AppState; set: (
         </div>
 
         {/* PER */}
-        <div className="mb-5">
-          <h4 className="text-sm font-semibold text-ink mb-2">Plan d'Épargne Retraite (PER)</h4>
+        <div className="mb-6">
+          <h4 className="text-sm font-medium text-ink mb-2">Plan d'Épargne Retraite (PER)</h4>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <TaxField
               label="Plafond déduction (% revenu)"
@@ -268,7 +268,7 @@ export default function TaxParamsPanel({ state, set }: { state: AppState; set: (
 
         {/* Dons */}
         <div>
-          <h4 className="text-sm font-semibold text-ink mb-2">Dons & Générosité</h4>
+          <h4 className="text-sm font-medium text-ink mb-2">Dons & Générosité</h4>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <TaxField
               label="Taux dons Coluche 75% (%)"
@@ -310,7 +310,7 @@ function TaxField({
 }) {
   return (
     <label className="block">
-      <span className="label-cap block mb-1.5 text-[11px]">{label}</span>
+      <span className="label-cap block mb-2 text-[11px]">{label}</span>
       <DecimalInput
         step={step}
         value={value}

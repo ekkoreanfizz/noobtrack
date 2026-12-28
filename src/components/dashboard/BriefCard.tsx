@@ -1,6 +1,7 @@
 import Loading from '@/components/Loading';
+import { useSlideIn } from '@/useGlide';
 import Unfold from '@/components/Unfold';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { AppState } from '@/types';
 import type { TabId } from '@/components/Sidebar';
 import type { ComputedPosition } from '@/positions';
@@ -19,7 +20,7 @@ import { DashCard, DashTitle } from '@/components/dashboard/DashCard';
 const pct = (v: number) => `${v >= 0 ? '+' : '−'}${fr(Math.abs(v), 2)}\u00a0%`;
 const signedEur = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v) < 10 ? eur(Math.abs(v), 2) : eur0(Math.abs(v))}`;
 const tone = (v: number) => (v > 0 ? 'text-gain' : v < 0 ? 'text-accent-red' : 'text-ink');
-const tile = 'num min-w-0 rounded-xl border-[1.5px] border-line bg-bg-hover/60 px-3.5 py-2';
+const tile = 'num min-w-0 border-l-[1.5px] border-line pl-4 first:border-l-0 first:pl-0';
 const SHOWN = 3;
 
 /** The next dividend expected (last year's payments, one year later), from the shared yearly history. */
@@ -49,48 +50,50 @@ export default function BriefCard({ state, positions, daily, todos, go }: { stat
   useEffect(() => { if (now && indices) keepBrief(now); }, [now, indices]);
   const before = now ? keptBriefs().filter((b) => b.day < now.day).at(-1) : keptBriefs().at(-1);
   const [past, setPast] = useState(false);
+  const session = useRef<HTMLDivElement>(null);
+  useSlideIn(session, past ? 0 : 1);
   const [all, setAll] = useState(false);
   const b = past && before ? before : now;
   const rows = briefRows(state, todos, events, dividend, today);
   const vs = b && versus(b);
   const missing = noQuoteToday(positions, daily);
   const item = (r: (typeof rows)[number], line: boolean) => (
-    <li key={r.id} className={`num flex items-center justify-between gap-3 py-1.5 ${line ? 'border-t-[1.5px] border-line-soft' : ''}`}>
-      <div className="min-w-0"><div className="text-sm font-semibold text-ink">{r.title}</div><div className="text-[13px] text-ink-muted">{r.detail}</div></div>
+    <li key={r.id} className={`num flex items-center justify-between gap-4 py-2 ${line ? 'border-t-[1.5px] border-line-soft' : ''}`}>
+      <div className="min-w-0"><div className="text-sm font-medium text-ink">{r.title}</div><div className="text-[13px] text-ink-muted">{r.detail}</div></div>
       {r.go && (r.cta
-        ? <button type="button" onClick={() => { if (r.auto) askAutomations(); go(r.go!); }} className="shrink-0 rounded-full border-[1.5px] border-line-strong/60 bg-bg-card px-3.5 py-1 text-[12.5px] font-semibold text-ink hover:bg-bg-hover">{r.cta}</button>
-        : <button type="button" onClick={() => go(r.go!)} className="shrink-0 text-[13px] font-semibold text-brand hover:underline">{r.go === 'agenda' ? 'Agenda ›' : 'Voir ›'}</button>)}
+        ? <button type="button" onClick={() => { if (r.auto) askAutomations(); go(r.go!); }} className="press shrink-0 rounded-full border-[1.5px] border-line-strong/60 bg-bg-card px-3 py-1 text-[13px] font-medium text-ink hover:bg-bg-hover">{r.cta}</button>
+        : <button type="button" onClick={() => go(r.go!)} className="shrink-0 text-[13px] font-medium text-brand hover:underline">{r.go === 'agenda' ? 'Agenda ›' : 'Voir ›'}</button>)}
     </li>
   );
   return (
-    <DashCard label="Ton brief" className="!py-3.5">
-      <DashTitle title={`Ton brief · ${longDay(past && b ? b.day : today)}`} right={before && (
-        <button type="button" onClick={() => setPast((v) => !v)} className="text-[13px] font-semibold text-brand hover:underline">{past ? 'revenir à aujourd’hui ›' : `voir celui de ${dayWord(before.day, today).toLowerCase() === 'hier' ? 'la veille' : longDay(before.day)} ›`}</button>
+    <DashCard label="Ton brief">
+      <DashTitle title={<>Ton brief <span className="font-normal text-ink-muted">{longDay(past && b ? b.day : today)}</span></>} right={before && (
+        <button type="button" onClick={() => setPast((v) => !v)} className="text-[13px] font-medium text-brand hover:underline">{past ? 'revenir à aujourd’hui ›' : `voir celui de ${dayWord(before.day, today).toLowerCase() === 'hier' ? 'la veille' : longDay(before.day)} ›`}</button>
       )} />
-      <div className="mt-2.5 grid gap-x-8 gap-y-4 lg:grid-cols-2">
-        <div>
+      <div className="mt-2 grid gap-x-12 gap-y-6 lg:grid-cols-2">
+        <div ref={session}>
           {b ? (
             <>
               <p className="num text-[17px] leading-snug text-ink" title={past ? undefined : `Variation de la séance sur tes lignes cotées.${noQuoteText(missing)}`}>
                 {dayWord(b.day, past ? b.day : today).replace('Aujourd’hui', past ? 'Ce jour-là' : 'Aujourd’hui')}, tes titres ont {b.eur >= 0 ? 'gagné' : 'perdu'} <b className={`font-semibold ${tone(b.eur)}`}>{eur0(Math.abs(b.eur))}</b> ({pct(b.pct)}){vs ? `, ${vs} ${b.bench!.words} (${pct(b.bench!.pct)})` : ''}.
               </p>
-              <div className="mt-3 grid grid-cols-3 gap-2.5">
+              <div className="mt-4 grid grid-cols-3 gap-4">
                 {b.moves.map((m, i) => (
                   <div key={m.name} className={tile} title={m.eur === undefined ? `${m.name} : une de tes lignes qui ont le plus bougé` : i === 0 ? `${m.name} : la ligne qui a le plus compté dans ta journée, en euros` : `${m.name} : la ligne qui a le plus bougé en %, parmi les autres`}>
-                    <div className="truncate text-[12.5px] text-ink-muted">{m.name}</div>
-                    <div className={`mt-0.5 text-[17px] font-semibold ${tone(m.pct)}`}>{m.eur === undefined ? pct(m.pct) : <>{signedEur(m.eur)} <span className="whitespace-nowrap text-[12px] font-normal text-ink-muted">{pct(m.pct)}</span></>}</div>
-                    {m.eur !== undefined && <div className="text-[12px] text-ink-muted">{i === 0 ? 'a le plus compté' : 'a le plus bougé'}</div>}
+                    <div className="truncate text-[13px] text-ink-muted">{m.name}</div>
+                    <div className={`mt-1 text-[17px] font-medium ${tone(m.pct)}`}>{m.eur === undefined ? pct(m.pct) : <>{signedEur(m.eur)} <span className="whitespace-nowrap text-[13px] font-normal text-ink-muted">{pct(m.pct)}</span></>}</div>
+                    {m.eur !== undefined && <div className="text-[13px] text-ink-muted">{i === 0 ? 'a le plus compté' : 'a le plus bougé'}</div>}
                   </div>
                 ))}
-                {b.mood && <div className={tile} title="Ambiance du marché américain, d’après l’indice de peur VIX"><div className="text-[12.5px] text-ink-muted">Ambiance</div><div className="mt-0.5 text-[17px] font-semibold text-ink">{b.mood.replace(/^./, (c) => c.toUpperCase())}</div></div>}
+                {b.mood && <div className={tile} title="Ambiance du marché américain, d’après l’indice de peur VIX"><div className="text-[13px] text-ink-muted">Ambiance</div><div className="mt-1 text-[17px] font-medium text-ink">{b.mood.replace(/^./, (c) => c.toUpperCase())}</div></div>}
               </div>
-              {!past && <button type="button" onClick={() => go('market')} className="mt-2.5 text-[13px] font-semibold text-brand hover:underline">Le marché du jour ›</button>}
+              {!past && <button type="button" onClick={() => go('market')} className="mt-4 text-[13px] font-medium text-brand hover:underline">Le marché du jour ›</button>}
             </>
           ) : <div className="text-sm text-ink-muted">{!positions.length ? 'Ajoute tes titres dans Investissements : tu verras ici ce qu’ils ont fait à chaque séance.' : daily === null ? <Loading text="Lecture des cours…" /> : 'Aucun cours lu pour l’instant : réessaie avec « actualiser ».'}</div>}
         </div>
         <div>
-          <div className="flex items-baseline justify-between gap-2"><h3 className="text-[13px] font-semibold text-ink-muted">À venir et à faire</h3>
-            {rows.length > SHOWN && <button type="button" aria-expanded={all} onClick={() => setAll((v) => !v)} className="text-[13px] font-semibold text-brand hover:underline">{all ? 'Réduire' : `Tout voir (${rows.length}) ›`}</button>}</div>
+          <div className="flex items-baseline justify-between gap-2"><h3 className="text-[13px] font-medium text-ink-muted">À venir et à faire</h3>
+            {rows.length > SHOWN && <button type="button" aria-expanded={all} onClick={() => setAll((v) => !v)} className="text-[13px] font-medium text-brand hover:underline">{all ? 'Réduire' : `Tout voir (${rows.length}) ›`}</button>}</div>
           {rows.length === 0 && <p className="text-sm text-ink-muted">Rien de prévu et rien d’urgent.</p>}
           <ul>{rows.slice(0, SHOWN).map((r, i) => item(r, i > 0))}</ul>
           <Unfold open={all && rows.length > SHOWN}><ul>{rows.slice(SHOWN).map((r) => item(r, true))}</ul></Unfold>

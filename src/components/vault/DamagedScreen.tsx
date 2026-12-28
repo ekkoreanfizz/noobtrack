@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import Frame from '@/components/vault/Frame';
 import { goodCopies, takeBack, type GoodCopy } from '@/vault/session';
 
-const main = 'btn-primary mt-5 w-full justify-center rounded-full py-3 text-[14px] disabled:opacity-40';
+const main = 'btn-primary mt-6 w-full justify-center rounded-full py-3 text-[14px] disabled:opacity-40';
 const when = (at: number) => (at ? new Date(at).toLocaleString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).replace(...FIRST) : 'date inconnue');
 
 /** The data file cannot be read: says so, and offers the good copies, the latest first. Nothing changes before the click. */
@@ -24,7 +24,7 @@ export default function DamagedScreen() {
           {copies.map((c, i) => (
             <label key={c.name ?? 'navigateur'} className={`flex cursor-pointer items-center gap-3 rounded-xl border-[1.5px] px-4 py-3 ${pick === i ? 'border-brand bg-bg-hover' : 'border-line hover:bg-bg-hover'}`}>
               <input type="radio" name="copie" checked={pick === i} onChange={() => setPick(i)} className="accent-[rgb(var(--brand))]" />
-              <span className="flex-1 text-[14px] font-semibold text-ink">{when(c.at)}</span>
+              <span className="flex-1 text-[14px] font-medium text-ink">{when(c.at)}</span>
               {i === 0 && <span className="text-[12.5px] text-ink-muted">la plus récente</span>}
             </label>
           ))}

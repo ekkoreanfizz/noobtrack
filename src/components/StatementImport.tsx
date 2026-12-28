@@ -91,25 +91,25 @@ export default function StatementImport({ open, onClose, onSaved, state, set }: 
 
   return (
     <Modal side open={open} onClose={close} title="Importer un relevé" maxWidth="max-w-2xl">
-      <div className="flex flex-col gap-3.5">
+      <div className="flex flex-col gap-4">
         {!st && (
           <>
             <p className="text-[13px] text-ink-muted">Relevé de compte courant Boursobank, en PDF (« Extrait de votre compte »). Le fichier est lu sur ton ordinateur : rien n’est envoyé.</p>
             <label className={`flex cursor-pointer flex-col items-center gap-2 rounded-xl border border-dashed border-line-strong px-4 py-8 text-center hover:bg-bg-hover ${busy ? 'opacity-60' : ''}`}>
               <FileText className="h-6 w-6 text-ink-muted" />
-              <span className="text-sm font-semibold text-ink">{busy ? 'Lecture du relevé…' : 'Choisir le relevé PDF'}</span>
+              <span className="text-sm font-medium text-ink">{busy ? 'Lecture du relevé…' : 'Choisir le relevé PDF'}</span>
               <input ref={fileRef} type="file" accept="application/pdf,.pdf" className="sr-only" aria-label="Relevé PDF" disabled={busy} onChange={(e) => void load(e.target.files?.[0])} />
             </label>
           </>
         )}
-        {error && <p className="flex items-start gap-2 rounded-lg bg-accent-red/10 px-3 py-2.5 text-sm text-accent-red"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />{error}</p>}
+        {error && <p className="flex items-start gap-2 rounded-lg bg-accent-red/10 px-3 py-2 text-sm text-accent-red"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />{error}</p>}
         {st && (
           <>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-sm font-semibold text-ink">Relevé {st.from && st.to ? `du ${dateFr(st.from)} au ${dateFr(st.to)}` : ''} · Boursobank</span>
+              <span className="text-sm font-medium text-ink">Relevé {st.from && st.to ? `du ${dateFr(st.from)} au ${dateFr(st.to)}` : ''} · Boursobank</span>
               {st.balanced
-                ? <span className="num flex items-center gap-1.5 rounded-md bg-gain/10 px-2.5 py-1 text-[13px] text-gain"><Check className="h-4 w-4" />Solde vérifié : {eur(st.opening)} → {eur(st.closing)}</span>
-                : <span className="num rounded-md bg-accent-red/10 px-2.5 py-1 text-[13px] text-accent-red">Le relevé ne tombe pas juste ({eur(st.computedClosing)} au lieu de {eur(st.closing)}) : import refusé</span>}
+                ? <span className="num flex items-center gap-2 rounded-md bg-gain/10 px-2 py-1 text-[13px] text-gain"><Check className="h-4 w-4" />Solde vérifié : {eur(st.opening)} → {eur(st.closing)}</span>
+                : <span className="num rounded-md bg-accent-red/10 px-2 py-1 text-[13px] text-accent-red">Le relevé ne tombe pas juste ({eur(st.computedClosing)} au lieu de {eur(st.closing)}) : import refusé</span>}
             </div>
             <p className="text-xs text-ink-muted">
               {rows.length} opérations{rows.some((r) => r.dup) ? `, dont ${rows.filter((r) => r.dup).length} déjà importées (ignorées)` : ''}. Catégories proposées d’après le commerçant : corrige-les, l’appli s’en souviendra.
@@ -120,7 +120,7 @@ export default function StatementImport({ open, onClose, onSaved, state, set }: 
                 <tbody>
                   {rows.map((r, i) => (
                     <tr key={i} className={`border-t border-line first:border-t-0 ${r.dup ? 'opacity-45' : ''}`}>
-                      <td className="whitespace-nowrap px-2.5 py-1.5 text-ink-muted">{dateFr(r.op.date).slice(0, 5)}</td>
+                      <td className="whitespace-nowrap px-2 py-1.5 text-ink-muted">{dateFr(r.op.date).slice(0, 5)}</td>
                       <td className="max-w-[220px] truncate px-1 py-1.5 text-ink" title={r.op.raw}>{r.op.label}{r.dup && <span className="ml-1 text-xs text-ink-muted">· déjà importée</span>}</td>
                       <td className="px-1 py-1">
                         <select aria-label={`Catégorie de ${r.op.label}`} value={r.category} disabled={r.dup}
@@ -129,7 +129,7 @@ export default function StatementImport({ open, onClose, onSaved, state, set }: 
                           {[...new Set([...cats, r.category])].map((c) => <option key={c} value={c}>{c}</option>)}
                         </select>
                       </td>
-                      <td className={`whitespace-nowrap px-2.5 py-1.5 text-right ${r.op.amount > 0 ? 'text-gain' : 'text-ink'}`}>{r.op.amount > 0 ? '+' : '−'}{eur(Math.abs(r.op.amount))}</td>
+                      <td className={`whitespace-nowrap px-2 py-1.5 text-right ${r.op.amount > 0 ? 'text-gain' : 'text-ink'}`}>{r.op.amount > 0 ? '+' : '−'}{eur(Math.abs(r.op.amount))}</td>
                     </tr>
                   ))}
                 </tbody>

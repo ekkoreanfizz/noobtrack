@@ -8,7 +8,7 @@ import { realizedGains } from '@/realized';
 import { eur0 } from '@/format';
 
 const box = 'flex flex-col gap-1 rounded-xl border-[1.5px] border-line bg-bg-base/40 px-4 py-3';
-const more = 'mt-auto pt-1 text-left text-[12.5px] font-semibold text-brand hover:underline';
+const more = 'mt-auto pt-1 text-left text-[12.5px] font-medium text-brand hover:underline';
 
 /**
  * « À savoir sur ce compte »: the dividends (received this year, expected over 12 months)

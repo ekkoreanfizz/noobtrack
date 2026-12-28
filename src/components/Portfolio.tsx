@@ -260,7 +260,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
 
   return (
     <CustomProvider value={custom}>
-    <div className="mx-auto flex max-w-page flex-col gap-5">
+    <div className="mx-auto flex max-w-page flex-col gap-6">
       {view === 'all' && (
         <>
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -268,7 +268,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
             <div className="flex flex-wrap items-center gap-2">
               {shownTab === 'comptes' && positions.length > 0 && (
                 <span className="num rounded-full border border-line bg-bg-card px-3 py-1 text-[12.5px] text-ink-muted" title={quotesAt ? `Cours du ${new Date(quotesAt).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).replace(...FIRST)}` : 'Les cours de tes lignes n’ont pas encore été lus'}>
-                  {refreshing ? 'cours en cours de mise à jour…' : quotesAt ? `cours ${sinceText(quotesAt)}` : 'cours pas encore lus'} · <button onClick={refreshPrices} disabled={refreshing} className="font-semibold text-brand hover:underline disabled:opacity-50" title="Relire les derniers cours de tes lignes"><RefreshCw className={`inline h-3 w-3 ${refreshing ? 'animate-spin' : ''}`} /> actualiser</button>
+                  {quotesAt ? `cours ${sinceText(quotesAt)}` : 'cours pas encore lus'} <button onClick={refreshPrices} disabled={refreshing} className="ml-2 font-medium text-brand hover:underline disabled:opacity-50" title="Relire les derniers cours de tes lignes"><RefreshCw className={`inline h-3 w-3 ${refreshing ? 'animate-spin' : ''}`} /> actualiser</button>
                 </span>
               )}
               {refreshStatus && (refreshStatus.fail > 0 || refreshStatus.missing.length > 0) && <span className="text-xs text-ink-muted">{refreshStatus.missing.length ? <MissingQuotes names={refreshStatus.missing} /> : `${refreshStatus.fail} cours non lus`}</span>}
@@ -334,7 +334,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
         {envToDelete && (
           <div>
             <p className="text-sm text-ink-muted">
-              Supprimer l'enveloppe <span className="font-semibold text-ink">{envToDelete.name}</span> ({envToDelete.kind}) ?
+              Supprimer l'enveloppe <span className="font-medium text-ink">{envToDelete.name}</span> ({envToDelete.kind}) ?
             </p>
             {(() => {
               const envOrders = state.brokerOrders.filter((o) => o.envelopeId === envToDelete.id);
@@ -344,11 +344,11 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
               if (!hasData) return null;
               if (accountEmptied(state, envToDelete)) return <p className="mt-3 text-xs text-ink-muted">Ce compte est vide : ses opérations restent dans l’historique, pour que tes gains et ton épargne restent justes.</p>;
               return (
-                <div className="mt-3 rounded-lg border border-accent-amber/30 bg-accent-amber/10 px-3 py-2.5 space-y-1.5">
-                  <p className="text-xs font-semibold text-accent-amber">Les éléments suivants seront également supprimés :</p>
-                  {envOrders.length > 0 && <p className="text-xs text-ink-muted flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-accent-amber" /> {envOrders.length} transaction{envOrders.length > 1 ? 's' : ''}</p>}
-                  {envHoldings.length > 0 && <p className="text-xs text-ink-muted flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-accent-amber" /> {envHoldings.length} position{envHoldings.length > 1 ? 's' : ''}</p>}
-                  {envDcas.length > 0 && <p className="text-xs text-ink-muted flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-accent-amber" /> {envDcas.length} versement{envDcas.length > 1 ? 's' : ''} programmé{envDcas.length > 1 ? 's' : ''}</p>}
+                <div className="mt-3 rounded-lg border border-accent-amber/30 bg-accent-amber/10 px-3 py-2 space-y-2">
+                  <p className="text-xs font-medium text-accent-amber">Les éléments suivants seront également supprimés :</p>
+                  {envOrders.length > 0 && <p className="text-xs text-ink-muted flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full bg-accent-amber" /> {envOrders.length} transaction{envOrders.length > 1 ? 's' : ''}</p>}
+                  {envHoldings.length > 0 && <p className="text-xs text-ink-muted flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full bg-accent-amber" /> {envHoldings.length} position{envHoldings.length > 1 ? 's' : ''}</p>}
+                  {envDcas.length > 0 && <p className="text-xs text-ink-muted flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full bg-accent-amber" /> {envDcas.length} versement{envDcas.length > 1 ? 's' : ''} programmé{envDcas.length > 1 ? 's' : ''}</p>}
                 </div>
               );
             })()}

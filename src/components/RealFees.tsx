@@ -42,7 +42,7 @@ export default function RealFees({ envs, state, positions, cashEur, year }: {
     <div>
       <div className="flex items-baseline justify-between gap-2">
         <h2 className="text-[15px] font-semibold text-ink">Frais réels {year}</h2>
-        <span className="num font-semibold text-ink">{eur(total)}</span>
+        <span className="num font-medium text-ink">{eur(total)}</span>
       </div>
       <GlideBox order={rows.map((r) => r.e.id).join()}>
       <table className="num mt-2 w-full text-[13px]">

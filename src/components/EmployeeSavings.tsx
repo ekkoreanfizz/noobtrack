@@ -123,11 +123,11 @@ export default function EmployeeSavings({ state, set, year }: { state: AppState;
   })));
 
   const card = DASH_FRAME, opened = plans.findIndex((p) => p.id === detail), alone = plans.length === 1;
-  const btn = 'rounded-full border-[1.5px] border-line-strong/60 bg-bg-card px-4 py-1.5 text-[13px] font-semibold text-ink hover:bg-bg-hover';
-  const tile = 'rounded-xl border-[1.5px] border-line bg-bg-hover/60 px-3 py-2.5';
+  const btn = 'rounded-full border-[1.5px] border-line-strong/60 bg-bg-card px-4 py-1.5 text-[13px] font-medium text-ink hover:bg-bg-hover';
+  const tile = 'rounded-xl border-[1.5px] border-line bg-bg-hover/60 px-3 py-2';
 
   return (
-    <div className="mx-auto flex max-w-page flex-col gap-4">
+    <div className="mx-auto flex max-w-page flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-display text-[22px] font-semibold text-ink">Épargne salariale</h1>
         <button onClick={openAdd} className={btn}>+ Ajouter un plan</button>
@@ -154,12 +154,12 @@ export default function EmployeeSavings({ state, set, year }: { state: AppState;
             const cap = pass ? (pass * capRate) / 100 : undefined;
             const Icon = retire ? Landmark : Briefcase;
             return (
-              <section key={p.id} data-glide={p.id} style={{ order: i * 2 }} className={`${card} flex flex-col px-5 py-4 ${detail === p.id ? '!border-brand' : ''}`}>
-                <div className={alone ? 'grid items-start gap-x-10 lg:grid-cols-2' : ''}>
+              <section key={p.id} data-glide={p.id} style={{ order: i * 2 }} className={`${card} flex flex-col px-6 py-4 ${detail === p.id ? '!border-brand' : ''}`}>
+                <div className={alone ? 'grid items-start gap-x-12 lg:grid-cols-2' : ''}>
                 <div>
                 <div className="flex items-start justify-between gap-2">
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <span aria-hidden="true" className={`grid h-[30px] w-[30px] shrink-0 place-items-center rounded-lg ${retire ? 'bg-[#e3eef3] text-accent-blue' : 'bg-[#eef0e3] text-accent-teal'}`}><Icon size={15} /></span>
+                  <div className="flex min-w-0 items-center gap-2">
+                    <span aria-hidden="true" className={`shrink-0 ${retire ? 'text-accent-blue' : 'text-accent-teal'}`}><Icon size={18} /></span>
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2"><h2 className="text-base font-semibold text-ink">{p.name}</h2>{p.name !== p.kind && <span className="rounded-full bg-bg-hover px-2 py-px text-[11px] font-medium text-ink-muted">{p.kind}</span>}</div>
                       <div className="num text-[13px] text-ink-muted">{[p.manager && `chez ${p.manager}`, p.balanceDate && `relevé du ${dateFr(p.balanceDate)}`].filter(Boolean).join(' · ')}</div>
@@ -172,16 +172,16 @@ export default function EmployeeSavings({ state, set, year }: { state: AppState;
                     { label: 'Supprimer le plan', danger: true, onClick: () => setToDelete(p) },
                   ]} />
                 </div>
-                <div className="font-display num mt-2.5 text-[28px] font-semibold text-ink">{eur(p.balance)}</div>
-                <div className="mt-2.5 h-2.5 overflow-hidden rounded-full bg-line-soft"><div className={`h-full rounded-full transition-[width] duration-500 ${retire ? 'bg-accent-blue' : 'bg-accent-teal'}`} style={{ width: `${av !== undefined && p.balance > 0 ? (av / p.balance) * 100 : 0}%` }} /></div>
-                <div className="num mt-1.5 flex flex-wrap justify-between gap-x-3 text-[12.5px] text-ink-muted">
+                <div className="font-display num mt-3 text-[28px] font-semibold text-ink">{eur(p.balance)}</div>
+                <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-line-soft"><div className={`h-full rounded-full transition-[width] duration-500 ${retire ? 'bg-accent-blue' : 'bg-accent-teal'}`} style={{ width: `${av !== undefined && p.balance > 0 ? (av / p.balance) * 100 : 0}%` }} /></div>
+                <div className="num mt-2 flex flex-wrap justify-between gap-x-3 text-[12.5px] text-ink-muted">
                   {retire && !av ? <><span>bloqué jusqu’à la retraite</span><span title="Achat de la résidence principale, invalidité, fin de droits au chômage…">sauf cas prévus</span></>
                     : av !== undefined ? <><span>{eur0(av)} disponibles</span><span>{eur0(p.balance - av)} bloqués</span></>
-                      : <><span>part disponible non renseignée</span><button onClick={() => openMove(p.id, 'releve')} className="font-semibold text-brand hover:underline">L’ajouter</button></>}
+                      : <><span>part disponible non renseignée</span><button onClick={() => openMove(p.id, 'releve')} className="font-medium text-brand hover:underline">L’ajouter</button></>}
                 </div>
                 </div>
                 <div>
-                <div className="num mt-3.5 grid grid-cols-2 gap-2.5 text-[13px]">
+                <div className="num mt-4 grid grid-cols-2 gap-2 text-[13px]">
                   <div className={tile} title={`Tes versements : ${eur(mine)} · de ton entreprise : ${eur(company)}`}>
                     <div className="text-ink-muted">Mis en {y}</div>
                     <div className="font-display text-[17px] font-semibold text-ink">{mine + company > 0.5 ? `+${eur0(mine + company)}` : '—'}</div>
@@ -197,13 +197,13 @@ export default function EmployeeSavings({ state, set, year }: { state: AppState;
                   </div>
                 </div>
                 <PlanFunds plan={p} onEdit={() => setFundsOf(p.id)} />
-                {retire && <p className="mt-2.5 text-[12.5px] text-ink-muted">{p.kind === 'PERCO' ? 'Ancien PERCO : tes versements volontaires ne se déduisent pas de ton revenu. Ceux d’un PER collectif, si.' : 'Tes versements volontaires peuvent se déduire de ton revenu (plafond PER) : ils sont repris dans Fiscalité.'}</p>}
+                {retire && <p className="mt-3 text-[12.5px] text-ink-muted">{p.kind === 'PERCO' ? 'Ancien PERCO : tes versements volontaires ne se déduisent pas de ton revenu. Ceux d’un PER collectif, si.' : 'Tes versements volontaires peuvent se déduire de ton revenu (plafond PER) : ils sont repris dans Fiscalité.'}</p>}
                 </div>
                 </div>
                 <div className="mt-auto flex flex-wrap items-center gap-2 pt-3.5">
                   <button onClick={() => openMove(p.id)} className="btn-primary rounded-full py-1.5 text-[13px]">Verser</button>
                   <button onClick={() => openMove(p.id, 'releve')} className={btn}>{p.funds?.length ? 'Mettre à jour les fonds' : 'Mettre à jour le solde'}</button>
-                  <button onClick={() => setDetail(detail === p.id ? null : p.id)} aria-expanded={detail === p.id} className="ml-auto flex items-center gap-1 text-[13px] font-semibold text-brand hover:underline">Mouvements et années <ChevronDown size={14} className={`transition-transform ${detail === p.id ? 'rotate-180' : ''}`} /></button>
+                  <button onClick={() => setDetail(detail === p.id ? null : p.id)} aria-expanded={detail === p.id} className="ml-auto flex items-center gap-1 text-[13px] font-medium text-brand hover:underline">Mouvements et années <ChevronDown size={14} className={`transition-transform ${detail === p.id ? 'rotate-180' : ''}`} /></button>
                 </div>
               </section>
             );
@@ -222,7 +222,7 @@ export default function EmployeeSavings({ state, set, year }: { state: AppState;
       {undo && (
         <div role="status" className="num fixed inset-x-4 bottom-24 z-50 flex items-center justify-between gap-4 rounded-lg bg-ink px-4 py-3 text-sm text-bg-base shadow-xl md:inset-x-auto md:bottom-7 md:left-1/2 md:-translate-x-1/2">
           {undo.label}
-          <button onClick={() => { undo.restore(); setUndo(null); }} className="font-semibold text-[#E9C9A8] hover:underline">Annuler</button>
+          <button onClick={() => { undo.restore(); setUndo(null); }} className="font-medium text-[#E9C9A8] hover:underline">Annuler</button>
         </div>
       )}
     </div>

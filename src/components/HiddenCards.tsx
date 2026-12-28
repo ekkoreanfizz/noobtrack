@@ -5,7 +5,7 @@ export default function HiddenCards({ names, onEdit }: { names: string[]; onEdit
   return (
     <p className="text-center text-[12.5px] text-ink-muted">
       {names.length} carte{s} masquée{s} ({names.join(', ')}) ·{' '}
-      <button type="button" onClick={onEdit} className="font-semibold text-brand hover:underline">Personnaliser</button>
+      <button type="button" onClick={onEdit} className="font-medium text-brand hover:underline">Personnaliser</button>
     </p>
   );
 }

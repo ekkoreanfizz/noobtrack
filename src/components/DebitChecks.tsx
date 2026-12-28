@@ -39,7 +39,7 @@ export default function DebitChecks({ state, set }: { state: AppState; set: (fn:
     <div className="num">
       {checks.length > 0 ? (
         <>
-          <ul className="-mt-1.5">
+          <ul className="-mt-2">
             {checks.map((c) => {
               const why = reason(c);
               return (
@@ -49,7 +49,7 @@ export default function DebitChecks({ state, set }: { state: AppState; set: (fn:
                     <span title={why.tip} className="ml-3 text-[12.5px] text-accent-amber"><span aria-hidden>●</span> {why.text}</span>
                   </div>
                   <span className="text-right text-ink">{c.ops.length > 1 && <span className="text-ink-muted">{c.ops.length} × </span>}{eur(-c.ops[0].amount)}</span>
-                  <button onClick={() => normal(c.id)} aria-label={`C’est normal : ${c.label}`} title="Retire cette ligne de la liste" className="rounded-full border-[1.5px] border-line-strong/60 bg-bg-card px-3 py-1 text-[12.5px] font-semibold text-ink hover:bg-bg-hover">C’est normal</button>
+                  <button onClick={() => normal(c.id)} aria-label={`C’est normal : ${c.label}`} title="Retire cette ligne de la liste" className="rounded-full border-[1.5px] border-line-strong/60 bg-bg-card px-3 py-1 text-[12.5px] font-medium text-ink hover:bg-bg-hover">C’est normal</button>
                 </li>
               );
             })}
@@ -60,7 +60,7 @@ export default function DebitChecks({ state, set }: { state: AppState; set: (fn:
         <p className="text-[13px] text-ink-muted">Rien d’inhabituel. L’appli cherche ici un montant pris deux fois, un premier prélèvement et un montant bien plus haut que d’habitude.</p>
       )}
       {months(state) < 3 && <p className="mt-2 text-[12.5px] text-ink-muted">Avec au moins 3 mois de relevés, l’appli repère aussi les nouveaux noms et les montants inhabituels.</p>}
-      {hidden.length > 0 && <p className="mt-2 text-[12.5px] text-ink-muted">{hidden.length} ligne{hidden.length > 1 ? 's' : ''} notée{hidden.length > 1 ? 's' : ''} normale{hidden.length > 1 ? 's' : ''} par toi. <button onClick={back} className="font-semibold text-brand hover:underline">Remettre</button></p>}
+      {hidden.length > 0 && <p className="mt-2 text-[12.5px] text-ink-muted">{hidden.length} ligne{hidden.length > 1 ? 's' : ''} notée{hidden.length > 1 ? 's' : ''} normale{hidden.length > 1 ? 's' : ''} par toi. <button onClick={back} className="font-medium text-brand hover:underline">Remettre</button></p>}
     </div>
   );
 }

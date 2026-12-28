@@ -21,17 +21,17 @@ export default function SectorRace({ view, period, picked, onPick }: { view: Sec
           const Icon = SECTOR_ICON[l.name], on = l.name === picked, up = g.gap >= 0, w = (Math.abs(g.gap) / max) * 76, v = l.value?.verdict;
           return (
             <button key={l.name} type="button" aria-pressed={on} onClick={() => onPick(l.name)} className={`grid min-h-[42px] w-full grid-cols-[150px_1fr] items-center rounded-xl px-2 text-left ${on ? 'bg-bg-hover/80' : 'hover:bg-bg-hover/40'}`}>
-              <span className="flex items-center gap-2.5">
+              <span className="flex items-center gap-2">
                 <Icon size={17} strokeWidth={1.8} className={on ? 'text-brand' : 'text-ink-muted'} aria-hidden="true" />
                 <span className="leading-tight">
-                  <span className={`block text-[13.5px] text-ink ${on ? 'font-semibold' : 'font-medium'}`}>{SECTORS[l.name].short}</span>
+                  <span className={`block text-[13.5px] text-ink ${on ? 'font-medium' : 'font-medium'}`}>{SECTORS[l.name].short}</span>
                   {(v === 'bas' || v === 'haut') && <span className="block text-[11.5px] text-ink-muted">{v === 'bas' ? 'moins cher' : 'plus cher'}</span>}
                 </span>
               </span>
               <span className="relative h-full">
                 <span className="absolute inset-y-0 left-1/2 w-px bg-line-strong" />
                 <span className={`absolute top-1/2 h-[18px] -translate-y-1/2 ${up ? 'left-1/2 rounded-r-md bg-gain' : 'right-1/2 rounded-l-md bg-accent-red'} ${g.move === 'stable' ? 'opacity-30' : on ? 'opacity-90' : 'opacity-60'}`} style={{ width: `${w / 2}%` }} />
-                <span className={`absolute top-1/2 -translate-y-1/2 text-[13px] font-semibold text-ink ${up ? 'pl-2' : 'pr-2'}`} style={up ? { left: `${50 + w / 2}%` } : { right: `${50 + w / 2}%` }}>{signed(g.gap)}</span>
+                <span className={`absolute top-1/2 -translate-y-1/2 text-[13px] font-medium text-ink ${up ? 'pl-2' : 'pr-2'}`} style={up ? { left: `${50 + w / 2}%` } : { right: `${50 + w / 2}%` }}>{signed(g.gap)}</span>
               </span>
             </button>
           );

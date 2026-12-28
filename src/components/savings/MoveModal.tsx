@@ -28,24 +28,24 @@ export default function MoveModal({ start, accounts, todayIso, onClose, onSave }
     if (move.side === 'out' && !move.inBalance && amount > acc.balance + 1e-9) { setError(`Le solde de ${acc.name} est de ${eur(acc.balance)} : impossible de retirer plus.`); return; }
     onSave({ id: uid(), date: move.date || todayIso, accountId: acc.id, amount: signed, ...(move.inBalance ? { inBalance: true } : {}), ...(move.side === 'interest' ? { interest: true } : {}) }, delta);
   };
-  const seg = (on: boolean) => `flex-1 rounded-md py-1.5 ${on ? 'bg-bg-card font-semibold text-ink shadow-sm' : 'text-ink-muted'}`;
+  const seg = (on: boolean) => `flex-1 rounded-md py-1.5 ${on ? 'bg-bg-card font-medium text-ink shadow-sm' : 'text-ink-muted'}`;
   return (
     <Modal side open onClose={onClose} title={move.inBalance ? 'Ancien mouvement' : 'Intérêts reçus'} maxWidth="max-w-md">
-      <div className="flex flex-col gap-3.5">
+      <div className="flex flex-col gap-4">
         {move.inBalance && <div role="radiogroup" aria-label="Sens" className="flex gap-1 rounded-lg bg-bg-hover p-1 text-sm">
           {SIDES.map((s) => (
             <button key={s.k} role="radio" aria-checked={move.side === s.k} onClick={() => { setError(null); setMove({ ...move, side: s.k }); }} className={seg(move.side === s.k)}>{s.label}</button>
           ))}
         </div>}
         <div className="grid grid-cols-[minmax(0,1fr)_150px] gap-3">
-          <label className="block"><span className="mb-1.5 block text-[12.5px] text-ink-muted">Livret</span>
+          <label className="block"><span className="mb-2 block text-[12.5px] text-ink-muted">Livret</span>
             <select value={move.accountId} onChange={(e) => { setError(null); setMove({ ...move, accountId: e.target.value }); }} className="input-base w-full">
               {accounts.map((a) => <option key={a.id} value={a.id}>{a.name} · {eur0(a.balance)}</option>)}
             </select></label>
-          <label className="block"><span className="mb-1.5 block text-[12.5px] text-ink-muted">Date</span>
+          <label className="block"><span className="mb-2 block text-[12.5px] text-ink-muted">Date</span>
             <input type="date" value={move.date} max={todayIso} onChange={(e) => setMove({ ...move, date: e.target.value })} className="input-base w-full" /></label>
         </div>
-        <label className="block"><span className="mb-1.5 block text-[12.5px] text-ink-muted">Montant (€)</span>
+        <label className="block"><span className="mb-2 block text-[12.5px] text-ink-muted">Montant (€)</span>
           <input inputMode="decimal" autoFocus value={move.amount} onChange={(e) => { setError(null); setMove({ ...move, amount: e.target.value.replace(/[^\d.,\s]/g, '') }); }}
             onKeyDown={(e) => { if (e.key === 'Enter') submit(); }} placeholder="0" className="input-base num w-full text-right" /></label>
         <p className="text-[13px] text-ink-muted">{move.inBalance ? 'Le solde ne bouge pas : il contient déjà ce mouvement. Il servira à la courbe et au total de l’année.' : 'Le solde du livret monte de ce montant.'}</p>

@@ -21,7 +21,7 @@ import CompanyFinder from '@/components/scores/CompanyFinder';
 import { useTitleSheet } from '@/components/analysis/useTitleSheet';
 import { DASH_FRAME } from '@/components/dashboard/DashCard';
 
-const card = `${DASH_FRAME} px-5 py-4 sm:px-6`;
+const card = `${DASH_FRAME} px-6 py-4`;
 type View = 'mine' | 'find';
 const VIEWS: { id: View; label: string }[] = [{ id: 'mine', label: 'Mes titres' }, { id: 'find', label: 'Entreprises notées' }];
 const pct = (v: number, d = 1) => `${v >= 0 ? '+' : '−'}${fr(Math.abs(v), d)}\u00a0%`;
@@ -73,7 +73,7 @@ export default function Analysis({ state, set }: { state: AppState; set: (fn: (p
   const hasLines = state.brokerOrders.some((o) => o.ticker !== 'DEPOT' && o.ticker !== 'DCA');
 
   return (
-    <div className="mx-auto flex max-w-page flex-col gap-4">
+    <div className="mx-auto flex max-w-page flex-col gap-6">
       <div>
         <h1 className="font-display text-[22px] font-semibold text-ink">Mes titres</h1>
         <p className="text-[13px] text-ink-muted">Ce qui bouge sur tes lignes, le verdict de chacune, et la fiche de n’importe quel titre.</p>
@@ -84,16 +84,16 @@ export default function Analysis({ state, set }: { state: AppState; set: (fn: (p
       {titles.length > 0 && <TodayList titles={titles} />}
       <AlertsCard state={state} onOpen={(symbol, name) => { const t = titles.find((x) => x.symbol === symbol); if (t) t.open(); else void found.pick({ symbol, name }); }} />
         {!hasLines ? (
-          <section className={`${card} text-center`}><p className="text-[15px] font-semibold text-ink">Ajoute une première ligne</p>
+          <section className={`${card} text-center`}><p className="text-[15px] font-medium text-ink">Ajoute une première ligne</p>
             <p className="mt-1 text-[13px] text-ink-muted">Dès que tu as une action ou un ETF dans Investissements, tu verras ici ce qui bouge et le verdict de chaque titre. En attendant, cherche un titre en haut de la page.</p></section>
         ) : (
           <>
             <section className={card} aria-label="Tes titres">
-              <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 className="text-[15px] font-semibold text-ink">Tes titres · {lines.length}</h2>
+              <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 className="text-[15px] font-semibold text-ink">Tes titres <span className="num font-normal text-ink-muted">{lines.length}</span></h2>
                 <span className="text-xs text-ink-muted">PEA et comptes-titres · clique sur un titre pour sa fiche complète</span></div>
               <p className="mt-1 text-[11.5px] text-ink-faint">Règles fixes, ni avis ni conseil.</p>
               {status === 'loading' && !results ? <Loading text="Lecture de tes titres…" className="mt-3" /> : allFailed || !lines.length ? (
-                <p className="mt-3 text-[13px] text-ink-muted">Tes titres n’ont pas pu être lus sur Yahoo Finance (connexion, ou tickers inconnus). <button onClick={load} className="font-semibold text-brand hover:underline">Réessayer</button></p>
+                <p className="mt-3 text-[13px] text-ink-muted">Tes titres n’ont pas pu être lus sur Yahoo Finance (connexion, ou tickers inconnus). <button onClick={load} className="font-medium text-brand hover:underline">Réessayer</button></p>
               ) : (
                 <div className="mt-3 grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr))]">
                   {lines.map((l) => (

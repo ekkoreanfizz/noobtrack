@@ -46,45 +46,45 @@ export default function NewAccountForm({ state, set, fx, onClose }: {
   };
 
   return (
-        <section className={`${card} p-5`}>
+        <section className={`${card} p-6`}>
           <h2 className="text-[15px] font-semibold text-ink mb-3">Nouveau compte</h2>
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            <label className="block"><span className="label-cap mb-1.5 block">Nom</span>
+            <label className="block"><span className="label-cap mb-2 block">Nom</span>
               <input type="text" value={envForm.name} onChange={(e) => setEnvForm({ ...envForm, name: e.target.value })} placeholder="Ex. PEA Bourso" className="input-base w-full" /></label>
-            <label className="block"><span className="label-cap mb-1.5 block">Type</span>
+            <label className="block"><span className="label-cap mb-2 block">Type</span>
               <select value={envForm.kind} onChange={(e) => setEnvKind(e.target.value as BrokerEnvelope['kind'])} className="input-base w-full">
                 <option>PEA</option><option>CTO</option><option>PEA-PME</option><option>Assurance Vie</option><option>PER</option>
               </select></label>
             {isContractKind(envForm.kind) ? (
               <>
-                <label className="block"><span className="label-cap mb-1.5 block">Contrat</span>
+                <label className="block"><span className="label-cap mb-2 block">Contrat</span>
                   <select value={envForm.contractId} onChange={(e) => { const p = contractPreset(e.target.value); setEnvForm({ ...envForm, contractId: e.target.value, mode: p?.modes[0].id ?? 'libre' }); }} className="input-base w-full">
                     {presetsFor(envForm.kind).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
                     <option value={OTHER_CONTRACT}>Autre contrat</option>
                   </select></label>
                 {contractPreset(envForm.contractId) && (
-                  <label className="block"><span className="label-cap mb-1.5 block">Gestion</span>
+                  <label className="block"><span className="label-cap mb-2 block">Gestion</span>
                     <select value={envForm.mode} onChange={(e) => setEnvForm({ ...envForm, mode: e.target.value })} className="input-base w-full">
                       {contractPreset(envForm.contractId)!.modes.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
                     </select></label>
                 )}
               </>
             ) : (
-              <label className="block"><span className="label-cap mb-1.5 block">Frais de courtage</span>
+              <label className="block"><span className="label-cap mb-2 block">Frais de courtage</span>
                 <select value={envForm.brokerId} onChange={(e) => setEnvForm({ ...envForm, brokerId: e.target.value })} className="input-base w-full">
                   {Object.values(state.brokerFeeProfiles).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
                 </select></label>
             )}
             {allowsUsd(envForm.kind) && (
-              <label className="block"><span className="label-cap mb-1.5 block">Devise du compte</span>
+              <label className="block"><span className="label-cap mb-2 block">Devise du compte</span>
                 <select value={envForm.currency} onChange={(e) => { const c = e.target.value as 'EUR' | 'USD'; setEnvForm({ ...envForm, currency: c }); if (c === 'USD') void refreshFx(); }} className="input-base w-full">
                   <option value="EUR">€ Euro</option><option value="USD">$ Dollar US</option>
                 </select></label>
             )}
-            <label className="block"><span className="label-cap mb-1.5 block">Liquidités au départ ({envForm.currency === 'USD' && allowsUsd(envForm.kind) ? '$' : '€'})</span>
+            <label className="block"><span className="label-cap mb-2 block">Liquidités au départ ({envForm.currency === 'USD' && allowsUsd(envForm.kind) ? '$' : '€'})</span>
               <DecimalInput value={envForm.cash} onChange={(e) => setEnvForm({ ...envForm, cash: e.target.value })} placeholder="0" className="input-base w-full" /></label>
             {allowsUsd(envForm.kind) && envForm.currency === 'USD' && !fx && (
-              <label className="block"><span className="label-cap mb-1.5 block">Taux du jour : 1 € =</span>
+              <label className="block"><span className="label-cap mb-2 block">Taux du jour : 1 € =</span>
                 <DecimalInput step="0.0001" value={envForm.fxRate} onChange={(e) => setEnvForm({ ...envForm, fxRate: e.target.value })} placeholder="ex. 1,08" className="input-base w-full" /></label>
             )}
           </div>
@@ -95,7 +95,7 @@ export default function NewAccountForm({ state, set, fx, onClose }: {
             const p = contractPreset(envForm.contractId);
             if (!p) {
               const f = (k: keyof ContractFees, label: string) => (
-                <label key={k} className="block"><span className="label-cap mb-1.5 block">{label}</span>
+                <label key={k} className="block"><span className="label-cap mb-2 block">{label}</span>
                   <input inputMode="decimal" value={envForm.custom[k]} onChange={(e) => setEnvForm({ ...envForm, custom: { ...envForm.custom, [k]: e.target.value } })} placeholder="0" className="input-base num w-full text-right" /></label>
               );
               return (
@@ -109,7 +109,7 @@ export default function NewAccountForm({ state, set, fx, onClose }: {
             }
             const m = p.modes.find((x) => x.id === envForm.mode) ?? p.modes[0];
             return (
-              <div className="mt-3 rounded-lg bg-bg-base px-3.5 py-3 text-[13px] text-ink">
+              <div className="mt-3 rounded-lg bg-bg-base px-4 py-3 text-[13px] text-ink">
                 <div>{contractSummary(feesOf(p.id, m.id))}</div>
                 <div className="mt-1 text-xs text-ink-muted">{[m.note, p.note, `Source : ${p.source}, relevé le ${p.asOf.split('-').reverse().join('/')}. Modifiable ensuite sur le compte.`].filter(Boolean).join(' ')}</div>
               </div>

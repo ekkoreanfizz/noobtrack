@@ -5,15 +5,15 @@ export default function ReviewList({ items }: { items: ReviewItem[] }) {
   return (
     <div>
       {items.map((it, i) => (
-        <div key={it.id} className={`grid grid-cols-[minmax(0,1fr)] gap-x-5 gap-y-1 py-3 ${i ? 'border-t border-line' : ''} sm:grid-cols-[minmax(0,1fr)_auto]`}>
+        <div key={it.id} className={`grid grid-cols-[minmax(0,1fr)] gap-x-6 gap-y-1 py-3 ${i ? 'border-t border-line' : ''} sm:grid-cols-[minmax(0,1fr)_auto]`}>
           <div>
-            <div className="font-semibold text-ink">{it.kind === 'ok' && <span className="mr-1.5 text-gain" aria-hidden="true">✓</span>}{it.title}</div>
+            <div className="font-medium text-ink">{it.kind === 'ok' && <span className="mr-1.5 text-gain" aria-hidden="true">✓</span>}{it.title}</div>
             <div className="num mt-0.5 text-[13px] text-ink-muted">{it.text}</div>
             {it.caveat && <div className="mt-0.5 text-xs text-ink-muted">{it.caveat}</div>}
           </div>
           {it.gain && (
             <div className="num sm:text-right">
-              <div className="text-[17px] font-semibold text-ink">{it.gain}</div>
+              <div className="text-[17px] font-medium text-ink">{it.gain}</div>
               <div className="max-w-[170px] text-xs text-ink-muted sm:ml-auto">{it.gainNote}</div>
             </div>
           )}

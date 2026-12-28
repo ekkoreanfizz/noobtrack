@@ -8,13 +8,13 @@ import { Answer, NumberField, NumberRow, str } from '@/components/future/fields'
 import SavingsCurve from '@/components/future/SavingsCurve';
 
 const pctText = (v: number) => `${str(v)}\u00a0%`;
-const Toggle = ({ on, onClick }: { on: boolean; onClick: () => void }) => <button type="button" aria-expanded={on} onClick={onClick} className="text-[13px] font-semibold text-brand hover:underline">{on ? 'Terminé' : 'Modifier'}</button>;
+const Toggle = ({ on, onClick }: { on: boolean; onClick: () => void }) => <button type="button" aria-expanded={on} onClick={onClick} className="text-[13px] font-medium text-brand hover:underline">{on ? 'Terminé' : 'Modifier'}</button>;
 const HELP = {
   inflation: 'La hausse des prix. Avec 2\u00a0% par an, ce qui coûte 100\u00a0€ aujourd’hui coûtera 102\u00a0€ dans un an. Elle est déjà retirée des montants de cette page.',
   rates: 'Ce que tes placements gagnent en moyenne chaque année, avant l’inflation, dans les trois scénarios\u00a0: prudent, moyen et favorable. Ce sont des hypothèses.',
   draw: 'Le nombre d’années pendant lesquelles tu te verses cette épargne, à partir de ton départ. À la fin, il n’en reste plus.',
 };
-const INFO = <>montant net, à lire sur <a href="https://www.info-retraite.fr/portail-info/services/mon-estimation-retraite" target="_blank" rel="noreferrer" className="font-semibold text-brand hover:underline">info-retraite.fr</a></>;
+const INFO = <>montant net, à lire sur <a href="https://www.info-retraite.fr/portail-info/services/mon-estimation-retraite" target="_blank" rel="noreferrer" className="font-medium text-brand hover:underline">info-retraite.fr</a></>;
 
 /** Tab « Retraite »: what the pension and the savings would give each month, against what the user wants. */
 export default function RetirementTab({ state, set }: { state: AppState; set: (fn: (p: AppState) => AppState) => void }) {
@@ -39,14 +39,14 @@ export default function RetirementTab({ state, set }: { state: AppState; set: (f
   const livretText = `${fr(parts.livretRate, 1)}\u00a0% par an`;
   return (
     <>
-      <section aria-label="À la retraite" className={`${BAND_CLASS} page-band grid content-between gap-7 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]`}>
+      <section aria-label="À la retraite" className={`${BAND_CLASS} page-band grid content-between gap-6 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]`}>
         <div>
           <div className="text-[13px] text-[#e9dccd]">À la retraite, chaque mois</div>
           <div className="font-display num mt-1 text-[40px] font-semibold leading-tight tracking-tight sm:text-[50px]">{r ? eur0(r.total) : '—'}</div>
           {r ? (
             <>
               <div className="num text-[13px] text-[#e9dccd]">en euros d’aujourd’hui, {r.years > 0 ? `dans ${plural(r.years, 'an')}` : 'dès maintenant'}</div>
-              {gap !== null && <span className={`num mt-3 inline-block rounded-full px-3 py-0.5 text-[13px] font-semibold ${gap >= 0 ? 'bg-[#c9f0d6] text-[#17492b]' : 'bg-[#ffd8a8] text-[#5c3a08]'}`}>{gap >= 0 ? `${eur0(gap)} de plus que ton but` : `il manque ${eur0(-gap)} pour ton but`}</span>}
+              {gap !== null && <span className={`num mt-3 inline-block rounded-full px-3 py-0.5 text-[13px] font-medium ${gap >= 0 ? 'bg-[#c9f0d6] text-[#17492b]' : 'bg-[#ffd8a8] text-[#5c3a08]'}`}>{gap >= 0 ? `${eur0(gap)} de plus que ton but` : `il manque ${eur0(-gap)} pour ton but`}</span>}
             </>
           ) : <p className="mt-1 text-[13px] text-[#e9dccd]">Réponds aux questions juste en dessous : ton âge, ton âge de départ et ta pension.</p>}
         </div>
@@ -59,12 +59,12 @@ export default function RetirementTab({ state, set }: { state: AppState; set: (f
                 {r.fromSavings > 0 && <span className="bg-[#c4cf8f]" style={{ width: `${(r.fromSavings / top) * 100}%` }} title={`Ton épargne : ${eur0(r.fromSavings)}`} />}
               </div>
               {r.wanted > 0 && <><i aria-hidden="true" className="absolute -bottom-2 -top-2 border-l-2 border-dashed border-white" style={{ left: `calc(${(r.wanted / top) * 100}% - 1px)` }} />
-                <span className="absolute -top-7 whitespace-nowrap text-[12.5px] font-semibold" style={r.wanted / top > 0.8 ? { right: `${100 - (r.wanted / top) * 100}%` } : { left: `${(r.wanted / top) * 100}%` }}>ton but : {eur0(r.wanted)}</span></>}
+                <span className="absolute -top-7 whitespace-nowrap text-[12.5px] font-medium" style={r.wanted / top > 0.8 ? { right: `${100 - (r.wanted / top) * 100}%` } : { left: `${(r.wanted / top) * 100}%` }}>ton but : {eur0(r.wanted)}</span></>}
             </div>
             {/* Under the bar, not in it: a small share would cut its amount. */}
             <div className="num mt-4 flex flex-wrap gap-x-6 gap-y-1 text-[15px] text-[#e9dccd]">
-              {r.pension > 0 && <span className="whitespace-nowrap"><span className="text-[#e8d5c0]">●</span> Pension <b className="font-semibold text-white">{eur0(r.pension)}</b></span>}
-              {r.fromSavings > 0 && <span className="whitespace-nowrap"><span className="text-[#c4cf8f]">●</span> Ton épargne <b className="font-semibold text-white">{eur0(r.fromSavings)}</b></span>}
+              {r.pension > 0 && <span className="whitespace-nowrap"><span className="text-[#e8d5c0]">●</span> Pension <b className="font-medium text-white">{eur0(r.pension)}</b></span>}
+              {r.fromSavings > 0 && <span className="whitespace-nowrap"><span className="text-[#c4cf8f]">●</span> Ton épargne <b className="font-medium text-white">{eur0(r.fromSavings)}</b></span>}
             </div>
           </div>
         )}
@@ -74,8 +74,8 @@ export default function RetirementTab({ state, set }: { state: AppState; set: (f
               const total = retirementOf(state, today, s.key)!.total, on = s.key === scenario, d = total - r.wanted;
               return (
                 <button key={s.key} type="button" role="radio" aria-checked={on} onClick={() => setScenario(s.key)} title={`Voir le détail si tes placements rapportent ${pctText(rates[s.key])} par an`}
-                  className={`num rounded-xl border-[1.5px] px-3.5 py-3 text-left transition ${on ? 'border-white bg-white/[0.16]' : 'border-white/20 bg-white/[0.07] hover:bg-white/[0.12]'}`}>
-                  <span className="block text-[13px] text-[#e9dccd]"><b className="font-semibold text-white">{s.label}</b> · {pctText(rates[s.key])} par an</span>
+                  className={`num rounded-xl border-[1.5px] px-4 py-3 text-left transition ${on ? 'border-white bg-white/[0.16]' : 'border-white/20 bg-white/[0.07] hover:bg-white/[0.12]'}`}>
+                  <span className="block text-[13px] text-[#e9dccd]"><b className="font-medium text-white">{s.label}</b> · {pctText(rates[s.key])} par an</span>
                   <span className="font-display mt-0.5 block text-[25px] font-semibold leading-tight">{eur0(total)}</span>
                   {r.wanted > 0 && <span className={`mt-0.5 block text-[12.5px] ${d < 0 ? 'text-[#ffd8a8]' : 'text-[#c9f0d6]'}`}>{d < 0 ? 'sous ton but' : 'but atteint'}</span>}
                 </button>
@@ -114,12 +114,12 @@ export default function RetirementTab({ state, set }: { state: AppState; set: (f
           <div className="mt-1">
             {supposed ? (
               <>
-                <div role="group" aria-label="Tes comptes retraite" className="border-b-[1.5px] border-line-soft py-2.5">
+                <div role="group" aria-label="Tes comptes retraite" className="border-b-[1.5px] border-line-soft py-2">
                   <div className="text-[14px] text-ink">Quels comptes sont pour ta retraite ?</div>
-                  <div className="mt-1.5 grid gap-x-7 gap-y-1 lg:grid-cols-2">
+                  <div className="mt-2 grid gap-x-6 gap-y-1 lg:grid-cols-2">
                     {accounts.map((a) => (
-                      <label key={a.id} className="num flex cursor-pointer items-center gap-2.5 rounded-lg py-1 text-[14px] text-ink">
-                        <input type="checkbox" checked={a.on} onChange={(e) => pick(a.id, e.target.checked)} className="h-[18px] w-[18px] accent-brand" />{a.name}<span className={`ml-auto ${a.on ? 'font-semibold text-ink' : 'text-ink-muted'}`}>{eur0(a.value)}</span>
+                      <label key={a.id} className="num flex cursor-pointer items-center gap-2 rounded-lg py-1 text-[14px] text-ink">
+                        <input type="checkbox" checked={a.on} onChange={(e) => pick(a.id, e.target.checked)} className="h-[18px] w-[18px] accent-brand" />{a.name}<span className={`ml-auto ${a.on ? 'font-medium text-ink' : 'text-ink-muted'}`}>{eur0(a.value)}</span>
                       </label>
                     ))}
                   </div>
@@ -127,7 +127,7 @@ export default function RetirementTab({ state, set }: { state: AppState; set: (f
                 <NumberField label="Tu mets pour ta retraite" value={p.monthly} unit="€ / mois" onChange={(v) => save({ monthly: v })} />
                 <NumberRow label="Tes placements rapportent" help={HELP.rates} unit="% / an" fields={SCENARIOS.map((s) => ({ key: s.key === 'mid' ? 'mid' : `${s.key}-${rates.mid}`, label: s.label, value: rates[s.key], onChange: (v) => set((x) => ({ ...x, retirement: withRate(x.retirement, { [s.field]: v === undefined ? undefined : Math.min(v, 15) }) })) }))} />
                 <NumberField label="Inflation" help={HELP.inflation} value={inflation} unit="% / an" onChange={(v) => save({ inflation: v === undefined ? undefined : Math.min(v, 15) })} />
-                <button type="button" onClick={() => { save({ rate: undefined, rateLow: undefined, rateHigh: undefined, inflation: undefined }); setSupposed(false); }} className="mt-2 text-[13px] font-semibold text-brand hover:underline">Revenir aux taux de départ</button>
+                <button type="button" onClick={() => { save({ rate: undefined, rateLow: undefined, rateHigh: undefined, inflation: undefined }); setSupposed(false); }} className="mt-2 text-[13px] font-medium text-brand hover:underline">Revenir aux taux de départ</button>
               </>
             ) : (
               <>

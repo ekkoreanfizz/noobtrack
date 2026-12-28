@@ -21,13 +21,13 @@ type Row = { label: string; value: string; sub?: string; tip?: string };
 function Card({ title, rows }: { title: string; rows: Row[] }) {
   if (!rows.length) return null;
   return (
-    <section className={`${DASH_FRAME} px-5 py-5 sm:px-6`} aria-label={title}>
-      <h2 className="border-b border-line pb-2.5 text-[15px] font-semibold text-ink">{title}</h2>
+    <section className={`${DASH_FRAME} p-6`} aria-label={title}>
+      <h2 className="pb-1 text-[15px] font-semibold text-ink">{title}</h2>
       <ul>
         {rows.map((r, i) => (
-          <li key={r.label} title={r.tip} className={`flex items-baseline justify-between gap-4 py-2.5 text-[14px] ${i ? 'border-t border-line' : ''}`}>
+          <li key={r.label} title={r.tip} className={`flex items-baseline justify-between gap-4 py-2 text-[14px] ${i ? 'border-t border-line' : ''}`}>
             <span className="min-w-0 text-ink">{r.label}{r.sub && <span className="text-[12.5px] text-ink-muted"> · {r.sub}</span>}</span>
-            <span className="num whitespace-nowrap text-right font-semibold text-ink">{r.value}</span>
+            <span className="num whitespace-nowrap text-right font-medium text-ink">{r.value}</span>
           </li>
         ))}
       </ul>
@@ -68,11 +68,11 @@ export default function YearStoryPage({ state, year, years, onYear, tabs }: { st
   ];
 
   return (
-    <div className="bilan-print mx-auto flex max-w-page flex-col gap-5">
+    <div className="bilan-print mx-auto flex max-w-page flex-col gap-6">
       <div>
         <div className="flex flex-wrap items-end justify-between gap-3">
           <h1 className="font-display text-[22px] font-semibold text-ink">Mon année {year}</h1>
-          <div className="no-print flex items-center gap-2.5">
+          <div className="no-print flex items-center gap-2">
             {years.length > 1 && (
               <select aria-label="Année" value={year} onChange={(e) => onYear(Number(e.target.value))} className="input-base num py-1.5">
                 {[...years].sort((x, y) => y - x).map((y) => <option key={y} value={y}>{y}</option>)}
@@ -93,7 +93,7 @@ export default function YearStoryPage({ state, year, years, onYear, tabs }: { st
         ]} />
       {partial && b.change !== null && <p className="-mt-2 text-[13px] text-ink-muted">L’appli suit ton patrimoine depuis le {day(counted)} : l’évolution et tes lignes partent de là, pas du 1er janvier. {year + 1} sera ta première année complète.</p>}
 
-      <div className="grid gap-5 md:grid-cols-2">
+      <div className="grid gap-6 md:grid-cols-2">
         <Card title="Tes placements" rows={invest} />
         <Card title="Ton épargne" rows={saving} />
       </div>

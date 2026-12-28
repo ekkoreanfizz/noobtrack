@@ -49,7 +49,7 @@ export default function AmountCurve({ rows, today, name, steps, monthly, onCard,
   const year = (d: string) => (d.slice(0, 4) === today.slice(0, 4) ? '' : ` ${d.slice(0, 4)}`);
   const bubble = chartTip({
     title: (t) => `${dayFr(msDay(Number(t)))}${year(msDay(Number(t)))}`, value: (v) => eur0(v), name: (_, p) => name(String(p.payload?.date)),
-    total: (r) => { const b = r.before as { date: string; value: number } | undefined; return b ? <><b className="font-semibold">{signed(Number(r.value) - b.value)}</b> <span className="text-ink-muted">depuis le {dayMonth(b.date)}{year(b.date)}</span></> : <span className="text-ink-muted">Premier jour de la courbe</span>; },
+    total: (r) => { const b = r.before as { date: string; value: number } | undefined; return b ? <><b className="font-medium">{signed(Number(r.value) - b.value)}</b> <span className="text-ink-muted">depuis le {dayMonth(b.date)}{year(b.date)}</span></> : <span className="text-ink-muted">Premier jour de la courbe</span>; },
   });
   const chart = (
     <AreaChart {...print} data={data} margin={{ top: 4, right: 32, left: 0, bottom: 0 }}>

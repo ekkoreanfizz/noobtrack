@@ -52,7 +52,7 @@ export default function RealEstate({ state, set }: { state: AppState; set: (fn: 
   const add = () => setShown({ what: 'add' });
 
   return (
-    <div className="mx-auto flex max-w-page flex-col gap-4">
+    <div className="mx-auto flex max-w-page flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-display text-[22px] font-semibold text-ink">Immobilier</h1>
         <button onClick={add} className="btn-primary rounded-full py-1.5 text-[13px]">+ Ajouter un bien</button>
@@ -91,7 +91,7 @@ export default function RealEstate({ state, set }: { state: AppState; set: (fn: 
         {target && (
           <div>
             <p className="text-sm text-ink">Supprimer « <strong>{target.name}</strong> » ? Son crédit et son loyer disparaîtront aussi du Budget.</p>
-            <p className="mt-1.5 text-xs text-ink-muted">{'Tu l’as vendu\u00a0? Après avoir noté l’argent sur un livret ou un compte, ouvre ses mouvements (ou son historique), menu «\u00a0⋯\u00a0», et choisis «\u00a0Argent déjà à toi\u00a0»\u00a0: il ne comptera pas comme de l’épargne nouvelle.'}</p>
+            <p className="mt-2 text-xs text-ink-muted">{'Tu l’as vendu\u00a0? Après avoir noté l’argent sur un livret ou un compte, ouvre ses mouvements (ou son historique), menu «\u00a0⋯\u00a0», et choisis «\u00a0Argent déjà à toi\u00a0»\u00a0: il ne comptera pas comme de l’épargne nouvelle.'}</p>
             <div className="mt-4 flex justify-end gap-2">
               <button onClick={close} className="btn-ghost">Annuler</button>
               <button onClick={() => {

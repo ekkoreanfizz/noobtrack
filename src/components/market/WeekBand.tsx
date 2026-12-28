@@ -30,7 +30,7 @@ export default function WeekBand({ week, failed, hasLines }: { week: Week | null
             <>
               <div className="flex flex-wrap items-baseline gap-x-3">
                 <span className="font-display num text-[40px] font-semibold leading-tight tracking-tight sm:text-[46px]">{signed(mine.eur)}</span>
-                {mine.pct !== null && <span className={`num text-[17px] font-semibold ${up(mine.pct)}`}>{pct(mine.pct, 2)}</span>}
+                {mine.pct !== null && <span className={`num text-[17px] font-medium ${up(mine.pct)}`}>{pct(mine.pct, 2)}</span>}
               </div>
               <div className="mt-0.5 text-[13px] text-[#e9dccd]"
                 title={week?.gain ? 'D’après les jours notés par l’appli, ventes et dividendes compris.' : 'L’appli n’a pas de jour noté juste avant lundi : estimation sur tes lignes d’aujourd’hui, sans les achats et ventes de la semaine.'}>
@@ -42,8 +42,8 @@ export default function WeekBand({ week, failed, hasLines }: { week: Week | null
         </div>
         {best && (
           <div className="num grid grid-cols-2 gap-x-8 text-[13px]">
-            <div className="min-w-0" title={best.name}><div className="text-xs text-[#e9dccd]">Ta meilleure ligne</div><div className="max-w-[180px] truncate font-semibold">{best.name}</div><div className={`text-[17px] font-semibold ${up(best.pct)}`}>{pct(best.pct)}</div></div>
-            {worst && <div className="min-w-0" title={worst.name}><div className="text-xs text-[#e9dccd]">Ta moins bonne</div><div className="max-w-[180px] truncate font-semibold">{worst.name}</div><div className={`text-[17px] font-semibold ${up(worst.pct)}`}>{pct(worst.pct)}</div></div>}
+            <div className="min-w-0" title={best.name}><div className="text-xs text-[#e9dccd]">Ta meilleure ligne</div><div className="max-w-[180px] truncate font-medium">{best.name}</div><div className={`text-[17px] font-medium ${up(best.pct)}`}>{pct(best.pct)}</div></div>
+            {worst && <div className="min-w-0" title={worst.name}><div className="text-xs text-[#e9dccd]">Ta moins bonne</div><div className="max-w-[180px] truncate font-medium">{worst.name}</div><div className={`text-[17px] font-medium ${up(worst.pct)}`}>{pct(worst.pct)}</div></div>}
           </div>
         )}
       </div>
@@ -51,7 +51,7 @@ export default function WeekBand({ week, failed, hasLines }: { week: Week | null
         const i = week.indices.find((x) => x.id === id);
         return i && (
           <div className={`min-w-0 rounded-r-lg border-l-[3px] px-2 py-1.5 ${i.pct >= 0 ? 'border-[#9fdcb4]' : 'border-[#f2a99f]'}`}>
-            <div className="truncate text-[13px] font-semibold">{MARKET_INDICES.find((x) => x.id === id)?.short}</div>
+            <div className="truncate text-[13px] font-medium">{MARKET_INDICES.find((x) => x.id === id)?.short}</div>
             <div className={`text-[20px] font-semibold leading-tight ${up(i.pct)}`}>{pct(i.pct)}</div>
             <div className="text-[11px] leading-snug text-[#e0cfbd]">{level(i)}</div>
           </div>

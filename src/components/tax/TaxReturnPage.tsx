@@ -21,24 +21,24 @@ export default function TaxReturnPage({ state, year, years, onYear, prof, save, 
   // An amount added by mistake and validated empty leaves the page.
   const amount = (field: ReturnField, v: number) => { setFocus(null); save({ [field]: v > 0 ? v : undefined }); };
   const lines = { declared: prof.declared, typed: prof, focus, onMark: mark, onAmount: amount };
-  const card = `${DASH_FRAME} px-5 py-5 sm:px-6`;
+  const card = `${DASH_FRAME} p-6`;
   const head = (title: string, right?: string) => (
-    <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line pb-2.5"><h2 className="text-[15px] font-semibold text-ink">{title}</h2>{right && <span className="num text-[13px] text-ink-muted">{right}</span>}</div>
+    <div className="flex flex-wrap items-baseline justify-between gap-2 pb-1"><h2 className="text-[15px] font-semibold text-ink">{title}</h2>{right && <span className="num text-[13px] text-ink-muted">{right}</span>}</div>
   );
   const done = count(r.todo);
   return (
-    <div className="mx-auto flex max-w-page flex-col gap-5">
+    <div className="mx-auto flex max-w-page flex-col gap-6">
       <div>
-        <button onClick={onBack} className="text-[13px] font-semibold text-brand hover:underline">‹ Fiscalité</button>
+        <button onClick={onBack} className="text-[13px] font-medium text-brand hover:underline">‹ Fiscalité</button>
         <div className="mt-1 flex flex-wrap items-end justify-between gap-3">
           <h1 className="font-display text-[22px] font-semibold text-ink">Préparer ma déclaration</h1>
           {years.length > 1 && (
             <div role="radiogroup" aria-label="Revenus déclarés" className="num flex gap-1 rounded-lg bg-bg-hover p-1">
-              {years.map((y) => <button key={y} role="radio" aria-checked={y === year} onClick={() => onYear(y)} className={`rounded-md px-3 py-1.5 text-[13px] ${y === year ? 'bg-bg-card font-semibold text-ink shadow-sm' : 'text-ink-muted hover:text-ink'}`}>Revenus {y}</button>)}
+              {years.map((y) => <button key={y} role="radio" aria-checked={y === year} onClick={() => onYear(y)} className={`rounded-md px-3 py-1.5 text-[13px] ${y === year ? 'bg-bg-card font-medium text-ink shadow-sm' : 'text-ink-muted hover:text-ink'}`}>Revenus {y}</button>)}
             </div>
           )}
         </div>
-        <p className="mt-1.5 text-[14px] text-ink-muted">Revenus de {year}, à déclarer au printemps {year + 1}. Ouvre ta déclaration à côté et coche au fur et à mesure.</p>
+        <p className="mt-2 text-[14px] text-ink-muted">Revenus de {year}, à déclarer au printemps {year + 1}. Ouvre ta déclaration à côté et coche au fur et à mesure.</p>
       </div>
 
       <section className={card} aria-label="À remplir toi-même">
@@ -47,7 +47,7 @@ export default function TaxReturnPage({ state, year, years, onYear, prof, save, 
         {r.addable.length > 0 && (
           <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3.5 text-[13px] text-ink-muted">
             <span>Autre chose en {year} ?</span>
-            {r.addable.map((a) => <button key={a.field} onClick={() => { setFocus(a.field); save({ [a.field]: 0 }); }} className="rounded-full border border-line-strong/60 px-3 py-1 font-semibold text-ink hover:bg-bg-hover">+ {a.label}</button>)}
+            {r.addable.map((a) => <button key={a.field} onClick={() => { setFocus(a.field); save({ [a.field]: 0 }); }} className="rounded-full border border-line-strong/60 px-3 py-1 font-medium text-ink hover:bg-bg-hover">+ {a.label}</button>)}
           </div>
         )}
       </section>
@@ -62,14 +62,14 @@ export default function TaxReturnPage({ state, year, years, onYear, prof, save, 
       {r.nothing.length > 0 && (
         <section className={card} aria-label="Rien à déclarer">
           {head('Rien à déclarer')}
-          <ul>{r.nothing.map((n, i) => <li key={`${n.name}-${i}`} className={`flex flex-wrap justify-between gap-x-4 gap-y-0.5 py-2.5 text-[14px] ${i ? 'border-t border-line' : ''}`}><span className="text-ink">{n.name}</span><span className="text-[13px] text-ink-muted">{n.why}</span></li>)}</ul>
+          <ul>{r.nothing.map((n, i) => <li key={`${n.name}-${i}`} className={`flex flex-wrap justify-between gap-x-4 gap-y-0.5 py-2 text-[14px] ${i ? 'border-t border-line' : ''}`}><span className="text-ink">{n.name}</span><span className="text-[13px] text-ink-muted">{n.why}</span></li>)}</ul>
         </section>
       )}
 
       <section className={card} aria-label="À ne pas oublier">
         {head('À ne pas oublier')}
-        <p className="mt-3 text-[14px] text-ink"><b className="font-semibold">Un compte à l’étranger ?</b> Banque, courtier ou cryptomonnaies : coche la case 8UU et remplis le formulaire 3916, même si le compte est vide. L’amende est de 1 500 € par compte oublié.</p>
-        <p className="mt-2 text-[14px] text-ink"><b className="font-semibold">Tu ne trouves pas une case ?</b> En ligne, les cases des ventes n’apparaissent qu’après avoir coché « Plus-values et gains divers » au début. Un formulaire 2074 peut alors t’être proposé.</p>
+        <p className="mt-3 text-[14px] text-ink"><b className="font-medium">Un compte à l’étranger ?</b> Banque, courtier ou cryptomonnaies : coche la case 8UU et remplis le formulaire 3916, même si le compte est vide. L’amende est de 1 500 € par compte oublié.</p>
+        <p className="mt-2 text-[14px] text-ink"><b className="font-medium">Tu ne trouves pas une case ?</b> En ligne, les cases des ventes n’apparaissent qu’après avoir coché « Plus-values et gains divers » au début. Un formulaire 2074 peut alors t’être proposé.</p>
       </section>
 
       <p className="text-xs text-ink-muted">Numéros de cases de la déclaration {BOXES_CHECKED_FOR}, lus sur impots.gouv.fr.{year + 1 > BOXES_CHECKED_FOR ? ` Le formulaire ${year + 1} peut en changer : vérifie que l’intitulé de la case est le même.` : ''} L’appli ne connaît que ce que tu y as noté : emploi à domicile, garde d’enfants, pension… sont à ajouter toi-même.</p>

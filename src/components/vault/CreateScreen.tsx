@@ -33,7 +33,7 @@ export default function CreateScreen({ ask, onOpen }: { ask: Ask; onOpen: () => 
       <form onSubmit={(e) => { e.preventDefault(); if (password) setStep('key'); }}>
         <NewPassword onReady={setPassword} />
         <p className="mt-3 text-[12.5px] text-ink-muted">Ton navigateur te proposera peut-être de l’enregistrer : il pourra ensuite le remplir pour toi.</p>
-        <button type="submit" disabled={!password} className="btn-primary mt-5 w-full justify-center rounded-full py-3 text-[14px] disabled:opacity-40">Continuer</button>
+        <button type="submit" disabled={!password} className="btn-primary mt-6 w-full justify-center rounded-full py-3 text-[14px] disabled:opacity-40">Continuer</button>
       </form>
     </Frame>
   );
@@ -46,7 +46,7 @@ export default function CreateScreen({ ask, onOpen }: { ask: Ask; onOpen: () => 
   return (
     <Frame title="Ouvrir avec Windows Hello ?" sub="Ton visage, ton empreinte ou le code PIN de ton PC, à la place du mot de passe.">
       <button type="button" disabled={busy} onClick={() => void turnOn()} className="btn-primary w-full justify-center rounded-full py-3 text-[14px] disabled:opacity-50">Activer Windows Hello</button>
-      <button type="button" disabled={busy} onClick={onOpen} className={`${outline} mt-2.5`}>{error ? 'Ouvrir l’appli' : 'Plus tard'}</button>
+      <button type="button" disabled={busy} onClick={onOpen} className={`${outline} mt-3`}>{error ? 'Ouvrir l’appli' : 'Plus tard'}</button>
       {alert}
     </Frame>
   );

@@ -118,7 +118,7 @@ export default function PerformanceCurve({ orders, holdings, title, envelopes, d
 
   return (
     <div>
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b-[1.5px] border-line pb-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
         <h2 className="text-[15px] font-semibold text-ink">{title}<Help text={help} /></h2>
         <div className={group} role="radiogroup" aria-label="Afficher">
           {([['perf', 'En %', 'Ta performance, versements retirés et dividendes compris, comparée à un indice'], ['value', 'En €', 'La valeur de tes titres en euros jour après jour, avec l’argent que tu y as mis']] as const).map(([m, l, t]) => (
@@ -127,24 +127,24 @@ export default function PerformanceCurve({ orders, holdings, title, envelopes, d
         </div>
       </div>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <div className="num flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[14px] text-ink-muted">
+        <div className="num flex flex-wrap items-center gap-x-6 gap-y-2 text-[14px] text-ink-muted">
           {mode === 'perf' ? (
             <>
-              <span><Mark color={colorsOf.toi} />Toi <b className={`font-semibold ${tone(perfView?.toi)}`}>{pctS(perfView?.toi)}</b></span>
+              <span><Mark color={colorsOf.toi} />Toi <b className={`font-medium ${tone(perfView?.toi)}`}>{pctS(perfView?.toi)}</b></span>
               <span className="flex items-center"><Mark color={colorsOf.bench} dashed />
                 <select aria-label="Comparer à" title="Changer ce à quoi tu te compares" value={preset ? bench.symbol : 'choisi'} onChange={(e) => pickBench(e.target.value)} className="-ml-1 mr-1.5 cursor-pointer rounded-md bg-transparent py-0.5 pl-1 text-ink [field-sizing:content] hover:bg-bg-hover">
                   {BENCHMARKS.map((b) => <option key={b.symbol} value={b.symbol}>{b.label}</option>)}
                   {!preset && <option value="choisi">{bench.label}</option>}
                   <option value="autre">Une action ou un autre indice…</option>
                 </select>
-                <b className="font-semibold text-ink">{pctS(perfView?.bench)}</b></span>
-              {gap !== null && <span title="Ta performance moins celle de l’indice, en points de pourcentage">écart <b className={`font-semibold ${tone(gap)}`}>{gap >= 0 ? '+' : '−'}{fr(Math.abs(gap), 1)}{'\u00a0'}pt</b></span>}
+                <b className="font-medium text-ink">{pctS(perfView?.bench)}</b></span>
+              {gap !== null && <span title="Ta performance moins celle de l’indice, en points de pourcentage">écart <b className={`font-medium ${tone(gap)}`}>{gap >= 0 ? '+' : '−'}{fr(Math.abs(gap), 1)}{'\u00a0'}pt</b></span>}
             </>
           ) : (
             <>
-              <span><Mark color={colorsOf.toi} />Valeur de tes titres <b className="font-semibold text-ink">{valueView ? eur(valueView.rows.at(-1)!.value, 0) : '—'}</b></span>
-              <span><Mark color={colorsOf.bench} dashed />Argent investi <b className="font-semibold text-ink">{valueView ? eur(valueView.rows.at(-1)!.invested, 0) : '—'}</b></span>
-              {valueView && <span title="Variation de la valeur de tes titres, moins l’argent que tu as ajouté (ou plus ce que tu as retiré en vendant)">gain <b className={`font-semibold ${tone(valueView.gain)}`}>{signedEur(valueView.gain)}</b></span>}
+              <span><Mark color={colorsOf.toi} />Valeur de tes titres <b className="font-medium text-ink">{valueView ? eur(valueView.rows.at(-1)!.value, 0) : '—'}</b></span>
+              <span><Mark color={colorsOf.bench} dashed />Argent investi <b className="font-medium text-ink">{valueView ? eur(valueView.rows.at(-1)!.invested, 0) : '—'}</b></span>
+              {valueView && <span title="Variation de la valeur de tes titres, moins l’argent que tu as ajouté (ou plus ce que tu as retiré en vendant)">gain <b className={`font-medium ${tone(valueView.gain)}`}>{signedEur(valueView.gain)}</b></span>}
             </>
           )}
         </div>
@@ -152,7 +152,7 @@ export default function PerformanceCurve({ orders, holdings, title, envelopes, d
           {offered.map((p) => <button key={p.key} role="radio" aria-checked={period === p.key} title={p.title} onClick={() => setView({ ...view, [mode]: p.key })} className={pill(period === p.key)}>{p.label}</button>)}
         </div>
       </div>
-      {picking && mode === 'perf' && <div className="mt-2 flex max-w-md items-center gap-3"><div className="flex-1"><TickerSearch autoFocus held={[]} onPick={(s) => { setBench({ symbol: s.symbol, label: s.name }); setPicking(false); }} /></div><button onClick={() => setPicking(false)} className="text-[13px] font-semibold text-brand hover:underline">Fermer</button></div>}
+      {picking && mode === 'perf' && <div className="mt-2 flex max-w-md items-center gap-3"><div className="flex-1"><TickerSearch autoFocus held={[]} onPick={(s) => { setBench({ symbol: s.symbol, label: s.name }); setPicking(false); }} /></div><button onClick={() => setPicking(false)} className="text-[13px] font-medium text-brand hover:underline">Fermer</button></div>}
 
       {!tickers.length ? <p className={box}>Enregistre tes lignes pour voir leur évolution.</p>
         : error ? <p className={box}>Historique des cours indisponible pour l’instant ({error}). Il faut une connexion internet : réessaie plus tard.</p>

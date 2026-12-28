@@ -5,7 +5,7 @@ import { eur0, fr } from '@/format';
 const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 export const monthYear = (ym: string) => `${MONTHS[Number(ym.slice(5, 7)) - 1]} ${ym.slice(0, 4)}`;
 const COLORS = ['#c4cf8f', '#e8d5c0', '#8fc1d6', '#e3b5d3', '#f0c674'];
-const box = 'rounded-xl border border-white/15 bg-white/[0.08] px-3.5 py-2.5';
+const box = 'rounded-xl border border-white/15 bg-white/[0.08] px-3 py-2';
 const monthNo = (ym: string) => Number(ym.slice(0, 4)) * 12 + Number(ym.slice(5, 7));
 
 /** Band of « Crédits »: what is left to repay, what it costs each month, and when each loan ends. */
@@ -19,11 +19,11 @@ export default function CreditsHero({ loans, income, today }: { loans: LoanView[
   const span = last ? Math.max(1, monthNo(last) - now) : 1;
   const share = income > 0 ? (monthly / income) * 100 : null;
   return (
-    <section aria-label="Tes crédits" className={`${BAND_CLASS} page-band grid gap-7 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)]`}>
+    <section aria-label="Tes crédits" className={`${BAND_CLASS} page-band grid gap-6 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)]`}>
       <div className="flex min-w-0 flex-col">
         <div className="text-[13px] text-[#e9dccd]">Il te reste à rembourser · {loans.length} crédit{loans.length > 1 ? 's' : ''}</div>
         <div className="font-display num mt-1 text-[40px] font-semibold leading-tight tracking-tight sm:text-[50px]">{eur0(due)}</div>
-        <div className="num amount-boxes band-foot mt-4 gap-2.5">
+        <div className="num amount-boxes band-foot mt-4 gap-2">
           <div className={box} title="Total des mensualités de tes crédits en cours">
             <div className="text-xs text-[#e9dccd]">Par mois</div><div className="mt-0.5 text-[19px] font-semibold">{eur0(monthly)}</div>
             <div className="text-xs text-[#e9dccd]">{insured ? 'assurance comprise' : 'sans assurance notée'}</div>
@@ -38,13 +38,13 @@ export default function CreditsHero({ loans, income, today }: { loans: LoanView[
         <div className="text-[13px] text-[#e9dccd]">Quand seras-tu libéré ?</div>
         {last ? (
           <div className="my-auto pt-3">
-            <ul className="flex flex-col gap-3.5">
+            <ul className="flex flex-col gap-4">
               {dated.map((l) => {
                 const w = Math.max(2, ((monthNo(l.end!) - now) / span) * 100);
                 return (
                   <li key={l.id}>
                     <div className="num flex justify-between gap-3 text-[13.5px]"><span className="min-w-0 truncate font-medium">{l.name}</span><span className="shrink-0 text-[#e9dccd]">{monthYear(l.end!)}</span></div>
-                    <div className="mt-1.5 h-3 rounded-full bg-white/15"><div className="h-3 rounded-full transition-[width] duration-500" style={{ width: `${w}%`, background: COLORS[loans.indexOf(l) % COLORS.length] }} /></div>
+                    <div className="mt-2 h-3 rounded-full bg-white/15"><div className="h-3 rounded-full transition-[width] duration-500" style={{ width: `${w}%`, background: COLORS[loans.indexOf(l) % COLORS.length] }} /></div>
                   </li>
                 );
               })}

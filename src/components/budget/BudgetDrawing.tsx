@@ -5,11 +5,11 @@ import { useLocalStorage } from '@/useLocalStorage';
 /** Two views of the same drawing, side by side in one small switch. */
 function Switch<T extends string>({ label, options, value, onPick, band }: { label: string; options: [T, string][]; value: T; onPick: (v: T) => void; band?: boolean }) {
   const look = (on: boolean) => (band
-    ? (on ? 'bg-white/20 font-semibold text-white' : 'text-[#e9dccd] hover:text-white')
-    : on ? 'bg-bg-card font-semibold text-ink shadow-sm' : 'text-ink-muted hover:text-ink');
+    ? (on ? 'bg-white/20 font-medium text-white' : 'text-[#e9dccd] hover:text-white')
+    : on ? 'bg-bg-card font-medium text-ink shadow-sm' : 'text-ink-muted hover:text-ink');
   return (
     <div role="radiogroup" aria-label={label} className={`flex gap-1 rounded-lg p-0.5 text-[12.5px] ${band ? 'bg-white/10' : 'bg-bg-hover'}`}>
-      {options.map(([v, l]) => <button key={v} type="button" role="radio" aria-checked={value === v} onClick={() => onPick(v)} className={`rounded-md px-2.5 py-0.5 ${look(value === v)}`}>{l}</button>)}
+      {options.map(([v, l]) => <button key={v} type="button" role="radio" aria-checked={value === v} onClick={() => onPick(v)} className={`rounded-md px-2 py-0.5 ${look(value === v)}`}>{l}</button>)}
     </div>
   );
 }

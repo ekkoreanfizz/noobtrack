@@ -62,9 +62,9 @@ export default function RatesPanel({ state, set }: { state: AppState; set: (fn: 
     <Panel
       title="Taux et barèmes"
       subtitle="L’appli vérifie elle-même les taux officiels et te propose les nouveautés. Rien ne change sans ton accord."
-      bodyClass="p-5"
+      bodyClass="p-6"
       right={
-        <button onClick={() => void rates.check()} disabled={rates.status === 'checking'} className="btn-ghost text-xs inline-flex items-center gap-1.5">
+        <button onClick={() => void rates.check()} disabled={rates.status === 'checking'} className="btn-ghost text-xs inline-flex items-center gap-2">
           <RefreshCw size={13} className={rates.status === 'checking' ? 'animate-spin' : ''} /> Vérifier maintenant
         </button>
       }
@@ -72,7 +72,7 @@ export default function RatesPanel({ state, set }: { state: AppState; set: (fn: 
       {rates.hasUpdate && (
         <div className="rounded-lg border border-accent-amber/40 bg-accent-amber/10 p-3 mb-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-sm font-semibold text-ink">
+            <span className="text-sm font-medium text-ink">
               {rates.changes.length ? `${rates.changes.length} nouveauté${rates.changes.length > 1 ? 's' : ''} à valider` : 'Taux revérifiés, aucune valeur ne change'}
               <span className="font-normal text-ink-faint"> · fichier du {date(rates.remote?.verifiedAt)}</span>
             </span>
@@ -87,7 +87,7 @@ export default function RatesPanel({ state, set }: { state: AppState; set: (fn: 
       {!rates.hasUpdate && stale.length > 0 && (
         <div className="rounded-lg border border-accent-amber/40 bg-accent-amber/10 p-3 mb-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-sm font-semibold text-ink">Tes données ne suivent pas encore les taux officiels</span>
+            <span className="text-sm font-medium text-ink">Tes données ne suivent pas encore les taux officiels</span>
             <button onClick={() => set((p) => applyRatesToState(p, rates.applied))} className="btn-primary text-xs">Mettre à jour mes données</button>
           </div>
           <ChangeList items={stale} />
@@ -116,10 +116,10 @@ export default function RatesPanel({ state, set }: { state: AppState; set: (fn: 
           <tbody>
             {rows(rates.applied).map((r) => (
               <tr key={r.name} className="border-b border-line last:border-0 align-top">
-                <td className="py-2.5 pr-3"><div className="font-medium text-ink">{r.name}</div><div className="text-xs text-ink-faint">{r.source}</div></td>
-                <td className="py-2.5 pr-3 num text-ink">{r.value}</td>
-                <td className="py-2.5 pr-3 num text-ink-faint">{r.since}</td>
-                <td className="py-2.5 num text-ink-faint">{r.next}</td>
+                <td className="py-2 pr-3"><div className="font-medium text-ink">{r.name}</div><div className="text-xs text-ink-faint">{r.source}</div></td>
+                <td className="py-2 pr-3 num text-ink">{r.value}</td>
+                <td className="py-2 pr-3 num text-ink-faint">{r.since}</td>
+                <td className="py-2 num text-ink-faint">{r.next}</td>
               </tr>
             ))}
           </tbody>

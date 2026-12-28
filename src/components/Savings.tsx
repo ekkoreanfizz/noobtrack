@@ -182,7 +182,7 @@ export default function Savings({ state, set, year, go }: { state: AppState; set
   const card = DASH_FRAME, opened = accounts.findIndex((a) => a.id === detail);
 
   return (
-    <div className="mx-auto flex max-w-page flex-col gap-4">
+    <div className="mx-auto flex max-w-page flex-col gap-6">
       {/* En-tête */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-display text-[22px] font-semibold text-ink">Épargne</h1>
@@ -194,7 +194,7 @@ export default function Savings({ state, set, year, go }: { state: AppState; set
       {official.length > 0 && outdated.length > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-warn-bg px-4 py-3 text-[13px] text-ink">
           <span>{outdated.map((a) => `${a.name} est à ${pct(a.rate)} % dans l’appli, le taux officiel est ${pct(livretRate(rates, a.presetKey!)!.rate)} %`).join(' · ')}.</span>
-          <button onClick={applyOfficial} className="font-semibold text-brand hover:underline">Mettre les taux officiels</button>
+          <button onClick={applyOfficial} className="font-medium text-brand hover:underline">Mettre les taux officiels</button>
         </div>
       )}
       {/* Livrets */}
@@ -206,9 +206,9 @@ export default function Savings({ state, set, year, go }: { state: AppState; set
         </section>
       ) : (
         <>
-        <div className="-mb-1 flex items-center justify-between gap-3">
+        <div className="-mb-2 flex items-center justify-between gap-3">
           <h2 className="text-[15px] font-semibold text-ink">Tes livrets</h2>
-          <button onClick={openAdd} className="rounded-full border-[1.5px] border-dashed border-line-strong/60 px-3.5 py-1 text-[12.5px] font-semibold text-ink hover:bg-bg-hover">+ Ajouter un livret</button>
+          <button onClick={openAdd} className="rounded-full border-[1.5px] border-dashed border-line-strong/60 px-4 py-1 text-[12.5px] font-medium text-ink hover:bg-bg-hover">+ Ajouter un livret</button>
         </div>
         <GlideBox order={accounts.map((a) => a.id).join()} className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
           {accounts.map((a, i) => {
@@ -217,10 +217,10 @@ export default function Savings({ state, set, year, go }: { state: AppState; set
             const plan = planFor(a);
             const regulated = a.presetKey && REGULATED.includes(a.presetKey);
             return (
-              <section key={a.id} data-glide={a.id} style={{ order: i * 2 }} className={`${card} flex flex-col px-5 py-3.5 ${detail === a.id ? '!border-brand' : ''}`}>
+              <section key={a.id} data-glide={a.id} style={{ order: i * 2 }} className={`${card} flex flex-col px-6 py-4 ${detail === a.id ? '!border-brand' : ''}`}>
                 <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-center gap-2.5">
-                    <span aria-hidden="true" className="grid h-[30px] w-[30px] shrink-0 place-items-center rounded-lg" style={{ color: cardColor(i), background: `${cardColor(i)}22` }}><PiggyBank size={15} /></span>
+                  <div className="flex items-center gap-2">
+                    <span aria-hidden="true" className="shrink-0" style={{ color: cardColor(i) }}><PiggyBank size={18} /></span>
                     <div>
                     <h2 className="text-base font-semibold text-ink">{a.name}</h2>
                     <div className="num text-[13px] text-ink-muted">{pct(a.rate)} %{regulated ? ' net · réglementé' : a.presetKey === 'pel' ? ` brut${a.openedOn ? ` · ouvert le ${dateFr(a.openedOn)}` : ''}` : ''}{interestOf(a) >= 0.5 && <span title="Au taux d’aujourd’hui, sur le solde d’aujourd’hui"> · <span className="text-gain">≈ +{eur0(interestOf(a))} par an</span></span>}</div>
@@ -232,11 +232,11 @@ export default function Savings({ state, set, year, go }: { state: AppState; set
                     { label: 'Supprimer le livret', danger: true, onClick: () => setToDelete(a) },
                   ]} />
                 </div>
-                <div className="font-display num mt-2 flex flex-wrap items-baseline justify-between gap-x-3 text-[26px] font-semibold text-ink"><span>{eur(a.balance)}</span><button onClick={() => setDetail(detail === a.id ? null : a.id)} aria-expanded={detail === a.id} className="inline-flex items-center gap-1 font-sans text-[13px] font-semibold text-brand hover:underline">Mouvements<ChevronDown size={14} className={`transition-transform ${detail === a.id ? 'rotate-180' : ''}`} /></button></div>
+                <div className="font-display num mt-2 flex flex-wrap items-baseline justify-between gap-x-3 text-[26px] font-semibold text-ink"><span>{eur(a.balance)}</span><button onClick={() => setDetail(detail === a.id ? null : a.id)} aria-expanded={detail === a.id} className="inline-flex items-center gap-1 font-sans text-[13px] font-medium text-brand hover:underline">Mouvements<ChevronDown size={14} className={`transition-transform ${detail === a.id ? 'rotate-180' : ''}`} /></button></div>
                 {a.ceiling > 0 ? (
                   <>
-                    <div className="mt-2.5 h-2.5 overflow-hidden rounded-full bg-line-soft"><div className="h-full rounded-full transition-[width] duration-500" style={{ width: `${fill}%`, background: cardColor(i) }} /></div>
-                    <div className="num mt-1.5 flex justify-between text-[12.5px] text-ink-muted">
+                    <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-line-soft"><div className="h-full rounded-full transition-[width] duration-500" style={{ width: `${fill}%`, background: cardColor(i) }} /></div>
+                    <div className="num mt-2 flex justify-between text-[12.5px] text-ink-muted">
                       <span>{room! > 0 ? `encore ${eur0(room!)} de place` : 'plafond atteint'}</span><span>plafond {eur0(a.ceiling)}</span>
                     </div>
                   </>
@@ -266,8 +266,8 @@ export default function Savings({ state, set, year, go }: { state: AppState; set
         {toDelete && (
           <div>
             <p className="text-sm text-ink">Supprimer « <strong>{toDelete.name}</strong> » ({eur(toDelete.balance)}){livretEmptied(toDelete) ? '' : ' et ses mouvements'} ?</p>
-            {livretEmptied(toDelete) && <p className="mt-1.5 text-xs text-ink-muted">Il est vide : ses mouvements restent comptés dans ton épargne de l’année.</p>}
-            <p className="mt-1.5 text-xs text-ink-muted">Les lignes du budget reliées à ce livret restent, sans compte.</p>
+            {livretEmptied(toDelete) && <p className="mt-2 text-xs text-ink-muted">Il est vide : ses mouvements restent comptés dans ton épargne de l’année.</p>}
+            <p className="mt-2 text-xs text-ink-muted">Les lignes du budget reliées à ce livret restent, sans compte.</p>
             <div className="mt-4 flex justify-end gap-2">
               <button onClick={() => setToDelete(null)} className="btn-ghost">Annuler</button>
               <button onClick={() => {
@@ -283,7 +283,7 @@ export default function Savings({ state, set, year, go }: { state: AppState; set
       {undo && (
         <div role="status" className="num fixed inset-x-4 bottom-24 z-50 flex items-center justify-between gap-4 rounded-lg bg-ink px-4 py-3 text-sm text-bg-base shadow-xl md:inset-x-auto md:bottom-7 md:left-1/2 md:-translate-x-1/2">
           {undo.label}
-          <button onClick={() => { undo.restore(); setUndo(null); }} className="font-semibold text-[#E9C9A8] hover:underline">Annuler</button>
+          <button onClick={() => { undo.restore(); setUndo(null); }} className="font-medium text-[#E9C9A8] hover:underline">Annuler</button>
         </div>
       )}
     </div>

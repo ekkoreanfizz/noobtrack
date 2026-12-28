@@ -82,7 +82,7 @@ function Period({ mode, tabs, ...props }: Props & { mode: 'month' | 'year'; tabs
   const period = mode === 'month' ? 'sur le mois' : 'sur l’année';
 
   return (
-    <div className="bilan-print mx-auto flex max-w-page flex-col gap-5">
+    <div className="bilan-print mx-auto flex max-w-page flex-col gap-6">
       <div>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="font-display text-[22px] font-semibold text-ink">Bilan</h1>
@@ -90,7 +90,7 @@ function Period({ mode, tabs, ...props }: Props & { mode: 'month' | 'year'; tabs
         </div>
         {tabs}
       </div>
-      {ready && mode === 'month' && ready === `${year}-${String(month + 1).padStart(2, '0')}` && <p className="no-print rounded-lg bg-gain/10 px-4 py-2.5 text-[13.5px] text-ink">Ton bilan du mois est prêt : « Télécharger en PDF » pour le garder.</p>}
+      {ready && mode === 'month' && ready === `${year}-${String(month + 1).padStart(2, '0')}` && <p className="no-print rounded-lg bg-gain/10 px-4 py-2 text-[13.5px] text-ink">Ton bilan du mois est prêt : « Télécharger en PDF » pour le garder.</p>}
 
       <BilanHero endNet={b.endNet} change={b.change} period={period} parts={b.parts}
         empty={b.change === null ? (b.partialFrom
@@ -104,7 +104,7 @@ function Period({ mode, tabs, ...props }: Props & { mode: 'month' | 'year'; tabs
         nav={(
           <div className="flex items-center gap-2 text-[13px]">
             {mode === 'month' && <button aria-label="Mois précédent" disabled={month === 0} onClick={() => setMonth(month - 1)} className="no-print grid h-7 w-7 place-items-center rounded-full bg-white/10 hover:bg-white/20 disabled:opacity-30"><ChevronLeft size={16} /></button>}
-            <span className="font-semibold text-white">{title}</span>
+            <span className="font-medium text-white">{title}</span>
             {mode === 'month' && <button aria-label="Mois suivant" disabled={month >= lastMonth} onClick={() => setMonth(month + 1)} className="no-print grid h-7 w-7 place-items-center rounded-full bg-white/10 hover:bg-white/20 disabled:opacity-30"><ChevronRight size={16} /></button>}
             {years.length > 1 && (
               <select aria-label="Année du bilan" title="Choisir l’année du bilan" value={year}
@@ -130,8 +130,8 @@ function Period({ mode, tabs, ...props }: Props & { mode: 'month' | 'year'; tabs
 
       <div className={PAIR}>
       {mode === 'year' && b.months && b.months.some((m) => m.change !== null) && (
-        <section className={`${card} px-5 py-4`}>
-          <h2 className="border-b border-line pb-2 text-[15px] font-semibold text-ink">Patrimoine mois par mois</h2>
+        <section className={`${card} px-6 py-4`}>
+          <h2 className="pb-1 text-[15px] font-semibold text-ink">Patrimoine mois par mois</h2>
           <div className="mt-2 h-[200px]">
             {printing ? (
               <BarChart width={565} height={200} data={b.months.map((m) => ({ mois: SHORT[Number(m.ym.slice(5)) - 1], ecart: m.change }))}>
@@ -158,13 +158,13 @@ function Period({ mode, tabs, ...props }: Props & { mode: 'month' | 'year'; tabs
         </section>
       )}
 
-      <section className={`${card} px-5 py-4`}>
-        <h2 className="border-b border-line pb-2 text-[15px] font-semibold text-ink">Budget {mode === 'month' ? 'du mois' : 'de l’année'}</h2>
-        <div className={`mt-3 grid gap-5 ${mode === 'year' ? '' : 'lg:grid-cols-2'}`}>
+      <section className={`${card} px-6 py-4`}>
+        <h2 className="pb-1 text-[15px] font-semibold text-ink">Budget {mode === 'month' ? 'du mois' : 'de l’année'}</h2>
+        <div className={`mt-3 grid gap-6 ${mode === 'year' ? '' : 'lg:grid-cols-2'}`}>
           <div>
             <div className="num amount-boxes gap-2">
               {[['Revenus', eur0(b.income)], [b.spentFromStatements ? (b.statementMonths < b.budgetMonths ? 'Dépensé et prévu' : 'Dépensé') : 'Dépenses prévues', eur0(b.spent)], ['Épargne', eur0(b.budgetSaved)], [b.left >= 0 ? 'Reste libre' : 'Il manque', eur0(Math.abs(b.left))]].map(([l, v]) => (
-                <div key={l} className="rounded-xl border-[1.5px] border-line bg-bg-hover/60 px-3 py-2.5"><div className="text-xs text-ink-muted">{l}</div><div className="mt-0.5 text-[18px] font-semibold text-ink">{v}</div></div>
+                <div key={l} className="rounded-xl border-[1.5px] border-line bg-bg-hover/60 px-3 py-2"><div className="text-xs text-ink-muted">{l}</div><div className="mt-0.5 text-[18px] font-medium text-ink">{v}</div></div>
               ))}
             </div>
             <p className="num mt-2 text-xs text-ink-muted">{b.spentFromStatements ? (b.statementMonths < b.budgetMonths ? `Relevés importés pour ${b.statementMonths} mois sur ${b.budgetMonths} : les autres mois comptent le budget prévu (prévu en tout : ${eur0(b.spentPlanned)}).` : `Dépenses tirées de tes relevés importés (prévu : ${eur0(b.spentPlanned)}).`) : 'Dépenses prévues au budget : aucun relevé importé pour cette période.'}</p>
@@ -172,15 +172,15 @@ function Period({ mode, tabs, ...props }: Props & { mode: 'month' | 'year'; tabs
           <div>
             <div className="text-xs text-ink-muted">Plus gros postes</div>
             {b.topSpend.length ? (
-              <ul className="num mt-1.5 flex flex-col gap-2 text-[13px]">
+              <ul className="num mt-2 flex flex-col gap-2 text-[13px]">
                 {b.topSpend.map(([c, v]) => (
                   <li key={c}>
-                    <div className="flex justify-between gap-3"><span className="text-ink">{c}</span><span className="font-semibold text-ink">{eur0(v)}</span></div>
+                    <div className="flex justify-between gap-3"><span className="text-ink">{c}</span><span className="font-medium text-ink">{eur0(v)}</span></div>
                     <div className="mt-1 h-1.5 rounded-full bg-line-soft"><div className="h-1.5 rounded-full bg-brand" style={{ width: `${(v / Math.max(1, b.topSpend[0][1])) * 100}%` }} /></div>
                   </li>
                 ))}
               </ul>
-            ) : <p className="mt-1.5 text-[13px] text-ink-muted">Aucune dépense notée.</p>}
+            ) : <p className="mt-2 text-[13px] text-ink-muted">Aucune dépense notée.</p>}
           </div>
         </div>
       </section>

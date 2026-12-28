@@ -23,7 +23,7 @@ export default function NetWorthCard({ state, snaps, netWorth }: { state: AppSta
   const [period, setPeriod] = useState<PeriodKey>('1m');
   const [custom, setCustom] = useState<{ from: string; to: string } | null>(null);
   const first = snaps[0]?.date ?? '', last = snaps[snaps.length - 1]?.date ?? '';
-  const card = 'rounded-xl border border-line bg-bg-card px-5 py-4 sm:px-6';
+  const card = 'rounded-xl border border-line bg-bg-card px-6 py-4';
   const head = (
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div>
@@ -34,9 +34,9 @@ export default function NetWorthCard({ state, snaps, netWorth }: { state: AppSta
       {snaps.length >= 2 && (
         <div className="flex flex-wrap gap-1" role="group" aria-label="Période">
           {PERIODS.map((p) => <button key={p.key} type="button" title={p.title} onClick={() => { setPeriod(p.key); setCustom(null); }} aria-pressed={!custom && period === p.key}
-            className={`rounded-lg border px-2.5 py-1 text-[12.5px] ${!custom && period === p.key ? 'border-brand bg-brand font-semibold text-on-brand' : 'border-line text-ink-muted hover:text-ink'}`}>{p.label}</button>)}
+            className={`rounded-lg border px-2 py-1 text-[12.5px] ${!custom && period === p.key ? 'border-brand bg-brand font-medium text-on-brand' : 'border-line text-ink-muted hover:text-ink'}`}>{p.label}</button>)}
           <button type="button" title="Choisir deux dates précises" onClick={() => setCustom(custom ? null : { from: periodFrom(period, last, first), to: last })} aria-pressed={!!custom}
-            className={`rounded-lg border px-2.5 py-1 text-[12.5px] ${custom ? 'border-brand bg-brand font-semibold text-on-brand' : 'border-line text-ink-muted hover:text-ink'}`}>Dates</button>
+            className={`rounded-lg border px-2 py-1 text-[12.5px] ${custom ? 'border-brand bg-brand font-medium text-on-brand' : 'border-line text-ink-muted hover:text-ink'}`}>Dates</button>
         </div>
       )}
     </div>
@@ -53,7 +53,7 @@ export default function NetWorthCard({ state, snaps, netWorth }: { state: AppSta
   const hidden = POSTS.length - rows.length;
   const pct = showPct(first, a.date) && a.total ? (change / Math.abs(a.total)) * 100 : null;
   const curve = snaps.filter((s) => s.date >= a.date && s.date <= b.date).map((s) => ({ date: s.date, value: s.total }));
-  const tile = 'rounded-lg bg-bg-hover px-4 py-2.5';
+  const tile = 'rounded-lg bg-bg-hover px-4 py-2';
   return (
     <section className={card} aria-label="Évolution du patrimoine">
       {head}
@@ -83,7 +83,7 @@ export default function NetWorthCard({ state, snaps, netWorth }: { state: AppSta
           {rows.map((r) => (
             <tr key={r.key} className="border-t border-line text-ink">
               <td className="py-1.5">{r.label}</td><td className="py-1.5 text-right text-ink-muted">{eur0(r.a)}</td><td className="py-1.5 text-right">{eur0(r.b)}</td>
-              <td className={`py-1.5 text-right font-semibold ${tone(r.b - r.a)}`}>{signed(r.b - r.a)}</td>
+              <td className={`py-1.5 text-right font-medium ${tone(r.b - r.a)}`}>{signed(r.b - r.a)}</td>
               <td className="hidden py-1.5 text-right text-ink-muted sm:table-cell">{b.total ? `${fr((r.b / b.total) * 100, 0)}\u00a0%` : '—'}</td>
             </tr>
           ))}

@@ -36,7 +36,7 @@ function ModalBox({ onClose, title, children, maxWidth = 'max-w-lg', right, sub,
         onWheel={(e) => { if (side) document.getElementById('main-scroll')?.scrollBy(0, e.deltaY); }} />
       <div role="dialog" aria-modal="true" aria-label={label ?? title} onInput={() => { typed.current = true; }}
         className={`relative w-full ${maxWidth} overflow-y-auto bg-bg-panel ${side ? 'h-full border-l-[1.5px] border-[rgb(var(--band-1))] shadow-[-10px_0_32px_rgb(43_33_24/0.22)]' : `${tall ? 'h-[calc(96vh/var(--ui-zoom,1))]' : 'max-h-[calc(90vh/var(--ui-zoom,1))]'} rounded-2xl border-[1.5px] border-[rgb(var(--band-1))] shadow-[0_3px_0_rgb(var(--band-0)),0_16px_40px_rgb(43_33_24/0.25)] animate-[scaleIn_0.15s_ease-out]`}`}>
-        <header className={`sticky top-0 z-10 flex items-center justify-between gap-3 bg-[linear-gradient(135deg,rgb(var(--band-1))_0%,rgb(var(--band-2))_100%)] px-5 text-white ${tall ? 'py-2' : 'py-3.5'}`}>
+        <header className={`sticky top-0 z-10 flex items-center justify-between gap-3 bg-[linear-gradient(135deg,rgb(var(--band-1))_0%,rgb(var(--band-2))_100%)] px-6 text-white ${tall ? 'py-2' : 'py-4'}`}>
           <div className="min-w-0"><h2 className="truncate text-[15px] font-semibold">{title}</h2>{sub && <div className="num truncate text-[12.5px] text-white/75">{sub}</div>}</div>
           <div className="flex shrink-0 items-center gap-4">{actions}{right}
             <button onClick={onClose} aria-label="Fermer" className="grid h-7 w-7 place-items-center rounded-full bg-white/10 text-white transition hover:bg-white/20">
@@ -44,7 +44,7 @@ function ModalBox({ onClose, title, children, maxWidth = 'max-w-lg', right, sub,
             </button>
           </div>
         </header>
-        <div className={tall ? 'px-4 pb-4 pt-2.5' : 'p-5'}>{children}</div>
+        <div className={tall ? 'px-4 pb-4 pt-3' : 'p-6'}>{children}</div>
       </div>
     </div>
   );
@@ -68,7 +68,7 @@ export function Panel({
   return (
     <section className={`card flex flex-col ${className}`}>
       {(title || right) && (
-        <header className="flex items-center justify-between gap-3 border-b border-line px-5 py-3.5">
+        <header className="flex items-center justify-between gap-3 border-b border-line px-6 py-4">
           <div>
             {title && <h2 className="text-[15px] font-semibold text-ink">{title}</h2>}
             {subtitle && <p className="text-xs text-ink-faint mt-0.5">{subtitle}</p>}
@@ -159,7 +159,7 @@ export function RowMenu({ items, label }: { items: { label: string; onClick: () 
   }, [open]);
   return (
     <div className="relative">
-      <button ref={btn} aria-label={label} aria-haspopup="menu" aria-expanded={open} onClick={toggle} className={`rounded-md px-2 py-1 font-bold text-ink-muted hover:bg-bg-hover hover:text-ink ${open ? 'bg-bg-hover text-ink' : ''}`}>⋯</button>
+      <button ref={btn} aria-label={label} aria-haspopup="menu" aria-expanded={open} onClick={toggle} className={`rounded-md px-2 py-1 font-medium text-ink-muted hover:bg-bg-hover hover:text-ink ${open ? 'bg-bg-hover text-ink' : ''}`}>⋯</button>
       {open && createPortal(
         <div ref={menu} role="menu" style={{ position: 'fixed', top: pos.top, bottom: pos.bottom, right: pos.right }}
           className="z-50 min-w-[220px] overflow-hidden rounded-lg border border-line bg-bg-card py-1 text-sm shadow-xl">

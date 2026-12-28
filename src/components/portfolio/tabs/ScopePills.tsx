@@ -7,7 +7,7 @@ export default function ScopePills({ envs, value, onChange }: { envs: BrokerEnve
     <div role="radiogroup" aria-label="Compte" className="flex flex-wrap gap-2">
       {[{ id: 'all', name: 'Tous mes comptes' }, ...envs].map((e) => (
         <button key={e.id} type="button" role="radio" aria-checked={value === e.id} onClick={() => onChange(e.id)}
-          className={`rounded-full border-[1.5px] px-3.5 py-1 text-[13px] font-semibold ${value === e.id ? 'border-brand bg-brand text-on-brand' : 'border-line-strong/60 bg-bg-card text-ink hover:bg-bg-hover'}`}>{e.name}</button>
+          className={`rounded-full border-[1.5px] px-4 py-1 text-[13px] font-medium ${value === e.id ? 'border-brand bg-brand text-on-brand' : 'border-line-strong/60 bg-bg-card text-ink hover:bg-bg-hover'}`}>{e.name}</button>
       ))}
     </div>
   );

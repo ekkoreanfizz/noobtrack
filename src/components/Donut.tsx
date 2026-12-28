@@ -66,13 +66,13 @@ export default function Donut({ items, total, ring: forced }: { items: RepItem[]
           {hover !== null && data[hover] ? (
             <div className="num leading-tight">
               <div className="mx-auto max-w-[96px] truncate text-[11px] text-ink-muted" title={data[hover].label}>{data[hover].label}</div>
-              <div className="text-[15px] font-semibold text-ink">{fr((data[hover].value / sum) * 100, 1)}&nbsp;%</div>
+              <div className="text-[15px] font-medium text-ink">{fr((data[hover].value / sum) * 100, 1)}&nbsp;%</div>
               <div className="text-[11px] text-ink-muted">{eur0(data[hover].value)}</div>
             </div>
           ) : (
             <div className="num leading-tight">
               <div className="text-[11px] text-ink-muted">Total</div>
-              <div className="text-[13px] font-semibold text-ink">{eur0(sum)}</div>
+              <div className="text-[13px] font-medium text-ink">{eur0(sum)}</div>
             </div>
           )}
         </div>

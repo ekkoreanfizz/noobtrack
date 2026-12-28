@@ -57,20 +57,20 @@ export default function ReinforceSim({ p, env, holding, state, stocks, onOrder, 
       <p className="-mt-2 text-[13px] text-ink-muted">{env.name} · cours {eur(p.price)}</p>
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <label className="flex items-center gap-2 text-[13px] text-ink">Montant
-          <DecimalInput value={raw} onChange={(e) => setRaw(e.target.value)} className="input-base num w-28 text-right font-semibold" aria-label="Montant à investir en euros" autoFocus /> €</label>
+          <DecimalInput value={raw} onChange={(e) => setRaw(e.target.value)} className="input-base num w-28 text-right font-medium" aria-label="Montant à investir en euros" autoFocus /> €</label>
         {sim && <span className="num text-[13px] text-ink-muted">soit <b className="text-ink">{sim.shares} part{sim.shares > 1 ? 's' : ''}</b> ({eur(sim.gross)}) · frais {eur(sim.fee)}{sim.ttf > 0 ? ` · taxe sur les transactions ${eur(sim.ttf)}` : ''}</span>}
       </div>
       {res && !sim && <p className="mt-3 text-[13px] text-ink-muted">Ce montant ne suffit pas pour une part avec les frais.</p>}
       {sim && (
         <div className="num mt-3 grid gap-2 sm:grid-cols-2">
-          <div className={tile} title="Prix de revient moyen par part, frais compris"><div className="text-xs text-ink-muted">PRU</div><div className="text-[17px] font-semibold text-ink">{eur(sim.pru.before)}{arrow}{eur(sim.pru.after)}</div>
+          <div className={tile} title="Prix de revient moyen par part, frais compris"><div className="text-xs text-ink-muted">PRU</div><div className="text-[17px] font-medium text-ink">{eur(sim.pru.before)}{arrow}{eur(sim.pru.after)}</div>
             <div className="text-xs text-ink-muted">{sim.pru.after <= sim.pru.before ? '−' : '+'}{fr(Math.abs((sim.pru.after / sim.pru.before - 1) * 100), 1)}&nbsp;% (frais compris)</div></div>
-          <div className={tile} title="Poids de la ligne parmi les titres de ce compte"><div className="text-xs text-ink-muted">Poids dans {env.name}</div><div className="text-[17px] font-semibold text-ink">{fr(sim.weight.before, 1)}&nbsp;%{arrow}{fr(sim.weight.after, 1)}&nbsp;%</div></div>
-          <div className={tile}><div className="text-xs text-ink-muted">Parts</div><div className="text-[17px] font-semibold text-ink">{sim.qty.before.toLocaleString('fr-FR')}{arrow}{sim.qty.after.toLocaleString('fr-FR')}</div>
+          <div className={tile} title="Poids de la ligne parmi les titres de ce compte"><div className="text-xs text-ink-muted">Poids dans {env.name}</div><div className="text-[17px] font-medium text-ink">{fr(sim.weight.before, 1)}&nbsp;%{arrow}{fr(sim.weight.after, 1)}&nbsp;%</div></div>
+          <div className={tile}><div className="text-xs text-ink-muted">Parts</div><div className="text-[17px] font-medium text-ink">{sim.qty.before.toLocaleString('fr-FR')}{arrow}{sim.qty.after.toLocaleString('fr-FR')}</div>
             {!usd && <div className={`text-xs ${sim.cash.after < 0 ? 'text-accent-red' : 'text-ink-muted'}`}>espèces du compte : {eur(sim.cash.before, 0)} → {eur(sim.cash.after, 0)}{sim.cash.after < 0 ? ' (il faudra verser avant)' : ''}</div>}</div>
           <div className={tile} title="Dividendes des 12 derniers mois par part (Yahoo Finance) × nombre de parts"><div className="text-xs text-ink-muted">Dividende par an</div>
             {perShare === null ? <div className="text-[13px] text-ink-muted">Lecture…</div> : perShare > 0
-              ? <><div className="text-[17px] font-semibold text-ink">{eur(perShare * sim.qty.before)}{arrow}{eur(perShare * sim.qty.after)}</div><div className="text-xs text-ink-muted">+{eur(perShare * sim.shares)} (dividendes des 12 derniers mois)</div></>
+              ? <><div className="text-[17px] font-medium text-ink">{eur(perShare * sim.qty.before)}{arrow}{eur(perShare * sim.qty.after)}</div><div className="text-xs text-ink-muted">+{eur(perShare * sim.shares)} (dividendes des 12 derniers mois)</div></>
               : <div className="text-[13px] text-ink-muted">pas de dividende versé ces 12 derniers mois</div>}</div>
         </div>
       )}

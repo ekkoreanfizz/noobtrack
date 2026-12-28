@@ -45,7 +45,7 @@ export default function Commodities({ week = false }: { week?: boolean }) {
   const list = useMemo(() => (items ?? []).filter((i) => shown.includes(i.id)), [items, shown]);
   const toggle = (id: string) => setShown((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
   return (
-    <section className={`${DASH_FRAME} px-5 py-4 sm:px-6`}>
+    <section className={`${DASH_FRAME} px-6 py-4`}>
       <div className="flex flex-wrap items-start justify-between gap-2 sm:flex-nowrap">
         <div className="min-w-0">
           <h2 className="text-[15px] font-semibold text-ink">Matières premières</h2>
@@ -53,7 +53,7 @@ export default function Commodities({ week = false }: { week?: boolean }) {
         </div>
         <div className="shrink-0">
           <button type="button" onClick={() => setOpen((o) => !o)} title="Choisir les matières affichées"
-            className="inline-flex items-center gap-1.5 rounded-full border-[1.5px] border-line-strong/60 bg-bg-card px-3.5 py-1 text-[12.5px] font-semibold text-ink hover:bg-bg-hover">
+            className="inline-flex items-center gap-2 rounded-full border-[1.5px] border-line-strong/60 bg-bg-card px-4 py-1 text-[12.5px] font-medium text-ink hover:bg-bg-hover">
             <SlidersHorizontal size={13} /> {open ? 'Terminé' : `Choisir (${shown.length})`}
           </button>
         </div>
@@ -63,7 +63,7 @@ export default function Commodities({ week = false }: { week?: boolean }) {
               <div className="grid [grid-template-columns:repeat(auto-fit,minmax(180px,1fr))] gap-x-4 gap-y-3">
                 {GROUPS.map((g) => (
                   <div key={g.id}>
-                    <p className="mb-1 text-[11px] font-bold uppercase tracking-wide text-ink-muted">{g.label}</p>
+                    <p className="mb-1 text-[11px] font-medium uppercase tracking-wide text-ink-muted">{g.label}</p>
                     {(items ?? []).filter((i) => i.group === g.id).map((i) => (
                       <button key={i.id} type="button" onClick={() => toggle(i.id)} className="flex w-full items-center gap-2 rounded-md px-1.5 py-1 text-left text-[13px] text-ink hover:bg-bg-hover">
                         <span className={`grid h-4 w-4 place-items-center rounded border-[1.5px] ${shown.includes(i.id) ? 'border-[rgb(var(--band-2))] bg-[rgb(var(--band-2))] text-white' : 'border-line-strong'}`}>
@@ -86,8 +86,8 @@ export default function Commodities({ week = false }: { week?: boolean }) {
               const rows = list.filter((i) => i.group === g.id);
               if (!rows.length) return null;
               return (
-                <div key={g.id} className="rounded-xl border-[1.5px] border-line bg-bg-hover/60 px-3 py-2.5">
-                  <p className="mb-1 text-[11px] font-bold uppercase tracking-wide text-ink-muted">{g.label}</p>
+                <div key={g.id} className="rounded-xl border-[1.5px] border-line bg-bg-hover/60 px-3 py-2">
+                  <p className="mb-1 text-[11px] font-medium uppercase tracking-wide text-ink-muted">{g.label}</p>
                   {rows.map((i) => <Row key={i.id} item={i} />)}
                 </div>
               );
@@ -108,7 +108,7 @@ function Row({ item }: { item: Item }) {
     <div className="flex items-center gap-2 py-1 text-[13px]">
       <span className="min-w-0 flex-1 leading-tight text-ink">{item.label}{item.unit && <span className="block text-[11.5px] text-ink-muted">{shortUnit(item.unit)}</span>}</span>
       <span className="tabular-nums text-ink-muted" title={item.unit ? `Prix du contrat à terme, en ${item.unit} (tel que Yahoo Finance le cote)` : undefined}>{item.price == null ? '—' : fr(item.price, item.price < 10 ? 3 : 2)}</span>
-      <span className={`w-[62px] rounded-full px-1.5 py-0.5 text-right text-[12px] font-semibold tabular-nums ${c == null ? 'text-ink-muted' : up ? 'bg-[#dcf2e3] text-[#1f7a45]' : 'bg-[#fbe1dc] text-[#b23a2a]'}`}>
+      <span className={`w-[62px] rounded-full px-1.5 py-0.5 text-right text-[12px] font-medium tabular-nums ${c == null ? 'text-ink-muted' : up ? 'bg-[#dcf2e3] text-[#1f7a45]' : 'bg-[#fbe1dc] text-[#b23a2a]'}`}>
         {c == null ? '—' : `${up ? '+' : ''}${fr(c, 2)}\u00a0%`}
       </span>
     </div>

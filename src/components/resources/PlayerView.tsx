@@ -42,7 +42,7 @@ export default function PlayerView({ video, moments, heading, short, foot, summa
   const play = (x: Moment) => { markSeen(video.link); if (!x.key.startsWith('dit')) markSeen(x.key); setPicked(x); top.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
   const go = (toTitles: boolean) => box.current?.scrollTo({ top: toTitles ? titles.current?.offsetTop ?? 0 : 0, behavior: 'smooth' });
   const ties = [...new Set(moments.map((x) => x.tie).filter((t) => !!t))];
-  const jump = (on: boolean) => `flex flex-1 items-center justify-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] ${on ? 'bg-brand font-semibold text-on-brand' : 'font-medium text-ink hover:bg-bg-hover'}`;
+  const jump = (on: boolean) => `flex flex-1 items-center justify-center gap-2 rounded-full px-3 py-1.5 text-[13px] ${on ? 'bg-brand font-medium text-on-brand' : 'font-medium text-ink hover:bg-bg-hover'}`;
   return (
     <>
       <div ref={top} className="grid scroll-mt-4 gap-4 lg:grid-cols-[minmax(0,1fr)_390px]">
@@ -51,9 +51,9 @@ export default function PlayerView({ video, moments, heading, short, foot, summa
             src={`https://www.youtube-nocookie.com/embed/${video.videoId}?start=${m.at}&rel=0${picked ? '&autoplay=1' : ''}`} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen />
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0">
-              <p className="flex flex-wrap items-center gap-2 text-[18px] font-semibold text-ink">{m.name}{m.tie && <TieBadge tie={m.tie} />}</p>
+              <p className="flex flex-wrap items-center gap-2 text-[18px] font-medium text-ink">{m.name}{m.tie && <TieBadge tie={m.tie} />}</p>
               {words && <p className="my-1 text-[14.5px] leading-relaxed text-ink">{words}</p>}
-              <p className="text-[13px] text-ink-muted">À {m.time} · <a href={`https://www.youtube.com/watch?v=${video.videoId}&t=${m.at}s`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold text-brand hover:underline">YouTube <ExternalLink size={11} /></a></p>
+              <p className="text-[13px] text-ink-muted">À {m.time} · <a href={`https://www.youtube.com/watch?v=${video.videoId}&t=${m.at}s`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium text-brand hover:underline">YouTube <ExternalLink size={11} /></a></p>
             </div>
             {next && <button type="button" onClick={() => play(next)} className="btn-primary rounded-full px-4 py-2 text-[13.5px]">Suivant : {next.name} ›</button>}
           </div>
@@ -70,14 +70,14 @@ export default function PlayerView({ video, moments, heading, short, foot, summa
                 <div className="px-4 pb-1 pt-3"><h2 className="text-[14.5px] font-semibold text-ink">{heading}</h2><p className="text-[12.5px] text-ink-muted">Clique : la vidéo saute au bon moment</p></div>
                 <ul className="pb-2">
                   {moments.map((x, k) => (
-                    <li key={x.key}><button type="button" ref={x.key === m.key ? row : undefined} aria-pressed={x.key === m.key} onClick={() => play(x)} className={`flex w-full items-center gap-2.5 px-4 py-2 text-left ${x.key === m.key ? 'bg-bg-hover' : 'hover:bg-bg-hover/50'}`}>
-                      <span className="grid w-4 shrink-0 place-items-center">{x.key === m.key ? <Play size={12} className="text-brand" fill="currentColor" /> : seen(x.key) ? <span title="Déjà vu" className="text-[12px] font-bold text-gain">✓</span> : <span className="num text-[12px] text-ink-faint">{k + 1}</span>}</span>
-                      <span className={`min-w-0 flex-1 text-[13.5px] leading-snug text-ink ${x.key === m.key || x.tie ? 'font-semibold' : ''}`}>{x.name}</span>
+                    <li key={x.key}><button type="button" ref={x.key === m.key ? row : undefined} aria-pressed={x.key === m.key} onClick={() => play(x)} className={`flex w-full items-center gap-2 px-4 py-2 text-left ${x.key === m.key ? 'bg-bg-hover' : 'hover:bg-bg-hover/50'}`}>
+                      <span className="grid w-4 shrink-0 place-items-center">{x.key === m.key ? <Play size={12} className="text-brand" fill="currentColor" /> : seen(x.key) ? <span title="Déjà vu" className="text-[12px] font-medium text-gain">✓</span> : <span className="num text-[12px] text-ink-faint">{k + 1}</span>}</span>
+                      <span className={`min-w-0 flex-1 text-[13.5px] leading-snug text-ink ${x.key === m.key || x.tie ? 'font-medium' : ''}`}>{x.name}</span>
                       {x.tie && <TieBadge tie={x.tie} />}
                       <span className="num shrink-0 text-[12.5px] text-ink-muted">{x.time}</span></button></li>
                   ))}
                 </ul>
-                {foot && <div className="border-t border-line px-4 py-2.5 text-[12.5px]">{foot}</div>}
+                {foot && <div className="border-t border-line px-4 py-2 text-[12.5px]">{foot}</div>}
               </section>
             </div>
           </div>

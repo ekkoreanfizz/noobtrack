@@ -33,9 +33,9 @@ export default function SectorTable({ view, period, picked, shares, values, onPi
   const g = (l: SectorLine) => l.gaps[period.id];
   const rank = (l: SectorLine) => { const x = g(l); return x ? MOVES.indexOf(x.move) : MOVES.length; };
   const lines = [...view.lines].sort((a, b) => rank(a) - rank(b) || (g(b)?.gap ?? 0) - (g(a)?.gap ?? 0));
-  const th = 'whitespace-nowrap pb-1.5 pt-2 text-xs font-normal text-ink-muted', on = 'bg-bg-hover/50';
+  const th = 'whitespace-nowrap pb-2 pt-2 text-xs font-normal text-ink-muted', on = 'bg-bg-hover/50';
   return (
-    <section aria-label="Tous les secteurs" className={`${DASH_FRAME} px-5 py-4 sm:px-6`}>
+    <section aria-label="Tous les secteurs" className={`${DASH_FRAME} px-6 py-4`}>
       <h2 className="text-[15px] font-semibold text-ink">Tous les secteurs</h2>
       <p className="mt-0.5 text-[13px] text-ink-muted">Écart avec tout le marché, en points, sur chaque période. Clique sur un secteur pour sa fiche, sur une période pour changer toute la page.</p>
       <div className="overflow-x-auto">
@@ -46,7 +46,7 @@ export default function SectorTable({ view, period, picked, shares, values, onPi
               <th className={`${th} text-left`}>Mouvement</th>
               {SECTOR_PERIODS.map((p) => (
                 <th key={p.id} className={`${th} ${p.id === period.id ? `${on} rounded-t-lg` : ''}`}>
-                  <button type="button" title={p.name} onClick={() => onPeriod(p.id)} className={`w-full px-2.5 text-right hover:text-ink ${p.id === period.id ? 'font-bold text-ink' : ''}`}>{p.id}</button>
+                  <button type="button" title={p.name} onClick={() => onPeriod(p.id)} className={`w-full px-2 text-right hover:text-ink ${p.id === period.id ? 'font-medium text-ink' : ''}`}>{p.id}</button>
                 </th>
               ))}
               <th className={`${th} pl-7 text-left`} title="Écart avec le marché : la période d’avant en clair, la période choisie en foncé">En courbe</th>
@@ -63,10 +63,10 @@ export default function SectorTable({ view, period, picked, shares, values, onPi
                     <button type="button" aria-pressed={l.name === picked} className="font-medium text-ink">{info.short}</button>
                     <span className="ml-1.5 text-[11.5px] text-ink-muted" title={FAMILY_HINT[info.family]}>{info.family}</span>
                   </td>
-                  <td className={`whitespace-nowrap ${x && x.move !== 'stable' ? 'font-semibold text-ink' : 'text-ink-muted'}`}>{x ? MOVE_LABEL[x.move] : '—'}</td>
+                  <td className={`whitespace-nowrap ${x && x.move !== 'stable' ? 'font-medium text-ink' : 'text-ink-muted'}`}>{x ? MOVE_LABEL[x.move] : '—'}</td>
                   {SECTOR_PERIODS.map((p) => {
                     const v = l.gaps[p.id]?.gap;
-                    return <td key={p.id} className={`whitespace-nowrap px-2.5 text-right ${p.id === period.id ? `${on} font-bold` : ''} ${v === undefined ? 'text-ink-faint' : tone(v)}`}>{v === undefined ? '—' : signed(v)}</td>;
+                    return <td key={p.id} className={`whitespace-nowrap px-2 text-right ${p.id === period.id ? `${on} font-bold` : ''} ${v === undefined ? 'text-ink-faint' : tone(v)}`}>{v === undefined ? '—' : signed(v)}</td>;
                   })}
                   <td className="pl-7"><Spark line={l} view={view} days={period.days} /></td>
                   <td className={`whitespace-nowrap pl-6 ${l.value?.verdict === 'bas' || l.value?.verdict === 'haut' ? 'text-ink' : 'text-ink-muted'}`} title={l.value ? VERDICT_HINT[l.value.verdict] : undefined}>{l.value ? VERDICT_LABEL[l.value.verdict] : values === undefined ? '…' : 'Pas lu'}</td>
@@ -77,7 +77,7 @@ export default function SectorTable({ view, period, picked, shares, values, onPi
           </tbody>
         </table>
       </div>
-      <p className="mt-2.5 text-[11.5px] text-ink-faint">
+      <p className="mt-3 text-[11.5px] text-ink-faint">
         « Pas net » = écart trop petit (moins de 1 point sur 1 semaine ou 1 mois, 2 sur 3 ou 6 mois, 3 sur 1 an), ou un résultat qui s’inverse si on décale la période de quelques jours. Ça décrit ce qui se passe, ça ne prédit pas la suite.
         « D’habitude » : par rapport aux niveaux des dernières années, un ordre de grandeur. Cours Yahoo Finance des fonds SPDR{view.zone === 'us' ? ' (hors dividendes)' : ''} ; valorisations lues sur les pages des fonds{' '}
         <a href={view.zone === 'us' ? 'https://www.ssga.com/us/en/intermediary' : 'https://www.ssga.com/uk/en_gb/institutional'} target="_blank" rel="noreferrer" className="underline">State Street</a>{values?.date ? ` au ${dayMonth(values.date)}` : ''} ; historique d’Aswath Damodaran (NYU).

@@ -53,13 +53,13 @@ export default function RealVsPlanned({ state, set, ym, planned, onImport }: {
     <div>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-[15px] font-semibold text-ink">{ops.length ? `Tes dépenses ${/^[aeiou]/.test(name) ? 'd’' : 'de '}${name}` : 'Tes vraies dépenses'}</h2>
-        <button onClick={onImport} className="text-[13px] font-semibold text-brand hover:underline">Importer un relevé</button>
+        <button onClick={onImport} className="text-[13px] font-medium text-brand hover:underline">Importer un relevé</button>
       </div>
       {!ops.length ? (
         <p className="mt-2 text-[13px] text-ink-muted">Importe le relevé PDF de ton compte courant pour comparer tes vraies dépenses du mois à ce que tu avais prévu.</p>
       ) : (
         <>
-          <div className={`mt-3 space-y-0.5 ${rows.length > 5 ? 'lg:columns-2 lg:gap-10 [&>*]:break-inside-avoid' : ''}`}>
+          <div className={`mt-3 space-y-0.5 ${rows.length > 5 ? 'lg:columns-2 lg:gap-12 [&>*]:break-inside-avoid' : ''}`}>
             {rows.map((x) => {
               // A few cents over is not a budget overrun.
               const over = x.p > 0 && x.r > x.p + 1;
@@ -74,7 +74,7 @@ export default function RealVsPlanned({ state, set, ym, planned, onImport }: {
               );
             })}
           </div>
-          <button onClick={() => setShowOps((v) => !v)} className="mt-2 text-[13px] font-semibold text-brand hover:underline">{showOps ? 'Masquer' : `Voir les ${ops.length} opérations`}</button>
+          <button onClick={() => setShowOps((v) => !v)} className="mt-2 text-[13px] font-medium text-brand hover:underline">{showOps ? 'Masquer' : `Voir les ${ops.length} opérations`}</button>
           {showOps && (
             <label className="relative mt-2 block">
               <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted" />

@@ -7,7 +7,7 @@ import { MOVE_LABELS, PLAN_KINDS } from '@/employee';
 export type PlanForm = { id: string | null; name: string; kind: EmployeePlanKind; manager: string; balance: string; available: string; balanceDate: string };
 export type MoveForm = { planId: string; kind: EmployeeMoveKind; amount: string; date: string; available: string; fundId?: string };
 const IN_KINDS: EmployeeMoveKind[] = ['versement', 'abondement', 'interessement', 'participation'];
-const lbl = 'mb-1.5 block text-[12.5px] text-ink-muted';
+const lbl = 'mb-2 block text-[12.5px] text-ink-muted';
 
 /** Windows of the Épargne salariale page: add or edit a plan, note a move or a statement, delete a plan. */
 export default function PlanModals({ plans, todayIso, error, planForm, setPlanForm, savePlan, moveForm, setMoveForm, saveMove, moveRetirement, toDelete, setToDelete, confirmDelete }: {
@@ -22,7 +22,7 @@ export default function PlanModals({ plans, todayIso, error, planForm, setPlanFo
       {/* Plan */}
       <Modal side open={!!planForm} onClose={() => setPlanForm(null)} title={planForm?.id ? 'Modifier le plan' : 'Ajouter un plan'} maxWidth="max-w-md">
         {planForm && (
-          <div className="flex flex-col gap-3.5">
+          <div className="flex flex-col gap-4">
             <label className="block"><span className={lbl}>Type</span>
               <select value={planForm.kind} onChange={(e) => setPlanForm({ ...planForm, kind: e.target.value as EmployeePlanKind })} className="input-base w-full">
                 {PLAN_KINDS.map((k) => <option key={k.id} value={k.id}>{k.label}</option>)}
@@ -44,7 +44,7 @@ export default function PlanModals({ plans, todayIso, error, planForm, setPlanFo
       {/* Mouvement */}
       <Modal side open={!!moveForm} onClose={() => setMoveForm(null)} title={moveForm?.kind === 'releve' ? 'Mettre à jour le solde' : 'Ajouter un mouvement'} maxWidth="max-w-md">
         {moveForm && (
-          <div className="flex flex-col gap-3.5">
+          <div className="flex flex-col gap-4">
             <div className="grid grid-cols-[minmax(0,1fr)_150px] gap-3">
               <label className="block"><span className={lbl}>Plan</span>
                 <select value={moveForm.planId} onChange={(e) => setMoveForm({ ...moveForm, planId: e.target.value, fundId: plans.find((p) => p.id === e.target.value)?.funds?.[0]?.id })} className="input-base w-full">{plans.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>

@@ -12,7 +12,7 @@ export default function WeekSummary({ week, failed, hasLines, reading }: { week:
   const lines = week?.lines ?? [];
   const max = Math.max(...lines.map((l) => Math.abs(l.pct)), 0.1);
   return (
-    <section aria-label="Tes lignes depuis lundi" className={`${DASH_FRAME} px-5 py-4 sm:px-6`}>
+    <section aria-label="Tes lignes depuis lundi" className={`${DASH_FRAME} px-6 py-4`}>
       <h2 className="text-[15px] font-semibold text-ink">Tes lignes depuis lundi</h2>
       <p className="mt-0.5 text-[13px] text-ink-muted">De la meilleure à la moins bonne, dernier cours contre la clôture du vendredi d’avant.</p>
       {!hasLines ? <p className="mt-3 text-[13px] text-ink-muted">Ajoute tes actions et tes ETF dans Investissements pour voir ici celles qui ont le plus bougé.</p>

@@ -52,7 +52,7 @@ export default function DividendProjection({ state }: { state: AppState }) {
   const lineAt = (key: string, n: number) => (n === 0 ? undefined : res.mid.rows[n - 1]?.[key]);
 
   const TITLE = 'Combien tes dividendes peuvent te rapporter par mois ?';
-  const frame = `${DASH_FRAME} col-span-full px-5 py-5 sm:px-6`;
+  const frame = `${DASH_FRAME} col-span-full p-6`;
   if (failed || !results || !paying.length) return (
     <section aria-label="Projection des dividendes" className={frame}>
       <h2 className="text-[15px] font-semibold text-ink">{TITLE}</h2>
@@ -64,21 +64,21 @@ export default function DividendProjection({ state }: { state: AppState }) {
 
   return (
     <div className="col-span-full [container-type:inline-size]"><FoldCard id="projection-dividendes" title={TITLE} summary={`environ ${eur0(end.mid)} dans ${years} an${years > 1 ? 's' : ''}, en ajoutant ${eur0(monthly)} par mois`}>
-      <div className="grid items-stretch gap-x-10 gap-y-5 lg:grid-cols-[330px_minmax(0,1fr)]">
-        <div className="flex flex-col gap-5">
+      <div className="grid items-stretch gap-x-12 gap-y-6 lg:grid-cols-[330px_minmax(0,1fr)]">
+        <div className="flex flex-col gap-6">
           <label className="flex items-center justify-between gap-3 text-[13.5px] text-ink">Si tu ajoutes chaque mois
-            <span className="num flex items-center gap-1 rounded-xl border-[1.5px] border-line bg-bg-card px-2.5 py-1 focus-within:border-brand">
-              <input value={text} onChange={(e) => setText(e.target.value)} inputMode="decimal" aria-label="Montant ajouté chaque mois" className="w-16 bg-transparent text-right font-semibold text-ink outline-none" />
+            <span className="num flex items-center gap-1 rounded-xl border-[1.5px] border-line bg-bg-card px-2 py-1 focus-within:border-brand">
+              <input value={text} onChange={(e) => setText(e.target.value)} inputMode="decimal" aria-label="Montant ajouté chaque mois" className="w-16 bg-transparent text-right font-medium text-ink outline-none" />
               <span className="text-ink-muted">€</span>
             </span>
           </label>
           <label className="block text-[13.5px] text-ink">
-            <span className="flex items-baseline justify-between gap-3">Pendant <b className="num font-semibold">{years} an{years > 1 ? 's' : ''}{age !== undefined && <span className="font-normal text-ink-muted"> · tu auras {age + years} ans</span>}</b></span>
+            <span className="flex items-baseline justify-between gap-3">Pendant <b className="num font-medium">{years} an{years > 1 ? 's' : ''}{age !== undefined && <span className="font-normal text-ink-muted"> · tu auras {age + years} ans</span>}</b></span>
             <input type="range" min={1} max={FAR} value={years} onChange={(e) => setS({ ...s, years: Number(e.target.value) })} aria-label="Nombre d’années" className="mt-2 w-full accent-[rgb(var(--brand))]" />
           </label>
-          <div className="num rounded-xl bg-bg-hover/60 px-4 py-3.5">
+          <div className="num rounded-xl bg-bg-hover/60 px-4 py-4">
             <div className="text-[13px] text-ink-muted">En {start + years}, tes dividendes te rapporteraient</div>
-            <ul className="mt-2 space-y-1.5">
+            <ul className="mt-2 space-y-2">
               {shown.map((c) => (
                 <li key={c.key} className="flex items-baseline justify-between gap-3" title={`Si tes titres gagnent ${fr(rates[c.key], 1)}\u00a0% par an, dividendes compris`}>
                   <span className="flex items-baseline gap-2 text-[13.5px] text-ink"><span className="h-2.5 w-2.5 shrink-0 self-center rounded-full" style={{ background: c.color }} />{c.label} <span className="text-[12.5px] text-ink-muted">{fr(rates[c.key], rates[c.key] % 1 ? 1 : 0)}&nbsp;% par an</span></span>
@@ -86,7 +86,7 @@ export default function DividendProjection({ state }: { state: AppState }) {
                 </li>
               ))}
             </ul>
-            <div className="mt-2.5 border-t-[1.5px] border-line pt-2 text-[12.5px] text-ink-muted">par mois, en ayant ajouté <b className="whitespace-nowrap font-semibold text-ink">{eur0(monthly * 12 * years)}</b></div>
+            <div className="mt-3 border-t-[1.5px] border-line pt-2 text-[12.5px] text-ink-muted">par mois, en ayant ajouté <b className="whitespace-nowrap font-medium text-ink">{eur0(monthly * 12 * years)}</b></div>
           </div>
         </div>
         <div className="flex min-h-[250px] flex-col">
@@ -99,7 +99,7 @@ export default function DividendProjection({ state }: { state: AppState }) {
                 if (!p) return null;
                 return (
                   <div className="num rounded-lg border border-line bg-bg-card px-3 py-2 text-[12.5px] shadow">
-                    <div className="font-semibold text-ink">{p.year}{age !== undefined && <span className="font-normal text-ink-muted"> · {age + p.year - start} ans</span>}</div>
+                    <div className="font-medium text-ink">{p.year}{age !== undefined && <span className="font-normal text-ink-muted"> · {age + p.year - start} ans</span>}</div>
                     {shown.map((c) => <div key={c.key} className="flex justify-between gap-4"><span style={{ color: c.color }}>{c.label}</span><span className="text-ink">{eur0(p[c.key])} par mois</span></div>)}
                   </div>
                 );
@@ -114,8 +114,8 @@ export default function DividendProjection({ state }: { state: AppState }) {
       </div>
 
       <div className="mt-4 flex gap-4 border-t border-line-soft pt-3 text-[13px]">
-        <button type="button" onClick={() => setOpen(open === 'titres' ? '' : 'titres')} className="font-semibold text-brand hover:underline">{open === 'titres' ? 'Masquer le détail par titre' : 'Détail par titre ›'}</button>
-        <button type="button" onClick={() => setOpen(open === 'hypotheses' ? '' : 'hypotheses')} className="font-semibold text-brand hover:underline">{open === 'hypotheses' ? 'Masquer les hypothèses' : 'Ce sont des hypothèses : voir comment c’est calculé ›'}</button>
+        <button type="button" onClick={() => setOpen(open === 'titres' ? '' : 'titres')} className="font-medium text-brand hover:underline">{open === 'titres' ? 'Masquer le détail par titre' : 'Détail par titre ›'}</button>
+        <button type="button" onClick={() => setOpen(open === 'hypotheses' ? '' : 'hypotheses')} className="font-medium text-brand hover:underline">{open === 'hypotheses' ? 'Masquer les hypothèses' : 'Ce sont des hypothèses : voir comment c’est calculé ›'}</button>
       </div>
       {open === 'titres' && (
         <table className="num mt-2 w-full text-[13px]">
@@ -135,9 +135,9 @@ export default function DividendProjection({ state }: { state: AppState }) {
       {open === 'hypotheses' && (
         <div className="mt-2">
           <button type="button" onClick={() => setS({ ...s, reinvest: !s.reinvest })} role="switch" aria-checked={s.reinvest}
-            className={`rounded-xl border-[1.5px] px-3 py-2 text-[13px] ${s.reinvest ? 'border-line-strong bg-bg-hover font-semibold text-ink' : 'border-line text-ink-muted'}`}
+            className={`rounded-xl border-[1.5px] px-3 py-2 text-[13px] ${s.reinvest ? 'border-line-strong bg-bg-hover font-medium text-ink' : 'border-line text-ink-muted'}`}
             title="Réinvestir : les dividendes (nets d’impôt hors PEA) rachètent des actions de la même ligne">Réinvestir les dividendes : {s.reinvest ? 'oui' : 'non'}</button>
-          <ul className="mt-3 list-disc pl-5 text-[13px] text-ink-muted">
+          <ul className="mt-3 list-disc pl-6 text-[13px] text-ink-muted">
             <li>Les trois rendements sont ceux de la page Avenir, où tu peux les changer. Ils comptent la hausse du cours et les dividendes.</li>
             <li>Tes titres versent {fr(yieldPct, 1)}{'\u00a0'}% par an aujourd’hui : le reste du rendement est la hausse du cours, et le dividende monte comme lui.</li>
             <li>L’ajout du mois est réparti entre ces lignes selon leur poids. Les ETF qui ne versent rien ne comptent pas.</li>

@@ -117,11 +117,11 @@ export default function DailyRecap({ state, page = false, bare = false, pickedIn
   const cutoff = new Date(new Date(recap?.session ?? Date.now()).getTime() - 24 * 3600 * 1000).toISOString();
 
   return (
-    <section aria-label={page ? 'Tes lignes aujourd’hui' : 'Récap du jour'} className={bare ? `${DASH_FRAME} px-5 py-4 sm:px-6` : 'rounded-xl border border-line bg-bg-card px-5 py-4 sm:px-6'}>
+    <section aria-label={page ? 'Tes lignes aujourd’hui' : 'Récap du jour'} className={bare ? `${DASH_FRAME} px-6 py-4` : 'rounded-xl border border-line bg-bg-card px-6 py-4'}>
       {!bare && <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           {page ? <h2 className="text-[15px] font-semibold text-ink">La séance</h2> : (
-          <button onClick={toggleHidden} aria-expanded={!hidden} className="flex items-center gap-1.5 text-[15px] font-semibold text-ink" title={hidden ? 'Afficher le récap' : 'Replier le récap'}>
+          <button onClick={toggleHidden} aria-expanded={!hidden} className="flex items-center gap-2 text-[15px] font-semibold text-ink" title={hidden ? 'Afficher le récap' : 'Replier le récap'}>
             Récap du jour <ChevronDown size={15} className={`text-ink-muted transition ${hidden ? '-rotate-90' : ''}`} />
           </button>
           )}
@@ -136,15 +136,15 @@ export default function DailyRecap({ state, page = false, bare = false, pickedIn
       </div>}
       {!hidden && (
         <>
-          {error && !busy && <p className="mt-3 text-[13px] text-ink-muted">Les cours n’ont pas pu être lus (connexion ou site de cotation indisponible). <button onClick={() => void load(true)} className="font-semibold text-brand hover:underline">Réessayer</button></p>}
-          {bare && !data && busy && <><h2 className="border-b-[1.5px] border-line pb-2 text-[15px] font-semibold text-ink">Tes lignes aujourd’hui</h2><Loading text="Lecture des cours…" className="mt-3" /></>}
+          {error && !busy && <p className="mt-3 text-[13px] text-ink-muted">Les cours n’ont pas pu être lus (connexion ou site de cotation indisponible). <button onClick={() => void load(true)} className="font-medium text-brand hover:underline">Réessayer</button></p>}
+          {bare && !data && busy && <><h2 className="pb-1 text-[15px] font-semibold text-ink">Tes lignes aujourd’hui</h2><Loading text="Lecture des cours…" className="mt-3" /></>}
           {data && (
             <>
               {bare ? null : !mood && !chips.length ? (
-                <p className="mt-3 text-[13px] text-ink-muted">Les indices (CAC 40, S&P 500…) n’ont pas pu être lus pour l’instant. <button onClick={() => void load(true)} disabled={busy} className="font-semibold text-brand hover:underline">Réessayer</button></p>
+                <p className="mt-3 text-[13px] text-ink-muted">Les indices (CAC 40, S&P 500…) n’ont pas pu être lus pour l’instant. <button onClick={() => void load(true)} disabled={busy} className="font-medium text-brand hover:underline">Réessayer</button></p>
               ) : (
               <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] text-ink-muted">
-                {mood && <>Ambiance du marché : <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${moodCls[mood.tone]}`}>{mood.label}</span><span className="text-ink-faint">· {mood.hint}</span></>}
+                {mood && <>Ambiance du marché : <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${moodCls[mood.tone]}`}>{mood.label}</span><span className="text-ink-faint">· {mood.hint}</span></>}
                 <button onClick={() => void load(true)} disabled={busy} title="Relire les cours et les actualités" className="ml-auto inline-flex items-center gap-1 text-xs text-ink-muted hover:text-ink">
                   <RefreshCw size={12} className={busy ? 'animate-spin' : ''} /> Mettre à jour
                 </button>
@@ -157,9 +157,9 @@ export default function DailyRecap({ state, page = false, bare = false, pickedIn
                   return (
                     <button key={i.id} type="button" disabled={!can} onClick={() => pick(i.id)} aria-pressed={on}
                       title={can ? `Pourquoi ${i.label} bouge aujourd’hui` : i.id === 'gold' ? 'Cours de l’or en dollars' : undefined}
-                      className={`min-w-[96px] rounded-lg border px-2.5 py-1.5 text-left text-xs text-ink-muted ${on ? 'border-2 border-brand bg-bg-hover' : 'border-line'} ${can ? 'cursor-pointer hover:border-line-strong' : 'cursor-default'}`}>
+                      className={`min-w-[96px] rounded-lg border px-2 py-1.5 text-left text-xs text-ink-muted ${on ? 'border-2 border-brand bg-bg-hover' : 'border-line'} ${can ? 'cursor-pointer hover:border-line-strong' : 'cursor-default'}`}>
                       {i.label}
-                      <div className={`num text-[13px] font-semibold ${i.id === 'eurusd' ? 'text-ink' : tone(i.changePercent!)}`}>
+                      <div className={`num text-[13px] font-medium ${i.id === 'eurusd' ? 'text-ink' : tone(i.changePercent!)}`}>
                         {i.id === 'eurusd' && i.price ? <>{fr(i.price, 3)} <span className={`text-[11px] ${tone(i.changePercent!)}`}>{pct(i.changePercent!)}</span></> : pct(i.changePercent!)}
                       </div>
                     </button>
@@ -179,26 +179,26 @@ export default function DailyRecap({ state, page = false, bare = false, pickedIn
               {!bare && !picked && chips.some((i) => INDEX_QUERY[i.id]) && <p className="mt-1 text-xs text-ink-faint">Clique sur un indice pour savoir pourquoi il bouge.</p>}
               {top.length > 0 ? (
                 <div className={bare ? '' : 'mt-4'}>
-                  <div className={bare ? 'border-b-[1.5px] border-line pb-2 text-[15px] font-semibold text-ink' : 'text-[13px] font-semibold text-ink'}>{page ? 'Tes lignes aujourd’hui' : 'Ce qui a fait bouger ta journée'}</div>
+                  <div className={bare ? 'pb-1 text-[15px] font-semibold text-ink' : 'text-[13px] font-medium text-ink'}>{page ? 'Tes lignes aujourd’hui' : 'Ce qui a fait bouger ta journée'}</div>
                   {top.map((l) => (
-                    <div key={l.key} className="border-t border-line-soft py-2.5 first:mt-1.5">
-                      <RecapRow t={lineTwo(l, data.news[l.key] ?? [], cutoff)} right={<span className={`num whitespace-nowrap text-[13.5px] font-semibold ${tone(l.pct)}`}>{pct(l.pct)} · {signed(l.dayEur)}</span>} />
+                    <div key={l.key} className="border-t border-line-soft py-2 first:mt-2">
+                      <RecapRow t={lineTwo(l, data.news[l.key] ?? [], cutoff)} right={<span className={`num whitespace-nowrap text-[13.5px] font-medium ${tone(l.pct)}`}>{pct(l.pct)} · {signed(l.dayEur)}</span>} />
                     </div>
                   ))}
                   {rest.length > 0 && (
                     <>
-                      <button type="button" onClick={() => setMore((m) => !m)} aria-expanded={more} className="mt-1 text-xs font-semibold text-ink-muted hover:text-ink">{more ? 'Masquer les autres lignes' : `+ ${rest.length} autre${rest.length > 1 ? 's' : ''} ligne${rest.length > 1 ? 's' : ''}`}</button>
+                      <button type="button" onClick={() => setMore((m) => !m)} aria-expanded={more} className="mt-1 text-xs font-medium text-ink-muted hover:text-ink">{more ? 'Masquer les autres lignes' : `+ ${rest.length} autre${rest.length > 1 ? 's' : ''} ligne${rest.length > 1 ? 's' : ''}`}</button>
                       <Unfold open={more}>{rest.map((l) => (
                         <div key={l.key} className="flex items-baseline justify-between gap-3 border-t border-line-soft py-2 text-[13px]">
                           <span className="min-w-0 truncate text-ink" title={l.why}>{l.name}{l.tag ? <span className="text-ink-muted"> · {TAG_LABEL[l.tag]}</span> : null}</span>
-                          <span className={`num whitespace-nowrap font-semibold ${tone(l.pct)}`}>{pct(l.pct)} · {signed(l.dayEur)}</span>
+                          <span className={`num whitespace-nowrap font-medium ${tone(l.pct)}`}>{pct(l.pct)} · {signed(l.dayEur)}</span>
                         </div>
                       ))}</Unfold>
                     </>
                   )}
                 </div>
-              ) : !busy && <>{bare && <div className="border-b-[1.5px] border-line pb-2 text-[15px] font-semibold text-ink">Tes lignes aujourd’hui</div>}<p className="mt-3 text-[13px] text-ink-muted">Pas encore de mouvement lu pour tes lignes aujourd’hui.</p></>}
-              <p className="mt-2.5 text-[11.5px] text-ink-faint">Raison repérée dans les titres des articles du jour (journaux financiers, via Google Actualités et Yahoo Finance), sans IA : à vérifier dans l’article. Ni avis ni conseil.</p>
+              ) : !busy && <>{bare && <div className="pb-1 text-[15px] font-semibold text-ink">Tes lignes aujourd’hui</div>}<p className="mt-3 text-[13px] text-ink-muted">Pas encore de mouvement lu pour tes lignes aujourd’hui.</p></>}
+              <p className="mt-3 text-[11.5px] text-ink-faint">Raison repérée dans les titres des articles du jour (journaux financiers, via Google Actualités et Yahoo Finance), sans IA : à vérifier dans l’article. Ni avis ni conseil.</p>
             </>
           )}
         </>

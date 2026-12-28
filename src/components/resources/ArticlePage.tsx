@@ -17,9 +17,9 @@ export default function ArticlePage({ post, articles, mine, state, set }: { post
   const tie = mine.tie(m.symbol), name = mine.nameOf(m.symbol) ?? m.label;
   return (
     <>
-      <section aria-label="Ce qu’il en dit" className={`${DASH_FRAME} px-5 py-4`}>
-        <button type="button" onClick={() => setM(null)} className="mb-2 inline-flex items-center gap-1 text-[13px] font-semibold text-brand hover:underline"><ChevronLeft size={14} />Retour à l’article</button>
-        <p className="mb-2 flex items-center gap-2 text-[18px] font-semibold text-ink">{name}{tie && <TieBadge tie={tie} />}</p>
+      <section aria-label="Ce qu’il en dit" className={`${DASH_FRAME} px-6 py-4`}>
+        <button type="button" onClick={() => setM(null)} className="mb-2 inline-flex items-center gap-1 text-[13px] font-medium text-brand hover:underline"><ChevronLeft size={14} />Retour à l’article</button>
+        <p className="mb-2 flex items-center gap-2 text-[18px] font-medium text-ink">{name}{tie && <TieBadge tie={tie} />}</p>
         <Quotes post={post} m={m} />
       </section>
       <TitleChart symbol={m.symbol} name={name} tie={tie} onFollow={mine.follow} state={state} set={set} />

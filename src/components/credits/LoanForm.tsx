@@ -36,7 +36,7 @@ export default function LoanForm({ loan, today, onClose, onSave }: { loan: Consu
     if (l.remainingCredit > 0 && l.loanMonthlyPayment <= (l.remainingCredit * l.loanRate) / 1200) return setError('La mensualité ne couvre pas les intérêts : vérifie la mensualité et le taux.');
     onSave(l);
   };
-  const lbl = 'mb-1.5 block text-[12.5px] text-ink-muted';
+  const lbl = 'mb-2 block text-[12.5px] text-ink-muted';
   const field = (k: 'due' | 'pay' | 'ins' | 'rate' | 'capital' | 'months', label: string, ph = '') => (
     <label className="block"><span className={lbl}>{label}</span><input inputMode="decimal" value={f[k]} placeholder={ph} onChange={(e) => up({ [k]: e.target.value })} className="input-base num w-full text-right" /></label>
   );
@@ -55,13 +55,13 @@ export default function LoanForm({ loan, today, onClose, onSave }: { loan: Consu
         <div className="border-t border-line pt-3.5">
           <h3 className="text-sm font-semibold text-ink">Au départ</h3>
           <p className="mt-0.5 text-xs text-ink-muted">Facultatif si tu as mis le reste à payer. Sert à montrer ce que tu as déjà remboursé.</p>
-          <div className="mt-2.5 grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
             {field('capital', 'Montant emprunté (€)')}
             {field('months', 'Durée (mois)', 'ex. 60')}
             <label className="block"><span className={lbl}>Mois de début</span><input type="month" value={f.start} onChange={(e) => up({ start: e.target.value })} className="input-base w-full" /></label>
           </div>
         </div>
-        {l.remainingCredit > 0 && <p className="num rounded-lg bg-bg-base px-3.5 py-2.5 text-[13px] text-ink">Reste à payer ce mois-ci : <b>{eur(l.remainingCredit)}</b>. Il baissera tout seul chaque mois.</p>}
+        {l.remainingCredit > 0 && <p className="num rounded-lg bg-bg-base px-4 py-2 text-[13px] text-ink">Reste à payer ce mois-ci : <b>{eur(l.remainingCredit)}</b>. Il baissera tout seul chaque mois.</p>}
         <p className="text-xs text-ink-muted">Pour l’achat d’un bien, ajoute plutôt le crédit dans la page Immobilier : il apparaîtra ici.</p>
         {error && <p role="alert" className="text-sm text-accent-red">{error}</p>}
         <div className="win-foot justify-end">
