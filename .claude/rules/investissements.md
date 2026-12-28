@@ -22,7 +22,7 @@ paths:
 - Actions rapides : renvoyées toutes les 100 ms jusqu'à ce que la page les prenne (`e.preventDefault()` dans chaque écouteur).
 
 ## Pays, secteurs, activités
-- Page de tous les comptes : « Tes comptes » (carte `comptes`), puis Secteurs, puis Pays, sur toute la largeur. Chaque compte montre son gain du jour (`dayGain`, « pas de cours du jour » plutôt qu'un faux 0 €) et depuis l'achat. Un ordre choisi dans « Personnaliser » est respecté.
+- Page de tous les comptes : « Tes comptes » (carte `comptes`), puis Secteurs, puis Pays, sur toute la largeur. Chaque compte montre son gain du jour (`dayGain`, « pas de cours du jour » plutôt qu'un faux 0 €) et depuis l'achat, centrés sous leur nom. Un ordre choisi dans « Personnaliser » est respecté.
 - Double-clic sur un pays ou un secteur : ses titres dans la même bulle (`LinesBubble.tsx`), un ETF compté pour sa part.
 - `exposure.ts` (presets d'indices/fonds par ISIN avec source et date, `note` = info, `caveat` = vrai doute « à vérifier »), `continents.ts`.
 - Par priorité : collé à la main (`h.exposure`, `PasteBreakdown`) > fiche vérifiée (`INDEX_PRESETS`) > justETF (`h.fetched`, `server/justetf.ts` + `fundFetch.ts`, lu à l'ajout puis tous les 3 mois ; 4–5 premiers seulement).

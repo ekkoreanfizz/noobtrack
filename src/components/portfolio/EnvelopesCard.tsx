@@ -18,9 +18,9 @@ const chipBox = (v: number) => `num inline-block whitespace-nowrap rounded-full 
 const gainText = (v: number, pct: number | null) => `${signed(v)}${pct === null ? '' : ` (${pct >= 0 ? '+' : '−'}${fr(Math.abs(pct), 1)}\u00a0%)`}`;
 const short = (name: string) => name.replace(/[^A-Za-zÀ-ÿ0-9]/g, '').slice(0, 3).toUpperCase() || '?';
 
-/** A change beside the amount, with its name above it. */
+/** A change beside the amount, centred under its name. */
 const Change = ({ label, title, children }: { label: string; title: string; children: ReactNode }) => (
-  <span title={title} className="account-gain flex flex-col items-end gap-0.5"><span className="whitespace-nowrap text-[11.5px] leading-4 text-ink-muted">{label}</span>{children}</span>
+  <span title={title} className="account-gain flex flex-col items-center gap-0.5 text-center"><span className="whitespace-nowrap text-[11.5px] leading-4 text-ink-muted">{label}</span>{children}</span>
 );
 
 /**
