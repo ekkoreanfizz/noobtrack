@@ -1,7 +1,8 @@
-- Cacher les montants : un clic sur l'œil, en haut du menu, floute tous tes montants. Un second clic les affiche, et passer la souris sur un montant le montre. La flèche à côté choisit où les cacher : le menu, la Vue d'ensemble, les autres pages
-- Secteurs : un dessin montre d'un coup d'œil les secteurs qui font mieux ou moins bien que le marché. Clique sur l'un d'eux pour sa fiche
-- Secteurs, États-Unis : combien d'actions montent ou baissent dans le S&P 500 et dans chaque secteur, et quelles entreprises les portent ou les freinent. La carte des rotations et le grand tableau sont dans « Tout le détail »
-- Les courbes du patrimoine et de l'épargne ont une échelle en euros, des dates, et leur plus haut et plus bas. La Vue d'ensemble et Épargne utilisent mieux la place de la fenêtre
-- Fiche d'un titre : le graphique est visible en entier dès l'ouverture, avec les supports, les tendances et les 52 semaines à droite
-- Dividendes : 28 versements que Yahoo avait oubliés sont ajoutés, pour 20 entreprises, et des montants faux sont corrigés pour 10 autres, dont Schneider 2018
-- Fenêtres : ce que tu remplis s'ouvre dans un panneau à droite, sans flouter la page, avec le bouton pour valider toujours visible. Les petits détails (mouvements d'un livret, historique, dividendes reçus) s'ouvrent sur place
+- Quand tu enregistres une vente, un récap s'ouvre à droite : ce que tu as gagné dividendes compris, combien de temps tu as gardé le titre, la courbe avec tes achats et ta vente, et ce qu'un ETF Monde aurait fait avec le même argent. Pour le revoir : clique sur le nom du titre dans « Plus-values réalisées »
+- Plus-values réalisées : la durée de détention de chaque titre vendu, et son rendement par an s'il a été gardé au moins un an
+- Moins de place perdue : pages plus larges, cartes côte à côte dans Budget, Bilan, Marché, Crédits, Fiscalité, Avenir et Mes titres. Le PDF du bilan, qui s'arrêtait à la première feuille, est de nouveau complet
+- Montants du menu : l'œil et le flou sont retirés. Pour faire disparaître les montants de gauche : Réglages, « Montants dans le menu »
+- RSI : courbe rouge au-dessus de 70, verte sous 30, et tu tapes le nombre de jours que tu veux
+- Budget et Épargne salariale : une échelle en euros à gauche des barres
+- Entreprise : la dette est complète quand le rapport la donne en plusieurs lignes, comme pour Schneider, Vinci ou Saint-Gobain
+- Mise à jour : une barre montre l'avancée du téléchargement, puis l'installation et le redémarrage. Tu la verras à partir de la prochaine mise à jour
