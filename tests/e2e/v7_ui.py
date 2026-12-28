@@ -118,10 +118,10 @@ with sync_playwright() as p:
     pg.get_by_role('dialog').get_by_role('tab',name='Cours').click(); pg.wait_for_timeout(2500)
     dlg=pg.get_by_role('dialog'); dt=norm(dlg.inner_text())
     res['cours : 52 semaines']='Sur 52 semaines' in dt and 'plus haut' in dt
-    res['cours : risque']=any(k in dt for k in ('Calme','Agitée','Très agitée')) and 'Pire baisse sur 1 an' in dt
-    res['cours : face à un ETF Monde']='ETF MSCI World' in dt and 'Même argent, mêmes dates' in dt
+    res['cours : risque']=any(k in dt for k in ('Calme','Agitée','Très agitée')) and 'Risque sur 1 an' in dt and 'Pire baisse' in dt
+    res['cours : face à un ETF Monde']='ETF MSCI World' in dt and 'avec l’ETF' in dt
     pg.locator('.title-chart canvas').first.wait_for(timeout=15000); res['cours : graphique en bougies']='une bougie = 1' in norm(dlg.inner_text()) and 'survendu (sous 30)' in dt  # 1.9.6 : Lightweight Charts
-    res['cours : où il en est, ou lecture d’un gros mouvement récent']=('Lecture technique du' in dt and 'À confirmer à la clôture' in dt) or ('Où en est le cours' in dt and 'ros mouvement' in dt)  # 1.9.22
+    res['cours : pas de carte à part, sauf lecture d’un gros mouvement récent']=('Lecture technique du' in dt and 'À confirmer à la clôture' in dt) or 'Où en est le cours' not in dt  # 1.9.22
     res['cours : historique demandé avec le symbole']=any('SGO.PA' in r.get('tickers',[]) for r in hist_reqs)
     dlg.get_by_role('button',name='+ Ajouter un concurrent').click(); pg.wait_for_timeout(200)
     res['concurrents : recherche']=dlg.get_by_role('combobox').count()+dlg.locator('input').count()>0

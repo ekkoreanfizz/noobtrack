@@ -50,7 +50,7 @@ export class TitleEngine {
   private busy = false; private wait = 0; private listeners = new Set<() => void>(); private hearers = new Set<() => void>();
   private zonePainter = new ZonePainter(this); private drawnPainter = new DrawnPainter(this);
 
-  constructor(readonly box: HTMLElement, public d: TitleData, public set: Settings, readonly c: Palette, private orders: { list: Order[]; avg: number | null }) {
+  constructor(readonly box: HTMLElement, public d: TitleData, public set: Settings, readonly c: Palette, private orders: { list: Order[]; avg: number | null; /** The page already has an RSI of its own. */ noRsi?: boolean }) {
     this.store = readDrawn(d.symbol);
     const line = { color: c.text, labelBackgroundColor: c.label };
     this.chart = createChart(box, {
@@ -72,6 +72,7 @@ export class TitleEngine {
   emit() { this.listeners.forEach((f) => f()); }
 
   get unit(): Unit { return this.set.unit; }
+  get rsiOn() { return this.set.show.rsi && !this.orders.noRsi; }
   get long() { return isLong(this.unit); }
   get rows(): Row[] { return this.d.rows(this.unit); }
   get hasOrders() { return this.orders.list.length > 0; }
@@ -138,7 +139,7 @@ export class TitleEngine {
       const v = this.d.average(this.unit, a), s = chart.addSeries(LineSeries, { color: MEANS[a], lineWidth: 2, ...quiet });
       s.setData(rows.flatMap((r, i) => (v[i] === null ? [] : [{ time: timeOf(r[0]), value: v[i]! }]))); this.means.push(s);
     }
-    if (set.show.rsi) this.mood = addRsi(chart, c, rows, this.moods, { h: 'heures', j: 'jours', s: 'semaines', m: 'mois' }[this.unit], (n) => this.px(n));
+    if (this.rsiOn) this.mood = addRsi(chart, c, rows, this.moods, { h: 'heures', j: 'jours', s: 'semaines', m: 'mois' }[this.unit], (n) => this.px(n));
     chart.priceScale('right').applyOptions({ autoScale: true, mode: PriceScaleMode.Normal, scaleMargins: { top: 0.09, bottom: set.show.volume ? 0.2 : 0.06 } });
     this.signs = candleSigns(rows); this.draw();
   }
@@ -303,7 +304,7 @@ export class TitleEngine {
     const p = i ? (r[4] / rows[i - 1][4] - 1) * 100 : null, mood = this.moods[i];
     return [
       { text: when + (i === rows.length - 1 && this.long ? ' (en cours)' : '') }, { text: nf(r[4]) + d.eu }, ...(p === null ? [] : [{ text: pc(p, 2), tone: p >= 0 ? 'up' : 'down' } as Said]),
-      ...(r[5] && this.set.show.volume ? [{ text: `Volume ${compact(r[5])}`, tone: 'plain' } as Said] : []), ...(this.set.show.rsi && mood !== null ? [{ text: `RSI ${Math.round(mood)}, ${rsiWord(mood)}`, tone: 'plain' } as Said] : []),
+      ...(r[5] && this.set.show.volume ? [{ text: `Volume ${compact(r[5])}`, tone: 'plain' } as Said] : []), ...(this.rsiOn && mood !== null ? [{ text: `RSI ${Math.round(mood)}, ${rsiWord(mood)}`, tone: 'plain' } as Said] : []),
       ...(this.set.show.figures ? this.signs.filter((x) => x.i === i).map((x): Said => ({ text: PATTERNS[x.kind].name, tone: 'f' })) : []),
       ...(this.ordersAt.get(iso) ?? []).map((o): Said => ({ text: `${o.n > 0 ? 'Achat' : 'Vente'} de ${Math.abs(o.n).toLocaleString('fr-FR')} à ${nf(o.px)}${d.eu} le ${day(o.date)}`, tone: 'moi' })),
     ];

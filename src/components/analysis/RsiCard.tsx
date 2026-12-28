@@ -39,16 +39,16 @@ export default function RsiCard({ pts }: { pts: Candle[] }) {
   const last = r[r.length - 1];
   const mood = last === null ? null : last < 30 ? { t: 'Survendu', d: 'le pessimisme domine', c: 'bg-gain text-white', p: cc.gain } : last > 70 ? { t: 'Suracheté', d: 'l’euphorie domine', c: 'bg-accent-red text-white', p: cc.loss } : { t: 'Neutre', d: 'ni panique ni euphorie', c: 'bg-bg-hover text-ink', p: cc.text };
   return (
-    <div className="num">
-      <div className={tile}>
+    <div className="num h-full">
+      <div className={`${tile} flex h-full flex-col`}>
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-xs text-ink-muted"><b className="text-[16px] font-semibold text-ink">RSI</b>
             <input inputMode="numeric" value={text} onChange={(e) => type(e.target.value)} onFocus={(e) => e.target.select()} onBlur={() => setText(String(days))} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
               aria-label="Nombre de jours du RSI" title={`De ${MIN} à ${MAX} jours`} className="input-base num w-[58px] rounded-lg px-2 py-1 text-center text-[14px] font-semibold" /><span className="text-[13px]">jours</span><Help text={HELP.rsi} /></div>
           {mood && <div className="flex items-center gap-2.5 text-[13px] text-ink-muted">{mood.d}<span className={`flex items-baseline gap-2 rounded-full px-4 py-1 font-semibold ${mood.c}`}><b className="text-[22px] leading-tight">{fr(last!, 0)}</b><span className="text-[14px]">{mood.t}</span></span></div>}
         </div>
-        <div className="mt-1 h-[230px]">
-          <ResponsiveContainer width="100%" height="100%">
+        <div className="mt-1 min-h-[230px] flex-1">
+          <ResponsiveContainer width="100%" height="100%" minHeight={230}>
             <ComposedChart data={data} margin={{ top: 6, right: 12, left: 0, bottom: 0 }}>
               <defs><linearGradient id="rsiLine" x1="0" y1="0" x2="0" y2="1">
                 {stops.map(([at, color], i) => <stop key={i} offset={at} stopColor={color} />)}

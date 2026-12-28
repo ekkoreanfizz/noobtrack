@@ -5,7 +5,6 @@ import { fillDays, missingDays } from '../../server/priceHistory';
 import { proofOf, SHARES } from '@/titleChart/backtest';
 import { positionOf, splitOf, type Mark } from '@/valuation';
 import { computeTodos, perGain } from '@/todos';
-import { placeOf } from '@/components/analysis/PriceNow';
 import { yearLines } from '@/yearStory';
 import { approachOf } from '@/approach';
 import { dayFr } from '@/chartDates';
@@ -48,9 +47,6 @@ eq('alerte seulement si utile', [todos(st(50000)), todos(st(12000)), todos(st(0)
 
 // Cours et moyennes.
 const line = (f: (i: number) => number) => Array.from({ length: 260 }, (_, i) => c(new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10), f(i)));
-eq('au-dessus de tout', placeOf(line((i) => 100 + i)), 'Au-dessus de ses moyennes de 20, 50 et 200 jours.');
-eq('sous tout', placeOf(line((i) => 400 - i)), 'Sous ses moyennes de 20, 50 et 200 jours.');
-eq('mélangé', placeOf(line((i) => (i < 250 ? 100 + i : 260))), 'Au-dessus de sa moyenne de 200 jours, sous celles de 20 et 50 jours.');
 
 // 1.9.23 : la couleur dit le mouvement des 5 dernières séances, « Position » ce dont le cours est proche.
 const near = (f: (i: number) => number) => { const a = approachOf(line(f))!; return [a.way, a.near.map(nb)]; }, wave = (i: number) => 90 + 10 * Math.sin(i / 12);

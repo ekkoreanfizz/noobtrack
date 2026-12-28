@@ -16,7 +16,7 @@ paths:
   React dessine tuiles, outils, menus (`components/analysis/chart/*`), le reste est dans `src/titleChart/` : `engine.ts` (classe `TitleEngine`), `paintZones`/`paintDrawn` (dessin sur canvas), `pointer.ts` (outils),
   `zones.ts` + `reading.ts` (zones et canal calculés sur les mois), `videoZones.ts`, `backtest.ts`, `store.ts` (tracés et alertes par titre, clé `noobtrack-traces`), `settings.ts` (clé `noobtrack-fiche-graphique`).
 - Bougies 1H 1J 1S 1M (`/api/historique` ranges `heures` et `jours`), cours non ajustés des dividendes, échelle linéaire ; moyennes M10 M30 M200 (en nombre de bougies, comptées sur l'unité affichée), pas de menu Affichage.
-- Épaisseur : `TitleEngine.thicken`, `lig.e` (bandes), `Drawn.w` (droites). Boutons Volume et RSI ; `rsiPane.ts` (RSI 10 dans une 2e bande de Lightweight Charts, éteint au départ).
+- Épaisseur : `TitleEngine.thicken`, `lig.e` (bandes), `Drawn.w` (droites). Bouton Volume ; bouton RSI (`rsiPane.ts`, 10 bougies de l'unité affichée, éteint au départ) sauf dans une fiche (`noRsi`) : la carte `RsiCard` y est le seul RSI (Aubin, 28/12/2026).
 - Graphique agrandi dans `TitleChart` : Échap le quitte avant la fiche.
 - `server/priceHistory.ts` : `missingDays`/`fillDays`, séances absentes des bougies quotidiennes de Yahoo refaites avec les heures.
 - Tests : `tests/e2e/graphique_ui.py [largeur hauteur]`, logique : `tests/logic/graphique.ts`.
