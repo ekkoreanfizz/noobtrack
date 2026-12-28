@@ -16,7 +16,7 @@ export default function ChartTiles({ tiles, off, onToggle, c, valuation, list = 
         if (list) return (
           <button key={t.key ?? t.name} type="button" disabled={t.key === null} aria-pressed={t.key === null ? undefined : !hidden} title={[`${t.name}${t.note && ` · ${t.note}`} · ${t.why}`, t === first && `Valorisation : ${priced(t.band!)}`, t.tip].filter(Boolean).join('\n')} onClick={() => t.key !== null && onToggle(t.key)}
             className={`num rounded-lg px-1.5 py-1.5 text-left ${hidden ? 'opacity-50' : 'enabled:hover:bg-bg-hover'}`}>
-            <span className="flex items-baseline justify-between gap-2"><span className="flex items-baseline gap-2"><i className="h-2.5 w-2.5 shrink-0 rounded-[3px]" style={{ background: dot(t) }} /><b className={`whitespace-nowrap text-[14px] font-medium text-ink ${hidden ? 'line-through' : ''}`}>{t.value}</b></span><b className="whitespace-nowrap text-[13px] font-medium text-ink">{t.gap}</b></span>
+            <span className="flex items-baseline justify-between gap-2"><span className="flex items-baseline gap-2"><i className="h-2.5 w-2.5 shrink-0 rounded-[3px]" style={{ background: dot(t) }} /><b className={`whitespace-nowrap text-[14px] font-medium text-ink ${hidden ? 'line-through' : ''}`}>{t.value}</b>{/canal/i.test(t.name) && !t.drop && <span className="whitespace-nowrap text-[12px] text-ink-muted">canal</span>}{t.drop && <span className="whitespace-nowrap text-[12px] text-ink-muted">puis −{t.drop}{'\u00a0'}%</span>}</span><b className="whitespace-nowrap text-[13px] font-medium text-ink">{t.gap}</b></span>
           </button>
         );
         return (

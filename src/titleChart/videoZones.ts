@@ -1,6 +1,8 @@
 /*
  * Zones read by eye on the monthly charts of Le Podcast de la Bourse: prices are therefore
- * approximate. Monthly drawings only, the most recent video of each title. `line`: the band under the lows
+ * approximate, and counted in the shares of `CHECKED`. Interparfums: his chart leaves out free shares of 2020 and 2021 (its
+ * 2019 close is 21 % over the company's own, once adjusted) and the 1 for 20 of July 2026 came after. His zone, read 17-20.8,
+ * is put back on the candles it rests on (2017 and March 2020); the one at 6.3-9.7 rests on nothing once they are right. Monthly drawings only, the most recent video of each title. `line`: the band under the lows
  * [month, price, a month's slope, contacts]; `up`: how far above it its parallel over the tops was drawn, and its contacts.
  */
 /** [month, price, a month's slope, contacts] */
@@ -70,7 +72,7 @@ const ZONES: Record<string, Record<string, [number, number][]>> = {
     'OSE.PA': [[2.6, 3.1]], 'XYL': [[73.5, 79], [50, 60]], 'BABA': [[52, 62]], 'PANW': [[212, 221], [119, 127], [87, 98]],
   },
   '2026-06-26': {
-    'RI.PA': [[56, 61.7], [37, 46.5], [16, 22.5]], 'ITP.PA': [[17, 20.8], [6.3, 9.7]], 'BVI.PA': [[24.4, 24.9], [20.3, 21], [14.6, 15.6]], 'VETO.PA': [[33.5, 43]],
+    'RI.PA': [[56, 61.7], [37, 46.5], [16, 22.5]], 'ITP.PA': [[13.4, 16.4]], 'BVI.PA': [[24.4, 24.9], [20.3, 21], [14.6, 15.6]], 'VETO.PA': [[33.5, 43]],
     'SW.PA': [[40.8, 46], [25.7, 29.7], [14.9, 18.8]], 'ERF.PA': [[44, 48.7], [24, 30]], 'RBT.PA': [[762, 775], [492, 560]], 'IPS.PA': [[31, 33.8], [15.4, 18.1]], 'SCHP.PA': [[62.5, 68.8]],
     'FR.PA': [[6.6, 8.9], [2.4, 3.9]], 'BN.PA': [[45.5, 47.2], [30.3, 34.3]], 'ACN': [[121, 139], [64, 83]], 'UNH': [[205, 273], [437, 450]], 'AXON': [[328, 340]], 'VIV.PA': [[2.85, 3]],
     'VLTSA.PA': [[5.75, 5.95]],
@@ -93,7 +95,7 @@ const ZONES: Record<string, Record<string, [number, number][]>> = {
   },
 };
 /** Videos whose address is known. */
-const VIDEOS: Record<string, string> = { '2026-12-18': 'cgTc-SoyquE', '2026-12-11': 'FpTKAw9UK74', '2026-12-04': 'ohwM66fLgMI', '2026-11-20': 'HMxWcYQqg3Q', '2026-11-13': 'KtpcwpkvnsE', '2026-11-06': 'ZsSb2fExAyg', '2026-10-30': 'dMwpdPCBtdg', '2026-10-23': 'U2Ze6er8tyc', '2026-10-16': '6AxOm0ifvWI', '2026-10-09': '0LA6516XoP4', '2026-02-13': '1xXLM7FnIoo', '2025-10-31': 'UDNFumsEqdE' };
+const VIDEOS: Record<string, string> = { '2026-06-26': '09T9t3l4bZw', '2026-12-18': 'cgTc-SoyquE', '2026-12-11': 'FpTKAw9UK74', '2026-12-04': 'ohwM66fLgMI', '2026-11-20': 'HMxWcYQqg3Q', '2026-11-13': 'KtpcwpkvnsE', '2026-11-06': 'ZsSb2fExAyg', '2026-10-30': 'dMwpdPCBtdg', '2026-10-23': 'U2Ze6er8tyc', '2026-10-16': '6AxOm0ifvWI', '2026-10-09': '0LA6516XoP4', '2026-02-13': '1xXLM7FnIoo', '2025-10-31': 'UDNFumsEqdE' };
 
 /** The bands under the lows in the video of 13 February 2026 (approximate prices). Hermès is left out, broken in March 2026. */
 const BANDS: Record<string, { at: number; line: Line }> = {
@@ -111,6 +113,24 @@ const BANDS: Record<string, { at: number; line: Line }> = {
   'SAF.PA': { at: 2405, line: ['2009-03-01', 10.4, 0.331, ['2009-03', '2020-03']] },
   'FGR.PA': { at: 2442, line: ['2011-12-01', 16.7, 0.292, ['2011-12', '2020-03']] },
 };
+
+/** The day the splits of every title above were checked: these prices already count the ones before it. */
+const CHECKED = '2026-12-28';
+export interface SplitEvent { date: string; from: number; to: number }
+/** From which day a split or free shares change the prices of a drawing, null when the title has none. */
+export function splitsFrom(symbol: string): string | null {
+  const v = videoOf(symbol);
+  return !v && !BANDS[symbol] ? null : v && v.date > CHECKED ? v.date : CHECKED;
+}
+/** Yahoo divides every past price on that day: the prices read in the video follow. */
+const sharesSince = (symbol: string, splits: SplitEvent[]) => { const day = splitsFrom(symbol); return splits.reduce((k, s) => (day && s.date > day ? (k * s.to) / s.from : k), 1); };
+const lineIn = ([m, price, slope, held]: Line, k: number): Line => [m, price / k, slope / k, held];
+const upIn = (up: VideoDrawing['up'], k: number): VideoDrawing['up'] => up && [up[0] / k, up[1]];
+/** The drawing of a title, in today's shares. */
+export function drawingOf(symbol: string, splits: SplitEvent[]): VideoDrawing | null {
+  const v = videoOf(symbol), k = sharesSince(symbol, splits);
+  return !v || k === 1 ? v : { ...v, zones: v.zones.map(([lo, hi]) => [lo / k, hi / k]), line: v.line && lineIn(v.line, k), up: upIn(v.up, k) };
+}
 
 /** The drawing of a title in the most recent video that shows it, null when none does. */
 export function videoOf(symbol: string): VideoDrawing | null {
@@ -132,8 +152,8 @@ export function standing(v: VideoDrawing | null, months: { date: string; close: 
 
 /** The band under the lows drawn in a video: the one of the last drawing, else the last one known. Null once a month has closed below it by 5%. */
 export interface VideoBand { date: string; video?: string; at?: number; line: Line; up?: VideoDrawing['up'] }
-export function bandOf(symbol: string, months: { date: string; close: number }[]): VideoBand | null {
-  const v = videoOf(symbol), b: VideoBand | null = v?.line ? { ...v, line: v.line } : BANDS[symbol] ? { date: '2026-02-13', video: VIDEOS['2026-02-13'], ...BANDS[symbol] } : null;
+export function bandOf(symbol: string, months: { date: string; close: number }[], splits: SplitEvent[] = []): VideoBand | null {
+  const v = drawingOf(symbol, splits), k = sharesSince(symbol, splits), b: VideoBand | null = v?.line ? { ...v, line: v.line } : BANDS[symbol] ? { date: '2026-02-13', video: VIDEOS['2026-02-13'], at: BANDS[symbol].at, line: lineIn(BANDS[symbol].line, k) } : null;
   if (!b) return null;
   const month = (d: string) => +d.slice(0, 4) * 12 + +d.slice(5, 7), [from, price, slope] = b.line;
   return months.some((m) => m.date.slice(0, 7) > b.date.slice(0, 7) && m.close < (price + slope * (month(m.date) - month(from))) * 0.95) ? null : b;

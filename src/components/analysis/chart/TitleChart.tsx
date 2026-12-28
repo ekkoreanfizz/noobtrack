@@ -16,6 +16,7 @@ import ChartBar from '@/components/analysis/chart/ChartBar';
 import { Seg } from '@/components/analysis/chart/Seg';
 import RsiTag from '@/components/analysis/chart/RsiTag';
 import { savedDays } from '@/titleChart/rsiDays';
+import { useSplits } from '@/titleChart/useSplits';
 import ChartRail, { TOOLS } from '@/components/analysis/chart/ChartRail';
 import MeansMenu from '@/components/analysis/chart/MeansMenu';
 import Help from '@/components/analysis/Help';
@@ -37,7 +38,7 @@ export default function TitleChart({ symbol, daily, monthly, unit, ccyNote, orde
   const [hourly, setHourly] = useState<Candle[] | null | 'wait' | 'none'>(null), [zoom, setZoom] = useState(currentUiZoom), [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
   const [e, setEngine] = useState<TitleEngine | null>(null), [, refresh] = useReducer((n: number) => n + 1, 0);
   const hours = Array.isArray(hourly) ? hourly : null, ordersSig = JSON.stringify([orders, avg]);
-  const data = useMemo(() => titleData({ symbol, unit, daily, monthly, hourly: hours }), [symbol, unit, daily, monthly, hours]);
+  const splits = useSplits(symbol), data = useMemo(() => titleData({ symbol, unit, daily, monthly, hourly: hours, splits }), [symbol, unit, daily, monthly, hours, splits]);
   const latest = useRef(data); latest.current = data;
 
   const readHours = () => {
@@ -65,7 +66,7 @@ export default function TitleChart({ symbol, daily, monthly, unit, ccyNote, orde
   }, [symbol, daily, monthly, theme, zoom, ordersSig, wide]);
   useEffect(() => { const f = () => setZoom(currentUiZoom()); window.addEventListener('resize', f); return () => window.removeEventListener('resize', f); }, []);
   /* The hours have come: the chart opens on them, if they were asked for. */
-  useEffect(() => { if (!e || e.d === data) return; e.setData(data); if (wantsHours && data.units.includes('h')) e.setUnit('h'); else refresh(); setWantsHours(false); }, [e, data, wantsHours]);
+  useEffect(() => { if (!e || e.d === data) return; e.setData(data); if (wantsHours && data.units.includes('h')) e.setUnit('h'); else { e.draw(); refresh(); } setWantsHours(false); }, [e, data, wantsHours]);
   useEffect(() => { if (!menu) return; const f = (ev: PointerEvent) => { if (!(ev.target as HTMLElement).closest('[data-chart-menu]')) setMenu(null); }; window.addEventListener('pointerdown', f, true); return () => window.removeEventListener('pointerdown', f, true); }, [menu]);
 
   const pick = (u: (typeof UNITS)[number]['id']) => { if (!e) return; if (u !== 'h') { setWantsHours(false); return e.setUnit(u); } if (e.d.units.includes('h')) e.setUnit('h'); else setWantsHours(true); };
@@ -108,7 +109,7 @@ export default function TitleChart({ symbol, daily, monthly, unit, ccyNote, orde
         <Seg label="Durée d’une bougie" value={hourly === 'wait' && wantsHours ? 'h' : e?.unit ?? 'm'} items={UNITS} onPick={pick} disabled={(u) => (u === 'h' ? hourly === 'none' : u === 'm' && !data.units.includes('m'))}
           titles={(u) => (u === 'h' && hourly === 'none' ? 'Yahoo Finance n’a pas les heures de ce titre' : `Une bougie = 1 ${unitOf(u).word}. Ouvre sur ${unitOf(u).start}${u === 'h' ? ' (Yahoo donne environ 3 ans d’heures)' : ''}`)} />
         {e?.long && <span className="flex items-center gap-2 sm:ml-1.5">Zones<Seg label="Nombre de zones" value={e.set.detail} items={[{ id: 'Facile', label: 'Facile' }, { id: 'Complet', label: 'Complet' }]} onPick={(v) => e.setDetail(v)}
-          titles={(n) => (n === 'Facile' ? (video ? 'Les zones de la vidéo, plus le support et la résistance les plus proches s’il en manque' : 'Les 3 supports les plus utiles, et la résistance la plus proche') : video ? 'Les zones de la vidéo, et celles du calcul en plus' : 'Jusqu’à 5 zones : plus de repères, mais les dernières sont moins sûres')} /></span>}
+          titles={(n) => (n === 'Facile' ? 'Les 3 soutiens les plus proches du cours, et ce qui le bloque au-dessus' : `Tout : jusqu’à 6 zones${video ? ', celles de la vidéo et celles du calcul' : ''}. Les plus éloignées servent peu aujourd’hui`)} /></span>}
         {hourly === 'wait' && wantsHours && <span role="status">Lecture des heures…</span>}
         <span className="hidden flex-1 sm:block" />
         <button type="button" aria-expanded={more} onClick={() => setMore(!more)} className={`${toggle(more)} sm:hidden`}>Options {more ? '▴' : '▾'}</button>
@@ -124,6 +125,8 @@ export default function TitleChart({ symbol, daily, monthly, unit, ccyNote, orde
           title={`${e.set.show.volume ? 'Masquer' : 'Afficher'} le volume sous le graphique : combien d’actions ont été échangées pendant chaque bougie`}><i className="flex h-2.5 items-end gap-px"><i className="h-1.5 w-1" style={{ background: c.up }} /><i className="h-2.5 w-1" style={{ background: c.down }} /></i>Volume</button>}
         {e && !wide && <button type="button" aria-pressed={e.set.show.rsi} onClick={() => e.toggleUnder('rsi')} className={toggle(e.set.show.rsi)} style={e.set.show.rsi ? { borderColor: c.f, background: `${c.f}18` } : undefined}
           title={`${e.set.show.rsi ? 'Masquer' : 'Afficher'} le RSI sous le graphique : l’élan du cours sur 10 bougies, de 0 à 100. Sous 30, il a beaucoup baissé ; au-dessus de 70, beaucoup monté`}><i className="h-0.5 w-3.5" style={{ background: c.f }} />RSI</button>}
+        {e?.long && <button type="button" aria-pressed={e.set.show.marques} onClick={() => e.toggle('marques')} className={toggle(e.set.show.marques)} style={e.set.show.marques ? { borderColor: c.s, background: `${c.s}18` } : undefined}
+          title={`${e.set.show.marques ? 'Masquer' : 'Afficher'} les contacts avec les zones. Flèche rouge : le cours a été repoussé. Flèche bleue : il a rebondi`}><i aria-hidden="true" className="not-italic leading-none"><b style={{ color: c.r }}>↓</b><b style={{ color: c.s }}>↑</b></i>Contacts</button>}
         {e?.free && <button type="button" onClick={() => e.home()} title={`Revenir à la vue de départ : ${unitOf(e.unit).start}`} aria-label="↺ Vue de départ" className="rounded-[9px] border border-brand px-3 py-1.5 text-[13px] font-medium text-brand hover:bg-bg-hover">↺{wide ? '' : ' Vue de départ'}</button>}
         {e && <button type="button" aria-pressed={e.set.show.figures} onClick={() => e.toggle('figures')} className={toggle(e.set.show.figures)} style={e.set.show.figures ? { borderColor: c.f, background: `${c.f}18` } : undefined}
           title={`${e.set.show.figures ? 'Masquer' : 'Afficher'} les figures chartistes (drapeau, triangle, double sommet…) et les bougies particulières (marteau, avalement…)`}><i className="h-2.5 w-2.5 rounded-full border-2" style={{ borderColor: c.f, background: e.set.show.figures ? c.f : undefined }} />Figures{count || !wide ? ` · ${count || 'aucune'}` : ''}</button>}

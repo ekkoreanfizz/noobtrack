@@ -15,11 +15,11 @@ import { writeSettings, type Settings, type ShowKey } from '@/titleChart/setting
 import { readDrawn, writeDrawn } from '@/titleChart/store';
 import { compact, day, MY, nf, pc } from '@/titleChart/text';
 import { channelTile, longTiles, shortTiles, type Tile } from '@/titleChart/tiles';
-import type { Alert, Anchor, Drawn, Figure, LineRole, Order, Reading, Row, Slant, TitleStore, Unit, Zone } from '@/titleChart/types';
+import type { Alert, Anchor, Drawn, Figure, LineRole, Order, Reading, Row, Slant, TitleStore, Unit, Zone, ZoneItem } from '@/titleChart/types';
 import { onLine } from '@/titleChart/zones';
 
-export type Tool = 'zone' | 'droite' | 'horizontale' | 'canal' | 'mesure' | 'alerte';
-export interface DrawnZone { id: string | null; lo: number; hi: number; first: string; color: 's' | 'r' }
+export type Tool = 'zone' | 'stylo' | 'droite' | 'horizontale' | 'canal' | 'mesure' | 'alerte';
+export interface DrawnZone { id: string | null; lo: number; hi: number; first: string; color: 's' | 'r'; pts?: ZoneItem['zone']['pts'] }
 export type DrawnBand = Slant & { id: LineRole; color: 's' | 'r' };
 export interface Said { text: string; tone?: 'up' | 'down' | 'moi' | 'f' | 'plain' }
 type Series = ISeriesApi<SeriesType>;
@@ -39,7 +39,7 @@ export class TitleEngine {
   tiles: Tile[] = [];
   off = new Set<string>();
   signs: Sign[] = []; recentSigns: Sign[] = []; figures: Figure[] = [];
-  tool: Tool | null = null; pts: Anchor[] = []; mouse: Anchor | null = null; measure: [Anchor, Anchor] | null = null;
+  tool: Tool | null = null; pts: Anchor[] = []; mouse: Anchor | null = null; /** The stroke being drawn. */ ink: Anchor[] = []; measure: [Anchor, Anchor] | null = null;
   sel: Drawn | Alert | null = null; zsel: string | null = null;
   magnet = true; past: string[] = []; free = false;
   store: TitleStore;
@@ -96,6 +96,8 @@ export class TitleEngine {
   }
   /** The library only places whole candles: in between, the place is worked out. */
   X = (t: number) => { const p = this.posOf(t), i = Math.floor(p), ts = this.chart.timeScale(), at = (k: number) => ts.logicalToCoordinate(k as never) ?? 0; return at(i) + (at(i + 1) - at(i)) * (p - i); };
+  /** Time at a place on the axis, between two candles too. */
+  timeAt(p: number): number { const a = this.axis, i = Math.min(Math.max(Math.floor(p), 0), a.length - 2); return a[i] + (a[i + 1] - a[i]) * Math.min(Math.max(p - i, 0), 1); }
   /** The candle that holds a date, whatever a candle stands for. */
   at(iso: string): number {
     const s = this.rows;
@@ -169,10 +171,10 @@ export class TitleEngine {
     const { chart, c, d, set, store } = this, { show } = set, long = this.long, view = d.view(this.unit), on = (k: string) => !this.off.has(k);
     this.lines.forEach((s) => chart.removeSeries(s)); this.tags.forEach((t) => this.price.removePriceLine(t)); this.lines = []; this.tags = []; this.later = new Map();
     const base = this.whose === 'Appli' ? this.solo : d;
-    this.reading = readTitle(base, set.detail, store.zones); this.ghosts = long && this.whose === 'Les deux' ? this.own() : null;
+    this.reading = readTitle(base, set.detail, store.zones, this.whose === 'Les deux'); this.ghosts = long && this.whose === 'Les deux' ? this.own() : null;
     const tag = (price: number, color: string, o: Partial<Parameters<Series['createPriceLine']>[0]> = {}) => this.tags.push(this.price.createPriceLine({ price, color, lineWidth: 1, axisLabelVisible: true, title: '', ...o }));
     if (long) {
-      this.zones = this.reading.zones.filter((z) => on(z.zone.id)).map(({ above, zone: z }) => ({ id: z.id, lo: z.lo, hi: z.hi, first: z.first, color: above ? 'r' : 's' }));
+      this.zones = this.reading.zones.filter((z) => on(z.zone.id)).map(({ above, zone: z }) => ({ id: z.id, lo: z.lo, hi: z.hi, first: z.first, color: above ? 'r' : 's', pts: z.pts }));
       this.bands = this.reading.lines.filter((l) => on(l.role === 'tendance' ? 'bas' : 'haut')).map(({ role, line }) => ({ ...line, id: role, color: role === 'tendance' ? 's' : 'r' }));
       for (const l of this.bands) if (!l.brokenAt) this.ahead.forEach((x) => { const v = onLine(l, msOf(x)); if (v > 0) this.note(msOf(x), l.color === 's' ? 'Bande du bas' : 'Bande du haut', v); });
       this.tiles = longTiles(base, this.reading, edited(store.zones));
@@ -245,7 +247,7 @@ export class TitleEngine {
   get drawn() { return !!this.d.video || !!this.d.band; }
   private alone: TitleData | null = null;
   private get solo() { return (this.alone ??= aloneData(this.d)); }
-  own(): Reading { return readTitle(this.solo, this.set.detail); }
+  own(): Reading { return readTitle(this.solo, this.set.detail, undefined, true); }
   get whose(): Whose { return this.drawn ? this.set.whose : 'Tino'; }
   setWhose(whose: Whose) { this.change({ whose }); this.zsel = null; if (this.tool === 'zone') this.tool = null; this.draw(); this.emit(); }
   /** The hours arrive after the rest. */
@@ -286,7 +288,7 @@ export class TitleEngine {
     else { this.store.droites = this.store.droites.filter((d) => d !== s); this.store.alertes = this.store.alertes.filter((d) => d !== s); this.sel = null; }
     this.save();
   }
-  setTool(t: Tool | null) { this.tool = this.tool === t ? null : t; this.pts = []; this.mouse = null; this.measure = null; this.sel = null; this.zsel = null; this.draw(); this.emit(); }
+  setTool(t: Tool | null) { this.tool = this.tool === t ? null : t; this.pts = []; this.ink = []; this.mouse = null; this.measure = null; this.sel = null; this.zsel = null; this.draw(); this.emit(); }
   zoneOf(id: string | null): Zone | null { return this.reading.zones.find((z) => z.zone.id === id)?.zone ?? null; }
 
   /* ---- Words ---- */

@@ -25,7 +25,8 @@ paths:
 ## Fenêtres (règle validée par Aubin le 27/12/2026)
 - Petit détail (mouvements, historique, dividendes reçus, ventes d'un compte fermé) : dans la page, sous ce qu'on a cliqué, avec `InPlace` (pleine largeur dans une grille : `order`). Liquidités : `portfolio/CashForm`, dans la case même.
 - Tout ce qui se remplit ou se compare : `<Modal side>`, panneau à droite, page nette et qui défile encore ; un clic sur la page ferme, sauf si quelque chose a été saisi.
-- Au centre avec un fond flou (`Modal` sans `side`) : supprimer, tout effacer, restaurer, fermer un compte, mot de passe, fiche d'un titre, vidéo.
+- Au centre avec un fond flou (`Modal` sans `side`) : supprimer, tout effacer, restaurer, fermer un compte, mot de passe, vidéo.
+- Fiche d'un titre (`Modal page`, demande d'Aubin, 28/12/2026) : une page à côté du menu, sans flou, bouton « Retour » en haut à gauche ; un clic dans le menu la quitte.
 - Boutons du bas : classe `win-foot` (toujours visibles quand le contenu défile), enfant direct du bloc qui remplit la fenêtre.
 
 ## Tenir dans la fenêtre

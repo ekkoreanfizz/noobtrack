@@ -14,8 +14,9 @@ import { reachedOn } from '@/titleChart/store';
 import { span } from '@/titleChart/text';
 import { longTiles, shortTiles } from '@/titleChart/tiles';
 import type { Figure, Row, Slant } from '@/titleChart/types';
-import { bandOf, standing, videoOf } from '@/titleChart/videoZones';
-import { channelTop, lastHigh, broken, brokenSince, lastLow, pastOf, refusals } from '@/titleChart/zones';
+import { thin } from '@/titleChart/pointer';
+import { bandOf, drawingOf, splitsFrom, standing, videoOf } from '@/titleChart/videoZones';
+import { channelTop, oldTops, tighten, lastHigh, broken, brokenSince, lastLow, pastOf, refusals } from '@/titleChart/zones';
 
 // Graphique d'un titre : zones, bande, canal, tracés à la main, alertes, bougies à l'heure. Cours inventés.
 let ok = 0, ko = 0;
@@ -40,6 +41,13 @@ const row = (i: number, o: number, h: number, l: number, c: number, v = 100): Ro
   const big = Array.from({ length: 30 }, (_, i) => { const c = 100 - Math.max(0, 6 - Math.abs(i - 18)) * 5 + Math.max(0, i - 18) * 2; return row(i, c, c + 1, c - 1, c); });
   eq('support récent majeur : du plus bas au corps', lastLow(big, big[29][4])?.lo, 69);
 
+  const hill = (over: number) => Array.from({ length: 70 }, (_, i) => { const c = i <= 20 ? 60 + 2 * i : i <= 40 ? 100 - 1.5 * (i - 20) : 70 + ((over - 70) * (i - 40)) / 29; return row(i, c, c + 1, c - 1, c); });
+  eq('ancien sommet franchi : devient un support', oldTops(hill(150), 150).map((x) => [x.lo <= 100, x.hi >= 100 && x.hi <= 101]), [[true, true]]);
+  eq('sommet jamais franchi : pas un support', oldTops(hill(95), 95), []);
+
+  eq('zone trop large : resserrée là où le cours se retourne', (({ lo, hi, whole }) => [Math.round(lo), Math.round(hi), whole])(tighten(m, { id: 'v0', src: 'v', lo: 70, hi: 100 }, 135)), [92, 100, { lo: 70, hi: 100 }]);
+  eq('zone fine : pas touchée', tighten(m, { id: 'v0', src: 'v', lo: 93, hi: 100 }, 135).whole, undefined);
+
   /* A channel that rises 1 a month: lows every 24 months, tops half-way. */
   const wave = (i: number) => 50 + i + 40 * (0.5 - 0.5 * Math.cos((i / 24) * 2 * Math.PI));
   const daily: Candle[] = [], monthly: Candle[] = [];
@@ -57,7 +65,7 @@ const row = (i: number, o: number, h: number, l: number, c: number, v = 100): Ro
   const peak = Array.from({ length: 60 }, (_, i) => { const c = 100 - Math.min(Math.abs(i - 40) * 2, 25); return row(i, c, c + 1, c - 1, c); });
   eq('dernier grand sommet : résistance', lastHigh(peak, peak[59][4])?.hi, 101);
   eq('dernier grand sommet : plus rien une fois dépassé en clôture', lastHigh([...peak, row(60, 104, 105, 103, 104)], 104), null);
-  eq('jamais plus de 5 zones', autoZones(d, 'Complet').length <= 5, true);
+  eq('jamais plus de 6 zones, 3 soutiens en Facile', autoZones(d, 'Complet').length <= 6 && autoZones(d, 'Facile').filter((x) => x.lo <= d.last[4]).length <= 3, true);
   eq('unités : pas d’heures sans cours à l’heure', d.units, ['j', 's', 'm']);
   eq('tuiles : une par zone et par bande', longTiles(d, read, false).length, read.zones.length + read.lines.length);
   eq('tuiles du moment : support, résistance, ligne', shortTiles(d, 'j').length, 3);
@@ -79,6 +87,11 @@ const row = (i: number, o: number, h: number, l: number, c: number, v = 100): Ro
   eq('moyenne 100 semaines : revenir par en dessous n’est pas un contact', contacts(weekly([170, 160, 165, 183, 182]), 100).length, 0);
   eq('RSI : 10 bougies avant la première valeur, entre 0 et 100', [d.mood('m').findIndex((v) => v !== null), d.mood('m').every((v) => v === null || (v >= 0 && v <= 100))], [10, true]);
   eq('l’appli seule : ni zones ni bande de la vidéo', [aloneData(drawn).video, aloneData(drawn).band], [null, null]);
+  const deux = [{ date: '2027-03-01', from: 1, to: 2 }], avant = [{ date: '2026-07-08', from: 20, to: 21 }];
+  eq('split : les prix lus dans la vidéo suivent ceux de Yahoo', [drawingOf('ITP.PA', deux)?.zones, drawingOf('ITP.PA', avant)?.zones, drawingOf('SU.PA', deux)?.line?.slice(1, 3), drawingOf('SU.PA', deux)?.up?.[0]], [[[6.7, 8.2]], [[13.4, 16.4]], [30.15, 0.905], 42.5]);
+  eq('stylo : un trait droit garde ses deux bouts, un angle garde sa pointe', [thin([[0, 0], [5, 0.2], [10, 0]]), thin([[0, 0], [5, 9], [10, 0]]).length], [[[0, 0], [10, 0]], 3]);
+  eq('split : la bande de février aussi', [bandOf('LR.PA', mc(400), deux)?.line[1], bandOf('LR.PA', mc(400))?.line[1]], [5.45, 10.9]);
+  eq('split : cherché seulement pour un titre dessiné', [splitsFrom('ZZZ.PA'), splitsFrom('MC.PA')], [null, '2026-12-28']);
   eq('vidéo : le titre dessiné, sinon rien', [videoOf('SU.PA')?.date, videoOf('ZZZ.PA')], ['2026-12-18', null]);
 
   eq('alerte : atteinte par le plus haut du lendemain', reachedOn({ v: 10, up: true, d: '2026-01-01' }, [{ date: '2026-01-01', close: 9, high: 11, low: 8, volume: 1 }, { date: '2026-01-02', close: 9, high: 10, low: 8, volume: 1 }]), '2026-01-02');

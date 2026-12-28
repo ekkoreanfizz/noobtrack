@@ -5,7 +5,7 @@ import { cleanMonths, reading, type Drawing } from '@/longTerm';
 import { rsi, sma, type Candle } from '@/priceStats';
 import { RSI_N } from '@/titleChart/rsiPane';
 import type { ChartInput, Figure, Row, Unit } from '@/titleChart/types';
-import { bandOf, standing, videoOf, type VideoBand, type VideoDrawing } from '@/titleChart/videoZones';
+import { bandOf, drawingOf, standing, type VideoBand, type VideoDrawing } from '@/titleChart/videoZones';
 import { calmLows, calmZones } from '@/titleChart/excess';
 import { pickZones } from '@/zonePick';
 
@@ -28,7 +28,7 @@ function longest(p: Candle[]): LongChannel | null {
 
 /** Everything the chart of a title reads, each part worked out only when it is first asked for. */
 export function titleData(input: ChartInput) {
-  const { symbol, unit: eu, daily, monthly, hourly, alone } = input;
+  const { symbol, unit: eu, daily, monthly, hourly, alone, splits = [] } = input;
   const months = cleanMonths(monthly ?? []), weeks = once(() => toWeekly(daily));
   const candles: Record<Unit, () => Candle[]> = { j: () => daily, s: weeks, m: () => months, h: () => hourly ?? [] };
   const rows = perUnit((u) => candles[u]().map(row));
@@ -46,9 +46,9 @@ export function titleData(input: ChartInput) {
   const last = row(daily[daily.length - 1]);
   /** The zones a hand would draw, best first; `under`: only those below a price. */
   const drawn = (max: number, under?: number) => calmZones(pickZones(months, max, 0, under).map(({ lo, hi }) => ({ lo, hi })), rows('m').slice(-300), calm().slice(-300), last[4]);
-  const video: VideoDrawing | null = months.length && !alone ? standing(videoOf(symbol), months) : null;
+  const video: VideoDrawing | null = months.length && !alone ? standing(drawingOf(symbol, splits), months) : null;
   /** His band under the lows, which can come from an older video than his zones. */
-  const band: VideoBand | null = months.length && !alone ? bandOf(symbol, months) : null;
+  const band: VideoBand | null = months.length && !alone ? bandOf(symbol, months, splits) : null;
   return { input, symbol, eu, units, rows, average, mood, view, channel, video, band, last, read: once((): Drawing[] => reading(months)), calm, floors: once(() => drawn(3, last[4])), five: once(() => drawn(5)) };
 }
 export type TitleData = ReturnType<typeof titleData>;

@@ -77,6 +77,14 @@ with sync_playwright() as p:
     haut=lambda: pg.locator('.title-chart canvas').count(); aff=lambda: json.loads(pg.evaluate("localStorage.getItem('noobtrack-fiche-graphique')"))['show']
     res['un seul RSI : dans le graphique, sans bouton']=dlg.get_by_role('button',name='RSI',exact=True).count()==0 and dlg.get_by_label('Nombre de bougies du RSI').count()==1
     b('Volume').click(); pg.wait_for_timeout(300); off=aff()['volume']; muet='barres du bas' not in note(); b('Volume').click(); pg.wait_for_timeout(300); res['volume : se masque et revient, choix gardé']=not off and muet and aff()['volume'] and 'barres du bas' in note()
+    vue=lambda: hash(box.screenshot()); allume=vue(); b('Contacts').click(); pg.wait_for_timeout(300); eteint=vue(); sans=aff()['marques']; b('Contacts').click(); pg.wait_for_timeout(300)
+    res['contacts : flèches masquées d’un clic']=allume!=eteint and not sans and aff()['marques']
+    traits=lambda: [x for x in garde().get('droites',[]) if x.get('ink')]; r=box.bounding_box(); X=lambda k: r['x']+r['width']*k; H=lambda k: r['y']+r['height']*k
+    b('Stylo').click(); pg.mouse.move(X(.55),H(.62)); pg.mouse.down()
+    for k in range(1,16): pg.mouse.move(X(.55+k*.015),H(.62+(.1 if k%8>3 else 0)+k*.002))
+    pg.mouse.up(); pg.wait_for_timeout(300); un=traits(); pg.keyboard.press('Escape')
+    pg.mouse.click(X(.55),H(.62)); pg.wait_for_timeout(300); choisi=dlg.get_by_role('group',name='Tracé sélectionné').count()==1 and 'stylo' in dlg.get_by_role('group',name='Tracé sélectionné').inner_text(); pg.keyboard.press('Delete'); pg.wait_for_timeout(300)
+    res['stylo : dessine, se choisit, se supprime']=len(un)==1 and len(un[0]['ink'])>4 and choisi and not traits()
     for u,w in (('1H','heure'),('1J','jour'),('1S','semaine')):
         b(u).click(); pg.wait_for_timeout(1200); res[f'bougies {u}']=f'une bougie = 1 {w}' in note() and b(u).get_attribute('aria-pressed')=='true'
         pg.screenshot(path=f'{OUT}/graphique_{u}.png')
@@ -88,6 +96,8 @@ with sync_playwright() as p:
     pg.keyboard.press('Escape'); pg.wait_for_timeout(200); res['moyennes : Échap ferme la liste, pas la fiche']=b('M30').count()==0 and dlg.count()==1
     vu=pg.viewport_size; pg.set_viewport_size({'width':390,'height':844}); pg.wait_for_timeout(500); res['téléphone : le graphique garde toute la largeur']=dlg.locator('.title-chart').bounding_box()['width']>280; pg.set_viewport_size(vu); pg.wait_for_timeout(500)
     pg.reload(); pg.wait_for_timeout(1200); ouvre(); b('Moyennes').click(); res['tout est gardé après relance']=len(garde()['droites'])==1 and len(garde()['alertes'])==1 and b('1S').get_attribute('aria-pressed')=='true' and b('M30').get_attribute('aria-pressed')=='true'
+    m=pg.locator('aside nav button').first.bounding_box(); r=dlg.bounding_box(); res['fiche : une page à côté du menu, sans flou']=r['x']>=m['x']+m['width'] and r['height']>=pg.viewport_size['height']-2 and pg.locator('.backdrop-blur-sm').count()==0
+    pg.locator('aside nav button').filter(has=pg.locator('span:text-is("Investissements")')).click(); pg.wait_for_timeout(500); res['fiche : le menu la quitte']=dlg.count()==0
     # Une alerte atteinte se voit dans « À regarder aujourd'hui »
     pg.evaluate("(t)=>localStorage.setItem('noobtrack-traces',JSON.stringify({[t]:{droites:[],alertes:[{v:75.1,up:true,d:'2020-01-01'},{v:1,up:false,d:'2020-01-01'},{v:%s,up:%s,d:'%s'}]}}))" % (daily[-1]['close'],'true',daily[-3]['date']),T); pg.reload(); pg.wait_for_timeout(1200); pg.get_by_role('button',name='Mes titres').first.click(); pg.wait_for_timeout(2500)
     r=pg.get_by_role('region',name='À regarder aujourd’hui'); res['alerte atteinte dans « À regarder aujourd’hui »']='alerte' in norm(r.inner_text())

@@ -3,7 +3,7 @@ import type { DrawnBand, TitleEngine } from '@/titleChart/engine';
 import { DAY, msOf } from '@/titleChart/axis';
 import { nf } from '@/titleChart/text';
 import type { Slant, Touch } from '@/titleChart/types';
-import { onLine } from '@/titleChart/zones';
+import { monthOf, onLine } from '@/titleChart/zones';
 
 /** The long-term channel, when no big line is found: its two lines, their bands and the excesses left out. */
 export interface ChannelShape { a: number; b: number; log: boolean; hi: [number, number]; lo: [number, number]; hiBand: [[number, number], [number, number]]; loBand: [[number, number], [number, number]]; excess: { t: number; v: number; up: boolean }[] }
@@ -81,7 +81,29 @@ export class ZonePainter implements ISeriesPrimitive<Time> {
     return r.length ? [this.e.X(msOf(r.reduce((a, b) => (far(b) < far(a) ? b : a))[0])), this.e.Y(q.price)] : null;
   }
 
+  /** What the price already did with a zone: a red arrow where it was pushed back, a blue one where it bounced. No oval (Aubin). */
+  private marks(x: Pen, w: number) {
+    const { c, zones, Y, px } = this.e;
+    const arrow = (cx: number, y: number, up: boolean) => {
+      const k = up ? 1 : -1, h = px(13), a = px(5);
+      x.beginPath(); x.moveTo(cx, y); x.lineTo(cx - a, y + k * a * 1.3); x.lineTo(cx - a * 0.4, y + k * a * 1.3); x.lineTo(cx - a * 0.4, y + k * h); x.lineTo(cx + a * 0.4, y + k * h); x.lineTo(cx + a * 0.4, y + k * a * 1.3); x.lineTo(cx + a, y + k * a * 1.3); x.closePath();
+      x.strokeStyle = c.halo; x.lineWidth = 3; x.stroke(); x.fillStyle = up ? c.s : c.r; x.fill();
+    };
+    for (const z of zones) {
+      const mid = (Y(z.hi) + Y(z.lo)) / 2, tall = (Y(z.lo) - Y(z.hi)) / 2, seen: NonNullable<typeof z.pts>[] = [];
+      if (!(Math.abs(mid) < 1e6)) continue;
+      /* The contacts of a same summit or a same low count for one. */
+      for (const q of [...(z.pts ?? [])].sort((a, b) => a.date.localeCompare(b.date))) { const g = seen[seen.length - 1]; if (g && monthOf(Date.parse(q.date)) - monthOf(Date.parse(g[g.length - 1].date)) <= 8) g.push(q); else seen.push([q]); }
+      for (const g of seen) {
+        const at = g.flatMap((q) => { const p = this.spot(q); return p ? [{ x: p[0], y: p[1], top: q.top }] : []; });
+        if (!at.length) continue;
+        for (const top of [true, false]) { const same = at.filter((p) => p.top === top); const p = same.length ? same.reduce((m, q) => ((top ? q.y < m.y : q.y > m.y) ? q : m)) : null; if (p && p.x > 0 && p.x < w) arrow(p.x, top ? Math.max(Math.min(p.y, mid - tall), mid - tall - px(24)) - px(5) : Math.min(Math.max(p.y, mid + tall), mid + tall + px(24)) + px(5), !top); }
+      }
+    }
+  }
+
   private words(x: Pen, w: number) {
+    if (this.e.long && this.e.set.show.marques) this.marks(x, w);
     const { c, bands, zones, channel, zsel, long, X, Y } = this.e, font = getComputedStyle(document.body).fontFamily, put = (s: string, px: number, py: number, color: string) => { x.strokeStyle = c.halo; x.lineWidth = 4; x.strokeText(s, px, py); x.fillStyle = color; x.fillText(s, px, py); };
     x.font = `600 ${this.e.px(12)}px ${font}`; x.lineJoin = 'round';
     for (const l of bands) for (const q of l.touches) { const p = this.spot(q); if (!p || p[0] < 0 || p[0] > w) continue; x.beginPath(); x.arc(p[0], p[1], 3.5, 0, 7); x.fillStyle = c.bg; x.fill(); x.strokeStyle = c[l.color]; x.lineWidth = 2; x.stroke(); }

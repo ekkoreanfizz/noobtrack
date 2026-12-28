@@ -1,14 +1,16 @@
 import type { TitleData } from '@/titleChart/data';
 import type { LineItem, Reading, Slant, Zone, ZoneEdits, ZoneItem } from '@/titleChart/types';
 import type { VideoBand } from '@/titleChart/videoZones';
-import { broken, channelTop, contacts, isAbove, lastHigh, lastLow, lastTops, middle, onLine, pastOf, tall } from '@/titleChart/zones';
+import { broken, channelTop, contacts, isAbove, lastHigh, lastLow, lastTops, middle, oldTops, onLine, pastOf, tall, tighten } from '@/titleChart/zones';
 
 /*
  * What the long-term chart shows: the zones of the author's last video when he drew the title, else the computed ones,
  * the band under the lows with its parallel over the tops, then what the user changed by hand.
  */
 export type Detail = 'Facile' | 'Complet';
-const MAX = 5;
+const MAX = 5, NEAR = 3;
+/** Beyond this fall between two supports, one is looked for in between. */
+const HOLE = 0.3;
 type Loose = (z: Zone) => boolean;
 
 export const noEdits = (): ZoneEdits => ({ mod: {}, sup: [], add: [] });
@@ -16,8 +18,16 @@ export const edited = (e?: ZoneEdits) => !!e && Object.keys(e.mod).length + e.su
 
 const nowOf = (d: TitleData) => ({ now: d.last[4], t: Date.parse(d.last[0]) });
 
-/** The zones before any change by hand. */
-export function autoZones(d: TitleData, detail: Detail): Zone[] {
+/** The zones before any change by hand. « Facile »: the closest supports only, the far ones say nothing of today; « Complet »: these and all the others. `whole`: as they are read, all of them, at their full width. */
+export function autoZones(d: TitleData, detail: Detail, whole = false): Zone[] {
+  if (whole) return foundZones(d, detail);
+  const { now } = nowOf(d), m = d.rows('m'), fine = (l: Zone[]) => l.map((z) => tighten(m, z, now)), easy = foundZones(d, 'Facile');
+  if (detail === 'Complet') return fine([...easy, ...foundZones(d, 'Complet').filter((z) => easy.every((h) => z.lo > h.hi || z.hi < h.lo))].slice(0, MAX + 1));
+  const near = easy.filter((z) => z.lo <= now).sort((a, b) => b.hi - a.hi).slice(0, NEAR);
+  return fine(easy.filter((z) => z.lo > now || near.includes(z)));
+}
+
+function foundZones(d: TitleData, detail: Detail): Zone[] {
   const m = d.rows('m'), { now, t } = nowOf(d), v = d.video, read = d.read();
   const five: Zone[] = d.five().map((z, i) => ({ ...z, id: `c${i}`, src: 'c' }));
   const free = (l: Zone[]): Loose => (z) => l.every((h) => z.lo > h.hi || z.hi < h.lo);
@@ -44,14 +54,22 @@ export function autoZones(d: TitleData, detail: Detail): Zone[] {
     const { lid } = slants(d), top = lid ? onLine(lid, t) : 0;
     if (!(top > high.lo * 0.98 && top < high.hi * 1.02)) l = [...l, high];
   }
+  /* A big fall from a support to the next one leaves the reader with nothing to hold on to: an old top first, then a computed zone, goes in the hole. */
+  const spare = [...oldTops(m, now).filter((z) => !broken(m, z)), ...five.filter(ok)];
+  for (let k = 0; detail === 'Facile' && l.length < MAX && k < MAX; k++) {
+    const stairs = under(l), hole = stairs.map((z, i) => ({ from: i ? stairs[i - 1].lo : now, to: z.hi })).filter((x) => x.to < x.from * (1 - HOLE)).sort((a, b) => b.to - a.to);
+    const fill = hole.flatMap((x) => spare.filter((z) => z.hi < x.from && z.lo > x.to && free(l)(z)).slice(0, 1))[0];
+    if (!fill) break;
+    l = [...l, fill];
+  }
   /* Never more than five: the lowest computed supports go first. */
   while (l.length > MAX) { const out = under(l).filter((z) => z.src === 'c' && z.id !== 'b0').pop(); if (!out) break; l = l.filter((z) => z !== out); }
   return l;
 }
 
 /** The zones shown: the ones above, moved, removed or completed by hand. */
-export function shownZones(d: TitleData, detail: Detail, e: ZoneEdits = noEdits()): Zone[] {
-  const a = autoZones(d, detail), away = Object.keys(e.mod).filter((id) => !a.some((z) => z.id === id));
+export function shownZones(d: TitleData, detail: Detail, e: ZoneEdits = noEdits(), whole = false): Zone[] {
+  const a = autoZones(d, detail, whole), away = Object.keys(e.mod).filter((id) => !a.some((z) => z.id === id));
   return [...a.map((z): Zone => (e.mod[z.id] ? { ...z, ...e.mod[z.id], src: 'm' } : z)), ...away.map((id): Zone => ({ ...e.mod[id], id, src: 'm' })), ...e.add.map((z): Zone => ({ ...z, src: 'm' }))].filter((z) => !e.sup.includes(z.id));
 }
 
@@ -85,11 +103,11 @@ function slants(d: TitleData): { lines: LineItem[]; lid: Slant | null } {
 }
 
 /** The whole reading, supports from the nearest to the farthest, then the resistances. `lid`: the top of the channel before any change by hand. */
-export function readTitle(d: TitleData, detail: Detail, e: ZoneEdits = noEdits()): Reading {
+export function readTitle(d: TitleData, detail: Detail, e: ZoneEdits = noEdits(), whole = false): Reading {
   const m = d.rows('m');
   if (m.length < 12) return { zones: [], lines: [], lid: null };
   const { now } = nowOf(d), { lines, lid } = slants(d);
-  const all = shownZones(d, detail, e).map((z): Omit<ZoneItem, 'role'> => {
+  const all = shownZones(d, detail, e, whole).map((z): Omit<ZoneItem, 'role'> => {
     const past = pastOf(m, z), above = isAbove(z, now, past.fromBelow), pts = contacts(above ? m : d.calm(), z),
       /* Drawn from its first contact, or from the months that shaped it when the price went through before: LVMH stayed there in 2019. */
       first = [pts[0]?.date, past.crossed?.from].filter((x) => x !== undefined).sort()[0] ?? m.slice(-300).find((x) => x[2] >= z.lo && x[3] <= z.hi)?.[0] ?? m[Math.max(0, m.length - 60)][0];

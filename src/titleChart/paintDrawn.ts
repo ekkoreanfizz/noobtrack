@@ -2,7 +2,7 @@ import type { ISeriesPrimitive, SeriesAttachedParameter, Time } from 'lightweigh
 import { msOf } from '@/titleChart/axis';
 import type { TitleEngine } from '@/titleChart/engine';
 import { layer } from '@/titleChart/paintZones';
-import { penColor } from '@/titleChart/palette';
+import { INK, penColor } from '@/titleChart/palette';
 import { nf, pc, span } from '@/titleChart/text';
 import type { Anchor, Drawn, Figure } from '@/titleChart/types';
 
@@ -34,10 +34,22 @@ export class DrawnPainter implements ISeriesPrimitive<Time> {
     if (on) { this.dot(x, x0, y0); this.dot(x, x1, y1); }
   }
 
+  /** A stroke of the pen, as the hand drew it: only the corners are rounded, over 8 pixels. */
+  private free(x: Pen, d: Drawn, on: boolean) {
+    const { X, Y, c } = this.e, q = d.ink!.map((p) => [X(p.t), Y(p.v)]);
+    x.save(); x.strokeStyle = penColor(d.c, c); x.lineWidth = (d.w ?? 2) + (on ? 1.5 : 0); x.lineCap = x.lineJoin = 'round'; x.beginPath(); x.moveTo(q[0][0], q[0][1]);
+    for (let i = 1; i < q.length - 1; i++) {
+      const [px, py] = q[i], near = ([ox, oy]: number[]) => { const l = Math.hypot(ox - px, oy - py) || 1, k = Math.min(0.5, 8 / l); return [px + (ox - px) * k, py + (oy - py) * k]; }, a = near(q[i - 1]), b = near(q[i + 1]);
+      x.lineTo(a[0], a[1]); x.quadraticCurveTo(px, py, b[0], b[1]);
+    }
+    x.lineTo(q[q.length - 1][0], q[q.length - 1][1]); x.stroke(); x.restore();
+  }
+
   private draw(x: Pen, w: number, h: number) {
     const e = this.e, { X, Y, c, tool, pts, mouse } = e, { show } = e.set;
     if (show.figures) this.shapes(x, w);
-    if (show.traces) for (const d of e.store.droites) if (!d.h) this.stroke(x, d, w, d === e.sel);
+    if (show.traces) for (const d of e.store.droites) { if (d.ink) this.free(x, d, d === e.sel); else if (!d.h) this.stroke(x, d, w, d === e.sel); }
+    if (e.ink.length > 1) this.free(x, { ink: e.ink, c: INK }, false);
     if ((tool === 'droite' || tool === 'canal') && pts[0]) {
       const b = pts[1] ?? mouse;
       if (b && b.t !== pts[0].t) { const [p, q] = pts[0].t < b.t ? [pts[0], b] : [b, pts[0]], d: Drawn = { a: p, b: q }; if (pts[1] && mouse) d.off = mouse.v - e.valueAt(d, e.posOf(mouse.t)); this.stroke(x, d, w, true); } else this.dot(x, X(pts[0].t), Y(pts[0].v));

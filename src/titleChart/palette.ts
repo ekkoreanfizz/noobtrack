@@ -14,5 +14,7 @@ export const paletteOf = (dark: boolean) => (dark ? DARK : LIGHT);
 export const MEANS = { 10: '#D6408A', 30: '#5560C9', 100: '#0E7C9B', 200: '#B7791F' };
 /** Colours offered for a drawing. */
 export const PENS: [string, string][] = [['#7A3E9D', 'Violet'], ['#1F5FA8', 'Bleu'], ['#D32F2F', 'Rouge'], ['#1E7A4C', 'Vert'], ['#2B2118', 'Noir']];
+/** The pen writes in black at first. */
+export const INK = '#2B2118';
 /** A black pen turns white on the dark chart. */
 export const penColor = (c: string | undefined, p: Palette) => (!c ? p.moi : c === '#2B2118' ? p.ink : c === '#7A3E9D' ? p.moi : c === '#1F5FA8' ? p.s : c === '#D32F2F' ? p.r : c === '#1E7A4C' ? p.up : c);
