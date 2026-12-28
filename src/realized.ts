@@ -6,7 +6,7 @@ import { chronological } from '@/positions';
  * of the line at that moment (fees and TTF of the purchases included, fees of the sale taken off).
  * The latent gain only counts the lines still held: without this, a line sold with a gain vanishes.
  */
-export interface RealizedLine { key: string; envelopeId: string; ticker: string; name: string; gain: number; lastSale: string; sold: number; held: boolean;
+export interface RealizedLine { key: string; envelopeId: string; ticker: string; name: string; gain: number; lastSale: string; lastId: string; sold: number; held: boolean;
   /** Days between the purchases and the sales, weighted by the money put in; undefined when a line entered as already held has no purchase date. */
   days?: number }
 
@@ -42,8 +42,8 @@ export function realizedGains(state: Pick<AppState, 'brokerOrders'>, year?: numb
       const gain = q * o.price - o.fees - q * avg;
       b.qty -= q; b.cost = b.qty > 1e-9 ? avg * b.qty : 0;
       if (year === undefined || o.date.startsWith(String(year))) {
-        const r = out.get(key) ?? { key, envelopeId: o.envelopeId, ticker: o.ticker, name: o.name, gain: 0, lastSale: o.date, sold: 0, held: false, spent: 0, heldDays: 0 };
-        r.gain += gain; r.sold += q * o.price; r.lastSale = o.date; r.spent += q * avg; r.heldDays += q * avg * (dayNo(o.date) - b.day);
+        const r = out.get(key) ?? { key, envelopeId: o.envelopeId, ticker: o.ticker, name: o.name, gain: 0, lastSale: o.date, lastId: o.id, sold: 0, held: false, spent: 0, heldDays: 0 };
+        r.gain += gain; r.sold += q * o.price; r.lastSale = o.date; r.lastId = o.id; r.spent += q * avg; r.heldDays += q * avg * (dayNo(o.date) - b.day);
         out.set(key, r);
       }
     }

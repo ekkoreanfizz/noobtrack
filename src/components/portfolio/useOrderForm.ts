@@ -18,6 +18,8 @@ interface OrderCtx {
   positions: ComputedPosition[];
   setPriceFetch: (v: { loading: boolean; status: string | null; ok: boolean }) => void;
   setShowAddOrderInEnv: (v: boolean) => void;
+  /** Called with the sale just noted. */
+  onSold: (id: string) => void;
 }
 /** « (126,70 pence) »: the price as the exchange shows it, when it is not in euros. */
 export function nativeText(q: Pick<PriceQuote, 'nativePrice' | 'nativeCurrency'>): string {
@@ -29,7 +31,7 @@ export function nativeText(q: Pick<PriceQuote, 'nativePrice' | 'nativeCurrency'>
  * The "Nouvel ordre" panel's state and logic: the form, the fees and TTF worked out from the broker,
  * the price looked up from the ticker, the line's sector and country, and saving the order.
  */
-export function useOrderForm({ state, set, selectedEnv, positions, setPriceFetch, setShowAddOrderInEnv }: OrderCtx) {
+export function useOrderForm({ state, set, selectedEnv, positions, setPriceFetch, setShowAddOrderInEnv, onSold }: OrderCtx) {
   // ── Order form state ──
   const [orderDraft, setOrderDraft] = useState<ExposureDraft>({ type: 'Action', sector: '', country: '' });
   const [editExposure, setEditExposure] = useState(false);
@@ -269,6 +271,7 @@ export function useOrderForm({ state, set, selectedEnv, positions, setPriceFetch
       fxRate: '',
     });
     setShowAddOrderInEnv(false);
+    if (order.side === 'sell') onSold(order.id);
 
     // Auto-fetch live price based on the ticker only (ISIN is metadata)
     try {

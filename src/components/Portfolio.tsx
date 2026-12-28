@@ -29,6 +29,7 @@ import { isWithdrawal } from '@/components/portfolio/orders';
 import { runDueSchedules } from '@/dcaRun';
 import { useOrderForm } from '@/components/portfolio/useOrderForm';
 import OrderPanel from '@/components/portfolio/OrderPanel';
+import SaleRecap from '@/components/portfolio/SaleRecap';
 import AccountView from '@/components/portfolio/AccountView';
 import { CustomBar, CustomButton, CustomProvider, useCustomPage } from '@/components/CustomBlocks';
 import { BREAKDOWN_BACK, BREAKDOWN_EXTRAS, BREAKDOWN_LABELS, IN_TABS } from '@/components/portfolio/Breakdowns';
@@ -103,7 +104,8 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
   const lineEdits = useLineEdits({ state, set });
   const { openEditPosition, openEditOrder, setPositionToDelete } = lineEdits;
   // ── Order form (state, fees, price lookup, saving): see portfolio/useOrderForm.ts ──
-  const order = useOrderForm({ state, set, selectedEnv, positions, setPriceFetch, setShowAddOrderInEnv });
+  const [soldId, setSoldId] = useState<string | null>(null);
+  const order = useOrderForm({ state, set, selectedEnv, positions, setPriceFetch, setShowAddOrderInEnv, onSold: setSoldId });
   const {
     setOrderDraft, orderForm, setOrderForm, setOrderError, fx,
   } = order;
@@ -364,6 +366,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
       <OrderPanel order={order} state={state} set={set} positions={positions} scopePositions={scopePositions} envOf={envOf}
         showAddOrderInEnv={showAddOrderInEnv} setShowAddOrderInEnv={setShowAddOrderInEnv} priceFetch={priceFetch} showManualTicker={showManualTicker} setShowManualTicker={setShowManualTicker}
         dividendFor={dividendFor} setDividendFor={setDividendFor} contractImport={contractImport} setContractImport={setContractImport} />
+      {soldId && <SaleRecap state={state} saleId={soldId} onClose={() => setSoldId(null)} />}
     </div>
     </CustomProvider>
   );
