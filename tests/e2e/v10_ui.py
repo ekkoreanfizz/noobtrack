@@ -87,8 +87,8 @@ with sync_playwright() as p:
         res['ligne : concurrent suggéré']='Compagnie Exemple' in dt and 'suggéré' in dt and set(peers_reqs)=={'SGO.PA'}
         if not res['ligne : concurrent suggéré']: print('DEBUG', peers_reqs, dt[-600:])
         dlg.get_by_role('button',name='1S',exact=True).click(); pg.wait_for_timeout(500)  # 1.9.8 : nouveau graphique
-        dlg.get_by_role('button',name='M10',exact=True).click(); pg.wait_for_timeout(300)
-        dt=norm(dlg.inner_text()); res['fiche : bougies 1S + M10']='une bougie = 1 semaine' in dt and dlg.get_by_role('button',name='M10',exact=True).get_attribute('aria-pressed')=='true'
+        dlg.get_by_role('button',name='Moyennes').click(); dlg.get_by_role('button',name='M10',exact=True).click(); pg.wait_for_timeout(300)
+        dt=norm(dlg.inner_text()); res['fiche : bougies 1S + M10']=dlg.get_by_role('img',name='une bougie = 1 semaine').count()==1 and dlg.get_by_role('button',name='M10',exact=True).get_attribute('aria-pressed')=='true'
         dlg.screenshot(path=f'{OUT}/v10_fiche_ligne.png')
         dlg.get_by_role('button',name='Acheter',exact=True).click(); pg.wait_for_timeout(800)
         res['ligne : Acheter ouvre l’ordre']=pg.locator('[aria-label="Nouvel ordre"]').count()>=1 and pg.get_by_role('dialog').count()<=1

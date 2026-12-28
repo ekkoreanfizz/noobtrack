@@ -1,5 +1,5 @@
 import { DIVIDEND_FIXES, fixDividends, MISSING_DIVIDENDS } from '../../server/dividendFixes';
-import { newDividends } from '../../src/dividendsAuto';
+import { newDividends, nextDividend } from '../../src/dividendsAuto';
 import type { AppState } from '../../src/types';
 
 // Dividendes faux chez Yahoo, corrigés d'après les communiqués des entreprises (server/dividendFixes.ts).
@@ -37,6 +37,9 @@ eq('les deux notés à la main : rien', found([paid('2025-10-17'), paid('2026-01
 eq('ajouté depuis l’appli, puis la date bouge chez Yahoo : pas proposé', found([paid('2025-09-22', '2025-09-22')], [], [{ date: '2025-09-19', amount: 0.4 }]), []);
 eq('écarté, puis la date bouge chez Yahoo : pas proposé', found([], ['cto|JCI|2025-09-22'], [{ date: '2025-09-19', amount: 0.4 }]), []);
 eq('deux versements à trois jours l’un de l’autre, un seul noté : l’autre est proposé', found([paid('2025-09-22', '2025-09-22')], [], [{ date: '2025-09-19', amount: 1 }, { date: '2025-09-22', amount: 0.4 }]), ['2025-09-19']);
+
+eq('prochain dividende : le plus proche des 12 derniers mois, un an plus tard', nextDividend([{ date: '2026-06-10' }, { date: '2026-01-15' }, { date: '2025-06-10' }], '2026-12-28'), '2027-01-15');
+eq('prochain dividende : plus rien depuis un an', nextDividend([{ date: '2025-06-10' }], '2026-12-28'), null);
 
 console.log(`${ok} vérifications`);
 if (ko) process.exit(1);

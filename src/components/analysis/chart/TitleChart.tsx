@@ -99,7 +99,7 @@ export default function TitleChart({ symbol, daily, monthly, unit, ccyNote, orde
       </div>
       {e && <ChartTiles tiles={e.tiles} valuation={e.long ? valuation : undefined} c={e.c} off={(k) => e.off.has(k)} onToggle={(k) => e.toggleTile(k)} />}
       </>}
-      <div className={wide ? 'flex flex-1 items-stretch gap-3' : undefined}>
+      <div className={wide ? 'flex flex-1 flex-col items-stretch gap-3 md:flex-row' : undefined}>
       {wide && <ChartAside data={data} e={e} seen={seen} unit={unit} ccyNote={ccyNote} valuation={valuation} verdict={verdict}>{aside}</ChartAside>}
       <div className={wide ? 'flex min-w-0 flex-1 flex-col rounded-xl border border-line bg-bg-card p-2.5' : undefined}>
       <div role={big ? 'region' : undefined} aria-label={big ? 'Graphique agrandi' : undefined} className={big ? 'fixed inset-0 z-20 flex flex-col bg-bg-panel px-4 py-1' : wide ? 'flex flex-1 flex-col' : undefined}>

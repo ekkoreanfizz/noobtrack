@@ -15,7 +15,7 @@ export const WHOSE: Record<Whose, string> = { Tino: 'Tracés de Tino', Appli: 'T
 export default function ChartAside({ data, e, seen, unit, ccyNote, valuation, verdict, children }: { data: TitleData; e: TitleEngine | null; seen: TitleData['video'] | TitleData['band']; unit: string; ccyNote: string; valuation?: Valuation; verdict?: Verdict; children: ReactNode }) {
   const from = seen && `Vue par Tino, vidéo ${seen.video ? `du ${day(seen.date)}` : `de ${day(seen.date, { month: 'long', year: 'numeric' })}`}. `;
   return (
-    <aside className="num order-2 flex w-[280px] shrink-0 flex-col gap-5 rounded-xl border border-line bg-bg-card px-5 py-4">
+    <aside className="num order-2 flex w-full md:w-[280px] shrink-0 flex-col gap-5 rounded-xl border border-line bg-bg-card px-5 py-4">
       <div className="flex flex-wrap items-baseline justify-between gap-x-2">
         <b className="text-[30px] font-semibold leading-tight text-ink">{nf(data.last[4])}{unit}</b>
         {verdict && <span className="flex items-center gap-1.5 whitespace-nowrap text-[13px] font-semibold text-ink" title={verdict.why}><i aria-hidden="true" className={`h-2 w-2 rounded-full ${DOT[verdict.tone]}`} />{verdict.word}</span>}

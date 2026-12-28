@@ -119,7 +119,7 @@ with sync_playwright() as p:
     dlg=pg.get_by_role('dialog'); dt=norm(dlg.inner_text())
     res['cours : 52 semaines']='Sur 52 semaines' in dt
     res['cours : gain sur le PRU']='sur ton PRU' in dt
-    pg.locator('.title-chart canvas').first.wait_for(timeout=15000); res['cours : graphique en bougies']='une bougie = 1' in norm(dlg.inner_text()) and dlg.get_by_label('Nombre de bougies du RSI').count()==1  # 1.9.6 : Lightweight Charts
+    pg.locator('.title-chart canvas').first.wait_for(timeout=15000); res['cours : graphique en bougies']=dlg.get_by_role('img',name='une bougie = 1').count()==1 and dlg.get_by_label('Nombre de bougies du RSI').count()==1  # 1.9.6 : Lightweight Charts
     res['cours : pas de carte à part, sauf lecture d’un gros mouvement récent']=('Lecture technique du' in dt and 'À confirmer à la clôture' in dt) or 'Où en est le cours' not in dt  # 1.9.22
     res['cours : historique demandé avec le symbole']=any('SGO.PA' in r.get('tickers',[]) for r in hist_reqs)
     dlg.get_by_role('button',name='+ Ajouter un concurrent').click(); pg.wait_for_timeout(200)

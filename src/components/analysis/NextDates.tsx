@@ -3,7 +3,7 @@ import { daysTo, inDays, isoOf, type ResultDate } from '@/agenda';
 import { nextDividend } from '@/dividendsAuto';
 import Help from '@/components/analysis/Help';
 
-interface Dates { result: ResultDate | null; dividend: { date: string; amount: number } | null }
+interface Dates { result: ResultDate | null; dividend: string | null }
 const read = new Map<string, { at: number; dates: Dates }>();
 const post = (url: string, body: object) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then((r) => r.json());
 const words = (iso: string, o: Intl.DateTimeFormatOptions) => new Date(`${iso}T12:00:00`).toLocaleDateString('fr-FR', o);
@@ -35,7 +35,7 @@ export default function NextDates({ symbol }: { symbol: string }) {
     <div aria-label="Prochaines dates" className="border-t border-line pt-4">
       <h3 className="mb-2 text-[14px] font-semibold text-ink">Prochaines dates<Help text="Résultats : date lue sur Yahoo Finance, qui ne la donne pas comme une estimation. Dividende : estimation, le même mois que l’an dernier ; l’entreprise peut le changer ou le supprimer." /></h3>
       {result && <div className={row} title={inDays(result.date, today)}><span>Résultats</span><b className="font-semibold text-ink">{words(result.date, { day: 'numeric', month: 'long' })}</b></div>}
-      {div && <div className={row} title="Estimation : le même mois que l’an dernier"><span>Dividende</span><b className="font-semibold text-ink">vers {words(div.date, { month: 'long' })}</b></div>}
+      {div && <div className={row} title="Estimation : le même mois que l’an dernier"><span>Dividende</span><b className="font-semibold text-ink">vers {words(div, { month: 'long' })}</b></div>}
     </div>
   );
 }
