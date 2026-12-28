@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useLocalStorage } from '@/useLocalStorage';
 import { Area, ComposedChart, Line, ReferenceDot, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { AppState } from '@/types';
-import { fetchDividendHistory, lineDividends, type DivResults } from '@/dividendStats';
+import { lineDividends, watchDividendHistory, type DivResults } from '@/dividendStats';
 import { projectDividends } from '@/dividendProjection';
 import { ageNow, assumptions, realRate, SCENARIOS, type ScenarioKey } from '@/retirement';
 import FoldCard from '@/components/FoldCard';
@@ -28,9 +28,7 @@ export default function DividendProjection({ state }: { state: AppState }) {
   const setText = (monthly: string) => setS({ ...s, monthly });
   const [open, setOpen] = useState<'' | 'titres' | 'hypotheses'>('');
   useEffect(() => {
-    let live = true;
-    fetchDividendHistory(state).then((r) => live && setResults(r)).catch(() => live && setFailed(true));
-    return () => { live = false; };
+    return watchDividendHistory(state, { got: setResults, failed: () => setFailed(true) });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.brokerOrders.length]);
   const paying = useMemo(() => (results ? lineDividends(state, results).filter((l) => l.perShare12 > 0) : []), [state, results]);

@@ -1,8 +1,10 @@
+import OldCloses from '@/components/OldCloses';
+import type { ClosesInfo } from '@/lineCloses';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Bar, BarChart, LabelList, ResponsiveContainer, XAxis, YAxis } from 'recharts';
 import type { AppState } from '@/types';
 import { computePositions, type ComputedPosition } from '@/positions';
-import { fetchDividendHistory, lineDividends, type DivResults } from '@/dividendStats';
+import { lineDividends, watchDividendHistory, type DivResults } from '@/dividendStats';
 import { DividendsCard, DividendsFinder, useFoundDividends, type DividendTarget } from '@/components/Dividends';
 import UpcomingDividends from '@/components/portfolio/UpcomingDividends';
 import DividendProjection from '@/components/portfolio/DividendProjection';
@@ -14,13 +16,11 @@ const pct = (v: number | null) => (v === null ? '—' : `${fr(v, 1)}\u00a0%`);
 
 /** Investissements › Dividendes: the next 12 months, what was received year by year, what each title pays, and the projection. */
 export default function DividendsTab({ state, set, onOpenLine, onAdd }: { state: AppState; set: (fn: (p: AppState) => AppState) => void; onOpenLine: (p: ComputedPosition) => void; onAdd: (t: DividendTarget) => void }) {
-  const [results, setResults] = useState<DivResults | 'panne' | null>(null);
+  const [results, setResults] = useState<DivResults | 'panne' | null>(null), [info, setInfo] = useState<ClosesInfo | null>(null);
   const [list, setList] = useState(false), [finder, setFinder] = useState(false), hide = useCallback(() => setList(false), []);
   const { found, status, search } = useFoundDividends(state);
   useEffect(() => {
-    let live = true;
-    fetchDividendHistory(state).then((r) => live && setResults(r)).catch(() => live && setResults('panne'));
-    return () => { live = false; };
+    return watchDividendHistory(state, { got: (r, i) => { setResults(r); setInfo(i); }, failed: () => setResults('panne') });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.brokerOrders.length]);
   const lines = useMemo(() => (results && results !== 'panne' ? lineDividends(state, results).map((l) => ({ ...l, year: l.perShare12 * l.qty })).filter((l) => l.year > 0).sort((a, b) => b.year - a.year) : null), [state, results]);
@@ -44,6 +44,7 @@ export default function DividendsTab({ state, set, onOpenLine, onAdd }: { state:
           <button type="button" onClick={() => setFinder(true)} className="font-semibold text-brand hover:underline">Vérifier ›</button>
         </div>)}
       <DividendsFinder open={finder} onClose={() => setFinder(false)} found={found} status={status} search={() => void search(true)} envOf={envOf} set={set} />
+      {info?.old && <OldCloses info={info} what="Dividendes" className="text-[12.5px] text-ink-muted" />}
       <UpcomingDividends state={state} />
       {!chart && (
         <DashCard label="Déjà reçus">

@@ -42,6 +42,7 @@ paths:
 
 - Cours passés (`lineCloses.ts`) : une carte appelle `watchLineCloses` (dernière courbe connue tout de suite, puis la nouvelle), un calcul ponctuel `fetchLineCloses` ; jamais `/api/benchmark-history` directement pour des lignes. Un titre lu il y a moins de 15 min n'est pas redemandé, et une seule fois pour toutes les cartes.
   Gardés dans le navigateur (`keptCloses.ts`, IndexedDB `noobitracker-cours`, chiffrés avec la clé des données car ils disent quels titres sont détenus), jamais dans `donnees` ni dans les copies. Lus à l'ouverture de l'appli (`useWarmCloses`). `OldCloses` écrit leur jour s'ils datent d'avant aujourd'hui. Test : `tests/e2e/cours_ui.py`.
+  Fiche d'un titre et dividendes, même principe : `watchCandles` (`priceStats.ts`) et `watchDividendHistory` (`dividendStats.ts`) pour ce qui s'affiche ; `fetchDividendHistory` seulement quand il faut des données à jour (dividendes à ajouter, divisions). Une partie par titre (`readPart`, `writePart`, 60 au plus, un mois). Test : `tests/e2e/fiches_gardees_ui.py`.
 - `server/yahooAsk.ts` (`askYahoo`) : toute lecture d'un graphique de Yahoo passe par lui. Mesuré chez Aubin : un titre seul 0,1 s, mais demandés ensemble un ou deux restent bloqués 4 à 10 s ; donc 4 à la fois et relance après 1,2 s. Test `tests/logic/v49.ts`.
 
 ## Gain et performance

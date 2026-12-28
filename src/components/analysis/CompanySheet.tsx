@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { afterSplits, altman, debtYears, marginOf, per, perHistory, piotroski, sharesOf } from '@/company';
 import { companyPoints } from '@/companyPoints';
 import { useCompany } from '@/useCompany';
-import { fetchCandles, type Candle } from '@/priceStats';
+import { watchCandles, type Candle } from '@/priceStats';
 import type { DivResults } from '@/dividendStats';
 import { fr } from '@/format';
 import CompanyDetails from '@/components/analysis/CompanyDetails';
@@ -15,11 +15,7 @@ type Tone = keyof typeof TAG;
 export default function CompanySheet({ isin, searching = false, symbol, price, scored = false }: { isin?: string; searching?: boolean; symbol: string; price: number; /** Its score is shown above, with what is for and against: here, the figures only. */ scored?: boolean }) {
   const { data, error, loading, at, reload } = useCompany(isin);
   const [candles, setCandles] = useState<{ ccy: string | null; pts: Candle[] } | null>(null);
-  useEffect(() => {
-    let live = true;
-    fetchCandles([symbol], undefined, '10y').then((r) => { const x = r[symbol]; if (live && x && 'points' in x) setCandles({ ccy: x.currency, pts: x.points }); }).catch(() => undefined);
-    return () => { live = false; };
-  }, [symbol]);
+  useEffect(() => watchCandles(symbol, '10y', { got: (pts, ccy) => setCandles({ ccy, pts }), failed: () => undefined }), [symbol]);
   const [splits, setSplits] = useState<{ date: string; from: number; to: number }[]>([]);
   useEffect(() => {
     let live = true; setSplits([]);

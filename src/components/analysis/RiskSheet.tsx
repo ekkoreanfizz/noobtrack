@@ -3,7 +3,9 @@ import { useEffect, useMemo, useState } from 'react';
 import type { AppState } from '@/types';
 import type { LineDividend } from '@/dividendStats';
 import { fr } from '@/format';
-import { bigMoves, fetchCandles, range52, readingAt, versusFund, type Candle } from '@/priceStats';
+import OldCloses from '@/components/OldCloses';
+import type { ClosesInfo } from '@/lineCloses';
+import { bigMoves, range52, readingAt, versusFund, watchCandles, type Candle } from '@/priceStats';
 import SheetFacts from '@/components/analysis/SheetFacts';
 import TechReading from '@/components/analysis/TechReading';
 import Peers, { type PeerStore } from '@/components/analysis/Peers';
@@ -29,7 +31,7 @@ function useTallWindow(): boolean {
 /** « Cours et risque » of a line: the chart with everything about the price beside it, the reading of a recent big move, then the RSI and the peers side by side. */
 export default function RiskSheet({ line, state, set, peerStore, valuation, verdict }: { line: LineDividend; state: AppState; set: (fn: (p: AppState) => AppState) => void; peerStore?: PeerStore; valuation?: Valuation; verdict?: Verdict }) {
   const [pts, setPts] = useState<Candle[] | null>(null), [ccy, setCcy] = useState<string | null>(null);
-  const [err, setErr] = useState(false);
+  const [err, setErr] = useState(false), [info, setInfo] = useState<ClosesInfo | null>(null);
   const [world, setWorld] = useState<{ date: string; close: number }[] | null>(null);
   const orders = useMemo(() => state.brokerOrders.filter((o) => o.ticker === line.ticker && o.envelopeId === line.envelopeId && (o.side === 'buy' || o.side === 'sell')), [state.brokerOrders, line.ticker, line.envelopeId]);
   const tall = useTallWindow();
@@ -39,7 +41,7 @@ export default function RiskSheet({ line, state, set, peerStore, valuation, verd
 
   useEffect(() => {
     let live = true;
-    fetchCandles([symbol], undefined, '10y').then((r) => { const x = r[symbol]; if (!live) return; if (x && 'points' in x && x.points.length) { setPts(x.points); setCcy(x.currency); } else setErr(true); }).catch(() => live && setErr(true));
+    const stop = watchCandles(symbol, '10y', { got: (p, c, i) => { setPts(p); setCcy(c); setInfo(i); }, failed: () => setErr(true) });
     if (first) {
       const years = (Date.now() - new Date(`${first}T12:00:00`).getTime()) / (365.25 * 864e5);
       const range = years < 0.9 ? '1y' : years < 1.9 ? '2y' : years < 4.9 ? '5y' : 'max';
@@ -47,7 +49,7 @@ export default function RiskSheet({ line, state, set, peerStore, valuation, verd
         .then((r) => r.json()).then((j) => { if (live) setWorld((j.benchmarks ?? []).filter((b: { WORLD?: number | null }) => typeof b.WORLD === 'number').map((b: { date: string; WORLD: number }) => ({ date: String(b.date).slice(0, 10), close: b.WORLD }))); })
         .catch(() => live && setWorld([]));
     }
-    return () => { live = false; };
+    return () => { live = false; stop(); };
   }, [symbol, first]);
 
   const r52 = pts ? range52(pts) : null;
@@ -82,6 +84,7 @@ export default function RiskSheet({ line, state, set, peerStore, valuation, verd
       {!pts && !err && <Loading text="Lecture de l’historique des cours…" />}
       {pts && (
         <div className="flex flex-col gap-3">
+          {info?.old && <OldCloses info={info} className="text-[12.5px] text-ink-muted" />}
           <PriceChart trendsBelow extra={<>{year}{tall && facts(false)}</>} verdict={verdict} valuation={valuation} pts={pts} symbol={symbol} ccyNote={ccyNote} unit={unit} orders={mine} avg={line.qty > 0 && line.toEur ? line.avgCost / line.toEur : null}>
             {reading && <TechReading r={reading} />}
           </PriceChart>

@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { fr } from '@/format';
-import { fetchCandles, type Candle } from '@/priceStats';
+import { watchCandles, type Candle } from '@/priceStats';
 import { trends } from '@/chartTrends';
 import type { Valuation } from '@/useValuation';
 import type { Verdict } from '@/glance';
@@ -16,9 +16,8 @@ const NONE: Order[] = [];
 export default function PriceChart({ pts, symbol, ccyNote, unit, orders = NONE, avg = null, valuation, trendsBelow = false, verdict, extra, children }: { pts: Candle[]; symbol: string; ccyNote: string; unit: string; orders?: Order[]; avg?: number | null; valuation?: Valuation; /** The chart first (the sheet of a title: its tab already sums up the trends). */ trendsBelow?: boolean; verdict?: Verdict; extra?: ReactNode; children?: ReactNode }) {
   const [all, setAll] = useState<Candle[] | null | 'err'>(null);
   useEffect(() => {
-    let live = true; setAll(null);
-    fetchCandles([symbol], undefined, 'max').then((r) => { const x = r[symbol]; if (live) setAll(x && 'points' in x && x.points.length ? x.points : 'err'); }).catch(() => live && setAll('err'));
-    return () => { live = false; };
+    setAll(null);
+    return watchCandles(symbol, 'max', { got: setAll, failed: () => setAll('err') });
   }, [symbol]);
   const tr = useMemo(() => trends(pts), [pts]), wait = <p className="py-24 text-center text-[13px] text-ink-muted">Lecture de tout l’historique…</p>;
   const trendTiles = (

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import type { AppState, BrokerEnvelope } from '@/types';
 import type { ComputedPosition } from '@/positions';
 import { DashCard, DashTitle } from '@/components/dashboard/DashCard';
-import { fetchDividendHistory } from '@/dividendStats';
+import { watchDividendHistory } from '@/dividendStats';
 import { upcomingDividends } from '@/dividendsAuto';
 import { realizedGains } from '@/realized';
 import { eur0 } from '@/format';
@@ -22,10 +22,8 @@ export default function AccountFacts({ state, env, positions, onHistory, onDivid
   const received = (state.dividends ?? []).filter((d) => d.envelopeId === env.id && d.date.startsWith(String(year))).reduce((s, d) => s + d.amount / fx, 0);
   const [expected, setExpected] = useState<number | null>(null);
   useEffect(() => {
-    let live = true;
     setExpected(null);
-    fetchDividendHistory(state).then((r) => { if (live && Object.values(r).some((x) => !('error' in x))) setExpected(upcomingDividends(state, r).filter((u) => u.envelopeId === env.id).reduce((s, u) => s + u.amount / fx, 0)); }).catch(() => {});
-    return () => { live = false; };
+    return watchDividendHistory(state, { got: (r) => { if (Object.values(r).some((x) => !('error' in x))) setExpected(upcomingDividends(state, r).filter((u) => u.envelopeId === env.id).reduce((s, u) => s + u.amount / fx, 0)); }, failed: () => {} });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [env.id, state.brokerOrders.length]);
   const realized = realizedGains(state, year).lines.filter((l) => l.envelopeId === env.id);

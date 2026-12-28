@@ -2,7 +2,7 @@ import Loading from '@/components/Loading';
 import { useEffect, useMemo, useState } from 'react';
 import { Bar, BarChart, Cell, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { AppState } from '@/types';
-import { fetchDividendHistory, lineDividends, type DivResults } from '@/dividendStats';
+import { lineDividends, watchDividendHistory, type DivResults } from '@/dividendStats';
 import { upcomingDividends } from '@/dividendsAuto';
 import { chartTip } from '@/components/ChartTip';
 import { DASH_FRAME } from '@/components/dashboard/DashCard';
@@ -20,9 +20,7 @@ export default function UpcomingDividends({ state }: { state: AppState }) {
   const [results, setResults] = useState<DivResults | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
-    let live = true;
-    fetchDividendHistory(state).then((r) => live && setResults(r)).catch(() => live && setFailed(true));
-    return () => { live = false; };
+    return watchDividendHistory(state, { got: setResults, failed: () => setFailed(true) });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.brokerOrders.length]);
   const lines = useMemo(() => (results ? lineDividends(state, results) : []), [state, results]);

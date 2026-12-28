@@ -1,3 +1,5 @@
+import { readPart, writePart } from '@/keptCloses';
+import { dayOf, type ClosesInfo } from '@/lineCloses';
 import type { AppState } from '@/types';
 import { computePositions, type ComputedPosition } from '@/positions';
 import { dividendLines } from '@/dividendsAuto';
@@ -32,7 +34,8 @@ export interface LineDividend {
 }
 
 const YEARS_BACK = 11;
-let cache: { at: number; key: string; results: DivResults } | null = null;
+/** `kept`: written on this computer too (another card can have read it first, without keeping it). */
+let cache: { at: number; key: string; results: DivResults; kept?: boolean } | null = null;
 let pending: { key: string; p: Promise<DivResults> } | null = null;
 
 export async function fetchDividendHistory(state: AppState, force = false, today = new Date()): Promise<DivResults> {
@@ -52,6 +55,31 @@ export async function fetchDividendHistory(state: AppState, force = false, today
   })().finally(() => { pending = null; });
   pending = { key, p };
   return p;
+}
+
+/** The history for the screens: the last one known at once, then the new one when it is read. Returns what stops it. */
+export function watchDividendHistory(state: AppState, to: { got: (r: DivResults, info: ClosesInfo) => void; failed: () => void }): () => void {
+  let live = true;
+  const key = [...new Set(dividendLines(state).map((l) => l.ticker))].sort().join(',');
+  void (async () => {
+    const fresh = !!cache && cache.key === key && Date.now() - cache.at < 30 * 60 * 1000;
+    const part = !key || (fresh && cache!.kept) ? null : await readPart<{ key: string; results: DivResults }>('dividendes');
+    const before = part?.value.key === key ? part.value.results : null;
+    const old = before && dayOf(part!.at) < dayOf(Date.now()) ? dayOf(part!.at) : null;
+    if (!live) return;
+    if (before && !fresh) to.got(before, { old, failed: false });
+    try {
+      const read = await fetchDividendHistory(state);
+      // A title Yahoo did not answer for this time keeps its last history.
+      const again = Object.keys(read).filter((t) => 'error' in read[t] && before?.[t] && !('error' in before[t]));
+      const now: DivResults = again.length ? { ...read, ...Object.fromEntries(again.map((t) => [t, before![t]])) } : read;
+      // Kept with the day of its oldest reading.
+      const mine = cache;
+      if (mine?.results === read && !mine.kept && Object.values(now).some((x) => !('error' in x))) { mine.kept = true; void writePart('dividendes', { key, results: now }, again.length ? part!.at : Date.now()); }
+      if (live) to.got(now, { old: again.length ? old : null, failed: again.length > 0 });
+    } catch { if (live) { if (before) to.got(before, { old, failed: true }); else to.failed(); } }
+  })();
+  return () => { live = false; };
 }
 
 const DAY = 864e5, NEAR = 45;

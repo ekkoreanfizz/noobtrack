@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { AppState, OrderSide } from '@/types';
 import type { ComputedPosition } from '@/positions';
-import { fetchDividendHistory, lineDividends, plainLine, type DivResults } from '@/dividendStats';
+import { lineDividends, plainLine, watchDividendHistory, type DivResults } from '@/dividendStats';
 import { isContractKind } from '@/contracts';
 import type { SheetList } from '@/components/analysis/SheetNav';
 import LineSheetModal from '@/components/analysis/LineSheetModal';
@@ -19,9 +19,7 @@ export default function LineSheet({ state, set, position, accountName, list, onC
   const contract = !!env && isContractKind(env.kind);
   useEffect(() => {
     if (contract) return;
-    let live = true;
-    fetchDividendHistory(state).then((r) => live && setResults(r)).catch(() => {});
-    return () => { live = false; };
+    return watchDividendHistory(state, { got: setResults, failed: () => {} });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [contract]);
   const key = `${position.envelopeId}|${position.ticker}`;

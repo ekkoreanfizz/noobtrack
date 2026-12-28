@@ -3,15 +3,19 @@
  * on 52 weeks, how much it moves, its worst fall, the 20/50-day averages, the RSI, the volume, and a
  * fixed-rule reading of the last big move. No AI, no advice: every sentence comes from the rules below.
  */
+import { readPart, writePart } from '@/keptCloses';
+import { dayOf, type ClosesInfo } from '@/lineCloses';
+
 /** `open`: missing in answers kept from an older server. */
 export interface Candle { date: string; open?: number; close: number; high: number; low: number; volume: number | null }
 export type CandleResults = Record<string, { currency: string | null; points: Candle[] } | { error: string }>;
 
 const YEAR = 252;
+const HALF_HOUR = 30 * 60 * 1000;
 const cache = new Map<string, { at: number; p: Promise<CandleResults> }>();
 /** Candles of these tickers over 5 years (one request per set, kept 30 minutes). */
 /** Daily candles (5 years, or 10 for the long averages); the last one is the live price during the session. Kept `maxAge` (30 min by default). */
-export function fetchCandles(tickers: string[], maxAge = 30 * 60 * 1000, range: '5y' | '10y' | 'max' | 'heures' | 'jours' = '5y'): Promise<CandleResults> {
+export function fetchCandles(tickers: string[], maxAge = HALF_HOUR, range: '5y' | '10y' | 'max' | 'heures' | 'jours' = '5y'): Promise<CandleResults> {
   const list = [...new Set(tickers)].sort();
   const key = `${range}:${list.join(',')}`;
   const hit = cache.get(key);
@@ -25,6 +29,38 @@ export function fetchCandles(tickers: string[], maxAge = 30 * 60 * 1000, range: 
   p.catch(() => cache.delete(key));
   cache.set(key, { at: Date.now(), p });
   return p;
+}
+
+/** Candles as kept on this computer: columns, three times smaller. */
+interface Columns { ccy: string | null; d: string[]; o: (number | undefined)[]; c: number[]; h: number[]; l: number[]; v: (number | null)[] }
+const toColumns = (ccy: string | null, p: Candle[]): Columns => ({ ccy, d: p.map((x) => x.date), o: p.map((x) => x.open), c: p.map((x) => x.close), h: p.map((x) => x.high), l: p.map((x) => x.low), v: p.map((x) => x.volume) });
+const toCandles = (k: Columns): Candle[] => k.d.map((date, i) => ({ date, open: k.o[i] ?? undefined, close: k.c[i], high: k.h[i], low: k.l[i], volume: k.v[i] }));
+
+/** Readings already kept: several cards of a sheet share one. */
+const written = new WeakSet<Promise<CandleResults>>();
+
+/** The candles of a title's sheet: the last ones known at once, then the new ones when they are read. Returns what stops it. */
+export function watchCandles(symbol: string, range: '10y' | 'max', to: { got: (points: Candle[], currency: string | null, info: ClosesInfo) => void; failed: () => void }): () => void {
+  let live = true;
+  void (async () => {
+    const hit = cache.get(`${range}:${symbol}`), name = `cours|${range}|${symbol}`;
+    const kept = hit && Date.now() - hit.at < HALF_HOUR ? null : await readPart<Columns>(name);
+    const before = kept && kept.value.d.length ? { pts: toCandles(kept.value), ccy: kept.value.ccy } : null;
+    const old = kept && dayOf(kept.at) < dayOf(Date.now()) ? dayOf(kept.at) : null;
+    if (!live) return;
+    if (before) to.got(before.pts, before.ccy, { old, failed: false });
+    if (kept && before && Date.now() - kept.at < HALF_HOUR) return;
+    try {
+      const x = (await fetchCandles([symbol], undefined, range))[symbol];
+      if (!x || !('points' in x) || !x.points.length) throw new Error('aucun cours');
+      // The same prices again (market closed): the drawings stay as they are.
+      const same = !!before && before.ccy === x.currency && JSON.stringify(toColumns(before.ccy, before.pts)) === JSON.stringify(toColumns(x.currency, x.points));
+      const reading = cache.get(`${range}:${symbol}`)?.p;
+      if (reading && !written.has(reading)) { written.add(reading); void writePart(name, toColumns(x.currency, x.points)); }
+      if (live) to.got(same ? before!.pts : x.points, x.currency, { old: null, failed: false });
+    } catch { if (live) { if (before) to.got(before.pts, before.ccy, { old, failed: true }); else to.failed(); } }
+  })();
+  return () => { live = false; };
 }
 
 export const lastYear = (pts: Candle[]) => pts.slice(-YEAR);

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { fetchCandles, type Candle } from '@/priceStats';
+import { watchCandles, type Candle } from '@/priceStats';
 import { trends } from '@/chartTrends';
 import { watchSignals } from '@/chartPatterns';
 import { useCompany } from '@/useCompany';
@@ -15,9 +15,8 @@ import { HELP } from '@/helpTexts';
 export function useGlance({ symbol, isin, searching = false, fund = false, dividend, valuation, score }: { symbol: string; isin?: string; searching?: boolean; fund?: boolean; dividend: LineDividend | null; valuation: Valuation; score: CompanyScore | null }): TabRead[] {
   const [pts, setPts] = useState<Candle[] | 'err' | null>(null);
   useEffect(() => {
-    let live = true; setPts(null);
-    fetchCandles([symbol], undefined, '10y').then((r) => { const x = r[symbol]; if (live) setPts(x && 'points' in x ? x.points : 'err'); }).catch(() => live && setPts('err'));
-    return () => { live = false; };
+    setPts(null);
+    return watchCandles(symbol, '10y', { got: setPts, failed: () => setPts('err') });
   }, [symbol]);
   const co = useCompany(fund ? undefined : isin);
   const chart = useMemo<Verdict>(() => (pts === 'err' ? { tone: 'none', word: 'Non lu', why: 'cours illisibles pour le moment' } : pts ? chartVerdict(trends(pts), watchSignals(pts)) : { tone: 'none', word: 'Lecture…', why: 'lecture des cours' }), [pts]);

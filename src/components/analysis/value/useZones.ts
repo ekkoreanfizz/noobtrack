@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { fetchCandles, type Candle } from '@/priceStats';
+import { watchCandles, type Candle } from '@/priceStats';
 import { titleData } from '@/titleChart/data';
 import { edited, readTitle } from '@/titleChart/reading';
 import { readSettings } from '@/titleChart/settings';
@@ -25,10 +25,15 @@ export const zonesOf = (symbol: string, daily: Candle[], monthly: Candle[]): Pri
 export function useZones(symbol: string): Zones | null {
   const [pts, setPts] = useState<{ daily: Candle[]; monthly: Candle[]; ccy: string } | null>(null);
   useEffect(() => {
-    let live = true; setPts(null);
-    const read = (range: '10y' | 'max') => fetchCandles([symbol], undefined, range).then((r) => { const x = r[symbol]; return x && 'points' in x ? { list: x.points, ccy: x.currency ?? 'EUR' } : { list: [], ccy: 'EUR' }; }).catch(() => ({ list: [], ccy: 'EUR' }));
-    Promise.all([read('10y'), read('max')]).then(([daily, monthly]) => { if (live) setPts({ daily: daily.list, monthly: monthly.list, ccy: daily.ccy }); });
-    return () => { live = false; };
+    setPts(null);
+    // Both are needed; one that cannot be read counts as empty.
+    const got: { daily?: Candle[]; monthly?: Candle[]; ccy: string } = { ccy: 'EUR' };
+    const show = () => { if (got.daily && got.monthly) setPts({ daily: got.daily, monthly: got.monthly, ccy: got.ccy }); };
+    const stop = [
+      watchCandles(symbol, '10y', { got: (p, c) => { got.daily = p; got.ccy = c ?? 'EUR'; show(); }, failed: () => { got.daily = []; show(); } }),
+      watchCandles(symbol, 'max', { got: (p) => { got.monthly = p; show(); }, failed: () => { got.monthly = []; show(); } }),
+    ];
+    return () => stop.forEach((f) => f());
   }, [symbol]);
   return useMemo(() => {
     if (!pts) return null;

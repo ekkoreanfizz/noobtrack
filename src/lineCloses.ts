@@ -81,7 +81,7 @@ export async function fetchLineCloses(lines: string[], index: string | null, ran
 
 /** `old`: the day of the prices shown (ISO) while they are not today's; `failed`: they could not be read again. */
 export interface ClosesInfo { old: string | null; failed: boolean }
-const dayOf = (ms: number) => new Date(ms - new Date(ms).getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+export const dayOf = (ms: number) => new Date(ms - new Date(ms).getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 function infoOf(asks: Ask[], failed: boolean): ClosesInfo {
   const day = dayOf(Math.min(...asks.map((a) => kept!.get(a.key)?.at ?? Date.now())));
   return { old: day < dayOf(Date.now()) ? day : null, failed };

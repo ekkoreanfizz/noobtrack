@@ -1,7 +1,7 @@
 import Loading from '@/components/Loading';
 import { useEffect, useMemo, useState } from 'react';
 import type { AppState } from '@/types';
-import { fetchDividendHistory, lineDividends, type DivResults } from '@/dividendStats';
+import { lineDividends, watchDividendHistory, type DivResults } from '@/dividendStats';
 import { fetchCandles, type Candle } from '@/priceStats';
 import { useDaily } from '@/useDaily';
 import { eur, fr } from '@/format';
@@ -42,7 +42,7 @@ export default function Analysis({ state, set }: { state: AppState; set: (fn: (p
   const daily = useDaily(state);
   const load = () => {
     setStatus('loading');
-    fetchDividendHistory(state).then((r) => { setResults(r); setStatus('ok'); }).catch(() => setStatus('error'));
+    return watchDividendHistory(state, { got: (r) => { setResults(r); setStatus('ok'); }, failed: () => setStatus('error') });
   };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(load, [state.brokerOrders.length]);
