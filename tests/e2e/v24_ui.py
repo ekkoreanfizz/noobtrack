@@ -53,7 +53,7 @@ with sync_playwright() as p:
     res['invest : points de départ expliqués']=hero.locator('[title*="part de tes prix d’achat"]').count()==1
     res['invest : une seule ligne sans cours']='1 ligne sans cours du jour' in t
     hero.screenshot(path=f'{OUT}/v24_invest.png')
-    row=norm(pg.locator('button[title="Ouvrir PEA et ses lignes"]').inner_text()); res['tes comptes : gain du jour et depuis l’achat']='(+0,5 %)' in row and 'Depuis l’achat' in row
+    row=norm(pg.locator('button[title="Ouvrir PEA et ses lignes"]').inner_text()); res['tes comptes : gain du jour et global']='(+0,5 %)' in row and 'Global' in row
     res['invest : pas de MSCI World dans la vue d’ensemble des comptes']='MSCI World' not in t
     # Secteurs : un double-clic montre les titres dedans, comme sur la carte des pays.
     sec=pg.get_by_role('region',name='Secteurs',exact=True); sec.locator('li').first.dblclick(); d=sec.get_by_role('dialog'); d.wait_for()

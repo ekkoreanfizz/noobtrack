@@ -80,7 +80,7 @@ export default function EnvelopesCard({ envs, positionsOf, holdingOf, cashEur, d
                 {ps.length > 0 && <Change label={word} title={`Variation depuis la clôture de la veille, sur les lignes qui ont un cours du jour.${noQuoteText(noQuoteToday(ps, daily))}`}>
                   {day ? <span className={chipBox(day.eur)}>{gainText(day.eur, day.pct)}</span> : <span className="text-[12.5px] text-ink-muted">{daily ? 'pas de cours du jour' : 'cours pas encore lus'}</span>}
                 </Change>}
-                {ps.length > 0 && <Change label="Depuis l’achat" title="Plus-value en cours : ce que valent tes lignes, moins ce que tu les as payées"><span className={chipBox(pnl)}>{gainText(pnl, cost > 0 ? (pnl / cost) * 100 : null)}</span></Change>}
+                {ps.length > 0 && <Change label="Global" title="Plus-value en cours : ce que valent tes lignes, moins ce que tu les as payées"><span className={chipBox(pnl)}>{gainText(pnl, cost > 0 ? (pnl / cost) * 100 : null)}</span></Change>}
               </span>
               <ChevronRight className="h-5 w-5 text-brand" aria-hidden />
             </button>
