@@ -164,7 +164,7 @@ export function channelTop(m: Row[], l: Slant): { up: number; thick: number; tou
     if (p !== undefined && !m.slice(p, i + 1).some((_, k) => gap(p + k) <= 0.5)) return [...q.slice(0, -1), i];
     return [...q, i];
   }, []);
-  if (swings.length < 2 || swings[swings.length - 1] - since[0].i < 18) return null;
+  if (swings.length < 2 || swings[swings.length - 1] - since[0].i < 15) return null;
   /* Nor on a ribbon much thinner than the price, unless it was refused again and again, nor where the price spent more than a year and a half above. */
   const past = m.filter((x, k) => k >= on[0].i && x[4] - base[k] > d * 1.12).length;
   if ((d < base[n - 1] * 0.38 && swings.length < 4) || past > 18) return null;

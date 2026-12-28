@@ -23,7 +23,7 @@ paths:
 
 ## Zones et canal
 - `excess.ts` : une mèche d'excès (> 10 % sous le corps, 2× la mèche habituelle, seule dans son trimestre) ne porte pas un support. `offExcess` laisse en place une zone tenue par un ancien sommet.
-- `channelTop` ne trace un haut de canal que s'il y a deux refus séparés depuis le départ de la bande (retour dans la moitié basse entre les deux, 18 mois) : l'auteur n'en trace pas sur Neurones (sommets 2024 et 2025 = un seul).
+- `channelTop` ne trace un haut de canal que s'il y a deux refus séparés depuis le départ de la bande (retour dans la moitié basse entre les deux, 15 mois : 18 cachait celui d’Interparfums, sommets de janvier 2022 et avril 2023) : l'auteur n'en trace pas sur Neurones (sommets 2024 et 2025 = un seul).
 - `lastHigh` = dernier grand sommet en résistance (sous le corps si d'autres sommets ont buté là), pas s'il se confond avec le haut du canal.
 - Zones des vidéos `videoZones.ts` : prix relevés dans les vidéos publiques, toujours avec leur date, jamais ceux des vidéos réservées aux abonnés (dépôt public) ; clôture d'un mois sous la zone = « cassée depuis la vidéo ».
   `BANDS` = droites de Tino ; un support cassé de 5 % en clôture mensuelle depuis la vidéo disparaît (`standing`).
