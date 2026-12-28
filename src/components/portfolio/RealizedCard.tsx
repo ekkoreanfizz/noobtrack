@@ -2,7 +2,7 @@ import type { AppState } from '@/types';
 import { useState } from 'react';
 import { DashCard, DashTitle } from '@/components/dashboard/DashCard';
 import Help from '@/components/analysis/Help';
-import { realizedGains } from '@/realized';
+import { heldFor, realizedGains, yearlyRate } from '@/realized';
 import { dayFr } from '@/chartDates';
 import { eur, fr } from '@/format';
 
@@ -22,20 +22,21 @@ export default function RealizedCard({ state, envelopeId }: { state: AppState; e
   const day = (iso: string) => `${dayFr(iso)}${iso.startsWith(String(year)) ? '' : ` ${iso.slice(0, 4)}`}`;
   return (
     <DashCard label="Plus-values réalisées">
-      <DashTitle title={<span>Plus-values réalisées<Help text="Ce que tes ventes ont rapporté : prix de vente, moins les frais, moins ton prix de revient moyen au moment de la vente. Avant impôt." /></span>}
+      <DashTitle title={<span>Plus-values réalisées<Help text="Ce que tes ventes ont rapporté : prix de vente, moins les frais, moins ton prix de revient moyen au moment de la vente. Avant impôt et sans les dividendes. Le rendement par an apparaît quand tu as gardé le titre au moins un an." /></span>}
         right={<b className={`num whitespace-nowrap text-[15px] font-semibold ${tone(total)}`}>{signed(total)}</b>} />
       <ul className="num list-pairs">
         {(all ? lines : lines.slice(0, MAX)).map((l) => {
           const pct = l.sold - l.gain > 0 ? (l.gain / (l.sold - l.gain)) * 100 : null;
+          const perYear = yearlyRate(l);
           return (
             <li key={l.key} className="flex items-center justify-between gap-4 border-line-soft py-2.5">
               <span className="min-w-0">
                 <span className="block truncate text-[14px] font-semibold text-ink" title={l.name}>{l.name}</span>
-                <span className="block text-[12.5px] text-ink-muted">vendu le {day(l.lastSale)}{envelopeId || !env(l.envelopeId) ? '' : ` · ${env(l.envelopeId)}`}{l.held ? ' · en partie' : ''}</span>
+                <span className="block text-[12.5px] text-ink-muted">vendu le {day(l.lastSale)}{envelopeId || !env(l.envelopeId) ? '' : ` · ${env(l.envelopeId)}`}{l.held ? ' · en partie' : ''}{l.days === undefined ? '' : ` · gardé ${heldFor(l.days)}`}</span>
               </span>
               <span className="shrink-0 text-right">
                 <span className={`block text-[14px] font-semibold ${tone(l.gain)}`}>{signed(l.gain)}</span>
-                {pct !== null && <span className="block text-[12.5px] text-ink-muted">{pct >= 0 ? '+' : '−'}{fr(Math.abs(pct), 1)}{'\u00a0'}%</span>}
+                {pct !== null && <span className="block text-[12.5px] text-ink-muted">{pct >= 0 ? '+' : '−'}{fr(Math.abs(pct), 1)}{'\u00a0'}%{perYear !== null && <>, soit <b className={`font-semibold ${tone(perYear)}`}>{perYear >= 0 ? '+' : '−'}{fr(Math.abs(perYear), 1)}{'\u00a0'}% par an</b></>}</span>}
               </span>
             </li>
           );
