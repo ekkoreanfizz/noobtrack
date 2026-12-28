@@ -114,7 +114,8 @@ function Simulator({ state, set, go, onReturn }: Props & { onReturn: () => void 
       <TaxHero year={year} income={r.inc} final={r.final} without={r.sans.impotFinal} saved={r.saved} tmi={r.avecPer.tmi} withheld={toNum(withheld)}
         brackets={r.sans.brackets} parts={r.sans.parts} bracketParts={r.sans.bracketParts} decote={r.sans.decote} kids={r.sans.qfAdvantage} kidsCapped={r.sans.qfCapped} abattement={status === 'salarie' ? ' de 10\u00a0%' : ''} />
 
-      <Household prof={prof} save={save} income={income} setIncome={bind(setIncomeRaw, 'income')} withheld={withheld} setWithheld={bind(setWithheldRaw, 'withheld')} payFromBudget={yearlyPayFromBudget(state)} />
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 [&>*]:min-w-0 [&>:only-child]:col-span-full">
+      <Household half={urgent.length > 0} prof={prof} save={save} income={income} setIncome={bind(setIncomeRaw, 'income')} withheld={withheld} setWithheld={bind(setWithheldRaw, 'withheld')} payFromBudget={yearlyPayFromBudget(state)} />
 
       {urgent.length > 0 && (
         <section className={card} aria-label="Avant le 31 décembre">
@@ -125,6 +126,7 @@ function Simulator({ state, set, go, onReturn }: Props & { onReturn: () => void 
           <ReviewList items={urgent} />
         </section>
       )}
+      </div>
 
       {/* Leviers */}
       <section className={card}>

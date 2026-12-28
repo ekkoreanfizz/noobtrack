@@ -101,7 +101,7 @@ export default function Credits({ state, set, go }: { state: AppState; set: (fn:
           </div>
         </section>
       )}
-      <GlideBox order={[...running, ...over].map((l) => l.id).join()} className={`grid grid-cols-1 items-start gap-4 ${alone ? '' : 'md:grid-cols-2'}`}>{running.map((l) => <div key={l.id} data-glide={l.id} className="grid">{card(l)}</div>)}{over.map((l) => <div key={l.id} data-glide={l.id} className="grid">{card(l, true)}</div>)}</GlideBox>
+      <GlideBox order={[...running, ...over].map((l) => l.id).join()} className={`grid grid-cols-1 items-start gap-4 ${alone ? '' : running.length + over.length === 3 ? 'md:grid-cols-2 xl:grid-cols-3' : 'md:grid-cols-2'}`}>{running.map((l) => <div key={l.id} data-glide={l.id} className="grid">{card(l)}</div>)}{over.map((l) => <div key={l.id} data-glide={l.id} className="grid">{card(l, true)}</div>)}</GlideBox>
 
       {form && <LoanForm loan={form.loan} today={today} onClose={() => setForm(null)} onSave={save} />}
       <Modal side open={!!schedule} onClose={() => setSchedule(null)} title={schedule ? `${schedule.name} · échéancier du crédit` : ''} maxWidth="max-w-2xl">

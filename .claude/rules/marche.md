@@ -20,6 +20,7 @@ paths:
 - Semaine = depuis la clôture du vendredi d'avant (`useWeek`, `changeSinceMonday`), aussi pour « 1S » de Secteurs (`startOf`). « La semaine » `market/WeekSummary.tsx` + `weekSummary.ts`
   (gain via `investGain` si un jour noté ~7 j avant, sinon estimation sur les lignes). `VideoWeek` dans Marché de la semaine.
 - Matières premières `market/Commodities.tsx` + `/api/matieres` (`server/commodities.ts`, contrats Yahoo `=F`, prix tels que Yahoo les cote).
+- « Matières premières » et « Tes lignes » (Jour et Semaine) : une demi-ligne chacune au départ ; la largeur choisie dans « Personnaliser » passe avant.
 - « Ton brief » : `brief.ts` + `dashboard/BriefCard`. `marketDays.ts` = jours fermés d'Euronext, relevés pour 2026 et 2027 : ajouter 2028 fin 2027.
 - Actualité du soir : `actualite.json` (racine), lu sur GitHub `main` par `/api/actualite` (`server/scores.ts`) : pousser ce seul fichier met l'appli à jour. `market/DayNewsCard.tsx` (Marché du jour).
   Seulement nos phrases et les liens des sources.

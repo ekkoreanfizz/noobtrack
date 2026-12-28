@@ -1,3 +1,4 @@
+import re
 import os,sys,json; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from seed import seed
 from playwright.sync_api import sync_playwright
@@ -21,6 +22,6 @@ with sync_playwright() as p:
     pg.locator('main').screenshot(path='out/bilan_annee.png')
     pg.evaluate("window.dispatchEvent(new Event('beforeprint'))"); pg.emulate_media(media='print'); pg.wait_for_timeout(500)
     res['impression : menu caché']=not pg.locator('aside').is_visible() and pg.get_by_text('D’où vient l’écart').is_visible()
-    pg.pdf(path='out/bilan.pdf', format='A4', print_background=True)
+    sheets=len(re.findall(rb'/Type\s*/Page\b', pg.pdf(path='out/bilan.pdf', format='A4', print_background=True))); res['le PDF va jusqu’au bout, sur plusieurs feuilles']=sheets>1
     for k,v in res.items(): print('OK ' if v else 'KO ',k)
     print('erreurs',errs); b.close()

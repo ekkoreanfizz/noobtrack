@@ -59,7 +59,7 @@ export default function RealVsPlanned({ state, set, ym, planned, onImport }: {
         <p className="mt-2 text-[13px] text-ink-muted">Importe le relevé PDF de ton compte courant pour comparer tes vraies dépenses du mois à ce que tu avais prévu.</p>
       ) : (
         <>
-          <div className="mt-3 space-y-0.5">
+          <div className={`mt-3 space-y-0.5 ${rows.length > 5 ? 'lg:columns-2 lg:gap-10 [&>*]:break-inside-avoid' : ''}`}>
             {rows.map((x) => {
               // A few cents over is not a budget overrun.
               const over = x.p > 0 && x.r > x.p + 1;
