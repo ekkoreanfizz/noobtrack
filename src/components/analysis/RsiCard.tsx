@@ -1,3 +1,4 @@
+import { F } from '@/forme';
 import { useState } from 'react';
 import { Area, ComposedChart, Line, ReferenceArea, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { axisDate, monthTicks } from '@/chartDates';
@@ -47,8 +48,8 @@ export default function RsiCard({ pts }: { pts: Candle[] }) {
               aria-label="Nombre de jours du RSI" title={`De ${MIN} à ${MAX} jours`} className="input-base num w-[58px] rounded-lg px-2 py-1 text-center text-[14px] font-semibold" /><span className="text-[13px]">jours</span><Help text={HELP.rsi} /></div>
           {mood && <div className="flex items-center gap-2.5 text-[13px] text-ink-muted">{mood.d}<span className={`flex items-baseline gap-2 rounded-full px-4 py-1 font-semibold ${mood.c}`}><b className="text-[22px] leading-tight">{fr(last!, 0)}</b><span className="text-[14px]">{mood.t}</span></span></div>}
         </div>
-        <div className="mt-1 min-h-[230px] flex-1">
-          <ResponsiveContainer width="100%" height="100%" minHeight={230}>
+        <div className="mt-1 flex-1" style={{ minHeight: F() ? 150 : 230 }}>
+          <ResponsiveContainer width="100%" height="100%" minHeight={F() ? 150 : 230}>
             <ComposedChart data={data} margin={{ top: 6, right: 12, left: 0, bottom: 0 }}>
               <defs><linearGradient id="rsiLine" x1="0" y1="0" x2="0" y2="1">
                 {stops.map(([at, color], i) => <stop key={i} offset={at} stopColor={color} />)}
@@ -69,7 +70,7 @@ export default function RsiCard({ pts }: { pts: Candle[] }) {
             </ComposedChart>
           </ResponsiveContainer>
         </div>
-        <div className="mt-1 flex gap-5 text-[12.5px] text-ink-muted"><span><b className="text-gain">●</b> survendu (sous 30)</span><span><b className="text-accent-red">●</b> suracheté (au-dessus de 70)</span><span className="ml-auto">6 derniers mois</span></div>
+        <div className="mt-1 flex gap-5 text-[12.5px] text-ink-muted"><span><b className="text-gain">●</b> survendu (sous 30)</span><span><b className="text-accent-red">●</b> suracheté (au-dessus de 70)</span><span className="ml-auto">{F() ? 'jour par jour, sur les 6 derniers mois' : '6 derniers mois'}</span></div>
       </div>
     </div>
   );

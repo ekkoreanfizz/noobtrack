@@ -1,3 +1,7 @@
+import { F } from '@/forme';
+import { trends } from '@/chartTrends';
+import { maxDrawdown, riskOf } from '@/priceStats';
+import { RISK_CLS, toneOf } from '@/components/analysis/fmt';
 import Loading from '@/components/Loading';
 import { useEffect, useMemo, useState } from 'react';
 import type { AppState } from '@/types';
@@ -78,6 +82,27 @@ export default function RiskSheet({ line, state, set, peerStore, valuation, verd
               </>}
             </div>
   );
+  const f = F();
+  const peersOf = <Peers line={line} own={pts ?? []} symbol={symbol} state={state} set={set} store={peerStore} />;
+  const gain = (line.price / line.avgCost - 1) * 100, risk = pts ? riskOf(pts) : null, dd = pts ? maxDrawdown(pts) : null, tr = pts ? trends(pts) : [];
+  const T = { haussière: ['↗', 'bg-gain/15 text-gain'], baissière: ['↘', 'bg-accent-red/10 text-accent-red'], neutre: ['→', 'bg-bg-hover text-ink-muted'] } as const;
+  const tile = 'num flex min-w-0 flex-col justify-center rounded-xl border border-line bg-bg-card px-4 py-2.5', small = 'truncate text-[12px] text-ink-muted', large = 'text-[21px] font-semibold leading-tight';
+  const bar = r52 && <div className="relative my-1.5 h-2 rounded bg-gradient-to-r from-accent-red/20 via-bg-hover to-gain/20"><i className="absolute -top-1 h-4 w-1 rounded bg-ink" style={{ left: `calc(${r52.position * 100}% - 2px)` }} /></div>;
+  const money = (v: number) => `${v >= 0 ? '+' : '−'}${fr(Math.abs(v), 0)}\u00a0€`;
+  const mineTile = <div className={tile}><div className={small}>Ton gain</div><div className={`${large} ${toneOf(gain)}`}>{pctS(gain)}</div><div className={small}>{money((line.price - line.avgCost) * line.qty)} sur ton PRU de {fr(line.avgCost, 2)}{'\u00a0'}€</div></div>;
+  const riskTile = <div className={tile}><div className={small}>Risque sur 1 an</div><div className="py-0.5">{risk && <span className={`rounded-full px-3 py-0.5 text-[15px] font-semibold ${RISK_CLS[risk.label]}`}>{risk.label}</span>}</div><div className={small}>pire baisse {pctS(dd?.pct ?? null)}</div></div>;
+  const yearTile = r52 && <div className={tile}><div className="flex items-baseline justify-between"><span className={small}>Sur 52 semaines</span><b className="text-[14px] text-ink">{pctS(r52.fromHigh)}{f === 'B' && ' sous le plus haut'}</b></div>{bar}<div className="flex justify-between text-[12px] text-ink-muted"><span>{fr(r52.low, 2)}</span><span>{fr(r52.high, 2)}</span></div></div>;
+  const trendTile = <div className={tile}><div className={small}>Tendances</div><div className="mt-1 grid grid-cols-3 gap-1.5">{tr.map((t) => <div key={t.days} className={`rounded-lg py-1 text-center ${T[t.state][1]}`}><b className="text-[15px]">{T[t.state][0]}</b><div className="text-[11.5px]">{t.label}</div></div>)}</div></div>;
+  if (f && pts) {
+    const chart = <PriceChart trendsBelow extra={f === 'C' ? [<div key="a" className="flex flex-col gap-3">{year}{facts(false)}</div>, <div key="b" className="h-[430px]"><RsiCard pts={pts} /></div>, <div key="c">{peersOf}</div>] : f === 'A' ? year : null} verdict={verdict} valuation={valuation} pts={pts} symbol={symbol} ccyNote={ccyNote} unit={unit} orders={mine} avg={line.qty > 0 && line.toEur ? line.avgCost / line.toEur : null} />;
+    if (f === 'C') return chart;
+    if (f === 'A') return <div className="flex flex-col gap-3">{chart}<div className="grid items-stretch gap-3" style={{ gridTemplateColumns: 'minmax(0,1.15fr) 250px minmax(0,1.3fr)' }}><RsiCard pts={pts} /><div className="grid gap-3">{mineTile}{riskTile}</div>{peersOf}</div></div>;
+    const priceTile = <div className={tile}><div className={small}>Cours</div><div className={`${large} text-ink`}>{fr(line.price, 2)}{unit}</div><div className={small}>{pctS(r52 ? (pts[pts.length - 1].close / pts[Math.max(0, pts.length - 253)].close - 1) * 100 : null)} sur 1 an</div></div>;
+    const zones = <div className="flex min-w-0 flex-col rounded-xl border border-line bg-bg-card px-4 py-3"><h3 className="mb-1 text-[15px] font-semibold text-ink">Soutiens et plafonds</h3><div id="zones-ici" /></div>;
+    if (f === 'E') return <div className="grid items-stretch gap-3" style={{ gridTemplateColumns: 'minmax(0,1fr) 440px' }}><div className="flex min-w-0 flex-col gap-3">{chart}<div className="min-h-[372px] flex-1"><RsiCard pts={pts} /></div></div><div className="flex min-w-0 flex-col gap-3"><div className="grid grid-cols-2 gap-3">{priceTile}{mineTile}{yearTile}{riskTile}<div className="col-span-2 grid">{trendTile}</div></div>{zones}<div>{peersOf}</div><p id="notes-ici" className="mt-auto px-1 text-[11.5px] leading-snug text-ink-faint" /></div></div>;
+    if (f === 'B') return <div className="flex flex-col gap-3"><div className="grid gap-3" style={{ gridTemplateColumns: '1fr 1.15fr 1.5fr 1.4fr 1fr' }}>{priceTile}{mineTile}{yearTile}{trendTile}{riskTile}</div>{chart}<div className="grid items-stretch gap-3" style={{ gridTemplateColumns: '290px minmax(0,1fr) minmax(0,1.1fr)' }}>{zones}<RsiCard pts={pts} />{peersOf}</div></div>;
+    return <div className="grid items-stretch gap-3" style={{ gridTemplateColumns: 'minmax(0,1fr) 500px' }}>{chart}<div className="flex min-w-0 flex-col gap-3"><div className="grid grid-cols-2 gap-3">{priceTile}{mineTile}{yearTile}{riskTile}<div className="col-span-2 grid">{trendTile}</div></div>{zones}<div className="min-h-0 flex-1"><RsiCard pts={pts} /></div><div>{peersOf}</div></div></div>;
+  }
   return (
     <>
       {err && <p className="rounded-lg bg-warn-bg px-3 py-2 text-[13px] text-ink">L’historique des cours n’a pas pu être lu (connexion ou Yahoo Finance indisponible).</p>}

@@ -1,3 +1,4 @@
+import { F } from '@/forme';
 import type { Tile } from '@/titleChart/tiles';
 import { inZone, money } from '@/valuationWords';
 import type { Valuation } from '@/useValuation';
@@ -17,8 +18,8 @@ export default function ChartTiles({ tiles, off, onToggle, c, valuation, list = 
           <button key={t.key ?? t.name} type="button" disabled={t.key === null} aria-pressed={t.key === null ? undefined : !hidden} title={t.tip} onClick={() => t.key !== null && onToggle(t.key)}
             className={`num rounded-lg px-1.5 py-1.5 text-left ${hidden ? 'opacity-50' : 'enabled:hover:bg-bg-hover'}`}>
             <span className="flex items-baseline justify-between gap-2"><span className="flex items-baseline gap-2"><i className="h-2.5 w-2.5 shrink-0 rounded-[3px]" style={{ background: dot(t) }} /><b className={`whitespace-nowrap text-[14px] font-semibold text-ink ${hidden ? 'line-through' : ''}`}>{t.value}</b></span><b className="whitespace-nowrap text-[13px] font-semibold text-ink">{t.gap}</b></span>
-            <span className="block pl-[18px] text-[12px] leading-snug text-ink-muted">{t.name}{hidden ? ' · masqué' : t.note && ` · ${t.note}`} · {t.why.replace(/^(Plafond|Plancher) : /, '').replace(/^./, (x) => x.toLowerCase())}</span>
-            {t === first && <span className="block pl-[18px] text-[12px] leading-snug text-ink" title="Le prix habituel d’un repère de l’onglet « Prix » tombe-t-il dans cette zone ?">Valorisation : {priced(t.band!)}</span>}
+            <span className={`block pl-[18px] text-[12px] leading-snug text-ink-muted ${'BD'.includes(F() || '-') ? '!hidden' : ''}`}>{t.name}{hidden ? ' · masqué' : t.note && ` · ${t.note}`} · {t.why.replace(/^(Plafond|Plancher) : /, '').replace(/^./, (x) => x.toLowerCase())}</span>
+            {!'BD'.includes(F() || '-') && t === first && <span className="block pl-[18px] text-[12px] leading-snug text-ink" title="Le prix habituel d’un repère de l’onglet « Prix » tombe-t-il dans cette zone ?">Valorisation : {priced(t.band!)}</span>}
           </button>
         );
         return (

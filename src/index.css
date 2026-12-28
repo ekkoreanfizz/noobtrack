@@ -410,3 +410,5 @@
 @container (min-width: 38px) { .bar-pct { display: inline; } }
 .bar-name { display: none; }
 @container (min-width: 112px) { .bar-name { display: inline; } }
+
+table[data-court='E'] :is(th,td):is(:nth-child(2),:nth-child(3),:nth-child(7)), table[data-court='B'] :is(th,td):is(:nth-child(2),:nth-child(3),:nth-child(7)), table[data-court='C'] :is(th,td):is(:nth-child(2),:nth-child(3),:nth-child(7)), table[data-court='D'] :is(th,td):is(:nth-child(2),:nth-child(3),:nth-child(7)) { display: none } table[data-court]:not([data-court='']) td { white-space: nowrap; padding-top: 6px; padding-bottom: 6px }
