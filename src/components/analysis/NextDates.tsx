@@ -34,8 +34,8 @@ export default function NextDates({ symbol }: { symbol: string }) {
   return (
     <div aria-label="Prochaines dates" className="border-t border-line pt-4">
       <h3 className="mb-2 text-[14px] font-semibold text-ink">Prochaines dates<Help text="Résultats : date lue sur Yahoo Finance, qui ne la donne pas comme une estimation. Dividende : estimation, le même mois que l’an dernier ; l’entreprise peut le changer ou le supprimer." /></h3>
-      {result && <div className={row} title={inDays(result.date, today)}><span>Résultats</span><b className="font-semibold text-ink">{words(result.date, { day: 'numeric', month: 'long' })}</b></div>}
-      {div && <div className={row} title="Estimation : le même mois que l’an dernier"><span>Dividende</span><b className="font-semibold text-ink">vers {words(div, { month: 'long' })}</b></div>}
+      {result && <div className={row} title={inDays(result.date, today)}><span>Résultats</span><b className="font-medium text-ink">{words(result.date, { day: 'numeric', month: 'long' })}</b></div>}
+      {div && <div className={row} title="Estimation : le même mois que l’an dernier"><span>Dividende</span><b className="font-medium text-ink">vers {words(div, { month: 'long' })}</b></div>}
     </div>
   );
 }
