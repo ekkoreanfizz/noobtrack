@@ -57,13 +57,6 @@ export function gapOnly(pts: Candle[], market: Candle[], p: PeriodDef): number |
   return last ? gap(pts, market, startOf(last, p.days), last) : null;
 }
 
-/** The market since Monday: its change, the close it starts from and the last day. */
-export function weekSpan(market: Candle[]): { from: string; to: string; pct: number } | null {
-  const last = market[market.length - 1]?.date;
-  const from = last ? startOf(last, 7) : '', pct = last ? change(market, from, last) : null;
-  return pct === null ? null : { from, to: last, pct };
-}
-
 /** Sector and market in % since the start of the period, on the market's days. */
 export function sectorCurve(pts: Candle[], market: Candle[], days: number): { date: string; sector: number; market: number }[] {
   const last = market[market.length - 1]?.date;

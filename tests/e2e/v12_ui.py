@@ -41,8 +41,8 @@ with sync_playwright() as p:
         pg.get_by_role('button',name='Personnaliser').first.click(); pg.wait_for_timeout(500)
         pg.get_by_role('switch',name='Afficher Tes lignes depuis lundi').click(); pg.wait_for_timeout(500)
         res['marché : Tes lignes depuis lundi masquée']=pg.get_by_role('region',name='Tes lignes depuis lundi').count()==0 and pg.get_by_role('region',name='La semaine').count()==1
-        pg.get_by_role('button',name='Déplacer Les titres de la vidéo du vendredi').press('ArrowUp'); pg.wait_for_timeout(500)  # 1.9.2 : vidéos et lectures dans Ressources
-        h=heads(pg); res['marché : titres de la vidéo montés']=h.index('Les titres de la vidéo du vendredi')<h.index('Les secteurs devant et derrière depuis lundi')
+        [(pg.get_by_role('button',name='Déplacer Les titres de la vidéo du vendredi').press('ArrowUp'),pg.wait_for_timeout(500)) for _ in range(2)]  # 1.9.2 : vidéos et lectures dans Ressources
+        h=heads(pg); res['marché : titres de la vidéo montés']=h.index('Les titres de la vidéo du vendredi')<h.index('Matières premières')
         pg.get_by_role('button',name='Terminer').last.click(); pg.wait_for_timeout(500)
         res['marché : rappel']='1 carte masquée (Tes lignes depuis lundi)' in norm(pg.inner_text('main'))
     except Exception as e:

@@ -3,9 +3,9 @@ paths:
   - "src/components/{Market,DailyRecap,RecapRow,Agenda,Sectors}.tsx"
   - "src/components/{market,agenda,sectors}/**"
   - "src/components/dashboard/BriefCard.tsx"
-  - "src/{recap,recapText,newsKind,weekSummary,brief,marketDays,dayGain,agenda,agendaCompanies,sectorMoves,breadth,sectorFunds,sectorRotation,sectorsOpen,subSectors}.ts"
-  - "src/{useWeek,useIndices,useSeen,useAgenda,useSectors,useBreadth,useSubSectors,useShortMoves}.ts"
-  - "server/{market,agenda,commodities,sectorValues,sectorBreadth,scores}.ts"
+  - "src/{recap,recapText,newsKind,weekSummary,brief,marketDays,dayGain,agenda,agendaCompanies,sectorMoves,breadth,sectorFunds,sectorRotation,subSectors}.ts"
+  - "src/{useWeek,useIndices,useSeen,useAgenda,useSectors,useBreadth,useSubSectors}.ts"
+  - "server/{market,agenda,commodities,futuresContract,sectorValues,sectorBreadth,scores}.ts"
   - "{agenda,actualite}.json"
   - "tests/logic/v29.ts"
   - "tests/e2e/{agenda,leger}_ui.py"
@@ -39,8 +39,7 @@ paths:
 - Sous-secteurs : `subSectors.ts` (`SUBS` : un fonds s'il suit le thème seul, sinon un panier de grandes entreprises à poids égal, en euros ; `subSeries`), lus après les grands secteurs (`useSubSectors.ts`).
   Carte `BigMoves` (5 devant, 5 derrière) et onglet « Tout le détail » : `AllSectors`, puis carte des rotations, fiche complète et tableau des 11 grands secteurs (choix d'Aubin : rien à déplier).
   Un cours manquant dans un panier = pas de chiffre. Pas de « cher ou pas » par sous-secteur (aucune source).
-- « Où va l'argent » (Marché du jour / de la semaine) = version courte de Secteurs, mêmes fonds : `market/MarketSectors.tsx` + `useShortMoves.ts` (séance : variation de chaque cotation, car il manque parfois des jours
-  dans les barres Yahoo des fonds européens ; semaine : mêmes chiffres que « 1S »), clic → `sectorsOpen.ts`.
+- Pas de carte de secteurs dans Marché (choix d'Aubin, 28/12/2026) : la page Secteurs suffit.
 
 ## Agenda
 - `components/Agenda.tsx` + `components/agenda/*`, calcul `agenda.ts`, `useAgenda.ts`. Taux, inflation et emploi = `agenda.json` (racine, dates des calendriers officiels, heures de Paris), lu sur GitHub `main` par `/api/agenda` :

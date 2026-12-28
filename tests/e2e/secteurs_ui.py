@@ -74,16 +74,8 @@ with sync_playwright() as p:
         pg.evaluate("localStorage.removeItem('noobtrack-secteurs-valeur')"); down['on']=down['wide']=True; pg.reload(); pg.wait_for_timeout(1200); nav()
         res['valorisations en panne : le reste marche']='Pas lu pour l’instant' in norm(band.inner_text()) and race.get_by_role('button').count()==11 and 'actions montent' not in focus()
         every_btn.click(); res['valorisations en panne : fiche']='non lu' in sheet()
-        page_marche(pg,'Jour'); pg.wait_for_timeout(900)
-        d=pg.get_by_role('region',name='Secteurs devant et derrière').get_by_role('region',name='Europe'); t=norm(d.inner_text())
-        res['marché du jour : version courte']='tout le marché +1,0 %' in t and 'Énergie +2,0' in t and 'Matériaux −3,0' in t and 'Défense (Industrie)' in t and '+3,0' in t
-        d.get_by_role('button',name='Défense').click(); pg.wait_for_timeout(900); t=norm(pg.get_by_role('region',name='Tout le détail').inner_text())
-        res['clic : la courbe dans Secteurs, Europe, 1S']='WisdomTree' in t and pg.get_by_role('button',name='Europe',exact=True).get_attribute('aria-pressed')=='true' and pg.get_by_role('group',name='Période').get_by_role('button',name='1S').get_attribute('aria-pressed')=='true'
-        page_marche(pg,'Semaine'); pg.wait_for_timeout(900)
-        w=pg.get_by_role('region',name='Secteurs devant et derrière').get_by_role('region',name='Europe'); t=norm(w.inner_text())
-        res['semaine : version courte']='depuis lundi' in t and 'Luxe (Conso)' in t and 'Défense (Industrie)' in t
-        w.get_by_role('button',name='Voir tous les secteurs').click(); pg.wait_for_timeout(600); res['voir tous les secteurs']=pg.get_by_role('region',name='Tout le détail').count()==1
-        nav(); page_marche(pg,'Jour'); nav(); res['retour normal ensuite']=race.count()==1
+        page_marche(pg,'Jour'); pg.wait_for_timeout(600); res['Marché : plus de carte des secteurs']=pg.get_by_role('region',name='Secteurs devant et derrière').count()==0
+        nav()
         pg.route('**/api/historique',lambda r: js(r,{},500)); pg.reload(); pg.wait_for_timeout(1200); nav()
         res['cours en panne : message']=pg.get_by_text('Les cours des secteurs n’ont pas pu être lus').count()==1
     except Exception as e: errs.append(str(e)[:400])
