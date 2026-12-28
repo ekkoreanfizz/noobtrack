@@ -15,7 +15,7 @@ import { span } from '@/titleChart/text';
 import { longTiles, shortTiles } from '@/titleChart/tiles';
 import type { Figure, Row, Slant } from '@/titleChart/types';
 import { bandOf, standing, videoOf } from '@/titleChart/videoZones';
-import { channelTop, lastHigh, broken, brokenSince, lastLow, pastOf, refusals } from '@/titleChart/zones';
+import { channelTop, oldTops, lastHigh, broken, brokenSince, lastLow, pastOf, refusals } from '@/titleChart/zones';
 
 // Graphique d'un titre : zones, bande, canal, tracés à la main, alertes, bougies à l'heure. Cours inventés.
 let ok = 0, ko = 0;
@@ -39,6 +39,10 @@ const row = (i: number, o: number, h: number, l: number, c: number, v = 100): Ro
   eq('mois en cours : pas encore une cassure', brokenSince(lost.slice(0, 13), z, month(11)), null);
   const big = Array.from({ length: 30 }, (_, i) => { const c = 100 - Math.max(0, 6 - Math.abs(i - 18)) * 5 + Math.max(0, i - 18) * 2; return row(i, c, c + 1, c - 1, c); });
   eq('support récent majeur : du plus bas au corps', lastLow(big, big[29][4])?.lo, 69);
+
+  const hill = (over: number) => Array.from({ length: 70 }, (_, i) => { const c = i <= 20 ? 60 + 2 * i : i <= 40 ? 100 - 1.5 * (i - 20) : 70 + ((over - 70) * (i - 40)) / 29; return row(i, c, c + 1, c - 1, c); });
+  eq('ancien sommet franchi : devient un support', oldTops(hill(150), 150).map((x) => [x.lo <= 100, x.hi >= 100 && x.hi <= 101]), [[true, true]]);
+  eq('sommet jamais franchi : pas un support', oldTops(hill(95), 95), []);
 
   /* A channel that rises 1 a month: lows every 24 months, tops half-way. */
   const wave = (i: number) => 50 + i + 40 * (0.5 - 0.5 * Math.cos((i / 24) * 2 * Math.PI));

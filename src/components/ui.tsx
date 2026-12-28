@@ -2,16 +2,16 @@ import { currentUiZoom } from '@/uiZoom';
 import { useSoftExit } from '@/useSoftExit';
 import { useEffect, useRef, useState, type InputHTMLAttributes, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { X } from 'lucide-react';
+import { ArrowLeft, X } from 'lucide-react';
 
-type ModalProps = { /** On the right of a page that stays sharp: everything that is filled in or compared. */ side?: boolean; /** Name of the window when its title changes. */ label?: string; onClose: () => void; title: string; children: ReactNode; maxWidth?: string; right?: ReactNode; /** A second line under the title, buttons at its side, and a window as tall as the screen allows (sheet of a title). */ sub?: ReactNode; actions?: ReactNode; tall?: boolean };
+type ModalProps = { /** Over the page but beside the menu, which stays in use: the sheet of a title. */ page?: boolean; /** On the right of a page that stays sharp: everything that is filled in or compared. */ side?: boolean; /** Name of the window when its title changes. */ label?: string; onClose: () => void; title: string; children: ReactNode; maxWidth?: string; right?: ReactNode; /** A second line under the title, buttons at its side, and a window as tall as the screen allows (sheet of a title). */ sub?: ReactNode; actions?: ReactNode; tall?: boolean };
 
 export function Modal({ open, ...rest }: ModalProps & { open: boolean }) {
   return open ? <ModalBox {...rest} /> : null;
 }
 
 /** Mounted only while the window is open, so that it can also leave softly. */
-function ModalBox({ onClose, title, children, maxWidth = 'max-w-lg', right, sub, actions, tall, side, label }: ModalProps) {
+function ModalBox({ onClose, title, children, maxWidth = 'max-w-lg', right, sub, actions, tall, side, page, label }: ModalProps) {
   const box = useSoftExit<HTMLDivElement>(side ? 0 : undefined);
   const typed = useRef(false); // a click on the page must not lose what was typed
   useEffect(() => {
@@ -24,19 +24,41 @@ function ModalBox({ onClose, title, children, maxWidth = 'max-w-lg', right, sub,
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose, box]);
+  /* The menu is in use beside a sheet: a choice in it leaves the sheet, even for the page already open. */
   useEffect(() => {
-    if (side) return;
+    if (!page) return;
+    const out = (e: MouseEvent) => { if ((e.target as Element).closest?.('aside nav button')) onClose(); };
+    document.addEventListener('click', out);
+    return () => document.removeEventListener('click', out);
+  }, [page, onClose]);
+  useEffect(() => {
+    if (side || page) return;
     document.body.style.overflow = 'hidden';
     return () => { document.body.style.overflow = ''; };
-  }, [side]);
+  }, [side, page]);
 
+  const band = 'sticky top-0 z-10 flex items-center justify-between gap-3 bg-[linear-gradient(135deg,rgb(var(--band-1))_0%,rgb(var(--band-2))_100%)] px-6 text-white', body = tall || page ? 'px-4 pb-4 pt-3' : 'p-6';
+  if (page) return (
+    <div ref={box} className="fixed inset-y-0 left-0 right-0 z-40 md:left-60">
+      <div role="dialog" aria-label={label ?? title} aria-modal="true" className="h-full overflow-y-auto bg-bg-base animate-[fadeIn_0.15s_ease-out]">
+        <header className={`${band} py-2`}>
+          <div className="flex min-w-0 items-center gap-4">
+            <button onClick={onClose} aria-label="Fermer" title="Revenir à la page (Échap)" className="flex shrink-0 items-center gap-1.5 rounded-full bg-white/10 px-3.5 py-1.5 text-[13px] font-medium text-white transition hover:bg-white/20"><ArrowLeft className="h-4 w-4" />Retour</button>
+            <div className="min-w-0"><h2 className="truncate text-[15px] font-semibold">{title}</h2>{sub && <div className="num truncate text-[12.5px] text-white/75">{sub}</div>}</div>
+          </div>
+          <div className="flex shrink-0 items-center gap-4">{actions}{right}</div>
+        </header>
+        <div className={body}>{children}</div>
+      </div>
+    </div>
+  );
   return (
     <div ref={box} className={`fixed inset-0 z-50 flex ${side ? 'side-sheet justify-end' : 'items-center justify-center p-4'}`}>
       <div className={`absolute inset-0 ${side ? '' : 'bg-ink/40 backdrop-blur-sm animate-[fadeIn_0.15s_ease-out]'}`} onClick={() => { if (!side || !typed.current) onClose(); }}
         onWheel={(e) => { if (side) document.getElementById('main-scroll')?.scrollBy(0, e.deltaY); }} />
       <div role="dialog" aria-modal="true" aria-label={label ?? title} onInput={() => { typed.current = true; }}
         className={`relative w-full ${maxWidth} overflow-y-auto bg-bg-panel ${side ? 'h-full border-l-[1.5px] border-[rgb(var(--band-1))] shadow-[-10px_0_32px_rgb(43_33_24/0.22)]' : `${tall ? 'h-[calc(96vh/var(--ui-zoom,1))]' : 'max-h-[calc(90vh/var(--ui-zoom,1))]'} rounded-2xl border-[1.5px] border-[rgb(var(--band-1))] shadow-[0_3px_0_rgb(var(--band-0)),0_16px_40px_rgb(43_33_24/0.25)] animate-[scaleIn_0.15s_ease-out]`}`}>
-        <header className={`sticky top-0 z-10 flex items-center justify-between gap-3 bg-[linear-gradient(135deg,rgb(var(--band-1))_0%,rgb(var(--band-2))_100%)] px-6 text-white ${tall ? 'py-2' : 'py-4'}`}>
+        <header className={`${band} ${tall ? 'py-2' : 'py-4'}`}>
           <div className="min-w-0"><h2 className="truncate text-[15px] font-semibold">{title}</h2>{sub && <div className="num truncate text-[12.5px] text-white/75">{sub}</div>}</div>
           <div className="flex shrink-0 items-center gap-4">{actions}{right}
             <button onClick={onClose} aria-label="Fermer" className="grid h-7 w-7 place-items-center rounded-full bg-white/10 text-white transition hover:bg-white/20">
@@ -44,7 +66,7 @@ function ModalBox({ onClose, title, children, maxWidth = 'max-w-lg', right, sub,
             </button>
           </div>
         </header>
-        <div className={tall ? 'px-4 pb-4 pt-3' : 'p-6'}>{children}</div>
+        <div className={body}>{children}</div>
       </div>
     </div>
   );

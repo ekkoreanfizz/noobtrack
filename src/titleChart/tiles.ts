@@ -6,7 +6,7 @@ import type { LineItem, LineRole, Reading, Unit, ZoneItem } from '@/titleChart/t
 import { brokenSince, middle, onLine, pastOf, refusals } from '@/titleChart/zones';
 
 /** A tile over the chart: what it names, its prices, how far it is, and why. `key`: what a click hides, null when nothing. */
-export interface Tile { key: string | null; color: 's' | 'r' | 'both' | 'none'; name: string; value: string; gap: string; note: string; why: string; tip?: string; /** Lowest and highest price of a support. */ band?: { lo: number; hi: number } }
+export interface Tile { key: string | null; color: 's' | 'r' | 'both' | 'none'; name: string; value: string; gap: string; note: string; why: string; tip?: string; /** Lowest and highest price of a support. */ band?: { lo: number; hi: number }; /** Fall from this support to the next one, in %, when it is a big one. */ drop?: number }
 const FROM = { v: 'vidéo', c: 'calcul', m: 'à toi' };
 export const lineKey = (r: LineRole) => (r === 'tendance' ? 'bas' : 'haut');
 
@@ -67,7 +67,13 @@ export function longTiles(d: TitleData, r: Reading, changed: boolean): Tile[] {
       tip: 'Haut du canal : zone de vente. C’est la copie parallèle de la bande du bas, posée là où les grands sommets ont été rejetés.\nUn mois qui clôture nettement au-dessus : le canal est dépassé. Il peut alors servir de support au retour.\nClique pour masquer ou afficher.' };
   };
   const above = [...r.zones.filter((z) => z.above).map(zone), ...r.lines.filter((l) => l.role === 'couvercle').map(line)];
-  const all = [...above, ...below.map((x) => ('zone' in x ? zone(x) : line(x))), ...lows.filter(holds).map(line)];
+  const lowOf = (x: ZoneItem | LineItem) => ('zone' in x ? x.zone.lo : onLine(x.line, t) - x.line.thick / 2);
+  const steps = below.map((x, i): Tile => {
+    const fall = below[i + 1] ? Math.round((1 - topOf(below[i + 1]) / lowOf(x)) * 100) : 0, s = 'zone' in x ? zone(x) : line(x);
+    return fall < 10 ? s : { ...s, drop: fall, tip: `S’il casse : ${fall}\u00a0% de recul avant le soutien suivant.\n${s.tip ?? ''}` };
+  });
+  /* The line of the lows goes right after the zone it runs in. */
+  const all = [...above, ...below.flatMap((x, i) => [steps[i], ...lows.filter((l) => holds(l) === x).map(line)])];
   return all.length ? all : [{ key: null, color: 'none', name: 'Planchers et plafonds', value: 'Rien de net', gap: '', note: '', why: d.rows('m').length < 36 ? 'il faut au moins 3 ans de cours' : 'aucun grand sommet ni grand creux assez près du cours' }];
 }
 

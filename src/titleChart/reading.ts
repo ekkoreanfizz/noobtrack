@@ -1,7 +1,7 @@
 import type { TitleData } from '@/titleChart/data';
 import type { LineItem, Reading, Slant, Zone, ZoneEdits, ZoneItem } from '@/titleChart/types';
 import type { VideoBand } from '@/titleChart/videoZones';
-import { broken, channelTop, contacts, isAbove, lastHigh, lastLow, lastTops, middle, onLine, pastOf, tall } from '@/titleChart/zones';
+import { broken, channelTop, contacts, isAbove, lastHigh, lastLow, lastTops, middle, oldTops, onLine, pastOf, tall } from '@/titleChart/zones';
 
 /*
  * What the long-term chart shows: the zones of the author's last video when he drew the title, else the computed ones,
@@ -9,6 +9,8 @@ import { broken, channelTop, contacts, isAbove, lastHigh, lastLow, lastTops, mid
  */
 export type Detail = 'Facile' | 'Complet';
 const MAX = 5;
+/** Beyond this fall between two supports, one is looked for in between. */
+const HOLE = 0.3;
 type Loose = (z: Zone) => boolean;
 
 export const noEdits = (): ZoneEdits => ({ mod: {}, sup: [], add: [] });
@@ -43,6 +45,14 @@ export function autoZones(d: TitleData, detail: Detail): Zone[] {
     /* Where the top of the channel passes today, it already says it. */
     const { lid } = slants(d), top = lid ? onLine(lid, t) : 0;
     if (!(top > high.lo * 0.98 && top < high.hi * 1.02)) l = [...l, high];
+  }
+  /* A big fall from a support to the next one leaves the reader with nothing to hold on to: an old top first, then a computed zone, goes in the hole. */
+  const spare = [...oldTops(m, now).filter((z) => !broken(m, z)), ...five.filter(ok)];
+  for (let k = 0; l.length < MAX && k < MAX; k++) {
+    const stairs = under(l), hole = stairs.map((z, i) => ({ from: i ? stairs[i - 1].lo : now, to: z.hi })).filter((x) => x.to < x.from * (1 - HOLE)).sort((a, b) => b.to - a.to);
+    const fill = hole.flatMap((x) => spare.filter((z) => z.hi < x.from && z.lo > x.to && free(l)(z)).slice(0, 1))[0];
+    if (!fill) break;
+    l = [...l, fill];
   }
   /* Never more than five: the lowest computed supports go first. */
   while (l.length > MAX) { const out = under(l).filter((z) => z.src === 'c' && z.id !== 'b0').pop(); if (!out) break; l = l.filter((z) => z !== out); }

@@ -75,7 +75,7 @@ export default function RiskSheet({ line, state, set, peerStore, valuation, verd
       {err && <p className="rounded-lg bg-warn-bg px-3 py-2 text-[13px] text-ink">L’historique des cours n’a pas pu être lu (connexion ou Yahoo Finance indisponible).</p>}
       {!pts && !err && <Loading text="Lecture de l’historique des cours…" />}
       {pts && (
-        <div className={`flex flex-col gap-3 ${verdict ? 'min-h-[calc(96vh/var(--ui-zoom,1)-86px)]' : 'min-h-[calc(96vh/var(--ui-zoom,1)-136px)]'}`}>
+        <div className={`flex flex-col gap-3 ${verdict ? 'min-h-[calc(100vh/var(--ui-zoom,1)-86px)]' : 'min-h-[calc(100vh/var(--ui-zoom,1)-136px)]'}`}>
           {info?.old && <OldCloses info={info} className="text-[12.5px] text-ink-muted" />}
           <PriceChart sheet facts={facts} below={<Peers line={line} own={pts} symbol={symbol} state={state} set={set} store={peerStore} />} verdict={verdict} valuation={valuation} pts={pts} symbol={symbol} ccyNote={ccyNote} unit={unit} orders={mine} avg={line.qty > 0 && line.toEur ? line.avgCost / line.toEur : null}>
             {reading && <TechReading r={reading} />}
