@@ -17,7 +17,7 @@ import { ROUTES } from './localApi';
 import { cleanPlan, dropPlan, eveningCheck, readPlan, writePlan } from './evening';
 import { listStatements, readStatement } from './statementsFolder';
 import { addTask, notify, removeTask } from './windows/powershell';
-import { applyUpdate, checkUpdate, cleanOldExe } from './update';
+import { applyUpdate, checkUpdate, cleanOldExe, updateProgress } from './update';
 
 const FIRST_PORT = 5173;
 let PORT = FIRST_PORT;
@@ -221,6 +221,7 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
     return send(res, 200, JSON.stringify({ ok: true, dossier: STATEMENTS_DIR }));
   }
 
+  if (urlPath === '/api/update/avancee') return send(res, 200, JSON.stringify(updateProgress()));
   if (urlPath === '/api/update') {
     if (req.method === 'GET') {
       const { url: _u, sha: _s, ...info } = await checkUpdate(VERSION);

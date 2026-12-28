@@ -1,29 +1,18 @@
-/** Where an update stands: only the download is measured (bytes received), the other steps are just named. */
-export type UpdateStep = 'download' | 'check' | 'install' | 'restart';
-export interface UpdateStage { step: UpdateStep; got?: number; size?: number }
+import type { UpdateStage } from '@/update';
 
-const STEPS: { key: UpdateStep; label: string }[] = [
-  { key: 'download', label: 'Téléchargement' }, { key: 'check', label: 'Contrôle' }, { key: 'install', label: 'Installation' }, { key: 'restart', label: 'Redémarrage' },
-];
-const mo = (n: number) => Math.round(n / 1e6);
-
-export default function UpdateProgress({ stage }: { stage: UpdateStage }) {
-  const at = STEPS.findIndex((s) => s.key === stage.step), { got = 0, size = 0 } = stage;
-  const part = size > 0 ? Math.min(1, got / size) : 0;
+/** Where the update stands, on one line and one bar. Only the download has a percentage: the rest is too short to be measured. */
+export default function UpdateProgress({ stage, version }: { stage: UpdateStage; version: string | null }) {
+  const pct = stage.size > 0 ? Math.min(100, Math.floor((stage.got / stage.size) * 100)) : 0;
+  const downloading = stage.step === 'download';
+  const word = downloading ? `${pct}\u00a0%` : stage.step === 'install' ? 'Installation…' : 'Redémarrage…';
   return (
-    <div className="w-full">
-      <div className="flex gap-4" role="progressbar" aria-label="Avancée de la mise à jour" aria-valuetext={STEPS[at].label}>
-        {STEPS.map((s, i) => (
-          <div key={s.key} className="min-w-0" style={{ flex: i === 0 ? 5 : 1 }}>
-            <div className="h-1.5 overflow-hidden rounded-full bg-brand/20">
-              <div className={`h-full rounded-full bg-brand transition-[width] duration-300 ${i === at && i > 0 ? 'animate-pulse' : ''}`} style={{ width: i < at || (i === at && i > 0) ? '100%' : i === at ? `${part * 100}%` : '0%' }} />
-            </div>
-            <div className={`mt-1.5 flex justify-between gap-2 whitespace-nowrap text-[12px] ${i === at ? 'font-semibold text-ink' : 'text-ink-muted'}`}>
-              <span>{s.label}{i < at ? ' ✓' : ''}</span>
-              {i === 0 && at === 0 && size > 0 && <span className="font-normal tabular-nums">{mo(got)} sur {mo(size)} Mo · {Math.floor(part * 100)}{'\u00a0%'}</span>}
-            </div>
-          </div>
-        ))}
+    <div className="w-full text-[13px] text-ink">
+      <div className="flex items-baseline justify-between gap-4">
+        <span className="font-semibold">Mise à jour vers Noobitracker {version}</span>
+        <span className="tabular-nums">{word}</span>
+      </div>
+      <div role="progressbar" aria-label="Avancée de la mise à jour" aria-valuemin={0} aria-valuemax={100} aria-valuenow={downloading ? pct : undefined} aria-valuetext={word} className="mt-2 h-1.5 overflow-hidden rounded-full bg-brand/20">
+        <div className="h-full rounded-full bg-brand transition-[width] duration-300" style={{ width: `${downloading ? pct : 100}%` }} />
       </div>
     </div>
   );
