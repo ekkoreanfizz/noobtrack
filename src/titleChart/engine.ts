@@ -126,7 +126,7 @@ export class TitleEngine {
     this.lines = []; this.tags = []; this.means = []; this.mood = null; this.moods = this.d.mood(this.unit);
     this.ahead = future(this.unit, rows[rows.length - 1][0]); this.axis = [...rows.map((r) => msOf(r[0])), ...this.ahead.map(msOf)];
     this.volume = chart.addSeries(HistogramSeries, { priceScaleId: 'v', priceLineVisible: false, lastValueVisible: false });
-    chart.priceScale('v').applyOptions({ scaleMargins: { top: 0.86, bottom: 0 } });
+    chart.priceScale('v').applyOptions({ scaleMargins: { top: 0.91, bottom: 0 } });
     this.volume.setData(!set.show.volume ? [] : rows.map((r) => ({ time: timeOf(r[0]), value: r[5], color: c.vol })));
     this.ghost = chart.addSeries(LineSeries, { ...quiet, color: 'transparent' });
     this.ghost.setData(this.ahead.map((x) => ({ time: timeOf(x), value: this.now })));
@@ -140,7 +140,7 @@ export class TitleEngine {
       s.setData(rows.flatMap((r, i) => (v[i] === null ? [] : [{ time: timeOf(r[0]), value: v[i]! }]))); this.means.push(s);
     }
     if (this.rsiOn) this.mood = addRsi(chart, c, rows, this.moods, { h: 'heures', j: 'jours', s: 'semaines', m: 'mois' }[this.unit], (n) => this.px(n));
-    chart.priceScale('right').applyOptions({ autoScale: true, mode: PriceScaleMode.Normal, scaleMargins: { top: 0.09, bottom: set.show.volume ? 0.2 : 0.06 } });
+    chart.priceScale('right').applyOptions({ autoScale: true, mode: PriceScaleMode.Normal, scaleMargins: { top: 0.07, bottom: set.show.volume ? 0.08 : 0.04 } });
     this.signs = candleSigns(rows); this.draw();
   }
 

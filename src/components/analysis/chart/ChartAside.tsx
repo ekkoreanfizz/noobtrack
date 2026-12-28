@@ -17,7 +17,7 @@ export default function ChartAside({ data, e, seen, unit, ccyNote, valuation, ve
   const f = F(), [tab, setTab] = useState(0);
   const from = seen && (seen.video ? <a className="underline underline-offset-2 hover:text-ink" target="_blank" rel="noreferrer" href={`https://www.youtube.com/watch?v=${seen.video}${seen.at ? `&t=${seen.at}s` : ''}`}>vidéo du {day(seen.date)}</a> : `vidéo de ${day(seen.date, { month: 'long', year: 'numeric' })}`);
   const tabs = ['Zones', 'Repères', 'RSI', 'Concurrents'], kids = Array.isArray(children) ? children : [];
-  if (f === 'B' || f === 'D' || f === 'E') return null;
+  if (f === 'B' || f === 'D' || f === 'E' || f === 'F') return null;
   return (
     <aside className="order-2 flex shrink-0 flex-col gap-2.5 pt-0.5" style={{ width: f === 'C' ? 400 : 270 }}>
       <div className="num">
