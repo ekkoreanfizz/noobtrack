@@ -261,7 +261,7 @@ function AppInner() {
             <button onClick={leaveDemo} className="btn-primary text-xs">Effacer l’exemple et commencer vide</button>
           </div>
         )}
-        <div className="mx-auto max-w-[1400px] px-4 pt-6 pb-28 md:px-10 md:pt-5 md:pb-4">
+        <div className="mx-auto max-w-[1720px] px-4 pt-6 pb-28 md:px-10 md:pt-5 md:pb-4">
           <UpdateBanner />
           <StorageAlert />
           <ErrorBoundary what="Cette page" on={tab}>

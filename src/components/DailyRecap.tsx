@@ -1,3 +1,5 @@
+import { useIndices } from '@/useIndices';
+import { useChosenIndices } from '@/useChosenIndices';
 import Loading from '@/components/Loading';
 import Unfold from '@/components/Unfold';
 import { store } from '@/store';
@@ -53,6 +55,7 @@ export default function DailyRecap({ state, page = false, bare = false, pickedIn
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
+  const bandIndices = useIndices(useChosenIndices());
   const [idxNews, setIdxNews] = useState<Record<string, News[] | 'loading'>>({});
   const [hiddenSaved, setHidden] = useState(() => { try { return store.getItem(HIDE_KEY) === '1'; } catch { return false; } });
   const hidden = !page && hiddenSaved;
@@ -102,7 +105,8 @@ export default function DailyRecap({ state, page = false, bare = false, pickedIn
   if (!positions.length) return null;
   const toggleHidden = () => { const v = !hiddenSaved; setHidden(v); try { store.setItem(HIDE_KEY, v ? '1' : '0'); } catch { /* not kept */ } };
   const recap = data ? buildRecap(positions, state.holdings, data.daily, data.indices) : null;
-  const idx = (id: string) => data?.indices.find((i) => i.id === id);
+  // An index added to the band after this card was read is known by the band only.
+  const idx = (id: string) => data?.indices.find((i) => i.id === id) ?? bandIndices?.find((i) => i.id === id);
   const cac = idx('cac');
   const mood = moodOf(idx('vix')?.price ?? null);
   const moodCls = { ok: 'bg-gain/15 text-gain', mid: 'bg-bg-hover text-ink', warn: 'bg-warn-bg text-accent-amber', bad: 'bg-accent-red/15 text-accent-red' };

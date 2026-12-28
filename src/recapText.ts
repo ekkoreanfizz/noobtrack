@@ -1,3 +1,4 @@
+import { MARKET_INDICES } from '@/marketIndices';
 import { fr } from '@/format';
 import { KIND_PHRASE, kindsOfDay, marketKindsOfDay, type NewsLike } from '@/newsKind';
 import type { MarketIndex, RecapLine } from '@/recap';
@@ -64,12 +65,4 @@ export function indexTwo(i: MarketIndex, all: MarketIndex[], news: NewsLike[], c
 }
 
 /** What to search in the press for an index (null: no explanation for it). */
-export const INDEX_QUERY: Record<string, { symbol: string; q: string } | undefined> = {
-  cac: { symbol: '^FCHI', q: 'CAC 40' },
-  stoxx: { symbol: '^STOXX', q: 'Bourses européennes' },
-  sp: { symbol: '^GSPC', q: 'Wall Street' },
-  nasdaq: { symbol: '^IXIC', q: 'Nasdaq' },
-  china: { symbol: '000001.SS', q: 'Bourse de Shanghai' },
-  kospi: { symbol: '^KS11', q: 'Bourse de Séoul' },
-  btc: { symbol: 'BTC-EUR', q: 'Bitcoin' },
-};
+export const INDEX_QUERY: Record<string, { symbol: string; q: string } | undefined> = Object.fromEntries(MARKET_INDICES.filter((i) => i.q).map((i) => [i.id, { symbol: i.symbol, q: i.q! }]));

@@ -10,12 +10,11 @@ const longDay = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString(
 
 function Items({ items }: { items: NewsItem[] }) {
   return (
-    <div className="grid gap-x-8 md:grid-cols-2">
+    <div className="news-items grid gap-x-8">
       {items.map((n) => (
-        <article key={n.url + n.title} className="border-b border-line py-2.5">
+        <article key={n.url + n.title} className="border-b border-line py-2 last:border-0">
           <h3 className="text-sm font-semibold text-ink">{n.title}</h3>
-          <p className="mt-0.5 text-[13px] leading-snug text-ink-muted">{n.text}</p>
-          <p className="mt-1 text-xs text-ink-muted">Source : <a href={n.url} target="_blank" rel="noreferrer" className="underline decoration-line-strong underline-offset-2 hover:text-ink">{n.source}</a></p>
+          <p className="mt-0.5 text-[13px] leading-snug text-ink-muted">{n.text} <a href={n.url} target="_blank" rel="noreferrer" title={`Source : ${n.source}`} className="whitespace-nowrap text-xs underline decoration-line-strong underline-offset-2 hover:text-ink">{n.source}</a></p>
         </article>
       ))}
     </div>

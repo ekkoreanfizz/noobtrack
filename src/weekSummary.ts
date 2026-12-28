@@ -3,20 +3,11 @@ import type { ComputedPosition } from '@/positions';
 import type { Candle } from '@/priceStats';
 import { changeSinceMonday, mondayOf } from '@/sectorRotation';
 import { at, investGain } from '@/netWorthPeriod';
+import { MARKET_INDICES } from '@/marketIndices';
 import { cleanName, keyOf, type DayQuote } from '@/recap';
 
 /** « La semaine » (since Monday, against the close of the Friday before): the markets, what the investments earned (money added left out), best and worst lines. */
-export const WEEK_INDICES = [
-  { id: 'cac', label: 'CAC 40', ticker: '^FCHI' },
-  { id: 'stoxx', label: 'Stoxx 600', ticker: '^STOXX' },
-  { id: 'world', label: 'Monde (MSCI World)', ticker: 'CW8.PA' },
-  { id: 'sp', label: 'S&P 500', ticker: '^GSPC' },
-  { id: 'nasdaq', label: 'Nasdaq', ticker: '^IXIC' },
-  { id: 'china', label: 'Chine (Shanghai)', ticker: '000001.SS' },
-  { id: 'kospi', label: 'Corée (KOSPI)', ticker: '^KS11' },
-  { id: 'gold', label: 'Or', ticker: 'GC=F' },
-  { id: 'btc', label: 'Bitcoin', ticker: 'BTC-EUR' },
-] as const;
+export const WEEK_INDICES = MARKET_INDICES;
 
 export interface WeekLine { key: string; name: string; pct: number; eur: number }
 export interface Week {
@@ -38,7 +29,7 @@ export function buildWeek(state: Pick<AppState, 'brokerOrders' | 'dividends'>, p
   const indices: Week['indices'] = [];
   let from: string | null = null, to: string | null = null, monday: string | null = null;
   for (const i of WEEK_INDICES) {
-    const pts = candles[i.ticker] ?? [];
+    const pts = candles[i.symbol] ?? [];
     const c = changeSinceMonday(pts);
     if (!c) continue;
     indices.push({ id: i.id, label: i.label, pct: c.pct, last: pts[pts.length - 1].close });

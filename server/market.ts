@@ -1,11 +1,13 @@
 import { fetchChartQuote } from './stockQuotes';
+import { MARKET_INDICES } from '../src/marketIndices';
 
 /**
  * Market of the day, for the daily recap (Yahoo Finance).
- *   POST /api/marche → { indices: [{ id, label, changePercent, price, marketTime }] }
+ *   POST /api/marche { ids? } → { indices: [{ id, label, changePercent, price, marketTime }] }
  *   POST /api/actus { items: [{ key, symbol, name }] } → { news: { [key]: [{ title, publisher, link, time }] } }
  *   (Google Actualités en français, flux de recherche public, puis Yahoo ; articles des 2 derniers jours)
  */
+/** Always read: the mood, the comparison of each line, the usual band. */
 const INDICES: { id: string; label: string; symbol: string }[] = [
   { id: 'cac', label: 'CAC 40', symbol: '^FCHI' },
   { id: 'stoxx', label: 'Stoxx 600', symbol: '^STOXX' },
@@ -20,8 +22,11 @@ const INDICES: { id: string; label: string; symbol: string }[] = [
   { id: 'vix', label: 'Indice de peur (VIX)', symbol: '^VIX' },
 ];
 
-export async function handleMarket(): Promise<{ status: number; json: unknown }> {
-  const res = await Promise.all(INDICES.map(async (i) => {
+/** `ids`: the other indices the person chose for the band (src/marketIndices.ts). */
+export async function handleMarket(body?: unknown): Promise<{ status: number; json: unknown }> {
+  const asked = (body as { ids?: unknown } | null)?.ids;
+  const more = Array.isArray(asked) ? MARKET_INDICES.filter((i) => asked.includes(i.id) && !INDICES.some((x) => x.id === i.id)) : [];
+  const res = await Promise.all([...INDICES, ...more].map(async (i) => {
     const q = await fetchChartQuote(i.symbol, i.symbol);
     // Gold and the VIX are read in dollars as quoted: only their own change counts here.
     return { id: i.id, label: i.label, changePercent: q.changePercent, price: q.nativePrice ?? q.price, marketTime: q.marketTime ?? null };

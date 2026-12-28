@@ -169,8 +169,17 @@
       grid-column: span 1;
     }
   }
+  /* News in a card on the whole line: two by two, a last one alone takes the line. */
+  @container (min-width: 900px) {
+    .news-items {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .news-items > :last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+    }
+  }
   /* Commodities in half a line: two groups side by side, a third one under them on the whole width. */
-  @container (max-width: 720px) {
+  @container (max-width: 713px) {
     .commodity-groups > :last-child:nth-child(odd) {
       grid-column: 1 / -1;
     }

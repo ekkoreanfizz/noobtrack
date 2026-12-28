@@ -1,5 +1,7 @@
 import type { Week } from '@/weekSummary';
-import { BAND_CLASS, GROUPS, SHORT, pct, signed, up } from '@/components/market/SessionBand';
+import { BAND_CLASS, pct, signed, up } from '@/components/market/SessionBand';
+import BandIndices from '@/components/market/BandIndices';
+import { MARKET_INDICES } from '@/marketIndices';
 import { FIRST, fr } from '@/format';
 
 const day = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }).replace(...FIRST);
@@ -7,7 +9,7 @@ type Idx = Week['indices'][number];
 /** Level and move over the week, in points (dollars for gold, euros for bitcoin). */
 function level(i: Idx): string {
   const change = i.last - i.last / (1 + i.pct / 100);
-  const unit = i.id === 'gold' ? '\u00a0$' : i.id === 'btc' ? '\u00a0€' : '\u00a0pts';
+  const unit = `\u00a0${MARKET_INDICES.find((x) => x.id === i.id)?.unit ?? 'pts'}`;
   const n = (v: number) => fr(v, i.last < 100 ? 2 : 0);
   return `${n(i.last)}${unit} · ${change >= 0 ? '+' : '−'}${n(Math.abs(change))}`;
 }
@@ -17,7 +19,6 @@ export default function WeekBand({ week, failed, hasLines }: { week: Week | null
   const mine = week?.gain ?? week?.estimate ?? null;
   const best = week?.lines[0];
   const worst = week && week.lines.length > 1 ? week.lines[week.lines.length - 1] : undefined;
-  const groups = GROUPS.map((g) => ({ ...g, tiles: g.ids.map((id) => week?.indices.find((i) => i.id === id)).filter((i): i is Idx => !!i) })).filter((g) => g.tiles.length);
   const head = failed ? 'La semaine' : !week ? 'Lecture des cours de la semaine…'
     : `Ta semaine${week.monday && week.to ? ` · du ${day(week.monday)} au ${day(week.to)}` : ''}`;
   return (
@@ -46,27 +47,16 @@ export default function WeekBand({ week, failed, hasLines }: { week: Week | null
           </div>
         )}
       </div>
-      {groups.length > 0 && (
-        <div className="mt-5 border-t border-white/15 pt-4">
-          <div className="text-[13px] text-[#e9dccd]">Les indices depuis lundi</div>
-          <div className="num mt-3 grid grid-cols-2 gap-2.5 md:grid-cols-4">
-            {groups.map((g) => (
-              <div key={g.label} className="min-w-0 rounded-xl border border-white/15 bg-white/[0.07] px-2 pb-2 pt-2.5">
-                <div className="mb-1.5 px-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#e0cfbd]">{g.label}</div>
-                <div className="grid grid-cols-2 gap-1.5">
-                  {g.tiles.map((i) => (
-                    <div key={i.id} className={`min-w-0 rounded-r-lg border-l-[3px] px-2 py-1.5 ${i.pct >= 0 ? 'border-[#9fdcb4]' : 'border-[#f2a99f]'}`}>
-                      <div className="truncate text-[13px] font-semibold">{SHORT[i.id] ?? i.label}</div>
-                      <div className={`text-[20px] font-semibold leading-tight ${up(i.pct)}`}>{pct(i.pct)}</div>
-                      <div className="text-[11px] leading-snug text-[#e0cfbd]">{level(i)}</div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ))}
+      {week && <BandIndices title="Les indices depuis lundi" empty="Les indices n’ont pas pu être lus pour l’instant." tile={(id) => {
+        const i = week.indices.find((x) => x.id === id);
+        return i && (
+          <div className={`min-w-0 rounded-r-lg border-l-[3px] px-2 py-1.5 ${i.pct >= 0 ? 'border-[#9fdcb4]' : 'border-[#f2a99f]'}`}>
+            <div className="truncate text-[13px] font-semibold">{MARKET_INDICES.find((x) => x.id === id)?.short}</div>
+            <div className={`text-[20px] font-semibold leading-tight ${up(i.pct)}`}>{pct(i.pct)}</div>
+            <div className="text-[11px] leading-snug text-[#e0cfbd]">{level(i)}</div>
           </div>
-        </div>
-      )}
+        );
+      }} />}
     </section>
   );
 }

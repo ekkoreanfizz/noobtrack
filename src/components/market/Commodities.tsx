@@ -80,7 +80,7 @@ export default function Commodities({ week = false }: { week?: boolean }) {
         : !items.length ? <p className="mt-3 text-[13px] text-ink-muted">Cours indisponibles pour le moment.</p>
         : !list.length ? <p className="mt-3 text-[13px] text-ink-muted">Aucune matière choisie : clique sur « Choisir » pour en ajouter.</p>
         : (
-          <div className="commodity-groups mt-3 grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(200px,1fr))]">
+          <div className="commodity-groups mt-3 grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(230px,1fr))]">
             {GROUPS.map((g) => {
               const rows = list.filter((i) => i.group === g.id);
               if (!rows.length) return null;
