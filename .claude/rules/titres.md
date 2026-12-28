@@ -23,10 +23,10 @@ Le graphique de la fiche a sa propre fiche : `graphique.md`. Projection et histo
   Un seul avis par sujet : le prix = onglet « Prix » (`ValueSheet`), l'entreprise = `scoreVerdict` (sinon `companyVerdict`), aussi sur `TitleCard`. Un seul pour / contre : `ScoreCard` en haut d'« Entreprise » ;
   `CompanySheet scored` et `WhyPrice` ne donnent que des chiffres, sans pour ni contre. Devise du graphique = celle des bougies, pas `line.toEur`.
 - `SheetNav` : flèches entre les fiches (`list` passé à `LineSheetModal` ; l'onglet reste, le contenu est remonté par `key`). `useTitleSheet` = fiche d'un titre non détenu. Aides « ? » : `analysis/Help.tsx` + `helpTexts.ts`.
-- `RsiCard.tsx` (RSI 10 j). Onglet « Cours » : `SheetFacts` (depuis ton achat, risque, dernier gros mouvement) dans la colonne à droite du graphique si la fenêtre est assez haute (`useTallWindow`), sinon en carte au-dessus des concurrents ; dessous, RSI et concurrents côte à côte. `TechReading` si le gros mouvement a moins de 5 séances. MM200 semaines `sma200w`, `fetchCandles(…, '10y')` par paquets de 12.
+- Onglet « Cours » (choix d'Aubin, 28/12/2026) : graphique avec son RSI dedans, une seule colonne légère à droite (cours, gain sur le PRU, 52 semaines, tendances, soutiens sur une ligne, le détail au survol), puis `Peers` sur toute la largeur. Gain comparé à l'ETF seulement si la date d'achat est la vraie (`datedOrders`, pas `initial`). `TechReading` si le gros mouvement a moins de 5 séances. MM200 semaines `sma200w`, `fetchCandles(…, '10y')` par paquets de 12.
 - Watchlist `analysis/Watchlist.tsx` + `watchlist.ts` (clé `noobtrack-watchlist`), ouverture d'une fiche par l'événement `noobtrack-watch-open`. Pastille `analysis/WatchBadge.tsx` (`useSignals`) ;
   `badgeOf` (`watchBadge.ts`) ne signale pas un titre seulement proche d'un niveau. Alertes en un seul endroit : `alertList.ts`, `AlertsCard`.
-- Concurrents suggérés : `/api/concurrents` (`server/peers.ts` : recommendationsbysymbol du titre et du ticker sans place, filtrés par industrie puis secteur via la recherche Yahoo), `Holding.peersAuto` ;
+- Concurrents suggérés : `/api/concurrents` (`server/peers.ts` : recommendationsbysymbol du titre et du ticker sans place, même industrie seulement, via la recherche Yahoo ; ticker sans place seulement si `sameCompany`), `Holding.peersAuto` (2 = suggérés avec cette règle) ;
   watchlist : `PeerStore` (Peers ← RiskSheet ← LineSheetModal), `WatchItem.peers`.
 
 ## « À regarder aujourd'hui »
@@ -58,4 +58,4 @@ Le graphique de la fiche a sa propre fiche : `graphique.md`. Projection et histo
 - `scores/CompanyFinder` (onglet « Trouver une entreprise »), `scores/ScoreCard`. « L’analyse » = 5 parties écrites à la main par la tâche du soir pour quelques entreprises (`Analysis`, dernière colonne).
   Pas de « pépites » dans l’appli : test trop faible, choix d'Aubin.
 - `fetchPricesBatch({ exact: true })` = symbole Yahoo pris tel quel (« EL » = Estée Lauder, pas EssilorLuxottica). Tests : `tests/logic/v34.ts`, `tests/e2e/scores_ui.py`.
-- `RsiCard` (demande d'Aubin) : titre « RSI », jours tapés au clavier dans une case (2 à 100, ni boutons ni pastilles : choix d'Aubin, `noobtrack-rsi-jours`, commun à tous les titres), courbe rouge au-dessus de 70 et verte sous 30. Signaux et pastilles : toujours `rsi10`.
+- RSI d'une fiche : bande fine dans le graphique, aux mêmes dates (`chart/RsiTag`, `titleChart/rsiDays.ts`), nombre de bougies tapé au clavier (2 à 100, ni boutons ni pastilles : choix d'Aubin, `noobtrack-rsi-jours`, commun à tous les titres), rouge au-dessus de 70, vert sous 30. Signaux et pastilles : toujours `rsi10`.

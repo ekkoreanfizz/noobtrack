@@ -4,7 +4,7 @@ import type { Valuation } from '@/useValuation';
 import type { Palette } from '@/titleChart/palette';
 
 /** What holds the price and what holds it back, one tile each: a click hides it on the chart. Every tile keeps the same height. */
-export default function ChartTiles({ tiles, off, onToggle, c, valuation, list = false }: { tiles: Tile[]; off: (key: string) => boolean; onToggle: (key: string) => void; c: Palette; valuation?: Valuation; /** One under the other, on the side of the chart. */ list?: boolean }) {
+export default function ChartTiles({ tiles, off, onToggle, c, valuation, list = false }: { tiles: Tile[]; off: (key: string) => boolean; onToggle: (key: string) => void; c: Palette; valuation?: Valuation; /** One line each, on the side of the chart: the reasons are under the mouse. */ list?: boolean }) {
   const dot = (t: Tile) => (t.color === 'both' ? `linear-gradient(${c.r} 50%, ${c.s} 50%)` : t.color === 'none' ? 'rgb(var(--line))' : `rgb(${c.fill[t.color]})`);
   /* Under the first support: does a usual price of the share fall there? A second reading, never a signal. */
   const first = valuation?.status === 'ok' && valuation.position && valuation.position.state !== 'none' ? tiles.find((t) => t.band) : undefined;
@@ -14,11 +14,9 @@ export default function ChartTiles({ tiles, off, onToggle, c, valuation, list = 
       {tiles.map((t) => {
         const hidden = t.key !== null && off(t.key);
         if (list) return (
-          <button key={t.key ?? t.name} type="button" disabled={t.key === null} aria-pressed={t.key === null ? undefined : !hidden} title={t.tip} onClick={() => t.key !== null && onToggle(t.key)}
+          <button key={t.key ?? t.name} type="button" disabled={t.key === null} aria-pressed={t.key === null ? undefined : !hidden} title={[`${t.name}${t.note && ` · ${t.note}`} · ${t.why}`, t === first && `Valorisation : ${priced(t.band!)}`, t.tip].filter(Boolean).join('\n')} onClick={() => t.key !== null && onToggle(t.key)}
             className={`num rounded-lg px-1.5 py-1.5 text-left ${hidden ? 'opacity-50' : 'enabled:hover:bg-bg-hover'}`}>
             <span className="flex items-baseline justify-between gap-2"><span className="flex items-baseline gap-2"><i className="h-2.5 w-2.5 shrink-0 rounded-[3px]" style={{ background: dot(t) }} /><b className={`whitespace-nowrap text-[14px] font-semibold text-ink ${hidden ? 'line-through' : ''}`}>{t.value}</b></span><b className="whitespace-nowrap text-[13px] font-semibold text-ink">{t.gap}</b></span>
-            <span className="block pl-[18px] text-[12px] leading-snug text-ink-muted">{t.name}{hidden ? ' · masqué' : t.note && ` · ${t.note}`} · {t.why.replace(/^(Plafond|Plancher) : /, '').replace(/^./, (x) => x.toLowerCase())}</span>
-            {t === first && <span className="block pl-[18px] text-[12px] leading-snug text-ink" title="Le prix habituel d’un repère de l’onglet « Prix » tombe-t-il dans cette zone ?">Valorisation : {priced(t.band!)}</span>}
           </button>
         );
         return (

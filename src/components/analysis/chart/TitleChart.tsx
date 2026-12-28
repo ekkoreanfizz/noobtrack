@@ -14,6 +14,8 @@ import type { Order } from '@/titleChart/types';
 import type { Valuation } from '@/useValuation';
 import ChartBar from '@/components/analysis/chart/ChartBar';
 import { Seg } from '@/components/analysis/chart/Seg';
+import RsiTag from '@/components/analysis/chart/RsiTag';
+import { savedDays } from '@/titleChart/rsiDays';
 import ChartRail, { TOOLS } from '@/components/analysis/chart/ChartRail';
 import ChartTiles from '@/components/analysis/chart/ChartTiles';
 import FigureCards from '@/components/analysis/chart/FigureCards';
@@ -27,7 +29,7 @@ const RAIL = 46;
 const toggle = (on: boolean) => `num inline-flex items-center gap-1.5 rounded-[9px] border px-3 py-1.5 text-[13px] text-ink ${on ? '' : 'border-line hover:bg-bg-hover'}`;
 
 /** The chart of a title: candles of an hour to a month, the zones that hold the price, and the user's own drawings. */
-export default function TitleChart({ symbol, daily, monthly, unit, ccyNote, orders, avg, valuation, verdict, aside }: { /** The word of the chart, when no tab says it. */ verdict?: Verdict; /** In a sheet: the chart fills the window, what it says goes on its right with these blocks under it. */ aside?: ReactNode; symbol: string; daily: Candle[]; monthly: Candle[] | null; unit: string; ccyNote: string; orders: Order[]; avg: number | null; valuation?: Valuation }) {
+export default function TitleChart({ symbol, daily, monthly, unit, ccyNote, orders, avg, valuation, verdict, aside, below }: { /** In a sheet: under the chart, over the notes. */ below?: ReactNode; /** The word of the chart, when no tab says it. */ verdict?: Verdict; /** In a sheet: the chart fills the window, what it says goes on its right with these blocks under it. */ aside?: ReactNode; symbol: string; daily: Candle[]; monthly: Candle[] | null; unit: string; ccyNote: string; orders: Order[]; avg: number | null; valuation?: Valuation }) {
   const { theme } = useTheme(), c = paletteOf(theme === 'dark');
   const box = useRef<HTMLDivElement>(null), wrap = useRef<HTMLDivElement>(null), plus = useRef<HTMLButtonElement>(null);
   const [hourly, setHourly] = useState<Candle[] | null | 'wait' | 'none'>(null), [zoom, setZoom] = useState(currentUiZoom), [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
@@ -51,7 +53,7 @@ export default function TitleChart({ symbol, daily, monthly, unit, ccyNote, orde
   useEffect(() => {
     if (!box.current) return;
     const [list, pru] = JSON.parse(ordersSig) as [Order[], number | null];
-    const x = new TitleEngine(box.current, latest.current, readSettings(), paletteOf(theme === 'dark'), { list, avg: pru, noRsi: wide });
+    const x = new TitleEngine(box.current, latest.current, readSettings(), paletteOf(theme === 'dark'), { list, avg: pru, rsiDays: wide ? savedDays() : undefined });
     const stop = x.on(refresh), quiet = listen(x, {
       plus: (y) => { const b = plus.current; if (!b) return; b.hidden = y === null; if (y !== null) { const z = currentUiZoom(); b.dataset.y = String(y); b.style.top = `${y / z - 11}px`; b.style.left = `${RAIL + x.chart.timeScale().width() / z - 24}px`; } },
       menu: setMenu, cursor: (k) => { if (wrap.current) wrap.current.dataset.cursor = k; },
@@ -69,8 +71,15 @@ export default function TitleChart({ symbol, daily, monthly, unit, ccyNote, orde
   const item = (label: string, run: () => void) => <button key={label} type="button" role="menuitem" onClick={() => { setMenu(null); run(); }} className="block w-full rounded-md px-3 py-1.5 text-left text-[13.5px] text-ink hover:bg-bg-hover">{label}</button>;
   const count = e ? e.figures.length + e.recentSigns.length : 0;
   const size = <button type="button" aria-label={big ? 'Réduire' : 'Agrandir'} onClick={() => setBig(!big)} title={big ? 'Revenir à la fiche (Échap)' : 'Voir le graphique sur tout l’écran'} className={toggle(false)}>{big ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}{big ? 'Réduire' : !wide && 'Agrandir'}</button>;
+  const legend = `une bougie = 1 ${e ? unitOf(e.unit).word : 'mois'} · bleu : ce qui soutient · rouge : ce qui freine${e?.set.show.volume ? ' · barres grises : volume' : ''}${e?.ghosts ? ' · pointillés : l’appli seule' : ''}`;
+  const hands = 'Clic droit : alerte ou droite à ce prix · Molette : voir plus ou moins de temps · Glisser : se déplacer';
+  const under = <>
+    {!!e?.store.alertes.length && <EveningOff className="mt-2.5" />}
+    {e?.ghosts && <GapTable e={e} />}
+    {e?.set.show.figures && <FigureCards e={e} daily={daily} />}
+  </>;
   return (
-    <div>
+    <div className={wide ? 'flex min-h-0 flex-1 flex-col gap-3' : undefined}>
       {!wide && <>
       <div className="mb-2.5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <div className="num flex flex-wrap items-baseline gap-x-3"><b className="text-[22px] font-semibold text-ink">{nf(data.last[4])}{unit}</b><span className="text-[12.5px] text-ink-muted">{ccyNote.trim()}</span>
@@ -87,9 +96,10 @@ export default function TitleChart({ symbol, daily, monthly, unit, ccyNote, orde
       </div>
       {e && <ChartTiles tiles={e.tiles} valuation={e.long ? valuation : undefined} c={e.c} off={(k) => e.off.has(k)} onToggle={(k) => e.toggleTile(k)} />}
       </>}
-      <div className={wide ? 'flex gap-3' : undefined}>
+      <div className={wide ? 'flex flex-1 items-stretch gap-3' : undefined}>
       {wide && <ChartAside data={data} e={e} seen={seen} unit={unit} ccyNote={ccyNote} valuation={valuation} verdict={verdict}>{aside}</ChartAside>}
-      <div role={big ? 'region' : undefined} aria-label={big ? 'Graphique agrandi' : undefined} className={big ? 'fixed inset-0 z-20 flex flex-col bg-bg-panel px-4 py-1' : wide ? 'min-w-0 flex-1' : undefined}>
+      <div className={wide ? 'flex min-w-0 flex-1 flex-col rounded-xl border border-line bg-bg-card p-2.5' : undefined}>
+      <div role={big ? 'region' : undefined} aria-label={big ? 'Graphique agrandi' : undefined} className={big ? 'fixed inset-0 z-20 flex flex-col bg-bg-panel px-4 py-1' : wide ? 'flex flex-1 flex-col' : undefined}>
       <div className={`mb-2 flex flex-wrap items-center gap-2 text-[12.5px] text-ink-muted ${wide ? '' : 'mt-3'}`}>
         {!big && !wide && <span>Bougie</span>}
         <Seg label="Durée d’une bougie" value={hourly === 'wait' && wantsHours ? 'h' : e?.unit ?? 'm'} items={UNITS} onPick={pick} disabled={(u) => (u === 'h' ? hourly === 'none' : u === 'm' && !data.units.includes('m'))}
@@ -112,15 +122,16 @@ export default function TitleChart({ symbol, daily, monthly, unit, ccyNote, orde
           title={`${e.set.show.rsi ? 'Masquer' : 'Afficher'} le RSI sous le graphique : l’élan du cours sur 10 bougies, de 0 à 100. Sous 30, il a beaucoup baissé ; au-dessus de 70, beaucoup monté`}><i className="h-0.5 w-3.5" style={{ background: c.f }} />RSI</button>}
         {e?.free && <button type="button" onClick={() => e.home()} title={`Revenir à la vue de départ : ${unitOf(e.unit).start}`} aria-label="↺ Vue de départ" className="rounded-[9px] border border-brand px-3 py-1.5 text-[13px] font-semibold text-brand hover:bg-bg-hover">↺{wide ? '' : ' Vue de départ'}</button>}
         {e && <button type="button" aria-pressed={e.set.show.figures} onClick={() => e.toggle('figures')} className={toggle(e.set.show.figures)} style={e.set.show.figures ? { borderColor: c.f, background: `${c.f}18` } : undefined}
-          title={`${e.set.show.figures ? 'Masquer' : 'Afficher'} les figures chartistes (drapeau, triangle, double sommet…) et les bougies particulières (marteau, avalement…)`}><i className="h-2.5 w-2.5 rounded-full border-2" style={{ borderColor: c.f, background: e.set.show.figures ? c.f : undefined }} />Figures · {count || 'aucune'}</button>}
+          title={`${e.set.show.figures ? 'Masquer' : 'Afficher'} les figures chartistes (drapeau, triangle, double sommet…) et les bougies particulières (marteau, avalement…)`}><i className="h-2.5 w-2.5 rounded-full border-2" style={{ borderColor: c.f, background: e.set.show.figures ? c.f : undefined }} />Figures{count || !wide ? ` · ${count || 'aucune'}` : ''}</button>}
         {e?.hasOrders && <button type="button" aria-pressed={e.set.show.moi} onClick={() => e.toggle('moi')} className={toggle(e.set.show.moi)} style={e.set.show.moi ? { borderColor: c.moi, background: `${c.moi}18` } : undefined}
           title={`${e.set.show.moi ? 'Masquer' : 'Afficher'} ton PRU, tes achats et tes ventes sur le graphique`}><i className="h-2.5 w-2.5 rounded-full border-2" style={{ borderColor: c.moi, background: e.set.show.moi ? c.moi : undefined }} />Mes ordres{!wide && e.set.show.moi && avg ? ` · PRU ${nf(avg)}${unit} (${pc((e.now / avg - 1) * 100)})` : ''}</button>}
         </div>
         {(big || wide) && size}
       </div>
-      <div ref={wrap} className={`title-chart relative ${big ? 'min-h-0 flex-1' : wide ? (verdict ? 'h-[calc(96vh/var(--ui-zoom,1)-154px)] min-h-[440px]' : 'h-[calc(96vh/var(--ui-zoom,1)-204px)] min-h-[440px]') : e?.rsiOn ? 'h-[min(660px,calc(68vh/var(--ui-zoom,1)))] min-h-[530px]' : 'h-[min(560px,calc(58vh/var(--ui-zoom,1)))] min-h-[440px]'} overflow-hidden rounded-lg border border-line`} onMouseLeave={() => { if (plus.current) plus.current.hidden = true; }} style={{ background: c.bg }}>
+      <div ref={wrap} className={`title-chart relative ${big ? 'min-h-0 flex-1' : wide ? 'min-h-[512px] flex-1' : e?.rsiOn ? 'h-[min(660px,calc(68vh/var(--ui-zoom,1)))] min-h-[530px]' : 'h-[min(560px,calc(58vh/var(--ui-zoom,1)))] min-h-[440px]'} overflow-hidden rounded-lg border border-line`} onMouseLeave={() => { if (plus.current) plus.current.hidden = true; }} style={{ background: c.bg }}>
         {e && <ChartRail e={e} />}
         {e && <Legend e={e} />}
+        {e && wide && <RsiTag e={e} />}
         {e && <ChartBar e={e} />}
         {e?.tool && <div role="status" className="pointer-events-none absolute bottom-9 left-1/2 z-[3] -translate-x-1/2 whitespace-nowrap rounded-lg bg-[#4A3021] px-3 py-1.5 text-[13px] text-white">{TOOLS[e.tool].steps[e.pts.length]} · Échap pour annuler</div>}
         <button ref={plus} type="button" hidden aria-label="Ajouter à ce prix" onClick={() => { if (!e) return; const y = Number(plus.current!.dataset.y); plus.current!.hidden = true; setMenu({ x: e.chart.timeScale().width() - 250 * zoom, y }); }} className="absolute z-[4] h-[22px] w-[22px] rounded-md bg-[#4A3021] text-[17px] leading-5 text-white hover:bg-brand">+</button>
@@ -132,16 +143,14 @@ export default function TitleChart({ symbol, daily, monthly, unit, ccyNote, orde
         </div>}
         <div className="absolute inset-y-0 left-[46px] right-0"><div ref={box} data-chart-box className="h-full w-full" style={{ zoom: 1 / zoom }} /></div>
       </div>
-      <div className="mt-2 flex flex-wrap justify-between gap-x-4 gap-y-0.5 text-[12.5px] text-ink-muted">
-        <span>une bougie = 1 {e ? unitOf(e.unit).word : 'mois'} · bleu : ce qui soutient · rouge : ce qui freine{e?.set.show.volume ? ' · barres grises : volume' : ''}{e?.ghosts ? ' · pointillés : l’appli seule' : ''}</span>
-        <span>Clic droit : alerte ou droite à ce prix · Molette : voir plus ou moins de temps · Glisser : se déplacer</span>
+      {!wide && <div className="mt-2 flex flex-wrap justify-between gap-x-4 gap-y-0.5 text-[12.5px] text-ink-muted"><span>{legend}</span><span>{hands}</span></div>}
+      </div>
+      {wide && under}
       </div>
       </div>
-      </div>
-      {!!e?.store.alertes.length && <EveningOff className="mt-2.5" />}
-      {e?.ghosts && <GapTable e={e} />}
-      {e?.set.show.figures && <FigureCards e={e} daily={daily} />}
-      <p className="mt-2 text-[11.5px] text-ink-faint">Cours Yahoo Finance, non ajustés des dividendes.{video && ` Zones de la vidéo relevées à l’œil (${day(video.date, MY)}) : prix approchés.`} Graphique : <a className="underline" href="https://www.tradingview.com/" target="_blank" rel="noreferrer">Lightweight Charts™ de TradingView</a>. Des repères, ni avis ni conseil.</p>
+      {!wide && under}
+      {below}
+      <p className={wide ? 'px-1 text-[11.5px] leading-snug text-ink-faint' : 'mt-2 text-[11.5px] text-ink-faint'}>{wide && <>{legend}. {hands}. </>}Cours Yahoo Finance, non ajustés des dividendes.{video && ` Zones de la vidéo relevées à l’œil (${day(video.date, MY)}) : prix approchés.`} Graphique : <a className="underline" href="https://www.tradingview.com/" target="_blank" rel="noreferrer">Lightweight Charts™ de TradingView</a>. Des repères, ni avis ni conseil.</p>
     </div>
   );
 }

@@ -57,17 +57,15 @@ with sync_playwright() as p:
         res['pas de pastille sans vraie raison (un niveau proche)']='à surveiller' not in norm(row.inner_text())
         row.locator('button[title^="Ouvrir la fiche de Saint-Gobain"]').click(); pg.wait_for_timeout(2500)
         dlg=pg.get_by_role('dialog'); d=norm(dlg.inner_text())
-        res['fiche : RSI 10 jours']=dlg.get_by_label('Nombre de jours du RSI').input_value()=='10' and 'survendu (sous 30)' in d
-        j=dlg.get_by_label('Nombre de jours du RSI'); j.fill('14'); j.press('Enter'); j.fill('0'); j.press('Enter'); pg.wait_for_timeout(200); res['fiche : RSI réglable et retenu']=pg.evaluate("localStorage.getItem('noobtrack-rsi-jours')")=='14' and j.input_value()=='14'; j.fill('10')
-        res['fiche : écart au record (case 52 semaines)']='Record' in d and ('pour y revenir' in d or 'au plus haut' in d)
+        res['fiche : RSI 10 jours']=dlg.get_by_label('Nombre de bougies du RSI').input_value()=='10'
+        j=dlg.get_by_label('Nombre de bougies du RSI'); j.fill('14'); j.press('Enter'); j.fill('0'); j.press('Enter'); pg.wait_for_timeout(200); res['fiche : RSI réglable et retenu']=pg.evaluate("localStorage.getItem('noobtrack-rsi-jours')")=='14' and j.input_value()=='14'; j.fill('10')
         res['fiche : tendances CT MT LT']=all(x in norm(dlg.get_by_label('Tendances',exact=True).inner_text()) for x in ['1 mois','2 mois et demi','10 mois'])
         # 1.9.8 : nouveau graphique (bougies, figures par un bouton)
         res['1J : double sommet en formation']='Double sommet en formation' in d
         res['1J : explication et règle']='Comment c’est repéré' in d and 'Ces figures sont des indices' in d
-        res['1J : zones']='Support le plus proche' in d and 'Résistance la plus proche' in d
+        z=' '.join(b.get_attribute('title') or '' for b in dlg.get_by_role('group',name='Repères du graphique').locator('button').all()); res['1J : zones']='Support le plus proche' in z and 'Résistance la plus proche' in z
         dlg.screenshot(path=f'{OUT}/v14_fiche_1j.png')
         dlg.get_by_role('button',name='1M',exact=True).click(); pg.wait_for_timeout(600); d=norm(dlg.inner_text())
-        res['1M : depuis 2000']='depuis 2000' in d
         dlg.screenshot(path=f'{OUT}/v14_fiche_1m.png')
         dlg.get_by_role('button',name='Figures').click(); pg.wait_for_timeout(300)
         res['Figures coupées']='Ces figures sont des indices' not in norm(dlg.inner_text())

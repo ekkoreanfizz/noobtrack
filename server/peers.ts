@@ -1,15 +1,15 @@
 import { said } from '../src/said';
 /**
  * Competitors suggested for a share (Analyse des titres › Face à ses concurrents).
- *   POST /api/concurrents { symbol } → { peers: [{ ticker, name, same: 'industry' | 'sector' }] }
+ *   POST /api/concurrents { symbol } → { peers: [{ ticker, name, same: 'industry' }] }
  * Yahoo Finance gives the shares its visitors also look at (recommendationsbysymbol); only those of the
- * same industry are kept, else of the same sector (sector and industry read with Yahoo's search).
+ * same industry are kept (read with Yahoo's search): a sector is too wide, it put spirits beside perfumes.
  */
 const UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36';
 const MAX = 4;
 
 export interface PeerInfo { symbol: string; name: string; type: string; sector: string | null; industry: string | null }
-export interface Suggested { ticker: string; name: string; same: 'industry' | 'sector' }
+export interface Suggested { ticker: string; name: string; same: 'industry' }
 
 async function getJson(url: string): Promise<unknown> {
   const ctrl = new AbortController();
@@ -29,12 +29,14 @@ export async function infoOf(symbol: string): Promise<PeerInfo | null> {
   return { symbol, name: q.longname ?? q.shortname ?? symbol, type: q.quoteType ?? '', sector: q.sector ?? null, industry: q.industry ?? null };
 }
 
-/** Same industry first, then same sector; shares only, at most 4, never the line itself. */
+const firstWord = (name: string) => name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().match(/[a-z0-9]+/)?.[0] ?? '';
+/** The same company on two markets: TTE.PA and TTE are, ITP.PA (Interparfums) and ITP (IT Tech Packaging) are not. */
+export const sameCompany = (a: PeerInfo, b: PeerInfo) => !!a.industry && a.industry === b.industry && firstWord(a.name) === firstWord(b.name);
+
+/** Same industry; shares only, at most 4, never the line itself nor another listing of it. */
 export function pickPeers(own: PeerInfo, candidates: (PeerInfo | null)[]): Suggested[] {
-  const shares = candidates.filter((c): c is PeerInfo => !!c && c.type === 'EQUITY' && c.symbol !== own.symbol);
-  const ind = own.industry ? shares.filter((c) => c.industry === own.industry) : [];
-  const sec = own.sector ? shares.filter((c) => c.sector === own.sector && !ind.includes(c)) : [];
-  return [...ind.map((c) => ({ ticker: c.symbol, name: c.name, same: 'industry' as const })), ...sec.map((c) => ({ ticker: c.symbol, name: c.name, same: 'sector' as const }))].slice(0, MAX);
+  const shares = candidates.filter((c): c is PeerInfo => !!c && c.type === 'EQUITY' && c.symbol !== own.symbol && !sameCompany(c, own));
+  return own.industry ? shares.filter((c) => c.industry === own.industry).slice(0, MAX).map((c) => ({ ticker: c.symbol, name: c.name, same: 'industry' as const })) : [];
 }
 
 async function recsOf(symbol: string): Promise<string[]> {
@@ -57,12 +59,13 @@ export async function handlePeers(body: unknown): Promise<{ status: number; json
   try {
     const own = await infoOf(symbol);
     if (!own || own.type !== 'EQUITY') return { status: 200, json: { peers: [] } };
-    const base = symbol.includes('.') ? symbol.split('.')[0] : null;
+    const short = symbol.includes('.') ? symbol.split('.')[0] : null, twin = short ? await infoOf(short).catch(() => null) : null;
+    const base = twin && sameCompany(twin, own) ? short : null;
     const first = [...new Set([...(await recsOf(symbol)), ...(base ? await recsOf(base) : [])])].filter((s) => s !== symbol && s !== base).slice(0, 10);
     const infos = new Map<string, PeerInfo | null>();
     await Promise.all(first.map(async (s) => infos.set(s, await infoOf(s).catch(() => null))));
     let peers = pickPeers(own, [...infos.values()]);
-    if (peers.filter((p) => p.same === 'industry').length < 2) {
+    if (peers.length < 2) {
       const sameSector = [...infos.values()].filter((c) => c && c.sector === own.sector).slice(0, 3) as PeerInfo[];
       const more = [...new Set((await Promise.all(sameSector.map((c) => recsOf(c.symbol)))).flat())].filter((s) => !infos.has(s) && s !== symbol && s !== base).slice(0, 8);
       await Promise.all(more.map(async (s) => infos.set(s, await infoOf(s).catch(() => null))));

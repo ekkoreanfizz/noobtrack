@@ -28,7 +28,7 @@ with sync_playwright() as p:
         pg.get_by_role('button',name='Mes titres').first.click(); pg.wait_for_timeout(1000); pg.locator(f'button[title^="Ouvrir la fiche de {nom}"]').first.click(); pg.locator('.title-chart canvas').first.wait_for(timeout=15000); pg.wait_for_timeout(700)
     ouvre('Saint-Gobain'); dlg=pg.get_by_role('dialog'); txt=lambda: norm(dlg.inner_text())
     coup=norm(dlg.get_by_role('tablist',name='La fiche').inner_text()); res['onglet Prix : son avis']='Prix' in coup and 'prix habituel' in coup
-    tuiles=norm(dlg.get_by_role('group',name='Repères du graphique').inner_text()); res['tuile : une seule ligne Valorisation']=tuiles.count('Valorisation :')==1
+    tuiles=' '.join(b.get_attribute('title') or '' for b in dlg.get_by_role('group',name='Repères du graphique').locator('button').all()); res['tuile : une seule ligne Valorisation']=tuiles.count('Valorisation :')==1
     dlg.get_by_role('tablist',name='La fiche').get_by_role('tab',name='Prix').click(); band=dlg.get_by_role('region',name='Chère ou pas ?'); band.wait_for()
     res['bandeau : mot et cours']='75,08 €' in norm(band.inner_text()) and 'repères' in norm(band.inner_text())
     res['une information, pas un signal']='Une information, pas un signal.' in txt()
