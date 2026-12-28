@@ -47,6 +47,9 @@ Le graphique de la fiche a sa propre fiche : `graphique.md`. Projection et histo
   « Repères partagés » si le plus haut dépasse 2× le plus bas ; `worthOf`, `impliedGrowth`), textes `valuationWords.ts`, lecture et cache 7 j `useValuation.ts` (clé `noobtrack-valorisation`).
   `splitOf` / `most` : « plutôt chère / bon marché » seulement si la majorité des repères le dit.
 - Serveur `/api/valorisation` (`server/valuation.ts` + `valuationSources.ts`) : Yahoo (4-5 ans), SEC, rapports européens et CompaniesMarketCap croisés, par action et en actions d'aujourd'hui ; ne jamais mettre leurs chiffres dans le dépôt.
+  Yahoo y passe par `askYahoo`, puis query2. Une source qui manque → `partial` : pas de cache serveur, relu après 1 h ; un échec de réseau n'est jamais rendu comme « pas de taux » ou « pas de chiffres ».
+- Sans réponse : derniers cours et dividendes gardés (`prix|SYMBOLE` de `keptCloses.ts`) avec leur jour, nouvel essai tout seul (`again.ts` : 5, 15, 30, 60 s, aussi `watchCandles` et `useCompany(isin, true)` dans la fiche), bouton « Réessayer » si rien n'est gardé.
+- Onglet « Dividende » : seulement pour un titre détenu (`dividend={null}` dans la watchlist et « Analyser un titre »).
 - La valorisation informe : elle ne crée, ne bloque et ne note jamais un signal (backtest MTTRADING : un PER bas n'est pas une raison d'acheter).
 - Départ prudent du simulateur : `startPlan` (croissance passée, 8 % par an au plus ; `soldAt` = PER de revente jamais au-dessus du PER payé ni du PER habituel, 30 au plus), aussi pour chaque zone tant que l'utilisateur n'a rien réglé (`own`).
   Raison : sur 100 grandes entreprises, celles dont le bénéfice avait monté de 12 à 20 % par an pendant 5 ans ont ensuite fait 5 à 9 % ; ces calculs ne prédisent presque pas le rendement réel.

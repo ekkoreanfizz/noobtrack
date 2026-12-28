@@ -13,7 +13,7 @@ type Tone = keyof typeof TAG;
 
 /** « Entreprise »: what the official annual reports say about the company (European companies with an ISIN). */
 export default function CompanySheet({ isin, searching = false, symbol, price, scored = false }: { isin?: string; searching?: boolean; symbol: string; price: number; /** Its score is shown above, with what is for and against: here, the figures only. */ scored?: boolean }) {
-  const { data, error, loading, at, reload } = useCompany(isin);
+  const { data, error, loading, at, reload } = useCompany(isin, true);
   const [candles, setCandles] = useState<{ ccy: string | null; pts: Candle[] } | null>(null);
   useEffect(() => watchCandles(symbol, '10y', { got: (pts, ccy) => setCandles({ ccy, pts }), failed: () => undefined }), [symbol]);
   const [splits, setSplits] = useState<{ date: string; from: number; to: number }[]>([]);

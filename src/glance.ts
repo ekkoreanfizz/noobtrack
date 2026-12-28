@@ -24,7 +24,7 @@ export function companyVerdict(years: YearFigures[] | undefined, state: 'searchi
   if (state === 'noisin') return { tone: 'none', word: 'Pas de code ISIN', why: 'il faut l’ISIN pour lire les comptes' };
   if (state === 'loading') return { tone: 'none', word: 'Lecture…', why: 'lecture des comptes officiels' };
   const last = years?.at(-1), prev = years?.at(-2);
-  if (!last || !prev) return { tone: 'none', word: 'Comptes non trouvés', why: state === 'error' ? 'lecture impossible pour le moment' : 'pas de rapport européen lisible' };
+  if (!last || !prev) return { tone: 'none', word: state === 'error' ? 'Non lu' : 'Comptes non trouvés', why: state === 'error' ? 'lecture impossible pour le moment' : 'pas de rapport européen lisible' };
   const p = piotroski(last, prev), dy = debtYears(last);
   const ratio = p.out ? p.score / p.out : 0;
   const debt = dy === undefined ? '' : dy === 0 ? ', sans dette nette' : `, dette ${fr(dy, 1)} an${dy >= 2 ? 's' : ''}`;

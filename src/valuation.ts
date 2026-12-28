@@ -13,6 +13,8 @@ export interface Balance { end: string; netDebt?: number; currentAssets?: number
 export interface ValuationData {
   name?: string; sector?: string | null; industry?: string | null; currency?: string; accounts?: string; years?: ValueYear[];
   ttm?: { end: string; eps?: number; fcf?: number; ocf?: number } | null; balance?: Balance[]; sources?: ('yahoo' | 'sec' | 'esef' | 'cmc')[]; checked?: number; reason?: string;
+  /** A source did not answer: read again sooner. */
+  partial?: boolean;
 }
 export type MarkKey = 'per' | 'fcf' | 'ocf' | 'div' | 'trend' | 'pb' | 'peers';
 export interface Mark {
