@@ -94,33 +94,32 @@ export default function Peers({ line, own, symbol, state, set, store }: {
         {peers.length < 6 && <button type="button" onClick={() => setAdding((a) => !a)} className="text-xs font-semibold text-brand hover:underline">{adding ? 'Fermer' : '+ Ajouter un concurrent'}</button>}
       </div>
       {adding && <div className="mt-2"><TickerSearch autoFocus held={[]} onPick={(s) => { if (s.symbol && s.symbol !== symbol && !peers.some((p) => p.ticker === s.symbol)) save([...peers, { ticker: s.symbol, name: s.name }]); setAdding(false); }} /></div>}
+      {/* Alone too: the line's own risk and worst fall are only told here. */}
+      <div className="mt-1 overflow-x-auto">
+        <table className="num w-full min-w-[760px] text-[13px]">
+          <thead><tr className="border-b border-line text-left text-xs text-ink-muted">
+            <th className={th}>Entreprise</th><th className={`${th} text-right`} title="Dernier cours lu (dans la devise de cotation)">Cours</th><th className={`${th} text-right`} title="Variation de la dernière séance (en direct pendant la séance)">Jour</th><th className={`${th} text-right`} title="Évolution du cours sur 1 an">1 an</th><th className={`${th} text-right`} title="Évolution du cours sur 5 ans (ou depuis sa cotation)">5 ans</th>
+            <th className={`${th} text-right`} title="Dividendes des 12 derniers mois ÷ cours">Dividende</th><th className={`${th} text-right`} title="Pire baisse d’un plus haut à un plus bas, sur 1 an">Pire baisse 1 an</th><th className={`${th} text-right`} title={RISK_HINT}>Risque</th><th className="w-6" />
+          </tr></thead>
+          <tbody>
+            {(rows ?? []).map((r) => (
+              <tr key={r.ticker} className="border-b border-line last:border-0">
+                <td className="py-2">{r.own ? <><b className="text-ink">{r.name}</b> {line.qty > 0 && <span className="text-xs text-ink-muted">· ta ligne</span>}</> : <span className="text-ink">{r.name}</span>}{r.suggested && <span className="ml-1.5 rounded-full bg-bg-hover px-1.5 py-px text-[10.5px] text-ink-muted" title="Ajouté automatiquement : une entreprise du même métier que Yahoo Finance rapproche de ta ligne. Retire-la avec la croix si elle ne te parle pas.">suggéré</span>}{r.error && <span className="ml-1 text-xs text-ink-faint">(cours introuvable)</span>}</td>
+                <td className="py-2 text-right text-ink">{r.price === null ? '—' : fr(r.price, 2)}</td>
+                <td className={`py-2 text-right ${toneOf(r.day)}`}>{pctS(r.day)}</td>
+                <td className={`py-2 text-right ${toneOf(r.y1)}`}>{pctS(r.y1)}</td>
+                <td className={`py-2 text-right ${toneOf(r.y5)}`}>{pctS(r.y5, 0)}</td>
+                <td className="py-2 text-right text-ink">{r.yieldPct === null ? '—' : `${fr(r.yieldPct, 1)}\u00a0%`}</td>
+                <td className="py-2 text-right text-accent-red">{pctS(r.dd)}</td>
+                <td className="py-2 text-right">{r.risk ? <span className={`rounded-full px-2 py-0.5 text-xs ${RISK_CLS[r.risk]}`}>{r.risk}</span> : '—'}</td>
+                <td className="py-2 text-right">{!r.own && <button type="button" title={`Retirer ${r.name}`} aria-label={`Retirer ${r.name}`} onClick={() => save(peers.filter((p) => p.ticker !== r.ticker))} className="text-ink-faint hover:text-ink"><X size={14} /></button>}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {!rows && <Loading text="Lecture des cours…" className="py-2" />}
+      </div>
       {peers.length === 0 && !adding && <p className="mt-2 text-[13px] text-ink-muted">{suggesting ? 'Recherche d’entreprises du même métier…' : 'Ajoute 2 ou 3 entreprises du même secteur pour comparer leur cours, leur dividende et leur risque à ta ligne.'}</p>}
-      {peers.length > 0 && (
-        <div className="mt-1 overflow-x-auto">
-          <table className="num w-full min-w-[760px] text-[13px]">
-            <thead><tr className="border-b border-line text-left text-xs text-ink-muted">
-              <th className={th}>Entreprise</th><th className={`${th} text-right`} title="Dernier cours lu (dans la devise de cotation)">Cours</th><th className={`${th} text-right`} title="Variation de la dernière séance (en direct pendant la séance)">Jour</th><th className={`${th} text-right`} title="Évolution du cours sur 1 an">1 an</th><th className={`${th} text-right`} title="Évolution du cours sur 5 ans (ou depuis sa cotation)">5 ans</th>
-              <th className={`${th} text-right`} title="Dividendes des 12 derniers mois ÷ cours">Dividende</th><th className={`${th} text-right`} title="Pire baisse d’un plus haut à un plus bas, sur 1 an">Pire baisse 1 an</th><th className={`${th} text-right`} title={RISK_HINT}>Risque</th><th className="w-6" />
-            </tr></thead>
-            <tbody>
-              {(rows ?? []).map((r) => (
-                <tr key={r.ticker} className="border-b border-line last:border-0">
-                  <td className="py-2">{r.own ? <><b className="text-ink">{r.name}</b> <span className="text-xs text-ink-muted">· ta ligne</span></> : <span className="text-ink">{r.name}</span>}{r.suggested && <span className="ml-1.5 rounded-full bg-bg-hover px-1.5 py-px text-[10.5px] text-ink-muted" title="Ajouté automatiquement : une entreprise du même métier que Yahoo Finance rapproche de ta ligne. Retire-la avec la croix si elle ne te parle pas.">suggéré</span>}{r.error && <span className="ml-1 text-xs text-ink-faint">(cours introuvable)</span>}</td>
-                  <td className="py-2 text-right text-ink">{r.price === null ? '—' : fr(r.price, 2)}</td>
-                  <td className={`py-2 text-right ${toneOf(r.day)}`}>{pctS(r.day)}</td>
-                  <td className={`py-2 text-right ${toneOf(r.y1)}`}>{pctS(r.y1)}</td>
-                  <td className={`py-2 text-right ${toneOf(r.y5)}`}>{pctS(r.y5, 0)}</td>
-                  <td className="py-2 text-right text-ink">{r.yieldPct === null ? '—' : `${fr(r.yieldPct, 1)}\u00a0%`}</td>
-                  <td className="py-2 text-right text-accent-red">{pctS(r.dd)}</td>
-                  <td className="py-2 text-right">{r.risk ? <span className={`rounded-full px-2 py-0.5 text-xs ${RISK_CLS[r.risk]}`}>{r.risk}</span> : '—'}</td>
-                  <td className="py-2 text-right">{!r.own && <button type="button" title={`Retirer ${r.name}`} aria-label={`Retirer ${r.name}`} onClick={() => save(peers.filter((p) => p.ticker !== r.ticker))} className="text-ink-faint hover:text-ink"><X size={14} /></button>}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {!rows && <Loading text="Lecture des cours…" className="py-2" />}
-        </div>
-      )}
     </div>
   );
 }
