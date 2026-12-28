@@ -26,7 +26,7 @@ Le graphique de la fiche a sa propre fiche : `graphique.md`. Projection et histo
 - Onglet « Cours » (choix d'Aubin, 28/12/2026) : graphique avec son RSI dedans, une seule colonne légère à droite (cours, gain sur le PRU, 52 semaines, tendances, soutiens sur une ligne, le détail au survol), puis `Peers` sur toute la largeur. Gain comparé à l'ETF seulement si la date d'achat est la vraie (`datedOrders`, pas `initial`). `TechReading` si le gros mouvement a moins de 5 séances. MM200 semaines `sma200w`, `fetchCandles(…, '10y')` par paquets de 12.
 - Watchlist `analysis/Watchlist.tsx` + `watchlist.ts` (clé `noobtrack-watchlist`), ouverture d'une fiche par l'événement `noobtrack-watch-open`. Pastille `analysis/WatchBadge.tsx` (`useSignals`) ;
   `badgeOf` (`watchBadge.ts`) ne signale pas un titre seulement proche d'un niveau. Alertes en un seul endroit : `alertList.ts`, `AlertsCard`.
-- Concurrents suggérés : `/api/concurrents` (`server/peers.ts` : recommendationsbysymbol du titre et du ticker sans place, filtrés par industrie puis secteur via la recherche Yahoo), `Holding.peersAuto` ;
+- Concurrents suggérés : `/api/concurrents` (`server/peers.ts` : recommendationsbysymbol du titre et du ticker sans place, même industrie seulement, via la recherche Yahoo ; ticker sans place seulement si `sameCompany`), `Holding.peersAuto` (2 = suggérés avec cette règle) ;
   watchlist : `PeerStore` (Peers ← RiskSheet ← LineSheetModal), `WatchItem.peers`.
 
 ## « À regarder aujourd'hui »
