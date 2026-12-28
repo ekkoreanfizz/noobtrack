@@ -12,8 +12,8 @@ export default function SheetTabs({ tab, tabs, onTab }: { tab: SheetTab; tabs: T
     <div role="tablist" aria-label="La fiche" className="flex gap-2">
       {tabs.map(({ id, label, verdict, hint }) => (
         <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => onTab(id)} title={`${verdict.word} : ${verdict.why}.\n${hint}`}
-          className={`flex flex-auto items-center justify-between gap-x-3 whitespace-nowrap rounded-xl border-[1.5px] px-3.5 py-1.5 text-left text-[14px] ${tab === id ? 'border-brand bg-bg-card font-semibold text-ink' : 'border-line text-ink-muted hover:bg-bg-hover hover:text-ink'}`}>
-          <span>{label}</span><span className="flex items-center gap-1.5 text-[13.5px] font-semibold text-ink"><i aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${DOT[verdict.tone]}`} />{verdict.word}</span>
+          className={`flex flex-auto items-center justify-between gap-x-3 whitespace-nowrap rounded-xl border-[1.5px] px-4 py-1.5 text-left text-[14px] ${tab === id ? 'border-brand bg-bg-card font-medium text-ink' : 'border-line text-ink-muted hover:bg-bg-hover hover:text-ink'}`}>
+          <span>{label}</span><span className="flex items-center gap-2 text-[13.5px] font-medium text-ink"><i aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${DOT[verdict.tone]}`} />{verdict.word}</span>
         </button>
       ))}
     </div>

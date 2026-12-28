@@ -44,8 +44,8 @@ export function OverlapLine({ positions, holdings }: { positions: ComputedPositi
   const { same, main } = overlapOf(positions, holdings);
   if (same.length < 2 || !main) return null;
   return (
-    <p className="mt-auto border-t border-line-soft pt-2.5 text-[13px] text-ink-muted">
-      <b className="font-semibold text-ink">{same.length} ETF se recoupent</b> : ils suivent surtout {main === 'États-Unis' ? 'les États-Unis' : `le même pays (${main})`}, avec les mêmes grandes entreprises.
+    <p className="mt-auto border-t border-line-soft pt-3 text-[13px] text-ink-muted">
+      <b className="font-medium text-ink">{same.length} ETF se recoupent</b> : ils suivent surtout {main === 'États-Unis' ? 'les États-Unis' : `le même pays (${main})`}, avec les mêmes grandes entreprises.
       <Help text={`${same.map((f) => `${f.name} : ${fr(f.pct, 0)}\u00a0%`).join('\n')}\n\nCalculé avec les pays connus de chaque ETF d’actions, pas entreprise par entreprise.`} />
     </p>
   );

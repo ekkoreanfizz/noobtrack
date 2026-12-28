@@ -82,19 +82,19 @@ export default function Projection({ state, set, title = 'Projection' }: { title
         <div role="radiogroup" aria-label="Affichage" className="flex gap-1 rounded-md bg-bg-hover p-0.5 text-[12.5px]">
           {([['one', 'Un taux'], ['three', '3 scénarios']] as const).map(([k, l]) => (
             <button key={k} role="radio" aria-checked={(saved.mode ?? 'one') === k} onClick={() => setSaved({ ...saved, mode: k })} title={k === 'three' ? 'Comparer un scénario prudent, moyen et favorable' : 'Un seul rendement, avec le détail des intérêts'}
-              className={`rounded px-2 py-0.5 ${(saved.mode ?? 'one') === k ? 'bg-bg-card font-semibold text-ink shadow-sm' : 'text-ink-muted hover:text-ink'}`}>{l}</button>
+              className={`rounded px-2 py-0.5 ${(saved.mode ?? 'one') === k ? 'bg-bg-card font-medium text-ink shadow-sm' : 'text-ink-muted hover:text-ink'}`}>{l}</button>
           ))}
         </div>
         <div role="radiogroup" aria-label="Horizon" className="flex gap-1 text-[13px]">
           {[10, 20, 30].map((y) => (
             <button key={y} role="radio" aria-checked={target === null && saved.years === y} onClick={() => setSaved({ ...saved, years: y, target: undefined })}
-              className={`rounded-md px-2.5 py-0.5 ${target === null && saved.years === y ? 'bg-bg-hover font-semibold text-ink' : 'text-ink-muted hover:text-ink'}`}>{y} ans</button>
+              className={`rounded-md px-2 py-0.5 ${target === null && saved.years === y ? 'bg-bg-hover font-medium text-ink' : 'text-ink-muted hover:text-ink'}`}>{y} ans</button>
           ))}
         </div>
       </div>
       <p className="num mt-1 text-[13px] text-ink-muted">
         {eur0(start)} aujourd’hui + {eur0(monthly)} par mois{three ? '' : `, à ${plain(rate)}\u00a0% par an`}{`, inflation\u00a0: ${plain(inflation)}\u00a0% par an`}{target !== null ? `, jusqu’à ${target} ans (${years} ans)` : ''}{' '}
-        <button onClick={() => setEdit((v) => !v)} className="font-semibold text-brand hover:underline">{edit ? 'fermer' : 'modifier'}</button>
+        <button onClick={() => setEdit((v) => !v)} className="font-medium text-brand hover:underline">{edit ? 'fermer' : 'modifier'}</button>
       </p>
       {edit && (
         <div className="mt-2 grid grid-cols-3 gap-2">
@@ -108,7 +108,7 @@ export default function Projection({ state, set, title = 'Projection' }: { title
             <input inputMode="numeric" disabled={age === null} value={saved.target ?? ''} onChange={(e) => setSaved({ ...saved, target: e.target.value.replace(/\D/g, '').slice(0, 3) })} placeholder={age === null ? 'âge d’abord' : '60'} className="input-base num w-full text-right disabled:opacity-50" /></label>
           <p className="col-span-3 text-xs text-ink-muted">Les rendements et l’inflation sont les mêmes que dans l’onglet Retraite d’Avenir.</p>
           {(saved.start !== undefined || saved.monthly !== undefined) && (
-            <button onClick={() => setSaved({ ...saved, start: undefined, monthly: undefined })} className="col-span-3 text-left text-xs font-semibold text-brand hover:underline">Reprendre mes chiffres actuels (comptes et budget)</button>
+            <button onClick={() => setSaved({ ...saved, start: undefined, monthly: undefined })} className="col-span-3 text-left text-xs font-medium text-brand hover:underline">Reprendre mes chiffres actuels (comptes et budget)</button>
           )}
         </div>
       )}
@@ -120,7 +120,7 @@ export default function Projection({ state, set, title = 'Projection' }: { title
         <div><div className="text-xs text-ink-muted">{target !== null ? `À ${target} ans` : `Dans ${years} ans`}</div><div className="font-display text-[22px] font-semibold text-ink">{eur0(last.value)}</div></div>
         <div><div className="text-xs text-ink-muted">dont versé</div><div className="text-[15px] text-ink">{eur0(last.paid)}</div></div>
         <div><div className="text-xs text-ink-muted">dont intérêts</div><div className="text-[15px] text-gain">{eur0(lastSplit.simple)}</div></div>
-        <div><div className="text-xs text-ink-muted">dont intérêts composés</div><div className="text-[15px] font-semibold text-gain">{eur0(lastSplit.compound)}</div></div>
+        <div><div className="text-xs text-ink-muted">dont intérêts composés</div><div className="text-[15px] font-medium text-gain">{eur0(lastSplit.compound)}</div></div>
       </div>
       <div className="mt-2 h-[180px]">
         <ResponsiveContainer width="100%" height="100%">
@@ -134,7 +134,7 @@ export default function Projection({ state, set, title = 'Projection' }: { title
               title: (l) => (l === 'Auj.' ? 'Aujourd’hui' : age !== null ? `À ${String(l)}` : `Dans ${String(l)}`),
               value: (v) => eur0(v),
               name: (k) => (k === 'verse' ? 'Versé' : k === 'interets' ? 'Intérêts' : 'Intérêts composés'),
-              total: (r) => <span className="flex justify-between gap-3"><span className="text-ink-muted">Total</span><span className="font-semibold">{eur0(['verse', 'interets', 'composes'].reduce((s, k) => s + (Number(r[k]) || 0), 0))}</span></span>,
+              total: (r) => <span className="flex justify-between gap-3"><span className="text-ink-muted">Total</span><span className="font-medium">{eur0(['verse', 'interets', 'composes'].reduce((s, k) => s + (Number(r[k]) || 0), 0))}</span></span>,
             })} />
             <Area type="monotone" dataKey="verse" stackId="1" stroke="rgb(var(--cash))" fill="rgb(var(--cash))" fillOpacity={0.35} />
             <Area type="monotone" dataKey="interets" stackId="1" stroke="rgb(var(--gain))" fill="rgb(var(--gain))" fillOpacity={0.25} />
@@ -143,9 +143,9 @@ export default function Projection({ state, set, title = 'Projection' }: { title
         </ResponsiveContainer>
       </div>
       <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-muted">
-        <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-cash/40" />Versé</span>
-        <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-gain/25" />Intérêts sur ce que tu as versé</span>
-        <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-gain/60" />Intérêts composés : les intérêts que rapportent tes intérêts</span>
+        <span className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-sm bg-cash/40" />Versé</span>
+        <span className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-sm bg-gain/25" />Intérêts sur ce que tu as versé</span>
+        <span className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-sm bg-gain/60" />Intérêts composés : les intérêts que rapportent tes intérêts</span>
       </div>
       </>)}
       <p className="mt-1 text-xs text-ink-muted">En euros d’aujourd’hui : l’inflation est retirée, et tes versements la suivent. Rendement constant, avant impôts : les marchés ne montent pas en ligne droite. Ce sont des hypothèses, à régler toi-même.</p>

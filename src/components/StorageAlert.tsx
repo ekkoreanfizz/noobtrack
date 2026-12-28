@@ -14,9 +14,9 @@ export default function StorageAlert() {
   }, []);
   if (!full && !folder) return null;
   return (
-    <div role="alert" className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-accent-red/40 bg-accent-red/10 px-4 py-2.5 text-[13px] text-ink">
+    <div role="alert" className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-accent-red/40 bg-accent-red/10 px-4 py-2 text-[13px] text-ink">
       <AlertTriangle size={16} className="shrink-0 text-accent-red" />
-      <span className="flex-1"><span className="font-semibold">Tes dernières modifications ne sont pas enregistrées.</span> {full ? 'La mémoire du navigateur est pleine : fais une sauvegarde tout de suite pour ne rien perdre.' : 'L’appli n’arrive plus à écrire dans son dossier « donnees ». Elle réessaie toute seule ; en attendant, fais une sauvegarde.'}</span>
+      <span className="flex-1"><span className="font-medium">Tes dernières modifications ne sont pas enregistrées.</span> {full ? 'La mémoire du navigateur est pleine : fais une sauvegarde tout de suite pour ne rien perdre.' : 'L’appli n’arrive plus à écrire dans son dossier « donnees ». Elle réessaie toute seule ; en attendant, fais une sauvegarde.'}</span>
       <button onClick={exportBackup} className="btn-primary text-xs">Sauvegarder maintenant</button>
     </div>
   );

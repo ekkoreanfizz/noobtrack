@@ -111,3 +111,9 @@ export function upcomingDividends(state: AppState, results: Record<string, { cur
   }
   return out.sort((a, b) => a.date.localeCompare(b.date));
 }
+
+/** The next payment of a title, estimated: the earliest of the last 12 months, one year later. Null when it paid nothing. */
+export function nextDividend(dividends: { date: string }[], today: string): string | null {
+  const later = (d: string) => `${Number(d.slice(0, 4)) + 1}${d.slice(4)}`;
+  return dividends.map((d) => later(d.date)).filter((d) => d > today && d <= later(today)).sort()[0] ?? null;
+}

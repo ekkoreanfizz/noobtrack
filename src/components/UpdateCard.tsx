@@ -5,7 +5,7 @@ import { APP_VERSION, checkUpdate, installUpdate, useUpdateStage, type UpdateInf
 import UpdateProgress from '@/components/UpdateProgress';
 import { DASH_FRAME } from '@/components/dashboard/DashCard';
 
-const card = `${DASH_FRAME} px-5 py-4`;
+const card = `${DASH_FRAME} px-6 py-4`;
 
 /** Réglages: the version, and installing a new one in one click. */
 export default function UpdateCard() {
@@ -32,9 +32,9 @@ export default function UpdateCard() {
         </div>
         {fileMirror ? (
           info?.available ? (
-            <button onClick={install} disabled={!!stage} className="btn-primary flex items-center gap-1.5 disabled:opacity-50"><Download size={15} />{error ? 'Réessayer' : `Installer la ${info.latest}`}</button>
+            <button onClick={install} disabled={!!stage} className="btn-primary flex items-center gap-2 disabled:opacity-50"><Download size={15} />{error ? 'Réessayer' : `Installer la ${info.latest}`}</button>
           ) : (
-            <button onClick={check} disabled={busy || !!stage} className="btn-ghost flex items-center gap-1.5"><RefreshCw size={15} className={busy ? 'animate-spin' : ''} />Vérifier</button>
+            <button onClick={check} disabled={busy || !!stage} className="btn-ghost flex items-center gap-2"><RefreshCw size={15} className={busy ? 'animate-spin' : ''} />Vérifier</button>
           )
         ) : <span className="text-xs text-ink-muted">Mise à jour depuis Noobtrack.exe seulement</span>}
       </div>

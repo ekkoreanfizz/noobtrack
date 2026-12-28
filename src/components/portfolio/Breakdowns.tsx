@@ -82,7 +82,7 @@ export default function Breakdowns({ state, set, view, viewEnv, positions, scope
   const picker = both && <LineKindPicker kind={kind} onChange={setKind} amounts={amounts} />;
   const basis = [...(picker ? [] : [`sur ${eur0(expo.total)} de titres`]), ...(kind === 'stock' || (canSub && sub.on) ? [] : ['ETF selon leur indice'])].join(' · ');
   const subPicker = canSub && <span role="radiogroup" aria-label="Détail des secteurs" className="flex shrink-0 rounded-full bg-bg-hover p-[3px]">
-    {[false, true].map((on) => <button key={String(on)} type="button" role="radio" aria-checked={sub.on === on} onClick={() => setSub({ on })} className={`rounded-full px-3 py-1 text-[12.5px] ${sub.on === on ? 'bg-brand font-semibold text-on-brand' : 'text-ink-muted hover:text-ink'}`}>{on ? 'Sous-secteurs' : 'Secteurs'}</button>)}
+    {[false, true].map((on) => <button key={String(on)} type="button" role="radio" aria-checked={sub.on === on} onClick={() => setSub({ on })} className={`rounded-full px-3 py-1 text-[12.5px] ${sub.on === on ? 'bg-brand font-medium text-on-brand' : 'text-ink-muted hover:text-ink'}`}>{on ? 'Sous-secteurs' : 'Secteurs'}</button>)}
   </span>;
   const ring = <SectorRing key={String(sub.on)} items={canSub && sub.on ? subSectorItems(expo.kept, state.holdings, industries) : repSectors} total={expo.total} sub={canSub && sub.on} />;
   const map = (
@@ -119,7 +119,7 @@ export default function Breakdowns({ state, set, view, viewEnv, positions, scope
             {picker}
             <div className="mt-3 flex flex-wrap items-center justify-between gap-3"><h3 className="text-[14px] font-semibold text-ink">Secteurs</h3><span className="flex items-center gap-4"><span className="num wide-only text-[12.5px] text-ink-muted">{basis}</span>{subPicker}</span></div>
             <div className="mt-3">{ring}</div>
-            <h3 className="mt-5 border-t border-line pt-4 text-[14px] font-semibold text-ink">Pays</h3>
+            <h3 className="mt-6 border-t border-line pt-4 text-[14px] font-semibold text-ink">Pays</h3>
             <div className="mt-2">{map}</div>
           </FoldCard>
             ) }]),
@@ -132,28 +132,28 @@ export default function Breakdowns({ state, set, view, viewEnv, positions, scope
             ) }]),
             { id: 'frais', label: 'Frais', width: 'half' as const, node: (
           <FoldCard id="frais" title="Frais" summary={feesText}>
-            <div className="grid items-start gap-x-8 gap-y-5 [grid-template-columns:repeat(auto-fit,minmax(min(400px,100%),1fr))]">
+            <div className="grid items-start gap-x-8 gap-y-6 [grid-template-columns:repeat(auto-fit,minmax(min(400px,100%),1fr))]">
               <RealFees envs={feeEnvs} state={state} positions={positions} cashEur={cashEur} year={year} />
               {costs.list.length > 0 && <FundCosts positions={scopePositions} holdings={state.holdings} />}
             </div>
           </FoldCard>
             ) },
             ...(realizedGains(state).lines.some((l) => view === 'all' || l.envelopeId === view) ? [{ id: 'realise', label: 'Plus-values réalisées', width: 'half' as const, node: <RealizedCard state={state} envelopeId={view === 'all' ? undefined : view} /> }] : []),
-            ...(overlapOf(scopePositions, state.holdings).same.length >= 2 ? [{ id: 'recoupement', label: 'ETF qui se recoupent', width: 'full' as const, node: <section className={`${card} px-5 py-4`}><FundOverlap positions={scopePositions} holdings={state.holdings} /></section> }] : []),
+            ...(overlapOf(scopePositions, state.holdings).same.length >= 2 ? [{ id: 'recoupement', label: 'ETF qui se recoupent', width: 'full' as const, node: <section className={`${card} px-6 py-4`}><FundOverlap positions={scopePositions} holdings={state.holdings} /></section> }] : []),
             { id: 'dividendes', label: 'Dividendes reçus', width: 'half' as const, node: (
-          <section className={`${card} px-5 py-4`}>
+          <section className={`${card} px-6 py-4`}>
             <DividendsCard state={state} dividends={(state.dividends ?? []).filter((d) => view === 'all' || d.envelopeId === view)} envOf={envOf} set={set}
               onAdd={() => setDividendFor()} />
           </section>
             ) },
             { id: 'evolution', label: 'Évolution du contrat', width: 'full' as const, node: (viewEnv?.statements?.length ? (
-            <section className={`${card} px-5 py-4 col-span-full`}>
+            <section className={`${card} px-6 py-4 col-span-full`}>
               {(() => {
                 const last = viewEnv.statements.map((st) => st.date).sort().pop()!;
                 return statementDue(last) && (
-                  <div className="mb-4 flex flex-wrap items-center gap-3 rounded-lg border border-accent-amber/30 bg-warn-bg px-3.5 py-2.5 text-[13px]">
+                  <div className="mb-4 flex flex-wrap items-center gap-3 rounded-lg border border-accent-amber/30 bg-warn-bg px-4 py-2 text-[13px]">
                     <FileUp className="h-4 w-4 shrink-0 text-accent-amber" />
-                    <span className="flex-1 text-ink"><span className="font-semibold text-accent-amber">Nouveau relevé à importer.</span> Ton dernier relevé date du {last.split('-').reverse().join('/')}, il y a plus de 3 mois.</span>
+                    <span className="flex-1 text-ink"><span className="font-medium text-accent-amber">Nouveau relevé à importer.</span> Ton dernier relevé date du {last.split('-').reverse().join('/')}, il y a plus de 3 mois.</span>
                     <button onClick={() => setContractImport(viewEnv.id)} className="btn-primary text-xs">Importer le relevé</button>
                   </div>
                 );
@@ -162,7 +162,7 @@ export default function Breakdowns({ state, set, view, viewEnv, positions, scope
             </section>
           ) : null) },
             { id: 'courbe', label: 'Évolution détaillée', width: 'full' as const, node: (
-            <section className={`${card} px-5 py-4 col-span-full`}>
+            <section className={`${card} px-6 py-4 col-span-full`}>
               {/* Accounts read from statements have their own evolution: left out here. */}
               <PerformanceCurve title={`Évolution · ${viewEnv?.name ?? ''}`} envelopes={state.brokerEnvelopes} dividends={state.dividends}
                 orders={state.brokerOrders.filter((o) => (view === 'all' || o.envelopeId === view) && !fromStatements(state, o.envelopeId))}

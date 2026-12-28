@@ -65,27 +65,27 @@ export default function TodayList({ titles }: { titles: TodayTitle[] }) {
   const prices = usePriceReads((older ? hot : fresh).filter((t) => !t.fund));
   if (!titles.length) return null;
   const row = (t: TodayTitle) => { const it = found![t.symbol]!, place = places[t.symbol], way = WAY[place?.way ?? 'flat'], signs = it.reasons.filter((r) => !place?.near.length || !isLevel(r)), worth = proofs(it, t.fund); return (
-    <li key={t.symbol}><button type="button" onClick={t.open} className={`flex w-full items-center gap-3 rounded-r-xl border-[1.5px] border-l-[4px] border-line bg-bg-hover/50 px-3.5 py-2.5 text-left text-[13.5px] hover:bg-bg-hover ${way[2]}`} title={`Ouvrir la fiche de ${t.name}`}>
+    <li key={t.symbol}><button type="button" onClick={t.open} className={`flex w-full items-center gap-3 rounded-r-xl border-[1.5px] border-l-[4px] border-line bg-bg-hover/50 px-4 py-2 text-left text-[13.5px] hover:bg-bg-hover ${way[2]}`} title={`Ouvrir la fiche de ${t.name}`}>
       <b className="w-[150px] shrink-0 truncate text-ink">{t.name}</b>
-      <span title="Évolution du cours sur les 5 dernières séances" className={`num w-[88px] shrink-0 rounded-full px-2 py-0.5 text-center text-[12px] font-semibold ${way[1]}`}>{place ? `${way[0]} ${pctS(place.pct)}` : '—'}</span>
+      <span title="Évolution du cours sur les 5 dernières séances" className={`num w-[88px] shrink-0 rounded-full px-2 py-0.5 text-center text-[12px] font-medium ${way[1]}`}>{place ? `${way[0]} ${pctS(place.pct)}` : '—'}</span>
       <span className="flex-1 text-ink">{signs.join(' · ')}
-        {!!place?.near.length && <span className={signs.length ? 'mt-0.5 block text-[12.5px] text-ink-muted' : 'block'}><b className="font-semibold">Position :</b> {place.near.join(' · ')}</span>}
-        {worth.map((w) => <span key={w} className="mt-0.5 block text-[12.5px] text-ink-muted"><b className="font-semibold">Ce que vaut ce signe :</b> {w}</span>)}
-        {!t.fund && prices[t.symbol] !== null && <span className="mt-0.5 block text-[12.5px] text-ink-muted"><b className="font-semibold">Prix :</b> {prices[t.symbol] ?? 'lecture des comptes…'}</span>}</span>
+        {!!place?.near.length && <span className={signs.length ? 'mt-0.5 block text-[12.5px] text-ink-muted' : 'block'}><b className="font-medium">Position :</b> {place.near.join(' · ')}</span>}
+        {worth.map((w) => <span key={w} className="mt-0.5 block text-[12.5px] text-ink-muted"><b className="font-medium">Ce que vaut ce signe :</b> {w}</span>)}
+        {!t.fund && prices[t.symbol] !== null && <span className="mt-0.5 block text-[12.5px] text-ink-muted"><b className="font-medium">Prix :</b> {prices[t.symbol] ?? 'lecture des comptes…'}</span>}</span>
       <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11.5px] font-medium ${t.from === 'ligne' ? 'bg-[rgb(var(--band-2))] text-white' : 'border border-line-strong/60 text-ink-muted'}`}>{t.from === 'ligne' ? 'ta ligne' : 'watchlist'}</span>
     </button></li>
   ); };
   return (
-    <section className="rounded-2xl border-[1.5px] border-line-strong/60 bg-bg-card shadow-[0_2px_0_rgb(var(--line)),0_6px_16px_rgb(43_33_24/0.07)] px-5 py-4 sm:px-6" aria-label="À regarder aujourd’hui">
+    <section className="rounded-2xl border-[1.5px] border-line-strong/60 bg-bg-card shadow-[0_2px_0_rgb(var(--line)),0_6px_16px_rgb(43_33_24/0.07)] px-6 py-4" aria-label="À regarder aujourd’hui">
       <h2 className="text-[15px] font-semibold text-ink">À regarder aujourd’hui{found && ` · ${fresh.length} titre${fresh.length > 1 ? 's' : ''} sur ${uniq.length}`}</h2>
       <p className="text-[12.5px] text-ink-muted">Seulement ce qui est nouveau à la dernière séance. Vert ou rouge : le cours a monté ou baissé sur 5 séances. Clique pour ouvrir la fiche.</p>
       {!found ? <Loading text="Lecture des cours…" className="mt-2" /> : (
         <>
-          {fresh.length ? <ul className="mt-3 flex flex-col gap-1.5">{fresh.map(row)}</ul> : <p className="mt-2 text-[13px] text-ink">Rien de nouveau : aucune cassure, aucun grand niveau touché, aucun RSI extrême depuis la séance d’avant.</p>}
+          {fresh.length ? <ul className="mt-3 flex flex-col gap-2">{fresh.map(row)}</ul> : <p className="mt-2 text-[13px] text-ink">Rien de nouveau : aucune cassure, aucun grand niveau touché, aucun RSI extrême depuis la séance d’avant.</p>}
           {standing.length > 0 && (
             <div className="mt-3">
-              <button type="button" aria-expanded={older} onClick={() => setOlder((v) => !v)} className="text-[12.5px] font-semibold text-brand hover:underline">{older ? '▾' : '▸'} Déjà là les jours d’avant · {standing.length} titre{standing.length > 1 ? 's' : ''}</button>
-              <Unfold open={older}><ul className="flex flex-col gap-1.5 pt-2">{standing.map(row)}</ul></Unfold>
+              <button type="button" aria-expanded={older} onClick={() => setOlder((v) => !v)} className="text-[12.5px] font-medium text-brand hover:underline">{older ? '▾' : '▸'} Déjà là les jours d’avant · {standing.length} titre{standing.length > 1 ? 's' : ''}</button>
+              <Unfold open={older}><ul className="flex flex-col gap-2 pt-2">{standing.map(row)}</ul></Unfold>
             </div>
           )}
         </>

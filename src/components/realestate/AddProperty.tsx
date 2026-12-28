@@ -36,18 +36,18 @@ export default function AddProperty({ today, onClose, onAdd }: { today: Date; on
   };
   return (
     <Modal side open onClose={onClose} title="Ajouter un bien" maxWidth="max-w-2xl">
-      <form className="grid gap-5" onSubmit={(e) => { e.preventDefault(); next(); }}>
-        <div className="flex gap-1.5" role="img" aria-label={`Étape ${step + 1} sur 3`}>
+      <form className="grid gap-6" onSubmit={(e) => { e.preventDefault(); next(); }}>
+        <div className="flex gap-2" role="img" aria-label={`Étape ${step + 1} sur 3`}>
           {TITLES.map((t, i) => <i key={t} className="h-[5px] flex-1 overflow-hidden rounded-full bg-line"><i className="block h-full origin-left bg-brand transition-transform duration-300" style={{ transform: `scaleX(${i <= step ? 1 : 0})` }} /></i>)}
         </div>
-        <div ref={box} className="grid min-h-[250px] content-start gap-3.5">
+        <div ref={box} className="grid min-h-[250px] content-start gap-4">
           <h3 className="text-[15px] font-semibold text-ink">{TITLES[step]}</h3>
           {step === 0 && (
-            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               {KINDS.map((k) => (
                 <button key={k} type="button" aria-pressed={f.kind === k} onClick={() => { const form = { ...f, kind: k }; setF(form); go(1, form); }}
-                  className={`rounded-2xl border-[1.5px] bg-bg-card p-3.5 text-left transition-[translate,border-color] hover:-translate-y-0.5 hover:border-brand ${f.kind === k ? 'border-brand' : 'border-line'}`}>
-                  <House kind={k} share={0.55} className="h-[76px] w-full" /><b className="mt-1 block text-sm font-semibold text-ink">{k}</b>
+                  className={`rounded-2xl border-[1.5px] bg-bg-card p-4 text-left transition-[translate,border-color] hover:-translate-y-0.5 hover:border-brand ${f.kind === k ? 'border-brand' : 'border-line'}`}>
+                  <House kind={k} share={0.55} className="h-[76px] w-full" /><b className="mt-1 block text-sm font-medium text-ink">{k}</b>
                 </button>
               ))}
             </div>
@@ -63,7 +63,7 @@ export default function AddProperty({ today, onClose, onAdd }: { today: Date; on
             </div>
           )}
           {step === 2 && <>
-            <label className="flex cursor-pointer items-center gap-2.5 text-[14.5px] text-ink"><input type="checkbox" checked={f.hasLoan} onChange={(e) => { setError(null); setF({ ...f, hasLoan: e.target.checked }); }} className="h-[18px] w-[18px] accent-brand" />Acheté avec un crédit</label>
+            <label className="flex cursor-pointer items-center gap-2 text-[14.5px] text-ink"><input type="checkbox" checked={f.hasLoan} onChange={(e) => { setError(null); setF({ ...f, hasLoan: e.target.checked }); }} className="h-[18px] w-[18px] accent-brand" />Acheté avec un crédit</label>
             {f.hasLoan && <>
               <div className="grid gap-3 min-[420px]:grid-cols-2">
                 <UnitInput autoFocus label="Montant emprunté" value={f.loanInitialCapital} onChange={put('loanInitialCapital')} />
@@ -74,7 +74,7 @@ export default function AddProperty({ today, onClose, onAdd }: { today: Date; on
                 <UnitInput label="Assurance par mois" value={f.loanMonthlyInsurance} onChange={put('loanMonthlyInsurance')} />
               </div>
               {paid > 0 && (
-                <div className={`${DASH_FRAME} num amount-boxes gap-x-8 gap-y-2 px-[18px] py-3.5`}>
+                <div className={`${DASH_FRAME} num amount-boxes gap-x-8 gap-y-2 px-4 py-4`}>
                   <div><div className="text-[13px] text-ink-muted">Par mois</div><div className="font-display text-[22px] font-semibold text-ink">{eur(paid + toNum(f.loanMonthlyInsurance))}</div></div>
                   {!loanError(f) && <div><div className="text-[13px] text-ink-muted">Reste à rembourser aujourd’hui</div><div className="font-display text-[22px] font-semibold text-ink">{eur0(preview.remainingCredit)}</div></div>}
                 </div>

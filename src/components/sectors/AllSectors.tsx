@@ -32,9 +32,9 @@ export default function AllSectors({ view, subs, period, picked, onPick }: { vie
             .map((s) => ({ key: subKey(s), name: s.sub.name, hint: s.sub.label, gap: gapOf(s)! }));
           return (
             <section key={l.name} aria-label={SECTORS[l.name].short} className={`${DASH_FRAME} mb-4 break-inside-avoid px-3 py-3`}>
-              <div className="num mb-1 flex items-baseline justify-between border-b border-line-soft px-2 pb-1.5">
+              <div className="num mb-1 flex items-baseline justify-between border-b border-line-soft px-2 pb-2">
                 <h2 className="text-[15px] font-semibold text-ink">{SECTORS[l.name].short}</h2>
-                <span className="text-[12.5px] text-ink-muted">secteur entier <b className={`ml-1 text-[15px] font-semibold ${gap >= 0 ? 'text-gain' : 'text-accent-red'}`}>{signed(gap)}</b></span>
+                <span className="text-[12.5px] text-ink-muted">secteur entier <b className={`ml-1 text-[15px] font-medium ${gap >= 0 ? 'text-gain' : 'text-accent-red'}`}>{signed(gap)}</b></span>
               </div>
               {rows.length ? <SubBars rows={rows} max={max} picked={picked} onPick={(k) => onPick(k === picked ? null : k)} under={under} />
                 : <p className="px-2 py-1 text-[13px] text-ink-muted">{subs ? 'Cours du détail non lus.' : 'Lecture des cours…'}</p>}

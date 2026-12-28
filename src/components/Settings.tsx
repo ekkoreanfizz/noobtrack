@@ -44,7 +44,7 @@ export default function Settings({
 
 
   return (
-    <div className="mx-auto flex max-w-page flex-col gap-5">
+    <div className="mx-auto flex max-w-page flex-col gap-6">
       <h1 className="font-display text-[22px] font-semibold text-ink">Réglages</h1>
       <PageTabs label="Réglages" tabs={TABS} value={tab} onChange={setTab} />
 
@@ -66,18 +66,18 @@ export default function Settings({
 
       {/* Réglages avancés : rarement utiles, gardés pour corriger un cas particulier à la main. */}
       <details className="group card">
-        <summary className="cursor-pointer list-none px-5 py-4 sm:px-6">
+        <summary className="cursor-pointer list-none px-6 py-4">
           <span className="text-[15px] font-semibold text-ink">Réglages avancés</span>
           <span className="ml-2 text-[13px] text-ink-muted">fiscalité par enveloppe, barème détaillé, catégories du budget</span>
           <span className="float-right text-ink-muted transition group-open:rotate-90">›</span>
         </summary>
-        <div className="flex flex-col gap-5 border-t border-line p-4 sm:p-5">
+        <div className="flex flex-col gap-6 border-t border-line p-4 sm:p-6">
           <p className="text-[13px] text-ink-muted">Ces valeurs suivent déjà les taux officiels (« Taux et barèmes » ci-dessus). Ne les change que pour un cas particulier.</p>
       {/* Fiscalité des enveloppes */}
       <Panel
         title="Fiscalité des enveloppes"
         subtitle="Taux de flat tax (PFU) et cotisations sociales par type d'enveloppe"
-        bodyClass="p-5"
+        bodyClass="p-6"
       >
         <div className="flex items-start gap-2 rounded-lg bg-bg-hover p-3 text-xs text-ink-faint mb-4">
           <Percent className="h-4 w-4 shrink-0 mt-0.5" />
@@ -92,11 +92,11 @@ export default function Settings({
           <table className="w-full text-sm">
             <thead>
               <tr className="text-ink-faint border-b border-line-soft">
-                <th className="text-left font-semibold uppercase text-[11px] tracking-wider py-2.5">Enveloppe</th>
-                <th className="text-right font-semibold uppercase text-[11px] tracking-wider py-2.5">Flat Tax / Impôt (%)</th>
-                <th className="text-right font-semibold uppercase text-[11px] tracking-wider py-2.5">Cotisations sociales (%)</th>
-                <th className="text-right font-semibold uppercase text-[11px] tracking-wider py-2.5">TTF (%)</th>
-                <th className="text-right font-semibold uppercase text-[11px] tracking-wider py-2.5">Total PFU (%)</th>
+                <th className="text-left font-medium text-[12.5px] py-2">Enveloppe</th>
+                <th className="text-right font-medium text-[12.5px] py-2">Flat Tax / Impôt (%)</th>
+                <th className="text-right font-medium text-[12.5px] py-2">Cotisations sociales (%)</th>
+                <th className="text-right font-medium text-[12.5px] py-2">TTF (%)</th>
+                <th className="text-right font-medium text-[12.5px] py-2">Total PFU (%)</th>
               </tr>
             </thead>
             <tbody>
@@ -105,8 +105,8 @@ export default function Settings({
                 const total = cfg.flatTax + cfg.socialContrib;
                 return (
                   <tr key={kind} className="border-b border-line-soft hover:bg-bg-hover transition">
-                    <td className="py-2.5 font-medium text-ink">{kind}</td>
-                    <td className="py-2.5 text-right">
+                    <td className="py-2 font-medium text-ink">{kind}</td>
+                    <td className="py-2 text-right">
                       <DecimalInput
                         step="0.1"
                         value={cfg.flatTax}
@@ -114,7 +114,7 @@ export default function Settings({
                         className="input-base w-24 text-right num"
                       />
                     </td>
-                    <td className="py-2.5 text-right">
+                    <td className="py-2 text-right">
                       <DecimalInput
                         step="0.1"
                         value={cfg.socialContrib}
@@ -122,7 +122,7 @@ export default function Settings({
                         className="input-base w-24 text-right num"
                       />
                     </td>
-                    <td className="py-2.5 text-right">
+                    <td className="py-2 text-right">
                       <DecimalInput
                         step="0.01"
                         value={cfg.ttf}
@@ -130,7 +130,7 @@ export default function Settings({
                         className="input-base w-24 text-right num"
                       />
                     </td>
-                    <td className="num py-2.5 text-right font-semibold text-ink">{fr(total, 1)}&nbsp;%</td>
+                    <td className="num py-2 text-right font-medium text-ink">{fr(total, 1)}&nbsp;%</td>
                   </tr>
                 );
               })}
@@ -146,18 +146,18 @@ export default function Settings({
       <Panel
         title="Catégories de dépenses"
         subtitle="Ajoutez vos propres catégories pour le budget — elles apparaîtront dans les listes déroulantes"
-        bodyClass="p-5"
+        bodyClass="p-6"
         right={<Tag className="h-4 w-4 text-brand" />}
       >
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div>
-            <h4 className="text-sm font-semibold text-ink mb-3">Dépenses fixes</h4>
+            <h4 className="text-sm font-medium text-ink mb-3">Dépenses fixes</h4>
             <div className="flex flex-wrap gap-2 mb-3">
               {BUDGET_FIXED_EXPENSE_CATEGORIES.map((c) => (
                 <span key={c} className="chip bg-bg-hover text-ink-muted border border-line-soft">{c}</span>
               ))}
               {state.customFixedCategories.map((c) => (
-                <span key={c} className="chip bg-brand-glow text-brand border border-brand/30 inline-flex items-center gap-1.5">
+                <span key={c} className="chip bg-brand-glow text-brand border border-brand/30 inline-flex items-center gap-2">
                   {c}
                   <button onClick={() => set((p) => ({ ...p, customFixedCategories: p.customFixedCategories.filter((x) => x !== c) }))} className="hover:text-accent-red transition">
                     <Trash2 className="h-3 w-3" />
@@ -168,13 +168,13 @@ export default function Settings({
             <AddCategoryInput onAdd={(name) => set((p) => ({ ...p, customFixedCategories: [...p.customFixedCategories, name] }))} existing={[...BUDGET_FIXED_EXPENSE_CATEGORIES, ...state.customFixedCategories]} />
           </div>
           <div>
-            <h4 className="text-sm font-semibold text-ink mb-3">Dépenses courantes</h4>
+            <h4 className="text-sm font-medium text-ink mb-3">Dépenses courantes</h4>
             <div className="flex flex-wrap gap-2 mb-3">
               {BUDGET_VARIABLE_EXPENSE_CATEGORIES.map((c) => (
                 <span key={c} className="chip bg-bg-hover text-ink-muted border border-line-soft">{c}</span>
               ))}
               {state.customVariableCategories.map((c) => (
-                <span key={c} className="chip bg-brand-glow text-brand border border-brand/30 inline-flex items-center gap-1.5">
+                <span key={c} className="chip bg-brand-glow text-brand border border-brand/30 inline-flex items-center gap-2">
                   {c}
                   <button onClick={() => set((p) => ({ ...p, customVariableCategories: p.customVariableCategories.filter((x) => x !== c) }))} className="hover:text-accent-red transition">
                     <Trash2 className="h-3 w-3" />

@@ -3,6 +3,7 @@
  * on 52 weeks, how much it moves, its worst fall, the 20/50-day averages, the RSI, the volume, and a
  * fixed-rule reading of the last big move. No AI, no advice: every sentence comes from the rules below.
  */
+import { nextTry } from '@/again';
 import { readPart, writePart } from '@/keptCloses';
 import { dayOf, type ClosesInfo } from '@/lineCloses';
 
@@ -26,29 +27,31 @@ export function fetchCandles(tickers: string[], maxAge = HALF_HOUR, range: '5y' 
   const p = Promise.all(chunks.map((c) => fetch('/api/historique', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tickers: c, range }) })
     .then(async (r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return ((await r.json()).results ?? {}) as CandleResults; })))
     .then((parts) => Object.assign({}, ...parts) as CandleResults);
-  p.catch(() => cache.delete(key));
-  cache.set(key, { at: Date.now(), p });
+  const mine = { at: Date.now(), p }, drop = () => { if (cache.get(key) === mine) cache.delete(key); };
+  // Nothing read: not kept, the next one asks again.
+  p.then((r) => { if (Object.values(r).every((x) => 'error' in x)) drop(); }, drop);
+  cache.set(key, mine);
   return p;
 }
 
 /** Candles as kept on this computer: columns, three times smaller. */
-interface Columns { ccy: string | null; d: string[]; o: (number | undefined)[]; c: number[]; h: number[]; l: number[]; v: (number | null)[] }
-const toColumns = (ccy: string | null, p: Candle[]): Columns => ({ ccy, d: p.map((x) => x.date), o: p.map((x) => x.open), c: p.map((x) => x.close), h: p.map((x) => x.high), l: p.map((x) => x.low), v: p.map((x) => x.volume) });
-const toCandles = (k: Columns): Candle[] => k.d.map((date, i) => ({ date, open: k.o[i] ?? undefined, close: k.c[i], high: k.h[i], low: k.l[i], volume: k.v[i] }));
+export interface Columns { ccy: string | null; d: string[]; o: (number | undefined)[]; c: number[]; h: number[]; l: number[]; v: (number | null)[] }
+export const toColumns = (ccy: string | null, p: Candle[]): Columns => ({ ccy, d: p.map((x) => x.date), o: p.map((x) => x.open), c: p.map((x) => x.close), h: p.map((x) => x.high), l: p.map((x) => x.low), v: p.map((x) => x.volume) });
+export const toCandles = (k: Columns): Candle[] => k.d.map((date, i) => ({ date, open: k.o[i] ?? undefined, close: k.c[i], high: k.h[i], low: k.l[i], volume: k.v[i] }));
 
 /** Readings already kept: several cards of a sheet share one. */
 const written = new WeakSet<Promise<CandleResults>>();
 
-/** The candles of a title's sheet: the last ones known at once, then the new ones when they are read. Returns what stops it. */
+/** The candles of a title's sheet: the last ones known at once, then the new ones when they are read (tried again after a failure). Returns what stops it. */
 export function watchCandles(symbol: string, range: '10y' | 'max', to: { got: (points: Candle[], currency: string | null, info: ClosesInfo) => void; failed: () => void }): () => void {
-  let live = true;
-  void (async () => {
+  let live = true, timer: ReturnType<typeof setTimeout> | undefined;
+  const read = async (n: number) => {
     const hit = cache.get(`${range}:${symbol}`), name = `cours|${range}|${symbol}`;
     const kept = hit && Date.now() - hit.at < HALF_HOUR ? null : await readPart<Columns>(name);
     const before = kept && kept.value.d.length ? { pts: toCandles(kept.value), ccy: kept.value.ccy } : null;
     const old = kept && dayOf(kept.at) < dayOf(Date.now()) ? dayOf(kept.at) : null;
     if (!live) return;
-    if (before) to.got(before.pts, before.ccy, { old, failed: false });
+    if (before && !n) to.got(before.pts, before.ccy, { old, failed: false });
     if (kept && before && Date.now() - kept.at < HALF_HOUR) return;
     try {
       const x = (await fetchCandles([symbol], undefined, range))[symbol];
@@ -58,9 +61,15 @@ export function watchCandles(symbol: string, range: '10y' | 'max', to: { got: (p
       const reading = cache.get(`${range}:${symbol}`)?.p;
       if (reading && !written.has(reading)) { written.add(reading); void writePart(name, toColumns(x.currency, x.points)); }
       if (live) to.got(same ? before!.pts : x.points, x.currency, { old: null, failed: false });
-    } catch { if (live) { if (before) to.got(before.pts, before.ccy, { old, failed: true }); else to.failed(); } }
-  })();
-  return () => { live = false; };
+    } catch {
+      if (!live) return;
+      if (before) to.got(before.pts, before.ccy, { old, failed: true }); else to.failed();
+      const wait = nextTry(n);
+      if (wait) timer = setTimeout(() => void read(n + 1), wait);
+    }
+  };
+  void read(0);
+  return () => { live = false; clearTimeout(timer); };
 }
 
 export const lastYear = (pts: Candle[]) => pts.slice(-YEAR);
@@ -191,6 +200,11 @@ export function sentenceOf(x: Pick<Reading, 'pct' | 'sma20' | 'sma50' | 'broke' 
   if (x.rsi !== null && x.rsi <= 30) s += ' ; le titre est proche de « survendu » (RSI bas)';
   else if (x.rsi !== null && x.rsi >= 70) s += ' ; le titre est proche de « suracheté » (RSI haut)';
   return `${s}. À confirmer à la clôture des prochains jours.`;
+}
+
+/** Were these orders really passed on their date? Not when a price is more than 8 % away from that day's close (the average cost of a bank, typed later). */
+export function datedOrders(orders: { date: string; px: number }[], pts: { date: string; close: number }[]): boolean {
+  return orders.every((o) => { let c: number | null = null; for (const p of pts) { if (p.date > o.date) break; c = p.close; } return c === null || Math.abs(o.px / c - 1) <= 0.08; });
 }
 
 /**

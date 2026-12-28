@@ -5,7 +5,7 @@ import { eur0, isoLocal } from '@/format';
 import { readXlsx } from '@/import/xlsxRead';
 import { mergeImport, parseValuablesTable, type ImportLine } from '@/import/valuablesImport';
 
-const lbl = 'mb-1.5 block text-[12.5px] text-ink-muted';
+const lbl = 'mb-2 block text-[12.5px] text-ink-muted';
 const todayIso = () => isoLocal();
 const monthsAgo = (n: number) => { const d = new Date(); d.setMonth(d.getMonth() - n); return d.toISOString().slice(0, 10); };
 

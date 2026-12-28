@@ -54,7 +54,7 @@ export default function SectorCurve({ pts, market, period, name }: { pts: Candle
       ))}
       <polyline points={path('market')} fill="none" strokeWidth="2" className="stroke-second" opacity=".75" />
       <polyline points={path('sector')} fill="none" strokeWidth="2.6" className="stroke-brand" />
-      <text x={X1 + 8} y={ys + 4} className="fill-ink text-[12.5px] font-bold">{name.length > 9 ? 'Secteur' : name} {signed(end.sector)}{'\u00a0'}%</text>
+      <text x={X1 + 8} y={ys + 4} className="fill-ink text-[12.5px] font-medium">{name.length > 9 ? 'Secteur' : name} {signed(end.sector)}{'\u00a0'}%</text>
       <text x={X1 + 8} y={ym + 4} className={axis}>Marché {signed(end.market)}{'\u00a0'}%</text>
     </svg>
   );

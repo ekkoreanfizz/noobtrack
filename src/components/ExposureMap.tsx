@@ -114,7 +114,7 @@ export default function ExposureMap({ positions, holdings, hover, onHover, conti
         <div role="group" aria-label="Cadrage de la carte" className="flex rounded-lg bg-bg-hover p-0.5 text-xs">
           {(['monde', 'europe'] as Zoom[]).map((z) => (
             <button key={z} onClick={() => setZoom(z)} aria-pressed={zoom === z}
-              className={`rounded-md px-2.5 py-1 transition ${zoom === z ? 'bg-bg-card font-semibold text-ink shadow-sm' : 'text-ink-muted hover:text-ink'}`}>
+              className={`rounded-md px-2 py-1 transition ${zoom === z ? 'bg-bg-card font-medium text-ink shadow-sm' : 'text-ink-muted hover:text-ink'}`}>
               {z === 'monde' ? 'Monde' : 'Europe'}
             </button>
           ))}
@@ -147,8 +147,8 @@ export default function ExposureMap({ positions, holdings, hover, onHover, conti
             lines={[...byCountry.get(bubble.c)!.lines].map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value)} />
         )}
       </div>
-      <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-ink-muted">
-        <span className="flex items-center gap-1.5">
+      <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-ink-muted">
+        <span className="flex items-center gap-2">
           0&nbsp;%
           <span className="h-2 w-28 rounded" style={{ background: `linear-gradient(90deg, ${blueAt(0)}, ${blueAt(0.5)}, ${blueAt(1)})` }} />
           {fr((max / total) * 100, 0)}&nbsp;%
@@ -161,11 +161,11 @@ export default function ExposureMap({ positions, holdings, hover, onHover, conti
             {contList.map(([c, v]) => <div key={c} title={`${c} : ${fr((v / total) * 100, 1)} %`} style={{ width: `${(v / total) * 100}%`, background: CONTINENT_COLORS[c] }} />)}
             {unknown > 0.005 && <div title={`Non renseigné : ${fr((unknown / total) * 100, 1)} %`} style={{ width: `${(unknown / total) * 100}%`, background: 'rgb(var(--cash) / 0.45)' }} />}
           </div>
-          <div className="num mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-muted">
+          <div className="num mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-muted">
             {contList.map(([c, v]) => (
-              <span key={c} className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-sm" style={{ background: CONTINENT_COLORS[c] }} />{c} <span className="text-ink">{fr((v / total) * 100, 1)}&nbsp;%</span></span>
+              <span key={c} className="flex items-center gap-2"><span className="h-2 w-2 rounded-sm" style={{ background: CONTINENT_COLORS[c] }} />{c} <span className="text-ink">{fr((v / total) * 100, 1)}&nbsp;%</span></span>
             ))}
-            {unknown > 0.005 && <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-sm" style={{ background: 'rgb(var(--cash) / 0.45)' }} />Non renseigné <span className="text-ink">{fr((unknown / total) * 100, 1)}&nbsp;%</span></span>}
+            {unknown > 0.005 && <span className="flex items-center gap-2"><span className="h-2 w-2 rounded-sm" style={{ background: 'rgb(var(--cash) / 0.45)' }} />Non renseigné <span className="text-ink">{fr((unknown / total) * 100, 1)}&nbsp;%</span></span>}
           </div>
         </div>
       )}

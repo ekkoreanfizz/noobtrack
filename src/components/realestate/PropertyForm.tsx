@@ -27,7 +27,7 @@ export default function PropertyForm({ asset, fixCredit, today, onClose, onSave 
   };
   return (
     <Modal side open onClose={onClose} title="Modifier le bien" maxWidth="max-w-2xl">
-      <form className="flex flex-col gap-5" onSubmit={(e) => { e.preventDefault(); save(); }}>
+      <form className="flex flex-col gap-6" onSubmit={(e) => { e.preventDefault(); save(); }}>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <label className="block"><span className={label}>Nom</span><input value={f.name} onChange={(e) => put({ name: e.target.value })} className="input-base w-full" /></label>
           <label className="block"><span className={label}>Type</span>
@@ -40,8 +40,8 @@ export default function PropertyForm({ asset, fixCredit, today, onClose, onSave 
           {num('monthlyCharges', 'Charges par mois', '€', '', 'Copro, taxe foncière divisée par 12…')}
         </div>
         <div className="border-t-[1.5px] border-line pt-4">
-          <label className="flex cursor-pointer items-center gap-2.5">
-            <input type="checkbox" checked={f.hasLoan} onChange={(e) => put({ hasLoan: e.target.checked })} className="h-4 w-4 accent-brand" /><span className="text-sm font-semibold text-ink">Acheté avec un crédit</span></label>
+          <label className="flex cursor-pointer items-center gap-2">
+            <input type="checkbox" checked={f.hasLoan} onChange={(e) => put({ hasLoan: e.target.checked })} className="h-4 w-4 accent-brand" /><span className="text-sm font-medium text-ink">Acheté avec un crédit</span></label>
           {f.hasLoan && (
             <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
               {changed && <p className="text-[13px] text-ink-muted sm:col-span-2">Ton prêt depuis {changed.how === 'rachat' ? 'le rachat' : 'la renégociation'} de {monthName(changed.until)}. Pour revenir au prêt d’avant : menu ⋯, « Retirer le dernier changement de prêt ».</p>}
@@ -52,12 +52,12 @@ export default function PropertyForm({ asset, fixCredit, today, onClose, onSave 
                 <input type="month" disabled={!!changed} value={f.loanStart || f.purchaseDate.slice(0, 7)} onChange={(e) => put({ loanStart: e.target.value })} className="input-base w-full disabled:opacity-60" /></label>
               {num('loanMonthlyPayment', 'Mensualité, sans l’assurance', '€', monthly > 0 ? fr(monthly, 2) : '', monthly > 0 && !f.loanMonthlyPayment ? `Calculée : ${eur(monthly)}. Mets celle de ton offre si elle diffère.` : undefined)}
               {num('loanMonthlyInsurance', 'Assurance par mois')}
-              <div className="rounded-lg bg-bg-base p-3.5 sm:col-span-2">
-                <div className="num flex flex-wrap items-baseline justify-between gap-x-3"><span className="text-[13px] text-ink-muted">Capital restant dû au 1ᵉʳ {monthName(first)}</span><span className="font-semibold text-ink">{eur(preview.remainingCredit)}</span></div>
+              <div className="rounded-lg bg-bg-base p-4 sm:col-span-2">
+                <div className="num flex flex-wrap items-baseline justify-between gap-x-3"><span className="text-[13px] text-ink-muted">Capital restant dû au 1ᵉʳ {monthName(first)}</span><span className="font-medium text-ink">{eur(preview.remainingCredit)}</span></div>
                 <label className="mt-2 flex cursor-pointer items-center gap-2 text-[13px] text-ink">
                   <input type="checkbox" checked={f.fix} onChange={(e) => put({ fix: e.target.checked, fixDate: f.fixDate || first, fixValue: f.fixValue || numStr(+preview.remainingCredit.toFixed(2)) })} className="h-4 w-4 accent-brand" />Corriger avec mon tableau d’amortissement</label>
                 {f.fix && (
-                  <div className="mt-2.5 grid grid-cols-2 gap-3">
+                  <div className="mt-3 grid grid-cols-2 gap-3">
                     {num('fixValue', 'Capital restant dû')}
                     <label className="block"><span className={label}>À la date du</span><input type="date" value={f.fixDate} min={changed ? `${changed.until}-01` : undefined} onChange={(e) => put({ fixDate: e.target.value })} className="input-base w-full" /></label>
                   </div>

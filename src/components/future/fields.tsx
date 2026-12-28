@@ -7,9 +7,9 @@ export const str = (v?: number) => (v === undefined ? '' : String(v).replace('.'
 /** A question and its answer on one line, or the field to type it. */
 export function Answer({ label, hint, help, value }: { /** Explained when the pointer is over the « ? ». */ help?: string; label: string; hint?: ReactNode; value: string }) {
   return (
-    <div className="num flex items-center justify-between gap-4 border-b-[1.5px] border-line-soft py-2.5 last:border-0">
+    <div className="num flex items-center justify-between gap-4 border-b-[1.5px] border-line-soft py-2 last:border-0">
       <span className="text-[14px] text-ink">{label}{help && <Help text={help} />}{hint && <span className="block text-[12.5px] text-ink-muted">{hint}</span>}</span>
-      <b className="shrink-0 text-[14px] font-semibold text-ink">{value}</b>
+      <b className="shrink-0 text-[14px] font-medium text-ink">{value}</b>
     </div>
   );
 }
@@ -28,7 +28,7 @@ export function NumberRow({ label, hint, help, unit, fields }: { help?: string; 
   return (
     <div className="flex items-center justify-between gap-4 border-b-[1.5px] border-line-soft py-2 last:border-0">
       <span className="text-[14px] text-ink">{label}{help && <Help text={help} />}{hint && <span className="block text-[12.5px] text-ink-muted">{hint}</span>}</span>
-      <span className="flex shrink-0 items-center gap-1.5">{fields.map((f) => <SmallNumber key={f.key} label={f.label} value={f.value} onChange={f.onChange} />)}<span className="text-[12.5px] text-ink-muted">{unit}</span></span>
+      <span className="flex shrink-0 items-center gap-2">{fields.map((f) => <SmallNumber key={f.key} label={f.label} value={f.value} onChange={f.onChange} />)}<span className="text-[12.5px] text-ink-muted">{unit}</span></span>
     </div>
   );
 }
@@ -38,12 +38,12 @@ function SmallNumber({ label, value, onChange }: { label: string; value: number;
 }
 export function Choice<T extends string | number>({ label, options, value, onPick }: { label: string; options: { id: T; label: string }[]; value: T | undefined; onPick: (v: T) => void }) {
   return (
-    <div role="group" aria-label={label} className="border-b-[1.5px] border-line-soft py-2.5 last:border-0">
+    <div role="group" aria-label={label} className="border-b-[1.5px] border-line-soft py-2 last:border-0">
       <div className="text-[14px] text-ink">{label}</div>
-      <div className="mt-2 flex flex-wrap gap-1.5">
+      <div className="mt-2 flex flex-wrap gap-2">
         {options.map((o) => (
           <button key={o.id} type="button" aria-pressed={value === o.id} onClick={() => onPick(o.id)}
-            className={`num rounded-full border-[1.5px] px-3 py-1 text-[13px] ${value === o.id ? 'border-brand bg-brand font-semibold text-white' : 'border-line-strong/60 bg-bg-card text-ink hover:bg-bg-hover'}`}>{o.label}</button>
+            className={`num rounded-full border-[1.5px] px-3 py-1 text-[13px] ${value === o.id ? 'border-brand bg-brand font-medium text-on-brand' : 'border-line-strong/60 bg-bg-card text-ink hover:bg-bg-hover'}`}>{o.label}</button>
         ))}
       </div>
     </div>

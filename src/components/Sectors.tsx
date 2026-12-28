@@ -20,11 +20,12 @@ import AllSectors from '@/components/sectors/AllSectors';
 import SectorTable from '@/components/sectors/SectorTable';
 import RotationMap from '@/components/sectors/RotationMap';
 import SectorSheet from '@/components/sectors/SectorSheet';
+import Retry from '@/components/Retry';
 import { dayMonth } from '@/chartDates';
 import { isoLocal } from '@/format';
 import { useBreadth } from '@/useBreadth';
 
-const btn = (on: boolean) => `rounded-lg border px-3 py-1 text-[12.5px] ${on ? 'border-brand bg-brand font-semibold text-on-brand' : 'border-line text-ink-muted hover:bg-bg-hover hover:text-ink'}`;
+const btn = (on: boolean) => `rounded-lg border px-3 py-1 text-[12.5px] ${on ? 'border-brand bg-brand font-medium text-on-brand' : 'border-line text-ink-muted hover:bg-bg-hover hover:text-ink'}`;
 
 /**
  * « Secteurs »: the 11 big sectors, which start again, which drop, and whether they are dear. One period for the
@@ -61,7 +62,7 @@ export default function Sectors({ state }: { state: AppState }) {
   const choosePeriod = (p: SectorPeriod) => setPeriod(p);
 
   return (
-    <div className="mx-auto flex max-w-page flex-col gap-4">
+    <div className="mx-auto flex max-w-page flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-display text-[22px] font-semibold text-ink">Secteurs</h1>
@@ -81,7 +82,7 @@ export default function Sectors({ state }: { state: AppState }) {
         </div>
       </div>
 
-      {unread && <p className="rounded-lg bg-warn-bg px-4 py-3 text-[13px] text-ink">Les cours des secteurs n’ont pas pu être lus (connexion ou Yahoo Finance indisponible). Réessaie plus tard.</p>}
+      {unread && <p className="rounded-lg bg-warn-bg px-4 py-3 text-[13px] text-ink">Les cours des secteurs n’ont pas pu être lus (connexion ou Yahoo Finance indisponible). <Retry /></p>}
       {!unread && !view && <Loading text="Lecture des cours des secteurs…" className={`${DASH_FRAME} px-6 py-7`} rows={5} />}
       {view && line && detail && (
         <>

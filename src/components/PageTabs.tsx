@@ -4,7 +4,7 @@ export default function PageTabs<T extends string>({ label, tabs, value, onChang
     <div role="tablist" aria-label={label} className="flex flex-wrap border-b-[1.5px] border-line">
       {tabs.map((t) => (
         <button key={t.id} type="button" role="tab" aria-selected={t.id === value} onClick={() => onChange(t.id)}
-          className={`-mb-[1.5px] border-b-[3px] px-4 pb-2.5 pt-1 text-[14.5px] ${t.id === value ? 'border-brand font-semibold text-ink' : 'border-transparent font-medium text-ink-muted hover:border-line-strong/60'}`}>{t.label}</button>
+          className={`-mb-[1.5px] border-b-[3px] px-4 pb-3 pt-1 text-[14.5px] ${t.id === value ? 'border-brand font-semibold text-ink' : 'border-transparent font-medium text-ink-muted hover:border-line-strong/60'}`}>{t.label}</button>
       ))}
     </div>
   );

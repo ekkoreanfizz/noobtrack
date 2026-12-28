@@ -1,6 +1,6 @@
 import { computePositions } from '@/positions';
 import { realizedGains } from '@/realized';
-import { sma, rsi, range52, maxDrawdown, riskOf, sentenceOf, versusFund, readingAt, bigMoves, type Candle } from '@/priceStats';
+import { sma, rsi, range52, maxDrawdown, riskOf, sentenceOf, versusFund, datedOrders, readingAt, bigMoves, type Candle } from '@/priceStats';
 import { lineTwo, indexTwo, versusMarket } from '@/recapText';
 import { marketKindOf } from '@/newsKind';
 import { investGain, postOf, periodFrom, showPct } from '@/netWorthPeriod';
@@ -61,6 +61,8 @@ eq('lecture : volume × 3', rd.volumeRatio, 3);
 eq('lecture : phrase', rd.sentence.startsWith('Cassure du plus bas de 20 séances avec un volume élevé'), true);
 eq('phrase : toujours « à confirmer »', sentenceOf({ pct: 5, sma20: 'au-dessus', sma50: 'au-dessus', broke: null, rsi: 75, volumeRatio: null }).endsWith('À confirmer à la clôture des prochains jours.'), true);
 // Même argent dans un ETF Monde : achat 1 000 € quand l'ETF vaut 10, il vaut 12 → +20 %
+eq('achat au cours du jour', datedOrders([{ date: '2026-12-10', px: 36 }], [{ date: '2026-12-10', close: 36.22 }]), true);
+eq('PRU repris plus tard', datedOrders([{ date: '2026-12-10', px: 30 }], [{ date: '2026-12-10', close: 36.22 }]), false);
 const vs = versusFund([{ date: '2026-01-05', side: 'buy', amount: 1000, qty: 10 }], 900, [{ date: '2026-01-05', close: 10 }, { date: '2026-12-15', close: 12 }])!;
 eq('ETF Monde : +20 %', vs.fund, 20);
 eq('ta ligne : −10 %', vs.line, -10);

@@ -2,6 +2,7 @@
 import json, os, sys, time, datetime; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from seed import seed
 from playwright.sync_api import sync_playwright
+SOON = 6  # Yahoo ne répond pas pendant ces mesures : la courbe ne peut venir que de l’ordinateur, seule la vitesse de la machine de test varie
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'out')
 ok = lambda name, cond, more='': print('OK' if cond else 'KO', name, '' if cond else more)
 today = datetime.date.today(); days = [today - datetime.timedelta(days=i) for i in range(5 * 365, -1, -1)]; days = [d.isoformat() for d in days if d.weekday() < 5]
@@ -30,11 +31,11 @@ with sync_playwright() as p:
     pg.wait_for_timeout(1500)
     # Le lendemain : Yahoo tarde à répondre
     n = pg.evaluate(AGE, 864e5); ok('cours gardés', n >= 8, str(n))
-    asked.clear(); mode['hold'] = True; pg.reload(); invest(pg); s = timed(pg, curve); ok('bande : courbe tout de suite', s < 2, f'{s:.1f} s')
+    asked.clear(); mode['hold'] = True; pg.reload(); invest(pg); s = timed(pg, curve); ok('bande : courbe tout de suite', s < SOON, f'{s:.1f} s')
     ok('bande : jour des cours écrit', band.get_by_text('mise à jour en cours').count() == 1)
     os.makedirs(OUT, exist_ok=True); pg.screenshot(path=f'{OUT}/cours_gardes.png')
-    pg.get_by_role('tab', name='Performance').click(); s = timed(pg, perf.locator('.recharts-line')); ok('Performance : courbe tout de suite', s < 2, f'{s:.1f} s')
-    pg.get_by_role('tab', name='Mon risque').click(); s = timed(pg, pg.get_by_label('Jusqu’où tes placements sont descendus').locator('.recharts-surface')); ok('Mon risque : courbe tout de suite', s < 2, f'{s:.1f} s')
+    pg.get_by_role('tab', name='Performance').click(); s = timed(pg, perf.locator('.recharts-line')); ok('Performance : courbe tout de suite', s < SOON, f'{s:.1f} s')
+    pg.get_by_role('tab', name='Mon risque').click(); s = timed(pg, pg.get_by_label('Jusqu’où tes placements sont descendus').locator('.recharts-surface')); ok('Mon risque : courbe tout de suite', s < SOON, f'{s:.1f} s')
     ok('Yahoo n’a encore rien répondu', len(held) > 0); mode['hold'] = False
     for r in held: answer(r)
     pg.get_by_role('tab', name='Performance').click(); perf.locator('.recharts-line').first.wait_for(); pg.get_by_text('mise à jour en cours').first.wait_for(state='detached', timeout=15000); ok('mis à jour ensuite, sans rien faire', True)

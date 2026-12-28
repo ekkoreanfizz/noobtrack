@@ -1,5 +1,6 @@
 import { store } from '@/store';
 import { useEffect, useMemo, useState } from 'react';
+import { useRetry } from '@/useRetry';
 import bundled from '../agenda.json';
 import type { AppState } from '@/types';
 import { buildAgenda, followedOf, isoOf, validOfficial, type Official, type ResultDate } from '@/agenda';
@@ -29,11 +30,12 @@ export function useAgenda(state: AppState) {
   }, [state.holdings, mine, watch]);
   const tickers = followed.map((c) => c.ticker).sort().join(',');
   const [read, setRead] = useState<Kept | null>(kept);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState(false), again = useRetry();
   useEffect(() => {
     const old = kept();
     if (old && old.tickers === tickers && Date.now() - old.at < KEEP) { setRead(old); setFailed(false); return; }
     let live = true;
+    setFailed(false);
     fetch('/api/agenda', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tickers: tickers.split(',') }) }).then((r) => r.json())
       .then((j: { results?: ResultDate[] | null; official?: unknown }) => {
         if (!live) return;
@@ -43,7 +45,7 @@ export function useAgenda(state: AppState) {
         if (j.results) try { store.setItem(KEY, JSON.stringify(next)); } catch { /* storage full: read again next time */ }
       }).catch(() => { if (live) setFailed(true); });
     return () => { live = false; };
-  }, [tickers]);
+  }, [tickers, again]);
   const today = isoOf(new Date());
   // Results known only once Yahoo has been read at least once (at = 0: only the official dates came).
   const results = read && read.at > 0 ? read.results : null;

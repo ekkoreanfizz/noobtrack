@@ -12,14 +12,14 @@ export default function YearBand({ endLabel, end, change, since, tiles, curve, e
   const printing = usePrinting();
   const chart = (print?: { width: number; height: number }) => <AmountCurve rows={curve} today={isoLocal()} name={() => 'Patrimoine net'} print={print} />;
   return (
-    <section aria-label="Ton année en bref" className="bilan-band page-band grid gap-6 rounded-2xl border-[1.5px] border-[rgb(var(--band-1))] bg-[linear-gradient(135deg,rgb(var(--band-1))_0%,rgb(var(--band-2))_60%,rgb(var(--band-3))_100%)] px-6 py-6 text-white shadow-[0_3px_0_rgb(var(--band-0)),0_8px_20px_rgb(43_33_24/0.13)] sm:px-7 lg:grid-cols-[minmax(0,400px)_minmax(0,1fr)]">
+    <section aria-label="Ton année en bref" className="bilan-band page-band grid gap-6 rounded-2xl border-[1.5px] border-[rgb(var(--band-1))] bg-[linear-gradient(135deg,rgb(var(--band-1))_0%,rgb(var(--band-2))_60%,rgb(var(--band-3))_100%)] p-6 text-white shadow-[0_3px_0_rgb(var(--band-0)),0_8px_20px_rgb(43_33_24/0.13)] sm:px-6 lg:grid-cols-[minmax(0,400px)_minmax(0,1fr)]">
       <div className="flex min-w-0 flex-col">
         <div className="text-[13px] text-[#e9dccd]">{endLabel}</div>
         <div className="font-display num mt-0.5 text-[40px] font-semibold leading-tight tracking-tight sm:text-[50px]">{end !== null ? eur0(end) : '—'}</div>
-        {change !== null && <div className={`num mt-1 text-[14px] font-semibold ${change >= 0 ? 'text-[#c9f0d6]' : 'text-[#ffc4b8]'}`} title="Tout compte : ce que tu as mis de côté, les marchés, le crédit remboursé…">{signed(change)} {since}</div>}
-        <div className="num band-foot mt-5 grid grid-cols-2 gap-2.5">
+        {change !== null && <div className={`num mt-1 text-[14px] font-medium ${change >= 0 ? 'text-[#c9f0d6]' : 'text-[#ffc4b8]'}`} title="Tout compte : ce que tu as mis de côté, les marchés, le crédit remboursé…">{signed(change)} {since}</div>}
+        <div className="num band-foot mt-6 grid grid-cols-2 gap-2">
           {tiles.map((t) => (
-            <div key={t.label} title={t.tip} className="rounded-xl border border-white/15 bg-white/[0.08] px-3.5 py-3">
+            <div key={t.label} title={t.tip} className="rounded-xl border border-white/15 bg-white/[0.08] px-4 py-3">
               <div className="text-[13px] text-[#e9dccd]">{t.label}</div>
               <div className="mt-0.5 text-[20px] font-semibold">{t.value}</div>
               <div className="mt-0.5 text-[12.5px] text-[#e9dccd]">{t.sub}</div>

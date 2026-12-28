@@ -68,19 +68,19 @@ export default function VideoTitleModal({ titles, places, index, onIndex, state,
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <div className="lg:sticky lg:top-16">
           {list.length > 1 && (
-            <div className="mb-2.5 flex flex-wrap gap-1.5">{list.map((x) => <button key={x.id} type="button" aria-pressed={x === place} onClick={() => setPicked(x.id)} className={`num rounded-full border-[1.5px] px-3 py-1 text-[12.5px] ${x === place ? 'border-brand bg-brand font-semibold text-on-brand' : 'border-line bg-bg-card font-medium text-ink hover:bg-bg-hover'}`}>{x.label}</button>)}</div>
+            <div className="mb-3 flex flex-wrap gap-2">{list.map((x) => <button key={x.id} type="button" aria-pressed={x === place} onClick={() => setPicked(x.id)} className={`num rounded-full border-[1.5px] px-3 py-1 text-[12.5px] ${x === place ? 'border-brand bg-brand font-medium text-on-brand' : 'border-line bg-bg-card font-medium text-ink hover:bg-bg-hover'}`}>{x.label}</button>)}</div>
           )}
           {place && 'video' in place && <iframe key={place.id} className="aspect-video w-full rounded-xl border-[1.5px] border-line bg-black" title={place.label} referrerPolicy="strict-origin-when-cross-origin"
             src={`https://www.youtube-nocookie.com/embed/${place.video.videoId}?start=${place.at}&rel=0`} allow="encrypted-media; picture-in-picture; fullscreen" allowFullScreen />}
           {place && 'post' in place && <Quotes post={place.post} m={place.m} />}
-          <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-2">
-            {place && 'video' in place && <a href={`https://www.youtube.com/watch?v=${place.video.videoId}&t=${place.at}s`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[13px] font-semibold text-brand hover:underline">YouTube <ExternalLink size={12} /></a>}
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+            {place && 'video' in place && <a href={`https://www.youtube.com/watch?v=${place.video.videoId}&t=${place.at}s`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[13px] font-medium text-brand hover:underline">YouTube <ExternalLink size={12} /></a>}
             {t.symbol && <button type="button" onClick={full} className="btn-primary rounded-full py-1.5 text-[13px]">Fiche complète</button>}
             {t.mine && <TieBadge tie="mine" />}
             {t.symbol && !t.mine && <button type="button" onClick={follow} disabled={followed} className={step}>{followed ? '✓ Dans ta watchlist' : '+ Suivre ce titre'}</button>}
           </div>
           {note && <p className="mt-2 text-[13px] text-ink-muted">{note}</p>}
-          <p className="mt-2.5 text-[11.5px] text-ink-faint">{place && 'video' in place ? `${place.author}, par le lecteur officiel de YouTube. Le graphique et ses zones sont ceux de Noobtrack : ils peuvent différer.` : 'Phrases reprises telles quelles, à lire dans leur contexte.'}</p>
+          <p className="mt-3 text-[11.5px] text-ink-faint">{place && 'video' in place ? `${place.author}, par le lecteur officiel de YouTube. Le graphique et ses zones sont ceux de Noobtrack : ils peuvent différer.` : 'Phrases reprises telles quelles, à lire dans leur contexte.'}</p>
         </div>
         <div className="min-w-0">
           {t.pts && t.symbol ? <PriceChart key={t.symbol} pts={t.pts} symbol={t.symbol} ccyNote={t.currency === 'EUR' ? '' : ' (devise de cotation)'} unit={unit} />

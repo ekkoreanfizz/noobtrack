@@ -11,7 +11,7 @@ const TABS: { id: Tab; label: string }[] = [{ id: 'retraite', label: 'Retraite' 
 export default function Future({ state, set }: { state: AppState; set: (fn: (p: AppState) => AppState) => void }) {
   const [tab, setTab] = useState<Tab>('retraite');
   return (
-    <div className="mx-auto flex max-w-page flex-col gap-4">
+    <div className="mx-auto flex max-w-page flex-col gap-6">
       <h1 className="font-display text-[22px] font-semibold text-ink">Avenir</h1>
       <PageTabs label="Avenir" tabs={TABS} value={tab} onChange={setTab} />
       {tab === 'retraite' && <RetirementTab state={state} set={set} />}

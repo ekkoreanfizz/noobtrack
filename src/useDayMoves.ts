@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useRetry } from '@/useRetry';
 import { fetchNativeBatch } from '@/services/priceService';
 import type { Zone } from '@/sectorRotation';
 import { SECTOR_FUNDS } from '@/sectorFunds';
@@ -59,6 +60,7 @@ function readDay(zone: Zone): Promise<DayQuotes> {
 /** Today's session, read only when asked (`on`) and again every 15 minutes while it is shown. */
 export function useDayMoves(zone: Zone, on: boolean): { moves: DayMoves | null; failed: boolean } {
   const [s, set] = useState<{ zone: Zone; moves: DayMoves | null; failed: boolean }>({ zone, moves: null, failed: false });
+  const again = useRetry();
   useEffect(() => {
     if (!on) return;
     let live = true;
@@ -66,6 +68,6 @@ export function useDayMoves(zone: Zone, on: boolean): { moves: DayMoves | null; 
     void read();
     const t = window.setInterval(() => void read(), QUARTER);
     return () => { live = false; window.clearInterval(t); };
-  }, [zone, on]);
+  }, [zone, on, again]);
   return s.zone === zone ? s : { moves: null, failed: false };
 }

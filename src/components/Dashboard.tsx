@@ -1,3 +1,4 @@
+import Amount from '@/components/Amount';
 import MissingQuotes from '@/components/MissingQuotes';
 import AllocationCard from '@/components/AllocationCard';
 import NetWorthCard from '@/components/NetWorthCard';
@@ -116,28 +117,28 @@ export default function Dashboard({ state, year, set, go, onAction }: {
 
   const realized = realizedGains(state).total;
   const kpis = [
-    { label: 'Épargne disponible', value: eur0(totals.savingsTotal), sub: totals.savingsTotal > 0 ? `≈\u00a0${eur0(totals.savingsInterest)} d’intérêts / an` : 'Aucun livret', tone: 'muted', go: 'savings' as TabId, icon: <PiggyBank size={15} />, ic: 'bg-[#eef0e3] text-accent-teal' },
-    { label: 'Investissements', value: eur0(totals.investmentsTotal), sub: totals.stocksValue > 0 ? '' : 'Aucune ligne', chip: totals.stocksValue > 0 ? `${signed(totals.investPv)} (${totals.investPv >= 0 ? '+' : '−'}${fr(Math.abs(totals.investPvPct), 1)}\u00a0%)` : undefined,
-      chipTitle: `Plus-value en cours : ce que valent tes lignes, moins ce que tu les as payées.${Math.abs(realized) >= 0.5 ? ` Résultat de tes ventes : ${signed(realized)}.` : ''}`, tone: totals.stocksValue > 0 ? (totals.investPv >= 0 ? 'gain' : 'loss') : 'muted', go: 'investments' as TabId, icon: <TrendingUp size={15} />, ic: 'bg-accent-blue/10 text-accent-blue' },
+    { label: 'Épargne disponible', value: totals.savingsTotal, sub: totals.savingsTotal > 0 ? `≈\u00a0${eur0(totals.savingsInterest)} d’intérêts / an` : 'Aucun livret', tone: 'muted', go: 'savings' as TabId, icon: <PiggyBank size={18} />, ic: 'text-accent-teal' },
+    { label: 'Investissements', value: totals.investmentsTotal, sub: totals.stocksValue > 0 ? '' : 'Aucune ligne', chip: totals.stocksValue > 0 ? `${signed(totals.investPv)} (${totals.investPv >= 0 ? '+' : '−'}${fr(Math.abs(totals.investPvPct), 1)}\u00a0%)` : undefined,
+      chipTitle: `Plus-value en cours : ce que valent tes lignes, moins ce que tu les as payées.${Math.abs(realized) >= 0.5 ? ` Résultat de tes ventes : ${signed(realized)}.` : ''}`, tone: totals.stocksValue > 0 ? (totals.investPv >= 0 ? 'gain' : 'loss') : 'muted', go: 'investments' as TabId, icon: <TrendingUp size={18} />, ic: 'text-accent-blue' },
     totals.hasRental
-      ? { label: 'Immobilier net', value: eur0(totals.realEstateNet), sub: `Cash-flow locatif ${signed(totals.rentalCashFlow)} / mois`, tone: totals.rentalCashFlow >= 0 ? 'gain' : 'loss', go: 'realestate' as TabId, icon: <Home size={15} />, ic: 'bg-bg-hover text-brand' }
-      : { label: 'Immobilier net', value: eur0(totals.realEstateNet), sub: totals.ownCost > 0 ? `${eur0(totals.ownCost)} / mois de crédit et charges` : state.realEstateAssets.length ? 'Aucun coût mensuel' : 'Aucun bien', tone: 'muted', go: 'realestate' as TabId, icon: <Home size={15} />, ic: 'bg-bg-hover text-brand' },
+      ? { label: 'Immobilier net', value: totals.realEstateNet, sub: `Cash-flow locatif ${signed(totals.rentalCashFlow)} / mois`, tone: totals.rentalCashFlow >= 0 ? 'gain' : 'loss', go: 'realestate' as TabId, icon: <Home size={18} />, ic: 'text-brand' }
+      : { label: 'Immobilier net', value: totals.realEstateNet, sub: totals.ownCost > 0 ? `${eur0(totals.ownCost)} / mois de crédit et charges` : state.realEstateAssets.length ? 'Aucun coût mensuel' : 'Aucun bien', tone: 'muted', go: 'realestate' as TabId, icon: <Home size={18} />, ic: 'text-brand' },
   ];
 
   const earnedLabel = earned ? (earned.since.endsWith('-01') ? 'ce mois-ci' : `depuis le ${dayMonth(earned.since)}`) : '';
-  const tile = `${DASH_FRAME} px-4 py-3.5 sm:px-5`;
+  const tile = 'border-l-[1.5px] border-line px-6 first:border-l-0 focus-visible:-outline-offset-2';
 
   return (
-    <div className="mx-auto flex max-w-page flex-col gap-4">
+    <div className="mx-auto flex max-w-page flex-col gap-6">
       {/* En-tête */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="dash-head flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-display text-[22px] font-semibold text-ink">Vue d’ensemble</h1>
         <div className="flex flex-wrap items-center gap-2">
           {positions.length > 0 && (
-            <span className="num inline-flex items-center gap-1.5 rounded-full border border-line bg-bg-card px-3 py-1.5 text-[13px] text-ink-muted">
-              {refreshing ? 'mise à jour des cours…' : refreshMsg ?? (quotesAt ? `cours de ${quoteTime(quotesAt)}` : 'cours pas encore lus')}
+            <span className="num inline-flex items-center gap-3 rounded-full border border-line bg-bg-card px-3 py-1.5 text-[13px] text-ink-muted">
+              {refreshing ? `cours de ${quoteTime(quotesAt ?? Date.now())}` : refreshMsg ?? (quotesAt ? `cours de ${quoteTime(quotesAt)}` : 'cours pas encore lus')}
               {missing.length > 0 && <MissingQuotes names={missing} />}
-              {!refreshing && <> · <button onClick={() => void refresh()} className="inline-flex items-center gap-1 font-semibold text-brand hover:underline" title={quotesAt ? `Dernière mise à jour : ${new Date(quotesAt).toLocaleString('fr-FR')}. Clique pour relire tous les cours.` : 'Lire tous les cours'}><RefreshCw size={12} /> actualiser</button></>}
+              <button disabled={refreshing} onClick={() => void refresh()} className="inline-flex items-center gap-1 font-medium text-brand hover:underline" title={quotesAt ? `Dernière mise à jour : ${new Date(quotesAt).toLocaleString('fr-FR')}. Clique pour relire tous les cours.` : 'Lire tous les cours'}><RefreshCw size={12} className={refreshing ? 'animate-spin' : ''} /> actualiser</button>
             </span>
           )}
           {!onlyGuide(state) && <button onClick={() => setEditing((v) => !v)} aria-pressed={editing} className={editing ? 'btn-primary' : 'rounded-full border border-line bg-bg-card px-3 py-1.5 text-[13px] text-ink-muted hover:text-ink'} title="Choisir l’ordre des cartes, en masquer ou en ajouter (évolution détaillée, projection, secteurs…)">{editing ? 'Terminer' : 'Personnaliser'}</button>}
@@ -151,17 +152,17 @@ export default function Dashboard({ state, year, set, go, onAction }: {
 
       <DashHero netWorth={totals.netWorth} debt={totals.otherDebt} earned={earned ? { gain: earned.gain, label: earnedLabel } : null} posts={patri} snaps={history.days} carried={history.carried} />
 
-      {/* Tuiles */}
-      <div className="perso-2 grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
+      {/* The amounts, in one card */}
+      <div className={`${DASH_FRAME} dash-tiles perso-2 grid grid-cols-2 gap-y-6 py-5 lg:grid-cols-4`}>
         {kpis.map((k) => (
-          <button key={k.label} onClick={() => go(k.go)} className={`${tile} flex flex-col text-left transition hover:border-line-strong`}>
+          <button key={k.label} onClick={() => go(k.go)} className={`${tile} press group flex min-w-0 flex-col text-left`}>
             <div className="flex items-center justify-between gap-2 text-[13px] text-ink-muted">
-              <span className="flex min-w-0 items-center gap-2.5"><span aria-hidden="true" className={`grid h-[30px] w-[30px] shrink-0 place-items-center rounded-lg ${k.ic}`}>{k.icon}</span><span className="truncate">{k.label}</span></span>
-              <ChevronRight size={15} className="shrink-0 text-ink-faint" />
+              <span className="flex min-w-0 items-center gap-2"><span aria-hidden="true" className={`shrink-0 ${k.ic}`}>{k.icon}</span><span className="truncate">{k.label}</span></span>
+              <ChevronRight size={15} className="shrink-0 text-ink-faint transition-colors duration-150 group-hover:text-ink" />
             </div>
-            <div className="font-display num mt-1.5 text-[22px] font-semibold text-ink sm:text-[25px]">{k.value}</div>
-            <div className={`num mt-1 flex flex-wrap items-center gap-1.5 text-xs sm:text-[13px] ${k.tone === 'gain' && !k.chip ? 'text-gain' : k.tone === 'loss' && !k.chip ? 'text-accent-red' : 'text-ink-muted'}`}>
-              {k.chip && <span title={k.chipTitle} className={`whitespace-nowrap rounded-full px-2 py-px text-xs font-semibold ${k.tone === 'loss' ? 'bg-accent-red/10 text-accent-red' : 'bg-gain/10 text-gain'}`}>{k.chip}</span>}
+            <div className="font-display num mt-3 text-[22px] font-semibold leading-8 text-ink sm:text-[28px]"><Amount value={k.value} /></div>
+            <div className={`num mt-1 flex flex-wrap items-center gap-2 text-xs sm:text-[13px] ${k.tone === 'gain' && !k.chip ? 'text-gain' : k.tone === 'loss' && !k.chip ? 'text-accent-red' : 'text-ink-muted'}`}>
+              {k.chip && <span title={k.chipTitle} className={`whitespace-nowrap rounded-full px-2 py-px text-xs font-medium ${k.tone === 'loss' ? 'bg-accent-red/10 text-accent-red' : 'bg-gain/10 text-gain'}`}>{k.chip}</span>}
               {k.sub && <span>{k.sub}</span>}
             </div>
           </button>

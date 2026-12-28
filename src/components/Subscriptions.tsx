@@ -58,18 +58,18 @@ export default function Subscriptions({ state, set, inFold = false }: { state: A
       {!inFold && <div className="flex items-center justify-between gap-2">
         <h2 className="text-[15px] font-semibold text-ink">Abonnements</h2>
         {hasDetail && (
-          <button onClick={() => setDetail((v) => !v)} aria-expanded={detail} className="flex items-center gap-1 text-[13px] font-semibold text-brand hover:underline">
+          <button onClick={() => setDetail((v) => !v)} aria-expanded={detail} className="flex items-center gap-1 text-[13px] font-medium text-brand hover:underline">
             {detail ? 'Réduire' : 'Voir le détail'}<ChevronDown className={`h-4 w-4 transition ${detail ? 'rotate-180' : ''}`} />
           </button>
         )}
       </div>}
       {review.yearly > 0 ? (
-        <div className="mt-1.5 flex flex-wrap items-baseline gap-x-2.5" title="Les paiements de tous les 3 mois, 6 mois ou 1 an sont répartis sur l’année">
+        <div className="mt-2 flex flex-wrap items-baseline gap-x-2" title="Les paiements de tous les 3 mois, 6 mois ou 1 an sont répartis sur l’année">
           <span className="font-display text-[28px] font-semibold leading-tight text-ink">{eur0(review.monthly)}</span>
           <span className="text-[13px] text-ink-muted">par mois en moyenne, soit {eur0(review.yearly)} par an</span>
         </div>
       ) : (
-        <p className="mt-1.5 text-[13px] text-ink-muted">{months < 2 ? 'Importe au moins deux mois de relevés pour repérer tes abonnements.' : `Aucun paiement régulier dans tes ${months} mois de relevés.`}</p>
+        <p className="mt-2 text-[13px] text-ink-muted">{months < 2 ? 'Importe au moins deux mois de relevés pour repérer tes abonnements.' : `Aucun paiement régulier dans tes ${months} mois de relevés.`}</p>
       )}
       {!detail && alerts.length > 0 && (
         <p className="mt-2 text-[13px] text-ink">
@@ -79,7 +79,7 @@ export default function Subscriptions({ state, set, inFold = false }: { state: A
       )}
 
       <Unfold open={detail}>
-          <ul className="mt-3.5">
+          <ul className="mt-4">
             {rows.map((s) => {
               const a = alertOf(s), why = a && reason(a), cancel = marks[s.key]?.status === 'cancel';
               return (
@@ -109,9 +109,9 @@ export default function Subscriptions({ state, set, inFold = false }: { state: A
             })}
           </ul>
           {(stopped.length > 0 || hidden.length > 0) && (
-            <div className="border-t border-line pt-2.5 text-[12.5px] text-ink-muted">
+            <div className="border-t border-line pt-3 text-[12.5px] text-ink-muted">
               {stopped.length > 0 && <p>{stopped.length > 1 ? 'Arrêtés' : 'Arrêté'} : {stopped.map((s) => `${s.label}, dernier paiement le ${day(lastOf(s))}`).join(' ; ')}.</p>}
-              {hidden.length > 0 && <p>{hidden.length} ligne{hidden.length > 1 ? 's' : ''} retirée{hidden.length > 1 ? 's' : ''} par toi. <button onClick={showAll} className="font-semibold text-brand hover:underline">Remettre</button></p>}
+              {hidden.length > 0 && <p>{hidden.length} ligne{hidden.length > 1 ? 's' : ''} retirée{hidden.length > 1 ? 's' : ''} par toi. <button onClick={showAll} className="font-medium text-brand hover:underline">Remettre</button></p>}
             </div>
           )}
       </Unfold>

@@ -11,12 +11,12 @@ export default function BandIndices({ title, hint, empty, tile }: { title: strin
   // The last one stays: an empty band would say nothing.
   const toggle = (id: string) => { if (!chosen.includes(id)) chooseIndices([...chosen, id]); else if (chosen.length > 1) chooseIndices(chosen.filter((x) => x !== id)); };
   return (
-    <div className="mt-5 border-t border-white/15 pt-4">
+    <div className="mt-6 border-t border-white/15 pt-4">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px] text-[#e9dccd]">
         <span className="mr-auto">{title}</span>
         {hint && groups.length > 0 && !open && <span className="text-xs text-[#e0cfbd]">{hint}</span>}
         <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} title="Choisir les indices affichés"
-          className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-3 py-1 text-[12.5px] font-semibold text-white hover:bg-white/20">
+          className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-3 py-1 text-[12.5px] font-medium text-white hover:bg-white/20">
           <SlidersHorizontal size={13} aria-hidden="true" /> {open ? 'Terminé' : `Choisir (${chosen.length})`}
         </button>
       </div>
@@ -24,7 +24,7 @@ export default function BandIndices({ title, hint, empty, tile }: { title: strin
         <div className="mt-3 grid grid-cols-2 gap-x-6 gap-y-3 rounded-xl border border-white/20 bg-black/15 p-4 md:grid-cols-4">
           {ZONES.map((z) => (
             <div key={z.id} role="group" aria-label={z.label}>
-              <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#e0cfbd]">{z.label}</p>
+              <p className="mb-1 text-[12px] font-medium text-[#e0cfbd]">{z.label}</p>
               {MARKET_INDICES.filter((i) => i.zone === z.id).map((i) => {
                 const on = chosen.includes(i.id);
                 return (
@@ -39,12 +39,12 @@ export default function BandIndices({ title, hint, empty, tile }: { title: strin
         </div>
       )}
       {!groups.length ? empty && <p className="mt-3 text-[13px] text-[#e9dccd]">{empty}</p> : (
-        <div className="num mt-3 flex flex-wrap gap-2.5">
+        <div className="num mt-3 flex flex-wrap gap-2">
           {groups.map((g) => (
             // Each zone's width follows the number of its indices: no hole when one has more than the others.
-            <div key={g.id} className="min-w-0 rounded-xl border border-white/15 bg-white/[0.07] px-2 pb-2 pt-2.5" style={{ flex: `${Math.min(g.tiles.length, 4)} 1 ${Math.min(g.tiles.length, 4) * 118}px` }}>
-              <div className="mb-1.5 px-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#e0cfbd]">{g.label}</div>
-              <div className="grid gap-1.5 [grid-template-columns:repeat(auto-fit,minmax(104px,1fr))]">{g.tiles.map((t) => <div key={t.id} className="grid min-w-0">{t.node}</div>)}</div>
+            <div key={g.id} className="min-w-0 rounded-xl border border-white/15 bg-white/[0.07] px-2 pb-2 pt-3" style={{ flex: `${Math.min(g.tiles.length, 4)} 1 ${Math.min(g.tiles.length, 4) * 118}px` }}>
+              <div className="mb-2 px-2 text-[12px] font-medium text-[#e0cfbd]">{g.label}</div>
+              <div className="grid gap-2 [grid-template-columns:repeat(auto-fit,minmax(104px,1fr))]">{g.tiles.map((t) => <div key={t.id} className="grid min-w-0">{t.node}</div>)}</div>
             </div>
           ))}
         </div>

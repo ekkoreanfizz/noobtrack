@@ -80,7 +80,7 @@ export default function FundSources({ holdings, set }: { holdings: Holding[]; se
                 <span className="flex justify-end gap-1">
                   {canFetch && <button className={btn} disabled={busy === isin} onClick={() => refresh(h)} title="Relire la page justETF de ce fonds">{busy === isin ? 'Lecture…' : 'Mettre à jour'}</button>}
                   {s === 'collé' && <button className={btn} onClick={() => backToAuto(h)} title="Effacer ce qui a été collé ou saisi et revenir à la fiche ou à justETF">Revenir à l’auto</button>}
-                  <button className={`${btn} ${s === 'introuvable' || (s === 'aucune' && !isin) ? 'border-brand bg-brand text-white hover:bg-brand hover:opacity-90' : ''}`} onClick={() => setPaste(h)}
+                  <button className={`${btn} ${s === 'introuvable' || (s === 'aucune' && !isin) ? 'border-brand bg-brand text-on-brand hover:bg-brand hover:opacity-90' : ''}`} onClick={() => setPaste(h)}
                     title="Coller le tableau des pays ou des secteurs copié depuis la page du fonds">Coller</button>
                 </span>
               </div>

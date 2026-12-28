@@ -11,7 +11,7 @@ import { dayGain, gainByName } from '@/dayGain';
 import { eur0 } from '@/format';
 import { store } from '@/store';
 
-/** « Ton brief » of the overview: the last session in a sentence, and what comes next. */
+/** « Ta journée » and « À venir et à faire » of the overview: the last session in a sentence, and what comes next. */
 export interface Brief {
   /** Day of the session (AAAA-MM-JJ). */
   day: string;

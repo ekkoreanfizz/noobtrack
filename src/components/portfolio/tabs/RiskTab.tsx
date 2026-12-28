@@ -13,6 +13,8 @@ import { HeroBox } from '@/components/portfolio/InvestHero';
 import FallChart from '@/components/portfolio/tabs/FallChart';
 import { OverlapLine } from '@/components/portfolio/FundOverlap';
 import Help from '@/components/analysis/Help';
+import Retry from '@/components/Retry';
+import { useRetry } from '@/useRetry';
 import { eur0, fr, plural } from '@/format';
 
 const quiet = 'text-[12.5px] text-ink-muted';
@@ -27,17 +29,20 @@ export default function RiskTab({ state, onOpenLine }: { state: AppState; onOpen
   const symbols = [...new Set(lines.flatMap((l) => (l.symbol ? [l.symbol.toUpperCase()] : [])))].sort().join(',');
   const [closes, setCloses] = useState<Map<string, DailyCloses> | 'panne' | null>(null);
   const [crises, setCrises] = useState<CrisisResults | 'panne' | null>(null);
+  const again = useRetry();
   useEffect(() => {
     if (!symbols) return;
+    setCloses((c) => (c === 'panne' ? null : c));
     return watchLineCloses(symbols.split(','), null, '5y', { got: setCloses, failed: () => setCloses('panne') });
-  }, [symbols]);
+  }, [symbols, again]);
   const proxies = lines.map((l) => `${l.key}${l.proxy ?? ''}`).join(',');
   useEffect(() => {
     let live = true;
+    setCrises((c) => (c === 'panne' ? null : c));
     fetchCrises(lines).then((r) => live && setCrises(r)).catch(() => live && setCrises('panne'));
     return () => { live = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [symbols, proxies]);
+  }, [symbols, proxies, again]);
   const today = new Date().toISOString().slice(0, 10);
   const total = lines.reduce((s, l) => s + l.value, 0);
   const fall = useMemo(() => (closes && closes !== 'panne' ? fallsOf(lines, closes, today) : null), [lines, closes, today]);
@@ -50,12 +55,12 @@ export default function RiskTab({ state, onOpenLine }: { state: AppState; onOpen
   const past = losses ? CRISES.map((c, i) => ({ ...c, ...losses[i] })).sort((x, y) => x.loss - y.loss) : [], worst = past[0];
   const used = [...new Set(lines.filter((l) => worst?.byIndex.includes(l.name)).map((l) => PROXY_NAMES[l.proxy ?? '']))].filter(Boolean);
   const loss = (v: number) => `${v < 0 ? '−' : '+'}${eur0(Math.abs(v))}`, share = (v: number) => `${v < 0 ? '−' : '+'}${fr(Math.abs(v), 0)}\u00a0%`;
-  const down = 'L’historique des cours n’a pas pu être lu (connexion ou Yahoo Finance indisponible). Réessaie plus tard.';
+  const down = (onBand: boolean) => <>L’historique des cours n’a pas pu être lu (connexion ou Yahoo Finance indisponible). <Retry onBand={onBand} /></>;
   return (
     <>
       <TabBand name="Et si une crise revenait ?" label={worst ? `Si ${worst.id} revenait, tu perdrais` : 'Et si une crise revenait ?'} value={worst ? loss(worst.loss) : '…'} tone={worst ? toneOf(worst.loss) : undefined}
         title={worst && `${worst.dates} : du plus haut au plus bas des actions mondiales`}
-        note={worst ? `${share(worst.pct)} en ${worst.months} mois, sur ${eur0(worst.base)} de titres` : crises === 'panne' ? down : 'Lecture des cours de ces années-là…'}
+        note={worst ? `${share(worst.pct)} en ${worst.months} mois, sur ${eur0(worst.base)} de titres` : crises === 'panne' ? down(true) : 'Lecture des cours de ces années-là…'}
         foot={worst && <>
           {worst.byIndex.length > 0 && <>{plural(worst.byIndex.length, 'ligne')} pas encore cotée{worst.byIndex.length > 1 ? 's' : ''} en {worst.id} : un indice proche les remplace.<Help onBand text={`Remplacées par : ${used.join(', ')}.\n\n${worst.byIndex.join('\n')}`} /> </>}
           {worst.left.length > 0 && <>{plural(worst.left.length, 'ligne')} non comptée{worst.left.length > 1 ? 's' : ''} ({eur0(total - worst.base)}), faute de cours.<Help onBand text={worst.left.join('\n')} /> </>}
@@ -71,14 +76,14 @@ export default function RiskTab({ state, onOpenLine }: { state: AppState; onOpen
           {fall ? <>
             <FallChart fall={fall} />
             <p className={quiet}>0{'\u00a0'}% = au plus haut. Calculé comme si tu avais toujours eu tes lignes d’aujourd’hui, sans les dividendes.{fall.left.length > 0 && ` Sans ${plural(fall.left.length, 'ligne')} (${fr((1 - fall.covered) * 100, 0)}\u00a0% de tes titres), faute d’historique.`}{fall.left.length > 0 && <Help text={fall.left.join('\n')} />}</p>
-          </> : <p className="mt-3 text-[13px] text-ink-muted">{closes === 'panne' ? down : (closes || !symbols) && !waits ? 'Pas assez d’historique de cours pour ces lignes.' : 'Lecture de 5 ans de cours…'}</p>}
+          </> : <p className="mt-3 text-[13px] text-ink-muted">{closes === 'panne' ? down(false) : (closes || !symbols) && !waits ? 'Pas assez d’historique de cours pour ces lignes.' : 'Lecture de 5 ans de cours…'}</p>}
         </DashCard>
         <DashCard label="Ce qui pèse le plus">
           <DashTitle title="Ce qui pèse le plus" right={<span className={quiet}>clique pour ouvrir la fiche</span>} />
-          <ul className="num mb-2 mt-1.5">
+          <ul className="num mb-2 mt-2">
             {heavy.map((l) => { const pct = (l.value / total) * 100, alone = !l.fund && pct >= 10, p = positions.find((x) => x.ticker.toUpperCase() === l.key)!; return (
               <li key={l.key}><button type="button" onClick={() => onOpenLine(p)} className="block w-full rounded-lg px-1.5 py-1.5 text-left hover:bg-bg-hover">
-                <span className="flex items-center justify-between gap-2 text-[13.5px] text-ink"><span className="min-w-0 truncate">{l.name}{l.fund && <span className="text-ink-muted"> · fonds</span>}{alone && <span className="ml-2 rounded-full bg-warn-bg px-2 py-0.5 text-[11.5px] font-semibold text-accent-amber" title="Plus de 10 % de tes titres sur une seule entreprise : si elle va mal, ça se voit tout de suite">une seule entreprise</span>}</span><b className="font-semibold">{fr(pct, 0)}{'\u00a0'}%</b></span>
+                <span className="flex items-center justify-between gap-2 text-[13.5px] text-ink"><span className="min-w-0 truncate">{l.name}{l.fund && <span className="text-ink-muted"> · fonds</span>}{alone && <span className="ml-2 rounded-full bg-warn-bg px-2 py-0.5 text-[11.5px] font-medium text-accent-amber" title="Plus de 10 % de tes titres sur une seule entreprise : si elle va mal, ça se voit tout de suite">une seule entreprise</span>}</span><b className="font-medium">{fr(pct, 0)}{'\u00a0'}%</b></span>
                 <span className="mt-1 block h-2 overflow-hidden rounded-full bg-line-soft"><span className={`block h-full rounded-full ${alone ? 'bg-accent-amber' : 'bg-brand'}`} style={{ width: `${pct}%` }} /></span>
               </button></li>); })}
           </ul>

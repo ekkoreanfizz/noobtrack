@@ -1,5 +1,6 @@
 import { store } from '@/store';
 import { useEffect, useMemo, useState } from 'react';
+import { useRetry } from '@/useRetry';
 import { fetchFeed, type Chapter, type FeedItem } from '@/feeds';
 import type { VideoSummary } from '@/useSummaries';
 
@@ -35,7 +36,7 @@ export function lastKnown(saved: KnownVideo | undefined, summaries: VideoSummary
 /** The latest video of a channel. `stale`: YouTube didn't answer, this is the last one known (read again every 5 minutes). */
 export function useLastVideo(channel: { name: string; url: string }, pick: (items: FeedItem[]) => KnownVideo | null, summaries: VideoSummary[]) {
   const [read, setRead] = useState<KnownVideo | null | undefined>(undefined);
-  const [down, setDown] = useState(false);
+  const [down, setDown] = useState(false), again = useRetry();
   useEffect(() => {
     let live = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -48,7 +49,7 @@ export function useLastVideo(channel: { name: string; url: string }, pick: (item
     };
     go();
     return () => { live = false; clearTimeout(timer); };
-  }, [channel.url, pick]);
+  }, [channel.url, pick, again]);
   const known = useMemo(() => (down ? lastKnown(load()[channel.url], summaries.filter((s) => s.channel === channel.name)) : null), [down, channel, summaries]);
   return { video: read ?? known ?? read, failed: down && !known, stale: down && !!known };
 }

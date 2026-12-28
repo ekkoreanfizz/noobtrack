@@ -12,7 +12,7 @@ export const BAND_SOFT = 'text-[#e9dccd]';
  */
 export default function TabBand({ name, label, value, tone, note, title, children, foot }: { name: string; label: ReactNode; value: ReactNode; tone?: Tone; note?: ReactNode; title?: string; children?: ReactNode; foot?: ReactNode }) {
   return (
-    <section aria-label={name} className="rounded-2xl border-[1.5px] border-[rgb(var(--band-1))] bg-[linear-gradient(135deg,rgb(var(--band-1))_0%,rgb(var(--band-2))_60%,rgb(var(--band-3))_100%)] px-6 py-5 text-white shadow-[0_3px_0_rgb(var(--band-0)),0_8px_20px_rgb(43_33_24/0.13)] sm:px-7">
+    <section aria-label={name} className="rounded-2xl border-[1.5px] border-[rgb(var(--band-1))] bg-[linear-gradient(135deg,rgb(var(--band-1))_0%,rgb(var(--band-2))_60%,rgb(var(--band-3))_100%)] p-6 text-white shadow-[0_3px_0_rgb(var(--band-0)),0_8px_20px_rgb(43_33_24/0.13)] sm:px-6">
       <div className="grid items-center gap-x-8 gap-y-4 lg:grid-cols-[minmax(0,300px)_minmax(0,1fr)]">
         <div title={title} className="min-w-0">
           <div className={`text-[13px] ${BAND_SOFT}`}>{label}</div>

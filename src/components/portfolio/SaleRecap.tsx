@@ -35,11 +35,11 @@ export default function SaleRecap({ state, saleId, onClose }: { state: AppState;
   const top = Math.max(...bars.map((b) => Math.abs(b.v)), 0.1);
   return (
     <Modal side open onClose={onClose} title={`${r.order.name} : ta vente`} sub={`${qty(r.order.qty)} titre${r.order.qty > 1 ? 's' : ''} ${r.order.qty > 1 ? 'vendus' : 'vendu'} le ${day(to)}`} maxWidth="max-w-[480px]">
-      <div className="num flex flex-col gap-5">
+      <div className="num flex flex-col gap-6">
         <div>
           <div className={`text-[34px] font-semibold leading-tight ${tone(r.total)}`}>{signed(r.total)}</div>
-          <div className="mt-0.5 text-[14px] text-ink"><b className={`font-semibold ${tone(r.total)}`}>{pct(r.totalPct)}</b>
-            {r.days !== undefined && <> en {heldFor(r.days)}</>}{r.yearly !== null && <>, soit <b className={`font-semibold ${tone(r.yearly)}`}>{pct(r.yearly)} par an</b></>}</div>
+          <div className="mt-0.5 text-[14px] text-ink"><b className={`font-medium ${tone(r.total)}`}>{pct(r.totalPct)}</b>
+            {r.days !== undefined && <> en {heldFor(r.days)}</>}{r.yearly !== null && <>, soit <b className={`font-medium ${tone(r.yearly)}`}>{pct(r.yearly)} par an</b></>}</div>
         </div>
         {data.length > 1 && <div className="h-[190px]">
           <ResponsiveContainer width="100%" height="100%">
@@ -62,12 +62,12 @@ export default function SaleRecap({ state, saleId, onClose }: { state: AppState;
           {r.left > 1e-4 && <div className="flex justify-between"><dt className="text-ink-muted">Il te reste</dt><dd className="text-ink">{qty(r.left)} titre{r.left > 1 ? 's' : ''}</dd></div>}
         </dl>
         {bars.length > 0 && <div className="border-t border-line pt-4">
-          <div className="mb-2.5 text-[14px] font-semibold text-ink">Le même argent, aux mêmes dates</div>
+          <div className="mb-3 text-[14px] font-medium text-ink">Le même argent, aux mêmes dates</div>
           {bars.map((b, i) => (
             <div key={b.name} className="mb-2 grid grid-cols-[110px_1fr_64px] items-center gap-3 text-[13px]">
               <span className="truncate text-ink">{b.name}</span>
               <span className="h-2.5 rounded bg-bg-hover"><i className={`block h-full rounded ${i ? 'bg-ink-muted/50' : 'bg-brand'}`} style={{ width: `${(Math.abs(b.v) / top) * 100}%` }} /></span>
-              <b className={`text-right font-semibold ${tone(b.v)}`}>{pct(b.v)}</b>
+              <b className={`text-right font-medium ${tone(b.v)}`}>{pct(b.v)}</b>
             </div>))}
         </div>}
         <p className="text-[12.5px] text-ink-muted">Avant impôt.</p>

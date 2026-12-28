@@ -52,7 +52,7 @@ with sync_playwright() as p:
         res['accueil : plus de « Nouvel ordre »']=pg.get_by_role('button',name='+ Nouvel ordre').count()==0
         res['accueil : petit lien actualiser']=pg.get_by_role('button',name='actualiser',exact=True).count()==1 and pg.get_by_role('button',name='Actualiser les cours').count()==0
         res['accueil : plus de « depuis le … » avec l’argent versé']=not re.search(r'depuis le \d+ \w+\s*$',t.split('\n')[3] if len(t.split('\n'))>3 else '')
-        ms=pg.get_by_role('region',name='Ton brief'); mt=norm(ms.inner_text()) if ms.count() else ''
+        ms=pg.get_by_role('region',name='Ta journée'); mt=norm(ms.inner_text()) if ms.count() else ''
         res['accueil 1.9.0 : brief (tes titres, plus gros mouvements, ambiance)']='tes titres ont' in mt and 'Ambiance' in mt and '€' in mt.split('tes titres ont')[1].split('Ambiance')[0]
         res['accueil : récap, secteurs et lectures partis']=pg.get_by_role('region',name='Récap du jour').count()==0 and pg.get_by_role('region',name='Mes lectures').count()==0
         ms.screenshot(path=f'{OUT}/v10_marche_accueil.png'); pg.screenshot(path=f'{OUT}/v10_accueil.png')
@@ -87,8 +87,8 @@ with sync_playwright() as p:
         res['ligne : concurrent suggéré']='Compagnie Exemple' in dt and 'suggéré' in dt and set(peers_reqs)=={'SGO.PA'}
         if not res['ligne : concurrent suggéré']: print('DEBUG', peers_reqs, dt[-600:])
         dlg.get_by_role('button',name='1S',exact=True).click(); pg.wait_for_timeout(500)  # 1.9.8 : nouveau graphique
-        dlg.get_by_role('button',name='M10',exact=True).click(); pg.wait_for_timeout(300)
-        dt=norm(dlg.inner_text()); res['fiche : bougies 1S + M10']='une bougie = 1 semaine' in dt and dlg.get_by_role('button',name='M10',exact=True).get_attribute('aria-pressed')=='true'
+        dlg.get_by_role('button',name='Moyennes').click(); dlg.get_by_role('button',name='M10',exact=True).click(); pg.wait_for_timeout(300)
+        dt=norm(dlg.inner_text()); res['fiche : bougies 1S + M10']=dlg.get_by_role('img',name='une bougie = 1 semaine').count()==1 and dlg.get_by_role('button',name='M10',exact=True).get_attribute('aria-pressed')=='true'
         dlg.screenshot(path=f'{OUT}/v10_fiche_ligne.png')
         dlg.get_by_role('button',name='Acheter',exact=True).click(); pg.wait_for_timeout(800)
         res['ligne : Acheter ouvre l’ordre']=pg.locator('[aria-label="Nouvel ordre"]').count()>=1 and pg.get_by_role('dialog').count()<=1
@@ -96,7 +96,7 @@ with sync_playwright() as p:
             if pg.locator('button[aria-label="Fermer"]').count(): pg.locator('button[aria-label="Fermer"]').last.click(force=True); pg.wait_for_timeout(300)
         st=json.loads(pg.evaluate("localStorage.getItem('fin-tracker-v2')")); s=st['years'][str(st['currentYear'])]
         h=[x for x in s['holdings'] if x['ticker']=='SGO.PA'][0]
-        res['concurrents : suggérés une seule fois']=h.get('peersAuto') is True and h['peers'][0].get('suggested') is True
+        res['concurrents : suggérés une seule fois']=h.get('peersAuto')==2 and h['peers'][0].get('suggested') is True
         # Budget : épargne reliée au compte du même nom
         pg.get_by_role('button',name='Budget').first.click(); pg.wait_for_timeout(1200)
         st=json.loads(pg.evaluate("localStorage.getItem('fin-tracker-v2')")); s=st['years'][str(st['currentYear'])]

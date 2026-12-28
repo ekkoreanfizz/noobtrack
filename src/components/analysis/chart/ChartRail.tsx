@@ -32,7 +32,7 @@ export default function ChartRail({ e }: { e: TitleEngine }) {
     <button key={icon} type="button" aria-label={name} aria-pressed={on ?? undefined} disabled={disabled} onClick={(ev) => { ev.currentTarget.blur(); run(); }}
       className={`group relative grid h-[34px] w-9 place-items-center rounded-lg disabled:opacity-40 ${on ? 'bg-brand text-on-brand' : 'text-ink hover:bg-bg-hover'}`}>
       <ChartIcon name={icon} />
-      <span className="pointer-events-none invisible absolute left-[43px] top-1/2 z-10 -translate-y-1/2 whitespace-nowrap rounded-lg bg-[#2B2118] px-3 py-1.5 text-left text-[12.5px] leading-snug text-white group-hover:visible group-focus-visible:visible"><b className="block text-[13px] font-semibold">{name}</b>{how}</span>
+      <span className="pointer-events-none invisible absolute left-[43px] top-1/2 z-10 -translate-y-1/2 whitespace-nowrap rounded-lg bg-[#2B2118] px-3 py-1.5 text-left text-[12.5px] leading-snug text-white group-hover:visible group-focus-visible:visible"><b className="block text-[13px] font-medium">{name}</b>{how}</span>
     </button>
   );
   const tool = (t: Tool) => { const no = t === 'zone' && !e.long; return button(t, TOOLS[t].name, no ? 'Seulement en bougies 1S ou 1M' : TOOLS[t].how, e.tool === t, () => e.setTool(t), no); };

@@ -11,13 +11,13 @@ export default function RescueKey({ value, onKept, action }: { value: string; on
   };
   return (
     <div>
-      <div className="num select-all rounded-xl border-[1.5px] border-dashed border-line-strong bg-bg-hover/60 px-4 py-4 text-center font-mono text-[17px] font-semibold leading-relaxed tracking-wide text-ink" data-testid="cle">{value.slice(0, 19)}<br />{value.slice(20)}</div>
-      <div className="mt-3 flex justify-center gap-5 text-[13px] font-semibold text-brand">
+      <div className="num select-all rounded-xl border-[1.5px] border-dashed border-line-strong bg-bg-hover/60 px-4 py-4 text-center font-mono text-[17px] font-medium leading-relaxed tracking-wide text-ink" data-testid="cle">{value.slice(0, 19)}<br />{value.slice(20)}</div>
+      <div className="mt-3 flex justify-center gap-6 text-[13px] font-medium text-brand">
         <button type="button" className="hover:underline" onClick={() => { void navigator.clipboard.writeText(value).then(() => setCopied(true)); }}>{copied ? 'Copiée' : 'Copier'}</button>
         <button type="button" className="hover:underline" onClick={save}>Enregistrer dans un fichier</button>
       </div>
       <p className="mt-4 text-[13px] text-ink-muted">Garde-la ailleurs que sur ce PC, par exemple sur papier. <strong className="text-ink">Sans ton mot de passe ni cette clé, personne ne peut rouvrir tes données.</strong></p>
-      <label className="mt-4 flex items-start gap-2.5 text-[13.5px] text-ink"><input type="checkbox" checked={kept} onChange={(e) => setKept(e.target.checked)} className="mt-0.5 h-4 w-4 accent-brand" />Je l’ai notée ailleurs</label>
+      <label className="mt-4 flex items-start gap-2 text-[13.5px] text-ink"><input type="checkbox" checked={kept} onChange={(e) => setKept(e.target.checked)} className="mt-0.5 h-4 w-4 accent-brand" />Je l’ai notée ailleurs</label>
       <button type="button" disabled={!kept} onClick={onKept} className="btn-primary mt-4 w-full justify-center rounded-full py-3 text-[14px] disabled:opacity-40">{action}</button>
     </div>
   );

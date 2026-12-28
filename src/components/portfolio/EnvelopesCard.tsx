@@ -13,7 +13,7 @@ import { eur0, fr, wholePercents } from '@/format';
 export const SUPPORT_COLORS = { etf: '#24566f', stock: '#76804c', cash: '#d9ccb8' };
 const KINDS = [{ key: 'stock', label: 'Actions', ink: '#fff' }, { key: 'etf', label: 'ETF', ink: '#fff' }, { key: 'cash', label: 'Liquidités', ink: '#4a3b2c' }] as const;
 const signed = (v: number) => `${v >= 0 ? '+' : '−'}${eur0(Math.abs(v))}`;
-const chipBox = (v: number) => `num inline-block whitespace-nowrap rounded-full px-2 py-px text-[12.5px] font-semibold ${v >= 0 ? 'bg-gain/10 text-gain' : 'bg-accent-red/10 text-accent-red'}`;
+const chipBox = (v: number) => `num inline-block whitespace-nowrap rounded-full px-2 py-px text-[12.5px] font-medium ${v >= 0 ? 'bg-gain/10 text-gain' : 'bg-accent-red/10 text-accent-red'}`;
 /** « +630 € (+8,7 %) » */
 const gainText = (v: number, pct: number | null) => `${signed(v)}${pct === null ? '' : ` (${pct >= 0 ? '+' : '−'}${fr(Math.abs(pct), 1)}\u00a0%)`}`;
 const short = (name: string) => name.replace(/[^A-Za-zÀ-ÿ0-9]/g, '').slice(0, 3).toUpperCase() || '?';
@@ -51,10 +51,10 @@ export default function EnvelopesCard({ envs, positionsOf, holdingOf, cashEur, d
     <DashCard label="Tes comptes">
       <DashTitle title="Tes comptes" right={
         <span className="flex flex-wrap items-center justify-end gap-x-4 gap-y-1">
-          {kinds.map((k) => <span key={k.key} className="hidden items-center gap-1.5 text-[12.5px] text-ink-muted sm:flex"><i className="h-2.5 w-2.5 rounded-full" style={{ background: SUPPORT_COLORS[k.key] }} />{k.label}</span>)}
-          <button onClick={onAdd} className="rounded-full border-[1.5px] border-dashed border-line-strong px-3 py-1 text-[12.5px] font-semibold text-ink hover:bg-bg-hover">+ Ajouter un compte</button>
+          {kinds.map((k) => <span key={k.key} className="hidden items-center gap-2 text-[12.5px] text-ink-muted sm:flex"><i className="h-2.5 w-2.5 rounded-full" style={{ background: SUPPORT_COLORS[k.key] }} />{k.label}</span>)}
+          <button onClick={onAdd} className="rounded-full border-[1.5px] border-dashed border-line-strong px-3 py-1 text-[12.5px] font-medium text-ink hover:bg-bg-hover">+ Ajouter un compte</button>
         </span>} />
-      <div className="mt-3 flex flex-1 flex-col gap-2.5">
+      <div className="mt-3 flex flex-1 flex-col gap-2">
         {rows.map(({ e, ps, mix, pnl, cost, total }) => {
           const parts = KINDS.filter((k) => mix[k.key] > 0.5);
           const pcts = wholePercents(parts.map((k) => mix[k.key])), day = dayGain(ps, daily);
@@ -62,20 +62,20 @@ export default function EnvelopesCard({ envs, positionsOf, holdingOf, cashEur, d
             <button key={e.id} onClick={() => onOpen(e.id)} title={`Ouvrir ${e.name} et ses lignes`}
               className="account-row max-h-[130px] w-full flex-1 rounded-xl border-[1.5px] border-line bg-bg-base/40 px-4 py-3 text-left hover:border-line-strong hover:bg-bg-hover/50">
               <span className="flex min-w-0 items-center gap-3">
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand text-[12px] font-bold text-white">{short(e.kind === 'CTO' ? 'CTO' : e.name)}</span>
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand text-[12px] font-medium text-on-brand">{short(e.kind === 'CTO' ? 'CTO' : e.name)}</span>
                 <span className="min-w-0">
-                  <span className="block truncate text-[15px] font-semibold leading-5 text-ink">{e.name}</span>
+                  <span className="block truncate text-[15px] font-medium leading-5 text-ink">{e.name}</span>
                   {e.currency === 'USD' && <span className="block text-[12.5px] text-ink-muted">en dollars</span>}
                 </span>
               </span>
-              <span className="account-bar num flex h-[18px] gap-0.5 overflow-hidden rounded-full text-[11.5px] font-semibold leading-[18px]">
+              <span className="account-bar num flex h-[18px] gap-0.5 overflow-hidden rounded-full text-[11.5px] font-medium leading-[18px]">
                 {parts.map((k, n) => (
                   <span key={k.key} title={`${k.label} : ${eur0(mix[k.key])} (${pcts[n]}\u00a0%)`} className="bar-piece" style={{ flex: `${mix[k.key]} 1 0`, background: SUPPORT_COLORS[k.key], color: k.ink }}>
                     <span className="bar-pct"><span className="bar-name">{k.label} </span>{pcts[n]}{'\u00a0'}%</span>
                   </span>
                 ))}
               </span>
-              <span className="flex flex-wrap items-center justify-end gap-x-5">
+              <span className="flex flex-wrap items-center justify-end gap-x-6">
                 <span className="account-total font-display num text-right text-[17px] font-semibold leading-6 text-ink">{eur0(total)}</span>
                 {ps.length > 0 && <Change label={word} title={`Variation depuis la clôture de la veille, sur les lignes qui ont un cours du jour.${noQuoteText(noQuoteToday(ps, daily))}`}>
                   {day ? <span className={chipBox(day.eur)}>{gainText(day.eur, day.pct)}</span> : <span className="text-[12.5px] text-ink-muted">{daily ? 'pas de cours du jour' : 'cours pas encore lus'}</span>}

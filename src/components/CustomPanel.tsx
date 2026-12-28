@@ -81,14 +81,14 @@ export default function CustomPanel({ cards, onOrder, onToggle, onWidth, onFind,
         <button type="button" onClick={onDone} aria-label="Fermer" className="grid h-7 w-7 place-items-center rounded-full bg-white/10 transition hover:bg-white/20"><X className="h-4 w-4" /></button>
       </header>
       <p className="px-4 pb-2 pt-3 text-[12.5px] leading-snug text-ink-muted">Fais glisser une carte pour la déplacer. L’interrupteur l’affiche ou la masque.{cards.some((c) => c.width) && ' Les deux cadres choisissent sa largeur : la moitié ou toute la ligne.'}</p>
-      <ul className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-2.5 pb-2">
+      <ul className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-2 pb-2">
         {cards.map((c, k) => {
           const held = drag?.id === c.id;
           return (
             <li key={c.id} data-row={c.id} onPointerDown={(e) => down(e, c.id, k)} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
               style={{ transform: shift(c.id, k), transition: drag && (!held || drag.drop) ? 'transform 150ms ease-out' : undefined }}
               className={`relative select-none py-[3px] ${held ? 'z-10' : ''}`}>
-              <div className={`flex items-center gap-1.5 rounded-xl border-[1.5px] bg-bg-card py-1.5 pl-1.5 pr-2.5 transition-[box-shadow,border-color,scale] ${held ? 'scale-[1.02] cursor-grabbing border-brand shadow-lg' : 'cursor-grab border-line hover:border-line-strong'}`}>
+              <div className={`flex items-center gap-2 rounded-xl border-[1.5px] bg-bg-card py-1.5 pl-1.5 pr-2 transition-[box-shadow,border-color,scale] ${held ? 'scale-[1.02] cursor-grabbing border-brand shadow-lg' : 'cursor-grab border-line hover:border-line-strong'}`}>
                 <button type="button" data-grip aria-label={`Déplacer ${c.label}`} title="Fais glisser, ou utilise les flèches haut et bas du clavier"
                   onKeyDown={(e) => { const to = k + (e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0); if (to === k) return; e.preventDefault(); if (to >= 0 && to < ids.length) onOrder(place(c.id, to), c.id); }}
                   className="grid h-7 w-6 shrink-0 cursor-[inherit] touch-none place-items-center rounded-md text-ink-muted"><GripVertical size={16} /></button>
@@ -114,7 +114,7 @@ export default function CustomPanel({ cards, onOrder, onToggle, onWidth, onFind,
         })}
       </ul>
       <footer className="flex items-center justify-between gap-2 border-t border-line px-4 py-3">
-        <span className="flex gap-3 text-[12.5px] font-semibold text-brand">
+        <span className="flex gap-3 text-[12.5px] font-medium text-brand">
           {onUndo && <button type="button" onClick={onUndo} className="hover:underline" title="Revenir à la page telle qu’elle était en ouvrant ce panneau">Annuler</button>}
           {onReset && <button type="button" onClick={onReset} className="hover:underline" title="Les cartes d’origine, dans leur ordre">Ordre d’origine</button>}
         </span>

@@ -49,18 +49,18 @@ export default function SavingsCurve({ parts, monthly, rates, scenario, inflatio
         <div role="radiogroup" aria-label="Affichage" className="flex gap-0.5 rounded-lg bg-bg-hover p-0.5 text-[13px]">
           {VIEWS.map((o) => (
             <button key={o.id} type="button" role="radio" aria-checked={view === o.id} onClick={() => setView(o.id)}
-              className={`rounded-md px-2.5 py-0.5 ${view === o.id ? 'bg-bg-card font-semibold text-ink shadow-sm' : 'text-ink-muted hover:text-ink'}`}>{o.label}</button>
+              className={`rounded-md px-2 py-0.5 ${view === o.id ? 'bg-bg-card font-medium text-ink shadow-sm' : 'text-ink-muted hover:text-ink'}`}>{o.label}</button>
           ))}
         </div>} />
       {view === 'detail' ? (
         <div className="amount-boxes mt-3 grid grid-cols-4 gap-4">
           <div><div className="num text-[13px] text-ink-muted">{end}</div><div className={`${figure} text-ink`}>{eur0(last.value)}</div></div>
-          {PARTS.map((s) => <div key={s.key}><div className="flex items-center gap-1.5 text-[13px] text-ink-muted"><span className={`h-2.5 w-2.5 shrink-0 rounded-sm ${s.dot}`} />{s.label}<Help text={s.hint} /></div><div className={`${figure} ${s.text}`}>{eur0(last[s.key])}</div></div>)}
+          {PARTS.map((s) => <div key={s.key}><div className="flex items-center gap-2 text-[13px] text-ink-muted"><span className={`h-2.5 w-2.5 shrink-0 rounded-sm ${s.dot}`} />{s.label}<Help text={s.hint} /></div><div className={`${figure} ${s.text}`}>{eur0(last[s.key])}</div></div>)}
         </div>
       ) : (
         <div className="amount-boxes mt-3 grid grid-cols-4 gap-4">
-          {SCENARIOS.map((s) => <div key={s.key}><div className="num flex items-center gap-1.5 text-[13px] text-ink-muted"><span className="h-1 w-3 shrink-0 rounded-full" style={{ background: s.color }} />{s.label}, {str(rates[s.key])}{'\u00a0'}%</div><div className={`${figure} text-ink`}>{eur0(runs[s.key][years].value)}</div></div>)}
-          <div title={PARTS[0].hint}><div className="flex items-center gap-1.5 text-[13px] text-ink-muted"><span className="w-3 shrink-0 border-t-2 border-dashed border-ink-muted" />Mis de côté</div><div className={`${figure} text-ink`}>{eur0(last.verse)}</div></div>
+          {SCENARIOS.map((s) => <div key={s.key}><div className="num flex items-center gap-2 text-[13px] text-ink-muted"><span className="h-1 w-3 shrink-0 rounded-full" style={{ background: s.color }} />{s.label}, {str(rates[s.key])}{'\u00a0'}%</div><div className={`${figure} text-ink`}>{eur0(runs[s.key][years].value)}</div></div>)}
+          <div title={PARTS[0].hint}><div className="flex items-center gap-2 text-[13px] text-ink-muted"><span className="w-3 shrink-0 border-t-2 border-dashed border-ink-muted" />Mis de côté</div><div className={`${figure} text-ink`}>{eur0(last.verse)}</div></div>
         </div>
       )}
       <div className="mt-3 h-[210px]">
@@ -70,7 +70,7 @@ export default function SavingsCurve({ parts, monthly, rates, scenario, inflatio
               {axes}
               <Tooltip content={chartTip({
                 title: (l) => when(Number(l)), value: (v) => eur0(v), name: (k) => PARTS.find((s) => s.key === k)?.label ?? String(k),
-                total: (r) => <span className="flex justify-between gap-3"><span className="text-ink-muted">Total</span><span className="font-semibold">{eur0(PARTS.reduce((t, s) => t + (Number(r[s.key]) || 0), 0))}</span></span>,
+                total: (r) => <span className="flex justify-between gap-3"><span className="text-ink-muted">Total</span><span className="font-medium">{eur0(PARTS.reduce((t, s) => t + (Number(r[s.key]) || 0), 0))}</span></span>,
               })} />
               <Area type="monotone" dataKey="verse" stackId="1" stroke="rgb(var(--cash))" fill="rgb(var(--cash))" fillOpacity={0.35} />
               <Area type="monotone" dataKey="simple" stackId="1" stroke="rgb(var(--gain))" fill="rgb(var(--gain))" fillOpacity={0.25} />

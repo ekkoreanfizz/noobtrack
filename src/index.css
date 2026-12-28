@@ -21,7 +21,7 @@
     --brand-soft: 90 61 41;
     --on-brand: 255 255 255;
     --brand-glow: rgba(107, 74, 50, 0.1);
-    --gain: 30 122 76;
+    --gain: 25 105 64;
     --bar: 63 58 54;
     --cash: 133 126 115;
     --second: 133 126 115;
@@ -136,7 +136,7 @@
     @apply bg-bg-card rounded-2xl border-[1.5px] border-line-strong/60 shadow-[0_2px_0_rgb(var(--line)),0_6px_16px_rgb(43_33_24/0.07)];
   }
   .card-pad {
-    @apply card p-5;
+    @apply card p-6;
   }
   .label-cap {
     @apply text-[13px] font-normal text-ink-muted;
@@ -152,13 +152,14 @@
   .amount-boxes > * {
     flex: 1 1 0;
   }
-  .amount-boxes .font-semibold {
+  .amount-boxes .font-semibold,
+  .amount-boxes .font-medium {
     white-space: nowrap;
   }
 
   /* A page whose cards take the whole line or half of it (« Personnaliser »). Each card is a container: what is inside follows the card's width, not the window's. */
   .custom-grid {
-    @apply grid grid-cols-1 gap-4 lg:grid-cols-2;
+    @apply grid grid-cols-1 gap-x-4 gap-y-6 lg:grid-cols-2;
   }
   .custom-grid > [data-width] > * {
     container-type: inline-size;
@@ -254,7 +255,7 @@
   }
   @container (min-width: 900px) {
     .account-row {
-      grid-template-columns: minmax(0, 210px) minmax(150px, 1fr) auto 20px;
+      grid-template-columns: minmax(0, 250px) minmax(150px, 1fr) auto 20px;
     }
     .account-bar {
       grid-column: auto;
@@ -290,6 +291,11 @@
     .page-band :has(+ .band-foot) {
       margin-bottom: 1rem;
     }
+    /* Overview: right under the page's head (no alert, no first steps), its band takes the height the window has left, so that the page ends at its foot.
+       32.75rem: head, amounts, the two cards of the day at their shortest, gaps and margins. */
+    .dash-head + .dash-band {
+      min-height: clamp(22.75rem, calc(100vh / var(--ui-zoom, 1) - 32.75rem), 47rem);
+    }
   }
 
   .input-base {
@@ -302,11 +308,11 @@
   }
   /* Buttons of a window: they stay in view at its bottom while the content scrolls. */
   .win-foot {
-    @apply sticky bottom-0 z-10 -mx-5 !-mb-5 flex items-center gap-2 border-t border-line bg-bg-panel px-5 py-3;
+    @apply sticky bottom-0 z-10 -mx-6 !-mb-6 flex items-center gap-2 border-t border-line bg-bg-panel px-6 py-3;
   }
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-semibold
-      transition active:scale-[0.98] disabled:opacity-40 disabled:pointer-events-none;
+    @apply inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-medium
+      transition duration-150 active:scale-[0.97] disabled:opacity-40 disabled:pointer-events-none;
   }
   .btn-primary {
     @apply btn bg-brand text-on-brand hover:bg-brand-soft;
@@ -352,12 +358,18 @@
 @keyframes amountDown { 0%, 40% { color: var(--glow-down); } }
 .amount-up { animation: amountUp 0.9s ease-out; }
 .amount-down { animation: amountDown 0.9s ease-out; }
+/* Pressed: the card or the button gives a little under the click. */
+.press { transition: transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1), border-color 150ms ease, background-color 150ms ease; }
+.press:active { transform: scale(0.985); }
+button.rounded-full.press:active { transform: scale(0.97); }
+/* On a white card the glow of an amount is darker, to stay readable. */
+.press { --glow-up: rgb(var(--gain)); --glow-down: rgb(var(--accent-red)); }
 :root { --glow-up: #a8efc0; --glow-down: #ffb4a3; }
 /* A card being read: its shape in grey. */
 @keyframes waiting { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
 .waiting { animation: waiting 1.4s ease-in-out infinite; }
 /* « Personnaliser » is open: the page leaves room for its column. */
-@media (min-width: 1024px) { html[data-perso] #main-scroll { padding-right: 316px; } html[data-perso] .perso-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1024px) { html[data-perso] #main-scroll { padding-right: 316px; } html[data-perso] .perso-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } html[data-perso] .dash-tiles > :nth-child(odd) { border-left-color: transparent; } }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; } }
 
 /* Hors @layer : ces classes sont posées par le code (accent-${id}), Tailwind ne doit pas les retirer. */

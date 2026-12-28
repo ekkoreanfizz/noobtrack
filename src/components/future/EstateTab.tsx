@@ -7,8 +7,8 @@ import { DashCard, DashTitle } from '@/components/dashboard/DashCard';
 import { Answer, Choice, NumberField } from '@/components/future/fields';
 
 const COUPLE = { non: 'seul·e ou en concubinage', marie: 'marié·e', pacse: 'pacsé·e' } as const;
-const box = 'rounded-xl border border-white/15 bg-white/[0.08] px-3.5 py-2.5';
-const link = 'font-semibold text-brand hover:underline';
+const box = 'rounded-xl border border-white/15 bg-white/[0.08] px-3 py-2';
+const link = 'font-medium text-brand hover:underline';
 
 /** Tab « Transmission »: who would receive what, and the inheritance tax if it happened today. */
 export default function EstateTab({ state, set }: { state: AppState; set: (fn: (p: AppState) => AppState) => void }) {
@@ -24,7 +24,7 @@ export default function EstateTab({ state, set }: { state: AppState; set: (fn: (
   const received = e ? e.perHeir + e.insuredPerHeir - e.taxPerHeir - e.insuredTaxPerHeir : 0;
   return (
     <>
-      <section aria-label="Transmission" className={`${BAND_CLASS} grid gap-7 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]`}>
+      <section aria-label="Transmission" className={`${BAND_CLASS} grid gap-6 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]`}>
         <div>
           <div className="text-[13px] text-[#e9dccd]">Impôt à payer par tes héritiers, si c’était aujourd’hui</div>
           <div className="font-display num mt-1 text-[40px] font-semibold leading-tight tracking-tight sm:text-[50px]">{e ? eur0(e.tax) : '—'}</div>
@@ -32,7 +32,7 @@ export default function EstateTab({ state, set }: { state: AppState; set: (fn: (
             : <p className="mt-1 text-[13px] text-[#e9dccd]">{asked ? 'Marié sans enfant : la part de ton conjoint dépend de tes parents. L’appli ne calcule pas ce cas, un notaire te répondra.' : 'Réponds aux questions juste en dessous.'}</p>}
         </div>
         {e && (
-          <div className="num grid content-start gap-2.5 sm:grid-cols-3">
+          <div className="num grid content-start gap-2 sm:grid-cols-3">
             {(p.couple !== 'non') && <div className={box} title={p.couple === 'marie' ? 'Un quart en pleine propriété. Si tous les enfants sont du couple, ton conjoint peut préférer garder l’usage de tout (usufruit) : l’impôt des enfants change alors.' : 'Sans testament, un partenaire de Pacs ne reçoit rien de la succession.'}>
               <div className="text-xs text-[#e9dccd]">Ton {partner}</div><div className="mt-0.5 text-[19px] font-semibold">{eur0(e.spouse + e.insuredSpouse)}</div><div className="text-xs text-[#e9dccd]">sans impôt</div></div>}
             <div className={box}><div className="text-xs text-[#e9dccd]">{count > 1 ? `Chacun des ${count} ${who}` : `Ton ${who}`}</div><div className="mt-0.5 text-[19px] font-semibold">{eur0(received)}</div><div className="text-xs text-[#e9dccd]">impôt déduit</div></div>

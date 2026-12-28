@@ -18,15 +18,15 @@ export default function AgendaBand({ events, today }: { events: AgendaEvent[]; t
         <div className="min-w-0">
           <div className="text-[13px] text-[#e9dccd]">Prochaine grosse date · {inDays(next.date, today)}</div>
           <div className="font-display text-[34px] font-semibold leading-tight">{longDay(next.date)}</div>
-          <div className="mt-0.5 text-[15px] font-semibold">
+          <div className="mt-0.5 text-[15px] font-medium">
             {next.kind === 'resultats' ? `Résultats ${next.name}` : next.name}
             {next.when && <span className="font-normal text-[#e9dccd]"> ({next.when})</span>}
             {same.length > 1 && <span className="font-normal text-[#e9dccd]"> et {same.length - 1} autre{same.length > 2 ? 's' : ''}</span>}
           </div>
         </div>
-        <div className="num grid grid-cols-2 gap-2.5 md:grid-cols-4">
+        <div className="num grid grid-cols-2 gap-2 md:grid-cols-4">
           {tiles.map(({ label, e, under }) => e && (
-            <div key={label} className="min-w-[136px] max-w-[170px] rounded-xl border border-white/15 bg-white/[0.07] px-3 py-2.5">
+            <div key={label} className="min-w-[136px] max-w-[170px] rounded-xl border border-white/15 bg-white/[0.07] px-3 py-2">
               <div className="text-[12px] text-[#e0cfbd]">{label}</div>
               <div className="text-[20px] font-semibold leading-tight">{shortDay(e.date)}</div>
               <div className="truncate text-[12px] text-[#e0cfbd]" title={under ?? undefined}>{under ?? inDays(e.date, today)}</div>

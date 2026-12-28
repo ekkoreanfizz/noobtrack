@@ -59,19 +59,19 @@ export default function DcaSection({ state, set, schedules, open, onOpen, onClos
     <>
       {/* Versements programmés */}
       {scopeDca.length > 0 && (
-        <section className={`${card} px-5 py-4`}>
+        <section className={`${card} px-6 py-4`}>
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-[15px] font-semibold text-ink">Versements programmés</h2>
-            <button onClick={() => setShowAddDca(true)} className="text-[13px] font-semibold text-brand hover:underline">+ Ajouter</button>
+            <button onClick={() => setShowAddDca(true)} className="text-[13px] font-medium text-brand hover:underline">+ Ajouter</button>
           </div>
           {scopeDca.map((d, i) => {
             const env = state.brokerEnvelopes.find((e) => e.id === d.envelopeId);
             return (
-              <div key={d.id} className={`num flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line py-2.5 text-sm ${i === 0 ? 'mt-2' : ''}`}>
+              <div key={d.id} className={`num flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line py-2 text-sm ${i === 0 ? 'mt-2' : ''}`}>
                 <span className="font-medium text-ink">{eur0(d.amount)}</span>
                 <span className="text-ink-muted">{d.frequency === 'monthly' ? `le ${d.dayOfMonth} de chaque mois` : 'chaque semaine'} · {env?.name}</span>
                 {!d.active && <span className="rounded-full bg-bg-hover px-2 py-0.5 text-[11px] text-ink-muted">en pause</span>}
-                <span className="ml-auto flex gap-3 text-[13px] font-semibold">
+                <span className="ml-auto flex gap-3 text-[13px] font-medium">
                   <button onClick={() => toggleDcaSchedule(d.id)} className="text-brand hover:underline">{d.active ? 'Mettre en pause' : 'Reprendre'}</button>
                   <button onClick={() => deleteDcaSchedule(d.id)} className="text-accent-red hover:underline">Supprimer</button>
                 </span>
@@ -85,14 +85,14 @@ export default function DcaSection({ state, set, schedules, open, onOpen, onClos
       <Modal side open={showAddDca} onClose={() => setShowAddDca(false)} title="Versement programmé (DCA)" maxWidth="max-w-lg">
         <div className="grid grid-cols-2 gap-3">
           <label className="block">
-            <span className="label-cap block mb-1.5">Compte cible</span>
+            <span className="label-cap block mb-2">Compte cible</span>
             <select value={dcaForm.envelopeId} onChange={(e) => setDcaForm({ ...dcaForm, envelopeId: e.target.value })} className="input-base w-full">
               <option value="">—</option>
               {state.brokerEnvelopes.filter(isOpen).map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
             </select>
           </label>
           <label className="block">
-            <span className="label-cap block mb-1.5">Montant</span>
+            <span className="label-cap block mb-2">Montant</span>
             <div className="relative">
               <span className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-faint text-sm pointer-events-none">€</span>
               <DecimalInput value={dcaForm.amount} onChange={(e) => setDcaForm({ ...dcaForm, amount: e.target.value })}
@@ -100,7 +100,7 @@ export default function DcaSection({ state, set, schedules, open, onOpen, onClos
             </div>
           </label>
           <label className="block">
-            <span className="label-cap block mb-1.5">Fréquence</span>
+            <span className="label-cap block mb-2">Fréquence</span>
             <select value={dcaForm.frequency} onChange={(e) => setDcaForm({ ...dcaForm, frequency: e.target.value as DcaFrequency })} className="input-base w-full">
               <option value="monthly">Mensuel</option>
               <option value="weekly">Hebdomadaire</option>
@@ -108,7 +108,7 @@ export default function DcaSection({ state, set, schedules, open, onOpen, onClos
           </label>
           {dcaForm.frequency === 'monthly' && (
             <label className="block">
-              <span className="label-cap block mb-1.5">Jour du mois</span>
+              <span className="label-cap block mb-2">Jour du mois</span>
               <select value={dcaForm.dayOfMonth} onChange={(e) => setDcaForm({ ...dcaForm, dayOfMonth: e.target.value })} className="input-base w-full">
                 {Array.from({ length: 28 }, (_, i) => i + 1).map((d) => (
                   <option key={d} value={d}>{d}</option>
@@ -119,7 +119,7 @@ export default function DcaSection({ state, set, schedules, open, onOpen, onClos
         </div>
         {dcaForm.envelopeId && dcaForm.amount && (
           <div className="mt-3 text-xs text-ink-faint">
-            {dcaForm.frequency === 'monthly' ? `Le ${dcaForm.dayOfMonth || 1} de chaque mois` : 'Chaque semaine'}, <span className="font-semibold text-ink">{eur0(Number(dcaForm.amount) || 0)}</span> seront automatiquement déposés sur ce compte.
+            {dcaForm.frequency === 'monthly' ? `Le ${dcaForm.dayOfMonth || 1} de chaque mois` : 'Chaque semaine'}, <span className="font-medium text-ink">{eur0(Number(dcaForm.amount) || 0)}</span> seront automatiquement déposés sur ce compte.
           </div>
         )}
         <div className="win-foot justify-end mt-4">

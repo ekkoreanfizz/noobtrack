@@ -34,29 +34,29 @@ export default function FirstSteps({ state, onAction, onHide }: { state: AppStat
   if (hidden || steps.every((s) => s.done || s.id === 'realestate')) return null;
   const next = steps.find((s) => !s.done);
   return (
-    <section className="rounded-xl border border-line bg-bg-card px-5 py-5 sm:px-6">
+    <section className="rounded-xl border border-line bg-bg-card p-6">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-[17px] font-semibold text-ink">Premiers pas</h2>
         <span className="text-[13px] text-ink-muted">{done ? `${done} sur ${steps.length} faites` : `${steps.length} étapes · environ 10 minutes`}</span>
       </div>
-      <div className="mt-2.5 h-1.5 overflow-hidden rounded bg-line-soft"><div className="h-1.5 rounded bg-brand transition-all" style={{ width: `${(done / steps.length) * 100}%` }} /></div>
-      <div className="mt-3.5">
+      <div className="mt-3 h-1.5 overflow-hidden rounded bg-line-soft"><div className="h-1.5 rounded bg-brand transition-all" style={{ width: `${(done / steps.length) * 100}%` }} /></div>
+      <div className="mt-4">
         {steps.map((s, i) => (
-          <div key={s.id} className="grid grid-cols-[28px_minmax(0,1fr)] items-center gap-x-3.5 gap-y-2 border-t border-line py-3.5 sm:grid-cols-[28px_minmax(0,1fr)_auto]">
-            <span className={`grid h-[26px] w-[26px] place-items-center rounded-full border text-[13px] font-bold ${s.done ? 'border-gain bg-gain text-white' : 'border-line text-ink-muted'}`} aria-hidden="true">{s.done ? '✓' : i + 1}</span>
+          <div key={s.id} className="grid grid-cols-[28px_minmax(0,1fr)] items-center gap-x-4 gap-y-2 border-t border-line py-4 sm:grid-cols-[28px_minmax(0,1fr)_auto]">
+            <span className={`grid h-[26px] w-[26px] place-items-center rounded-full border text-[13px] font-medium ${s.done ? 'border-gain bg-gain text-white' : 'border-line text-ink-muted'}`} aria-hidden="true">{s.done ? '✓' : i + 1}</span>
             <div>
-              <div className={`font-semibold ${s.done ? 'text-ink-muted' : 'text-ink'}`}>{s.title}{s.done && <span className="sr-only"> (fait)</span>}</div>
+              <div className={`font-medium ${s.done ? 'text-ink-muted' : 'text-ink'}`}>{s.title}{s.done && <span className="sr-only"> (fait)</span>}</div>
               <div className="text-[13px] text-ink-muted">{s.done ? s.doneText : s.sub}</div>
             </div>
             {!s.done && (
               <button onClick={() => onAction(s.action)}
-                className={`col-start-2 justify-self-start rounded-lg border px-3.5 py-2 text-[13px] font-semibold sm:col-start-auto ${s === next ? 'border-brand bg-brand text-white' : 'border-line text-ink hover:bg-bg-hover'}`}>{s.cta}</button>
+                className={`col-start-2 justify-self-start rounded-lg border px-4 py-2 text-[13px] font-medium sm:col-start-auto ${s === next ? 'border-brand bg-brand text-on-brand' : 'border-line text-ink hover:bg-bg-hover'}`}>{s.cta}</button>
             )}
           </div>
         ))}
       </div>
-      <p className="mt-1.5 text-[12.5px] text-ink-muted">
-        Tu peux faire les étapes dans l’ordre que tu veux, ou <button onClick={() => { store.setItem(GUIDE_HIDDEN_KEY, '1'); setHidden(true); onHide?.(); }} className="font-semibold text-brand hover:underline">masquer ce guide</button>.
+      <p className="mt-2 text-[12.5px] text-ink-muted">
+        Tu peux faire les étapes dans l’ordre que tu veux, ou <button onClick={() => { store.setItem(GUIDE_HIDDEN_KEY, '1'); setHidden(true); onHide?.(); }} className="font-medium text-brand hover:underline">masquer ce guide</button>.
       </p>
     </section>
   );

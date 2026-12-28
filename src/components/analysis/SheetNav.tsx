@@ -22,7 +22,7 @@ export default function SheetNav({ items, at, go }: SheetList) {
   });
   if (off) return null;
   return (
-    <div role="group" aria-label="Changer de titre" className="flex items-center gap-1.5">
+    <div role="group" aria-label="Changer de titre" className="flex items-center gap-2">
       <button type="button" onClick={() => go(prev.id)} aria-label={`Titre précédent : ${prev.name}`} title={`${prev.name} (flèche gauche du clavier)`} className={button}><ChevronLeft className="h-4 w-4" /></button>
       <span className="num text-[12.5px] text-white/80">{i + 1} / {n}</span>
       <button type="button" onClick={() => go(next.id)} aria-label={`Titre suivant : ${next.name}`} title={`${next.name} (flèche droite du clavier)`} className={button}><ChevronRight className="h-4 w-4" /></button>

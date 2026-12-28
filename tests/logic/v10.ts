@@ -3,7 +3,7 @@ import { loanSchedule, currentRemaining } from '@/realEstate';
 import { gainThisMonth } from '@/netWorthPeriod';
 import { dayGain } from '@/dayGain';
 import { sameNameTarget, loanExpenses } from '@/budgetPlan';
-import { pickPeers, type PeerInfo } from '../../server/peers';
+import { pickPeers, sameCompany, type PeerInfo } from '../../server/peers';
 import { sma200w } from '@/priceStats';
 import { migrate160, arrange } from '@/components/DashboardLayout';
 import { defaultYearState } from '@/defaults';
@@ -65,11 +65,13 @@ eq('même nom : accents et tirets', sameNameTarget(' livret-a ', targets)?.id, '
 eq('même nom : deux comptes → aucun', sameNameTarget('LDDS', targets), null);
 eq('même nom : rien', sameNameTarget('Voyage', targets), null);
 
-// Concurrents : même industrie, puis même secteur ; actions seulement.
+// Concurrents : même industrie ; actions seulement.
 const info = (symbol: string, sector: string, industry: string, type = 'EQUITY'): PeerInfo => ({ symbol, name: symbol, type, sector, industry });
 const tte = info('TTE.PA', 'Energy', 'Oil & Gas Integrated');
 const cands = [info('AI.PA', 'Basic Materials', 'Specialty Chemicals'), info('SHEL', 'Energy', 'Oil & Gas Integrated'), info('FANG', 'Energy', 'Oil & Gas E&P'), info('EQNR', 'Energy', 'Oil & Gas Integrated'), info('XLE', 'Energy', 'Oil & Gas Integrated', 'ETF'), null, info('TTE.PA', 'Energy', 'Oil & Gas Integrated')];
-eq('concurrents : industrie puis secteur', pickPeers(tte, cands).map((p) => `${p.ticker}:${p.same}`), ['SHEL:industry', 'EQNR:industry', 'FANG:sector']);
+eq('concurrents : même industrie seulement', pickPeers(tte, cands).map((p) => `${p.ticker}:${p.same}`), ['SHEL:industry', 'EQNR:industry']);
+eq('concurrents : même sigle, autre entreprise', sameCompany({ ...info('ITP.PA', 'D', 'Household'), name: 'Interparfums SA' }, { ...info('ITP', 'M', 'Paper'), name: 'IT Tech Packaging' }), false);
+eq('concurrents : même entreprise à New York', sameCompany({ ...tte, name: 'TotalEnergies SE' }, { ...tte, symbol: 'TTE', name: 'TotalEnergies SE' }), true);
 
 // Vue d'ensemble : une disposition gardée d'avant 1.6.0.
 const old = migrate160({ order: ['todo', 'recap', 'rotation', 'lectures', 'allocation', 'evolution'], hidden: ['lectures', 'projection'] });

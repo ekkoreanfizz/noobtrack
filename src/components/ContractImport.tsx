@@ -89,9 +89,9 @@ export default function ContractImport({ open, onClose, state, set, envelopeId, 
 
   return (
     <Modal side open={open} onClose={close} title="Importer un relevé de situation" maxWidth="max-w-2xl">
-      <div className="flex flex-col gap-3.5">
+      <div className="flex flex-col gap-4">
         {!envelopeId && (
-          <label className="block"><span className="mb-1.5 block text-[12.5px] text-ink-muted">Compte à mettre à jour</span>
+          <label className="block"><span className="mb-2 block text-[12.5px] text-ink-muted">Compte à mettre à jour</span>
             <select value={target} onChange={(e) => setTarget(e.target.value)} className="input-base w-full">
               {candidates.map((e) => <option key={e.id} value={e.id}>{e.name} · {e.kind}</option>)}
             </select></label>
@@ -101,37 +101,37 @@ export default function ContractImport({ open, onClose, state, set, envelopeId, 
             <p className="text-[13px] text-ink-muted">Relevé trimestriel de ton assurance vie ou PER, en PDF (testé avec les relevés Oradéa Vie / BoursoBank). Il est lu sur ton ordinateur : rien n’est envoyé. Compte une dizaine de secondes.</p>
             <label className={`flex cursor-pointer flex-col items-center gap-2 rounded-xl border border-dashed border-line-strong px-4 py-8 text-center hover:bg-bg-hover ${progress ? 'opacity-70' : ''}`}>
               <FileText className="h-6 w-6 text-ink-muted" />
-              <span className="text-sm font-semibold text-ink">{progress ?? 'Choisir le relevé PDF'}</span>
+              <span className="text-sm font-medium text-ink">{progress ?? 'Choisir le relevé PDF'}</span>
               <input ref={fileRef} type="file" accept="application/pdf,.pdf" className="sr-only" aria-label="Relevé de situation PDF" disabled={!!progress || !env} onChange={(e) => void load(e.target.files?.[0])} />
             </label>
           </>
         )}
-        {error && <p className="flex items-start gap-2 rounded-lg bg-accent-red/10 px-3 py-2.5 text-sm text-accent-red"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />{error}</p>}
+        {error && <p className="flex items-start gap-2 rounded-lg bg-accent-red/10 px-3 py-2 text-sm text-accent-red"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />{error}</p>}
         {st && (
           <>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-sm font-semibold text-ink">Contrat {st.contract} · situation au {dateFr(st.date)}</span>
+              <span className="text-sm font-medium text-ink">Contrat {st.contract} · situation au {dateFr(st.date)}</span>
               {st.balanced
-                ? <span className="num flex items-center gap-1.5 rounded-md bg-gain/10 px-2.5 py-1 text-[13px] text-gain"><Check className="h-4 w-4" />{st.lines.length} supports, somme = {eur(st.value)} (valeur imprimée)</span>
-                : <span className="num rounded-md bg-accent-red/10 px-2.5 py-1 text-[13px] text-accent-red">Lecture incertaine : les supports font {eur(st.sumLines)} au lieu de {eur(st.value)}. Import refusé.</span>}
+                ? <span className="num flex items-center gap-2 rounded-md bg-gain/10 px-2 py-1 text-[13px] text-gain"><Check className="h-4 w-4" />{st.lines.length} supports, somme = {eur(st.value)} (valeur imprimée)</span>
+                : <span className="num rounded-md bg-accent-red/10 px-2 py-1 text-[13px] text-accent-red">Lecture incertaine : les supports font {eur(st.sumLines)} au lieu de {eur(st.value)}. Import refusé.</span>}
             </div>
             {st.profile && <p className="text-xs text-ink-muted">Gestion lue sur le relevé : pilotée {PROFILES[st.profile] ?? st.profile}.</p>}
             <div className="num grid grid-cols-3 gap-3">
-              <div><div className="text-xs text-ink-muted">Total versé</div><div className="text-[17px] font-semibold text-ink">{eur(st.paidIn)}</div></div>
-              <div><div className="text-xs text-ink-muted">Valeur</div><div className="text-[17px] font-semibold text-ink">{eur(st.value)}</div></div>
-              <div><div className="text-xs text-ink-muted">Plus-value</div><div className={`text-[17px] font-semibold ${gain >= 0 ? 'text-gain' : 'text-accent-red'}`}>{gain >= 0 ? '+' : '−'}{eur(Math.abs(gain))}</div>
+              <div><div className="text-xs text-ink-muted">Total versé</div><div className="text-[17px] font-medium text-ink">{eur(st.paidIn)}</div></div>
+              <div><div className="text-xs text-ink-muted">Valeur</div><div className="text-[17px] font-medium text-ink">{eur(st.value)}</div></div>
+              <div><div className="text-xs text-ink-muted">Plus-value</div><div className={`text-[17px] font-medium ${gain >= 0 ? 'text-gain' : 'text-accent-red'}`}>{gain >= 0 ? '+' : '−'}{eur(Math.abs(gain))}</div>
                 {st.paidIn > 0 && <div className="text-xs text-ink-muted">{gain >= 0 ? '+' : '−'}{fr(Math.abs(gain / st.paidIn) * 100, 1)} % sur le versé</div>}</div>
             </div>
             <div className="max-h-[calc(38vh/var(--ui-zoom,1))] overflow-y-auto rounded-lg border border-line">
               <table className="num w-full text-[12.5px]">
-                <thead className="text-ink-muted"><tr><th className="px-2.5 py-1.5 text-left font-normal">Support</th><th className="text-right font-normal">UC</th><th className="text-right font-normal">Valeur UC</th><th className="px-2.5 text-right font-normal">Valeur</th></tr></thead>
+                <thead className="text-ink-muted"><tr><th className="px-2 py-1.5 text-left font-normal">Support</th><th className="text-right font-normal">UC</th><th className="text-right font-normal">Valeur UC</th><th className="px-2 text-right font-normal">Valeur</th></tr></thead>
                 <tbody>
                   {st.lines.map((l, i) => (
                     <tr key={i} className="border-t border-line">
-                      <td className="max-w-[280px] px-2.5 py-1.5"><div className="truncate text-ink" title={l.name}>{l.name}</div><div className="text-[11px] text-ink-muted">{l.isin ?? 'ISIN non lu'}</div></td>
+                      <td className="max-w-[280px] px-2 py-1.5"><div className="truncate text-ink" title={l.name}>{l.name}</div><div className="text-[11px] text-ink-muted">{l.isin ?? 'ISIN non lu'}</div></td>
                       <td className="text-right text-ink">{fr(l.units, 3)}</td>
                       <td className="text-right text-ink-muted">{eur(l.value / l.units)}</td>
-                      <td className="whitespace-nowrap px-2.5 text-right text-ink">{eur(l.value)}</td>
+                      <td className="whitespace-nowrap px-2 text-right text-ink">{eur(l.value)}</td>
                     </tr>
                   ))}
                 </tbody>

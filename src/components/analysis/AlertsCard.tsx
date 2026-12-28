@@ -15,14 +15,14 @@ export default function AlertsCard({ state, onOpen }: { state: AppState; onOpen:
   const list = allAlerts(state, daily);
   if (!list.length) return null;
   return (
-    <section className={`${DASH_FRAME} px-5 py-4 sm:px-6`} aria-label="Tes alertes de prix">
+    <section className={`${DASH_FRAME} px-6 py-4`} aria-label="Tes alertes de prix">
       <h2 className="text-[15px] font-semibold text-ink">Tes alertes de prix · {list.length}</h2>
       <EveningOff className="mt-3" />
       <ul className="mt-2">
         {list.map((a) => (
           <li key={`${a.symbol}|${a.v}|${a.up}|${a.d}`} className="num flex items-center gap-3 border-t border-line py-2 text-[14px] first:border-0">
             <button type="button" onClick={() => onOpen(a.symbol, a.name)} title={`Ouvrir la fiche de ${a.name}`} className="min-w-0 flex-1 truncate text-left font-medium text-ink hover:underline">{a.name}</button>
-            <span className="text-ink">{a.up ? 'au-dessus de' : 'sous'} <b className="font-semibold">{fr(a.v)}</b></span>
+            <span className="text-ink">{a.up ? 'au-dessus de' : 'sous'} <b className="font-medium">{fr(a.v)}</b></span>
             <span className="hidden text-[12.5px] text-ink-muted sm:inline">posée le {a.d.split('-').reverse().join('/')}</span>
             <button type="button" onClick={() => dropAlert(a)} aria-label={`Supprimer l’alerte ${a.name} à ${fr(a.v)}`} title="Supprimer cette alerte" className="rounded p-1.5 text-ink-muted hover:bg-bg-hover hover:text-accent-red"><Trash2 size={15} /></button>
           </li>

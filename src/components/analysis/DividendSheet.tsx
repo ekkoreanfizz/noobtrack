@@ -30,26 +30,26 @@ export default function DividendSheet({ line, set }: { line: LineDividend; set: 
         <p className="mt-4 rounded-lg bg-bg-hover px-3 py-3 text-[13px] text-ink-muted">Aucun dividende versé ces 10 dernières années d’après Yahoo Finance. Si c’est un ETF capitalisant, c’est normal : il réinvestit ses dividendes dans son cours.</p>
       ) : (
         <>
-          {tags.length > 0 && <div className="mt-3 flex flex-wrap gap-1.5">{tags.map((t) => <span key={t.label} title={t.hint} className={`rounded-full px-2.5 py-1 text-xs font-medium ${toneCls[t.tone]}`}>{t.label}</span>)}</div>}
+          {tags.length > 0 && <div className="mt-3 flex flex-wrap gap-2">{tags.map((t) => <span key={t.label} title={t.hint} className={`rounded-full px-2 py-1 text-xs font-medium ${toneCls[t.tone]}`}>{t.label}</span>)}</div>}
           <div className="num mt-3 grid grid-cols-2 gap-2">
             <div className="rounded-lg bg-bg-hover px-3 py-2" title="Dividendes des 12 derniers mois ÷ cours actuel">
-              <div className="text-xs text-ink-muted">Rendement au cours</div><div className="text-[17px] font-semibold text-ink">{pct(line.yieldPct)}</div>
+              <div className="text-xs text-ink-muted">Rendement au cours</div><div className="text-[17px] font-medium text-ink">{pct(line.yieldPct)}</div>
               <div className="text-xs text-ink-muted">{eur(line.perShare12)} ÷ {eur(line.price)}</div></div>
             <div className="rounded-lg bg-bg-hover px-3 py-2" title="Dividendes des 12 derniers mois ÷ ton prix de revient (PRU)">
-              <div className="text-xs text-ink-muted">Sur ton prix d’achat</div><div className="text-[17px] font-semibold text-ink">{pct(line.yocPct)}</div>
+              <div className="text-xs text-ink-muted">Sur ton prix d’achat</div><div className="text-[17px] font-medium text-ink">{pct(line.yocPct)}</div>
               <div className="text-xs text-ink-muted">{eur(line.perShare12)} ÷ {eur(line.avgCost)} (PRU)</div></div>
             <div className="rounded-lg bg-bg-hover px-3 py-2" title={pea ? 'Dans un PEA, les dividendes restent dans le plan : l’impôt ne se paie qu’au retrait' : 'Après la flat tax de ce compte (impôt + prélèvements sociaux), sans compter une retenue à l’étranger'}>
-              <div className="text-xs text-ink-muted">Reçu par an (actions d’aujourd’hui)</div><div className="text-[17px] font-semibold text-ink">{eur(yearly)}</div>
+              <div className="text-xs text-ink-muted">Reçu par an (actions d’aujourd’hui)</div><div className="text-[17px] font-medium text-ink">{eur(yearly)}</div>
               <div className="text-xs text-ink-muted">{pea ? 'PEA : pas d’impôt tant que tu ne retires pas' : `net ≈ ${eur(yearly * line.netFactor)} après flat tax`}</div></div>
             <div className="rounded-lg bg-bg-hover px-3 py-2" title="(valeur actuelle + dividendes notés dans l’appli − prix payé) ÷ prix payé">
               <div className="text-xs text-ink-muted">Rendement total</div>
-              <div className={`text-[17px] font-semibold ${line.totalReturnPct === null ? 'text-ink' : line.totalReturnPct >= 0 ? 'text-gain' : 'text-accent-red'}`}>{line.totalReturnPct === null ? '—' : `${line.totalReturnPct >= 0 ? '+' : ''}${fr(line.totalReturnPct, 1)}\u00a0%`}</div>
+              <div className={`text-[17px] font-medium ${line.totalReturnPct === null ? 'text-ink' : line.totalReturnPct >= 0 ? 'text-gain' : 'text-accent-red'}`}>{line.totalReturnPct === null ? '—' : `${line.totalReturnPct >= 0 ? '+' : ''}${fr(line.totalReturnPct, 1)}\u00a0%`}</div>
               <div className="text-xs text-ink-muted">cours + {eur(line.received)} de dividendes notés</div></div>
           </div>
           {line.years.length > 0 && (
             <div className="mt-4">
               <div className="text-xs text-ink-muted">Dividende par action, année par année{line.toEur === 1 ? '' : ' (devise de cotation)'}</div>
-              <div className="mt-1.5 flex h-16 items-end gap-1" role="img" aria-label="Dividende par action par année">
+              <div className="mt-2 flex h-16 items-end gap-1" role="img" aria-label="Dividende par action par année">
                 {line.years.map((y) => <div key={y.year} title={`${y.year} : ${fr(y.amount, 2)}${y.special ? `, dont ${fr(y.special, 2)} exceptionnel` : ''}`} className="flex-1 rounded-t-sm bg-brand/70" style={{ height: `${Math.max(2, (y.amount / max) * 100)}%` }} />)}
                 {line.thisYear > 0 && <div title={`${cur} (en cours) : ${fr(line.thisYear, 2)}`} className="flex-1 rounded-t-sm bg-brand/25" style={{ height: `${Math.max(2, (line.thisYear / max) * 100)}%` }} />}
               </div>
@@ -61,7 +61,7 @@ export default function DividendSheet({ line, set }: { line: LineDividend; set: 
       <div className="mt-4 border-t border-line pt-3">
         <label className="block" title="Part du bénéfice que la société reverse en dividende. On la trouve sur la fiche du titre chez Boursorama ou Zonebourse (taux de distribution).">
           <span className="text-[13px] text-ink">Taux de distribution <span className="text-xs text-ink-muted">· à remplir toi-même (Boursorama, Zonebourse…)</span></span>
-          <div className="mt-1.5 flex items-center gap-2">
+          <div className="mt-2 flex items-center gap-2">
             <DecimalInput value={payout} onChange={(e) => setPayout(e.target.value)} onBlur={savePayout} placeholder="—" className="input-base num w-20 text-right" aria-label="Taux de distribution en %" />
             <span className="text-sm text-ink-muted">%</span>
             {payoutRatio !== null && <span className="text-xs text-ink-muted">{payoutRatio <= 70 ? 'moins de 70 % : de la marge' : payoutRatio <= 100 ? 'entre 70 et 100 % : peu de marge' : 'plus de 100 % : plus que le bénéfice'}</span>}

@@ -59,10 +59,10 @@ export default function Resources({ state, set }: { state: AppState; set: (fn: (
   const reading = releases.reading || (authors.length > 0 && !posts);
 
   return (
-    <div ref={top} className="mx-auto flex max-w-page scroll-mt-10 flex-col gap-4">
+    <div ref={top} className="mx-auto flex max-w-page scroll-mt-10 flex-col gap-6">
       {item && (video || post) ? (
         <>
-          <div><button type="button" onClick={() => show(null)} className="inline-flex items-center gap-1 rounded-full border-[1.5px] border-line-strong/60 bg-bg-card px-3.5 py-1.5 text-[13px] font-semibold text-ink hover:bg-bg-hover"><ChevronLeft size={14} />Toutes les sorties</button></div>
+          <div><button type="button" onClick={() => show(null)} className="inline-flex items-center gap-1 rounded-full border-[1.5px] border-line-strong/60 bg-bg-card px-4 py-1.5 text-[13px] font-medium text-ink hover:bg-bg-hover"><ChevronLeft size={14} />Toutes les sorties</button></div>
           {video && <div className="flex items-center gap-3"><Avatar person={item.person} size={42} /><div className="min-w-0"><h1 className="font-display text-[19px] font-semibold leading-snug text-ink">{item.title}</h1><p className="text-[13px] text-ink-muted">{item.person.name} · {feedDate(item.date)}</p></div></div>}
           {video && <VideoPage key={video.link} video={video} summaries={summaries} mine={mine} pasted={pasted} state={state} set={set} />}
           {post && <ArticlePage key={post.link} post={post} articles={articles} mine={mine} state={state} set={set} />}
@@ -71,12 +71,12 @@ export default function Resources({ state, set }: { state: AppState; set: (fn: (
       ) : (
         <>
           <div><h1 className="font-display text-[22px] font-semibold text-ink">Ressources</h1><p className="text-[13px] text-ink-muted">{people.length ? 'Les dernières sorties de ceux que tu suis' : 'Choisis qui tu veux suivre : leurs dernières vidéos et leurs articles arrivent ici.'}</p></div>
-          {!people.length ? <section aria-label="Qui suivre" className={`${DASH_FRAME} max-w-[640px] px-5 py-5`}><AddPerson follows={follows} /></section> : (
+          {!people.length ? <section aria-label="Qui suivre" className={`${DASH_FRAME} max-w-[640px] px-6 py-6`}><AddPerson follows={follows} /></section> : (
             <>
-              {releases.down.length > 0 && <p role="status" className="rounded-lg bg-warn-bg px-4 py-2.5 text-[13px] text-ink">YouTube ne répond pas en ce moment pour {releases.down.join(', ')} : voici les dernières vidéos connues. L’appli réessaie toute seule.</p>}
-              {errors.length > 0 && <p role="status" className="rounded-lg bg-warn-bg px-4 py-2.5 text-[13px] text-ink">Articles de {errors.join(', ')} pas lus pour l’instant (connexion ou site indisponible).</p>}
+              {releases.down.length > 0 && <p role="status" className="rounded-lg bg-warn-bg px-4 py-2 text-[13px] text-ink">YouTube ne répond pas en ce moment pour {releases.down.join(', ')} : voici les dernières vidéos connues. L’appli réessaie toute seule.</p>}
+              {errors.length > 0 && <p role="status" className="rounded-lg bg-warn-bg px-4 py-2 text-[13px] text-ink">Articles de {errors.join(', ')} pas lus pour l’instant (connexion ou site indisponible).</p>}
               <Hub people={people} items={items} who={who} onWho={setWho} onOpen={show} onAdd={() => setAdding(true)} onRemove={(p) => follows.remove(p.key)} />
-              {!items.length && (reading ? <Loading text="Lecture des dernières sorties…" rows={4} className={`${DASH_FRAME} px-5 py-4`} /> : <p className="text-[13px] text-ink-muted">Rien à montrer pour l’instant.</p>)}
+              {!items.length && (reading ? <Loading text="Lecture des dernières sorties…" rows={4} className={`${DASH_FRAME} px-6 py-4`} /> : <p className="text-[13px] text-ink-muted">Rien à montrer pour l’instant.</p>)}
             </>
           )}
         </>

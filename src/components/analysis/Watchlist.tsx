@@ -15,7 +15,7 @@ import { useIsins } from '@/useIsins';
 import { eur, fr } from '@/format';
 
 const pct = (v: number | null | undefined, d = 1) => (v === null || v === undefined ? '—' : `${v >= 0 ? '+' : '−'}${fr(Math.abs(v), d)}\u00a0%`);
-const card = `${DASH_FRAME} px-5 py-4 sm:px-6`;
+const card = `${DASH_FRAME} px-6 py-4`;
 
 /** A followed title as a « line » with no shares, for the sheet (« Cours et risque »). */
 export const asLine = (w: WatchItem, price: number): LineDividend => ({
@@ -83,7 +83,7 @@ export default function Watchlist({ state, set, items, setItems, next }: {
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div><h2 className="text-[15px] font-semibold text-ink">Ma watchlist</h2>
           <p className="text-[13px] text-ink-muted">Les titres que tu suis sans les avoir · clique sur un titre pour sa fiche complète</p></div>
-        {!adding && <button onClick={() => setAdding(true)} className="rounded-full border-[1.5px] border-line-strong/60 bg-bg-card px-4 py-1.5 text-[13px] font-semibold text-ink hover:bg-bg-hover">+ Suivre un titre</button>}
+        {!adding && <button onClick={() => setAdding(true)} className="rounded-full border-[1.5px] border-line-strong/60 bg-bg-card px-4 py-1.5 text-[13px] font-medium text-ink hover:bg-bg-hover">+ Suivre un titre</button>}
       </div>
       {adding && (
         <div className="mt-3 flex max-w-xl items-start gap-2">
@@ -114,7 +114,7 @@ export default function Watchlist({ state, set, items, setItems, next }: {
           <p className="mt-1 text-[11.5px] text-ink-faint">Cours Yahoo Finance, relus à l’ouverture de la page.</p>
         </>
       )}
-      {sheet && sheet.price && <LineSheetModal line={asLine(sheet.w, sheet.price)} dividend={null} state={state} set={set} accountName="Watchlist" isin={sheet.w.isin} peerStore={{ peers: sheet.w.peers ?? [], auto: !!sheet.w.peersAuto, save: (next) => setItems((all) => all.map((i) => (i.symbol === sheet.w.symbol ? { ...i, peers: next, peersAuto: true } : i))) }} subtitle={`Suivi depuis le ${sheet.w.added.split('-').reverse().join('/')} · cours ${eur(sheet.price)}`} list={{ items: rows.filter((r) => r.price).map((r) => ({ id: r.w.symbol, name: r.w.name })), at: sheet.w.symbol, go: setOpen }} onClose={() => setOpen(null)} />}
+      {sheet && sheet.price && <LineSheetModal line={asLine(sheet.w, sheet.price)} dividend={null} state={state} set={set} accountName="Watchlist" isin={sheet.w.isin} peerStore={{ peers: sheet.w.peers ?? [], auto: sheet.w.peersAuto, save: (next) => setItems((all) => all.map((i) => (i.symbol === sheet.w.symbol ? { ...i, peers: next, peersAuto: 2 } : i))) }} subtitle={`Suivi depuis le ${sheet.w.added.split('-').reverse().join('/')} · cours ${eur(sheet.price)}`} list={{ items: rows.filter((r) => r.price).map((r) => ({ id: r.w.symbol, name: r.w.name })), at: sheet.w.symbol, go: setOpen }} onClose={() => setOpen(null)} />}
     </section>
   );
 }

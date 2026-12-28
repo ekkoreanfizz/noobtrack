@@ -66,7 +66,7 @@ with sync_playwright() as p:
         w.get_by_text('Air Exemple').click(); pg.wait_for_timeout(1500)
         res['watchlist : fiche ouverte']=pg.get_by_role('dialog').count()==1 and 'Suivi depuis le' in norm(pg.get_by_role('dialog').inner_text())
         pg.screenshot(path=f'{OUT}/v13_watchlist_fiche.png')
-        pg.get_by_role('button',name='Terminé').click(); pg.wait_for_timeout(300)
+        pg.get_by_role('button',name='Fermer').click(); pg.wait_for_timeout(300)
         w.screenshot(path=f'{OUT}/v13_watchlist.png')
         pg.reload(); pg.wait_for_timeout(1200); pg.get_by_role('button',name='Mes titres').first.click(); pg.wait_for_timeout(1500)
         res['watchlist : gardée après rechargement']='Air Exemple' in norm(pg.get_by_role('region',name='Ma watchlist').inner_text())

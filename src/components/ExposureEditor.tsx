@@ -60,7 +60,7 @@ export default function ExposureEditor({ value, onChange, isin, name, compact = 
   return (
     <div className="space-y-3">
       <label className="block">
-        <span className="label-cap block mb-1.5">Type</span>
+        <span className="label-cap block mb-2">Type</span>
         <select value={value.type} onChange={(e) => onChange({ ...value, type: e.target.value as HoldingType })} className="input-base w-full">
           {TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
         </select>
@@ -69,14 +69,14 @@ export default function ExposureEditor({ value, onChange, isin, name, compact = 
       {!fund && (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <label className="block">
-            <span className="label-cap block mb-1.5">Secteur</span>
+            <span className="label-cap block mb-2">Secteur</span>
             <select value={value.sector} onChange={(e) => onChange({ ...value, sector: e.target.value })} className="input-base w-full">
               <option value="">—</option>
               {SECTORS.map((s) => <option key={s} value={s}>{s}</option>)}
             </select>
           </label>
           <label className="block">
-            <span className="label-cap block mb-1.5">Pays de l'entreprise</span>
+            <span className="label-cap block mb-2">Pays de l'entreprise</span>
             <select value={value.country} onChange={(e) => onChange({ ...value, country: e.target.value })} className="input-base w-full">
               <option value="">—</option>
               {COUNTRIES.map((c) => <option key={c} value={c}>{c}</option>)}
@@ -88,7 +88,7 @@ export default function ExposureEditor({ value, onChange, isin, name, compact = 
       {fund && (
         <div className="space-y-2">
           <label className="block">
-            <span className="label-cap block mb-1.5">Composition</span>
+            <span className="label-cap block mb-2">Composition</span>
             <select
               value={exp ? (exp.presetId ?? 'custom') : ''}
               onChange={(e) => applyPreset(e.target.value)}

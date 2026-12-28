@@ -18,23 +18,23 @@ export default function EditAccountModal({ edit, setEdit, error, setError, freeP
   return (
       <Modal side open={!!edit} onClose={() => setEdit(null)} title={edit?.id ? 'Modifier le livret' : 'Ajouter un livret'} maxWidth="max-w-md">
         {edit && (
-          <div className="flex flex-col gap-3.5">
+          <div className="flex flex-col gap-4">
             {!edit.id && (
-              <label className="block"><span className="mb-1.5 block text-[12.5px] text-ink-muted">Type</span>
+              <label className="block"><span className="mb-2 block text-[12.5px] text-ink-muted">Type</span>
                 <select value={edit.presetKey} onChange={(e) => pickPreset(e.target.value)} className="input-base w-full">
                   {freePresets.map((pr) => <option key={pr.key} value={pr.key}>{pr.name}</option>)}
                   <option value="">Autre (compte à terme, livret bancaire…)</option>
                 </select></label>
             )}
-            <label className="block"><span className="mb-1.5 block text-[12.5px] text-ink-muted">Nom</span>
+            <label className="block"><span className="mb-2 block text-[12.5px] text-ink-muted">Nom</span>
               <input value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} placeholder="Ex. Livret Boursobank" className="input-base w-full" /></label>
-            <label className="block"><span className="mb-1.5 block text-[12.5px] text-ink-muted">{edit.id ? 'Solde (€)' : 'Solde actuel (€)'}</span>
+            <label className="block"><span className="mb-2 block text-[12.5px] text-ink-muted">{edit.id ? 'Solde (€)' : 'Solde actuel (€)'}</span>
               <input inputMode="decimal" value={edit.balance} onChange={(e) => setEdit({ ...edit, balance: e.target.value })} placeholder="0" className="input-base num w-full text-right" />
               {edit.id && <span className="mt-1 block text-xs text-ink-muted">Pour un versement ou un retrait, utilise plutôt « Verser » / « Retirer » : il sera dans les mouvements.</span>}</label>
             {official ? (
               <div>
-                <span className="mb-1.5 block text-[12.5px] text-ink-muted">Fixés par l’État</span>
-                <div className="num flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-bg-base px-3 py-2.5 text-sm text-ink">
+                <span className="mb-2 block text-[12.5px] text-ink-muted">Fixés par l’État</span>
+                <div className="num flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-bg-base px-3 py-2 text-sm text-ink">
                   <span>Taux {pct(official.rate)} % · plafond {eur0(official.ceiling)}</span>
                   <span className="text-xs text-ink-muted">depuis le {longDate((official as unknown as { since?: string }).since ?? todayIso)}</span>
                 </div>
@@ -42,9 +42,9 @@ export default function EditAccountModal({ edit, setEdit, error, setError, freeP
               </div>
             ) : edit.presetKey === 'pel' ? (
               <div>
-                <label className="block"><span className="mb-1.5 block text-[12.5px] text-ink-muted">Date d’ouverture du PEL</span>
+                <label className="block"><span className="mb-2 block text-[12.5px] text-ink-muted">Date d’ouverture du PEL</span>
                   <input type="date" value={edit.openedOn} max={todayIso} onChange={(e) => { setError(null); setEdit({ ...edit, openedOn: e.target.value }); }} className="input-base w-full" /></label>
-                <div className="num mt-2 rounded-lg border border-line bg-bg-base px-3 py-2.5 text-sm text-ink">
+                <div className="num mt-2 rounded-lg border border-line bg-bg-base px-3 py-2 text-sm text-ink">
                   {pelRate(edit.openedOn) !== undefined
                     ? <>Taux {pct(pelRate(edit.openedOn)!)} % brut, garanti jusqu’à la fin du plan · plafond {eur0(PEL_CEILING)}{pelEnd(edit.openedOn) ? ` · fermé automatiquement le ${longDate(pelEnd(edit.openedOn)!)}` : ''}</>
                     : <>Le taux dépend de la date d’ouverture · plafond {eur0(PEL_CEILING)}</>}
@@ -52,18 +52,18 @@ export default function EditAccountModal({ edit, setEdit, error, setError, freeP
               </div>
             ) : edit.presetKey === 'livretJeune' ? (
               <div className="grid grid-cols-2 gap-3">
-                <label className="block"><span className="mb-1.5 block text-[12.5px] text-ink-muted">Taux de ta banque (%)</span>
+                <label className="block"><span className="mb-2 block text-[12.5px] text-ink-muted">Taux de ta banque (%)</span>
                   <input inputMode="decimal" value={edit.rate} onChange={(e) => setEdit({ ...edit, rate: e.target.value })} placeholder="0" className="input-base num w-full text-right" /></label>
-                <div><span className="mb-1.5 block text-[12.5px] text-ink-muted">Plafond (fixé par la loi)</span>
-                  <div className="num rounded-lg border border-line bg-bg-base px-3 py-2.5 text-right text-sm text-ink">{eur0(LIVRET_JEUNE_CEILING)}</div></div>
+                <div><span className="mb-2 block text-[12.5px] text-ink-muted">Plafond (fixé par la loi)</span>
+                  <div className="num rounded-lg border border-line bg-bg-base px-3 py-2 text-right text-sm text-ink">{eur0(LIVRET_JEUNE_CEILING)}</div></div>
                 <p className="col-span-2 text-xs text-ink-muted">Chaque banque fixe son taux, jamais sous celui du Livret A ({pct(livretRate(rates, 'livretA')?.rate ?? 0)} %).</p>
               </div>
             ) : (
               <>
                 <div className="grid grid-cols-2 gap-3">
-                  <label className="block"><span className="mb-1.5 block text-[12.5px] text-ink-muted">Taux net (%)</span>
+                  <label className="block"><span className="mb-2 block text-[12.5px] text-ink-muted">Taux net (%)</span>
                     <input inputMode="decimal" value={edit.rate} onChange={(e) => setEdit({ ...edit, rate: e.target.value })} placeholder="0" className="input-base num w-full text-right" /></label>
-                  <label className="block"><span className="mb-1.5 block text-[12.5px] text-ink-muted">Plafond (€)</span>
+                  <label className="block"><span className="mb-2 block text-[12.5px] text-ink-muted">Plafond (€)</span>
                     <input inputMode="decimal" value={edit.ceiling} onChange={(e) => setEdit({ ...edit, ceiling: e.target.value })} placeholder="Aucun" className="input-base num w-full text-right" /></label>
                 </div>
                 <p className="text-xs text-ink-muted">Mets le taux net annoncé par ta banque.</p>

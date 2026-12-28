@@ -258,12 +258,12 @@ function AppInner() {
       <main id="main-scroll" className="flex-1 overflow-y-auto">
         <MobileNav tab={tab} setTab={fromMenu} onAction={onAction} />
         {multi.demo && (
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-accent-amber/40 bg-warn-bg px-6 py-2.5 text-sm text-ink">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-accent-amber/40 bg-warn-bg px-6 py-2 text-sm text-ink">
             <span>Données d’exemple : rien de tout ça n’est à toi.</span>
             <button onClick={leaveDemo} className="btn-primary text-xs">Effacer l’exemple et commencer vide</button>
           </div>
         )}
-        <div className="mx-auto max-w-[1720px] px-4 pt-6 pb-28 md:px-10 md:pt-5 md:pb-4">
+        <div className="mx-auto max-w-[1720px] px-4 pt-6 pb-28 md:px-10 md:pt-6 md:pb-4">
           <UpdateBanner />
           <StorageAlert />
           <ErrorBoundary what="Cette page" on={tab}>

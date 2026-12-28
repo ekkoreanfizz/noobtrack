@@ -19,6 +19,9 @@ paths:
   Contrôlé par `tests/e2e/hauteurs_ui.py`.
 - Classe `.amount-boxes` (`index.css`) pour toute rangée de cases avec des montants. Test `debordements_ui.py` (détecteur `debords.py`).
 
+- Style de toute l'appli (validé le 28/12/2026) : gras (`font-semibold`) pour les grands montants, les titres de carte et les totaux seulement, `font-medium` ailleurs ; espaces 4, 8, 12, 16, 24 px (24 entre les blocs et dans les cartes, 16 entre les cartes d'une rangée) ;
+  pas de trait sous un titre de carte, icônes sans carré de couleur, pas de « · » dans les titres. Vue d'ensemble : un montant donné par une carte n'est pas répété dans le bandeau (`CARDS`, `DashHero`).
+
 ## Fenêtres (règle validée par Aubin le 27/12/2026)
 - Petit détail (mouvements, historique, dividendes reçus, ventes d'un compte fermé) : dans la page, sous ce qu'on a cliqué, avec `InPlace` (pleine largeur dans une grille : `order`). Liquidités : `portfolio/CashForm`, dans la case même.
 - Tout ce qui se remplit ou se compare : `<Modal side>`, panneau à droite, page nette et qui défile encore ; un clic sur la page ferme, sauf si quelque chose a été saisi.
@@ -26,7 +29,8 @@ paths:
 - Boutons du bas : classe `win-foot` (toujours visibles quand le contenu défile), enfant direct du bloc qui remplit la fenêtre.
 
 ## Tenir dans la fenêtre
-- Vue d'ensemble (brief à 3 lignes) et Épargne (3 livrets par rangée, réserve dessous) tiennent sans défiler dans la fenêtre d'Aubin (1917 × 1009) : contenu fini avant 877 px à zoom 1 (Playwright : 2396 × 1261, `device_scale_factor` 0,8).
+- Vue d'ensemble (rendu choisi par Aubin le 28/12/2026) : cadre brun qui prend la hauteur restante (`.dash-band` juste après `.dash-head`, `index.css` ; hauteur commune s'il y a une alerte ou les premiers pas), montants dans une seule carte (`.dash-tiles`), puis « Ta journée » et « À venir et à faire » (`BriefCard`, hauteur réservée : rien ne saute à l'arrivée des cours). Si leur hauteur change, revoir les `32.75rem`. Contrôlé par `hauteurs_ui.py`.
+- Vue d'ensemble (3 lignes à faire) et Épargne (3 livrets par rangée, réserve dessous) tiennent sans défiler dans la fenêtre d'Aubin (1917 × 1009) : contenu fini avant 877 px à zoom 1 (Playwright : 2396 × 1261, `device_scale_factor` 0,8).
 
 ## Zoom
 - Largeur de toutes les pages : `max-w-page` (`tailwind.config.js`, 1640 px : sa fenêtre fait 2535 × 1383, menu à 80 %), jamais une largeur écrite dans une page.
@@ -45,5 +49,5 @@ paths:
 ## Mouvements (~¼ s, rien d'autre)
 - `src/motion.ts` (rien si Windows est réglé sans animations), entrée de page `.page-in`, `FoldCard` déplié en hauteur, `Unfold`, fermeture douce `useSoftExit.ts` (copie figée de l'élément ; `Modal`, `Toast`),
   marque qui glisse `slidingMark.ts` (un seul écouteur, lancé dans `App`), `useGlide.ts` + `GlideBox` (lignes marquées `data-glide`), `useSlideIn`, `swap` (un contenu en remplace un autre dans le même cadre : écran de verrouillage).
-- `Loading` (formes grises, à la place des « Lecture… » dans les cartes), `Amount` (ancien → nouveau montant ; jamais depuis zéro). Pas de courbe redessinée ni d'effet au défilement.
+- `Loading` (formes grises, à la place des « Lecture… » dans les cartes), `Amount` (ancien → nouveau montant ; jamais depuis zéro ; aussi sur les cartes de la Vue d'ensemble). Classe `.press` : une carte ou un bouton s'enfonce à peine sous le clic. Pas de courbe redessinée ni d'effet au défilement.
 - `savedMark.ts` (« Enregistré » là où était un bouton « Enregistrer… » qui a fermé sa fenêtre, muet si un message apparaît), `SaveButton` (confirme sur place). Test : `tests/e2e/anim_ui.py`.

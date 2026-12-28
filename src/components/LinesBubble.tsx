@@ -21,13 +21,13 @@ export default function LinesBubble({ label, value, total, lines, note, spot, pi
       className={`num absolute z-10 min-w-[170px] rounded-lg border border-line bg-bg-card px-3 py-2 text-xs leading-relaxed shadow-lg ${pinned ? 'max-w-[360px]' : 'pointer-events-none max-w-[300px]'}`}
       style={{ left: spot.x + 14, top: spot.y + 14, transform: spot.x > spot.width * 0.55 ? 'translateX(calc(-100% - 28px))' : undefined }}>
       <div className="flex items-start justify-between gap-3">
-        <div className="text-[13px] font-semibold text-ink">{label}</div>
+        <div className="text-[13px] font-medium text-ink">{label}</div>
         {pinned && <button onClick={onClose} aria-label="Fermer" className="-mr-1 rounded px-1 text-ink-muted hover:text-ink">×</button>}
       </div>
       <div className="text-ink">{fr((value / total) * 100, 1)}&nbsp;% · {eur0(value)}</div>
       {note && <div className="text-ink-muted">{note}</div>}
       {pinned ? (
-        <ul className="mt-1.5 max-h-[220px] space-y-0.5 overflow-y-auto overflow-x-hidden border-t border-line pt-1.5">
+        <ul className="mt-2 max-h-[220px] space-y-0.5 overflow-y-auto overflow-x-hidden border-t border-line pt-2">
           {lines.map((l) => (
             <li key={l.name} className="flex justify-between gap-3"><span className="min-w-0 truncate text-ink" title={l.name}>{l.name}</span><span className="shrink-0 text-ink-muted">{eur0(l.value)}</span></li>
           ))}

@@ -9,17 +9,17 @@ import { DASH_FRAME } from '@/components/dashboard/DashCard';
 export function Section({ title, total, sub, onAdd, addLabel, empty, color, ideas, onIdea, children }: { title: string; total: number; sub: string; onAdd: () => void; addLabel: string; empty: string; /** Same shade as in the drawing above. */ color: string; /** Usual lines, offered while the block is empty. */ ideas: string[]; onIdea: (name: string) => void; children: React.ReactNode }) {
   const rows = Children.toArray(children).filter(isValidElement), hasRows = rows.length > 0;
   return (
-    <section className={`${DASH_FRAME} px-4 py-3.5`} style={{ borderTop: `4px solid ${color}` }}>
-      <div className="flex items-baseline justify-between gap-2 border-b border-line pb-2">
+    <section className={`${DASH_FRAME} px-4 py-4`} style={{ borderTop: `4px solid ${color}` }}>
+      <div className="flex items-baseline justify-between gap-2 pb-1">
         <h2 className="text-[15px] font-semibold text-ink" title={sub}>{title}</h2>
-        <span className="num font-semibold text-ink">{eur(total)}</span>
+        <span className="num font-medium text-ink">{eur(total)}</span>
       </div>
       {hasRows ? <GlideBox order={rows.map((r) => r.key).join()}>{rows.map((r) => <div key={r.key} data-glide={r.key ?? undefined}>{r}</div>)}</GlideBox> : (
-        <div className="flex flex-wrap gap-1.5 pt-3" aria-label={empty}>
-          {ideas.map((n) => <button key={n} type="button" onClick={() => onIdea(n)} className="rounded-full border border-dashed border-line-strong/70 px-2.5 py-1 text-[13px] text-ink-muted hover:border-brand hover:text-brand">+ {n}</button>)}
+        <div className="flex flex-wrap gap-2 pt-3" aria-label={empty}>
+          {ideas.map((n) => <button key={n} type="button" onClick={() => onIdea(n)} className="rounded-full border border-dashed border-line-strong/70 px-2 py-1 text-[13px] text-ink-muted hover:border-brand hover:text-brand">+ {n}</button>)}
         </div>
       )}
-      <button onClick={onAdd} className="mt-2.5 text-[13px] font-semibold text-brand hover:underline" aria-label={addLabel}>+ Ajouter</button>
+      <button onClick={onAdd} className="mt-3 text-[13px] font-medium text-brand hover:underline" aria-label={addLabel}>+ Ajouter</button>
     </section>
   );
 }
@@ -68,7 +68,7 @@ export function Row({ name, placeholder, amount, note, warn, tag, tagLabel, lock
     setDraft((d) => (Number(d.replace(',', '.')) === amount ? d : amount ? String(amount).replace('.', ',') : ''));
   }, [amount]);
   return (
-    <div className={`num grid items-center gap-x-1.5 border-b border-line py-1.5 text-[14px] ${unit.length > 1 ? 'grid-cols-[minmax(0,1fr)_116px_20px]' : 'grid-cols-[minmax(0,1fr)_88px_20px]'}`}>
+    <div className={`num grid items-center gap-x-2 border-b border-line py-1.5 text-[14px] ${unit.length > 1 ? 'grid-cols-[minmax(0,1fr)_116px_20px]' : 'grid-cols-[minmax(0,1fr)_88px_20px]'}`}>
       <div className="min-w-0">
         {locked ? <div className="px-1 font-medium leading-tight text-ink" title={typeof note === 'string' ? `${name}. ${note}` : name}>{name}</div> : (
           <input value={name} title={name} onChange={(e) => onName?.(e.target.value)} placeholder={placeholder} autoFocus={autoFocus} aria-label="Nom"

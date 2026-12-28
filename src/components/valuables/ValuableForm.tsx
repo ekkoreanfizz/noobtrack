@@ -6,7 +6,7 @@ import { categoryOf, guessShelf, shelfOf, SHELVES } from '@/shelves';
 import { lastEstimate, qty, unitValue } from '@/valuables';
 import { eur0, isoLocal } from '@/format';
 
-const lbl = 'mb-1.5 block text-[12.5px] text-ink-muted';
+const lbl = 'mb-2 block text-[12.5px] text-ink-muted';
 const num = (v: string) => Math.max(0, Number(v) || 0);
 export interface TypedObject { name: string; category: ValuableCategory; shelf?: string; purchaseDate?: string; purchasePrice: number; quantity: number; value: number; valueDate: string }
 
@@ -35,11 +35,11 @@ export default function ValuableForm({ initial, known, onClose, onSave }: { init
     const proposed = shelfOf({ name: name.trim(), category });
     onSave({ name: name.trim(), category, shelf: shelf === proposed ? undefined : shelf, purchaseDate: purchaseDate || undefined, purchasePrice: num(price), quantity: n, value: num(value), valueDate: valueDate || isoLocal() });
   };
-  const chip = (on: boolean) => `rounded-full border-[1.5px] px-2.5 py-1 text-[12.5px] transition-colors ${on ? 'border-brand bg-brand font-semibold text-on-brand' : 'border-line bg-bg-card text-ink-muted hover:text-ink'}`;
+  const chip = (on: boolean) => `rounded-full border-[1.5px] px-2 py-1 text-[12.5px] transition-colors ${on ? 'border-brand bg-brand font-medium text-on-brand' : 'border-line bg-bg-card text-ink-muted hover:text-ink'}`;
 
   return (
     <Modal side open onClose={onClose} title={initial ? 'Modifier l’objet' : 'Ajouter un objet'} maxWidth="max-w-lg">
-      <form className="num grid gap-3.5" onSubmit={(e) => { e.preventDefault(); save(); }}>
+      <form className="num grid gap-4" onSubmit={(e) => { e.preventDefault(); save(); }}>
         <div className="flex items-end gap-4">
           <Drawing v={{ name: name || 'objet', category, shelf, quantity: n }} className="h-[84px] w-[96px] shrink-0" />
           <label className="block min-w-0 flex-1"><span className={lbl}>Nom</span>
@@ -47,7 +47,7 @@ export default function ValuableForm({ initial, known, onClose, onSave }: { init
         </div>
         <div>
           <span className={lbl}>Rayon</span>
-          <div role="radiogroup" aria-label="Rayon" className="flex flex-wrap gap-1.5">
+          <div role="radiogroup" aria-label="Rayon" className="flex flex-wrap gap-2">
             {shelves.map((s) => <button key={s} type="button" role="radio" aria-checked={own === null && shelf === s} onClick={() => { setPicked(s); setOwn(null); }} className={chip(own === null && shelf === s)}>{s}</button>)}
             {own === null ? <button type="button" onClick={() => setOwn('')} className={chip(false)}>+ Autre rayon</button>
               : <input autoFocus aria-label="Nom du rayon" maxLength={24} value={own} onChange={(e) => setOwn(e.target.value)} placeholder="Nom du rayon" className="input-base w-36 !rounded-full !py-1 text-[12.5px]" />}

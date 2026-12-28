@@ -9,7 +9,7 @@ export default function ZoomControl() {
     <div role="group" aria-label="Taille de l’affichage" className="flex shrink-0 items-center rounded-xl border-[1.5px] border-white/[0.13] bg-white/[0.05] p-0.5">
       <button type="button" onClick={() => setUserZoom(nextZoom(zoom, -1))} disabled={zoom === ZOOM_STEPS[0]} aria-label="Réduire l’affichage" title="Zoom − : tout afficher en plus petit" className={btn}><Minus size={16} /></button>
       <button type="button" onClick={() => setUserZoom(100)} aria-label={`Zoom ${zoom} %, revenir à 100 %`} title={zoom === 100 ? 'Taille normale, adaptée à ton écran' : 'Revenir à la taille normale'}
-        className="num h-8 w-[46px] rounded-[9px] text-center text-[13px] font-semibold text-white transition hover:bg-white/[0.16]">{zoom}{'\u00a0'}%</button>
+        className="num h-8 w-[46px] rounded-[9px] text-center text-[13px] font-medium text-white transition hover:bg-white/[0.16]">{zoom}{'\u00a0'}%</button>
       <button type="button" onClick={() => setUserZoom(nextZoom(zoom, 1))} disabled={zoom === ZOOM_STEPS[ZOOM_STEPS.length - 1]} aria-label="Agrandir l’affichage" title="Zoom + : tout afficher en plus grand" className={btn}><Plus size={16} /></button>
     </div>
   );

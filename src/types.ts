@@ -275,7 +275,7 @@ export interface Holding {
   /** Peers in « Cours et risque » (Yahoo symbol and name); `suggested`: added by the app, not chosen. */
   peers?: { ticker: string; name: string; suggested?: boolean }[];
   /** The app has already suggested peers for this line (removed ones don't come back). */
-  peersAuto?: boolean;
+  peersAuto?: boolean | 2;
 }
 
 export interface Snapshot {

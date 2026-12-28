@@ -21,10 +21,10 @@ export default function UndoToast({ set }: { set: (fn: (p: AppState) => AppState
   }, []);
   if (!offer) return null;
   return (
-    <Toast className="bottom-24 left-1/2 z-[60] flex -translate-x-1/2 items-center gap-3 rounded-xl bg-ink px-4 py-2.5 text-sm text-bg-card shadow-2xl md:bottom-6">
+    <Toast className="bottom-24 left-1/2 z-[60] flex -translate-x-1/2 items-center gap-3 rounded-xl bg-ink px-4 py-2 text-sm text-bg-card shadow-2xl md:bottom-6">
       <span>{offer.label}</span>
       <button onClick={() => { const b = offer.before; set(() => b); setOffer(null); }}
-        className="flex items-center gap-1.5 rounded-md px-2 py-1 font-semibold text-bg-card underline-offset-2 hover:underline">
+        className="flex items-center gap-2 rounded-md px-2 py-1 font-medium text-bg-card underline-offset-2 hover:underline">
         <RotateCcw size={14} /> Annuler
       </button>
       <button onClick={() => setOffer(null)} aria-label="Fermer" className="rounded-md p-1 opacity-70 hover:opacity-100"><X size={14} /></button>

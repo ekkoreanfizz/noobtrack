@@ -22,12 +22,12 @@ export function chartTip({ title, value, name, total }: {
     if (!rows.length) return null;
     return (
       <div className="num min-w-[160px] rounded-lg border border-line bg-bg-card px-3 py-2 text-xs leading-relaxed shadow-lg">
-        <div className="mb-1 text-[13px] font-semibold text-ink">{title ? title(label) : String(label ?? '')}</div>
+        <div className="mb-1 text-[13px] font-medium text-ink">{title ? title(label) : String(label ?? '')}</div>
         {rows.map((p) => (
           <div key={String(p.dataKey ?? p.name)} className="flex items-center gap-2">
             <span className="h-2 w-2 shrink-0 rounded-sm" style={{ background: p.color }} />
             <span className="flex-1 text-ink-muted">{name ? name(String(p.dataKey ?? p.name), p) : String(p.name ?? '')}</span>
-            <span className="font-semibold text-ink">{value(Number(p.value), p)}</span>
+            <span className="font-medium text-ink">{value(Number(p.value), p)}</span>
           </div>
         ))}
         {total && rows[0].payload && <div className="mt-1 border-t border-line pt-1 text-ink">{total(rows[0].payload)}</div>}

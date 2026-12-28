@@ -14,7 +14,7 @@ export interface Item { link: string; title: string; date: string; videoId?: str
 const SHOWN = 9;
 /** Someone who publishes every day must not push the others out. */
 const EACH = 3;
-const LABEL = 'rounded-full px-2 py-px text-[11.5px] font-semibold';
+const LABEL = 'rounded-full px-2 py-px text-[11.5px] font-medium';
 const day = (iso: string) => {
   const d = new Date(iso), of = (x: Date) => x.toDateString(), before = new Date();
   before.setDate(before.getDate() - 1);
@@ -33,22 +33,22 @@ export default function Hub({ people, items, who, onWho, onOpen, onAdd, onRemove
   const pick = (key: string | null) => { setAll(false); onWho(key); };
   return (
     <>
-      <div role="group" aria-label="Ceux que tu suis" className="flex flex-wrap items-start gap-x-3.5 gap-y-4 py-1">
-        <Round label="Tout le monde" on={!person} onClick={() => pick(null)}><span className="grid h-16 w-16 place-items-center rounded-full bg-[rgb(var(--band-0))] text-[15px] font-semibold text-white">Tous</span></Round>
+      <div role="group" aria-label="Ceux que tu suis" className="flex flex-wrap items-start gap-x-4 gap-y-4 py-1">
+        <Round label="Tout le monde" on={!person} onClick={() => pick(null)}><span className="grid h-16 w-16 place-items-center rounded-full bg-[rgb(var(--band-0))] text-[15px] font-medium text-white">Tous</span></Round>
         {people.map((p) => <Round key={p.key} label={p.name} on={p === person} fresh={items.some((i) => i.person.key === p.key && fresh(i))} onClick={() => pick(p === person ? null : p.key)}><Avatar person={p} size={64} /></Round>)}
         <Round label="Ajouter" onClick={onAdd}><span className="grid h-16 w-16 place-items-center rounded-full border-2 border-dashed border-line-strong text-brand"><Plus size={24} /></span></Round>
       </div>
-      {person && <p className="flex flex-wrap items-center gap-x-3 text-[13px] text-ink-muted">Seulement {person.name}<button type="button" onClick={() => onRemove(person)} className="font-semibold text-brand hover:underline">Ne plus suivre</button></p>}
-      <section aria-label="Les dernières sorties" className="grid gap-[18px] [grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr))]">
+      {person && <p className="flex flex-wrap items-center gap-x-3 text-[13px] text-ink-muted">Seulement {person.name}<button type="button" onClick={() => onRemove(person)} className="font-medium text-brand hover:underline">Ne plus suivre</button></p>}
+      <section aria-label="Les dernières sorties" className="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr))]">
         {(all ? list : first).map((i) => (
-          <button key={i.link} type="button" onClick={() => onOpen(i)} className={`${DASH_FRAME} group flex flex-col overflow-hidden text-left transition hover:border-brand`}>
+          <button key={i.link} type="button" onClick={() => onOpen(i)} className={`${DASH_FRAME} group flex flex-col overflow-hidden text-left press hover:border-brand`}>
             <Thumb videoId={i.videoId} person={i.person} />
-            <span className="flex w-full items-start gap-2.5 px-3.5 py-3">
+            <span className="flex w-full items-start gap-2 px-4 py-3">
               <Avatar person={i.person} size={30} />
               <span className="min-w-0 flex-1">
-                <span title={i.title} className="line-clamp-2 text-[14px] font-semibold leading-snug text-ink">{i.title}</span>
+                <span title={i.title} className="line-clamp-2 text-[14px] font-medium leading-snug text-ink">{i.title}</span>
                 <span className="mt-0.5 block text-[12.5px] text-ink-muted">{i.person.name} · {day(i.date)}</span>
-                <span className="mt-1.5 flex flex-wrap gap-1.5 empty:hidden">
+                <span className="mt-2 flex flex-wrap gap-2 empty:hidden">
                   {fresh(i) && <span className={`${LABEL} bg-gain/15 text-gain`}>nouveau</span>}
                   {i.summed && <span className={`${LABEL} bg-bg-hover text-brand`}>résumé</span>}
                   {i.cut && <span className={`${LABEL} bg-bg-hover text-ink-muted`}>abonnés</span>}
@@ -59,7 +59,7 @@ export default function Hub({ people, items, who, onWho, onOpen, onAdd, onRemove
           </button>
         ))}
       </section>
-      {list.length > first.length && <button type="button" onClick={() => setAll(!all)} className="self-start text-[13px] font-semibold text-brand hover:underline">{all ? 'Voir moins' : `Voir les ${list.length} sorties`}</button>}
+      {list.length > first.length && <button type="button" onClick={() => setAll(!all)} className="self-start text-[13px] font-medium text-brand hover:underline">{all ? 'Voir moins' : `Voir les ${list.length} sorties`}</button>}
     </>
   );
 }
@@ -69,12 +69,12 @@ export function Others({ items, onOpen }: { items: Item[]; onOpen: (i: Item) => 
   if (!items.length) return null;
   return (
     <section aria-label="Les autres sorties">
-      <h2 className="mb-2.5 text-[15px] font-semibold text-ink">Les autres sorties</h2>
+      <h2 className="mb-3 text-[15px] font-semibold text-ink">Les autres sorties</h2>
       <div className="grid gap-4 lg:grid-cols-3">
         {items.map((i) => (
-          <button key={i.link} type="button" onClick={() => onOpen(i)} className={`${DASH_FRAME} group flex min-w-0 items-center gap-3 overflow-hidden text-left transition hover:border-brand`}>
+          <button key={i.link} type="button" onClick={() => onOpen(i)} className={`${DASH_FRAME} group flex min-w-0 items-center gap-3 overflow-hidden text-left press hover:border-brand`}>
             <span className="w-[116px] shrink-0"><Thumb videoId={i.videoId} person={i.person} small /></span>
-            <span className="min-w-0 pr-3"><span title={i.title} className="line-clamp-2 text-[13px] font-semibold leading-snug text-ink">{i.title}</span><span className="block truncate text-[12px] text-ink-muted">{i.person.name} · {day(i.date)}</span></span>
+            <span className="min-w-0 pr-3"><span title={i.title} className="line-clamp-2 text-[13px] font-medium leading-snug text-ink">{i.title}</span><span className="block truncate text-[12px] text-ink-muted">{i.person.name} · {day(i.date)}</span></span>
           </button>
         ))}
       </div>

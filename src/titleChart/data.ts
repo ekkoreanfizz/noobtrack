@@ -35,7 +35,7 @@ export function titleData(input: ChartInput) {
   const units = (['h', 'j', 's', 'm'] as Unit[]).filter((u) => (u === 'h' ? !!hourly?.length : u === 'm' ? months.length > 11 : true));
   /** The months without their downward excesses: where a support starts and holds. */
   const calm = once(() => calmLows(rows('m')));
-  const average = (u: Unit, n: Average) => sma(candles[u](), n), mood = (u: Unit) => rsi(candles[u](), RSI_N);
+  const average = (u: Unit, n: Average) => sma(candles[u](), n), mood = (u: Unit, n = RSI_N) => rsi(candles[u](), n);
   const span = perUnit((u): Candle[] => (u === 'h' ? daily.slice(-126) : u === 'j' ? daily.slice(-252) : u === 's' ? toWeekly(daily.slice(-1260)) : months));
   const view = perUnit((u): View => {
     const h = rows('h'), monthAgo = h.length ? new Date(Date.parse(h[h.length - 1][0].slice(0, 10)) - 30 * 864e5).toISOString().slice(0, 10) : '';

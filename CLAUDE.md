@@ -39,7 +39,7 @@ chargée ; sinon la lire** (une recherche `grep` ou une modification par `sed` n
 
 | Fiche | Sujet |
 |---|---|
-| `marche.md` | Marché (jour, semaine), Secteurs, Agenda, actualité du soir, « Ton brief » |
+| `marche.md` | Marché (jour, semaine), Secteurs, Agenda, actualité du soir, « Ta journée » |
 | `titres.md` | Mes titres, fiche d'un titre, Entreprise, Prix, notes des entreprises, watchlist |
 | `graphique.md` | graphique des titres, figures, supports, zones des vidéos |
 | `investissements.md` | comptes, positions, cours, performance, dividendes, pays et secteurs des fonds, contrats PER/AV |
