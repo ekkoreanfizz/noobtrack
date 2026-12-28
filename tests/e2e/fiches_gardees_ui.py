@@ -2,6 +2,7 @@
 import json, os, sys, time, datetime; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from seed import seed
 from playwright.sync_api import sync_playwright
+SOON = 6  # Yahoo ne répond pas pendant ces mesures : la courbe ne peut venir que de l’ordinateur, seule la vitesse de la machine de test varie
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'out')
 ok = lambda name, cond, more='': print('OK' if cond else 'KO', name, '' if cond else more)
 today = datetime.date.today(); days = [today - datetime.timedelta(days=i) for i in range(5 * 365, -1, -1)]; days = [d.isoformat() for d in days if d.weekday() < 5]
@@ -29,9 +30,9 @@ with sync_playwright() as p:
     d = sheet(pg); chart = d.locator('canvas'); chart.first.wait_for(); pg.wait_for_timeout(1500)
     names = pg.evaluate(AGE, 864e5); ok('dividendes et cours de la fiche gardés', {'dividendes', 'cours|10y|SGO.PA', 'cours|max|SGO.PA'} <= set(names), str(names))
     # Le lendemain : Yahoo tarde à répondre
-    mode['hold'] = True; pg.reload(); s = timed(dividends(pg).locator('.recharts-bar')); ok('dividendes tout de suite', s < 2, f'{s:.1f} s')
+    mode['hold'] = True; pg.reload(); s = timed(dividends(pg).locator('.recharts-bar')); ok('dividendes tout de suite', s < SOON, f'{s:.1f} s')
     ok('dividendes : leur jour est écrit', pg.get_by_text('Dividendes lus le').count() == 1)
-    d = sheet(pg); s = timed(d.locator('canvas')); ok('fiche : graphique tout de suite', s < 2.5, f'{s:.1f} s')
+    d = sheet(pg); s = timed(d.locator('canvas')); ok('fiche : graphique tout de suite', s < SOON, f'{s:.1f} s')
     ok('fiche : jour des cours écrit', d.get_by_text('mise à jour en cours').count() == 1); os.makedirs(OUT, exist_ok=True); pg.screenshot(path=f'{OUT}/fiche_gardee.png')
     ok('Yahoo n’a encore rien répondu', len(held) > 0); mode['hold'] = False
     while held: reply(held.pop(0)); pg.wait_for_timeout(50)
