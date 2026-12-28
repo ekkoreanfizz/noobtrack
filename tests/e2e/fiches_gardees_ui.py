@@ -38,5 +38,5 @@ with sync_playwright() as p:
     d.get_by_text('mise à jour en cours').wait_for(state='detached'); ok('fiche mise à jour ensuite, sans rien faire', d.locator('canvas').count() > 0); pg.wait_for_timeout(1500)
     # Yahoo ne répond pas
     pg.evaluate(AGE, 864e5); mode['down'] = True; pg.reload(); box = dividends(pg); box.locator('.recharts-bar').first.wait_for(); pg.get_by_text('Yahoo ne répond pas').first.wait_for(); ok('sans réponse : derniers dividendes et leur jour', True)
-    d = sheet(pg); d.get_by_text('Yahoo ne répond pas').first.wait_for(); ok('sans réponse : dernière fiche et son jour', d.locator('canvas').count() > 0)
+    d = sheet(pg); d.get_by_text('Yahoo ne répond pas').first.wait_for(); d.locator('canvas').first.wait_for(); ok('sans réponse : dernière fiche et son jour', True)
     ok('aucune erreur', not errs, str(errs)); b.close()

@@ -1,4 +1,7 @@
-- Fiche d'un titre : le graphique se voit en entier dès l'ouverture, avec ses réglages sur une seule ligne
-- Fiche d'un titre : « Depuis ton achat » et « Risque » sont à côté du graphique, le RSI et les concurrents côte à côte, donc moins à défiler
-- Un seul RSI dans la fiche : celui où tu tapes le nombre de jours
-- « Sur 52 semaines » précise que le plus haut et le plus bas sont des cours de clôture
+- Investissements : les courbes s'affichent tout de suite avec les derniers cours connus, puis se mettent à jour seules (la toute première fois après la mise à jour, il faut encore les lire)
+- Fiche d'un titre et dividendes : pareil, plus besoin d'attendre Yahoo à chaque ouverture
+- Si les cours affichés datent d'un autre jour, c'est écrit
+- Un titre qui tarde à répondre chez Yahoo est redemandé, au lieu de bloquer toute la page
+- Investissements : Performance, Mon risque et Dividendes s'ouvrent sur un cadre de couleur avec les chiffres importants en grand
+- Mon risque : plus de longues listes de noms de fonds, elles s'affichent au survol du « ? »
+- Mon risque corrigé : les fonds d'obligations ne comptent plus dans les ETF qui se recoupent, et les fonds protégés contre le change (« Hedged ») ne comptent plus dans la baisse du dollar
