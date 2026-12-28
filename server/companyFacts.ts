@@ -31,12 +31,25 @@ const CONCEPTS: Record<Key, string[]> = {
   cfo: ['CashFlowsFromUsedInOperatingActivities'],
   eps: ['BasicEarningsLossPerShare'],
   debtLong: ['LongtermBorrowings', 'NoncurrentBorrowings', 'NoncurrentPortionOfNoncurrentBorrowings'],
-  debtShort: ['CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings', 'ShorttermBorrowings'],
+  debtShort: ['CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings'],
   leaseLong: ['NoncurrentLeaseLiabilities'],
   leaseShort: ['CurrentLeaseLiabilities'],
   retained: ['RetainedEarnings'],
   da: ['DepreciationAndAmortisationExpense', 'AdjustmentsForDepreciationAndAmortisationExpense', 'DepreciationAmortisationAndImpairmentLossReversalOfImpairmentLossRecognisedInProfitOrLoss'],
 };
+/** Without a single line for the debt, its parts are added up: the first group with a line in the report wins, so that nothing counts twice. */
+const PARTS: Partial<Record<Key, string[][]>> = {
+  // Vinci: bonds on one line, the other loans on another.
+  debtLong: [['NoncurrentPortionOfNoncurrentBondsIssued', 'NoncurrentPortionOfNoncurrentLoansReceived', 'NoncurrentPortionOfNoncurrentNotesAndDebenturesIssued', 'NoncurrentPortionOfNoncurrentCommercialPapersIssued', 'NoncurrentPortionOfOtherNoncurrentBorrowings']],
+  debtShort: [
+    // Saint-Gobain: the part of the long loans due within the year is apart from the short loans.
+    ['ShorttermBorrowings', 'CurrentPortionOfLongtermBorrowings'],
+    ['CurrentBondsIssuedAndCurrentPortionOfNoncurrentBondsIssued', 'CurrentLoansReceivedAndCurrentPortionOfNoncurrentLoansReceived', 'CurrentNotesAndDebenturesIssuedAndCurrentPortionOfNoncurrentNotesAndDebenturesIssued', 'CurrentCommercialPapersIssuedAndCurrentPortionOfNoncurrentCommercialPapersIssued', 'OtherCurrentBorrowingsAndCurrentPortionOfOtherNoncurrentBorrowings'],
+    // Schneider puts its « dettes financières courantes » under this wider name: last resort only.
+    ['OtherCurrentFinancialLiabilities'],
+  ],
+};
+const PART_NAMES = new Set(Object.values(PARTS).flat(2));
 const DURATION: Key[] = ['revenue', 'grossProfit', 'opIncome', 'netIncome', 'profit', 'cfo', 'eps', 'da'];
 
 interface Fact { value?: string | number | null; dimensions?: Record<string, string> }
@@ -49,6 +62,7 @@ export function parseReport(json: unknown): { years: YearFigures[]; currency: st
   const rows = new Map<string, YearFigures>();
   const ccy = new Map<string, number>();
   const found = new Map<string, number>();
+  const parts = new Map<string, Map<string, number>>();
   for (const f of facts) {
     const dim = f.dimensions ?? {};
     if (Object.keys(dim).some((k) => !['concept', 'entity', 'period', 'unit'].includes(k))) continue;
@@ -59,6 +73,11 @@ export function parseReport(json: unknown): { years: YearFigures[]; currency: st
     const [a, b] = dim.period.split('/');
     let end: string;
     if (b) { const len = days(a, b); if (len < 330 || len > 400) continue; end = dayBefore(b); } else end = dayBefore(a);
+    if (!b && PART_NAMES.has(name)) {
+      const of = parts.get(end) ?? new Map<string, number>();
+      if (!of.has(name)) of.set(name, v);
+      parts.set(end, of);
+    }
     for (const key of Object.keys(CONCEPTS) as Key[]) {
       const rank = CONCEPTS[key].indexOf(name);
       if (rank < 0 || DURATION.includes(key) !== !!b) continue;
@@ -71,6 +90,10 @@ export function parseReport(json: unknown): { years: YearFigures[]; currency: st
       const m = /^iso4217:([A-Z]{3})$/.exec(dim.unit ?? '');
       if (m) ccy.set(m[1], (ccy.get(m[1]) ?? 0) + 1);
     }
+  }
+  for (const [end, of] of parts) for (const key of Object.keys(PARTS) as Key[]) {
+    const row = rows.get(end), group = PARTS[key]!.find((names) => names.some((x) => of.has(x)));
+    if (row && group && row[key] === undefined) row[key] = group.reduce((sum, x) => sum + (of.get(x) ?? 0), 0);
   }
   // Only the year ends that have a result of the year (not a stray balance date).
   const years = [...rows.values()].filter((r) => r.revenue !== undefined || r.netIncome !== undefined).sort((x, y) => x.end.localeCompare(y.end));

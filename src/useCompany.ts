@@ -6,7 +6,9 @@ import type { CompanyData } from '@/company';
 /** Annual figures of a company by ISIN, kept 30 days on this computer (`noobtrack-entreprise`): reports come out once a year. */
 const KEY = 'noobtrack-entreprise';
 const MAX_AGE = 30 * 864e5;
-type Store = Record<string, { at: number; data: CompanyData }>;
+/** Raised when the reading of the reports changes, so that kept answers are read again (2: the whole debt). */
+const READING = 2;
+type Store = Record<string, { at: number; v?: number; data: CompanyData }>;
 const read = (): Store => { try { return JSON.parse(store.getItem(KEY) ?? '{}') as Store; } catch { return {}; } };
 
 /* The browser keeps 6 calls open at most: ten companies read at once held back the prices, so the chart. Two at a time, the last asked first. */
@@ -21,8 +23,7 @@ export function useCompany(isin: string | undefined): { data: CompanyData | null
   useEffect(() => {
     if (!isin) { setState({ data: null, error: null, loading: false, at: null }); return; }
     const hit = read()[isin];
-    // Answers read before 1.9.17 do not say which report a profit per share comes from: read again.
-    const old = hit?.data.years?.some((y) => y.eps !== undefined && !y.epsFrom);
+    const old = hit?.v !== READING;
     if (hit && !old && !force && Date.now() - hit.at < MAX_AGE) { setState({ data: hit.data, error: null, loading: false, at: hit.at }); return; }
     let live = true;
     setState((s) => ({ ...s, loading: true, error: null }));
@@ -32,7 +33,7 @@ export function useCompany(isin: string | undefined): { data: CompanyData | null
         if (!live) return;
         const at = Date.now();
         // Only a real answer is kept (a network failure is tried again next time).
-        try { const all = read(); all[isin] = { at, data }; store.setItem(KEY, JSON.stringify(all)); } catch { /* full */ }
+        try { const all = read(); all[isin] = { at, v: READING, data }; store.setItem(KEY, JSON.stringify(all)); } catch { /* full */ }
         setState({ data, error: null, loading: false, at });
       })
       .catch((e: unknown) => live && setState({ data: hit?.data ?? null, error: said(e), loading: false, at: hit?.at ?? null }));
