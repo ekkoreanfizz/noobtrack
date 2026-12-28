@@ -73,7 +73,7 @@ export class TitleEngine {
 
   get unit(): Unit { return this.set.unit; }
   /** Where the strip of the RSI starts, in pixels of the screen. */
-  get rsiTop() { return this.chart.panes()[0].getHeight(); }
+  get rsiTop() { return this.chart.panes()[0]?.getHeight() ?? 0; }
   setRsiDays(n: number) { this.orders.rsiDays = n; this.keep(() => {}); }
   get rsiOn() { return !!this.orders.rsiDays || this.set.show.rsi; }
   get long() { return isLong(this.unit); }

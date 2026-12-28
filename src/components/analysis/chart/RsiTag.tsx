@@ -12,10 +12,12 @@ const WORD = { h: 'heures', j: 'jours', s: 'semaines', m: 'mois' };
 export default function RsiTag({ e }: { e: TitleEngine }) {
   const [days, setDays] = useState(savedDays), [text, setText] = useState(String(days)), [top, setTop] = useState<number | null>(null);
   useEffect(() => {
-    const place = () => setTop(e.rsiTop / currentUiZoom());
+    /* A frame asked for just before the chart is taken away must not read it any more. */
+    let live = true;
+    const place = () => { if (live) setTop(e.rsiTop / currentUiZoom()); };
     const seen = new ResizeObserver(() => requestAnimationFrame(place)), wait = window.setTimeout(place, 60), stop = e.on(() => requestAnimationFrame(place));
     seen.observe(e.box);
-    return () => { seen.disconnect(); window.clearTimeout(wait); stop(); };
+    return () => { live = false; seen.disconnect(); window.clearTimeout(wait); stop(); };
   }, [e]);
   const type = (t: string) => { const clean = t.replace(/\D/g, '').slice(0, 3), n = Number(clean); setText(clean); if (validDays(n)) { setDays(n); saveDays(n); e.setRsiDays(n); } };
   const now = e.moods[e.moods.length - 1] ?? null;
