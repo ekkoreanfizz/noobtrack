@@ -64,6 +64,7 @@ with sync_playwright() as p:
     pg.get_by_role('button',name='‹ Tous les comptes').click(); pg.wait_for_timeout(400)  # refonte : « actualiser » est sur la vue de tous les comptes
     pg.get_by_role('button',name='actualiser',exact=True).first.click(); pg.wait_for_timeout(1300)
     pg.locator('button[title="Ouvrir CTO US et ses lignes"]').click(); pg.wait_for_timeout(500)  # refonte : vue d’un compte
+    pg.get_by_role('button',name='Secteurs et pays du CTO US').click(); pg.wait_for_timeout(500)  # carte repliée dans un compte
     t=norm(pg.inner_text('main'))
     res['titres 615,00 $ ≈ 564 €']='615,00 $' in t and 'sur 564 € de titres' in t
     res['dont change −1,82 €']='dont change −1,82 €' in t
