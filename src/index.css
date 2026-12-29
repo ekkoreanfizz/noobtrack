@@ -422,3 +422,7 @@ button.rounded-full.press:active { transform: scale(0.97); }
 @container (min-width: 38px) { .bar-pct { display: inline; } }
 .bar-name { display: none; }
 @container (min-width: 112px) { .bar-name { display: inline; } }
+
+/* Bubble over a list: waits a little, so that crossing the list with the mouse shows nothing. */
+@keyframes tip-in { from { opacity: 0; } }
+.tip-late { animation: tip-in 0.12s ease-out 0.35s backwards; }

@@ -29,6 +29,9 @@ paths:
 - Fiche d'un titre (`Modal page`, demande d'Aubin, 28/12/2026) : une page à côté du menu, sans flou, bouton « Retour » en haut à gauche ; un clic dans le menu la quitte.
 - Boutons du bas : classe `win-foot` (toujours visibles quand le contenu défile), enfant direct du bloc qui remplit la fenêtre.
 
+## Bulles au survol
+- `ChartTip` (titre, montant), puis `TipLines` dans `total` quand le montant a une origine : le plus gros d'abord, 5 lignes au plus, « et N autres ». Ne pas répéter seulement le chiffre déjà affiché. Test `bulles_ui.py`.
+
 ## Tenir dans la fenêtre
 - Vue d'ensemble (rendu choisi par Aubin le 28/12/2026) : cadre brun qui prend la hauteur restante (`.dash-band` juste après `.dash-head`, `index.css` ; hauteur commune s'il y a une alerte ou les premiers pas), montants dans une seule carte (`.dash-tiles`), puis « Ta journée » et « À venir et à faire » (`BriefCard`, hauteur réservée : rien ne saute à l'arrivée des cours). Si leur hauteur change, revoir les `32.75rem`. Contrôlé par `hauteurs_ui.py`.
 - Vue d'ensemble (3 lignes à faire) et Épargne (3 livrets par rangée, réserve dessous) tiennent sans défiler dans la fenêtre d'Aubin (1917 × 1009) : contenu fini avant 877 px à zoom 1 (Playwright : 2396 × 1261, `device_scale_factor` 0,8).

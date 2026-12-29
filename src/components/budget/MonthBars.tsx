@@ -1,11 +1,12 @@
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { chartTip } from '@/components/ChartTip';
+import TipLines from '@/components/TipLines';
 import { barScale } from '@/curveScale';
 import { eur0 } from '@/format';
 import { useChartColors } from '@/theme';
 
 const SHORT = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
-export interface MonthBar { month: number; value: number; /** From a statement, not from the planned amounts. */ real?: boolean }
+export interface MonthBar { month: number; value: number; income: number; spent: number; saved: number; /** From a statement, not from the planned amounts. */ real?: boolean }
 
 /** What is left month by month; a click opens the month. `band`: drawn on the coloured band of the page. */
 export default function MonthBars({ months, current, onMonth, band = false, height }: { months: MonthBar[]; current?: number; onMonth?: (m: number) => void; band?: boolean; height: number | string }) {
@@ -22,7 +23,7 @@ export default function MonthBars({ months, current, onMonth, band = false, heig
           <CartesianGrid vertical={false} stroke={ink} strokeOpacity={0.22} />
           <XAxis dataKey="label" tick={{ fill: ink, fontSize: 11 }} axisLine={false} tickLine={false} interval={0} />
           <YAxis domain={scale.domain} ticks={scale.ticks} tickFormatter={scale.label} width={scale.width} tick={{ fill: ink, fontSize: 11 }} axisLine={false} tickLine={false} />
-          <Tooltip cursor={{ fill: band ? 'rgba(255,255,255,0.08)' : 'rgba(128,128,128,0.08)' }} content={chartTip({ title: (l) => { const b = bars.find((x) => x.label === l); return band ? String(l) : `${l} · ${b?.real ? 'réel' : 'prévu'}`; }, value: (v) => eur0(v), name: () => 'Reste libre' })} />
+          <Tooltip cursor={{ fill: band ? 'rgba(255,255,255,0.08)' : 'rgba(128,128,128,0.08)' }} content={chartTip({ title: (l) => { const b = bars.find((x) => x.label === l); return band ? String(l) : `${l} · ${b?.real ? 'réel' : 'prévu'}`; }, value: (v) => eur0(v), name: () => 'Reste libre', total: (r) => <TipLines keep lines={[{ label: 'Revenus', value: Number(r.income) }, { label: 'Dépenses', value: -Number(r.spent) }, { label: 'Épargne', value: -Number(r.saved) }]} /> })} />
           <Bar dataKey="value" radius={[4, 4, 0, 0]} isAnimationActive={false}>
             {bars.map((b) => <Cell key={b.month} onClick={() => onMonth?.(b.month)} className={onMonth ? 'cursor-pointer' : ''} fill={color(b)} fillOpacity={band || b.real ? 1 : 0.28} />)}
           </Bar>

@@ -1,7 +1,7 @@
 import Amount from '@/components/Amount';
 import { useState } from 'react';
 import type { NetWorthSnapshot } from '@/localSnapshots';
-import { at, periodFrom } from '@/netWorthPeriod';
+import { at, periodFrom, postOf, POSTS } from '@/netWorthPeriod';
 import AmountCurve from '@/components/AmountCurve';
 import { eur0, wholePercents } from '@/format';
 import PeriodButtons from '@/components/PeriodButtons';
@@ -40,6 +40,11 @@ export default function DashHero({ netWorth, debt = 0, earned, posts, snaps, car
   // Today's record is up to 30 seconds behind a refresh of the prices: its point is the figure written in large.
   const now = new Date(), today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   const curve = snaps.filter((s) => a && s.date >= a.date).map((s) => ({ date: s.date, value: s.date === today ? netWorth : s.total }));
+  // The posts that moved between two days of the curve.
+  const why = (date: string, before: string) => {
+    const x = snaps.find((s) => s.date === date), y = snaps.find((s) => s.date === before);
+    return x && y ? POSTS.map((p) => ({ label: p.label, value: postOf(x, p.key) - postOf(y, p.key) })).filter((l) => Math.abs(l.value) >= 0.5) : [];
+  };
   const flat = !!earned && Math.abs(earned.gain) < 0.5;
   const change = curve.length >= 2 ? curve[curve.length - 1].value - curve[0].value : null;
   const start = curve[0]?.date ?? '';
@@ -89,7 +94,7 @@ export default function DashHero({ netWorth, debt = 0, earned, posts, snaps, car
         </div>
         {curve.length >= 2 ? (
           <div className="mt-2 min-h-[190px] flex-1">
-            <AmountCurve noExtremes rows={curve} today={today} name={(d) => (carried && d <= carried ? 'Patrimoine net, ajouts compris' : 'Patrimoine net')} />
+            <AmountCurve noExtremes why={why} rows={curve} today={today} name={(d) => (carried && d <= carried ? 'Patrimoine net, ajouts compris' : 'Patrimoine net')} />
           </div>
         ) : (
           <p className="mt-6 max-w-md text-[13px] text-[#e9dccd]">La courbe apparaîtra dès demain : l’appli enregistre ton patrimoine une fois par jour d’ouverture.</p>
