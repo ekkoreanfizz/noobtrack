@@ -79,7 +79,7 @@ export default function RealVsPlanned({ state, set, ym, planned, onImport }: {
             })}
           </div>
           {tip && ops.some((o) => o.category === tip.c) && (
-            <div className="num pointer-events-none absolute z-10 min-w-[190px] rounded-lg border border-line bg-bg-card px-3 py-2 text-xs leading-relaxed shadow-lg"
+            <div className="tip-late num pointer-events-none absolute z-10 min-w-[190px] rounded-lg border border-line bg-bg-card px-3 py-2 text-xs leading-relaxed shadow-lg"
               style={{ left: tip.x + 14, top: tip.y + 14, transform: tip.x > tip.width * 0.7 ? 'translateX(calc(-100% - 28px))' : undefined }}>
               <div className="mb-1 text-[13px] font-medium text-ink">{tip.c}</div>
               <TipLines lines={byLabel(ops.filter((o) => o.category === tip.c).map((o) => ({ label: o.label, value: -o.amount })), true)} />

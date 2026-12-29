@@ -1,7 +1,7 @@
 import OldCloses from '@/components/OldCloses';
 import type { ClosesInfo } from '@/lineCloses';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Bar, BarChart, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Bar, BarChart, LabelList, ResponsiveContainer, XAxis, YAxis } from 'recharts';
 import type { AppState } from '@/types';
 import { computePositions, type ComputedPosition } from '@/positions';
 import { lineDividends, watchDividendHistory, type DivResults } from '@/dividendStats';
@@ -9,8 +9,6 @@ import { DividendsCard, DividendsFinder, useFoundDividends, type DividendTarget 
 import UpcomingDividends from '@/components/portfolio/UpcomingDividends';
 import DividendProjection from '@/components/portfolio/DividendProjection';
 import { DashCard, DashTitle } from '@/components/dashboard/DashCard';
-import { chartTip } from '@/components/ChartTip';
-import TipLines, { byLabel, type TipLine } from '@/components/TipLines';
 import InPlace from '@/components/InPlace';
 import Retry from '@/components/Retry';
 import { useRetry } from '@/useRetry';
@@ -35,10 +33,7 @@ export default function DividendsTab({ state, set, onOpenLine, onAdd }: { state:
   const received = state.dividends ?? [];
   const total = received.reduce((s, d) => s + d.amount / fxOf(d.envelopeId), 0);
   const now = new Date().getFullYear(), first = received.reduce((m, d) => Math.min(m, Number(d.date.slice(0, 4))), now);
-  const years = Array.from({ length: Math.min(now - first + 1, 8) }, (_, i, y = now - Math.min(now - first, 7) + i) => {
-    const from = byLabel(received.filter((d) => d.date.startsWith(String(y))).map((d) => ({ label: d.name, value: d.amount / fxOf(d.envelopeId) })));
-    return { year: String(y), from, eur: from.reduce((s, l) => s + l.value, 0) };
-  });
+  const years = Array.from({ length: Math.min(now - first + 1, 8) }, (_, i, y = now - Math.min(now - first, 7) + i) => ({ year: String(y), eur: received.filter((d) => d.date.startsWith(String(y))).reduce((s, d) => s + d.amount / fxOf(d.envelopeId), 0) }));
   const twice = new Set(lines?.filter((l, i) => lines.findIndex((x) => x.ticker === l.ticker) !== i).map((l) => l.ticker));
   const open = (key: string) => { const p = computePositions(state).find((x) => `${x.envelopeId}|${x.ticker}` === key); if (p) onOpenLine(p); };
   const seeAll = <button type="button" onClick={() => setList((v) => !v)} aria-expanded={list} className="text-[13px] font-medium text-brand hover:underline">Voir, chercher ou ajouter ›</button>;
@@ -73,7 +68,6 @@ export default function DividendsTab({ state, set, onOpenLine, onAdd }: { state:
                 <BarChart data={years} margin={{ top: 22, right: 4, left: 4, bottom: 0 }}>
                   <XAxis dataKey="year" tick={{ fill: 'rgb(var(--ink-muted))', fontSize: 12 }} axisLine={false} tickLine={false} />
                   <YAxis hide />
-                  <Tooltip cursor={{ fill: 'rgb(var(--line) / 0.4)' }} content={chartTip({ value: (v) => eur0(v), name: () => 'Reçu', total: (r) => <TipLines lines={r.from as TipLine[]} /> })} />
                   <Bar dataKey="eur" fill="rgb(var(--accent-teal))" radius={[6, 6, 0, 0]} maxBarSize={56} isAnimationActive={false}>
                     <LabelList dataKey="eur" position="top" formatter={(v) => (typeof v === 'number' && v ? eur0(v) : '')} style={{ fill: 'rgb(var(--ink))', fontSize: 13, fontWeight: 600 }} />
                   </Bar>
