@@ -166,7 +166,7 @@ export default function Budget({ state: current, set, year, stateFor, setYear }:
     for (let m = monthIdx - 1; m >= 0 && out.length < 2; m--) { const r = realMonth(state, thisYear, m); if (r && r.income > 0) out.push(r); }
     return out;
   }, [state, thisYear, monthIdx]);
-  const months = useMemo(() => year12.map((t) => { const r = realMonth(state, thisYear, t.month); return { month: t.month, value: r && r.income > 0 ? r.left : t.reste, real: !!r && r.income > 0 }; }), [state, thisYear, year12]);
+  const months = useMemo(() => year12.map((t) => { const r = realMonth(state, thisYear, t.month); return r && r.income > 0 ? { month: t.month, value: r.left, income: r.income, spent: r.spent, saved: r.saved, real: true } : { month: t.month, value: t.reste, income: t.income, spent: t.fixed + t.courantes, saved: t.savings }; }), [state, thisYear, year12]);
   // A line being added is never hidden in a folded card.
   const folded = !!real && !focusId;
   // Flow diagram: incomes of the month, then each block, then (detailed view) each category.

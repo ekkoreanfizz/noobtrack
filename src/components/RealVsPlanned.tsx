@@ -4,6 +4,8 @@ import type { AppState, BudgetExpense, RealOp } from '@/types';
 import { eur } from '@/format';
 import { RowMenu } from '@/components/ui';
 import { INCOME, TRANSFER, UNSORTED, merchantKey } from '@/statementImport';
+import TipLines, { byLabel } from '@/components/TipLines';
+import { spotIn, type BubbleSpot } from '@/components/LinesBubble';
 import { opCategories } from '@/components/StatementImport';
 
 const dateFr = (iso: string) => iso.split('-').reverse().join('/');
@@ -19,6 +21,7 @@ export default function RealVsPlanned({ state, set, ym, planned, onImport }: {
   onImport: () => void;
 }) {
   const [showOps, setShowOps] = useState(false);
+  const [tip, setTip] = useState<(BubbleSpot & { c: string }) | null>(null);
   const [q, setQ] = useState('');
   const ops = (state.realOps ?? []).filter((o) => o.date.startsWith(ym)).sort((a, b) => b.date.localeCompare(a.date));
   // With a search: every imported statement, not just this month.
@@ -59,6 +62,7 @@ export default function RealVsPlanned({ state, set, ym, planned, onImport }: {
         <p className="mt-2 text-[13px] text-ink-muted">Importe le relevé PDF de ton compte courant pour comparer tes vraies dépenses du mois à ce que tu avais prévu.</p>
       ) : (
         <>
+          <div className="relative" onMouseLeave={() => setTip(null)}>
           <div className={`mt-3 space-y-0.5 ${rows.length > 5 ? 'lg:columns-2 lg:gap-12 [&>*]:break-inside-avoid' : ''}`}>
             {rows.map((x) => {
               // A few cents over is not a budget overrun.
@@ -66,13 +70,21 @@ export default function RealVsPlanned({ state, set, ym, planned, onImport }: {
               // Planned: share of the budget used. Not planned: size next to the biggest spending.
               const pct = x.p > 0 ? Math.min(100, Math.max(0, (x.r / x.p) * 100)) : Math.max(0, (x.r / maxReal) * 100);
               return (
-                <div key={x.c} className="num grid grid-cols-[minmax(0,130px)_minmax(0,1fr)_minmax(0,150px)] items-center gap-3 border-t border-line py-1.5 text-[13px]">
+                <div key={x.c} onMouseMove={(e) => setTip({ c: x.c, ...spotIn(e.currentTarget.parentElement!.parentElement!, e) })} className="num grid grid-cols-[minmax(0,130px)_minmax(0,1fr)_minmax(0,150px)] items-center gap-3 border-t border-line py-1.5 text-[13px]">
                   <span className={`truncate ${x.c === UNSORTED ? 'text-accent-amber' : 'text-ink'}`}>{x.c}</span>
                   <span className="h-1.5 overflow-hidden rounded bg-line-soft"><span className={`block h-1.5 rounded ${over ? 'bg-accent-red' : x.p > 0 ? 'bg-gain' : 'bg-cash'}`} style={{ width: `${pct}%` }} /></span>
                   <span className={`text-right ${over ? 'text-accent-red' : 'text-ink'}`}>{eur(x.r)}{x.p > 0 ? <span className="text-ink-muted"> / {eur(x.p)}</span> : <span className="text-ink-muted"> · non prévu</span>}</span>
                 </div>
               );
             })}
+          </div>
+          {tip && ops.some((o) => o.category === tip.c) && (
+            <div className="num pointer-events-none absolute z-10 min-w-[190px] rounded-lg border border-line bg-bg-card px-3 py-2 text-xs leading-relaxed shadow-lg"
+              style={{ left: tip.x + 14, top: tip.y + 14, transform: tip.x > tip.width * 0.7 ? 'translateX(calc(-100% - 28px))' : undefined }}>
+              <div className="mb-1 text-[13px] font-medium text-ink">{tip.c}</div>
+              <TipLines lines={byLabel(ops.filter((o) => o.category === tip.c).map((o) => ({ label: o.label, value: -o.amount })), true)} />
+            </div>
+          )}
           </div>
           <button onClick={() => setShowOps((v) => !v)} className="mt-2 text-[13px] font-medium text-brand hover:underline">{showOps ? 'Masquer' : `Voir les ${ops.length} opérations`}</button>
           {showOps && (

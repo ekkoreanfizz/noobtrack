@@ -1,5 +1,6 @@
 import { Area, AreaChart, CartesianGrid, ReferenceDot, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { chartTip } from '@/components/ChartTip';
+import TipLines, { type TipLine } from '@/components/TipLines';
 import { dayFr, dayMonth, dayMs, monthYear, msDay, timeAxis } from '@/chartDates';
 import { amountScale, extremes } from '@/curveScale';
 import { eur0 } from '@/format';
@@ -21,7 +22,7 @@ function PointLabel({ viewBox, text, above, side, c }: { c: typeof BAND; viewBox
  * The app's curve of an amount: a scale in euros, the days at their real distance, the highest and lowest points
  * named, a dot on today, and in the bubble the change since the day recorded before.
  */
-export default function AmountCurve({ rows, today, name, steps, monthly, onCard, print, noExtremes }: {
+export default function AmountCurve({ rows, today, name, steps, monthly, onCard, print, noExtremes, why }: {
   rows: { date: string; value: number }[]; today: string; name: (date: string) => string;
   /** The amount only changes on the days given (livrets): flat from one to the next. */
   steps?: boolean;
@@ -29,6 +30,8 @@ export default function AmountCurve({ rows, today, name, steps, monthly, onCard,
   monthly?: boolean;
   /** Leaves out « Plus haut » and « Plus bas » (overview, asked by Aubin). */
   noExtremes?: boolean;
+  /** What moved between two recorded days, written in the bubble. */
+  why?: (date: string, before: string) => TipLine[];
   /** Drawn on a white card instead of a coloured band. */
   onCard?: boolean;
   /** Fixed size while the page is printed (a responsive chart keeps the screen's). */
@@ -49,7 +52,10 @@ export default function AmountCurve({ rows, today, name, steps, monthly, onCard,
   const year = (d: string) => (d.slice(0, 4) === today.slice(0, 4) ? '' : ` ${d.slice(0, 4)}`);
   const bubble = chartTip({
     title: (t) => `${dayFr(msDay(Number(t)))}${year(msDay(Number(t)))}`, value: (v) => eur0(v), name: (_, p) => name(String(p.payload?.date)),
-    total: (r) => { const b = r.before as { date: string; value: number } | undefined; return b ? <><b className="font-medium">{signed(Number(r.value) - b.value)}</b> <span className="text-ink-muted">depuis le {dayMonth(b.date)}{year(b.date)}</span></> : <span className="text-ink-muted">Premier jour de la courbe</span>; },
+    total: (r) => {
+      const b = r.before as { date: string; value: number } | undefined, moved = b && why ? why(String(r.date), b.date) : [];
+      return b ? <><b className="font-medium">{signed(Number(r.value) - b.value)}</b> <span className="text-ink-muted">depuis le {dayMonth(b.date)}{year(b.date)}</span>{moved.length === 1 ? <div className="text-ink-muted">{moved[0].label} seulement</div> : <TipLines sign lines={moved} />}</> : <span className="text-ink-muted">Premier jour de la courbe</span>;
+    },
   });
   const chart = (
     <AreaChart {...print} data={data} margin={{ top: 4, right: 32, left: 0, bottom: 0 }}>

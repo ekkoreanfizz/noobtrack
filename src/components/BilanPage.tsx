@@ -8,6 +8,7 @@ import { at, investGain, settled } from '@/netWorthPeriod';
 import { computeBilan } from '@/bilan';
 import { eur0, fr } from '@/format';
 import { chartTip } from '@/components/ChartTip';
+import TipLines, { type TipLine } from '@/components/TipLines';
 import { useChartColors } from '@/theme';
 import { DASH_FRAME } from '@/components/dashboard/DashCard';
 import BilanHero from '@/components/bilan/BilanHero';
@@ -67,6 +68,11 @@ function Period({ mode, tabs, ...props }: Props & { mode: 'month' | 'year'; tabs
   const printing = usePrinting();
   const [month, setMonth] = useState(ready ? Number(ready.slice(5)) - 1 : year === today.getFullYear() ? today.getMonth() : 11);
   const b = useMemo(() => computeBilan(view, snaps, year, mode === 'month' ? month : null, today, pf), [view, snaps, pf, year, mode, month]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Where the change of a month of the year comes from: worked out when its bar is hovered, then kept.
+  const causes = useMemo(() => {
+    const kept = new Map<string, TipLine[]>();
+    return (ym: string) => { if (!kept.has(ym)) kept.set(ym, computeBilan(view, snaps, year, Number(ym.slice(5)) - 1, new Date(), pf).parts.filter((p) => Math.abs(p.value) > 0.5)); return kept.get(ym)!; };
+  }, [view, snaps, pf, year]);
   // The month before, to compare (December of the year before for January).
   const prevYm = month === 0 ? { y: year - 1, m: 11 } : { y: year, m: month - 1 };
   const prev = useMemo(() => {
@@ -136,20 +142,20 @@ function Period({ mode, tabs, ...props }: Props & { mode: 'month' | 'year'; tabs
           <h2 className="pb-1 text-[15px] font-semibold text-ink">Patrimoine mois par mois</h2>
           <div className="mt-2 h-[200px]">
             {printing ? (
-              <BarChart width={565} height={200} data={b.months.map((m) => ({ mois: SHORT[Number(m.ym.slice(5)) - 1], ecart: m.change }))}>
+              <BarChart width={565} height={200} data={b.months.map((m) => ({ ym: m.ym, mois: SHORT[Number(m.ym.slice(5)) - 1], ecart: m.change }))}>
                 <XAxis dataKey="mois" tick={{ fontSize: 11, fill: cc.muted }} axisLine={false} tickLine={false} />
                 <YAxis tick={{ fontSize: 11, fill: cc.muted }} axisLine={false} tickLine={false} width={56} tickFormatter={kilo} />
-                <Tooltip cursor={{ fill: 'rgb(var(--line) / 0.4)' }} content={chartTip({ value: (v) => signed(v), name: () => 'Écart du patrimoine' })} />
+                <Tooltip cursor={{ fill: 'rgb(var(--line) / 0.4)' }} content={chartTip({ value: (v) => signed(v), name: () => 'Écart du patrimoine', total: (r) => <TipLines sign lines={causes(String(r.ym))} /> })} />
                 <Bar dataKey="ecart" radius={[4, 4, 0, 0]} maxBarSize={36}>
                   {b.months.map((m) => <Cell key={m.ym} fill={(m.change ?? 0) >= 0 ? 'rgb(var(--gain))' : 'rgb(var(--accent-red))'} />)}
                 </Bar>
               </BarChart>
             ) : (
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={b.months.map((m) => ({ mois: SHORT[Number(m.ym.slice(5)) - 1], ecart: m.change }))}>
+              <BarChart data={b.months.map((m) => ({ ym: m.ym, mois: SHORT[Number(m.ym.slice(5)) - 1], ecart: m.change }))}>
                 <XAxis dataKey="mois" tick={{ fontSize: 11, fill: cc.muted }} axisLine={false} tickLine={false} />
                 <YAxis tick={{ fontSize: 11, fill: cc.muted }} axisLine={false} tickLine={false} width={56} tickFormatter={kilo} />
-                <Tooltip cursor={{ fill: 'rgb(var(--line) / 0.4)' }} content={chartTip({ value: (v) => signed(v), name: () => 'Écart du patrimoine' })} />
+                <Tooltip cursor={{ fill: 'rgb(var(--line) / 0.4)' }} content={chartTip({ value: (v) => signed(v), name: () => 'Écart du patrimoine', total: (r) => <TipLines sign lines={causes(String(r.ym))} /> })} />
                 <Bar dataKey="ecart" radius={[4, 4, 0, 0]} maxBarSize={36}>
                   {b.months.map((m) => <Cell key={m.ym} fill={(m.change ?? 0) >= 0 ? 'rgb(var(--gain))' : 'rgb(var(--accent-red))'} />)}
                 </Bar>

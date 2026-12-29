@@ -6,6 +6,7 @@ import { useRetry } from '@/useRetry';
 import { lineDividends, watchDividendHistory, type DivResults } from '@/dividendStats';
 import { upcomingDividends } from '@/dividendsAuto';
 import { chartTip } from '@/components/ChartTip';
+import TipLines, { type TipLine } from '@/components/TipLines';
 import TabBand from '@/components/portfolio/tabs/TabBand';
 import { HeroBox } from '@/components/portfolio/InvestHero';
 import { eur0, fr } from '@/format';
@@ -42,7 +43,8 @@ export default function UpcomingDividends({ state }: { state: AppState }) {
   const months = Array.from({ length: 12 + soon }, (_, i) => {
     const d = new Date(now.getFullYear(), now.getMonth() + 1 - soon + i, 1);
     const mm = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-    return { key: mm, label: MONTHS[d.getMonth()], value: rows.filter((r) => r.date.startsWith(mm)).reduce((s, r) => s + r.eur, 0) || null };
+    const paid = rows.filter((r) => r.date.startsWith(mm) && r.eur > 0).map((r) => ({ label: `${r.name}, vers le ${Number(r.date.slice(8, 10))}`, value: r.eur }));
+    return { key: mm, paid, label: MONTHS[d.getMonth()], value: rows.filter((r) => r.date.startsWith(mm)).reduce((s, r) => s + r.eur, 0) || null };
   });
   const next = rows[0];
   const nextMonth = next?.date.slice(0, 7);
@@ -62,7 +64,7 @@ export default function UpcomingDividends({ state }: { state: AppState }) {
           <BarChart data={months} margin={{ top: 20, right: 4, left: 4, bottom: 0 }}>
             <XAxis dataKey="label" tick={{ fill: '#e0cfbd', fontSize: 11 }} axisLine={{ stroke: '#fff', strokeOpacity: 0.25 }} tickLine={false} interval={0} />
             <YAxis hide />
-            <Tooltip cursor={{ fill: 'rgb(255 255 255 / 0.08)' }} content={chartTip({ value: (v) => eur0(v), name: () => 'Estimé' })} />
+            <Tooltip cursor={{ fill: 'rgb(255 255 255 / 0.08)' }} content={chartTip({ value: (v) => eur0(v), name: () => 'Estimé', total: (r) => <TipLines lines={r.paid as TipLine[]} /> })} />
             <Bar dataKey="value" radius={[6, 6, 0, 0]} maxBarSize={38} isAnimationActive={false}>
               {months.map((m) => <Cell key={m.key} fill={m.key === nextMonth ? '#c9f0d6' : '#e8d5c0'} />)}
               <LabelList dataKey="value" position="top" formatter={(v) => (typeof v === 'number' && v ? eur0(v) : '')} style={{ fill: '#fff', fontSize: 11, fontWeight: 600 }} />
