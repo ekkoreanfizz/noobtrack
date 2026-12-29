@@ -1,9 +1,5 @@
-- Nouveau style dans toute l'appli : moins de gras, plus d'air, des espaces réguliers partout
-- Vue d'ensemble : le cadre du haut remplit la fenêtre, les montants tiennent dans une seule carte, « Ta journée » et « À venir et à faire » sont côte à côte
-- Fiche d'un titre : elle s'ouvre en pleine page à côté du menu, sans rien flouter, avec le RSI en bande fine dans le graphique, les prochaines dates à droite et les concurrents en bas
-- Graphique : volume en vert ou en rouge comme sa bougie, trois soutiens au plus en « Facile », zones plus fines, et le recul jusqu'au soutien suivant (« puis −26 % »)
-- Graphique : des flèches montrent où le cours a touché une zone (bouton « Contacts »)
-- Graphique : un stylo pour dessiner à main levée ; le trait se déplace, change de couleur et se supprime
-- Zones des vidéos : elles s'ajustent toutes seules quand une action est divisée ou que des actions gratuites sont données
-- Onglets « Prix » et « Entreprise » : si Yahoo tarde, les derniers chiffres connus restent affichés avec leur date, et la lecture est relancée
-- Huit défauts d'affichage corrigés : noms coupés dans Mes titres, textes peu lisibles en mode sombre, page Marché qui sautait
+- Fiche d'un titre, onglet « Entreprise » : la carte « Son bilan » montre ce que l'entreprise possède, comment c'est financé, et trois valeurs par action face au cours (comptable, tangible, Graham). Pour les entreprises françaises et américaines
+- « Son bilan » ne montre que les derniers comptes parus : si de nouveaux sont sortis et ne sont pas encore lisibles, les anciens sont cachés et l'appli le dit
+- Cinq bulles au survol disent d'où viennent les montants : patrimoine net, dépenses, dividendes à venir, bilan de l'année et budget mois par mois
+- ETF sur les grands indices (MSCI World, S&P 500, pays émergents…) : tous les secteurs et tous les pays, relus chaque semaine
+- Un ETF « MSCI World Technology » ou d'un autre secteur n'est plus pris pour un MSCI World entier
