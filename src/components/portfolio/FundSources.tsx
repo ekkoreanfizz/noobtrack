@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { Modal } from '@/components/ui';
 import type { AppState, Holding } from '@/types';
 import { exposureOf, isFund, presetFor } from '@/exposure';
-import { applyFetched, fetchFund, fundSource } from '@/fundFetch';
+import { applyFetched, fundSource, readFund } from '@/fundFetch';
+import { fundIndex } from '@/indexFunds';
 import { isCommodity } from '@/allocation';
 import PasteBreakdown from '@/components/portfolio/PasteBreakdown';
 
@@ -12,7 +13,7 @@ const btn = 'rounded-md border border-line px-2 py-0.5 text-[12px] text-ink hove
 /**
  * Under the countries list: a discreet "Sources des fonds" link, or a one-line warning when a fund has
  * no countries/sectors. Both open the list of funds with where their figures come from (pasted,
- * verified preset, justETF), "Mettre à jour" (reads justETF again) and "Coller" (a table copied by hand).
+ * index page, verified preset, justETF), "Mettre à jour" (reads the page again) and "Coller" (a table copied by hand).
  */
 export default function FundSources({ holdings, set }: { holdings: Holding[]; set: (fn: (p: AppState) => AppState) => void }) {
   const [open, setOpen] = useState(false);
@@ -29,8 +30,8 @@ export default function FundSources({ holdings, set }: { holdings: Holding[]; se
     const isin = (h.isin ?? '').toUpperCase();
     setBusy(isin);
     setError((e) => ({ ...e, [isin]: '' }));
-    try { const f = await fetchFund(isin); set((p) => applyFetched(p, isin, f)); }
-    catch { setError((e) => ({ ...e, [isin]: 'justETF injoignable' })); }
+    try { const f = await readFund(h); set((p) => applyFetched(p, isin, f)); }
+    catch { setError((e) => ({ ...e, [isin]: 'page injoignable' })); }
     setBusy(null);
   };
   const savePaste = (h: Holding, axis: 'countries' | 'sectors', w: Record<string, number>) => {
@@ -47,8 +48,9 @@ export default function FundSources({ holdings, set }: { holdings: Holding[]; se
   const label = (h: Holding) => {
     const s = fundSource(h);
     if (s === 'collé') return <span className="text-ink-muted" title={h.exposure?.source}>{h.exposure?.source === 'Collé à la main' ? 'Collé à la main' : 'Saisi à la main'}{h.exposure?.asOf ? ` · ${date(h.exposure.asOf)}` : ''}</span>;
+    if (s === 'indice') { const ix = fundIndex(h)!; return <span className="text-gain" title={`Tous les secteurs et pays de l’indice, relus chaque semaine sur le site de State Street (fonds SPDR).${ix.near ? ` Ton fonds suit un autre indice (${ix.near}), très proche : les chiffres peuvent différer un peu.` : ''}`}>{ix.near ? 'Indice proche : ' : ''}{ix.label} · au {date(h.fetched?.asOf)}</span>; }
     if (s === 'fiche') { const p = presetFor(h)!; return <span className="text-gain" title={`${p.source}${p.note ? ` — ${p.note}` : ''}`}>Fiche vérifiée · au {date(p.asOf)}</span>; }
-    if (s === 'justetf') return <span className="text-gain" title="justETF ne donne que les 4–5 premiers pays et secteurs : le reste est compté en « Autres »">justETF · lu le {date(h.fetched?.fetchedAt)}</span>;
+    if (s === 'justetf') return <span className="text-gain" title="justETF ne donne que les 4–5 premiers pays et secteurs, et range les entreprises à sa façon : sa part de « Technologie » est plus grande que sur la fiche officielle du fonds">justETF, approximatif · lu le {date(h.fetched?.fetchedAt)}</span>;
     if (s === 'introuvable') return <span className="text-accent-amber" title="Le fonds n’est pas sur justETF, ou sa page ne donne pas de répartition">Introuvable sur justETF</span>;
     return <span className="text-ink-faint">{h.isin ? 'Recherche sur justETF…' : 'Pas d’ISIN : recherche impossible'}</span>;
   };
@@ -72,13 +74,13 @@ export default function FundSources({ holdings, set }: { holdings: Holding[]; se
           {funds.map((h) => {
             const s = fundSource(h);
             const isin = (h.isin ?? '').toUpperCase();
-            const canFetch = !!isin && s !== 'fiche' && s !== 'collé';
+            const canFetch = !!isin && s !== 'collé' && (s !== 'fiche' || !!fundIndex(h));
             return (
               <div key={isin || h.ticker} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 border-t border-line-soft py-2 text-[13px] first:border-t-0 sm:grid-cols-[minmax(0,1fr)_190px_230px]">
                 <span className="truncate text-ink" title={`${h.name}${isin ? ` (${isin})` : ''}`}>{h.name}</span>
                 <span className="order-3 col-span-2 text-[12px] sm:order-none sm:col-span-1">{label(h)}{error[isin] && <span className="ml-1 text-accent-red">· {error[isin]}</span>}</span>
                 <span className="flex justify-end gap-1">
-                  {canFetch && <button className={btn} disabled={busy === isin} onClick={() => refresh(h)} title="Relire la page justETF de ce fonds">{busy === isin ? 'Lecture…' : 'Mettre à jour'}</button>}
+                  {canFetch && <button className={btn} disabled={busy === isin} onClick={() => refresh(h)} title="Relire la page de ce fonds ou de son indice">{busy === isin ? 'Lecture…' : 'Mettre à jour'}</button>}
                   {s === 'collé' && <button className={btn} onClick={() => backToAuto(h)} title="Effacer ce qui a été collé ou saisi et revenir à la fiche ou à justETF">Revenir à l’auto</button>}
                   <button className={`${btn} ${s === 'introuvable' || (s === 'aucune' && !isin) ? 'border-brand bg-brand text-on-brand hover:bg-brand hover:opacity-90' : ''}`} onClick={() => setPaste(h)}
                     title="Coller le tableau des pays ou des secteurs copié depuis la page du fonds">Coller</button>
@@ -87,7 +89,7 @@ export default function FundSources({ holdings, set }: { holdings: Holding[]; se
             );
           })}
           <p className="mt-3 text-[12px] text-ink-muted">
-            Ordre utilisé : ce que tu as collé, puis les fiches vérifiées, puis justETF (4–5 premiers pays et secteurs seulement, relu tous les 3 mois).
+            Ordre utilisé : ce que tu as collé, puis l’indice du fonds (State Street, relu chaque semaine), puis les fiches vérifiées, puis justETF (4–5 premiers pays et secteurs, approximatif).
           </p>
         </div>
       </Modal>

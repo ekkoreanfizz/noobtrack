@@ -6,6 +6,7 @@ import { handleSearch } from './search';
 import { handleFx } from './fx';
 import { handleDividends } from './dividends';
 import { handleJustEtf } from './justetf';
+import { handleIndex } from './indexFunds';
 import { handleMarket, handleNews } from './market';
 import { handleCommodities } from './commodities';
 import { handlePriceHistory } from './priceHistory';
@@ -34,6 +35,7 @@ import { handleDayNews, handleScores } from './scores';
  *   POST /api/fx                 taux de change de référence de la BCE
  *   POST /api/dividends          { tickers, from }  (dividendes versés, Yahoo)
  *   POST /api/justetf            { isin }  (pays et secteurs d’un ETF, page justETF)
+ *   POST /api/indice             { id }  (pays et secteurs d’un grand indice, fonds SPDR de State Street)
  *   POST /api/marche             indices du jour (récap)
  *   POST /api/matieres           matières premières et taux du jour (Yahoo)
  *   POST /api/actus              { items: [{ key, symbol }] }  (titres d’actualité, Yahoo)
@@ -60,6 +62,7 @@ export const ROUTES: Record<string, (body: unknown) => Promise<{ status: number;
   '/api/fx': handleFx,
   '/api/dividends': handleDividends,
   '/api/justetf': handleJustEtf,
+  '/api/indice': handleIndex,
   '/api/marche': handleMarket,
   '/api/matieres': handleCommodities,
   '/api/actus': handleNews,

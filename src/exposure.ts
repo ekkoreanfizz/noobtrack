@@ -1,5 +1,6 @@
 import type { Holding } from '@/types';
 import type { ComputedPosition } from '@/positions';
+import { fundIndex, indexFromName } from '@/indexFunds';
 
 /**
  * What a position is exposed to, in % of its value: sectors (GICS, 11) and
@@ -93,10 +94,23 @@ export const INDEX_PRESETS: IndexPreset[] = [
   },
   {
     id: 'msci-water', label: 'MSCI ACWI IMI Water (ESG Filtered)', isins: ['FR0011882364'],
-    source: 'Reporting Amundi PEA Eau (MSCI Water)', asOf: '2026-07-31',
+    source: 'Reporting Amundi PEA Eau (MSCI Water)', asOf: '2026-11-30',
     caveat: 'Secteurs à confirmer : la fiche ne relie pas clairement chaque secteur à son pourcentage.',
-    sectors: { Industrie: 73.82, 'Services publics': 20.49, 'Conso. de base': 3.29, Technologie: 2.39 },
-    countries: { 'États-Unis': 58.73, 'Royaume-Uni': 9.1, Japon: 6.71, Suisse: 3.81, Chine: 3.62, Brésil: 3.45, France: 2.82, Suède: 2.75, Allemagne: 2.24, Canada: 2.14, Australie: 1.61, Taïwan: 1.01, Italie: 0.91, Malaisie: 0.66, 'Autres pays': 0.43 },
+    sectors: { Industrie: 73.29, 'Services publics': 21.07, 'Conso. de base': 3.3, Technologie: 2.34 },
+    countries: { 'États-Unis': 61.48, 'Royaume-Uni': 8.82, Japon: 4.79, Suisse: 4.21, Brésil: 3.34, Chine: 3.25, France: 2.59, Suède: 2.44, Allemagne: 2.31, Canada: 2.21, Australie: 1.95, Italie: 0.9, Taïwan: 0.73, Malaisie: 0.6, 'Autres pays': 0.39 },
+  },
+  {
+    id: 'stoxx600', label: 'STOXX Europe 600', isins: ['LU0908500753', 'LU0908500837'],
+    source: 'Reporting Amundi Core Stoxx Europe 600 UCITS ETF', asOf: '2026-11-30',
+    sectors: { Finance: 25.24, Industrie: 18.04, Santé: 13.86, 'Conso. de base': 8.75, Technologie: 7.57, 'Conso. cyclique': 6.58, Énergie: 5.67, Matériaux: 5.42, 'Services publics': 5.04, Communication: 2.77, Immobilier: 1.05 },
+    countries: { 'Royaume-Uni': 23.45, France: 14.86, Suisse: 14.74, Allemagne: 12.95, 'Pays-Bas': 7.06, Espagne: 5.88, Italie: 5.35, Suède: 4.87, Danemark: 2.77, Belgique: 1.97, Finlande: 1.8, Norvège: 1.25, Pologne: 0.97, Irlande: 0.71, Autriche: 0.58, 'Autres pays': 0.79 },
+  },
+  {
+    id: 'nasdaq100', label: 'Nasdaq-100', isins: ['IE00B53SZB19'],
+    source: 'Page du fonds iShares NASDAQ 100 UCITS ETF (BlackRock) ; pays : justETF', asOf: '2026-12-28',
+    note: 'Secteurs : page du fonds, 10 affichés (99,9 %). Pays : les 4 premiers donnés par justETF, le reste non détaillé.',
+    sectors: { Technologie: 54.48, Communication: 15.33, 'Conso. cyclique': 11.89, 'Conso. de base': 7.32, Santé: 4.69, Industrie: 3.4, 'Services publics': 1.14, Matériaux: 1.02, Énergie: 0.42, Finance: 0.21 },
+    countries: { 'États-Unis': 94.64, 'Royaume-Uni': 1.69, 'Pays-Bas': 1.3, Canada: 1.06, 'Autres pays (non détaillés)': 1.31 },
   },
   {
     id: 'stoxx600-insurance', label: 'STOXX Europe 600 Insurance', isins: ['LU1834987973'],
@@ -169,15 +183,11 @@ export const presetForIsin = (isin?: string | null) => {
  * Index recognised from a fund's name when its ISIN is unknown: only the broad indices,
  * never their variants (ESG, small caps, sectors, leveraged…), whose composition differs.
  */
-const NAME_RULES: [RegExp, RegExp, string][] = [
-  [/MSCI\s*WORLD/i, /ESG|SRI|SMALL|MID|VALUE|MOMENTUM|QUALITY|MIN(IMUM)?\s*VOL|ISLAMIC|CLIMATE|PARIS|EQUAL|ENERGY|INFORMATION|FINANCIALS|HEALTH|DIVIDEND|SCREENED|\bEX\b|EX-|HEDGED|LEVERAGED|DAILY|SHORT|2X|INVERSE/i, 'msci-world'],
-  [/CAC\s*40/i, /ESG|LEVERAGED|DAILY|SHORT|2X|INVERSE|MID|NEXT/i, 'cac40'],
-];
+const CAC = /CAC\s*40/i, NOT_CAC = /ESG|LEVERAGED|DAILY|SHORT|2X|INVERSE|MID|NEXT/i;
 export function presetForName(name?: string | null): IndexPreset | undefined {
   const n = (name ?? '').trim();
-  if (!n) return undefined;
-  for (const [yes, no, id] of NAME_RULES) if (yes.test(n) && !no.test(n)) return presetById(id);
-  return undefined;
+  if (indexFromName(n)?.id === 'world') return presetById('msci-world');
+  return CAC.test(n) && !NOT_CAC.test(n) ? presetById('cac40') : undefined;
 }
 /** Index of a fund: by ISIN first, else by its name. */
 export const presetFor = (h?: { isin?: string | null; name?: string | null } | null) => presetForIsin(h?.isin) ?? presetForName(h?.name);
@@ -219,11 +229,21 @@ function complete(w: Weights): Weights {
   return out;
 }
 
-/** Exposure of one line, from the most precise information available: pasted/typed, verified preset, justETF. */
+/** What was read of the fund's own index (State Street), if any: all the sectors and countries, a few days old at most. */
+export function indexReading(h: Holding) {
+  const f = h.fetched, ix = f?.index ? fundIndex(h) : undefined;
+  return f && ix && ix.id === f.index ? { ...f, ix } : undefined;
+}
+/** An index chosen in the list, not touched since: the app's own figures, which are updated, rather than the copy kept that day. */
+const chosenPreset = (e?: Exposure) => (e && !/\(modifié\)/.test(e.source ?? '') ? presetById(e.presetId) : undefined);
+
+/** Exposure of one line, from the most precise information available: pasted/typed, its index, verified preset, justETF. */
 export function exposureOf(h?: Holding | null): Exposure {
   if (!h) return { sectors: { [UNKNOWN]: 100 }, countries: { [UNKNOWN]: 100 } };
-  if (h.exposure) return { ...h.exposure, sectors: complete(h.exposure.sectors), countries: complete(h.exposure.countries) };
+  if (h.exposure) { const e = isFund(h) ? chosenPreset(h.exposure) ?? h.exposure : h.exposure; return { ...e, presetId: h.exposure.presetId, sectors: complete(e.sectors), countries: complete(e.countries) }; }
   if (isFund(h)) {
+    const live = indexReading(h);
+    if (live) return { sectors: complete(live.sectors ?? {}), countries: complete(live.countries ?? {}), source: `Indice ${live.ix.label} (fonds SPDR, State Street)`, asOf: live.asOf };
     const p = presetFor(h);
     if (p) { const e = presetExposure(p); return { ...e, sectors: complete(e.sectors), countries: complete(e.countries) }; }
     const f = h.fetched;
