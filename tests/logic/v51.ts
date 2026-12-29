@@ -1,7 +1,8 @@
 import { indexFromName } from '@/indexFunds';
 import { exposureOf, presetForName, INDEX_PRESETS } from '@/exposure';
 import { fundSource, needsFetch, applyFetched } from '@/fundFetch';
-import { mapWeights } from '@/fundNames';
+import { countryName, mapWeights } from '@/fundNames';
+import { ISO } from '@/continents';
 import { handleIndex, parseIndexPage } from '../../server/indexFunds';
 import type { AppState, Holding } from '@/types';
 
@@ -33,6 +34,7 @@ eq('page sans pays : refusée', parseIndexPage(attr('Fund Sector Allocation', [[
 eq('total loin de 100 % : refusé', parseIndexPage(page.replace('70%', '40%')), null);
 eq('justETF : matériaux', mapWeights({ 'Matériaux non énergétiques': 7 }, 'sectors'), { Matériaux: 7 });
 
+for (const c of ['Israel', 'New Zealand', 'Kuwait', 'Qatar', 'Chile', 'Hungary', 'Turkey', 'Peru', 'Philippines', 'Czech Republic', 'Colombia', 'Egypt', 'South Korea', 'United Arab Emirates']) eq(`pays ${c} : en français et sur la carte`, !!ISO[countryName(c)], true);
 const day = (n: number) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
 const line = (x: Partial<Holding>): Holding => ({ id: 'x', ticker: 'X', name: 'Vanguard FTSE All-World UCITS ETF', isin: 'IE00BK5BQT80', sectors: [], type: 'ETF', qty: 1, pru: 1, price: 1, dividend: 0, ...x });
 const old = { fetchedAt: day(5), sectors: { Technologie: 35, 'Autres secteurs': 65 }, countries: { 'États-Unis': 60 } };

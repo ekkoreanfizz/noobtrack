@@ -17,6 +17,8 @@ const COUNTRY_ALIASES: Record<string, string> = {
   india: 'Inde', brazil: 'Brésil', mexico: 'Mexique', 'south africa': 'Afrique du Sud', 'saudi arabia': 'Arabie saoudite',
   'hong kong': 'Hong Kong', singapore: 'Singapour', portugal: 'Portugal', poland: 'Pologne', greece: 'Grèce', luxembourg: 'Luxembourg',
   'united arab emirates': 'Émirats arabes unis', 'emirats arabes unis': 'Émirats arabes unis', malaysia: 'Malaisie', thailand: 'Thaïlande', indonesia: 'Indonésie',
+  israel: 'Israël', 'new zealand': 'Nouvelle-Zélande', kuwait: 'Koweït', chile: 'Chili', hungary: 'Hongrie', turkey: 'Turquie', turkiye: 'Turquie', peru: 'Pérou',
+  'czech republic': 'Tchéquie', czechia: 'Tchéquie', 'republique tcheque': 'Tchéquie', colombia: 'Colombie', egypt: 'Égypte',
 };
 const SECTOR_ALIASES: Record<string, string> = {
   'soins de sante': 'Santé', sante: 'Santé', 'health care': 'Santé', healthcare: 'Santé',

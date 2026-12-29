@@ -19,6 +19,7 @@ export const COUNTRIES = [
   'Portugal', 'Pologne', 'Grèce', 'Canada', 'Japon', 'Australie', 'Hong Kong', 'Singapour',
   'Chine', 'Taïwan', 'Corée du Sud', 'Inde', 'Brésil', 'Mexique', 'Afrique du Sud',
   'Arabie saoudite', 'Émirats arabes unis', 'Malaisie', 'Thaïlande', 'Indonésie',
+  'Israël', 'Nouvelle-Zélande', 'Koweït', 'Qatar', 'Chili', 'Hongrie', 'Turquie', 'Pérou', 'Philippines', 'Tchéquie', 'Colombie', 'Égypte',
   'Autres pays développés', 'Autres pays émergents', 'Autres pays', 'Autres pays (non détaillés)',
 ] as const;
 

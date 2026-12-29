@@ -3,11 +3,11 @@ paths:
   - "src/components/{Portfolio,Dividends,PerformanceCurve,YearlyPerformance,ExposureMap,ExposureEditor,PeriodButtons,AllocationCard,NetWorthCard,ContractImport,ContractEvolution,MissingQuotes,RealFees,ProjectionScenarios,Repartition}.tsx"
   - "src/components/portfolio/**"
   - "src/components/analysis/Dividend*.tsx"
-  - "src/{positions,allocation,chartDates,exposure,exposureLines,continents,fundFetch,fundNames,industries,quotes,insurerQuotes,contractApply,contractStatement,contracts,wealth}.ts"
+  - "src/{positions,allocation,chartDates,exposure,exposureLines,continents,fundFetch,fundNames,indexFunds,industries,quotes,insurerQuotes,contractApply,contractStatement,contracts,wealth}.ts"
   - "src/{dailyPerformance,netWorthPeriod,returnRate,portfolioRisk,realized,fees,splits,lineCloses,dividendStats,dividendProjection,dividendsAuto}.ts"
   - "src/{useDaily,useAutoQuotes,useIndustries,keptCloses,useWarmCloses}.ts"
   - "src/services/priceService.ts"
-  - "server/{yahooAsk,stockQuotes,priceHistory,dividends,justetf,industries,crises,benchmarkHistory}.ts"
+  - "server/{yahooAsk,stockQuotes,priceHistory,dividends,justetf,indexFunds,industries,crises,benchmarkHistory}.ts"
   - "tests/logic/{v31,v36,v49}.ts"
 ---
 # Investissements : comptes, cours, performance, dividendes
@@ -28,8 +28,9 @@ paths:
 - Page de tous les comptes : « Tes comptes » (carte `comptes`), puis Secteurs, puis Pays, sur toute la largeur. Chaque compte montre son gain du jour (`dayGain`, « pas de cours du jour » plutôt qu'un faux 0 €) et son gain « Global » (mot d'Aubin), centrés sous leur nom. Un ordre choisi dans « Personnaliser » est respecté. Dans un compte : « Secteurs et pays » en une seule `FoldCard`, repliée ; le filtre des lignes ne change pas les secteurs.
 - Double-clic sur un pays ou un secteur : ses titres dans la même bulle (`LinesBubble.tsx`), un ETF compté pour sa part.
 - `exposure.ts` (presets d'indices/fonds par ISIN avec source et date, `note` = info, `caveat` = vrai doute « à vérifier »), `continents.ts`.
-- Par priorité : collé à la main (`h.exposure`, `PasteBreakdown`) > fiche vérifiée (`INDEX_PRESETS`) > justETF (`h.fetched`, `server/justetf.ts` + `fundFetch.ts`, lu à l'ajout puis tous les 3 mois ; 4–5 premiers seulement).
-  Noms traduits dans `fundNames.ts`. Liste des sources : `components/portfolio/FundSources.tsx` (sous la carte des pays).
+- Par priorité : collé à la main (`h.exposure`, `PasteBreakdown`) > indice du fonds (`fundIndex`, `src/indexFunds.ts` ; tous les secteurs GICS et pays, `server/indexFunds.ts`, pages SPDR de ssga.com, relu chaque semaine, jamais ses chiffres dans le dépôt) > fiche vérifiée (`INDEX_PRESETS`) > justETF (`h.fetched`, `server/justetf.ts` + `fundFetch.ts`, tous les 3 mois ; 4–5 premiers seulement).
+  justETF classe les entreprises autrement que GICS (Technologie trop haute de 3 à 10 points, vérifié le 29/12/2026) : seulement en dernier recours, écrit « approximatif ». Reconnaître un indice par le nom : seul un mot d'enveloppe peut suivre (`END`), sinon « MSCI World Technology » passerait pour le World entier. `near` = indice proche, dit à l'écran.
+  Noms traduits dans `fundNames.ts`. Liste des sources : `components/portfolio/FundSources.tsx` (sous la carte des pays). Test : `tests/logic/v51.ts`.
 - Activités des actions : `industries.ts`, `useIndustries.ts` (clé `noobtrack-activites`), `server/industries.ts` (`/api/activites`), montrées par `SectorRing`. `wholePercents` (`format.ts`) : pourcentages entiers qui font toujours 100.
 
 ## Cours
