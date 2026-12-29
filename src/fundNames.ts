@@ -17,6 +17,8 @@ const COUNTRY_ALIASES: Record<string, string> = {
   india: 'Inde', brazil: 'Brésil', mexico: 'Mexique', 'south africa': 'Afrique du Sud', 'saudi arabia': 'Arabie saoudite',
   'hong kong': 'Hong Kong', singapore: 'Singapour', portugal: 'Portugal', poland: 'Pologne', greece: 'Grèce', luxembourg: 'Luxembourg',
   'united arab emirates': 'Émirats arabes unis', 'emirats arabes unis': 'Émirats arabes unis', malaysia: 'Malaisie', thailand: 'Thaïlande', indonesia: 'Indonésie',
+  israel: 'Israël', 'new zealand': 'Nouvelle-Zélande', kuwait: 'Koweït', chile: 'Chili', hungary: 'Hongrie', turkey: 'Turquie', turkiye: 'Turquie', peru: 'Pérou',
+  'czech republic': 'Tchéquie', czechia: 'Tchéquie', 'republique tcheque': 'Tchéquie', colombia: 'Colombie', egypt: 'Égypte',
 };
 const SECTOR_ALIASES: Record<string, string> = {
   'soins de sante': 'Santé', sante: 'Santé', 'health care': 'Santé', healthcare: 'Santé',
@@ -24,13 +26,13 @@ const SECTOR_ALIASES: Record<string, string> = {
   'biens de consommation cycliques': 'Conso. cyclique', 'consommation discretionnaire': 'Conso. cyclique', 'consumer discretionary': 'Conso. cyclique', 'consumer cyclical': 'Conso. cyclique',
   'biens de consommation non cycliques': 'Conso. de base', 'biens de consommation de base': 'Conso. de base', 'consommation de base': 'Conso. de base', 'consumer staples': 'Conso. de base', 'consumer defensive': 'Conso. de base',
   'services aux collectivites': 'Services publics', 'services publics': 'Services publics', utilities: 'Services publics',
-  'materiaux de base': 'Matériaux', materiaux: 'Matériaux', materials: 'Matériaux', 'basic materials': 'Matériaux',
+  'materiaux de base': 'Matériaux', materiaux: 'Matériaux', 'materiaux non energetiques': 'Matériaux', materials: 'Matériaux', 'basic materials': 'Matériaux',
   technologie: 'Technologie', 'technologies de l information': 'Technologie', 'information technology': 'Technologie', technology: 'Technologie',
   finance: 'Finance', financials: 'Finance', 'services financiers': 'Finance', industrie: 'Industrie', industrials: 'Industrie',
   energie: 'Énergie', energy: 'Énergie', immobilier: 'Immobilier', 'real estate': 'Immobilier',
 };
 // "Other", and the cash a fund page lists with the countries ("Cash and/or Derivatives", "Liquidités").
-const isOther = (k: string) => /^(autres?|other|others|reste|divers|cash|liquidites)( .*)?$/.test(k);
+const isOther = (k: string) => /^(autres?|other|others|reste|divers|cash|liquidites|unassigned)( .*)?$/.test(k);
 
 /** Country name in the app's words (unknown names are kept as written, so nothing is lost). */
 export function countryName(raw: string): string {

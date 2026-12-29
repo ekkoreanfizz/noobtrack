@@ -11,7 +11,7 @@ paths:
   - "scores.json"
   - "bilans.json"
   - "scripts/bilans.ts"
-  - "tests/logic/{v30,v32,v34,v51}.ts"
+  - "tests/logic/{v30,v32,v34,v52}.ts"
   - "tests/e2e/{chere,scores,leger,bilan}_ui.py"
 ---
 # Mes titres et fiche d'un titre
@@ -46,7 +46,7 @@ Le graphique de la fiche a sa propre fiche : `graphique.md`. Projection et histo
 ### « Son bilan » (`BalanceCard`, `src/balance.ts`, `/api/bilan`)
 - France et États-Unis seulement (choix d'Aubin, 30/12/2026), et toujours les derniers comptes parus, sinon rien : « je veux pas de chiffre outre daté ». Afficher la date ne suffit pas.
 - États-Unis : SEC (`parseSec`). France : Yahoo (annuel et semestriel) ou `bilans.json` (rapports lus à la main, lu sur GitHub `main`), et le registre info-financiere.gouv.fr par ISIN dit si un rapport plus récent est paru (`newerReport`) : alors « attente », rien d'affiché.
-- Compléter `bilans.json` : `scripts/bilans.ts` liste les entreprises en retard (`scripts/bilans-isin.json`) et leurs rapports ; `tests/logic/v51.ts` vérifie que chaque bilan tombe juste. Unités entières, ordre des colonnes variable, `shares` = actions émises moins celles que l'entreprise détient (absent = nombre de Yahoo). Seulement des rapports officiels, jamais Yahoo.
+- Compléter `bilans.json` : `scripts/bilans.ts` liste les entreprises en retard (`scripts/bilans-isin.json`) et leurs rapports ; `tests/logic/v52.ts` vérifie que chaque bilan tombe juste. Unités entières, ordre des colonnes variable, `shares` = actions émises moins celles que l'entreprise détient (absent = nombre de Yahoo). Seulement des rapports officiels, jamais Yahoo.
 - Valeurs par action en euros (`toEur`), comme le cours de la fiche ; montants du bilan dans la monnaie des comptes. Tangible non dit si le goodwill et les marques de la SEC sont loin de Yahoo. Les titres hybrides (Eurofins) comptent dans les capitaux propres chez Yahoo : Eurofins reste en attente.
 
 ## Onglet « Prix » (`SheetTabs` 'prix')
