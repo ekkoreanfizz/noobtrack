@@ -1,5 +1,5 @@
 import { impliedGrowth, isBank, steadyGrowth, threeYears, type Mark, type Plan } from '@/valuation';
-import { money, netNet, reasons } from '@/valuationWords';
+import { money, reasons } from '@/valuationWords';
 import type { Valuation } from '@/useValuation';
 import { useStateRate } from '@/useValuation';
 import Help from '@/components/analysis/Help';
@@ -13,7 +13,7 @@ function Bars({ items }: { items: { label: string; v: number; soft?: boolean }[]
 /** What its accounts did over the years (for and against the company is in « Entreprise »), the growth it takes for granted, a risk-free rate, and every ratio. */
 export default function WhyPrice({ v, marks, name, plan, eps, price }: { v: Valuation; marks: Mark[]; name: string; plan: Plan | null; eps: number | null; price: number }) {
   const rate = useStateRate(), { data } = v, { good, care } = reasons(data, price, v.divs, rate), bank = isBank(data), fcf = threeYears(data, 'fcf')(Date.now()), goal = plan?.goal ?? 10;
-  const implied = !bank && fcf ? impliedGrowth(fcf, goal, price) : null, real = steadyGrowth(data, 'fcf'), of = (k: Mark['key']) => marks.find((m) => m.key === k), last = data.balance?.at(-1), net = bank ? null : netNet(last, data.accounts ?? '');
+  const implied = !bank && fcf ? impliedGrowth(fcf, goal, price) : null, real = steadyGrowth(data, 'fcf'), of = (k: Mark['key']) => marks.find((m) => m.key === k);
   const list = (title: string, l: string[], none: string) => <div><h4 className="text-[14px] font-medium text-ink">{title}</h4>{l.length ? <ul className="mt-1 list-disc pl-[18px] text-[13.5px] text-ink">{l.map((x) => <li key={x} className="my-1">{x}</li>)}</ul> : <p className="mt-1 text-[13.5px] text-ink-muted">{none}</p>}</div>;
   const per = of('per'), rows: { name: string; what: string; now?: number; usual?: number }[] = [
     { name: 'PER', what: 'cours ÷ bénéfice', now: per?.now, usual: per?.usual }, { name: 'PEG', what: `PER ÷ croissance choisie dans le simulateur${plan ? ` (${p1(plan.growth)})` : ''}`, now: per && plan && plan.growth > 0 ? per.now / plan.growth : undefined },
@@ -33,8 +33,7 @@ export default function WhyPrice({ v, marks, name, plan, eps, price }: { v: Valu
       </div>
       <details className="mt-4 border-t border-line pt-2"><summary className="cursor-pointer py-1.5 text-[13.5px] font-medium text-brand">Voir tous les ratios (PER, PEG, P/FCF, P/OCF, P/B)</summary>
         <table className="mt-1 w-full text-[13.5px]"><thead><tr className="text-[12.5px] text-ink-muted"><th className="py-1.5 text-left font-normal">Ratio</th><th className="text-right font-normal">Aujourd’hui</th><th className="text-right font-normal">Habituel sur 10 ans</th><th className="text-right font-normal">Écart</th></tr></thead>
-          <tbody>{rows.map((r) => <tr key={r.name} className="border-t border-line"><td className="py-2"><b className="text-ink">{r.name}</b><div className="text-[12.5px] text-ink-muted">{r.what}</div></td><td className="text-right font-medium text-ink">{r.now ? f1(r.now) : '—'}</td><td className="text-right text-ink">{r.usual ? f1(r.usual) : '—'}</td><td className="text-right text-ink">{r.now && r.usual ? `${r.now >= r.usual ? '+' : '−'}${p1(Math.abs(r.now / r.usual - 1) * 100)}` : '—'}</td></tr>)}</tbody></table>
-        {net && <p className="mt-3 text-[13px] text-ink-muted"><b className="text-ink">Bilan {last!.end.slice(0, 4)} :</b> {net}</p>}</details>
+          <tbody>{rows.map((r) => <tr key={r.name} className="border-t border-line"><td className="py-2"><b className="text-ink">{r.name}</b><div className="text-[12.5px] text-ink-muted">{r.what}</div></td><td className="text-right font-medium text-ink">{r.now ? f1(r.now) : '—'}</td><td className="text-right text-ink">{r.usual ? f1(r.usual) : '—'}</td><td className="text-right text-ink">{r.now && r.usual ? `${r.now >= r.usual ? '+' : '−'}${p1(Math.abs(r.now / r.usual - 1) * 100)}` : '—'}</td></tr>)}</tbody></table></details>
     </div>
   );
 }

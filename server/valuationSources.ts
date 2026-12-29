@@ -153,7 +153,7 @@ export const bareName = (s: string) => plain(s).replace(/\(publ\)|&/g, ' ').repl
   .replace(/\b(sa|se|nv|n v|plc|ag|inc|spa|corp|corporation|societe anonyme|societe en commandite par actions|co|company|ltd|limited|kgaa|ab|asa|a s|holding|holdings|group|groupe|the|ads|adr)\b/g, ' ').replace(/\s+/g, ' ').trim();
 
 let tickers: { at: number; list: { cik: number; ticker: string; name: string }[] } | null = null;
-async function cikOf(symbol: string, name: string): Promise<number | null> {
+export async function cikOf(symbol: string, name: string): Promise<number | null> {
   if (!tickers || Date.now() - tickers.at > 24 * 3600e3) {
     const j = await (await read('https://www.sec.gov/files/company_tickers.json', { headers: { 'User-Agent': APP } })).json() as Record<string, { cik_str: number; ticker: string; title: string }>;
     tickers = { at: Date.now(), list: Object.values(j).map((x) => ({ cik: x.cik_str, ticker: x.ticker, name: bareName(x.title) })) };

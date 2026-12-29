@@ -16,6 +16,7 @@ import { handlePeers } from './peers';
 import { handleIndustries } from './industries';
 import { handleCompany } from './company';
 import { handleValuation } from './valuation';
+import { handleBalance } from './balance';
 import { handleIsin } from './isin';
 import { handleSectorValues } from './sectorValues';
 import { handleSectorBreadth } from './sectorBreadth';
@@ -44,6 +45,7 @@ import { handleDayNews, handleScores } from './scores';
  *   POST /api/activites         { tickers }  (activité de chaque action : sous-secteurs, Yahoo)
  *   POST /api/valorisation       { symbol, isin? } (10 ans de chiffres par action : Yahoo, SEC, rapports européens, CompaniesMarketCap)
  *   POST /api/entreprise         { isin }    (comptes annuels officiels : GLEIF + filings.xbrl.org)
+ *   POST /api/bilan              { symbol, isin? } (dernier bilan publié, France et États-Unis : SEC, Yahoo, registre info-financiere.gouv.fr)
  *   POST /api/isin               { symbols } (code ISIN d’un ticker : registre ESMA, confirmé par Yahoo)
  *   POST /api/secteurs-valeur    { zone }    (PER et prix / valeur comptable des fonds sectoriels, State Street)
  *   POST /api/secteurs-largeur   { from, last } (actions du S&P 500 en hausse, en tout et par secteur : State Street, Yahoo)
@@ -72,6 +74,7 @@ export const ROUTES: Record<string, (body: unknown) => Promise<{ status: number;
   '/api/activites': handleIndustries,
   '/api/entreprise': handleCompany,
   '/api/valorisation': handleValuation,
+  '/api/bilan': handleBalance,
   '/api/isin': handleIsin,
   '/api/secteurs-valeur': handleSectorValues,
   '/api/secteurs-largeur': handleSectorBreadth,

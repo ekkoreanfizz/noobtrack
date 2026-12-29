@@ -5,12 +5,14 @@ paths:
   - "src/components/analysis/value/**"
   - "src/components/scores/**"
   - "src/components/portfolio/LineSheet.tsx"
-  - "src/{glance,helpTexts,company,companyPoints,scores,watchlist,watchBadge,alertList,today,approach,valuation,valuationWords}.ts"
-  - "src/{useCompany,useScores,useValuation,usePriceReads}.ts"
-  - "server/{company,companyFacts,peers,scores,valuation,valuationSources,search}.ts"
+  - "src/{glance,helpTexts,company,companyPoints,scores,watchlist,watchBadge,alertList,today,approach,valuation,valuationWords,balance}.ts"
+  - "src/{useCompany,useScores,useValuation,usePriceReads,useBalance}.ts"
+  - "server/{company,companyFacts,peers,scores,valuation,valuationSources,search,balance,balanceSources}.ts"
   - "scores.json"
-  - "tests/logic/{v30,v32,v34}.ts"
-  - "tests/e2e/{chere,scores,leger}_ui.py"
+  - "bilans.json"
+  - "scripts/bilans.ts"
+  - "tests/logic/{v30,v32,v34,v51}.ts"
+  - "tests/e2e/{chere,scores,leger,bilan}_ui.py"
 ---
 # Mes titres et fiche d'un titre
 
@@ -40,6 +42,12 @@ Le graphique de la fiche a sa propre fiche : `graphique.md`. Projection et histo
   Dette : une ligne de total si elle existe, sinon ses morceaux additionnés (`PARTS` : Saint-Gobain, Vinci, Schneider) ; sans dette longue, rien d'affiché. Lecture changée → monter `READING` (`useCompany.ts`).
 - Calculs `src/company.ts` (PER, perHistory, debtYears, piotroski, altman) + `companyPoints.ts`. Cache `noobtrack-entreprise` 30 j (`useCompany.ts`). Format vérifié sur Air Liquide ; ESEF ≈ 5 ans. PER : `afterSplits` (`epsFrom` = rapport d'où vient le bénéfice).
 - `useCompany` : 2 lectures à la fois, sinon le navigateur (6 appels) retenait les cours du graphique.
+
+### « Son bilan » (`BalanceCard`, `src/balance.ts`, `/api/bilan`)
+- France et États-Unis seulement (choix d'Aubin, 30/12/2026), et toujours les derniers comptes parus, sinon rien : « je veux pas de chiffre outre daté ». Afficher la date ne suffit pas.
+- États-Unis : SEC (`parseSec`). France : Yahoo (annuel et semestriel) ou `bilans.json` (rapports lus à la main, lu sur GitHub `main`), et le registre info-financiere.gouv.fr par ISIN dit si un rapport plus récent est paru (`newerReport`) : alors « attente », rien d'affiché.
+- Compléter `bilans.json` : `scripts/bilans.ts` liste les entreprises en retard (`scripts/bilans-isin.json`) et leurs rapports ; `tests/logic/v51.ts` vérifie que chaque bilan tombe juste. Unités entières, ordre des colonnes variable, `shares` = actions émises moins celles que l'entreprise détient (absent = nombre de Yahoo). Seulement des rapports officiels, jamais Yahoo.
+- Valeurs par action en euros (`toEur`), comme le cours de la fiche ; montants du bilan dans la monnaie des comptes. Tangible non dit si le goodwill et les marques de la SEC sont loin de Yahoo. Les titres hybrides (Eurofins) comptent dans les capitaux propres chez Yahoo : Eurofins reste en attente.
 
 ## Onglet « Prix » (`SheetTabs` 'prix')
 - `analysis/value/*` : `ValueSheet`, `ValueBand`, `ZoneCards`, `TrendChart`, `Gauges`, `WhyPrice`, `Simulator`, `useZones` = deux premiers soutiens du graphique (zones de la vidéo d'abord).

@@ -40,14 +40,6 @@ export function reasons(data: ValuationData, price: number, divs: { date: string
   else if (eps && rate !== null) { const y = (eps / price) * 100; (y >= rate ? good : care).push(`Le bénéfice rapporte ${p1(y)} du prix payé, ${y >= rate ? 'plus' : 'moins'} que l’État américain à 10 ans (${p1(rate)}).`); }
   return { good, care };
 }
-/** Buying a company for less than its current assets, all debts paid: 70 % of the difference at most. */
-export function netNet(b: Balance | undefined, ccy: string): string | null {
-  if (b?.currentAssets === undefined || b.liabilities === undefined) return null;
-  const { currentAssets: c, liabilities: l } = b;
-  return c <= l ? `l’actif circulant (${big(c, ccy)}) est inférieur aux dettes totales (${big(l, ccy)}). La règle « payer au plus 70\u00a0% de l’actif circulant net des dettes » ne peut donc pas s’appliquer ici.`
-    : `l’actif circulant (${big(c, ccy)}) dépasse les dettes totales (${big(l, ccy)}) de ${big(c - l, ccy)}. La règle « payer au plus 70\u00a0% de cette différence » donne ${big((c - l) * 0.7, ccy)} pour toute l’entreprise.`;
-}
-
 /** The word already says « … son prix habituel »: the reason must not say it again. */
 export const offRange = (word: string) => /(sous|dessus de) son prix habituel$/.test(word);
 
