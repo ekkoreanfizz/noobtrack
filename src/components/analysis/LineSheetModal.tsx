@@ -4,7 +4,7 @@ import type { LineDividend } from '@/dividendStats';
 import ErrorBoundary from '@/components/ErrorBoundary';
 import { Modal } from '@/components/ui';
 import { FIRST, eur } from '@/format';
-import TitlePanel, { PanelButton, useTitlePanel } from '@/components/analysis/TitlePanel';
+import TitlePanel, { PanelStrip, useTitlePanel } from '@/components/analysis/TitlePanel';
 import SheetNav, { type SheetList } from '@/components/analysis/SheetNav';
 import HeldContent from '@/components/analysis/HeldContent';
 import SheetTabs, { type SheetTab } from '@/components/analysis/SheetTabs';
@@ -60,9 +60,9 @@ function SheetBody({ line, dividend, state, set, accountName, actions, subtitle,
   const shown: SheetTab = useful.some((t) => t.id === tab) ? tab : 'risque';
   const sub = <>{subtitle ?? `${accountName} · ${line.qty.toLocaleString('fr-FR')} part${line.qty > 1 ? 's' : ''} · PRU ${eur(line.avgCost)}${shown === 'risque' ? '' : ` · cours ${eur(line.price)}`}`}{code && <span title={given ? undefined : 'Trouvé automatiquement dans le registre officiel européen (ESMA) et confirmé par Yahoo Finance'}> · ISIN {code}</span>}{seen && <> · {seen.url ? <a className="underline decoration-white/40 underline-offset-2 hover:text-white" target="_blank" rel="noreferrer" title="Ouvrir la vidéo du Podcast de la Bourse. Un repère, pas un avis d’achat." href={seen.url}>{seenOn}</a> : seenOn}</>}</>;
   return (
-    <Modal open page onClose={onClose} title={line.name} sub={sub} actions={actions} right={list && <>{listed && <PanelButton open={panel} toggle={togglePanel} />}<SheetNav {...list} /></>}>
+    <Modal open page onClose={onClose} title={line.name} sub={sub} actions={actions} right={list && <SheetNav {...list} />}>
       <div className="flex items-start gap-4">
-      {listed && panel && <TitlePanel list={list} />}
+      {listed && (panel ? <TitlePanel list={list} onClose={togglePanel} /> : <PanelStrip onOpen={togglePanel} />)}
       <HeldContent of={list?.at ?? line.key} className="min-w-0 flex-1">
       {(score || !single) && <div className="mb-3 flex items-center gap-4">{score && <ScoreLine score={score} />}{!single && <div className="min-w-0 flex-1"><SheetTabs tab={shown} tabs={useful} onTab={setTab} /></div>}</div>}
       {/* The chart takes the whole width; the other tabs, the width of a page. */}

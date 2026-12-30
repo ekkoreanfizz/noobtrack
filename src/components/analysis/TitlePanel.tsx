@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { PanelLeft } from 'lucide-react';
+import { ChevronsLeft, ChevronsRight } from 'lucide-react';
 import type { SheetList } from '@/components/analysis/SheetNav';
 import { fr } from '@/format';
 import { store } from '@/store';
@@ -13,20 +13,31 @@ export function useTitlePanel(): [boolean, () => void] {
   return [open, toggle];
 }
 
-/** The button of the sheet's head that opens or closes the list. */
-export function PanelButton({ open, toggle }: { open: boolean; toggle: () => void }) {
+/** The list put away: a strip that stays where the list was, to bring it back. */
+export function PanelStrip({ onOpen }: { onOpen: () => void }) {
   return (
-    <button type="button" aria-pressed={open} onClick={toggle} title={open ? 'Cacher la liste de titres' : 'Afficher la liste de titres à gauche'}
-      className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-[13px] font-medium transition ${open ? 'bg-[#fdfbf7] text-[rgb(var(--band-side))]' : 'bg-white/10 text-white hover:bg-white/20'}`}><PanelLeft className="h-4 w-4" />Liste</button>
+    <button type="button" onClick={onOpen} aria-label="Afficher la liste de titres" title="Afficher la liste de titres"
+      className="sticky top-[76px] flex w-9 shrink-0 flex-col items-center gap-3 rounded-2xl border-[1.5px] border-line bg-bg-card py-3 text-ink-muted transition hover:bg-bg-hover hover:text-ink">
+      <ChevronsRight className="h-4 w-4" /><span className="text-[13px] font-medium [writing-mode:vertical-rl]">Mes titres et watchlist</span>
+    </button>
   );
 }
 
-/** The titles the sheet was opened from, one click away from each other, with today's change when it is known. */
-export default function TitlePanel({ list }: { list: SheetList }) {
+/** The titles one click away from the sheet, with today's change when it is known: those held, and those followed. */
+export default function TitlePanel({ list, onClose }: { list: SheetList; onClose: () => void }) {
+  const groups = list.groups ?? [{ id: 'own', label: list.title ?? 'Tes titres', items: list.items }];
+  const [seen, setSeen] = useState(() => groups.find((g) => g.items.some((t) => t.id === list.at))?.id ?? groups[0].id);
+  const group = groups.find((g) => g.id === seen) ?? groups[0];
   return (
-    <nav aria-label={list.title ?? 'Tes titres'} className="sticky top-[76px] max-h-[calc(100vh/var(--ui-zoom,1)-92px)] w-[250px] shrink-0 overflow-y-auto rounded-2xl border-[1.5px] border-line bg-bg-card p-2">
-      <h3 className="px-3 pb-2 pt-1.5 text-[15px] font-semibold text-ink">{list.title ?? 'Tes titres'}</h3>
-      {list.items.map((t) => {
+    <nav aria-label={group.label} className="sticky top-[76px] max-h-[calc(100vh/var(--ui-zoom,1)-92px)] w-[270px] shrink-0 overflow-y-auto rounded-2xl border-[1.5px] border-line bg-bg-card p-2">
+      <div className="mb-2 flex items-center gap-1">
+        <div className="grid min-w-0 flex-1 auto-cols-fr grid-flow-col gap-1 rounded-lg bg-bg-hover p-1">
+          {groups.map((g) => <button key={g.id} type="button" aria-pressed={g === group} onClick={() => setSeen(g.id)} className={`truncate rounded-md px-1 py-1 text-[13px] ${g === group ? 'bg-bg-card font-medium text-ink shadow-sm' : 'text-ink-muted hover:text-ink'}`}>{g.label}</button>)}
+        </div>
+        <button type="button" onClick={onClose} aria-label="Ranger la liste" title="Ranger la liste" className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-ink-muted hover:bg-bg-hover hover:text-ink"><ChevronsLeft className="h-4 w-4" /></button>
+      </div>
+      {!group.items.length && <p className="px-3 py-2 text-[13px] text-ink-muted">Aucun titre suivi pour l’instant.</p>}
+      {group.items.map((t) => {
         const on = t.id === list.at, day = t.day == null ? null : Math.round(t.day * 100) / 100;
         return (
           <button key={t.id} type="button" aria-current={on || undefined} title={t.name} onClick={() => list.go(t.id)}
