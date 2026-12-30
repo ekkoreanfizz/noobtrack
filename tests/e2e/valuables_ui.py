@@ -1,3 +1,4 @@
+import re
 import json,sys,os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from seed import seed
 from playwright.sync_api import sync_playwright
@@ -19,13 +20,13 @@ with sync_playwright() as p:
     pg.get_by_role('button',name='+ Ajouter un objet').first.click(); w(); d=dlg()
     d.get_by_role('button',name='Ajouter',exact=True).click(); w(200)
     res['nom obligatoire']='Donne un nom' in d.inner_text()
-    on=lambda: d.get_by_role('radio',checked=True).inner_text()
-    d.get_by_label('Nom').fill('Montre test'); m1=on(); d.get_by_label('Nom').fill('Display Lune scellé'); res['rayon proposé d’après le nom']=(m1,on())==('Montre','Display')
+    on=lambda: ' '.join(d.get_by_role('radio',checked=True).all_inner_texts())
+    d.get_by_label('Nom').fill('Montre test'); m1=on(); d.get_by_label('Nom').fill('Display Lune scellé'); res['catégorie et type proposés d’après le nom']=(m1,on())==('Montres','Pokémon Display')
     d.get_by_label('Prix payé').click(); pg.keyboard.type('320,50')
     d.get_by_label('Prix aujourd’hui').click(); pg.keyboard.type('540')
     d.get_by_label('Acheté en').fill('2024-03')
     d.get_by_role('button',name='Ajouter',exact=True).click(); w(500); t=main()
-    res['objet dans la vitrine']='Display Lune scellé' in t and '540 €' in t and pg.get_by_role('region',name='Display').count()==1
+    res['objet dans la vitrine']='Display Lune scellé' in t and '540 €' in t and pg.get_by_role('region',name='Pokémon').count()==1
     res['payé avec virgule']='321 €' in t or '320 €' in t
     res['plus-value affichée']='+219 €' in t or '+220 €' in t
     pg.screenshot(path=os.path.join(OUT,'objets.png'))
@@ -63,9 +64,9 @@ with sync_playwright() as p:
     o('Coffret test'); dlg().get_by_role('button',name='Modifier l’objet').click(); w()
     f=dlg(); f.get_by_label('Quantité').fill('3'); w(100)
     res['formulaire : total pour 3']='227' in norm(f.inner_text()) or '226' in norm(f.inner_text())
-    # Un rayon à soi
-    f.get_by_role('button',name='+ Autre rayon').click(); f.get_by_label('Nom du rayon').fill('Salon'); f.get_by_role('button',name='Enregistrer').click(); w(500)
-    res['quantité modifiée']='×3' in main(); res['rayon à soi']=pg.get_by_role('region',name='Salon').count()==1
+    # Une catégorie à soi
+    f.get_by_role('button',name='+ Autre catégorie').click(); f.get_by_label('Nom de la catégorie').fill('Salon'); f.get_by_role('button',name='Enregistrer').click(); w(500)
+    res['quantité modifiée']='×3' in main(); res['catégorie à soi']=pg.get_by_role('region',name='Salon').count()==1
     # Liste : tri par colonne
     pg.get_by_role('button',name='Liste',exact=True).click(); w(500)
     names=lambda: [n.strip() for n in pg.locator('tbody tr td:first-child button').all_inner_texts()]
@@ -79,9 +80,9 @@ with sync_playwright() as p:
     if pg.get_by_role('button',name='Importer un tableau').count()==0: pg.get_by_role('button',name='Objets de valeur').first.click(); w(600)
     res['liste et tri gardés après rechargement']=vals()==v1
     pg.get_by_role('button',name='Vitrine',exact=True).click(); w(500)
-    # Rayons et recherche
-    g=pg.get_by_role('radiogroup',name='Rayon affiché'); g.get_by_role('radio',name='Salon').click(); w(500)
-    res['filtre : un seul rayon']=pg.locator('main button[data-glide]').count()==1; g.get_by_role('radio',name='Tout').click(); w(500)
+    # Catégories et recherche
+    g=pg.get_by_role('radiogroup',name='Catégorie affichée'); g.get_by_role('radio',name='Salon').click(); w(500)
+    res['filtre : une seule catégorie']=pg.locator('main button[data-glide]').count()==1; g.get_by_role('radio',name='Tout').click(); w(500)
     res['filtre : tout']=pg.locator('main button[data-glide]').count()==3
     s=pg.get_by_label('Chercher un objet'); s.fill('coffret TEST'); w(400); res['recherche']=pg.locator('main button[data-glide]').count()==1; s.fill('zzz'); w(200); res['recherche : rien, dit']='Aucun objet ne correspond' in main(); s.fill(''); w(400)
     pg.screenshot(path=os.path.join(OUT,'objets_vitrine.png'))
@@ -95,6 +96,13 @@ with sync_playwright() as p:
     pg.screenshot(path=os.path.join(OUT,'objets_prix.png')); d.get_by_role('button',name='Enregistrer').click(); w(500)
     res['prix : enregistrés']=any(x['estimates'][-1]['value']==700 for x in V()) and 'Prix enregistrés' in pg.inner_text('body')
     pg.get_by_role('status').get_by_role('button',name='Annuler').click(); w(400); res['prix : annulés']=not any(x['estimates'][-1]['value']==700 for x in V())
+    # Un autre objet Pokémon, rangé à la main : même catégorie, un type de plus
+    pg.get_by_role('button',name='+ Ajouter un objet').first.click(); w(); d=dlg(); d.get_by_label('Nom').fill('Hibou brillant'); a=on(); d.get_by_role('radio',name='Pokémon').click(); d.get_by_role('radio',name='Cartes').click(); b1=on()
+    d.get_by_label('Prix aujourd’hui').fill('45'); d.get_by_role('button',name='Ajouter',exact=True).click(); w(500); r=pg.get_by_role('region',name='Pokémon'); t=norm(r.inner_text())
+    res['rangé à la main dans Pokémon']=(a,b1)==('Autres','Pokémon Cartes') and r.count()==1 and 'Displays' in t and 'Cartes' in t and 'Hibou brillant' in t
+    res['total de la catégorie']=int(re.sub(r'\D','',norm(r.locator('h2 + span').inner_text()).split('€')[0]))==round(sum(x['estimates'][-1]['value']*x.get('quantity',1) for x in V() if x.get('shelf')!='Salon' and x['name'] in t))
+    pg.locator('main button[data-glide]').filter(has_text='Hibou').click(); w(); res['fiche : catégorie et type']='Pokémon · Cartes' in norm(dlg().inner_text())
+    dlg().get_by_role('button',name='Modifier l’objet').click(); w(); d=dlg(); res['modifier : choix retrouvé']=on()=='Pokémon Cartes'; pg.screenshot(path=os.path.join(OUT,'objets_formulaire.png')); pg.keyboard.press('Escape'); w()
     res['aucune erreur']=not errs
 for k,v in res.items(): print('OK' if v else 'KO',k)
 if errs: print(errs[:3])

@@ -3,7 +3,7 @@ import { eur0, fr } from '@/format';
 import { DASH_FRAME } from '@/components/dashboard/DashCard';
 import { SortTh, type Sort } from '@/components/SortHeader';
 import { gainPct, gainTone } from '@/components/valuables/words';
-import { shelfOf, tintOf } from '@/shelves';
+import { familyOf, placeOf, tintOf } from '@/shelves';
 import { currentValue, isStale, lastEstimate, paidTotal, qty, unitValue } from '@/valuables';
 
 export const COLS = { name: 'text', bought: 'number', paid: 'number', value: 'number', date: 'number', gain: 'number' } as const;
@@ -27,7 +27,7 @@ export default function ObjectList({ items, sort, onSort, onOpen }: { items: Val
                 <tr key={v.id} data-glide={v.id} className="border-t border-line-soft">
                   <td className="py-2" title={v.note}>
                     <button type="button" onClick={() => onOpen(v)} className="text-left font-medium text-ink hover:underline">{v.name}</button>{n > 1 && <span className="ml-1.5 text-ink-muted">×{n}</span>}
-                    <div className="text-xs text-ink-muted"><span aria-hidden style={{ color: tintOf(shelfOf(v)) }}>●</span> {shelfOf(v)}{n > 1 && ` · ${eur0(unitValue(v))} l’un`}</div>
+                    <div className="text-xs text-ink-muted"><span aria-hidden style={{ color: tintOf(familyOf(v)) }}>●</span> {placeOf(v)}{n > 1 && ` · ${eur0(unitValue(v))} l’un`}</div>
                   </td>
                   <td className="py-2 pl-3 text-right text-ink-muted">{monthFr(v.purchaseDate)}</td>
                   <td className="py-2 pl-3 text-right text-ink-muted">{v.purchasePrice > 0 ? eur0(paidTotal(v)) : '—'}</td>

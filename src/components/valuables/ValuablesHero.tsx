@@ -32,7 +32,7 @@ export default function ValuablesHero({ list, shelves, shelf, onShelf }: { list:
               <span className="whitespace-nowrap text-right font-medium">{eur0(s.value)}</span>
             </button>
           ))}
-          {rest.length > 0 && <div className="px-2 pt-1 text-[13px] text-[#e9dccd]">et {rest.length} autres rayons, {eur0(rest.reduce((sum, s) => sum + s.value, 0))}</div>}
+          {rest.length > 0 && <div className="px-2 pt-1 text-[13px] text-[#e9dccd]">et {rest.length} autres catégories, {eur0(rest.reduce((sum, s) => sum + s.value, 0))}</div>}
         </div>
       )}
     </section>

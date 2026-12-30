@@ -1,11 +1,5 @@
-- Toutes les pages profitent de la largeur de la fenêtre : sur un grand écran, les cartes passent côte à côte dans Investissements, Fiscalité, Avenir, Bilan et Agenda, donc tu descends moins
-- Marché : un clic sur un indice ou une matière première ouvre son graphique
-- Marché, plus court : tes lignes sont à droite de l'actualité, et la tendance des indices s'ouvre avec « Voir »
-- Investissements, « Mon risque » : la carte « Et ton patrimoine entier ? » montre ce qu'il te resterait si 2008, 2020 ou 2022 revenait
-- Investissements : Secteurs et Pays côte à côte, et une carte des pays plus contrastée en mode clair
-- Vue d'ensemble : dans « À venir et à faire », ce qui est à vérifier vient d'abord, avec une pastille orange, puis les dates de la plus proche à la plus lointaine
-- L'échéancier et « Mon prêt change » d'un bien sont maintenant dans Crédits ; Immobilier garde le reste à payer, le taux et un lien
-- Bilan : deux onglets, « Mois » et « Année » ; « Mon année » a rejoint « Année », avec ton épargne et ce qui t'attend l'année suivante
-- Les secteurs portent les mêmes noms partout : Technologie, Conso. cyclique, Conso. de base
-- Corrigé : la variation du jour d'une matière première pouvait être fausse ; elle affiche « — » quand Yahoo ne la donne pas
-- Corrigé : « Baisse comme le CAC 40 » s'affichait parfois alors qu'il montait
+- Objets de valeur : tes objets sont rangés par catégorie (Pokémon, montres, or…), avec le total de chacune. Displays, coffrets, cartes et boosters sont réunis dans Pokémon, triés par type
+- Un objet mal rangé ? Clique dessus, puis « Modifier l'objet », et choisis sa catégorie ou crée la tienne
+- Fiche d'un titre : Entreprise, Prix et Dividende prennent toute la largeur, et Dividende montre ses quatre chiffres sur une ligne
+- Secteurs : les textes des graphiques gardent la même taille à tous les zooms
+- Les titres des cartes ont la même taille sur toutes les pages
