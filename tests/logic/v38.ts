@@ -1,6 +1,6 @@
 /** 1.9.31 : un prêt racheté ou renégocié garde son passé ; échéancier, Crédits, Budget et Bilan suivent. */
 import type { AppState, RealEstateAsset } from '@/types';
-import { changeLoan, compareLoans, dueIn, firstChange, loanPeriods, maxPenalty, monthsLeft, undoLoanChange, type LoanChange } from '@/loanChange';
+import { changeLoan, compareLoans, dueIn, firstChange, maxPenalty, monthsLeft, undoLoanChange, type LoanChange } from '@/loanChange';
 import { currentRemaining, loanEnd, loanSchedule, syncCredits } from '@/realEstate';
 import { loansOf } from '@/loans';
 import { loanExpenses } from '@/budgetPlan';
@@ -63,7 +63,6 @@ eq('mise à jour du mois : rien d’ajouté', synced.realEstateAssets[0].creditC
 const twice = changeLoan(next, { ...c, how: 'renego', month: '2028-06', rate: 2.5, months: 200, fees: 500 }, later);
 eq('deux changements : 37 + 18 + 200', loanSchedule(twice)!.length, 37 + 18 + 200);
 eq('deux changements : tout remboursé', loanSchedule(twice)!.reduce((s, r) => s + r.principal, 0), 200000, 1);
-eq('barre : trois périodes', loanPeriods(twice, loanEnd(twice), later).map((p) => [p.rate, p.months, p.done]), [[4.2, 37, 1], [3.1, 18, 1], [2.5, 200, 0]]);
 const back = undoLoanChange(next, today);
 eq('retour en arrière : comme avant', [back.loanRate, back.loanDurationMonths, back.loanStart, back.pastLoans, back.remainingCredit], [4.2, 300, '2023-11', undefined, flat.remainingCredit]);
 eq('retour en arrière sur deux', undoLoanChange(twice, later).pastLoans?.length, 1);

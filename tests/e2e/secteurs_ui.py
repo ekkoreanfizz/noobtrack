@@ -45,7 +45,7 @@ with sync_playwright() as p:
         res['fiche simple : énergie d’abord']='8,0 points de mieux que le marché' in focus() and 'alors qu’il faisait moins bien le mois d’avant' in focus() and '0 %' in focus()
         race.get_by_role('button',name='Santé').click(); res['clic sur une barre']=focus().startswith('Santé')
         big=pg.get_by_role('region',name='Les plus gros mouvements'); t=norm(big.inner_text())
-        res['gros mouvements, famille entre parenthèses']='Défense (Industrie)' in t and '+12,0' in t and 'Luxe (Conso)' in t and '−20,0' in t
+        res['gros mouvements, famille entre parenthèses']='Défense (Industrie)' in t and '+12,0' in t and 'Luxe (Conso. cyclique)' in t and '−20,0' in t
         big.get_by_role('button',name='Défense').click(); pg.wait_for_timeout(200)
         t=norm(every.inner_text())
         res['tout le détail : 11 secteurs, défense ouverte']=every.get_by_role('region').count()==11 and 'WisdomTree' in t and 'Marché 0,0 %' in t.replace('+','')

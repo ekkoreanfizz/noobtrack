@@ -114,11 +114,12 @@ function Simulator({ state, set, go, onReturn }: Props & { onReturn: () => void 
       <TaxHero year={year} income={r.inc} final={r.final} without={r.sans.impotFinal} saved={r.saved} tmi={r.avecPer.tmi} withheld={toNum(withheld)}
         brackets={r.sans.brackets} parts={r.sans.parts} bracketParts={r.sans.bracketParts} decote={r.sans.decote} kids={r.sans.qfAdvantage} kidsCapped={r.sans.qfCapped} abattement={status === 'salarie' ? ' de 10\u00a0%' : ''} />
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 [&>*]:min-w-0 [&>:only-child]:col-span-full">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 min-[1800px]:grid-cols-[minmax(0,1fr)_minmax(0,1.9fr)] [&>*]:min-w-0">
+      {/* On a wide window: the household beside the simulation, then what is urgent beside the investments. */}
       <Household half={urgent.length > 0} prof={prof} save={save} income={income} setIncome={bind(setIncomeRaw, 'income')} withheld={withheld} setWithheld={bind(setWithheldRaw, 'withheld')} payFromBudget={yearlyPayFromBudget(state)} />
 
       {urgent.length > 0 && (
-        <section className={card} aria-label="Avant le 31 décembre">
+        <section className={`${card} min-[1800px]:order-2 ${placements.rows.length ? '' : 'min-[1800px]:col-span-full'}`} aria-label="Avant le 31 décembre">
           <div className="flex flex-wrap items-baseline justify-between gap-2 pb-1">
             <h2 className="text-[15px] font-semibold text-ink">Avant le 31 décembre</h2>
             {daysLeft <= 90 && <span className="num text-[13px] font-medium text-ink">{daysLeft > 1 ? `encore ${daysLeft} jours` : 'dernier jour'}</span>}
@@ -126,10 +127,9 @@ function Simulator({ state, set, go, onReturn }: Props & { onReturn: () => void 
           <ReviewList items={urgent} />
         </section>
       )}
-      </div>
 
       {/* Leviers */}
-      <section className={card}>
+      <section className={`${card} col-span-full min-[1800px]:order-1 min-[1800px]:col-span-1`}>
         <div className="flex flex-wrap items-baseline justify-between gap-2 pb-1">
           <h2 className="text-[15px] font-semibold text-ink">Simuler une baisse d’impôt</h2>
           {r.verse > 0 && <span className="num text-[13px] text-ink-muted">Tu verses {eur0(r.verse)} · impôt en moins {eur0(r.saved)} · coût réel {eur0(r.verse - r.saved)}</span>}
@@ -165,7 +165,8 @@ function Simulator({ state, set, go, onReturn }: Props & { onReturn: () => void 
         <p className="mt-4 text-xs text-ink-muted">Estimation simplifiée : un seul type de revenu, sans crédits d’impôt (emploi à domicile, garde d’enfants…) ni loyers. Pour ta déclaration, le simulateur officiel d’impots.gouv.fr fait foi.</p>
       </section>
 
-      {placements.rows.length > 0 && <PlacementsCard data={placements} year={year} />}
+      {placements.rows.length > 0 && <div className={`col-span-full grid min-[1800px]:order-3 ${urgent.length ? 'min-[1800px]:col-span-1' : ''}`}><PlacementsCard data={placements} year={year} /></div>}
+      </div>
 
       {other.length > 0 && (
         <details className={card}>

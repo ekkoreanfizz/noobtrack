@@ -37,7 +37,7 @@ export default function CompanyFinder({ onPick, status, text }: { onPick: (c: Co
           </div>
           {status && <p role="status" className="mt-3 text-[13px] text-ink-muted">{status}</p>}
           {found.length === 0 ? <p className="mt-4 text-[13px] text-ink-muted">Aucune entreprise notée ne correspond. Pour les autres, choisis le titre sous la recherche. <button type="button" onClick={() => change(START)} className="font-medium text-brand hover:underline">Tout afficher</button></p> : (
-            <ul className="mt-3">
+            <ul className="mt-3 grid gap-x-10 min-[1800px]:grid-cols-2">
               {found.slice(0, shown).map((c) => (
                 <li key={c.symbol} className="border-t border-line">
                   <button type="button" onClick={() => onPick(c)} title={`Ouvrir la fiche de ${c.name}`} className="flex w-full flex-wrap items-center gap-x-6 gap-y-2 rounded-lg px-1 py-2 text-left hover:bg-bg-hover">

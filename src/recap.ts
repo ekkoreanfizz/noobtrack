@@ -73,6 +73,9 @@ export function tagOf(pct: number, bench: number): Tag {
   return d > 0 ? 'mieux' : 'moins';
 }
 
+/** « monte », « baisse » or « est stable » (« 0,0 % » once rounded); `many`: the name is plural (« les bourses mondiales »). */
+export const moveWord = (pct: number, many = false) => (Math.abs(pct) < 0.05 ? (many ? 'sont stables' : 'est stable') : pct > 0 ? (many ? 'montent' : 'monte') : many ? 'baissent' : 'baisse');
+
 /** The market's name inside a sentence (« moins bien que le CAC 40 »). */
 const THE: Record<string, string> = { cac: 'le CAC 40', stoxx: 'le Stoxx 600', sp: 'le S&P 500', nasdaq: 'le Nasdaq', world: 'les bourses mondiales (MSCI World)', gold: 'l’or' };
 const the = (id: string, label: string) => THE[id] ?? label;
@@ -93,7 +96,8 @@ export function buildRecap(positions: ComputedPosition[], holdings: Holding[], d
     const fund = isFund(h);
     const what = fund ? 'Le fonds' : 'L’action';
     let why = '';
-    if (bench && tag === 'suit') why = `${what} ${q.pct >= 0 ? 'monte' : 'baisse'} à peu près comme ${the(bench.id, bench.label)} (${pctTxt(bench.pct)}).`;
+    if (bench && tag === 'suit') why = moveWord(q.pct) === moveWord(bench.pct) ? `${what} ${moveWord(q.pct)} à peu près comme ${the(bench.id, bench.label)} (${pctTxt(bench.pct)}).`
+      : `${what} reste proche de son marché : ${the(bench.id, bench.label)} (${pctTxt(bench.pct)}).`;
     else if (bench) why = `${what} fait ${tag === 'mieux' ? 'mieux' : 'moins bien'} que ${the(bench.id, bench.label)} (${pctTxt(bench.pct)}).`;
     lines.push({ key: keyOf(p), name: cleanName(p.name), value: p.value, pct: q.pct, dayEur, symbol: q.symbol, bench, tag, why, fund, weight: '' });
   }

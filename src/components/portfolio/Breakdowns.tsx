@@ -99,15 +99,15 @@ export default function Breakdowns({ state, set, view, viewEnv, positions, scope
           <CustomBlocks blocks={[
             ...(accounts ? [{ id: 'comptes', label: 'Tes comptes', width: 'full' as const, node: accounts }] : []),
             ...(view === 'all' ? [
-              { id: 'secteurs', label: 'Secteurs', width: 'full' as const, node: (
-          <DashCard label="Secteurs" className="col-span-full">
+              { id: 'secteurs', label: 'Secteurs', width: 'half' as const, node: (
+          <DashCard label="Secteurs">
             <DashTitle title={`Secteurs${of}`} right={<span className="flex items-center gap-4"><span className="num wide-only text-[12.5px] text-ink-muted">{basis}</span>{subPicker}</span>} />
             {picker && <div className="mt-2">{picker}</div>}
             <div className="mt-3">{ring}</div>
           </DashCard>
               ) },
-              { id: 'pays', label: 'Pays', width: 'full' as const, node: (
-          <DashCard label="Pays" className="col-span-full">
+              { id: 'pays', label: 'Pays', width: 'half' as const, node: (
+          <DashCard label="Pays">
             <DashTitle title={`Pays${of}`} right={expo.apart > 0.005 && <span className="num wide-only text-[12.5px] text-ink-muted">{outside(expo.apart)}</span>} />
             {sectorsHidden && picker && <div className="mt-3">{picker}</div>}
             <div className="mt-4">{map}</div>

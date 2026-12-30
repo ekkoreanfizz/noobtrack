@@ -30,7 +30,7 @@ with sync_playwright() as p:
     pg.get_by_role('button',name='Mois suivant').click(); pg.wait_for_timeout(500); pg.screenshot(path=f'{OUT}/hauteur_budget_prevu.png')
     print('OK ' if h()==big and 'pas tenable' in pg.locator('.page-band').inner_text() else 'KO ','budget prévu qui ne tient pas : même hauteur',h())
     pg.locator('aside button').filter(has=pg.locator('span:text-is("Bilan")')).first.click(); pg.wait_for_timeout(500)
-    for t in ('Année','Mon année'):
+    for t in ('Année',):
         pg.get_by_role('tab',name=t).first.click(); pg.wait_for_timeout(700); pg.screenshot(path=f'{OUT}/hauteur_{t}.png')
         print('OK ' if h()==big else 'KO ',f'Bilan, {t} : même hauteur',h())
     print('KO ' if errs else 'OK ','aucune erreur de page',errs[:3]); b.close()

@@ -8,15 +8,18 @@ import type { Holding } from '@/types';
 import type { ComputedPosition } from '@/positions';
 import { exposureOf, UNKNOWN } from '@/exposure';
 import { fr } from '@/format';
+import { useTheme } from '@/theme';
 import { continentOf, ISO } from '@/continents';
 
 const BY_ISO = Object.fromEntries(Object.entries(ISO).map(([k, v]) => [v, k]));
 
 const W = 760, H = 380;
 /** Light blue → deep blue: the more money in a country, the darker (chosen with Aubin in 1.9.0). */
-const SCALE: [number, number, number][] = [[219, 233, 239], [91, 147, 173], [29, 74, 97]];
+const LIGHT: [number, number, number][] = [[141, 187, 208], [66, 124, 153], [18, 58, 80]];
+const DARK: [number, number, number][] = [[219, 233, 239], [91, 147, 173], [29, 74, 97]];
 export const MAP_BLUE = '#5b93ad';
-function blueAt(t: number): string {
+function blueAt(t: number, dark: boolean): string {
+  const SCALE = dark ? DARK : LIGHT;
   const x = Math.max(0, Math.min(1, t)), k = x < 0.5 ? 0 : 1, u = x < 0.5 ? x * 2 : (x - 0.5) * 2;
   return `rgb(${SCALE[k].map((a, i) => Math.round(a + (SCALE[k + 1][i] - a) * u)).join(',')})`;
 }
@@ -58,6 +61,7 @@ export default function ExposureMap({ positions, holdings, hover, onHover, conti
   /** The continents' bar under the map (left out of the 1.9.0 layout: the list of countries says it). */
   continents?: boolean;
 }) {
+  const dark = useTheme().theme === 'dark';
   // Double-click pins the country's bubble, with the lines that invest there.
   const [pin, setPin] = useState<({ c: string } & BubbleSpot) | null>(null);
   const [zoom, setZoom] = useState<Zoom>('monde');
@@ -83,7 +87,7 @@ export default function ExposureMap({ positions, holdings, hover, onHover, conti
   const max = Math.max(...[...byCountry].filter(([c]) => ISO[c]).map(([, v]) => v.value), 1);
   const share = (c: string) => (byCountry.get(c)?.value ?? 0) / total;
   // Countries with nothing stay pale; the smallest share starts well darker, so it never blends with them.
-  const fill = (v: number) => (v > 0 ? blueAt(Math.sqrt(v / max)) : 'rgb(var(--line-soft))');
+  const fill = (v: number) => (v > 0 ? blueAt(Math.sqrt(v / max), dark) : dark ? 'rgb(var(--line-soft))' : 'rgb(var(--line-strong) / 0.55)');
   const off = [...byCountry].filter(([c, v]) => !ISO[c] && v.value > 0.005).sort((a, b) => b[1].value - a[1].value);
   const lit = pin?.c ?? tip?.c ?? hover ?? null;
   const shown = VIEWS[zoom];
@@ -127,7 +131,7 @@ export default function ExposureMap({ positions, holdings, hover, onHover, conti
             const v = name ? byCountry.get(name)?.value ?? 0 : 0;
             const dim = lit && name !== lit && v > 0;
             return (
-              <path key={p.key} d={p.d} data-country={v > 0 ? name : undefined} {...events(name, v)} fill={fill(v)} stroke={v > 0 ? 'rgb(var(--bg-card))' : 'rgb(var(--line-strong))'} strokeWidth={v > 0 ? 0.6 : 0.4}
+              <path key={p.key} d={p.d} data-country={v > 0 ? name : undefined} {...events(name, v)} fill={fill(v)} stroke={v > 0 || !dark ? 'rgb(var(--bg-card))' : 'rgb(var(--line-strong))'} strokeWidth={v > 0 ? 0.6 : 0.4}
                 opacity={dim ? 0.45 : 1} className={v > 0 ? 'cursor-pointer transition-opacity' : ''}
                 style={sel === name || lit === name ? { stroke: 'rgb(var(--ink))', strokeWidth: 1.2 } : undefined} />
             );
@@ -150,7 +154,7 @@ export default function ExposureMap({ positions, holdings, hover, onHover, conti
       <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-ink-muted">
         <span className="flex items-center gap-2">
           0&nbsp;%
-          <span className="h-2 w-28 rounded" style={{ background: `linear-gradient(90deg, ${blueAt(0)}, ${blueAt(0.5)}, ${blueAt(1)})` }} />
+          <span className="h-2 w-28 rounded" style={{ background: `linear-gradient(90deg, ${[0, 0.05, 0.1, 0.25, 0.5, 0.75, 1].map((x) => `${blueAt(Math.sqrt(x), dark)} ${x * 100}%`).join(', ')})` }} />
           {fr((max / total) * 100, 0)}&nbsp;%
         </span>
         {zoom === 'monde' && <span>Les petits pays sont agrandis en bulle.</span>}

@@ -19,7 +19,7 @@ const num = (v: string) => Math.max(0, Number(v.replace(/\s/g, '').replace(',', 
 export default function Household({ prof, save, income, setIncome, withheld, setWithheld, payFromBudget, half }: {
   prof: TaxProfile; save: (patch: Partial<TaxProfile>) => void; income: string; setIncome: (v: string) => void;
   withheld: string; setWithheld: (v: string) => void; payFromBudget: number;
-  /** Beside another card: the choices go one under the other, their words need the room. */
+  /** Beside another card (always, on a wide window): the choices go one under the other, their words need the room. */
   half?: boolean;
 }) {
   const h = readHousehold(prof);
@@ -37,7 +37,7 @@ export default function Household({ prof, save, income, setIncome, withheld, set
   );
   const cap = 'mb-2 block text-[12.5px] text-ink-muted';
   return (
-    <section className={`${DASH_FRAME} p-6`}>
+    <section className={`${DASH_FRAME} p-6 ${half ? '' : 'col-span-full min-[1800px]:col-span-1'}`}>
       <div className="flex flex-wrap items-baseline justify-between gap-2 pb-1">
         <h2 className="text-[15px] font-semibold text-ink">Ton foyer</h2>
         <span className="num text-[13px] text-ink-muted">{fr(h.parts, h.parts % 1 ? (h.parts * 2) % 1 ? 2 : 1 : 0)} part{h.parts >= 2 ? 's' : ''} fiscale{h.parts >= 2 ? 's' : ''}</span>
@@ -55,7 +55,7 @@ export default function Household({ prof, save, income, setIncome, withheld, set
           <span className={cap}>Impôt déjà prélevé cette année<Help text="Le cumul « impôt sur le revenu prélevé à la source » de ta fiche de paie de décembre. Il sert à savoir s’il te restera un solde à payer." /></span>
           {money('Impôt déjà prélevé cette année', withheld, setWithheld, 'Même fiche de paie, facultatif')}
         </div>
-        <div className={`grid grid-cols-[1fr_1.3fr] gap-3 ${half ? 'col-span-full' : ''}`}>
+        <div className={`grid grid-cols-[1fr_1.3fr] gap-3 ${half ? 'col-span-full' : 'min-[1800px]:col-span-full'}`}>
           <div>
             <span className={cap}>Tu déclares</span>
             <div role="radiogroup" aria-label="Tu déclares" className="grid grid-cols-2 gap-1 rounded-lg bg-bg-hover p-1">
@@ -70,7 +70,7 @@ export default function Household({ prof, save, income, setIncome, withheld, set
             </div>
           </div>
         </div>
-        <div className={half ? 'col-span-full' : ''}>
+        <div className={half ? 'col-span-full' : 'min-[1800px]:col-span-full'}>
           <span className={cap}>Tes revenus<Help text="Le type de revenus décide de l’abattement appliqué avant le calcul de l’impôt." /></span>
           <div role="radiogroup" aria-label="Tes revenus" className="grid grid-cols-4 gap-1 rounded-lg bg-bg-hover p-1">
             {STATUSES.map((s) => <button key={s.value} role="radio" aria-checked={status === s.value} title={s.help} onClick={() => save({ status: s.value })} className={seg(status === s.value)}>{s.label}</button>)}

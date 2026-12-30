@@ -83,6 +83,11 @@ eq('récap : raison en 1re ligne', t1.headline, 'Saint-Gobain : la presse parle 
 eq('récap : société ou marché en 2e ligne', t1.detail, 'Baisse bien plus forte que le CAC 40 (−0,4\u00a0%).');
 eq('récap : pas d’article', lineTwo(line({}), [], '2026-12-15T00:00:00Z').headline, 'Saint-Gobain : aucun article trouvé, la cause n’est pas connue.');
 eq('récap : suit le marché', versusMarket({ pct: -0.5, bench: { id: 'sp', label: 'S&P 500', pct: -0.6 }, tag: 'suit', fund: true }), 'Baisse comme le S&P 500 (−0,6\u00a0%).');
+const fund = (pct: number, bench: number, id = 'cac') => versusMarket({ pct, bench: { id, label: 'CAC 40', pct: bench }, tag: 'suit', fund: true });
+eq('récap : proche du marché mais dans l’autre sens', fund(-0.2, 0.1), 'Baisse alors que le CAC 40 (+0,1\u00a0%) monte.');
+eq('récap : marché stable', fund(-0.2, 0.02), 'Baisse alors que le CAC 40 (+0,0\u00a0%) est stable.');
+eq('récap : bourses mondiales au pluriel', fund(-0.2, 0.1, 'world'), 'Baisse alors que les bourses mondiales (+0,1\u00a0%) montent.');
+eq('récap : fonds dans l’autre sens', lineTwo(line({ pct: -0.2, fund: true, tag: 'suit', bench: { id: 'cac', label: 'CAC 40', pct: 0.1 } }), [], '').headline, 'Saint-Gobain : reste proche de son marché.');
 eq('thème marché : taux', marketKindOf('La BCE maintient ses taux, le CAC 40 recule'), 'les taux d’intérêt et les banques centrales');
 eq('thème marché : douane', marketKindOf('Wall Street chute sur les droits de douane'), 'les droits de douane');
 const idx = (id: string, label: string, p: number) => ({ id, label, changePercent: p, price: 1, marketTime: null });

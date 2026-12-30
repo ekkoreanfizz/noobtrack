@@ -16,7 +16,7 @@ export default function Agenda({ state, go }: { state: AppState; go?: (t: TabId)
       <MarketHead tab="agenda" go={go} sub="Les grosses dates à venir : décisions sur les taux, chiffres de l’économie et résultats des grandes entreprises de chaque secteur." />
       <AgendaBand events={events} today={today} />
       <OwnResults events={events} undated={undated} today={today} />
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px] min-[1800px]:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
         <AgendaList events={events} />
         <SectorResults events={events} read={!!undated} failed={failed} />
       </div>

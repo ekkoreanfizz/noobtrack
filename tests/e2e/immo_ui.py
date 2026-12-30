@@ -17,7 +17,7 @@ with sync_playwright() as p:
     res['bien : part et reste']='36 % à toi, 168 713 € à rembourser' in t and pg.get_by_role('img',name='36 % à toi').count()==1
     res['par mois −949,87 €']='Au total\n−949,87 €' in norm(d.inner_text())
     res['payé et plus-value']='Payé 230 000 € en mai 2022, soit +34 000 €' in t
-    res['crédit : 1,5 %, fin mai 2047']='1,5 %' in norm(d.inner_text()) and 'mai 2047' in d.inner_text() and '20 ans et 5 mois encore' in d.inner_text()
+    res['crédit : 1,5 %, fin mai 2047']='1,5 %' in norm(d.inner_text()) and 'mai 2047' in d.inner_text()
     # année par année
     r=pg.get_by_role('slider',name='Année'); r.fill('9'); w(100); res['curseur : 2035']='En 2035, ' in main() and 'si les prix ne bougent pas' in main(); r.fill('0')
     # valeur changée sur place, le bouton répond
@@ -37,7 +37,8 @@ with sync_playwright() as p:
     menu('Appartement','Corriger le capital restant dû'); pg.get_by_label('Capital restant dû',exact=False).last.fill('170 000'); dlg().get_by_role('button',name='Enregistrer').click(); w()
     res['correction : 170 000 €']='Reste 170 000 €' in norm(d.inner_text()) and d.get_by_title('D’après ton tableau au 01/12/2026').count()==1
     # rachat de prêt
-    d.get_by_role('button',name='Mon prêt change').click(); w(); q=lambda: norm(dlg().inner_text())
+    d.get_by_role('button',name='Voir le crédit').click(); w(500); res['Voir le crédit : ouvre Crédits']='repris de ta page Immobilier' in main()
+    pg.get_by_role('button',name='Mon prêt change').click(); w(); q=lambda: norm(dlg().inner_text())
     res['rachat : pénalités au maximum légal']=norm(pg.get_by_label('Pénalités de départ').input_value())=='1 275' and 'maximum légal' in q()
     res['rachat : rien sans taux']=dlg().get_by_role('button',name='Enregistrer ce prêt').is_disabled()
     left=pg.get_by_label('Durée restante').input_value(); pg.get_by_label('Nouveau taux').fill('0,9'); pg.get_by_label('Garantie').fill('1000'); pg.get_by_label('Frais de dossier').fill('500'); w()
@@ -47,10 +48,11 @@ with sync_playwright() as p:
     pg.get_by_role('radio',name='Rachat').click(); pg.get_by_label('Nouveau taux').fill('0,9'); pg.get_by_label('Ajouter les frais au prêt').check(); w()
     pg.screenshot(path=f'{OUT}/immo_pret.png'); dlg().get_by_role('button',name='Enregistrer ce prêt').click(); w(500)
     a=A()[0]; res['rachat : frais ajoutés, passé gardé']=abs(a['remainingCredit']-172775)<0.01 and a['loanRate']==0.9 and len(a['pastLoans'])==1 and a['pastLoans'][0]['loanRate']==1.5 and str(a['loanDurationMonths'])==left
-    res['rachat : deux périodes sur la barre']='1,5 %' in norm(d.inner_text()) and '0,9 %' in norm(d.inner_text())
-    d.get_by_role('button',name='Échéancier').click(); w(); res['échéancier : tous les mois']='55 / ' in q() and 'Fin du crédit' in q(); pg.keyboard.press('Escape'); w()
-    pg.get_by_role('button',name='Crédits').first.click(); w(500); res['Crédits : nouveau taux']='0,9 %' in main(); pg.get_by_role('button',name='Immobilier').first.click(); w(500)
+    res['rachat : les deux taux dans Crédits']='Avant le rachat' in main() and '1,5 %' in main() and '0,9 %' in main()
+    pg.get_by_role('button',name='Échéancier').click(); w(); res['échéancier : tous les mois']='55 / ' in q() and 'Fin du crédit' in q(); pg.keyboard.press('Escape'); w()
     menu('Appartement','Retirer le dernier changement de prêt'); a=A()[0]; res['rachat retiré : comme avant']=a['loanRate']==1.5 and a['remainingCredit']==170000 and not a.get('pastLoans')
+    pg.get_by_role('status').get_by_role('button',name='Annuler').click(); w(300); res['rachat retiré puis annulé']=len(A()[0].get('pastLoans') or [])==1; menu('Appartement','Retirer le dernier changement de prêt')
+    pg.get_by_role('button',name='Immobilier').first.click(); w(500)
     # nouveau bien locatif sans crédit, en trois étapes
     add=lambda: (pg.get_by_role('button',name='+ Ajouter un bien').first.click(), w()); nxt=lambda: (dlg().get_by_role('button',name='Continuer').click(), w())
     add(); dlg().get_by_role('button',name='Investissement locatif').click(); w()

@@ -4,7 +4,7 @@ import { dayMonth } from '@/chartDates';
 import { SECTOR_PERIODS, sectorCurve, type PeriodDef } from '@/sectorMoves';
 import { signed } from '@/components/sectors/RotationMap';
 
-const X0 = 46, X1 = 340, Y0 = 10, Y1 = 128;
+const X0 = 46, X1 = 650, Y0 = 10, Y1 = 170;
 const WEEK = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
 const month = (iso: string) => dayMonth(iso).split('\u00a0')[1];
 
@@ -39,7 +39,7 @@ export default function SectorCurve({ pts, market, period, name }: { pts: Candle
   if (Math.abs(ys - ym) < 17) { const mid = (ys + ym) / 2, side = ys <= ym ? -1 : 1; ys = mid + side * 8.5; ym = mid - side * 8.5; }
   const axis = 'fill-ink-muted text-[11.5px]';
   return (
-    <svg viewBox="0 0 470 152" width="100%" className="num" role="img" aria-label={`${name}\u00a0: ${signed(end.sector)}\u00a0% ${period.now}, marché ${signed(end.market)}\u00a0%`}>
+    <svg viewBox="0 0 780 194" width="100%" className="num" role="img" aria-label={`${name}\u00a0: ${signed(end.sector)}\u00a0% ${period.now}, marché ${signed(end.market)}\u00a0%`}>
       {levels.map((v) => (
         <g key={v}>
           <line x1={X0} x2={X1} y1={Y(v)} y2={Y(v)} className={v === 0 ? 'stroke-line-strong' : 'stroke-line-soft'} />

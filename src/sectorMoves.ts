@@ -129,7 +129,7 @@ export function namesOf(view: SectorView, p: SectorPeriod, move: Move): string[]
   return view.lines.filter((l) => l.gaps[p]?.move === move).sort((a, b) => Math.abs(b.gaps[p]!.gap) - Math.abs(a.gaps[p]!.gap)).map((l) => l.name);
 }
 const COUNT = ['', '', '', '', 'Quatre', 'Cinq', 'Six', 'Sept', 'Huit', 'Neuf', 'Dix', 'Onze'];
-/** « L'énergie et la Tech repartent. L'industrie décroche. » */
+/** « L'énergie et la technologie repartent. L'industrie décroche. » */
 export function sectorSentence(view: SectorView, p: SectorPeriod): string {
   const part = (move: Move, one: string, many: string, none: string) => {
     const names = namesOf(view, p, move);

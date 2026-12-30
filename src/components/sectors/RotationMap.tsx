@@ -3,7 +3,7 @@ import { fr } from '@/format';
 import { SECTORS } from '@/sectorFunds';
 import type { PeriodDef, SectorView } from '@/sectorMoves';
 
-const W = 600, H = 400, L = 36, R = 14, T = 26, B = 34;
+const W = 1000, H = 470, L = 36, R = 14, T = 26, B = 34;
 type Box = [number, number, number, number];
 const hit = (a: Box, b: Box) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
 /** Places tried for a name around its point: right, left, above, below, the corners, then a line further. */

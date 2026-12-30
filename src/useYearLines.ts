@@ -4,7 +4,7 @@ import { fetchCandles, type Candle } from '@/priceStats';
 import { useDaily } from '@/useDaily';
 import { yearLines, type YearLine } from '@/yearStory';
 
-/** What each line held at some time in the period did (null while the prices are read): the same reckoning in « Mois », « Année » and « Mon année ». */
+/** What each line held at some time in the period did (null while the prices are read): the same reckoning in « Mois » and « Année ». */
 export function useYearLines(state: AppState, from: string, to: string): YearLine[] | null {
   const daily = useDaily(state);
   const [lines, setLines] = useState<YearLine[] | null>(null);

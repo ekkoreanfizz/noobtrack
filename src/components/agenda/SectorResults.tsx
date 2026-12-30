@@ -23,8 +23,8 @@ export default function SectorResults({ events, read, failed }: { events: Agenda
       <DashTitle title="Résultats par secteur" />
       {!read ? <p className="mt-3 text-[13px] text-ink-muted">{failed ? <>Les dates de résultats n’ont pas pu être lues (connexion ou Yahoo Finance indisponible). <Retry /></> : 'Lecture des dates de résultats…'}</p>
         : !sectors.length ? <p className="mt-3 text-[13px] text-ink-muted">Aucune date connue pour le moment.</p>
-        : sectors.map((s) => (
-          <div key={s.sector} className="border-b border-line py-2 last:border-0">
+        : <div className="gap-8 min-[1800px]:mt-2 min-[1800px]:columns-2">{sectors.map((s) => (
+          <div key={s.sector} className="break-inside-avoid border-b border-line py-2 last:border-0">
             <h3 className="text-[13px] font-semibold text-ink">{SECTORS[s.sector].short}</h3>
             {s.list.slice(0, SHOWN).map(row)}
             <Unfold open={open === s.sector}>{s.list.slice(SHOWN).map(row)}</Unfold>
@@ -34,7 +34,7 @@ export default function SectorResults({ events, read, failed }: { events: Agenda
               </button>
             )}
           </div>
-        ))}
+        ))}</div>}
     </section>
   );
 }

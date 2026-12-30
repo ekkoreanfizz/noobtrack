@@ -33,7 +33,7 @@ import { kindOf, newsOfDay } from '@/newsKind';
 import { parseGoogleNews, searchName, isFinanceSource } from '../../server/market';
 import { yearTotals, regularity, growth, tagsFor } from '@/dividendStats';
 import { projectDividends } from '@/dividendProjection';
-import { futuresChange, previousDayClose, previousDayMissing } from '../../server/stockQuotes';
+import { fetchChartQuote, futuresChange, previousDayClose, previousDayMissing } from '../../server/stockQuotes';
 import { nextContracts, sameContract } from '../../server/futuresContract';
 import { parseValuablesTable, mergeImport } from '@/import/valuablesImport';
 import { valuablesTotals, isStale, withEstimate, currentValue } from '@/valuables';
@@ -553,5 +553,11 @@ void (async () => {
     eq('support montant : une vraie droite', v.slice(2).every((y, i) => Math.abs(y - 2 * v[i + 1] + v[i]) < 1e-9), true);
     eq('support montant : passe par ses deux creux', JSON.stringify([l.at(l.from.date), l.at(l.to.date)].map((x) => +x.toFixed(6))), JSON.stringify([l.from.close, l.to.close].map((x) => +x.toFixed(6))));
   }
+  // Un contrat à terme dont Yahoo ne donne pas la variation : aucune, pas un calcul sur la clôture d'un autre contrat.
+  const real = globalThis.fetch, at = Date.UTC(2026, 11, 30, 11) / 1000;
+  const reply = (more: object) => async () => new Response(JSON.stringify({ chart: { result: [{ meta: { symbol: 'NG=F', currency: 'EUR', regularMarketPrice: 2.73, chartPreviousClose: 3.543, regularMarketTime: at, exchangeTimezoneName: 'America/New_York', ...more }, timestamp: [at], indicators: { quote: [{ close: [2.73] }] } }] } }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  globalThis.fetch = reply({}) as typeof fetch; eq('gaz sans variation de Yahoo : rien, pas −22,9 %', (await fetchChartQuote('NG=F')).changePercent, null);
+  globalThis.fetch = reply({ regularMarketChangePercent: -1.16 }) as typeof fetch; eq('gaz : la variation de Yahoo', (await fetchChartQuote('NG=F')).changePercent, -1.16);
+  globalThis.fetch = real;
   console.log(`\n${ok} OK, ${ko} KO`); if (ko) process.exit(1);
 })();

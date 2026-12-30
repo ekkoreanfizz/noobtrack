@@ -37,7 +37,7 @@ paths:
 - Vue d'ensemble (3 lignes à faire) et Épargne (3 livrets par rangée, réserve dessous) tiennent sans défiler dans la fenêtre d'Aubin (1917 × 1009) : contenu fini avant 877 px à zoom 1 (Playwright : 2396 × 1261, `device_scale_factor` 0,8).
 
 ## Zoom
-- Largeur de toutes les pages : `max-w-page` (`tailwind.config.js`, 1640 px : sa fenêtre fait 2535 × 1383, menu à 80 %), jamais une largeur écrite dans une page.
+- Largeur de toutes les pages : `max-w-page` (`tailwind.config.js`, 2000 px : sa fenêtre fait 2535 × 1383, menu à 80 %), jamais une largeur écrite dans une page. Au-delà de 1800 px de fenêtre (`min-[1800px]:`), les cartes passent côte à côte (Fiscalité, Avenir, Bilan « Année », Agenda, Entreprises notées, détail des Secteurs) : vérifier aussi à 1440 px.
 - Pages resserrées : deux cartes par ligne dès que leur contenu tient sur une demi-ligne (Budget : cartes repliées `FoldCard half`, qui reprennent toute la ligne une fois ouvertes ; Bilan : `PAIR` ; Fiscalité : foyer et « Avant le 31 décembre »). Une carte seule reprend toute la ligne. Trois crédits : trois colonnes.
 - Zoom automatique de toute l'appli `src/uiZoom.ts` (`uiZoomFor(w,h)` = largeur/1440 bornée par hauteur/820, 0,8–1,4 ; `zoom` + `--ui-zoom` sur <html>) : hauteurs en vh → `calc(Nvh/var(--ui-zoom,1))`,
   positions écran (getBoundingClientRect, clientX) → diviser par `currentUiZoom()` (RowMenu, ExposureMap).

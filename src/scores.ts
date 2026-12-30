@@ -33,6 +33,9 @@ function parseAnalysis(v: unknown): Analysis | null {
   return { read, does, helps, warns, next: { date: str(date) && DATE.test(date) ? date : null, text } };
 }
 
+/** The file's own words for two sectors, shown under the name used everywhere else in the app. */
+const SECTOR_NAME: Record<string, string> = { 'Conso. plaisir': 'Conso. cyclique', 'Conso. courante': 'Conso. de base' };
+
 /** Null when the file is not the one expected; a line that is not right is left out. */
 export function parseScores(json: unknown): Scores | null {
   const j = json as { v?: number; date?: unknown; phrases?: unknown; titres?: unknown } | null;
@@ -43,7 +46,7 @@ export function parseScores(json: unknown): Scores | null {
   for (const [symbol, name, country, sector, g, lt, kt, fo, cr, va, av, pf, pm, vf, why, analysis] of rows(j.titres)) {
     const global = mark(g);
     if (!str(symbol) || !str(name) || !str(country) || !str(sector) || global === null) continue;
-    list.push({ symbol, name, country, sector, global, long: mark(lt), short: mark(kt), basics: mark(fo), growth: mark(cr), price: mark(va),
+    list.push({ symbol, name, country, sector: SECTOR_NAME[sector] ?? sector, global, long: mark(lt), short: mark(kt), basics: mark(fo), growth: mark(cr), price: mark(va),
       verdict: words([av])[0] ?? '', good: words(pf), bad: words(pm), check: words(vf),
       why: sources(why), analysis: parseAnalysis(analysis) });
   }

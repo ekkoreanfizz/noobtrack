@@ -44,7 +44,7 @@ chargée ; sinon la lire** (une recherche `grep` ou une modification par `sed` n
 | `graphique.md` | graphique des titres, figures, supports, zones des vidéos |
 | `investissements.md` | comptes, positions, cours, performance, dividendes, pays et secteurs des fonds, contrats PER/AV |
 | `ressources.md` | vidéos, lectures, résumés |
-| `fiscalite-bilan.md` | Fiscalité, déclaration, Bilan, Mon année, Avenir (retraite, succession) |
+| `fiscalite-bilan.md` | Fiscalité, déclaration, Bilan, Avenir (retraite, succession) |
 | `budget-epargne.md` | Budget, relevés, abonnements, prélèvements, Épargne, épargne salariale |
 | `immo-objets.md` | Immobilier, prêts, Crédits, Objets de valeur |
 | `coffre-serveur.md` | mot de passe, données et copies, exe, mise à jour, automatismes, Réglages |

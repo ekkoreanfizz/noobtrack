@@ -4,7 +4,7 @@ export default {
   theme: {
     extend: {
       /* Width of every page: what is left beside the menu on a wide window, before the lines get too long to read. */
-      maxWidth: { page: '1640px' },
+      maxWidth: { page: '2000px' },
       colors: {
         bg: {
           base: 'rgb(var(--bg-base) / <alpha-value>)',

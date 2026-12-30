@@ -80,17 +80,17 @@ export function cashToPlace(state: AppState): { name: string; eur: number } | nu
 }
 
 export function briefRows(state: AppState, todos: Todo[], events: AgendaEvent[], dividend: NextDividend | null, today: string): BriefRow[] {
-  const rows: BriefRow[] = [];
-  if (halfDay(today)) rows.push({ id: 'demi', title: 'Aujourd’hui', detail: 'Demi-séance, la bourse de Paris ferme plus tôt' });
+  const dated: { at: string; row: BriefRow }[] = [];
+  if (halfDay(today)) dated.push({ at: today, row: { id: 'demi', title: 'Aujourd’hui', detail: 'Demi-séance, la bourse de Paris ferme plus tôt' } });
   const closed = nextClosed(today, 3);
-  if (closed) rows.push({ id: 'ferme', title: cap(inDays(closed.date, today)), detail: `${closed.name}, la bourse de Paris est fermée` });
+  if (closed) dated.push({ at: closed.date, row: { id: 'ferme', title: cap(inDays(closed.date, today)), detail: `${closed.name}, la bourse de Paris est fermée` } });
   // The user's own results first, then the central banks and the big figures, within the week.
   const soon = events.filter((e) => e.date >= today && Date.parse(e.date) - Date.parse(today) <= 7 * 864e5 && (e.tie || e.kind !== 'resultats'))
     .sort((a, b) => Number(!a.tie) - Number(!b.tie) || a.date.localeCompare(b.date)).slice(0, 2).sort((a, b) => a.date.localeCompare(b.date));
-  for (const e of soon) rows.push({ id: `${e.date}-${e.name}`, title: cap(inDays(e.date, today)), detail: `${e.kind === 'resultats' ? `Résultats ${e.name}` : e.name}${e.when ? `, ${e.when}` : ''}`, go: 'agenda' });
-  if (dividend && Date.parse(dividend.date) - Date.parse(today) <= 21 * 864e5) rows.push({ id: 'dividende', title: `Vers le ${longDay(dividend.date).replace(/^\S+ /, '')}`, detail: `Dividende ${cleanName(dividend.name)}, environ ${eur0(dividend.eur)}`, go: 'investments' });
+  for (const e of soon) dated.push({ at: e.date, row: { id: `${e.date}-${e.name}`, title: cap(inDays(e.date, today)), detail: `${e.kind === 'resultats' ? `Résultats ${e.name}` : e.name}${e.when ? `, ${e.when}` : ''}`, go: 'agenda' } });
+  if (dividend && Date.parse(dividend.date) - Date.parse(today) <= 21 * 864e5) dated.push({ at: dividend.date, row: { id: 'dividende', title: `Vers le ${longDay(dividend.date).replace(/^\S+ /, '')}`, detail: `Dividende ${cleanName(dividend.name)}, environ ${eur0(dividend.eur)}`, go: 'investments' } });
   const todo = (t: Todo): BriefRow => ({ id: t.id, title: t.title, detail: t.detail, go: t.go, cta: t.cta, warn: t.kind === 'warn', auto: t.auto });
-  rows.push(...todos.filter((t) => t.kind === 'warn').map(todo));
+  const rows: BriefRow[] = [...todos.filter((t) => t.kind === 'warn').map(todo), ...dated.sort((x, y) => x.at.localeCompare(y.at)).map((x) => x.row)];
   const cash = cashToPlace(state);
   if (cash) rows.push({ id: 'cash', title: 'Liquidités', detail: `${eur0(cash.eur)} attendent sur ton compte ${cash.name}`, go: 'investments', cta: 'Voir' });
   rows.push(...todos.filter((t) => t.kind !== 'warn').map(todo));

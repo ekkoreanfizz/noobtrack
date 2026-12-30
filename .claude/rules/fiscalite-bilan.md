@@ -22,14 +22,14 @@ paths:
 - Changement d'année : `profileForNewYear` garde le foyer et le revenu, remet versements, dons et prélèvements à zéro. PERCO (ancien) jamais déductible, PER collectif oui. 3VG et 6NS ne sont pas préremplies.
 - Numéros de cases = formulaire 2026 (`BOXES_CHECKED_FOR`) : à revérifier en avril 2027 (attention à 7UD, dédoublée en 7UQ en 2026 seulement à cause du plafond changé en cours d'année).
 
-## Bilan et « Mon année »
-- Bilan en onglets (`readyMonth`), bandeau `bilan/BilanHero`. `bilan.ts` : écart poste par poste, `posts` (`bilan/PostsTable`), `savedFrom` (taux d'épargne sur les mois suivis), `statementMonths` (relevé ou budget prévu, mois par mois).
+## Bilan
+- Bilan en deux onglets, « Mois » et « Année » (choix d'Aubin, 30/12/2026 : pas de « Mon année » à part ; `readyMonth`), bandeau `bilan/BilanHero`. `bilan.ts` : écart poste par poste, `posts` (`bilan/PostsTable`), `savedFrom` (taux d'épargne sur les mois suivis), `statementMonths` (relevé ou budget prévu, mois par mois).
   Le Bilan déduit les remboursements des dépenses. « Mis de côté » = net de tous les comptes (de l'argent déplacé d'un compte à l'autre n'est pas de l'épargne) ; `savedSince` = seulement les mois suivis (« Même rythme »).
   `BilanPage` lit les jours de `settled().all` (un bien saisi le 1er mois n'est pas une hausse). Tests : `tests/logic/v41.ts`.
-- « Mon année », ouverte depuis Bilan (`bilan/YearStoryPage` + `bilan/YearBand`, calcul `yearStory.ts`), imprimable sur une page (`usePrinting`). Part de `trackingStart` (jours de saisie écartés).
-  « Même rythme » seulement à partir de 3 mois suivis. Jusqu'à fin mars la page s'ouvre sur l'année passée (`storyYear`).
+- Onglet « Année » : cartes « Ton épargne » et « Pour l'année suivante » (`bilan/YearCards`, calcul `yearStory.ts`). Part de `trackingStart` (jours de saisie écartés).
+  « Même rythme » seulement à partir de 3 mois suivis. Jusqu'à fin mars l'onglet s'ouvre sur l'année passée (`storyYear`). Test `year_story_ui.py`.
 - `yearLines` : performance de chaque ligne sur l'année (cours du 1er janvier, ou prix payé, ou cours du jour d'ajout si `initial`), achats et ventes compris, sans dividendes ; ligne écartée si le cours est à plus de 40 % du prix payé
-  (division, autre devise). `useYearLines.ts` = même calcul par ligne dans Bilan et Mon année.
+  (division, autre devise). `useYearLines.ts` = même calcul par ligne dans les deux onglets.
 
 ## Avenir (`Future`)
 - `retirement.ts`, `estate.ts` (barèmes de service-public.gouv.fr lus en décembre 2026, à revérifier chaque année).

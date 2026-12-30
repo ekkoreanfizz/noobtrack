@@ -43,7 +43,7 @@ export default function BilanInvest({ state, from, to, gain, startValue, dividen
           ))}
         </div>
       )}
-      <p className="mt-2 text-[11.5px] text-ink-faint">Chaque ligne part du {dayFr(from)}, ou de ton achat s’il est plus récent : tes achats et ventes comptent, pas les dividendes. Même calcul que dans « Mon année ».</p>
+      <p className="mt-2 text-[11.5px] text-ink-faint">Chaque ligne part du {dayFr(from)}, ou de ton achat s’il est plus récent : tes achats et ventes comptent, pas les dividendes.</p>
     </section>
   );
 }

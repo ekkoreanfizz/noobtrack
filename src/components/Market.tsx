@@ -49,13 +49,13 @@ function MarketPage({ state, w, set, go }: { state: AppState; set?: (fn: (p: App
       <CustomBlocks blocks={[
         ...(week ? [] : [{ id: 'actu', label: LABELS.actu, width: 'half' as const, tall: true, node: <DayNewsCard /> }]),
         { id: 'matieres', label: LABELS.matieres, width: 'half' as const, node: <Commodities week={week} /> },
-        ...(week ? [] : [{ id: 'tendances', label: LABELS.tendances, width: 'half' as const, node: <IndexTrendsCard onPick={setPicked} /> }]),
         ...(week ? [] : [{ id: 'seance', label: 'Tes lignes aujourd’hui', width: 'half' as const, node: hasLines ? <DailyRecap state={state} page bare /> : (
           <section className={`${DASH_FRAME} px-6 py-4 text-[13px] text-ink-muted`}>
             <h2 className="text-[15px] font-semibold text-ink">La séance</h2>
             <p className="mt-1">Ajoute tes actions et tes ETF dans Investissements : tu verras ici comment ils ont bougé dans la journée et pourquoi.</p>
           </section>
         ) }]),
+        ...(week ? [] : [{ id: 'tendances', label: LABELS.tendances, width: 'half' as const, node: <IndexTrendsCard onPick={setPicked} /> }]),
         ...(w ? [{ id: 'semaine', label: LABELS.semaine, width: 'half' as const, node: <WeekSummary count={w.count} week={w.week} failed={w.failed} hasLines={w.hasLines} reading={w.reading} /> }] : []),
         ...(week && set ? [{ id: 'video', label: LABELS.video, width: 'full' as const, node: <VideoWeek state={state} set={set} go={go} /> }] : []),
       ]} />

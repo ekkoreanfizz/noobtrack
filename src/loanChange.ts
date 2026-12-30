@@ -1,5 +1,5 @@
 import type { LoanTerms, PastLoan } from '@/types';
-import { ROUNDING, annuity, currentRemaining, hasLoan, loanStartOf, monthsBetween, paymentOf } from '@/realEstate';
+import { ROUNDING, annuity, currentRemaining, hasLoan, loanStartOf, paymentOf } from '@/realEstate';
 
 /** « Mon prêt change »: another bank takes over the loan (rachat) or the same bank changes its terms (renégociation). */
 export interface LoanChange {
@@ -94,13 +94,4 @@ export function undoLoanChange<T extends LoanTerms>(a: T, today = new Date()): T
     loanRate: last.loanRate, loanDurationMonths: last.loanDurationMonths, loanMonthlyPayment: last.loanMonthlyPayment, loanMonthlyInsurance: last.loanMonthlyInsurance,
   };
   return { ...next, remainingCredit: currentRemaining(next, today) };
-}
-
-/** The successive loans, for the bar of the property: rate, length and how far each one is. */
-export function loanPeriods(a: LoanTerms, end: string | undefined, today: Date): { rate: number; from?: string; months: number; done: number }[] {
-  const list = [...(a.pastLoans ?? []).map((p) => ({ rate: p.loanRate, from: p.loanStart, to: p.until as string | undefined })), { rate: a.loanRate, from: loanStartOf(a), to: end }];
-  return list.map(({ rate, from, to }) => {
-    const months = from && to ? Math.max(1, monthsBetween(from, dayOf(to))) : 0;
-    return { rate, from, months, done: months && from ? Math.min(1, monthsBetween(from, today) / months) : 0 };
-  });
 }

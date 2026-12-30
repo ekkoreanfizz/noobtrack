@@ -84,8 +84,8 @@ export default function RetirementTab({ state, set }: { state: AppState; set: (f
           </div>
         )}
       </section>
-      {!askFirst && curve}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <div className={`grid grid-cols-1 gap-4 md:grid-cols-2 [&>*]:min-w-0 ${askFirst ? '' : 'min-[1800px]:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)_minmax(0,1.15fr)]'}`}>
+        {!askFirst && <div className="col-span-full grid min-[1800px]:col-span-1">{curve}</div>}
         <DashCard label="Tes réponses">
           <DashTitle title="Toi" right={<Toggle on={answers} onClick={() => setAnswers((v) => !v)} />} />
           <div className="mt-1">

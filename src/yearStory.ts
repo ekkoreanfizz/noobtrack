@@ -9,11 +9,9 @@ import { chronological } from '@/positions';
 import { cleanName } from '@/recap';
 import { isoLocal } from '@/format';
 
-/** « Mon année »: what happened over a year, from the days recorded and the dated entries. */
+/** Cards at the bottom of Bilan > Année: what happened over a year, from the days recorded and the dated entries. */
 export interface YearStory {
   bilan: Bilan;
-  /** Days of the year recorded, first days of typing left out. */
-  curve: { date: string; value: number }[];
   /** Month whose net worth rose most, when at least 3 months can be compared. */
   bestMonth: { month: number; change: number } | null;
   employee: number | null;
@@ -33,16 +31,13 @@ export function yearStory(state: AppState, snaps: NetWorthSnapshot[], pf: Snapsh
   // The accounts are typed in over the first days: those jumps are not part of the year.
   const kept = settled(snaps, pf).days;
   const bilan = computeBilan(state, kept, year, null, today, pf);
-  const inYear = kept.filter((s) => s.date >= bilan.from && s.date <= bilan.to);
-  const before = kept.filter((s) => s.date < bilan.from).at(-1);
-  const curve = [...(before ? [before] : []), ...inYear].map((s) => ({ date: s.date, value: s.total }));
   const known = (bilan.months ?? []).map((m, month) => ({ month, change: m.change })).filter((m): m is { month: number; change: number } => m.change !== null);
   const top = [...known].sort((a, b) => b.change - a.change)[0];
   const employee = bilan.posts.find((p) => p.key === 'employeeSavings');
   const firstMonth = Number((bilan.savedFrom ?? bilan.from).slice(5, 7)), lastMonth = Number(bilan.to.slice(5, 7));
   const months = lastMonth - firstMonth + 1;
   return {
-    bilan, curve,
+    bilan,
     bestMonth: known.length >= 3 && top.change > 0 ? top : null,
     employee: employee ? employee.end - employee.start : null,
     pace: bilan.change !== null && months >= 3 && bilan.savedSince > 0 ? Math.round((bilan.savedSince / months) * 12 / 100) * 100 : null,

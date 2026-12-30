@@ -143,9 +143,10 @@ export default function DailyRecap({ state, page = false, bare = false }: {
               {top.length > 0 ? (
                 <div className={bare ? '' : 'mt-4'}>
                   <div className={bare ? 'pb-1 text-[15px] font-semibold text-ink' : 'text-[13px] font-medium text-ink'}>{page ? 'Tes lignes aujourd’hui' : 'Ce qui a fait bouger ta journée'}</div>
-                  {top.map((l) => (
+                  {top.map((l) => ({ l, t: lineTwo(l, data.news[l.key] ?? [], cutoff) })).map(({ l, t }) => (
                     <div key={l.key} className="border-t border-line-soft py-2 first:mt-2">
-                      <RecapRow t={lineTwo(l, data.news[l.key] ?? [], cutoff)} right={<span className={`num whitespace-nowrap text-[13.5px] font-medium ${tone(l.pct)}`}>{pct(l.pct)} · {signed(l.dayEur)}</span>} />
+                      {/* No reason found: the name and the figure are enough. */}
+                      <RecapRow t={t.kind ? t : { ...t, headline: l.name, detail: '', articles: [] }} title={t.kind ? undefined : t.detail} right={<span className={`num whitespace-nowrap text-[13.5px] font-medium ${tone(l.pct)}`}>{pct(l.pct)} · {signed(l.dayEur)}</span>} />
                     </div>
                   ))}
                   {rest.length > 0 && (

@@ -1,6 +1,6 @@
 import GlideBox from '@/components/GlideBox';
 import { useEffect, useRef, useState } from 'react';
-import type { AppState, ConsumerLoan } from '@/types';
+import type { AppState, ConsumerLoan, RealEstateAsset } from '@/types';
 import type { TabId } from '@/components/Sidebar';
 import { loansOf, monthlyIncome, twiceInBudget, type LoanView } from '@/loans';
 import { loanSchedule } from '@/realEstate';
@@ -12,6 +12,12 @@ import LoanForm from '@/components/credits/LoanForm';
 import PrepayWindow from '@/components/credits/PrepayWindow';
 import { canPrepay } from '@/prepay';
 import LoanSchedule from '@/components/LoanSchedule';
+import LoanChangeWindow from '@/components/realestate/LoanChangeWindow';
+import { monthName } from '@/components/realestate/propertyForm';
+import { changeLoan, monthOf, monthsLeft, undoLoanChange } from '@/loanChange';
+import { offerUndo } from '@/undo';
+
+const rateText = (r: number) => `${fr(r, 2).replace(/,?0+$/, '') || '0'}\u00a0%`;
 
 const Line = ({ label, value }: { label: string; value: string }) => (
   <div className="num flex justify-between gap-3 border-b-[1.5px] border-line-soft py-2 text-[14px] last:border-0"><span className="text-ink">{label}</span><b className="font-medium text-ink">{value}</b></div>
@@ -25,6 +31,7 @@ export default function Credits({ state, set, go }: { state: AppState; set: (fn:
   const [form, setForm] = useState<{ loan: ConsumerLoan | null } | null>(null);
   const [schedule, setSchedule] = useState<LoanView | null>(null);
   const [prepay, setPrepay] = useState<LoanView | null>(null);
+  const [changing, setChanging] = useState<RealEstateAsset | null>(null);
   const [undo, setUndo] = useState<{ label: string; loans: ConsumerLoan[] } | null>(null);
   const timer = useRef<number>();
   useEffect(() => () => window.clearTimeout(timer.current), []);
@@ -38,6 +45,12 @@ export default function Credits({ state, set, go }: { state: AppState; set: (fn:
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => setUndo(null), 7000);
   };
+  /** Writes the loan of a property; the bar at the bottom offers « Annuler ». */
+  const putAsset = (a: RealEstateAsset, said: string) => {
+    const before = state;
+    set((p) => ({ ...p, realEstateAssets: p.realEstateAssets.map((x) => (x.id === a.id ? a : x)) }));
+    offerUndo(said, before);
+  };
   /** Removes the line typed by hand, in the budget type and in the months with their own figures. */
   const dropTwin = (id: string) => set((p) => ({
     ...p, budgetExpenses: p.budgetExpenses.filter((e) => e.id !== id),
@@ -46,6 +59,7 @@ export default function Credits({ state, set, go }: { state: AppState; set: (fn:
   /* A single loan takes the whole row: its figures on the left, what is repaid and what can be done on the right. */
   const alone = running.length === 1 && !over.length;
   const card = (l: LoanView, done = false) => {
+    const asset = l.property ? state.realEstateAssets.find((a) => a.id === l.id) : undefined, past = asset?.pastLoans ?? [];
     const twin = done ? undefined : twiceInBudget(state, l, month);
     return (
       <DashCard key={l.id} label={l.name}>
@@ -53,6 +67,7 @@ export default function Credits({ state, set, go }: { state: AppState; set: (fn:
           <span className="flex min-h-8 items-center gap-2">
             <span className="rounded-full bg-warn-bg px-2 py-0.5 text-xs font-medium text-accent-amber">{l.badge}</span>
             {l.own && <RowMenu label={`Plus d’actions pour ${l.name}`} items={[{ label: 'Modifier', onClick: () => setForm({ loan: l.own! }) }, { label: 'Supprimer le crédit', danger: true, onClick: () => remove(l.own!) }]} />}
+            {asset && past.length > 0 && <RowMenu label={`Plus d’actions pour ${l.name}`} items={[{ label: 'Retirer le dernier changement de prêt', onClick: () => putAsset(undoLoanChange(asset, today), 'Changement de prêt retiré') }]} />}
           </span>
         )} />
         {done ? <p className="mt-3 text-sm text-ink-muted">Remboursé. Tu peux le supprimer.</p> : (
@@ -60,7 +75,8 @@ export default function Credits({ state, set, go }: { state: AppState; set: (fn:
             <div className="mt-1">
               <Line label="Reste à payer" value={eur0(l.due)} />
               <Line label={l.insurance > 0 ? 'Par mois, assurance comprise' : 'Par mois'} value={eur(l.monthly)} />
-              <Line label="Taux" value={`${fr(l.rate, 2).replace(/,?0+$/, '') || '0'}\u00a0%`} />
+              <Line label="Taux" value={rateText(l.rate)} />
+              {past.map((c) => <Line key={c.until} label={`Avant ${c.how === 'rachat' ? 'le rachat' : 'la renégociation'}`} value={`${rateText(c.loanRate ?? 0)} jusqu’en ${monthName(c.until)}${c.fees > 0 ? `, ${eur0(c.fees)} de frais` : ''}`} />)}
               {l.end && <Line label="Dernière mensualité" value={monthYear(l.end)} />}
             </div>
             <div className="flex flex-col">
@@ -72,7 +88,10 @@ export default function Credits({ state, set, go }: { state: AppState; set: (fn:
                 {l.property && <button type="button" onClick={() => go('realestate')} className="font-medium text-brand hover:underline">Modifier ›</button>}
               </span>
             </div>
-            {canPrepay(l) && <button type="button" onClick={() => setPrepay(l)} className="mt-3 self-start text-[13px] font-medium text-brand hover:underline">Rembourser en avance ou placer ? ›</button>}
+            <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[13px] font-medium text-brand">
+              {canPrepay(l) && <button type="button" onClick={() => setPrepay(l)} className="hover:underline">Rembourser en avance ou placer ? ›</button>}
+              {asset && monthsLeft(asset, monthOf(today)) !== undefined && <button type="button" onClick={() => setChanging(asset)} className="hover:underline">Mon prêt change ›</button>}
+            </div>
             {twin && (
               <div className="num mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-warn-bg px-4 py-2 text-[13px] text-ink">
                 <span>« {twin.name} » ({eur(twin.amount)}) est aussi dans ton Budget : ce crédit y compte deux fois.</span>
@@ -101,7 +120,7 @@ export default function Credits({ state, set, go }: { state: AppState; set: (fn:
           </div>
         </section>
       )}
-      <GlideBox order={[...running, ...over].map((l) => l.id).join()} className={`grid grid-cols-1 items-start gap-4 ${alone ? '' : running.length + over.length === 3 ? 'md:grid-cols-2 xl:grid-cols-3' : 'md:grid-cols-2'}`}>{running.map((l) => <div key={l.id} data-glide={l.id} className="grid">{card(l)}</div>)}{over.map((l) => <div key={l.id} data-glide={l.id} className="grid">{card(l, true)}</div>)}</GlideBox>
+      <GlideBox order={[...running, ...over].map((l) => l.id).join()} className={`grid grid-cols-1 gap-4 ${alone ? '' : running.length + over.length === 3 ? 'md:grid-cols-2 xl:grid-cols-3' : 'md:grid-cols-2'}`}>{running.map((l) => <div key={l.id} data-glide={l.id} className="grid">{card(l)}</div>)}{over.map((l) => <div key={l.id} data-glide={l.id} className="grid">{card(l, true)}</div>)}</GlideBox>
 
       {form && <LoanForm loan={form.loan} today={today} onClose={() => setForm(null)} onSave={save} />}
       <Modal side open={!!schedule} onClose={() => setSchedule(null)} title={schedule ? `${schedule.name} · échéancier du crédit` : ''} maxWidth="max-w-2xl">
@@ -110,6 +129,7 @@ export default function Credits({ state, set, go }: { state: AppState; set: (fn:
       <Modal side open={!!prepay} onClose={() => setPrepay(null)} title={prepay ? `Rembourser en avance ou placer ? · ${prepay.name}` : ''} maxWidth="max-w-3xl">
         {prepay && <PrepayWindow loan={prepay} state={state} month={month} />}
       </Modal>
+      {changing && <LoanChangeWindow a={changing} today={today} onClose={() => setChanging(null)} onSave={(c) => { putAsset(changeLoan(changing, c, today), 'Nouveau prêt enregistré'); setChanging(null); }} />}
       {undo && (
         <div role="status" className="num fixed inset-x-4 bottom-24 z-50 flex items-center justify-between gap-4 rounded-lg bg-ink px-4 py-3 text-sm text-bg-base shadow-xl md:inset-x-auto md:bottom-7 md:left-1/2 md:-translate-x-1/2">
           {undo.label}

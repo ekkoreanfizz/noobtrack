@@ -1,7 +1,7 @@
 import { MARKET_INDICES } from '@/marketIndices';
 import { fr } from '@/format';
 import { KIND_PHRASE, kindsOfDay, marketKindsOfDay, type NewsLike } from '@/newsKind';
-import type { MarketIndex, RecapLine } from '@/recap';
+import { moveWord, type MarketIndex, type RecapLine } from '@/recap';
 
 /**
  * The recap in two short lines, readable at a glance and built without AI:
@@ -13,14 +13,17 @@ export interface TwoLines { headline: string; detail: string; kind: string | nul
 const pctTxt = (v: number) => `${v >= 0 ? '+' : '−'}${fr(Math.abs(v), 1)}\u00a0%`;
 const THE: Record<string, string> = { cac: 'le CAC 40', stoxx: 'le Stoxx 600', sp: 'le S&P 500', nasdaq: 'le Nasdaq', world: 'les bourses mondiales', gold: 'l’or' };
 const the = (id: string, label: string) => THE[id] ?? label;
+const cap = (s: string) => s.replace(/^est /, '').replace(/^./, (c) => c.toUpperCase());
 const dayOf = (news: NewsLike[], cutoff: string) => news.filter((n) => n.time >= cutoff).sort((a, b) => b.time.localeCompare(a.time));
 
 /** Line 2: the move against its market. */
 export function versusMarket(l: Pick<RecapLine, 'pct' | 'bench' | 'tag' | 'fund'>): string {
   if (!l.bench) return l.pct >= 0 ? 'Monte, sans indice de comparaison lu aujourd’hui.' : 'Baisse, sans indice de comparaison lu aujourd’hui.';
   const b = `${the(l.bench.id, l.bench.label)} (${pctTxt(l.bench.pct)})`;
-  if (l.tag === 'suit') return `${l.pct >= 0 ? 'Monte' : 'Baisse'} comme ${b}.`;
-  if (Math.sign(l.pct) !== Math.sign(l.bench.pct) && Math.abs(l.bench.pct) >= 0.1) return `${l.pct >= 0 ? 'Monte' : 'Baisse'} alors que ${b} ${l.bench.pct >= 0 ? 'monte' : 'baisse'}.`;
+  const own = moveWord(l.pct), market = moveWord(l.bench.pct, l.bench.id === 'world');
+  // Close to its market but the other way (−0,3 % when it gains 0,1 %) is not « comme » it.
+  if (l.tag === 'suit' && own === moveWord(l.bench.pct)) return `${cap(own)} comme ${b}.`;
+  if (own !== moveWord(l.bench.pct) && (l.tag === 'suit' || Math.abs(l.bench.pct) >= 0.1)) return `${cap(own)} alors que ${b} ${market}.`;
   const stronger = Math.abs(l.pct) > Math.abs(l.bench.pct);
   const verb = l.pct >= 0 ? (stronger ? 'Hausse bien plus forte' : 'Hausse plus faible') : stronger ? 'Baisse bien plus forte' : 'Baisse plus faible';
   return `${verb} que ${b}.`;
@@ -30,7 +33,7 @@ export function versusMarket(l: Pick<RecapLine, 'pct' | 'bench' | 'tag' | 'fund'
 export function lineTwo(l: RecapLine, news: NewsLike[], cutoff: string): TwoLines {
   const detail = versusMarket(l);
   if (l.fund) {
-    const what = l.tag === 'suit' ? `suit ${l.pct >= 0 ? 'la hausse' : 'la baisse'} de son marché` : l.tag === 'mieux' ? 'fait mieux que son marché' : 'fait moins bien que son marché';
+    const what = l.tag === 'suit' ? (l.bench && moveWord(l.pct) !== moveWord(l.bench.pct) ? 'reste proche de son marché' : `suit ${l.pct >= 0 ? 'la hausse' : 'la baisse'} de son marché`) : l.tag === 'mieux' ? 'fait mieux que son marché' : 'fait moins bien que son marché';
     return { headline: `${l.name} : ${what}.`, detail, kind: null, articles: [] };
   }
   const articles = dayOf(news, cutoff);

@@ -1,5 +1,6 @@
 import { FIRST } from '@/format';
 import { useState } from 'react';
+import Unfold from '@/components/Unfold';
 import Loading from '@/components/Loading';
 import { DASH_FRAME, DashTitle } from '@/components/dashboard/DashCard';
 import { MARKET_INDICES } from '@/marketIndices';
@@ -55,14 +56,16 @@ function IndexName({ name, onPick }: { name: string; onPick: (id: string) => voi
   return id ? <button type="button" onClick={() => onPick(id)} title={`Ouvrir le graphique : ${name}`} className="font-medium hover:underline">{name}</button> : <>{name}</>;
 }
 
-/** « La tendance des indices »: short, medium and long term in one word each. Hidden while it is not read: the news card says why. */
+/** « La tendance des indices »: short, medium and long term in one word each, folded behind « Voir ». Hidden while it is not read: the news card says why. */
 export function IndexTrendsCard({ onPick }: { /** Opens the chart of an index the app can read. */ onPick: (id: string) => void }) {
   const { data } = useDayNews();
+  const [open, setOpen] = useState(false);
   if (!data?.indices.length) return null;
   return (
     <section className={FRAME} aria-label="La tendance des indices">
-      <DashTitle title="La tendance des indices" right={<span className="text-xs text-ink-muted">un constat, pas une prévision</span>} />
-      <div className="mt-2 overflow-x-auto">
+      <DashTitle title="La tendance des indices" right={<button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="text-[13px] font-medium text-brand hover:underline">{open ? 'Masquer' : 'Voir ›'}</button>} />
+      <Unfold open={open}><div className="mt-2 overflow-x-auto">
+        <p className="mb-1 text-xs text-ink-muted">Un constat, pas une prévision.</p>
         <table className="w-full text-[13.5px]">
           <thead><tr className="text-xs text-ink-muted"><th className="py-1 text-left font-medium">Indice</th>
             <th className="font-medium" title="Le cours face à ses moyennes de 7 et 20 séances">Court terme</th><th className="font-medium" title="Le cours face à sa moyenne de 10 semaines, et le sens de cette moyenne">Moyen terme</th><th className="font-medium" title="Le cours face à sa moyenne de 10 mois, et le sens de cette moyenne">Long terme</th></tr></thead>
@@ -71,7 +74,7 @@ export function IndexTrendsCard({ onPick }: { /** Opens the chart of an index th
               <Pill t={i.short} label="Court terme" /><Pill t={i.mid} label="Moyen terme" /><Pill t={i.long} label="Long terme" /></tr>
           ))}</tbody>
         </table>
-      </div>
+      </div></Unfold>
     </section>
   );
 }

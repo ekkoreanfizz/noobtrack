@@ -36,7 +36,7 @@ with sync_playwright() as p:
     res['séance du jour']='La séance d’aujourd’hui · cours de' in t
     res['ambiance nerveuse (VIX 22)']='nerveuse' in t
     res['indices affichés (sans euro/dollar, retiré à la demande)']='CAC 40' in t and 'Nasdaq' in t and 'Euro / dollar' not in t
-    res['autres lignes : suit le marché']='suit la baisse de son marché' in t
+    res['sans raison trouvée : le nom et le chiffre seulement']='suit la baisse de son marché' not in t and 'aucun article trouvé' not in t
     res['articles repliés']='Saint-Gobain négocie le rachat' not in t and 'Voir les 2 articles' in t
     res['1re ligne : la raison']='Saint-Gobain : la presse parle d’un rachat ou d’une cession.' in t
     res['2e ligne : société ou marché']='Baisse bien plus forte que le CAC 40 (−0,4 %).' in t and 'c’est lié' not in t
@@ -52,7 +52,6 @@ with sync_playwright() as p:
     res['nom envoyé pour chercher les articles']='Saint-Gobain' in ' '.join(names)
     res['variation des placements']='tes placements sur la séance' in t
     sec.screenshot(path=os.path.join(OUT,'recap.png'))
-    res['ligne sans article : phrase courte']='aucun article trouvé' in t or 'suit la baisse de son marché' in t
     res['onglet : la séance reste ouverte (pas repliable)']=band.get_by_role('button',name='La séance').count()==0 and 'ambiance du marché' in band.inner_text()
     # Site indisponible
     pg.unroute('**/api/stock-quotes'); pg.unroute('**/api/marche')

@@ -2,24 +2,21 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { AppState, RealEstateAsset } from '@/types';
 import { isoLocal } from '@/format';
 import { Modal } from '@/components/ui';
-import { QUICK_ACTION_EVENT } from '@/components/Sidebar';
+import { QUICK_ACTION_EVENT, type TabId } from '@/components/Sidebar';
 import { DASH_FRAME } from '@/components/dashboard/DashCard';
-import LoanSchedule from '@/components/LoanSchedule';
 import AddProperty from '@/components/realestate/AddProperty';
 import AssetDetail from '@/components/realestate/AssetDetail';
 import AssetTile from '@/components/realestate/AssetTile';
-import LoanChangeWindow from '@/components/realestate/LoanChangeWindow';
 import PropertyForm from '@/components/realestate/PropertyForm';
 import RealEstateHero from '@/components/realestate/RealEstateHero';
-import { changeLoan, undoLoanChange } from '@/loanChange';
 import { calm } from '@/motion';
 import { offerUndo } from '@/undo';
 import { useGlide } from '@/useGlide';
 
-type Shown = { what: 'add' } | { what: 'edit' | 'fix' | 'delete' | 'schedule' | 'loan'; id: string } | null;
+type Shown = { what: 'add' } | { what: 'edit' | 'fix' | 'delete'; id: string } | null;
 
 /** « Immobilier »: each property is a drawing that fills up as it becomes the user's; a click opens its detail below. */
-export default function RealEstate({ state, set }: { state: AppState; set: (fn: (p: AppState) => AppState) => void }) {
+export default function RealEstate({ state, set, go }: { state: AppState; set: (fn: (p: AppState) => AppState) => void; go: (t: TabId) => void }) {
   const day = isoLocal();
   const today = useMemo(() => new Date(`${day}T12:00:00`), [day]);
   const assets = state.realEstateAssets ?? [];
@@ -36,12 +33,7 @@ export default function RealEstate({ state, set }: { state: AppState; set: (fn: 
   const close = () => setShown(null);
   const target = shown && 'id' in shown ? assets.find((a) => a.id === shown.id) : undefined;
   const opened = assets.find((a) => a.id === openId);
-  /** Writes one property; `said`: what the bar at the bottom says, with « Annuler ». */
-  const put = (a: RealEstateAsset, said?: string) => {
-    const before = state;
-    set((p) => ({ ...p, realEstateAssets: p.realEstateAssets.map((x) => (x.id === a.id ? a : x)) }));
-    if (said) offerUndo(said, before);
-  };
+  const put = (a: RealEstateAsset) => set((p) => ({ ...p, realEstateAssets: p.realEstateAssets.map((x) => (x.id === a.id ? a : x)) }));
   const open = (id: string) => {
     setOpenId(openId === id ? null : id);
     if (openId !== id) requestAnimationFrame(() => {
@@ -75,18 +67,13 @@ export default function RealEstate({ state, set }: { state: AppState; set: (fn: 
       <div ref={detail} className="grid">
         {opened && (
           <AssetDetail key={opened.id} a={opened} today={today} onValue={(v) => put({ ...opened, estimatedValue: v, valueDate: day })}
-            onEdit={(fix) => setShown({ what: fix ? 'fix' : 'edit', id: opened.id })} onDelete={() => setShown({ what: 'delete', id: opened.id })} onSchedule={() => setShown({ what: 'schedule', id: opened.id })}
-            onLoanChange={() => setShown({ what: 'loan', id: opened.id })} onLoanBack={() => put(undoLoanChange(opened, today), 'Changement de prêt retiré')} />
+            onEdit={(fix) => setShown({ what: fix ? 'fix' : 'edit', id: opened.id })} onDelete={() => setShown({ what: 'delete', id: opened.id })} onCredit={() => go('credits')} />
         )}
       </div>
       </div>
 
       {shown?.what === 'add' && <AddProperty today={today} onClose={close} onAdd={(a) => { set((p) => ({ ...p, realEstateAssets: [...(p.realEstateAssets ?? []), a] })); setOpenId(a.id); close(); }} />}
       {target && (shown?.what === 'edit' || shown?.what === 'fix') && <PropertyForm asset={target} fixCredit={shown.what === 'fix'} today={today} onClose={close} onSave={(a) => { put(a); close(); }} />}
-      {target && shown?.what === 'loan' && <LoanChangeWindow a={target} today={today} onClose={close} onSave={(c) => { put(changeLoan(target, c, today), 'Nouveau prêt enregistré'); close(); }} />}
-      <Modal side open={!!target && shown?.what === 'schedule'} onClose={close} title={`${target?.name} · échéancier du crédit`} maxWidth="max-w-2xl">
-        {target && <LoanSchedule asset={target} today={today} inWindow />}
-      </Modal>
       <Modal open={!!target && shown?.what === 'delete'} onClose={close} title="Supprimer le bien" maxWidth="max-w-sm">
         {target && (
           <div>

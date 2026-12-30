@@ -24,12 +24,12 @@ export const FAMILY_HINT: Record<Family, string> = { défensif: 'tient mieux dan
 export interface SectorInfo { short: string; /** With its article, inside a sentence. */ named: string; plural?: boolean; family: Family; inside: string; moves: string }
 /** Family: Morningstar's three groups. Content: the GICS sector's industries. */
 export const SECTORS: Record<string, SectorInfo> = {
-  'Technologie': { short: 'Tech', named: 'la Tech', family: 'sensible', inside: 'logiciels, semi-conducteurs, matériel informatique', moves: 'investissements des entreprises, taux d’intérêt' },
+  'Technologie': { short: 'Technologie', named: 'la technologie', family: 'sensible', inside: 'logiciels, semi-conducteurs, matériel informatique', moves: 'investissements des entreprises, taux d’intérêt' },
   'Santé': { short: 'Santé', named: 'la santé', family: 'défensif', inside: 'médicaments, matériel médical, cliniques', moves: 'brevets et essais cliniques, prix des médicaments fixés par les États' },
   'Finance': { short: 'Finance', named: 'la finance', family: 'cyclique', inside: 'banques, assurances, gestion, Bourses', moves: 'taux d’intérêt, crédits non remboursés' },
   'Industrie': { short: 'Industrie', named: 'l’industrie', family: 'sensible', inside: 'aéronautique et défense, machines, transport, construction', moves: 'carnets de commandes, investissements des entreprises et des États' },
-  'Conso. cyclique': { short: 'Conso', named: 'la conso', family: 'cyclique', inside: 'automobile, luxe, magasins, hôtels et loisirs', moves: 'pouvoir d’achat et moral des ménages' },
-  'Conso. de base': { short: 'Conso de base', named: 'la conso de base', family: 'défensif', inside: 'alimentation, boissons, hygiène', moves: 'prix des matières premières, budget des ménages' },
+  'Conso. cyclique': { short: 'Conso. cyclique', named: 'la conso. cyclique', family: 'cyclique', inside: 'automobile, luxe, magasins, hôtels et loisirs', moves: 'pouvoir d’achat et moral des ménages' },
+  'Conso. de base': { short: 'Conso. de base', named: 'la conso. de base', family: 'défensif', inside: 'alimentation, boissons, hygiène', moves: 'prix des matières premières, budget des ménages' },
   'Énergie': { short: 'Énergie', named: 'l’énergie', family: 'sensible', inside: 'pétrole, gaz, services pétroliers', moves: 'prix du pétrole et du gaz' },
   'Matériaux': { short: 'Matériaux', named: 'les matériaux', plural: true, family: 'cyclique', inside: 'chimie, mines, ciment, emballage', moves: 'prix des matières premières, demande de l’industrie' },
   'Communication': { short: 'Communication', named: 'la communication', family: 'sensible', inside: 'télécoms, médias, réseaux sociaux', moves: 'publicité, abonnements' },

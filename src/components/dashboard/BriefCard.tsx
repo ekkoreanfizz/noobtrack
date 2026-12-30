@@ -59,7 +59,7 @@ export default function BriefCard({ state, positions, daily, todos, go }: { stat
   const missing = noQuoteToday(positions, daily);
   const item = (r: (typeof rows)[number], line: boolean) => (
     <li key={r.id} className={`num flex items-center justify-between gap-4 py-2 ${line ? 'border-t-[1.5px] border-line-soft' : ''}`}>
-      <div className="min-w-0"><div className="text-sm font-medium text-ink">{r.title}</div><div className="text-[13px] text-ink-muted">{r.detail}</div></div>
+      <div className="min-w-0"><div className="text-sm font-medium text-ink">{r.warn && <i aria-hidden="true" className="mr-2 inline-block h-2 w-2 rounded-full bg-accent-amber align-middle" />}{r.title}</div><div className="text-[13px] text-ink-muted">{r.detail}</div></div>
       {r.go && (r.cta
         ? <button type="button" onClick={() => { if (r.auto) askAutomations(); go(r.go!); }} className="press shrink-0 rounded-full border-[1.5px] border-line-strong/60 bg-bg-card px-3 py-1 text-[13px] font-medium text-ink hover:bg-bg-hover">{r.cta}</button>
         : <button type="button" onClick={() => go(r.go!)} className="shrink-0 text-[13px] font-medium text-brand hover:underline">{r.go === 'agenda' ? 'Agenda ›' : 'Voir ›'}</button>)}

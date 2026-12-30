@@ -31,6 +31,7 @@ with sync_playwright() as p:
     res['source en lien']=a.get_by_role('link').first.get_attribute('href')==A['jour'][0][3]
     a.get_by_role('button',name='Voir ce qui pèse').click(); res['fond déplié']=A['fond'][0][0] in a.inner_text()
     a.get_by_role('button',name='Masquer').click()
+    card('La tendance des indices').get_by_role('button',name='Voir').click(); pg.wait_for_timeout(400)
     res['tendances des indices']='CAC 40' in card('La tendance des indices').inner_text() and card('La tendance des indices').get_by_role('row').count()==len(A['indices'])+1
     shot('marche'); res['marché : pas de débordement']=not side()
     page_marche(pg,'Semaine'); pg.wait_for_timeout(500); res['pas dans la semaine']=card('L’actualité du jour').count()==0

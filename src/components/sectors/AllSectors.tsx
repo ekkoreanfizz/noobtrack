@@ -25,7 +25,7 @@ export default function AllSectors({ view, subs, period, picked, onPick }: { vie
   return (
     <section aria-label="Tout le détail">
       <p className="mb-3 text-[13px] text-ink-muted">Écart avec le marché {period.now}, en points, du secteur le plus devant au plus derrière. Clique sur une ligne pour voir sa courbe et les entreprises suivies.</p>
-      <div className="gap-4 lg:columns-2">
+      <div className="gap-4 lg:columns-2 min-[1800px]:columns-3">
         {lines.map((l) => {
           const gap = l.gaps[period.id]!.gap;
           const rows = (subs ?? []).filter((s) => s.sector === l.name && gapOf(s) !== undefined).sort((a, b) => gapOf(b)! - gapOf(a)!)

@@ -40,7 +40,7 @@ export default function EstateTab({ state, set }: { state: AppState; set: (fn: (
           </div>
         )}
       </section>
-      <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <DashCard label="Ta situation">
           <DashTitle title="Ta situation" right={asked && <button type="button" aria-expanded={edit} onClick={() => setEdit((v) => !v)} className={`text-[13px] ${link}`}>{edit ? 'Terminé' : 'Modifier'}</button>} />
           <div className="mt-1">

@@ -23,8 +23,8 @@ export default function AgendaList({ events }: { events: AgendaEvent[] }) {
               className={`rounded-full border-[1.5px] px-3 py-1 text-[12.5px] font-semibold ${filter === id ? 'border-transparent bg-[rgb(var(--band-1))] text-white' : 'border-line text-ink-muted hover:text-ink'}`}>{label}</button>
           ))}
         </div>} />
-      {(all ? weeks : weeks.slice(0, FIRST)).map((w) => (
-        <div key={w.monday} className="mt-4">
+      <div className="gap-10 min-[1800px]:columns-2">{(all ? weeks : weeks.slice(0, FIRST)).map((w) => (
+        <div key={w.monday} className="break-inside-avoid pt-4">
           <h3 className="text-[12.5px] font-semibold text-ink-muted">Semaine du {plainDay(w.monday)}</h3>
           {w.days.map((d) => (
             <div key={d.date} className="grid grid-cols-[92px_minmax(0,1fr)] gap-3 border-b border-line py-2 last:border-0">
@@ -42,7 +42,7 @@ export default function AgendaList({ events }: { events: AgendaEvent[] }) {
             </div>
           ))}
         </div>
-      ))}
+      ))}</div>
       {!weeks.length && <p className="mt-3 text-[13px] text-ink-muted">{filter === 'miens' ? 'Aucune date connue pour tes actions et ta watchlist dans les 6 prochains mois. Les ETF n’ont pas de résultats.' : 'Aucune date connue pour le moment.'}</p>}
       {weeks.length > FIRST && <button type="button" onClick={() => setAll((v) => !v)} className="mt-3 text-[13px] font-medium text-ink-muted underline hover:text-ink">{all ? 'Voir moins' : 'Voir les semaines suivantes'}</button>}
       <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-ink-muted">

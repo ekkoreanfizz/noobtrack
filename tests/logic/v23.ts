@@ -49,7 +49,7 @@ eq('un chiffre manque : pas d’avis', verdictOf('us', 'Santé', vals(1, 1)), nu
 
 const candles = { ...Object.fromEntries(Object.values(SECTOR_FUNDS.europe.funds).map((t) => [t, flat])), 'ERO.PA': flat, 'STN.PA': kink(-5, 8), 'STK.PA': kink(-5, 6), 'STP.PA': kink(5, -6) };
 const view = sectorView('europe', candles, null)!;
-eq('phrase', sectorSentence(view, '1M'), 'L’énergie et la Tech repartent. Les matériaux décrochent.');
+eq('phrase', sectorSentence(view, '1M'), 'L’énergie et la technologie repartent. Les matériaux décrochent.');
 eq('phrase : rien', sectorSentence(sectorView('europe', { ...candles, 'STN.PA': flat, 'STK.PA': flat, 'STP.PA': flat }, null)!, '1M'), 'Aucun secteur ne repart nettement. Aucun ne décroche nettement.');
 eq('fonds manquant signalé', sectorView('europe', { ...candles, 'STW.PA': undefined }, null)!.missing, ['Santé']);
 eq('sans le fonds du marché : rien', sectorView('europe', { 'STN.PA': flat }, null), null);

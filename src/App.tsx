@@ -263,7 +263,7 @@ function AppInner() {
             <button onClick={leaveDemo} className="btn-primary text-xs">Effacer l’exemple et commencer vide</button>
           </div>
         )}
-        <div className="mx-auto max-w-[1720px] px-4 pt-6 pb-28 md:px-10 md:pt-6 md:pb-4">
+        <div className="mx-auto max-w-[2080px] px-4 pt-6 pb-28 md:px-10 md:pt-6 md:pb-4">
           <UpdateBanner />
           <StorageAlert />
           <ErrorBoundary what="Cette page" on={tab}>
@@ -279,7 +279,7 @@ function AppInner() {
             {tab === 'agenda' && <Agenda state={state} go={go} />}
             {tab === 'resources' && <Resources state={state} set={set} />}
             {tab === 'employeeSavings' && <EmployeeSavings state={state} set={set} year={year} />}
-            {tab === 'realestate' && <RealEstate state={state} set={set} />}
+            {tab === 'realestate' && <RealEstate state={state} set={set} go={go} />}
             {tab === 'credits' && <Credits state={state} set={set} go={go} />}
             {tab === 'valuables' && <Valuables state={state} set={set} />}
             {tab === 'budget' && <Budget state={state} set={set} year={year} stateFor={stateFor} setYear={setYear} />}

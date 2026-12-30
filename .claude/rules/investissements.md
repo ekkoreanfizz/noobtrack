@@ -25,7 +25,7 @@ paths:
 - Actions rapides : renvoyées toutes les 100 ms jusqu'à ce que la page les prenne (`e.preventDefault()` dans chaque écouteur).
 
 ## Pays, secteurs, activités
-- Page de tous les comptes : « Tes comptes » (carte `comptes`), puis Secteurs, puis Pays, sur toute la largeur. Chaque compte montre son gain du jour (`dayGain`, « pas de cours du jour » plutôt qu'un faux 0 €) et son gain « Global » (mot d'Aubin), centrés sous leur nom. Un ordre choisi dans « Personnaliser » est respecté. Dans un compte : « Secteurs et pays » en une seule `FoldCard`, repliée ; le filtre des lignes ne change pas les secteurs.
+- Page de tous les comptes : « Tes comptes » (carte `comptes`), puis Secteurs et Pays côte à côte (Aubin, 30/12/2026). Carte des pays : `LIGHT` en clair, `DARK` en sombre (celle du sombre reste comme elle est, quatre autres rendus refusés). Chaque compte montre son gain du jour (`dayGain`, « pas de cours du jour » plutôt qu'un faux 0 €) et son gain « Global » (mot d'Aubin), centrés sous leur nom. Un ordre choisi dans « Personnaliser » est respecté. Dans un compte : « Secteurs et pays » en une seule `FoldCard`, repliée ; le filtre des lignes ne change pas les secteurs.
 - Double-clic sur un pays ou un secteur : ses titres dans la même bulle (`LinesBubble.tsx`), un ETF compté pour sa part.
 - `exposure.ts` (presets d'indices/fonds par ISIN avec source et date, `note` = info, `caveat` = vrai doute « à vérifier »), `continents.ts`.
 - Par priorité : collé à la main (`h.exposure`, `PasteBreakdown`) > indice du fonds (`fundIndex`, `src/indexFunds.ts` ; tous les secteurs GICS et pays, `server/indexFunds.ts`, pages SPDR de ssga.com, relu chaque semaine, jamais ses chiffres dans le dépôt) > fiche vérifiée (`INDEX_PRESETS`) > justETF (`h.fetched`, `server/justetf.ts` + `fundFetch.ts`, tous les 3 mois ; 4–5 premiers seulement).
@@ -49,8 +49,8 @@ paths:
 
 ## Gain et performance
 - `trackingStart(rows, pf)` (`netWorthPeriod.ts`) : la courbe et le gain partent après les jours de saisie (dernier saut > 10 % du 1er mois) ; ne prend pas une chute des marchés pour une saisie. Gain du mois hors versements : `gainThisMonth`.
-- `settled(rows, pf)` : les jours lus par la Vue d'ensemble et « Mon année ». Un bien, un objet, un crédit ou une épargne salariale saisi, corrigé ou effacé le 1er mois est compté depuis le premier jour (jours enregistrés jamais modifiés), les autres sauts coupent la courbe comme `trackingStart`.
-- Courbe d'un montant (patrimoine, Épargne, « Mon année », « Évolution détaillée ») : toujours `AmountCurve.tsx` + `curveScale.ts` : échelle en euros, un point par relevé jusqu'à 31, plus haut et plus bas nommés (sauf Vue d'ensemble, `noExtremes`), jamais de ligne arrondie.
+- `settled(rows, pf)` : les jours lus par la Vue d'ensemble et le Bilan. Un bien, un objet, un crédit ou une épargne salariale saisi, corrigé ou effacé le 1er mois est compté depuis le premier jour (jours enregistrés jamais modifiés), les autres sauts coupent la courbe comme `trackingStart`.
+- Courbe d'un montant (patrimoine, Épargne, « Évolution détaillée ») : toujours `AmountCurve.tsx` + `curveScale.ts` : échelle en euros, un point par relevé jusqu'à 31, plus haut et plus bas nommés (sauf Vue d'ensemble, `noExtremes`), jamais de ligne arrondie.
   Au moins 0,2 % du montant de bas en haut, pour que quelques euros ne fassent pas une pente.
 - Barres de montants par mois (Budget, Épargne salariale) : échelle à gauche par `barScale` (`curveScale.ts`), départ à zéro. Un `YAxis hide` n'est permis que si chaque barre porte son montant.
 - `investGain` additionne jour par jour ; garde toute variation, même forte, tant que rien n'a été saisi (`isMarket` : versements notés déduits, une ligne saisie ne peut pas faire perdre plus que son coût) ;

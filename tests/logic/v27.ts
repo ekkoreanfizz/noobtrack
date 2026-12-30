@@ -31,7 +31,6 @@ const snap = (date: string, total: number): NetWorthSnapshot => ({ date, total, 
 const base: AppState = { ...defaultYearState(2026), realEstateAssets: [], brokerOrders: [], dividends: [], holdings: [], brokerEnvelopes: [], savingsDeposits: [] };
 const full = yearStory(base, [snap('2025-12-31', 1000), snap('2026-01-31', 1100), snap('2026-02-28', 1400), snap('2026-03-31', 1500), snap('2026-12-31', 2000)], [], 2026, new Date(2026, 11, 31, 12));
 eq('année complète : écart', full.bilan.change, 1000);
-eq('courbe depuis le 31 décembre d’avant', full.curve[0].date, '2025-12-31');
 const best = yearStory(base, [snap('2025-12-31', 1000), snap('2026-01-31', 1040), snap('2026-02-28', 1300), snap('2026-03-31', 1310)], [], 2026, new Date(2026, 2, 31, 12));
 eq('plus gros mois', best.bestMonth?.month, 1);
 const late = yearStory(base, [snap('2026-12-09', 300), snap('2026-12-10', 9000), snap('2026-12-11', 9010), snap('2026-12-24', 9100)], [], 2026, new Date(2026, 11, 24, 12));

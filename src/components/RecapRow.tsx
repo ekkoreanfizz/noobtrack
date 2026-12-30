@@ -9,13 +9,13 @@ const ago = (iso: string) => {
 };
 
 /** Two lines (the reason, then company or market), with the day's articles folded under « Voir les articles ». */
-export default function RecapRow({ t, right }: { t: TwoLines; right?: React.ReactNode }) {
+export default function RecapRow({ t, right, title }: { t: TwoLines; right?: React.ReactNode; title?: string }) {
   const [open, setOpen] = useState(false);
   return (
     <div>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[14px] font-medium text-ink">{t.headline}</p>
+          <p title={title} className="text-[14px] font-medium text-ink">{t.headline}</p>
           {t.detail && <p className="mt-0.5 text-[13px] text-ink-muted">{t.detail}</p>}
         </div>
         {right}

@@ -379,7 +379,8 @@ export async function fetchChartQuote(yahooSymbol: string, originalTicker?: stri
     }
 
     // Change worked out in the exchange's currency (the previous close is in it), then put on the euro price.
-    const changePercent = futuresChange(yahooSymbol, meta) ?? (nativePrice != null && prevClose != null && prevClose > 0 ? ((nativePrice - prevClose) / prevClose) * 100 : null);
+    // A futures contract without Yahoo's own change shows none: its previous close here can be another contract's (gas, 30/12/2026: -22.9 % for -1.2 %).
+    const changePercent = yahooSymbol.endsWith("=F") ? futuresChange(yahooSymbol, meta) : (nativePrice != null && prevClose != null && prevClose > 0 ? ((nativePrice - prevClose) / prevClose) * 100 : null);
     const change = price != null && changePercent != null ? price - price / (1 + changePercent / 100) : null;
 
     return {

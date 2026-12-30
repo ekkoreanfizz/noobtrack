@@ -13,7 +13,7 @@ export interface Item { link: string; title: string; date: string; videoId?: str
 
 const SHOWN = 9;
 /** Someone who publishes every day must not push the others out. */
-const EACH = 3;
+const EACH = 6;
 const LABEL = 'rounded-full px-2 py-px text-[11.5px] font-medium';
 const day = (iso: string) => {
   const d = new Date(iso), of = (x: Date) => x.toDateString(), before = new Date();

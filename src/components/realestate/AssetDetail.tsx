@@ -6,10 +6,8 @@ import { DASH_FRAME } from '@/components/dashboard/DashCard';
 import SaveButton from '@/components/SaveButton';
 import { monthlyBalance, monthlyLines } from '@/components/realestate/figures';
 import { grouped, monthName, toNum } from '@/components/realestate/propertyForm';
-import { currentRemaining, loanSchedule } from '@/realEstate';
-import { loanPeriods, monthOf, monthsLeft } from '@/loanChange';
+import { currentRemaining } from '@/realEstate';
 import { lastPayment } from '@/loans';
-import { lengthText } from '@/prepay';
 import { appear } from '@/motion';
 
 const rate = (r: number) => `${fr(r, 2).replace(/,?0+$/, '') || '0'}\u00a0%`;
@@ -18,8 +16,10 @@ const signed = (n: number) => `${n >= 0 ? '+' : '−'}${eur(Math.abs(n))}`;
 const pill = 'rounded-full border-[1.5px] border-line-strong/60 bg-bg-card px-4 py-1.5 text-[13px] font-medium text-ink hover:bg-bg-hover';
 
 /** The property opened on the Immobilier page: its value (changed in place), its loan and what it costs or brings in each month. */
-export default function AssetDetail({ a, today, onValue, onEdit, onDelete, onSchedule, onLoanChange, onLoanBack }: {
-  a: RealEstateAsset; today: Date; onValue: (v: number) => void; onEdit: (fixCredit: boolean) => void; onDelete: () => void; onSchedule: () => void; onLoanChange: () => void; onLoanBack: () => void;
+export default function AssetDetail({ a, today, onValue, onEdit, onDelete, onCredit }: {
+  a: RealEstateAsset; today: Date; onValue: (v: number) => void; onEdit: (fixCredit: boolean) => void; onDelete: () => void;
+  /** Opens the page « Crédits », where the loan has its schedule and its changes. */
+  onCredit: () => void;
 }) {
   const box = useRef<HTMLElement>(null);
   useEffect(() => { if (box.current) appear([box.current]); }, []);
@@ -27,11 +27,8 @@ export default function AssetDetail({ a, today, onValue, onEdit, onDelete, onSch
   useEffect(() => setValue(grouped(a.estimatedValue)), [a.estimatedValue]);
   const due = currentRemaining(a, today), running = due > 0;
   const gain = a.purchasePrice > 0 ? a.estimatedValue - a.purchasePrice : null;
-  const end = lastPayment(a, today), left = monthsLeft(a, monthOf(today));
-  const periods = running ? loanPeriods(a, end, today) : [], total = periods.reduce((s, p) => s + p.months, 0);
+  const end = lastPayment(a, today);
   const lines = monthlyLines(a, today), balance = monthlyBalance(a, today);
-  const changes = a.pastLoans ?? [];
-  const canChange = left !== undefined;
   const typed = toNum(value);
   return (
     <section ref={box} aria-label={`Détail de ${a.name}`} className={`${DASH_FRAME} num grid gap-6 p-6`}>
@@ -41,7 +38,6 @@ export default function AssetDetail({ a, today, onValue, onEdit, onDelete, onSch
           <button type="button" onClick={() => onEdit(false)} className={pill}>Modifier</button>
           <RowMenu label={`Plus d’actions pour ${a.name}`} items={[
             ...(running ? [{ label: 'Corriger le capital restant dû', onClick: () => onEdit(true) }] : []),
-            ...(changes.length ? [{ label: 'Retirer le dernier changement de prêt', onClick: onLoanBack }] : []),
             { label: 'Supprimer le bien', danger: true, onClick: onDelete },
           ]} />
         </div>
@@ -63,27 +59,10 @@ export default function AssetDetail({ a, today, onValue, onEdit, onDelete, onSch
           )}
           {running && (
             <div className="mt-6">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-[15px] font-semibold text-ink">Le crédit</h3>
-                {canChange && <button type="button" onClick={onLoanChange} className={pill}>Mon prêt change</button>}
-              </div>
-              {total > 0 ? (
-                <>
-                  <div className="mt-3 flex gap-1">
-                    {periods.map((p, i) => (
-                      <div key={i} style={{ flexGrow: Math.max(p.months, total * 0.12) }} title={i < changes.length ? `${rate(p.rate)} jusqu’en ${monthName(changes[i].until)}, puis ${changes[i].how === 'rachat' ? 'rachat' : 'renégociation'}${changes[i].fees > 0 ? ` (${eur0(changes[i].fees)} de frais)` : ''}` : `Taux d’aujourd’hui : ${rate(p.rate)}`}
-                        className="relative grid h-[34px] basis-0 place-items-center overflow-hidden rounded-[9px] bg-bg-hover">
-                        <i className="absolute inset-y-0 left-0 bg-accent-teal/40 transition-[width] duration-500" style={{ width: `${p.done * 100}%` }} />
-                        <span className="relative whitespace-nowrap px-1 text-[13.5px] font-medium text-ink">{rate(p.rate)}</span>
-                      </div>
-                    ))}
-                  </div>
-                  <div className="mt-2 flex flex-wrap justify-between gap-x-3 text-[13px] text-ink-muted"><span>{monthName(periods[0].from)}</span>{left && <span>{lengthText(left)} encore</span>}<span>{monthName(end)}</span></div>
-                </>
-              ) : <p className="mt-2 text-[13.5px] text-ink-muted">Taux {rate(a.loanRate)}</p>}
-              <div className="mt-3 flex flex-wrap items-baseline justify-between gap-2 text-[13.5px]">
-                <span className="text-ink" title={a.creditCheckpoint ? `D’après ton tableau au ${dateFr(a.creditCheckpoint.date)}, puis calculé` : 'Calculé avec ton taux et ta mensualité'}>Reste <b className="font-medium">{eur0(due)}</b></span>
-                {loanSchedule(a) && <button type="button" onClick={onSchedule} className="font-medium text-brand hover:underline">Échéancier ›</button>}
+              <h3 className="text-[15px] font-semibold text-ink">Le crédit</h3>
+              <div className="mt-2 flex flex-wrap items-baseline justify-between gap-2 text-[13.5px]">
+                <span className="text-ink" title={a.creditCheckpoint ? `D’après ton tableau au ${dateFr(a.creditCheckpoint.date)}, puis calculé` : 'Calculé avec ton taux et ta mensualité'}>Reste <b className="font-medium">{eur0(due)}</b>{a.loanRate ? <> à <b className="font-medium">{rate(a.loanRate)}</b></> : null}{end && <span className="text-ink-muted">, jusqu’en {monthName(end)}</span>}</span>
+                <button type="button" onClick={onCredit} className="font-medium text-brand hover:underline">Voir le crédit ›</button>
               </div>
             </div>
           )}

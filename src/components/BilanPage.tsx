@@ -13,7 +13,7 @@ import { useChartColors } from '@/theme';
 import { DASH_FRAME } from '@/components/dashboard/DashCard';
 import BilanHero from '@/components/bilan/BilanHero';
 import PostsTable from '@/components/bilan/PostsTable';
-import YearStoryPage from '@/components/bilan/YearStoryPage';
+import YearCards from '@/components/bilan/YearCards';
 import PageTabs from '@/components/PageTabs';
 import { markReportSeen, readAutomations, readyMonth } from '@/automations';
 import { usePrinting } from '@/usePrinting';
@@ -36,19 +36,18 @@ function useYearView({ state, year: currentYear, stateFor }: Props, year: number
   }, [state, year, currentYear, stateFor]);
 }
 
-type Tab = 'month' | 'year' | 'story';
+type Tab = 'month' | 'year';
 
 /** Two cards side by side; a card alone takes the whole line. On paper, one under the other. */
 const PAIR = 'grid grid-cols-1 gap-4 lg:grid-cols-2 print:block print:space-y-4 print:!break-inside-auto [&>*]:min-w-0 [&>:only-child]:col-span-full';
 
-/** The page « Bilan » in three tabs: a month, a year, and « Mon année » on one page. */
+/** The year on a wide window: three cards on a line. */
+const TRIO = `${PAIR} min-[1800px]:grid-cols-[minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(0,1fr)]`;
+
+/** The page « Bilan » in two tabs: a month, a year. */
 export default function BilanPage(props: Props) {
-  const { year: currentYear, years = [currentYear] } = props;
   const [tab, setTab] = useState<Tab>('month');
-  const [storyOf, setStoryOf] = useState(() => storyYear(years));
-  const view = useYearView(props, storyOf);
-  const tabs = <div className="no-print mt-3"><PageTabs label="Bilan" tabs={[{ id: 'month', label: 'Mois' }, { id: 'year', label: 'Année' }, { id: 'story', label: `Mon année ${storyOf}` }]} value={tab} onChange={(t: Tab) => { setTab(t); document.getElementById('main-scroll')?.scrollTo({ top: 0 }); }} /></div>;
-  if (tab === 'story') return <YearStoryPage state={view} year={storyOf} years={years} onYear={setStoryOf} tabs={tabs} />;
+  const tabs = <div className="no-print mt-3"><PageTabs label="Bilan" tabs={[{ id: 'month', label: 'Mois' }, { id: 'year', label: 'Année' }]} value={tab} onChange={(t: Tab) => { setTab(t); document.getElementById('main-scroll')?.scrollTo({ top: 0 }); }} /></div>;
   return <Period {...props} mode={tab} tabs={tabs} />;
 }
 
@@ -61,7 +60,9 @@ function Period({ mode, tabs, ...props }: Props & { mode: 'month' | 'year'; tabs
   // The first days of a month, the month just over comes first: its report is ready.
   const [ready] = useState(() => { const ym = readAutomations().monthly ? readyMonth(snaps) : null; return ym && years.includes(Number(ym.slice(0, 4))) ? ym : null; });
   useEffect(() => { if (ready) markReportSeen(ready); }, [ready]);
-  const [year, setYear] = useState(ready ? Number(ready.slice(0, 4)) : currentYear);
+  // « Année » opens on the year just over until the end of March; a year picked by hand holds for both tabs.
+  const [picked, setPicked] = useState(() => ({ month: ready ? Number(ready.slice(0, 4)) : currentYear, year: storyYear(years) }));
+  const year = picked[mode];
   const view = useYearView(props, year);
   const cc = useChartColors();
   const today = new Date();
@@ -116,7 +117,7 @@ function Period({ mode, tabs, ...props }: Props & { mode: 'month' | 'year'; tabs
             {mode === 'month' && <button aria-label="Mois suivant" disabled={month >= lastMonth} onClick={() => setMonth(month + 1)} className="no-print grid h-7 w-7 place-items-center rounded-full bg-white/10 hover:bg-white/20 disabled:opacity-30"><ChevronRight size={16} /></button>}
             {years.length > 1 && (
               <select aria-label="Année du bilan" title="Choisir l’année du bilan" value={year}
-                onChange={(e) => { const y = Number(e.target.value); setYear(y); setMonth(y === today.getFullYear() ? today.getMonth() : 11); }}
+                onChange={(e) => { const y = Number(e.target.value); setPicked({ month: y, year: y }); setMonth(y === today.getFullYear() ? today.getMonth() : 11); }}
                 className="no-print ml-1 rounded-full border border-white/25 bg-white/10 px-2 py-0.5 text-xs text-white">
                 {[...years].sort((a, b) => b - a).map((y) => <option key={y} value={y} className="text-ink">{y}</option>)}
               </select>
@@ -125,7 +126,7 @@ function Period({ mode, tabs, ...props }: Props & { mode: 'month' | 'year'; tabs
         )} />
       {b.change !== null && b.partialFrom && <p className="-mt-2 text-xs text-ink-muted">L’historique commence le {b.partialFrom.split('-').reverse().join('/')} : le bilan part de ce jour-là.</p>}
 
-      <div className={PAIR}>
+      <div className={mode === 'year' ? TRIO : PAIR}>
       {b.posts.length > 0 && <PostsTable posts={b.posts} from={b.partialFrom ? shortDate(b.partialFrom) : `Au 1er ${MONTHS[mode === 'month' ? month : 0]}`} to={shortDate(b.to)} />}
 
       {(() => {
@@ -134,9 +135,10 @@ function Period({ mode, tabs, ...props }: Props & { mode: 'month' | 'year'; tabs
         const gain = pf.length ? investGain(state, pf, p0 && p0.date < from ? p0.date : from, b.to) : null;
         return <BilanInvest state={state} from={from} to={b.to} gain={gain} startValue={p0?.value ?? null} dividends={b.dividends} fees={b.fees} />;
       })()}
+      {mode === 'year' && <YearCards state={view} year={year} part="saving" />}
       </div>
 
-      <div className={PAIR}>
+      <div className={mode === 'year' ? TRIO : PAIR}>
       {mode === 'year' && b.months && b.months.some((m) => m.change !== null) && (
         <section className={`${card} px-6 py-4`}>
           <h2 className="pb-1 text-[15px] font-semibold text-ink">Patrimoine mois par mois</h2>
@@ -192,6 +194,7 @@ function Period({ mode, tabs, ...props }: Props & { mode: 'month' | 'year'; tabs
           </div>
         </div>
       </section>
+      {mode === 'year' && <YearCards state={view} year={year} part="next" />}
       </div>
     </div>
   );
