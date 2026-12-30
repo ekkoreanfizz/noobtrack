@@ -15,6 +15,7 @@ paths:
 ## Style et bandeaux
 - Bandeau `rgb(var(--band-0..3))` + `--band-side` (menu) dans `index.css`, suivant la couleur (`.accent-*`, couleur libre calculée dans `theme.tsx`) ; cartes `DASH_FRAME` (et `.card`), boutons `.btn` arrondis,
   fenêtres `Modal` à en-tête coloré. PC seulement, pas de version téléphone. Bandeau d'accueil : `dashboard/DashHero`.
+- Menu : « Vue d'ensemble » seule dans son cadre, sans titre, au-dessus de Patrimoine, Investir et Suivi (demande d'Aubin, 30/12/2026).
 - Tout grand cadre de haut de page porte `page-band` (hauteur commune dans `index.css`, dès 1024 px), ses cases portent `band-foot` (posées en bas), sa colonne est en `flex flex-col` et son graphique en `flex-1`.
   Contrôlé par `tests/e2e/hauteurs_ui.py`.
 - Classe `.amount-boxes` (`index.css`) pour toute rangée de cases avec des montants. Test `debordements_ui.py` (détecteur `debords.py`).

@@ -31,8 +31,8 @@ export type QuickAction = 'order' | 'deposit' | 'expense' | 'refresh' | 'addSavi
 export const QUICK_ACTION_EVENT = 'noobtrack:quick-action';
 
 const LINKS: { id: TabId; label: string; icon: typeof LayoutDashboard; group?: string }[] = [
-  { id: 'dashboard', label: 'Vue d’ensemble', icon: LayoutDashboard, group: 'Patrimoine' },
-  { id: 'savings', label: 'Épargne', icon: PiggyBank },
+  { id: 'dashboard', label: 'Vue d’ensemble', icon: LayoutDashboard },
+  { id: 'savings', label: 'Épargne', icon: PiggyBank, group: 'Patrimoine' },
   { id: 'investments', label: 'Investissements', icon: TrendingUp },
   { id: 'employeeSavings', label: 'Épargne salariale', icon: Building2 },
   { id: 'realestate', label: 'Immobilier', icon: Home },
@@ -95,7 +95,7 @@ function BackupReminder({ compact = false }: { compact?: boolean }) {
   );
 }
 
-/** The pages in their groups (Patrimoine, Investir, Suivi): a group starts at the link that names it. */
+/** The pages in their groups (Patrimoine, Investir, Suivi): a group starts at the link that names it. « Vue d’ensemble », above them all, has no title. */
 function groups() {
   const out: { title: string; links: typeof LINKS }[] = [];
   for (const l of LINKS) {
@@ -126,8 +126,8 @@ export default function Sidebar({ tab: shown, setTab, hints }: { tab: TabId; set
         {headNow() && <button type="button" onClick={() => void lock('demande')} title="Verrouiller" aria-label="Verrouiller l’appli" className="grid h-8 w-8 shrink-0 place-items-center rounded-[10px] text-white hover:bg-white/10"><Lock size={15} /></button>}</div>
       <nav aria-label="Navigation principale" className="flex flex-1 flex-col gap-3 overflow-y-auto">
         {groups().map((g) => (
-          <section key={g.title} aria-label={g.title} className="shrink-0 overflow-hidden rounded-2xl border-[1.5px] border-white/[0.13] bg-white/[0.05] shadow-[0_2px_0_#2a1c12]">
-            <h2 className="border-b-[1.5px] border-white/[0.13] bg-white/[0.11] px-[18px] py-2 text-[13px] font-medium text-[#e9dccd]">{g.title}</h2>
+          <section key={g.title} aria-label={g.title || undefined} className="shrink-0 overflow-hidden rounded-2xl border-[1.5px] border-white/[0.13] bg-white/[0.05] shadow-[0_2px_0_#2a1c12]">
+            {g.title && <h2 className="border-b-[1.5px] border-white/[0.13] bg-white/[0.11] px-[18px] py-2 text-[13px] font-medium text-[#e9dccd]">{g.title}</h2>}
             <div className="flex flex-col gap-1 p-1.5">{g.links.map(link)}</div>
           </section>
         ))}
