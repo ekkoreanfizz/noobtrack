@@ -1,7 +1,6 @@
-- Vue d'ensemble : placée tout en haut du menu. « Ta journée » montre plus de titres et le cadre brun prend moins de place sur un grand écran
-- Fiche d'un titre : un bouton « Liste » ouvre tes autres titres à gauche, pour passer de l'un à l'autre. Fermé au départ
-- Cours : relus toutes les 30 minutes quand la bourse est ouverte. Le rythme se change dans Réglages, onglet Automatismes
-- Crédits : avec un seul crédit, la page montre la part remboursée, la prochaine mensualité et ce qu'il reste à payer en intérêts et en assurance
-- Épargne, Mes titres, Budget et Fiscalité : pages allégées, avec moins de texte
-- Budget : un dépassement s'affiche en rouge, avec son montant
-- Marché : une variation de 0 % n'est plus en vert
+- Fiche d'un titre : en passant d'un titre à l'autre, la fenêtre et la liste ne clignotent plus, seul le contenu change
+- Vue d'ensemble : « Ta journée » montre les 8 titres qui ont le plus compté sur un grand écran, et « Afficher plus » ouvre les autres. Les noms d'ETF écrits en majuscules sont raccourcis
+- Budget : la part de tes revenus en % pour les dépenses fixes, les dépenses courantes et l'épargne
+- Épargne : le montant et le % de chaque livret sont de retour dans le cadre du haut
+- Avenir : tes réponses et ton épargne pour la retraite sont l'une au-dessus de l'autre, à côté de la courbe
+- Les boutons « + Ajouter » un livret, un compte, un plan ou un objet sont bien visibles
