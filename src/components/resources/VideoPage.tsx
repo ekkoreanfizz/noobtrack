@@ -36,7 +36,7 @@ function PartChart({ at, part, mine, onFollow, state, set }: { at: string | null
 }
 
 /** A video open in the app: the player, its summary and titles (or its parts) beside it, the chart below. */
-export default function VideoPage({ video, summaries, mine, pasted, state, set }: { video: Release; summaries: VideoSummary[]; mine: ReturnType<typeof useMine>; pasted: ReturnType<typeof usePasted>; state: AppState; set: Set }) {
+export default function VideoPage({ video, first, summaries, mine, pasted, state, set }: { video: Release; /** The title to open on. */ first?: string; summaries: VideoSummary[]; mine: ReturnType<typeof useMine>; pasted: ReturnType<typeof usePasted>; state: AppState; set: Set }) {
   const v = useVideo(state, video, mine.own, summaries, pasted);
   // A summary is announced only where one is to come.
   const told = summaries.some((s) => s.id === video.videoId) || (isSummed(video) && isRecent(video.date, 14)) ? summaries.filter((s) => s.channel === video.channel.name) : [];
@@ -48,7 +48,7 @@ export default function VideoPage({ video, summaries, mine, pasted, state, set }
     const n = `${v.titles.length} titre${v.titles.length > 1 ? 's' : ''}`;
     const moments: Moment[] = v.titles.map((t) => ({ key: seenKey(video, t), name: (t.symbol && mine.nameOf(t.symbol)) || t.name, symbol: t.symbol, tie: mine.tie(t.symbol), at: t.at, time: t.time }));
     return (
-      <PlayerView key="t" summaries={told} video={video} moments={moments} short={n} heading={`${n} dans cette vidéo`} foot={v.pasted && <button type="button" onClick={v.forget} className="font-medium text-brand hover:underline">Revenir aux parties de la vidéo</button>}>
+      <PlayerView key="t" first={first ? moments.find((x) => x.symbol === first) : undefined} summaries={told} video={video} moments={moments} short={n} heading={`${n} dans cette vidéo`} foot={v.pasted && <button type="button" onClick={v.forget} className="font-medium text-brand hover:underline">Revenir aux parties de la vidéo</button>}>
         {(m) => <TitleChart symbol={m.symbol} name={m.name} tie={m.tie} plain={!!m.symbol && isMarket(m.symbol)} onFollow={mine.follow} state={state} set={set} />}
       </PlayerView>
     );
