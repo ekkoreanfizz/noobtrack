@@ -161,7 +161,7 @@ export default function EmployeeSavings({ state, set, year }: { state: AppState;
                   <div className="flex min-w-0 items-center gap-2">
                     <span aria-hidden="true" className={`shrink-0 ${retire ? 'text-accent-blue' : 'text-accent-teal'}`}><Icon size={18} /></span>
                     <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2"><h2 className="text-base font-semibold text-ink">{p.name}</h2>{p.name !== p.kind && <span className="rounded-full bg-bg-hover px-2 py-px text-[11px] font-medium text-ink-muted">{p.kind}</span>}</div>
+                      <div className="flex flex-wrap items-center gap-2"><h2 className="text-[15px] font-semibold text-ink">{p.name}</h2>{p.name !== p.kind && <span className="rounded-full bg-bg-hover px-2 py-px text-[11px] font-medium text-ink-muted">{p.kind}</span>}</div>
                       <div className="num text-[13px] text-ink-muted">{[p.manager && `chez ${p.manager}`, p.balanceDate && `relevé du ${dateFr(p.balanceDate)}`].filter(Boolean).join(' · ')}</div>
                     </div>
                   </div>

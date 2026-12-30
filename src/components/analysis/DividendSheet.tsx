@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { AppState } from '@/types';
 import type { LineDividend, Tone } from '@/dividendStats';
 import { tagsFor } from '@/dividendStats';
+import { DASH_FRAME } from '@/components/dashboard/DashCard';
 import { DecimalInput, toDot } from '@/components/ui';
 import { eur, fr } from '@/format';
 
@@ -22,16 +23,17 @@ export default function DividendSheet({ line, set }: { line: LineDividend; set: 
   const max = Math.max(...line.years.map((y) => y.amount), line.thisYear, 1e-9);
   const pea = line.kind === 'PEA' || line.kind === 'PEA-PME';
   const none = line.perShare12 <= 0 && !line.years.some((y) => y.amount > 0);
+  const years = !none && line.years.length > 0;
   const cur = new Date().getFullYear();
   return (
-    <div className="mx-auto max-w-2xl">
+    <div>
       <p className="text-[13px] text-ink-muted">Ce dividende est-il intéressant ?</p>
       {none ? (
         <p className="mt-4 rounded-lg bg-bg-hover px-3 py-3 text-[13px] text-ink-muted">Aucun dividende versé ces 10 dernières années d’après Yahoo Finance. Si c’est un ETF capitalisant, c’est normal : il réinvestit ses dividendes dans son cours.</p>
       ) : (
         <>
           {tags.length > 0 && <div className="mt-3 flex flex-wrap gap-2">{tags.map((t) => <span key={t.label} title={t.hint} className={`rounded-full px-2 py-1 text-xs font-medium ${toneCls[t.tone]}`}>{t.label}</span>)}</div>}
-          <div className="num mt-3 grid grid-cols-2 gap-2">
+          <div className="num mt-3 grid grid-cols-2 gap-3 xl:grid-cols-4">
             <div className="rounded-lg bg-bg-hover px-3 py-2" title="Dividendes des 12 derniers mois ÷ cours actuel">
               <div className="text-xs text-ink-muted">Rendement au cours</div><div className="text-[17px] font-medium text-ink">{pct(line.yieldPct)}</div>
               <div className="text-xs text-ink-muted">{eur(line.perShare12)} ÷ {eur(line.price)}</div></div>
@@ -46,27 +48,29 @@ export default function DividendSheet({ line, set }: { line: LineDividend; set: 
               <div className={`text-[17px] font-medium ${line.totalReturnPct === null ? 'text-ink' : line.totalReturnPct >= 0 ? 'text-gain' : 'text-accent-red'}`}>{line.totalReturnPct === null ? '—' : `${line.totalReturnPct >= 0 ? '+' : ''}${fr(line.totalReturnPct, 1)}\u00a0%`}</div>
               <div className="text-xs text-ink-muted">cours + {eur(line.received)} de dividendes notés</div></div>
           </div>
-          {line.years.length > 0 && (
-            <div className="mt-4">
-              <div className="text-xs text-ink-muted">Dividende par action, année par année{line.toEur === 1 ? '' : ' (devise de cotation)'}</div>
-              <div className="mt-2 flex h-16 items-end gap-1" role="img" aria-label="Dividende par action par année">
-                {line.years.map((y) => <div key={y.year} title={`${y.year} : ${fr(y.amount, 2)}${y.special ? `, dont ${fr(y.special, 2)} exceptionnel` : ''}`} className="flex-1 rounded-t-sm bg-brand/70" style={{ height: `${Math.max(2, (y.amount / max) * 100)}%` }} />)}
-                {line.thisYear > 0 && <div title={`${cur} (en cours) : ${fr(line.thisYear, 2)}`} className="flex-1 rounded-t-sm bg-brand/25" style={{ height: `${Math.max(2, (line.thisYear / max) * 100)}%` }} />}
-              </div>
-              <div className="num mt-0.5 flex justify-between text-[11px] text-ink-faint"><span>{line.years[0].year}</span><span>{line.thisYear > 0 ? `${cur} (en cours)` : line.years[line.years.length - 1].year}</span></div>
-            </div>
-          )}
         </>
       )}
-      <div className="mt-4 border-t border-line pt-3">
-        <label className="block" title="Part du bénéfice que la société reverse en dividende. On la trouve sur la fiche du titre chez Boursorama ou Zonebourse (taux de distribution).">
-          <span className="text-[13px] text-ink">Taux de distribution <span className="text-xs text-ink-muted">· à remplir toi-même (Boursorama, Zonebourse…)</span></span>
-          <div className="mt-2 flex items-center gap-2">
-            <DecimalInput value={payout} onChange={(e) => setPayout(e.target.value)} onBlur={savePayout} placeholder="—" className="input-base num w-20 text-right" aria-label="Taux de distribution en %" />
-            <span className="text-sm text-ink-muted">%</span>
-            {payoutRatio !== null && <span className="text-xs text-ink-muted">{payoutRatio <= 70 ? 'moins de 70 % : de la marge' : payoutRatio <= 100 ? 'entre 70 et 100 % : peu de marge' : 'plus de 100 % : plus que le bénéfice'}</span>}
+      <div className={`mt-4 grid gap-4 ${years ? 'lg:grid-cols-2' : ''}`}>
+        {years && (
+          <div className={`${DASH_FRAME} p-4`}>
+            <div className="text-xs text-ink-muted">Dividende par action, année par année{line.toEur === 1 ? '' : ' (devise de cotation)'}</div>
+            <div className="mt-2 flex h-28 items-end gap-1" role="img" aria-label="Dividende par action par année">
+              {line.years.map((y) => <div key={y.year} title={`${y.year} : ${fr(y.amount, 2)}${y.special ? `, dont ${fr(y.special, 2)} exceptionnel` : ''}`} className="flex-1 rounded-t-sm bg-brand/70" style={{ height: `${Math.max(2, (y.amount / max) * 100)}%` }} />)}
+              {line.thisYear > 0 && <div title={`${cur} (en cours) : ${fr(line.thisYear, 2)}`} className="flex-1 rounded-t-sm bg-brand/25" style={{ height: `${Math.max(2, (line.thisYear / max) * 100)}%` }} />}
+            </div>
+            <div className="num mt-0.5 flex justify-between text-[11px] text-ink-faint"><span>{line.years[0].year}</span><span>{line.thisYear > 0 ? `${cur} (en cours)` : line.years[line.years.length - 1].year}</span></div>
           </div>
-        </label>
+        )}
+        <div className={`${DASH_FRAME} p-4`}>
+          <label className="block" title="Part du bénéfice que la société reverse en dividende. On la trouve sur la fiche du titre chez Boursorama ou Zonebourse (taux de distribution).">
+            <span className="text-[13px] text-ink">Taux de distribution <span className="text-xs text-ink-muted">· à remplir toi-même (Boursorama, Zonebourse…)</span></span>
+            <div className="mt-2 flex items-center gap-2">
+              <DecimalInput value={payout} onChange={(e) => setPayout(e.target.value)} onBlur={savePayout} placeholder="—" className="input-base num w-20 text-right" aria-label="Taux de distribution en %" />
+              <span className="text-sm text-ink-muted">%</span>
+              {payoutRatio !== null && <span className="text-xs text-ink-muted">{payoutRatio <= 70 ? 'moins de 70 % : de la marge' : payoutRatio <= 100 ? 'entre 70 et 100 % : peu de marge' : 'plus de 100 % : plus que le bénéfice'}</span>}
+            </div>
+          </label>
+        </div>
       </div>
       <p className="mt-3 text-[11.5px] text-ink-faint">Calculé avec l’historique des dividendes de Yahoo Finance, ton PRU et ton compte. Règles affichées au survol des étiquettes : ni avis ni conseil.</p>
     </div>

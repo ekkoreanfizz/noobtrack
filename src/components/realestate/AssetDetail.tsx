@@ -33,7 +33,7 @@ export default function AssetDetail({ a, today, onValue, onEdit, onDelete, onCre
   return (
     <section ref={box} aria-label={`Détail de ${a.name}`} className={`${DASH_FRAME} num grid gap-6 p-6`}>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold text-ink">{a.name}</h2>
+        <h2 className="text-[15px] font-semibold text-ink">{a.name}</h2>
         <div className="flex items-center gap-2">
           <button type="button" onClick={() => onEdit(false)} className={pill}>Modifier</button>
           <RowMenu label={`Plus d’actions pour ${a.name}`} items={[

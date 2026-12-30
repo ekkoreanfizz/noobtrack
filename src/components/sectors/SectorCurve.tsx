@@ -2,9 +2,12 @@ import { useMemo } from 'react';
 import type { Candle } from '@/priceStats';
 import { dayMonth } from '@/chartDates';
 import { SECTOR_PERIODS, sectorCurve, type PeriodDef } from '@/sectorMoves';
+import { useWidth } from '@/useWidth';
 import { signed } from '@/components/sectors/RotationMap';
 
-const X0 = 46, X1 = 650, Y0 = 10, Y1 = 170;
+const X0 = 46, H = 194, Y0 = 10, Y1 = 170;
+/** Room kept on the right for the two names. */
+const NAMES = 130;
 const WEEK = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
 const month = (iso: string) => dayMonth(iso).split('\u00a0')[1];
 
@@ -24,6 +27,7 @@ export function timeTicks(dates: string[], days: number): { date: string; label:
 /** The sector and the whole market since the start of the period, with % on the left and time below. */
 export default function SectorCurve({ pts, market, period, name }: { pts: Candle[]; market: Candle[]; period: PeriodDef; name: string }) {
   const curve = useMemo(() => sectorCurve(pts, market, period.days), [pts, market, period.days]);
+  const [box, W] = useWidth(780), X1 = W - NAMES;
   if (curve.length < 2) return <p className="py-6 text-[13px] text-ink-muted">Pas assez de cours pour cette période.</p>;
   const all = [0, ...curve.flatMap((c) => [c.sector, c.market])];
   const min = Math.min(...all), max = Math.max(...all);
@@ -39,7 +43,8 @@ export default function SectorCurve({ pts, market, period, name }: { pts: Candle
   if (Math.abs(ys - ym) < 17) { const mid = (ys + ym) / 2, side = ys <= ym ? -1 : 1; ys = mid + side * 8.5; ym = mid - side * 8.5; }
   const axis = 'fill-ink-muted text-[11.5px]';
   return (
-    <svg viewBox="0 0 780 194" width="100%" className="num" role="img" aria-label={`${name}\u00a0: ${signed(end.sector)}\u00a0% ${period.now}, marché ${signed(end.market)}\u00a0%`}>
+    <div ref={box}>
+    <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={H} className="num block" role="img" aria-label={`${name}\u00a0: ${signed(end.sector)}\u00a0% ${period.now}, marché ${signed(end.market)}\u00a0%`}>
       {levels.map((v) => (
         <g key={v}>
           <line x1={X0} x2={X1} y1={Y(v)} y2={Y(v)} className={v === 0 ? 'stroke-line-strong' : 'stroke-line-soft'} />
@@ -57,6 +62,7 @@ export default function SectorCurve({ pts, market, period, name }: { pts: Candle
       <text x={X1 + 8} y={ys + 4} className="fill-ink text-[12.5px] font-medium">{name.length > 9 ? 'Secteur' : name} {signed(end.sector)}{'\u00a0'}%</text>
       <text x={X1 + 8} y={ym + 4} className={axis}>Marché {signed(end.market)}{'\u00a0'}%</text>
     </svg>
+    </div>
   );
 }
 

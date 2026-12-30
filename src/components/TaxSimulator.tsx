@@ -96,18 +96,16 @@ function Simulator({ state, set, go, onReturn }: Props & { onReturn: () => void 
 
   return (
     <div className="mx-auto flex max-w-page flex-col gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="font-display text-[22px] font-semibold text-ink">Fiscalité</h1>
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="font-display text-[22px] font-semibold text-ink">Fiscalité</h1>
         <div className="flex flex-wrap items-center gap-2">
-        <button onClick={() => go?.('settings')} className="inline-flex items-center gap-2 rounded-full border border-line bg-bg-card px-3 py-2 text-[13px] text-ink hover:bg-bg-hover"
+        <button onClick={() => go?.('settings')} className="inline-flex items-center gap-2 rounded-full border border-line bg-bg-card px-3 py-1.5 text-[13px] text-ink hover:bg-bg-hover"
           title={voted ? `Barème ${params.paramsYear} du budget voté le 18 décembre 2026. Le Conseil constitutionnel doit encore rendre sa décision.` : undefined}>
           <span className={`h-2 w-2 rounded-full ${ratesOk ? 'bg-gain' : 'bg-accent-amber'}`} />
           {!ratesOk ? 'Des taux sont à mettre à jour' : voted ? `Barème ${params.paramsYear} voté, publication attendue` : `Barème ${params.paramsYear ?? year} · vérifié le ${verifiedAt}`}
           <span className="font-medium text-brand">Détails</span>
         </button>
-        <button onClick={onReturn} className="btn-primary">Préparer ma déclaration</button>
+        <button onClick={onReturn} className="btn-primary py-1.5 text-[13px]">Préparer ma déclaration</button>
         </div>
       </div>
 

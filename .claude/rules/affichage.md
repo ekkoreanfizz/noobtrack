@@ -20,6 +20,7 @@ paths:
 - Classe `.amount-boxes` (`index.css`) pour toute rangée de cases avec des montants. Test `debordements_ui.py` (détecteur `debords.py`).
 
 - Style de toute l'appli (validé le 28/12/2026) : gras (`font-semibold`) pour les grands montants, les titres de carte et les totaux seulement, `font-medium` ailleurs ; espaces 4, 8, 12, 16, 24 px (24 entre les blocs et dans les cartes, 16 entre les cartes d'une rangée) ;
+  titre de carte toujours en `text-[15px] font-semibold`, boutons à côté du titre de page en `py-1.5 text-[13px]` (sinon le titre descend) ;
   pas de trait sous un titre de carte, icônes sans carré de couleur, pas de « · » dans les titres. Vue d'ensemble : un montant donné par une carte n'est pas répété dans le bandeau (`CARDS`, `DashHero`).
 
 ## Fenêtres (règle validée par Aubin le 27/12/2026)
@@ -42,6 +43,7 @@ paths:
 - Zoom automatique de toute l'appli `src/uiZoom.ts` (`uiZoomFor(w,h)` = largeur/1440 bornée par hauteur/820, 0,8–1,4 ; `zoom` + `--ui-zoom` sur <html>) : hauteurs en vh → `calc(Nvh/var(--ui-zoom,1))`,
   positions écran (getBoundingClientRect, clientX) → diviser par `currentUiZoom()` (RowMenu, ExposureMap).
 - `ZoomControl` (en bas de `Sidebar`), 70 à 130 % **du zoom automatique** (`setUserZoom`, clé `noobtrack-zoom`) ; test `tests/e2e/zoom_ui.py [largeur hauteur]`.
+- Dessin SVG avec des textes : le dessiner à la largeur réelle de sa carte (`useWidth`), jamais un `viewBox` fixe étiré à 100 % (les textes suivraient la carte, pas le zoom). Les onglets de la fiche d'un titre ont la largeur des pages (`max-w-page`).
 
 ## « Personnaliser »
 - Colonne à côté de la page (`CustomPanel` : lignes à glisser, interrupteurs, Annuler, Ordre d'origine), même composant `CustomCards` pour Vue d'ensemble, Marché et Mes comptes ; `html[data-perso]` réserve la place.

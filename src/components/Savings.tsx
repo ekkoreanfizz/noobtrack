@@ -222,7 +222,7 @@ export default function Savings({ state, set, year, go }: { state: AppState; set
                   <div className="flex items-center gap-2">
                     <span aria-hidden="true" className="shrink-0" style={{ color: cardColor(i) }}><PiggyBank size={18} /></span>
                     <div>
-                    <h2 className="text-base font-semibold text-ink">{a.name}</h2>
+                    <h2 className="text-[15px] font-semibold text-ink">{a.name}</h2>
                     <div className="num text-[13px] text-ink-muted">{pct(a.rate)} %{regulated ? ' net · réglementé' : a.presetKey === 'pel' ? ` brut${a.openedOn ? ` · ouvert le ${dateFr(a.openedOn)}` : ''}` : ''}{interestOf(a) >= 0.5 && <span title="Au taux d’aujourd’hui, sur le solde d’aujourd’hui"> · <span className="text-gain">≈ +{eur0(interestOf(a))} par an</span></span>}</div>
                     </div>
                   </div>

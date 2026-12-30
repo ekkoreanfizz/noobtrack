@@ -1,9 +1,10 @@
 import { DASH_FRAME } from '@/components/dashboard/DashCard';
 import { fr } from '@/format';
 import { SECTORS } from '@/sectorFunds';
+import { useWidth } from '@/useWidth';
 import type { PeriodDef, SectorView } from '@/sectorMoves';
 
-const W = 1000, H = 470, L = 36, R = 14, T = 26, B = 34;
+const L = 36, R = 14, T = 26, B = 34;
 type Box = [number, number, number, number];
 const hit = (a: Box, b: Box) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
 /** Places tried for a name around its point: right, left, above, below, the corners, then a line further. */
@@ -14,6 +15,7 @@ const up5 = (v: number) => Math.max(5, Math.ceil(v / 5) * 5);
 
 /** The four corners: up = ahead of the market now, right = ahead over the period before. */
 export default function RotationMap({ view, period, picked, onPick }: { view: SectorView; period: PeriodDef; picked: string; onPick: (n: string) => void }) {
+  const [frame, W] = useWidth(1000), H = Math.round(Math.max(380, Math.min(470, W * 0.47)));
   const pts = view.lines.flatMap((l) => { const g = l.gaps[period.id]; return g ? [{ name: l.name, short: SECTORS[l.name].short, ...g }] : []; }).sort((a, b) => b.gap - a.gap);
   const mx = up5(Math.max(...pts.map((p) => Math.abs(p.before))) * 1.3), my = up5(Math.max(...pts.map((p) => Math.abs(p.gap))) * 1.15);
   const hx = mx >= 20 ? 10 : 5, hy = my >= 15 ? 10 : my >= 10 ? 5 : 3;
@@ -33,7 +35,8 @@ export default function RotationMap({ view, period, picked, onPick }: { view: Se
     <section aria-label="La carte des rotations" className={`${DASH_FRAME} px-6 py-4`}>
       <h2 className="text-[15px] font-semibold text-ink">La carte des rotations</h2>
       <p className="mt-0.5 text-[13px] text-ink-muted">En haut : devant le marché {period.now}. À droite : devant {period.before}.</p>
-      <svg viewBox={`0 0 ${W} ${H}`} width="100%" className="num" role="img" aria-label="Chaque secteur placé selon son écart avec le marché, sur la période et sur celle d’avant">
+      <div ref={frame}>
+      <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={H} className="num block" role="img" aria-label="Chaque secteur placé selon son écart avec le marché, sur la période et sur celle d’avant">
         <rect x={L} y={T} width={X(0) - L} height={Y(0) - T} className="fill-gain" opacity=".09" />
         <rect x={X(0)} y={Y(0)} width={W - R - X(0)} height={H - B - Y(0)} className="fill-accent-red" opacity=".08" />
         <line x1={L} x2={W - R} y1={Y(0)} y2={Y(0)} className="stroke-ink-faint" opacity=".6" />
@@ -53,6 +56,7 @@ export default function RotationMap({ view, period, picked, onPick }: { view: Se
           </g>
         ))}
       </svg>
+      </div>
       <p className="mt-2 text-[11.5px] text-ink-faint">● mouvement net · ○ pas encore net : écart trop petit, ou ça s’inverse si on décale la période de quelques jours</p>
     </section>
   );
