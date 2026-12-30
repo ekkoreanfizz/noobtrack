@@ -1,6 +1,6 @@
 import { isOpen } from '@/closeAccount';
 import type { AppState, ProfessionalStatus, TaxParams } from '@/types';
-import { computeIncomeTax, computePer, type Household } from '@/tax';
+import { claimed, computeIncomeTax, computePer, type Household } from '@/tax';
 import type { PlacementTax } from '@/placementTax';
 import type { Rates } from '@/rates';
 import { perCaps } from '@/rates';
@@ -60,7 +60,7 @@ export function taxReview(state: AppState, input: ReviewInput, params: TaxParams
     if (left > 0.5) {
       const withPer = computeIncomeTax(input.income, params, input.status, input.parts, Math.min(input.perPayment, cap), input.household);
       const withMore = computeIncomeTax(input.income, params, input.status, input.parts, cap, input.household);
-      const gain = Math.max(0, withPer.impotFinal - withMore.impotFinal);
+      const gain = Math.max(0, claimed(withPer.impotFinal) - claimed(withMore.impotFinal));
       // No tax left to lower: locking money away would bring nothing, so no lead.
       if (gain >= 1) out.push({
         id: 'per', kind: 'todo', yearEnd: true, title: `PER : encore ${eur0(left)} déductibles en ${year}`, tag: 'avant le 31/12',
@@ -86,7 +86,7 @@ export function taxReview(state: AppState, input: ReviewInput, params: TaxParams
   }
 
   // Frais réels (salariés)
-  if (input.income > 0 && input.status === 'salarie' && base.tmi > 0) {
+  if (input.income > 0 && input.status === 'salarie' && claimed(base.impotFinal) > 0) {
     out.push({
       id: 'frais', kind: 'todo', title: 'Frais réels ou abattement de 10 %', tag: 'à vérifier',
       text: `L’abattement automatique de 10 % te donne ${eur0(base.abattement)} de déduction. Si tes frais professionnels réels (trajets, repas, télétravail…) dépassent ce montant, les déclarer réduit ton impôt.`,

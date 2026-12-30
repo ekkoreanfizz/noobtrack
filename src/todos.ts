@@ -7,7 +7,7 @@ import { eur0 } from '@/format';
 import { appliedRates, paramsForIncomeOf } from '@/rates';
 import { perCollectifPaid } from '@/taxReturn';
 import { perCapFor } from '@/taxReview';
-import { computeIncomeTax } from '@/tax';
+import { claimed, computeIncomeTax } from '@/tax';
 import { readHousehold } from '@/household';
 import { alertTitle, reviewSubscriptions } from '@/subscriptions';
 import { checkTitle, reviewDebits } from '@/debitChecks';
@@ -49,7 +49,7 @@ export function perGain(state: Pick<AppState, 'taxProfile' | 'taxParams' | 'empl
   if (income <= 0) return null;
   const { params } = paramsForIncomeOf(state.taxParams, year), { parts, household } = readHousehold(prof), status = prof.status ?? 'salarie', paid = (prof.perPayment ?? 0) + perCollectifPaid(state, year);
   const { cap } = perCapFor({ income, status, parts, household, perPayment: paid, perCapNotice: prof.perCapNotice }, params, appliedRates(), year), pay = Math.min(1000, Math.max(0, cap - paid));
-  const tax = (x: number) => computeIncomeTax(income, params, status, parts, x, household).impotFinal;
+  const tax = (x: number) => claimed(computeIncomeTax(income, params, status, parts, x, household).impotFinal);
   return { pay, save: pay > 0 ? Math.max(0, tax(paid) - tax(paid + pay)) : 0 };
 }
 

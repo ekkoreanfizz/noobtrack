@@ -6,9 +6,10 @@
 - Les boutons « + Ajouter » un livret, un compte, un plan ou un objet sont bien visibles
 - Mes titres : la watchlist a son onglet, à côté d'« Entreprises notées »
 - Fiche d'un titre : la liste de tes titres et de ta watchlist est à côté de toutes les fiches ; une flèche la range contre le bord, un clic la ressort
-- Fiscalité : quand ton impôt est déjà à 0 €, la page le dit au lieu d'afficher « 0 € d'économie »
+- Fiscalité : une seule barre au lieu de cinq lignes de tranches. Si ton impôt est à 0 €, la page dit à partir de quel revenu tu paierais, pourquoi le PER et les dons ne te feraient rien économiser, et signale le LEP
 - Graphique : un canal ou une droite tracés à la main se règlent après coup, avec les ronds pour incliner et les carrés pour élargir
 - ETF, or et argent : les supports sont lus sur les derniers creux de la semaine, plus proches du cours
 - Après une forte baisse, le graphique montre aussi les zones qui peuvent bloquer la remontée. Sur un titre vu par Tino, celles calculées par l'appli sont marquées « appli »
 - EssilorLuxottica et Danone : les canaux de Tino partent bien de 2009 et de 2000
 - Graphique : le bouton « Figures » devient « Signaux » et ne met en avant que ce qui a fait mieux que le hasard dans nos tests. Les autres figures sont en liste avec leur vrai résultat, et un clic en dessine une seule
+- Ressources : en choisissant Le Podcast de la Bourse, ses dernières analyses s'affichent, une carte par titre avec le graphique, ses zones et la minute de la vidéo

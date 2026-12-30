@@ -113,12 +113,13 @@ export function computeIncomeTax(netImposable: number, params: TaxParams, status
 }
 
 /** Below this, the tax is worked out but not claimed (CGI, art. 1657, 1 bis). */
-export const NOT_CLAIMED_UNDER = 61;
+const NOT_CLAIMED_UNDER = 61;
+export const claimed = (tax: number): number => (tax < NOT_CLAIMED_UNDER ? 0 : tax);
 
 /** Income from which there is something to pay, to 10 € above. */
 export function firstTaxedIncome(params: TaxParams, status: ProfessionalStatus, parts: number, household?: Household): number {
   let low = 0, high = 1e6;
-  while (high - low > 1) { const mid = (low + high) / 2; if (computeIncomeTax(mid, params, status, parts, 0, household).impotFinal < NOT_CLAIMED_UNDER) low = mid; else high = mid; }
+  while (high - low > 1) { const mid = (low + high) / 2; if (!claimed(computeIncomeTax(mid, params, status, parts, 0, household).impotFinal)) low = mid; else high = mid; }
   return Math.ceil(high / 10) * 10;
 }
 

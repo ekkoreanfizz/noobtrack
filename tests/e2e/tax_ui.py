@@ -15,8 +15,8 @@ with sync_playwright() as p:
     pg.get_by_label('Montant versé : PER').fill('4000'); pg.get_by_label('Montant versé : Dons aide aux personnes').fill('500'); pg.get_by_label('Montant versé : Autres dons').fill('300'); pg.wait_for_timeout(300)
     pg.locator('summary').filter(has_text='Bon à savoir').click(); pg.wait_for_timeout(200)
     t=norm(pg.inner_text('main'))
-    for k,v in {'impôt 3 329 €':'3 329 €','−1 773 € grâce au PER et aux dons':'−1 773 € grâce au PER et aux dons','TMI 30 %':'Tranche marginale 30 %','taux moyen 7,4 %':'7,4 %',
-                'tranches':'18 375 € de ton revenu 2 021 € d’impôt','tranche 30':'10 270 € de ton revenu 3 081 € d’impôt','PER plafond estimé 4 710':'plafond 2026 : 4 710 € (estimé) · encore 710 €','économie PER 1 200':'1 200 €',
+    for k,v in {'impôt 3 329 €':'3 329 €','−1 773 € grâce au PER et aux dons':'−1 773 € grâce au PER et aux dons','TMI 30 %':'Tranche la plus haute 30 %','taux moyen 7,4 %':'7,4 %',
+                'tranches':'18 375 € 2 021 € d’impôt','tranche 30':'10 270 € 3 081 € d’impôt','PER plafond estimé 4 710':'plafond 2026 : 4 710 € (estimé) · encore 710 €','économie PER 1 200':'1 200 €',
                 'revue PER ≈ 213 €':'≈ 213 €','revue frais réels 4 500':'4 500 € de déduction','placements : PEA sans date':'Indique sa date d’ouverture (1er versement) dans Investissements','revue livrets':'Les intérêts du Livret A et du LDDS ne paient ni impôt',
                 'revue AV':'abattement annuel de 4 600 €','bandeau verse':'Tu verses 4 800 € · impôt en moins 1 773 €','avant le 31/12':'PER : encore 710 € déductibles en 2026','barème voté':'Barème 2027 voté'}.items():
         res[k]=v in t
@@ -24,7 +24,9 @@ with sync_playwright() as p:
     # impôt déjà à 0 € : dit en mots, pas « 0 € » d'économie ; le PER seul peut aussi l'annuler
     inc=pg.get_by_label('Revenu net imposable de l’année')
     inc.fill('19000'); pg.wait_for_timeout(300); t=norm(pg.inner_text('main'))
-    res['impôt à 0 € : raison dite']=t.count('Ton impôt est déjà à 0 € : rien à économiser.')==2 and 'Économie d’impôt' not in t and 'coûte vraiment' not in t
+    res['impôt à 0 € : seuil et raison']='Tu n’as pas d’impôt à payer.' in t and 'impôt à partir d’environ 19 970 €' in t and '67 € d’impôt' in t and 'PER et dons : rien à gagner cette année' in t and 'Économie d’impôt' not in t and 'coûte vraiment' not in t
+    res['LEP proposé, frais réels non']='Le LEP, le livret pour les revenus modestes' in t and 'Frais réels' not in t
+    pg.get_by_role('button',name='Essayer quand même un montant').click(); pg.wait_for_timeout(200); res['essayer quand même']=norm(pg.inner_text('main')).count('Ton impôt est déjà à 0 € : rien à économiser.')==2
     pg.screenshot(path=f'{OUT}/fiscalite_zero.png')
     inc.fill('21000'); pg.wait_for_timeout(300); t=norm(pg.inner_text('main'))
     res['PER qui ramène à 0 €']='Ton PER ramène déjà ton impôt à 0 €' in t and t.count('Économie d’impôt')==1
