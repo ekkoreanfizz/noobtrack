@@ -130,7 +130,7 @@ export default function EmployeeSavings({ state, set, year }: { state: AppState;
     <div className="mx-auto flex max-w-page flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-display text-[22px] font-semibold text-ink">Épargne salariale</h1>
-        <button onClick={openAdd} className={btn}>+ Ajouter un plan</button>
+        <button onClick={openAdd} className="btn-primary rounded-full py-1.5 text-[13px]">+ Ajouter un plan</button>
       </div>
 
       {plans.length > 0 && <EmployeeHero plans={plans} moves={moves} year={y} onFill={openEdit} />}

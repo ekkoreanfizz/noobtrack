@@ -208,7 +208,7 @@ export default function Savings({ state, set, year, go }: { state: AppState; set
         <>
         <div className="-mb-2 flex items-center justify-between gap-3">
           <h2 className="text-[15px] font-semibold text-ink">Tes livrets</h2>
-          <button onClick={openAdd} className="rounded-full border-[1.5px] border-dashed border-line-strong/60 px-4 py-1 text-[12.5px] font-medium text-ink hover:bg-bg-hover">+ Ajouter un livret</button>
+          <button onClick={openAdd} className="btn-primary rounded-full py-1.5 text-[13px]">+ Ajouter un livret</button>
         </div>
         <GlideBox order={accounts.map((a) => a.id).join()} className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
           {accounts.map((a, i) => {

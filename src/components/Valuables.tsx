@@ -74,7 +74,7 @@ export default function Valuables({ state, set }: { state: AppState; set: (fn: (
         <h1 className="font-display text-[22px] font-semibold text-ink">Objets de valeur</h1>
         <div className="flex flex-wrap gap-2">
           <button onClick={() => setShown({ what: 'import' })} className={pill} title="Importer plusieurs objets d’un coup depuis un fichier Excel">Importer un tableau</button>
-          <button onClick={() => setShown({ what: 'add' })} className={list.length ? pill : 'btn-primary rounded-full py-1.5 text-[13px]'}>+ Ajouter un objet</button>
+          <button onClick={() => setShown({ what: 'add' })} className="btn-primary rounded-full py-1.5 text-[13px]">+ Ajouter un objet</button>
           {list.length > 0 && <button onClick={() => setShown({ what: 'prices' })} className="btn-primary num rounded-full py-1.5 text-[13px]" title={old ? `${old} prix de plus de six mois` : 'Revoir les prix un par un'}>Mettre à jour les prix{old > 0 && ` (${old})`}</button>}
         </div>
       </div>

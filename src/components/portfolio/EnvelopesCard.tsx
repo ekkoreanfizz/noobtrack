@@ -52,7 +52,7 @@ export default function EnvelopesCard({ envs, positionsOf, holdingOf, cashEur, d
       <DashTitle title="Tes comptes" right={
         <span className="flex flex-wrap items-center justify-end gap-x-4 gap-y-1">
           {kinds.map((k) => <span key={k.key} className="hidden items-center gap-2 text-[12.5px] text-ink-muted sm:flex"><i className="h-2.5 w-2.5 rounded-full" style={{ background: SUPPORT_COLORS[k.key] }} />{k.label}</span>)}
-          <button onClick={onAdd} className="rounded-full border-[1.5px] border-dashed border-line-strong px-3 py-1 text-[12.5px] font-medium text-ink hover:bg-bg-hover">+ Ajouter un compte</button>
+          <button onClick={onAdd} className="btn-primary rounded-full py-1.5 text-[13px]">+ Ajouter un compte</button>
         </span>} />
       <div className="mt-3 flex flex-1 flex-col gap-2">
         {rows.map(({ e, ps, mix, pnl, cost, total }) => {
