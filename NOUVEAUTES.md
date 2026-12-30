@@ -1,5 +1,7 @@
-- Objets de valeur : tes objets sont rangés par catégorie (Pokémon, montres, or…), avec le total de chacune. Displays, coffrets, cartes et boosters sont réunis dans Pokémon, triés par type
-- Un objet mal rangé ? Clique dessus, puis « Modifier l'objet », et choisis sa catégorie ou crée la tienne
-- Fiche d'un titre : Entreprise, Prix et Dividende prennent toute la largeur, et Dividende montre ses quatre chiffres sur une ligne
-- Secteurs : les textes des graphiques gardent la même taille à tous les zooms
-- Les titres des cartes ont la même taille sur toutes les pages
+- Vue d'ensemble : placée tout en haut du menu. « Ta journée » montre plus de titres et le cadre brun prend moins de place sur un grand écran
+- Fiche d'un titre : un bouton « Liste » ouvre tes autres titres à gauche, pour passer de l'un à l'autre. Fermé au départ
+- Cours : relus toutes les 30 minutes quand la bourse est ouverte. Le rythme se change dans Réglages, onglet Automatismes
+- Crédits : avec un seul crédit, la page montre la part remboursée, la prochaine mensualité et ce qu'il reste à payer en intérêts et en assurance
+- Épargne, Mes titres, Budget et Fiscalité : pages allégées, avec moins de texte
+- Budget : un dépassement s'affiche en rouge, avec son montant
+- Marché : une variation de 0 % n'est plus en vert
