@@ -1,7 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { fetchCandles, type Candle } from '@/priceStats';
-import { SHARES, testName, testTitle, verdict, type TitleTest } from '@/titleChart/backtest';
+import { SHARES, beatsChance, testName, testTitle, verdict, type TitleTest } from '@/titleChart/backtest';
 import { outcome, PATTERNS } from '@/titleChart/candles';
+import { drawingOf } from '@/titleChart/paintDrawn';
 import type { TitleEngine } from '@/titleChart/engine';
 import { day, nf } from '@/titleChart/text';
 
@@ -46,18 +47,42 @@ export default function FigureCards({ e, daily }: { e: TitleEngine; daily: Candl
       </article>
     );
   };
-  const nothing = !e.figures.length && !e.recentSigns.length;
+  const signCard = (x: (typeof e.recentSigns)[number]) => {
+    const r = rows[x.i], p = PATTERNS[x.kind], up = p.dir > 0, level = `${up ? `au-dessus de ${nf(r[2])}` : `sous ${nf(r[3])}`}${d.eu}`;
+    return card(`b${x.i}`, p.name, whenOf(x.i), `${p.body} ${outcome(rows, x) === 'confirmé' ? `Confirmé : le cours a ensuite clôturé ${level}.` : `À confirmer par une clôture ${level}.`}`, `${p.rule} Gardé seulement après un mouvement net sur 5 bougies, au plus bas ou au plus haut des 10 dernières.`, p.name);
+  };
+  const whenOf = (i: number) => { const r = rows[i]; return unit === 'h' ? `${day(r[0])} à ${r[0].slice(11, 13)} h` : unit === 'm' ? day(r[0], { month: 'long', year: 'numeric' }) : unit === 's' ? `semaine finie le ${day(r[0])}` : day(r[0]); };
+  const good = e.figures.filter((f) => /^w\d/.test(f.id) || beatsChance(testName(f))), goodSigns = e.recentSigns.filter((x) => beatsChance(PATTERNS[x.kind].name));
+  const rest = [
+    ...e.figures.filter((f) => !good.includes(f)).map((f) => ({ id: f.id, label: f.chip.split(' : ')[0], state: f.state, body: f.body, name: testName(f), drawn: !!drawingOf(f) })),
+    ...e.recentSigns.filter((x) => !goodSigns.includes(x)).map((x) => ({ id: `b${x.i}`, label: PATTERNS[x.kind].name, state: whenOf(x.i), body: PATTERNS[x.kind].body, name: PATTERNS[x.kind].name, drawn: true })),
+  ];
+  const line = (f: (typeof rest)[number]) => {
+    const all = f.name ? SHARES[f.name] : null, on = e.picked === f.id;
+    return (
+      <li key={f.id} className="border-t border-line">
+        <button type="button" aria-expanded={on} onClick={() => e.pick(f.id)} title={on ? 'Refermer' : f.drawn ? 'Voir la figure sur le graphique' : 'Lire l’explication'} className="num grid w-full grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,2fr)_auto] items-center gap-3 px-1 py-2 text-left text-[13px] hover:bg-bg-hover">
+          <span className="font-medium text-ink">{f.label}</span><span className="text-ink-muted">{f.state}</span>
+          <span className="text-ink-muted">{all ? `annonce une ${all[0] > 0 ? 'hausse' : 'baisse'} : juste ${all[2]} fois sur 100, contre ${all[3]} au hasard` : 'jamais testé'}</span>
+          <span className="text-[12.5px] font-medium text-brand">{on ? 'Refermer' : f.drawn ? 'Voir' : 'Lire'}</span>
+        </button>
+        {on && <p className="max-w-[95ch] px-1 pb-3 text-[13px] text-ink">{f.body}</p>}
+      </li>
+    );
+  };
   return (
-    <section aria-label="Figures du graphique" className="mt-3 flex flex-wrap gap-2.5">
-      {nothing && card('rien', 'Aucune figure nette en ce moment', '', 'Rien de clair sur cette durée de bougie. Les petits points sur le graphique marquent les bougies particulières passées : passe la souris dessus pour lire leur nom.', 'Figures classiques et bougies recherchées sur la période affichée au départ.', null)}
-      {e.figures.map((f) => card(f.id, f.chip.split(' : ')[0], f.state, f.body, f.rule, testName(f)))}
-      {e.recentSigns.map((x) => {
-        const r = rows[x.i], p = PATTERNS[x.kind], up = p.dir > 0, level = `${up ? `au-dessus de ${nf(r[2])}` : `sous ${nf(r[3])}`}${d.eu}`;
-        const when = unit === 'h' ? `${day(r[0])} à ${r[0].slice(11, 13)} h` : unit === 'm' ? day(r[0], { month: 'long', year: 'numeric' }) : unit === 's' ? `semaine finie le ${day(r[0])}` : day(r[0]);
-        return card(`b${x.i}`, p.name, when, `${p.body} C’est souvent lu comme un possible retournement à la ${up ? 'hausse' : 'baisse'}. ${outcome(rows, x) === 'confirmé' ? `Confirmé : le cours a ensuite clôturé ${level}.` : `À confirmer par une clôture ${level}.`}`, `${p.rule} Gardé seulement après un mouvement net sur 5 bougies, au plus bas ou au plus haut des 10 dernières.`, p.name);
-      })}
+    <section aria-label="Signaux du graphique" className="mt-3 flex flex-wrap gap-2.5">
+      {!good.length && !goodSigns.length && <p className="w-full rounded-[10px] border border-line px-3.5 py-2.5 text-[13px] text-ink">Aucun signal qui ait fait ses preuves en ce moment.</p>}
+      {good.map((f) => card(f.id, f.chip.split(' : ')[0], f.state, f.body, f.rule, testName(f)))}
+      {goodSigns.map(signCard)}
+      {rest.length > 0 && (
+        <div className="w-full rounded-[10px] border border-line px-3.5 pb-1 pt-2.5">
+          <h4 className="pb-2 text-[14px] font-medium text-ink">Figures vues, sans valeur prouvée <span className="num font-normal text-ink-muted">{rest.length}</span></h4>
+          <ul>{rest.map(line)}</ul>
+        </div>
+      )}
       {test && <Table test={test} />}
-      <p className="w-full text-[12px] text-ink-muted">Repéré par des règles fixes sur les cours de Yahoo Finance. Ces figures sont des indices, elles se trompent souvent. Ni avis, ni conseil.</p>
+      <p className="w-full text-[12px] text-ink-muted">Testé sur 57 grandes actions françaises et 10 ans : le cours est-il allé dans le sens annoncé 20 séances après la figure confirmée ? Ni avis, ni conseil.</p>
     </section>
   );
 }

@@ -1,3 +1,4 @@
+import { beatsChance } from '@/titleChart/backtest';
 import { CandlestickSeries, ColorType, createChart, createSeriesMarkers, CrosshairMode, HistogramSeries, LineSeries, LineStyle, PriceScaleMode, type AutoscaleInfo, type IChartApi, type IPriceLine, type ISeriesApi, type ISeriesMarkersPluginApi, type LineWidth, type LogicalRange, type SeriesMarker, type SeriesType, type Time } from 'lightweight-charts';
 import type { Level } from '@/chartPatterns';
 import { currentUiZoom } from '@/uiZoom';
@@ -39,6 +40,8 @@ export class TitleEngine {
   tiles: Tile[] = [];
   off = new Set<string>();
   signs: Sign[] = []; recentSigns: Sign[] = []; figures: Figure[] = [];
+  /** The one figure drawn, picked in the list under the chart: together they hid the price. */
+  picked: string | null = null;
   tool: Tool | null = null; pts: Anchor[] = []; mouse: Anchor | null = null; /** The stroke being drawn. */ ink: Anchor[] = []; measure: [Anchor, Anchor] | null = null;
   sel: Drawn | Alert | null = null; zsel: string | null = null;
   magnet = true; past: string[] = []; free = false;
@@ -218,7 +221,7 @@ export class TitleEngine {
     this.figures = figs.filter((f) => f.chip && (f.group === 'figures' || f.group === 'consolidation' || f.group === 'croisement' || f.group === 'signaux' || !!f.ma));
     this.recentSigns = this.signs.filter((x) => x.i >= rows.length - limit && outcome(rows, x) !== 'annulé').slice(-2).reverse();
     const out: SeriesMarker<Time>[] = [], named = new Set(this.recentSigns.map((x) => x.i));
-    if (show.figures) for (const x of this.signs.slice(-60)) out.push({ time: timeOf(rows[x.i][0]), position: PATTERNS[x.kind].dir > 0 ? 'belowBar' : 'aboveBar', shape: 'circle', color: c.f, text: named.has(x.i) ? PATTERNS[x.kind].name : '', size: 0.7 });
+    if (show.figures) for (const x of this.signs.slice(-60).filter((q) => beatsChance(PATTERNS[q.kind].name) || this.picked === `b${q.i}`)) out.push({ time: timeOf(rows[x.i][0]), position: PATTERNS[x.kind].dir > 0 ? 'belowBar' : 'aboveBar', shape: 'circle', color: c.f, text: named.has(x.i) ? PATTERNS[x.kind].name : '', size: 0.7 });
     if (show.figures && unit === 's') for (const n of [100, 200] as const) if (this.set.means.includes(n)) for (const x of contacts(this.d.input.daily, n)) { const k = rows.findIndex((r) => r[0] >= x.date); if (k >= 0) out.push({ time: timeOf(rows[k][0]), position: 'belowBar', shape: 'arrowUp', color: MEANS[n], text: x.end ?? 'contact', size: 1.2 }); }
     this.ordersAt = new Map();
     if (show.moi) for (const o of this.orders.list) {
@@ -240,6 +243,7 @@ export class TitleEngine {
   setDetail(detail: Settings['detail']) { this.change({ detail }); this.zsel = null; this.draw(); this.emit(); }
   /** What sits under the candles: the chart is laid out again, on the same dates. */
   toggleUnder(k: 'volume' | 'rsi') { this.keep(() => this.change({ show: { ...this.set.show, [k]: !this.set.show[k] } })); }
+  pick(id: string) { this.picked = this.picked === id ? null : id; this.draw(); this.emit(); }
   toggle(k: Exclude<ShowKey, 'volume' | 'rsi'>) { this.change({ show: { ...this.set.show, [k]: !this.set.show[k] } }); if (k === 'traces') this.sel = null; this.draw(); this.emit(); }
   /** A click on a tile: hides or shows what it names, on this title only. */
   toggleTile(key: string) { if (this.off.has(key)) this.off.delete(key); else this.off.add(key); this.draw(); this.emit(); }

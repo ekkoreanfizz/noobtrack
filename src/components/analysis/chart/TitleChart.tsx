@@ -1,3 +1,5 @@
+import { beatsChance, testName } from '@/titleChart/backtest';
+import { PATTERNS } from '@/titleChart/candles';
 import { useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
 import { fetchCandles, type Candle } from '@/priceStats';
 import { useTheme } from '@/theme';
@@ -72,7 +74,7 @@ export default function TitleChart({ fund, symbol, daily, monthly, unit, ccyNote
   const pick = (u: (typeof UNITS)[number]['id']) => { if (!e) return; if (u !== 'h') { setWantsHours(false); return e.setUnit(u); } if (e.d.units.includes('h')) e.setUnit('h'); else setWantsHours(true); };
   const at = menu && e ? Math.max(e.price.coordinateToPrice(menu.y) ?? 0.01, 0.01) : 0, seen = data.video ?? data.band, video = e?.whose === 'Appli' ? null : data.video;
   const item = (label: string, run: () => void) => <button key={label} type="button" role="menuitem" onClick={() => { setMenu(null); run(); }} className="block w-full rounded-md px-3 py-1.5 text-left text-[13.5px] text-ink hover:bg-bg-hover">{label}</button>;
-  const count = e ? e.figures.length + e.recentSigns.length : 0;
+  const count = e ? e.figures.filter((f) => /^w\d/.test(f.id) || beatsChance(testName(f))).length + e.recentSigns.filter((x) => beatsChance(PATTERNS[x.kind].name)).length : 0;
   const size = <button type="button" aria-label={big ? 'Réduire' : 'Agrandir'} onClick={() => setBig(!big)} title={big ? 'Revenir à la fiche (Échap)' : 'Voir le graphique sur tout l’écran'} className={toggle(false)}>{big ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}{big ? 'Réduire' : !wide && 'Agrandir'}</button>;
   const legend = `une bougie = 1 ${e ? unitOf(e.unit).word : 'mois'} · bleu : ce qui soutient · rouge : ce qui freine${e?.set.show.volume ? ' · barres du bas : volume, vert si le cours a monté, rouge s’il a baissé' : ''}${e?.ghosts ? ' · pointillés : l’appli seule' : ''}`;
   const hands = 'Clic droit : alerte ou droite à ce prix · Molette : voir plus ou moins de temps · Glisser : se déplacer';
@@ -129,7 +131,7 @@ export default function TitleChart({ fund, symbol, daily, monthly, unit, ccyNote
           title={`${e.set.show.marques ? 'Masquer' : 'Afficher'} les contacts avec les zones. Flèche rouge : le cours a été repoussé. Flèche bleue : il a rebondi`}><i aria-hidden="true" className="not-italic leading-none"><b style={{ color: c.r }}>↓</b><b style={{ color: c.s }}>↑</b></i>Contacts</button>}
         {e?.free && <button type="button" onClick={() => e.home()} title={`Revenir à la vue de départ : ${unitOf(e.unit).start}`} aria-label="↺ Vue de départ" className="rounded-[9px] border border-brand px-3 py-1.5 text-[13px] font-medium text-brand hover:bg-bg-hover">↺{wide ? '' : ' Vue de départ'}</button>}
         {e && <button type="button" aria-pressed={e.set.show.figures} onClick={() => e.toggle('figures')} className={toggle(e.set.show.figures)} style={e.set.show.figures ? { borderColor: c.f, background: `${c.f}18` } : undefined}
-          title={`${e.set.show.figures ? 'Masquer' : 'Afficher'} les figures chartistes (drapeau, triangle, double sommet…) et les bougies particulières (marteau, avalement…)`}><i className="h-2.5 w-2.5 rounded-full border-2" style={{ borderColor: c.f, background: e.set.show.figures ? c.f : undefined }} />Figures{count || !wide ? ` · ${count || 'aucune'}` : ''}</button>}
+          title={`${e.set.show.figures ? 'Masquer' : 'Afficher'} les signaux qui ont fait leurs preuves ; les autres figures sont en liste sous le graphique`}><i className="h-2.5 w-2.5 rounded-full border-2" style={{ borderColor: c.f, background: e.set.show.figures ? c.f : undefined }} />Signaux{count || !wide ? ` · ${count || 'aucune'}` : ''}</button>}
         {e?.hasOrders && <button type="button" aria-pressed={e.set.show.moi} onClick={() => e.toggle('moi')} className={toggle(e.set.show.moi)} style={e.set.show.moi ? { borderColor: c.moi, background: `${c.moi}18` } : undefined}
           title={`${e.set.show.moi ? 'Masquer' : 'Afficher'} ton PRU, tes achats et tes ventes sur le graphique`}><i className="h-2.5 w-2.5 rounded-full border-2" style={{ borderColor: c.moi, background: e.set.show.moi ? c.moi : undefined }} />Mes ordres{!wide && e.set.show.moi && avg ? ` · PRU ${nf(avg)}${unit} (${pc((e.now / avg - 1) * 100)})` : ''}</button>}
         </div>

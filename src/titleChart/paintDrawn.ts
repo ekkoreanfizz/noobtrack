@@ -78,6 +78,7 @@ export class DrawnPainter implements ISeriesPrimitive<Time> {
     const { X, Y, c } = this.e, at = (iso: string) => X(msOf(iso)), taken: [number, number, number][] = [], high = this.e.px(16);
     x.font = `600 ${this.e.px(12)}px ${this.font}`; x.lineJoin = 'round';
     for (const f of this.e.figures) {
+      if (f.id !== this.e.picked) continue;
       const g = drawingOf(f);
       if (!g) continue;
       x.strokeStyle = x.fillStyle = c.f; x.lineWidth = 2;

@@ -30,6 +30,8 @@ export const SHARES: Record<string, [number, number, number, number, number, num
   'Étoile du soir': [-1, 445, 50, 48, 0.7, -0.0],
   'Étoile filante': [-1, 467, 48, 48, -0.1, -0.3],
 };
+/** The sign did better than chance on the shares of the test. */
+export const beatsChance = (name: string | null) => !!name && (SHARES[name]?.[4] ?? 0) >= 2;
 /** What a sign is worth, in one sentence: its result on the shares of the test. Null when it was not tested. */
 export function proofOf(name: string): { text: string; good: boolean } | null {
   const s = SHARES[name];
