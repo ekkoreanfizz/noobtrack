@@ -4,13 +4,14 @@ import type { AppState } from '@/types';
 import Loading from '@/components/Loading';
 import { DASH_FRAME } from '@/components/dashboard/DashCard';
 import AddPerson, { type Follows } from '@/components/resources/AddPerson';
+import Analyses from '@/components/resources/Analyses';
 import ArticlePage from '@/components/resources/ArticlePage';
 import Hub, { Others, type Item } from '@/components/resources/Hub';
 import { Avatar, type Person } from '@/components/resources/Person';
 import VideoPage from '@/components/resources/VideoPage';
 import { Modal } from '@/components/ui';
-import { feedDate } from '@/feeds';
-import { CHANNELS_KEY, startFollows, type Channel } from '@/follows';
+import { feedDate, isRecent } from '@/feeds';
+import { CHANNELS_KEY, PODCAST, startFollows, type Channel } from '@/follows';
 import { useArticles } from '@/useArticles';
 import { useLocalStorage } from '@/useLocalStorage';
 import { useMine } from '@/useMine';
@@ -31,9 +32,13 @@ export default function Resources({ state, set }: { state: AppState; set: (fn: (
   const pasted = usePasted();
   const [who, setWho] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
+  const [first, setFirst] = useState<string | undefined>();
   const [adding, setAdding] = useState(false);
   const top = useRef<HTMLDivElement>(null);
 
+  // Two months of his videos: older zones are read on the chart of each title.
+  const studied = useMemo(() => releases.videos.filter((v) => v.channel.id === PODCAST.id && isRecent(v.date, 60) && titlesIn(v, summaries, {}).length > 0), [releases.videos, summaries]);
+  const analyses = who === PODCAST.id && studied.length > 0;
   const people: Person[] = useMemo(() => [...channels.map((c) => ({ key: c.id, name: c.name })), ...authors.map((a) => ({ key: a.url, name: a.name }))].map((p, tone) => ({ ...p, tone })), [channels, authors]);
   const items: Item[] = useMemo(() => {
     const of = (key: string) => people.find((p) => p.key === key);
@@ -49,7 +54,7 @@ export default function Resources({ state, set }: { state: AppState; set: (fn: (
     add: ({ channel, author }) => { if (channel) setChannels((l) => [...l.filter((c) => c.id !== channel.id), channel]); if (author) setAuthors((l) => [...l.filter((a) => a.url !== author.url), author]); },
     remove: (key) => { setChannels((l) => l.filter((c) => c.id !== key)); setAuthors((l) => l.filter((a) => a.url !== key)); setWho(null); },
   };
-  const show = (i: Item | null) => { if (i) markSeen(i.link); setOpen(i?.link ?? null); top.current?.scrollIntoView({ block: 'start' }); };
+  const show = (i: Item | null, symbol?: string) => { setFirst(symbol); if (i) markSeen(i.link); setOpen(i?.link ?? null); top.current?.scrollIntoView({ block: 'start' }); };
 
   const item = items.find((i) => i.link === open);
   const video = item && releases.videos.find((v) => v.link === open);
@@ -64,7 +69,7 @@ export default function Resources({ state, set }: { state: AppState; set: (fn: (
         <>
           <div><button type="button" onClick={() => show(null)} className="inline-flex items-center gap-1 rounded-full border-[1.5px] border-line-strong/60 bg-bg-card px-4 py-1.5 text-[13px] font-medium text-ink hover:bg-bg-hover"><ChevronLeft size={14} />Toutes les sorties</button></div>
           {video && <div className="flex items-center gap-3"><Avatar person={item.person} size={42} /><div className="min-w-0"><h1 className="font-display text-[19px] font-semibold leading-snug text-ink">{item.title}</h1><p className="text-[13px] text-ink-muted">{item.person.name} · {feedDate(item.date)}</p></div></div>}
-          {video && <VideoPage key={video.link} video={video} summaries={summaries} mine={mine} pasted={pasted} state={state} set={set} />}
+          {video && <VideoPage key={video.link} first={first} video={video} summaries={summaries} mine={mine} pasted={pasted} state={state} set={set} />}
           {post && <ArticlePage key={post.link} post={post} articles={articles} mine={mine} state={state} set={set} />}
           <Others items={others} onOpen={show} />
         </>
@@ -75,7 +80,8 @@ export default function Resources({ state, set }: { state: AppState; set: (fn: (
             <>
               {releases.down.length > 0 && <p role="status" className="rounded-lg bg-warn-bg px-4 py-2 text-[13px] text-ink">YouTube ne répond pas en ce moment pour {releases.down.join(', ')} : voici les dernières vidéos connues. L’appli réessaie toute seule.</p>}
               {errors.length > 0 && <p role="status" className="rounded-lg bg-warn-bg px-4 py-2 text-[13px] text-ink">Articles de {errors.join(', ')} pas lus pour l’instant (connexion ou site indisponible).</p>}
-              <Hub people={people} items={items} who={who} onWho={setWho} onOpen={show} onAdd={() => setAdding(true)} onRemove={(p) => follows.remove(p.key)} />
+              <Hub people={people} items={items} brief={analyses} who={who} onWho={setWho} onOpen={show} onAdd={() => setAdding(true)} onRemove={(p) => follows.remove(p.key)} />
+              {analyses && <Analyses videos={studied} summaries={summaries} mine={mine} onOpen={(v, symbol) => show(items.find((i) => i.link === v.link) ?? null, symbol)} />}
               {!items.length && (reading ? <Loading text="Lecture des dernières sorties…" rows={4} className={`${DASH_FRAME} px-6 py-4`} /> : <p className="text-[13px] text-ink-muted">Rien à montrer pour l’instant.</p>)}
             </>
           )}

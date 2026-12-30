@@ -57,6 +57,14 @@ with sync_playwright() as p:
         res['hub : hors bourse écarté']='privilèges' not in h
         yt=norm(hub.get_by_role('button',name='BOURSE : exemple').inner_text()); res['hub : nouveau, résumé, tes titres']='nouveau' in yt and 'résumé' in yt and '1 à toi' in yt
         res['hub : images des vidéos']=hub.locator('img[src^="data:image/png"]').count()==8
+        an=pg.get_by_role('region',name='Ses dernières analyses'); res['analyses : seulement sur sa page']=an.count()==0
+        who.get_by_role('button',name='Podcast').click(); an.locator('svg rect').first.wait_for(); a=norm(an.inner_text())
+        res['analyses : ton titre d’abord, date et minute']=a.index('Saint-Gobain')<a.index('bioMérieux') and '▶ 04:52' in a and 'Dans tes titres' in a
+        res['analyses : ses zones et sa phrase']='au-dessus de sa zone 64 – 69 €' in a and 'Il n’est pas fan.' in a
+        an.get_by_role('button',name='Orange').click(); pg.get_by_role('region',name='Graphique').wait_for()
+        res['analyses : la vidéo au bon moment, son graphique']='bbbbbbbbbbb?start=542' in (pg.locator('iframe').get_attribute('src') or '') and 'Orange' in norm(pg.get_by_role('region',name='Graphique').inner_text())
+        pg.get_by_role('button',name='Toutes les sorties').click(); an.wait_for(); res['analyses : retour sur sa page']=True
+        pg.evaluate("localStorage.removeItem('noobtrack-vus')")
         who.get_by_role('button',name='Tradosaure').click(); pg.wait_for_timeout(200); h=norm(hub.inner_text())
         res['un rond : cette personne seulement']=h.count('Exemple du jour')==7 and 'BOURSE' not in h
         hub.get_by_role('button',name='Exemple du jour 1').click(); pa=pg.get_by_role('region',name='Les parties de la vidéo'); pa.wait_for(); t=norm(pa.inner_text())

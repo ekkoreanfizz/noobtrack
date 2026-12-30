@@ -17,14 +17,14 @@ const said = (p: SummaryPoint): Moment => ({ key: `dit${p.at}`, name: p.name, sy
  * A video as on YouTube: the player, and beside it one column: what is said of the market first, then the titles
  * (or the parts). A click jumps there; below, what goes with the picked one.
  */
-export default function PlayerView({ video, moments, heading, short, foot, summaries, children }: {
-  video: FridayVideoItem; moments: Moment[]; heading: string; /** The heading in a button. */ short: string; foot?: ReactNode; /** Those of this channel, newest first. */ summaries: VideoSummary[]; children: (m: Moment) => ReactNode;
+export default function PlayerView({ first, video, moments, heading, short, foot, summaries, children }: {
+  first?: Moment; video: FridayVideoItem; moments: Moment[]; heading: string; /** The heading in a button. */ short: string; foot?: ReactNode; /** Those of this channel, newest first. */ summaries: VideoSummary[]; children: (m: Moment) => ReactNode;
 }) {
   const seen = useSeen();
   const summary = summaries.find((s) => s.id === video.videoId);
   const before = summaries.filter((s) => s.id !== video.videoId && s.date < video.date.slice(0, 10)).slice(0, 2);
   const hasSummary = !!summary || before.length > 0;
-  const [picked, setPicked] = useState<Moment | null>(null);
+  const [picked, setPicked] = useState<Moment | null>(first ?? null);
   // Opens on what the column shows first: the summary, else the user's own title, else the first one not seen yet.
   const m = picked ?? (summary ? said(summary.points[0]) : moments.find((x) => x.tie === 'mine') ?? moments.find((x) => x.tie) ?? moments.find((x) => !seen(x.key)) ?? moments[0]);
   const all = [...(summary?.points.map(said) ?? []), ...moments];

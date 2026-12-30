@@ -22,14 +22,14 @@ const day = (iso: string) => {
 };
 
 /** The latest from everyone followed; a round keeps one person only. */
-export default function Hub({ people, items, who, onWho, onOpen, onAdd, onRemove }: { people: Person[]; items: Item[]; who: string | null; onWho: (key: string | null) => void; onOpen: (i: Item) => void; onAdd: () => void; onRemove: (p: Person) => void }) {
+export default function Hub({ people, items, brief, who, onWho, onOpen, onAdd, onRemove }: { people: Person[]; items: Item[]; /** One row of videos: something else follows. */ brief?: boolean; who: string | null; onWho: (key: string | null) => void; onOpen: (i: Item) => void; onAdd: () => void; onRemove: (p: Person) => void }) {
   const seen = useSeen();
   const [all, setAll] = useState(false);
   const fresh = (i: Item) => isRecent(i.date) && !seen(i.link);
   const person = people.find((p) => p.key === who);
   const list = person ? items.filter((i) => i.person.key === who) : items;
   const count = new Map<string, number>();
-  const first = (person ? list : list.filter((i) => { const n = (count.get(i.person.key) ?? 0) + 1; count.set(i.person.key, n); return n <= EACH; })).slice(0, SHOWN);
+  const first = (person ? list : list.filter((i) => { const n = (count.get(i.person.key) ?? 0) + 1; count.set(i.person.key, n); return n <= EACH; })).slice(0, brief ? 3 : SHOWN);
   const pick = (key: string | null) => { setAll(false); onWho(key); };
   return (
     <>
