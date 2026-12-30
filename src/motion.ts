@@ -98,3 +98,38 @@ export function leaveSoftly(el: HTMLElement | null, slide = 10): void {
       .onfinish = () => copy.remove();
   });
 }
+
+/**
+ * One title for another in a sheet that stays open: a picture of the old content (`el`, about to go) covers its place until the new one
+ * is drawn, then fades. Without it the page would go blank, then « Lecture… », then the chart. To call as the old content goes, like `leaveSoftly`.
+ */
+export function holdUntilDrawn(el: HTMLElement | null): void {
+  const box = el?.parentElement;
+  if (!el || !box || calm()) return;
+  // Titles run through quickly: the picture already there stays, the one between the two was never drawn.
+  const there = box.querySelector<HTMLElement>(':scope > [data-held="1"]'), copy = there ?? pictureOf(el), height = el.offsetHeight;
+  if (!there) {
+    copy.dataset.held = '1';
+    copy.style.cssText = `position:absolute;inset:0 0 auto;height:${height}px;overflow:hidden;background:rgb(var(--bg-base));pointer-events:none;z-index:5`;
+    for (const x of copy.querySelectorAll<HTMLElement>('*')) x.style.animation = 'none';
+  }
+  const turn = String(Number(copy.dataset.turn ?? 0) + 1), start = performance.now();
+  copy.dataset.turn = turn;
+  queueMicrotask(() => {
+    if (el.isConnected || !box.isConnected) return;
+    if (!there) { box.style.minHeight = `${height}px`; box.append(copy); }
+    let calmFrames = 0;
+    const look = () => {
+      if (copy.dataset.turn !== turn || !copy.isConnected) return; // another title since
+      const live = [...box.children].find((x) => x !== copy && !(x as HTMLElement).dataset.held);
+      // The chart is what counts: the table of the competitors, under it, may come later. A few frames more for its labels.
+      const drawn = live && (live.querySelector('.title-chart canvas') || (!live.querySelector('[data-loading]') && (live as HTMLElement).offsetHeight > 60));
+      calmFrames = drawn ? calmFrames + 1 : 0;
+      if (calmFrames < 6 && performance.now() - start < 600) { requestAnimationFrame(look); return; }
+      copy.dataset.held = '0';
+      box.style.minHeight = '';
+      copy.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, easing: 'ease-out', fill: 'forwards' }).onfinish = () => copy.remove();
+    };
+    requestAnimationFrame(look);
+  });
+}

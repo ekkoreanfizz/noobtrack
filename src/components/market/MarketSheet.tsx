@@ -4,6 +4,7 @@ import OldCloses from '@/components/OldCloses';
 import { Modal } from '@/components/ui';
 import PriceChart from '@/components/analysis/PriceChart';
 import Range52 from '@/components/analysis/Range52';
+import HeldContent from '@/components/analysis/HeldContent';
 import SheetNav, { type SheetList } from '@/components/analysis/SheetNav';
 import { pctS, toneOf } from '@/components/analysis/fmt';
 import type { ClosesInfo } from '@/lineCloses';
@@ -20,7 +21,7 @@ interface Props {
 export default function MarketSheet({ title, sub, list, onClose, ...rest }: Props) {
   return (
     <Modal open page onClose={onClose} title={title} sub={sub} right={<SheetNav {...list} />}>
-      <Body key={list.at} {...rest} />
+      <HeldContent of={list.at}><Body {...rest} /></HeldContent>
     </Modal>
   );
 }

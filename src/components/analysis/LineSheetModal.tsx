@@ -6,6 +6,7 @@ import { Modal } from '@/components/ui';
 import { FIRST, eur } from '@/format';
 import TitlePanel, { PanelButton, useTitlePanel } from '@/components/analysis/TitlePanel';
 import SheetNav, { type SheetList } from '@/components/analysis/SheetNav';
+import HeldContent from '@/components/analysis/HeldContent';
 import SheetTabs, { type SheetTab } from '@/components/analysis/SheetTabs';
 import RiskSheet from '@/components/analysis/RiskSheet';
 import type { Peer, PeerStore } from '@/components/analysis/Peers';
@@ -35,7 +36,7 @@ type Props = {
 export default function LineSheetModal({ list, ...rest }: Props & { list?: SheetList }) {
   // The tab stays from one title to the next, to compare them on the same subject.
   const [tab, setTab] = useState<SheetTab>('risque');
-  return <SheetBody key={list?.at ?? rest.line.key} {...rest} list={list} tab={tab} setTab={setTab} />;
+  return <SheetBody {...rest} list={list} tab={tab} setTab={setTab} />;
 }
 
 function SheetBody({ line, dividend, state, set, accountName, actions, subtitle, peerStore, isin, onClose, tab, setTab, list }: Props & { list?: SheetList; tab: SheetTab; setTab: (t: SheetTab) => void }) {
@@ -62,7 +63,7 @@ function SheetBody({ line, dividend, state, set, accountName, actions, subtitle,
     <Modal open page onClose={onClose} title={line.name} sub={sub} actions={actions} right={list && <>{listed && <PanelButton open={panel} toggle={togglePanel} />}<SheetNav {...list} /></>}>
       <div className="flex items-start gap-4">
       {listed && panel && <TitlePanel list={list} />}
-      <div className="min-w-0 flex-1">
+      <HeldContent of={list?.at ?? line.key} className="min-w-0 flex-1">
       {(score || !single) && <div className="mb-3 flex items-center gap-4">{score && <ScoreLine score={score} />}{!single && <div className="min-w-0 flex-1"><SheetTabs tab={shown} tabs={useful} onTab={setTab} /></div>}</div>}
       {/* The chart takes the whole width; the other tabs, the width of a page. */}
       <div className={shown === 'risque' ? '' : 'mx-auto max-w-page'}>
@@ -70,7 +71,7 @@ function SheetBody({ line, dividend, state, set, accountName, actions, subtitle,
         : shown === 'dividende' && dividend ? <DividendSheet key="d" line={dividend} set={set} /> : <RiskSheet key="r" line={line} state={state} set={set} peerStore={peerStore} valuation={valuation} verdict={single ? tabs[0].verdict : undefined} />}</ErrorBoundary>
       {shown !== 'risque' && <div className="mt-3 flex justify-end"><button onClick={onClose} className="btn-primary">Terminé</button></div>}
       </div>
-      </div>
+      </HeldContent>
       </div>
     </Modal>
   );

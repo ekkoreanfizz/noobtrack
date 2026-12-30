@@ -2,7 +2,7 @@
 export default function Loading({ text, rows = 3, page = false, className = '' }: { text: string; rows?: number; /** A whole page: its band, then a card. */ page?: boolean; className?: string }) {
   const bar = 'waiting rounded-md bg-line';
   return (
-    <div role="status" title={text} className={className}>
+    <div role="status" data-loading title={text} className={className}>
       <span className="sr-only">{text}</span>
       {page ? (
         <div aria-hidden="true" className="mx-auto flex max-w-page flex-col gap-6">

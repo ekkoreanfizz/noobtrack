@@ -21,7 +21,7 @@ export default function PriceChart({ pts, symbol, ccyNote, unit, orders = NONE, 
     setAll(null);
     return watchCandles(symbol, 'max', { got: setAll, failed: () => setAll('err') });
   }, [symbol]);
-  const tr = useMemo(() => trends(pts), [pts]), wait = <p className="py-24 text-center text-[13px] text-ink-muted">Lecture de tout l’historique…</p>;
+  const tr = useMemo(() => trends(pts), [pts]), wait = <p data-loading className="py-24 text-center text-[13px] text-ink-muted">Lecture de tout l’historique…</p>;
   const trendTiles = (
       <div className={`mb-3 grid gap-2 sm:grid-cols-3`} aria-label="Tendances">
         {tr.map((t) => (
