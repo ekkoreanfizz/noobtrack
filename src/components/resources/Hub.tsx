@@ -11,7 +11,7 @@ import { useSeen } from '@/useSeen';
 /** A video or an article, as shown in the hub. */
 export interface Item { link: string; title: string; date: string; videoId?: string; person: Person; summed: boolean; /** Only its first lines are public. */ cut: boolean; ties: Exclude<Tie, null>[] }
 
-const SHOWN = 9;
+const SHOWN = 12;
 /** Someone who publishes every day must not push the others out. */
 const EACH = 6;
 const LABEL = 'rounded-full px-2 py-px text-[11.5px] font-medium';

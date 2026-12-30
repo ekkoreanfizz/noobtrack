@@ -25,7 +25,7 @@ ART='\n'.join(['Une semaine calme, l’IA occupe encore le marché.']*30+['Safra
 SUB=[{'title':'Point Hebdo libre','link':'https://exemple.substack.com/p/libre','date':today.isoformat()+'T08:00:00Z','text':ART,'image':None},{'title':'Point Hebdo payant','link':'https://exemple.substack.com/p/payant','date':(today-datetime.timedelta(days=3)).isoformat()+'T08:00:00Z','text':'Le début seulement.\nRead more','image':None}]
 POL={'title':'Les privilèges','link':'https://www.youtube.com/watch?v=ppppppppppp','date':today.isoformat()+'T09:00:00Z','text':'','image':None,'videoId':'ppppppppppp'}
 YT.append(POL)
-TR=[{'title':f'Exemple du jour {k}','link':f'https://www.youtube.com/watch?v=ttttttttt{k:02d}','date':(today-datetime.timedelta(days=k)).isoformat()+'T07:00:00Z','text':"0:00 Actualités de l'#or #gold\n4:40 #SP500 #NASDAQ100\n6:24 #bitcoin" if k else '','image':None,'videoId':f'ttttttttt{k:02d}'} for k in range(5)]
+TR=[{'title':f'Exemple du jour {k}','link':f'https://www.youtube.com/watch?v=ttttttttt{k:02d}','date':(today-datetime.timedelta(days=k)).isoformat()+'T07:00:00Z','text':"0:00 Actualités de l'#or #gold\n4:40 #SP500 #NASDAQ100\n6:24 #bitcoin" if k else '','image':None,'videoId':f'ttttttttt{k:02d}'} for k in range(7)]
 PNG='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
 def chaine(r):
     u=json.loads(r.request.post_data or '{}').get('url','')
@@ -53,12 +53,12 @@ with sync_playwright() as p:
         res['ajout par adresse, coché dans les idées']=d.get_by_role('button',name='Ne plus suivre Tradosaure').count()==1
         pg.keyboard.press('Escape'); hub.get_by_role('button',name='Exemple du jour 0').wait_for(); pg.wait_for_timeout(500); h=norm(hub.inner_text())
         res['hub : tout le monde']=all(x in h for x in ('BOURSE : exemple','Point de marché avec Nicolas Chéron','Point Hebdo libre','Tradosaure · aujourd’hui'))
-        res['hub : 3 par personne, le reste sur demande']=h.count('Exemple du jour')==3 and pg.get_by_role('button',name='Voir les 9 sorties').count()==1
+        res['hub : 6 par personne, le reste sur demande']=h.count('Exemple du jour')==6 and pg.get_by_role('button',name='Voir les 11 sorties').count()==1
         res['hub : hors bourse écarté']='privilèges' not in h
         yt=norm(hub.get_by_role('button',name='BOURSE : exemple').inner_text()); res['hub : nouveau, résumé, tes titres']='nouveau' in yt and 'résumé' in yt and '1 à toi' in yt
-        res['hub : images des vidéos']=hub.locator('img[src^="data:image/png"]').count()==5
+        res['hub : images des vidéos']=hub.locator('img[src^="data:image/png"]').count()==8
         who.get_by_role('button',name='Tradosaure').click(); pg.wait_for_timeout(200); h=norm(hub.inner_text())
-        res['un rond : cette personne seulement']=h.count('Exemple du jour')==5 and 'BOURSE' not in h
+        res['un rond : cette personne seulement']=h.count('Exemple du jour')==7 and 'BOURSE' not in h
         hub.get_by_role('button',name='Exemple du jour 1').click(); pa=pg.get_by_role('region',name='Les parties de la vidéo'); pa.wait_for(); t=norm(pa.inner_text())
         res['autre chaîne : ses parties, sans promettre de résumé']='SP500 · NASDAQ100' in t and '#' not in t and pg.get_by_role('region',name='Le marché en résumé').count()==0
         pa.get_by_role('button',name='SP500').click(); pg.wait_for_timeout(500); res['partie : l’indice dont il parle']='S&P 500' in norm(pg.get_by_role('region',name='Graphique').inner_text())
