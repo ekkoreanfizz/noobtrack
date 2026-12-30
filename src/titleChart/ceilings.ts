@@ -1,6 +1,6 @@
 import type { Row, Zone } from '@/titleChart/types';
 
-/** Months read, and how far apart two turns are. */
+/** Months read; how far from any higher top (months) or lower low (weeks) a turn stands. */
 const LOOK = 300, TOP = 6, LOW = 3;
 /** Closer than 3 %, two ceilings are one. */
 const APART = 1.03;
@@ -23,26 +23,31 @@ function tops(p: Row[], now: number): Zone[] {
   return out;
 }
 
-/** The old floors a month closed below since: at least two lows at the same prices, now over the price. */
-function floors(p: Row[], now: number): Zone[] {
-  const n = p.length, out: Zone[] = [];
-  const lows = p.flatMap((x, i) => (i >= LOW && i < n - LOW && p.slice(i - LOW, i + LOW + 1).every((y) => y[3] >= x[3]) ? [i] : []));
-  for (const i of [...lows].reverse()) {
-    const lo = p[i][3], hi = lo * 1.05, after = p.slice(i + 1), out0 = after.findIndex((x) => x[4] < lo * 0.97), z: Zone = { lo, hi, id: `q${p[i][0].slice(0, 7)}`, src: 'c' };
-    if (lo <= now || out0 < 0 || Math.max(...after.slice(0, out0 + 1).map((x) => x[2])) < lo * 1.15) continue;
-    if (lows.some((k) => k !== i && Math.abs(k - i) > 2 && p[k][3] >= lo * 0.98 && p[k][3] <= hi) && free(out, APART)(z)) out.push(z);
-  }
+/** A floor holds the lows this close to each other, and counts from this many rebounds on. */
+const WIDE = 1.08, REBOUNDS = 3;
+/** `up`: how far the price went from it, all its rebounds together. */
+type Floor = Zone & { held: number; up: number };
+/**
+ * The old floors the price fell through, now 5 % or more over it, the ones it bounced from the most first. A rebound: the lowest of the three weeks on
+ * each side, then 5 % more within two months. From the lowest to the highest of these lows.
+ */
+export function brokenFloors(w: Row[], now: number): Floor[] {
+  const n = w.length, turns = w.flatMap((x, i) => (i >= LOW && i < n - LOW && x[3] > now * 1.05 && w.slice(i - LOW, i + LOW + 1).every((y) => y[3] >= x[3]) && Math.max(...w.slice(i, i + 9).map((y) => y[2])) >= x[3] * 1.05 ? [{ i, v: x[3], up: Math.max(...w.slice(i, i + 9).map((y) => y[2])) / x[3] - 1 }] : []));
+  const all = turns.map(({ i, v }): Floor => {
+    const on = turns.filter((t) => t.v >= v && t.v <= v * WIDE);
+    return { lo: v, hi: Math.max(...on.map((t) => t.v), v * 1.03), id: `q${w[i][0].slice(0, 7)}`, src: 'c', turns: on.map((t) => ({ date: w[t.i][0], price: t.v })), held: on.length, up: on.reduce((q, t) => q + t.up, 0) };
+  }), out: Floor[] = [];
+  for (const z of all.filter((z) => z.held >= REBOUNDS).sort((a, b) => b.up - a.up)) if (free(out, APART)(z)) out.push(z);
   return out;
 }
 
 /**
- * What the price will meet on its way back up after a big fall: its old tops and its broken floors. « Facile »: the two
- * closest and the highest top; « Complet »: up to five. A mark to read the chart, not a proof.
+ * What the price will meet on its way back up after a big fall. « Facile »: the closest, the old floor with the most
+ * rebounds (three at least) and the highest top, the far target; « Complet »: up to five. A mark to read the chart, not a proof.
  */
-export function ceilings(m: Row[], now: number, taken: Zone[], all: boolean): Zone[] {
-  const p = m.slice(-LOOK), high = tops(p, now), known = taken.filter((z) => z.hi >= now), ok = free(taken);
-  const l = [...high, ...floors(p, now).filter(free(high, APART))].filter(ok).sort((a, b) => a.lo - b.lo), peak = [...high].sort((a, b) => b.hi - a.hi)[0];
-  const room = Math.max((all ? 5 : 3) - known.length, 0);
-  if (l.length <= room) return l;
-  return peak && l.includes(peak) && room ? [...l.filter((z) => z !== peak).slice(0, room - 1), peak] : l.slice(0, room);
+export function ceilings(m: Row[], w: Row[], now: number, taken: Zone[], all: boolean): Zone[] {
+  const clear = free(taken), low = brokenFloors(w, now).filter(clear), high = tops(m.slice(-LOOK), now).filter(clear).filter(free(low));
+  const room = Math.max((all ? 5 : 3) - taken.filter((z) => z.hi >= now).length, 0), near = [...low, ...high].sort((a, b) => a.lo - b.lo);
+  const peak = [...high].sort((a, b) => b.hi - a.hi)[0], first = [low[0], peak, ...near].filter((z): z is Floor => !!z);
+  return [...new Set(first)].slice(0, room).map(({ lo, hi, id, src, turns }) => ({ lo, hi, id, src, ...(turns ? { turns } : {}) }));
 }

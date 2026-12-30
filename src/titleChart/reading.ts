@@ -23,7 +23,7 @@ const nowOf = (d: TitleData) => ({ now: d.last[4], t: Date.parse(d.last[0]) });
 /** The zones before any change by hand. An ETF, a fund, gold and silver have their own reading (`fundZones`). « Facile »: the closest supports only, the far ones say nothing of today; « Complet »: these and all the others. `whole`: as they are read, all of them, at their full width. */
 export function autoZones(d: TitleData, detail: Detail, whole = false): Zone[] {
   const l = holdingZones(d, detail, whole);
-  return [...l, ...ceilings(d.rows('m'), d.last[4], l, detail === 'Complet')];
+  return [...l, ...ceilings(d.rows('m'), d.rows('s'), d.last[4], l, detail === 'Complet')];
 }
 
 function holdingZones(d: TitleData, detail: Detail, whole: boolean): Zone[] {
@@ -116,7 +116,7 @@ export function readTitle(d: TitleData, detail: Detail, e: ZoneEdits = noEdits()
   if (m.length < 12) return { zones: [], lines: [], lid: null };
   const { now } = nowOf(d), { lines, lid } = slants(d);
   const all = shownZones(d, detail, e, whole).map((z): Omit<ZoneItem, 'role'> => {
-    const past = pastOf(m, z), above = isAbove(z, now, past.fromBelow), pts = contacts(above ? m : d.calm(), z),
+    const past = pastOf(m, z), above = isAbove(z, now, past.fromBelow), pts = z.turns?.map((q) => ({ ...q, top: false })) ?? contacts(above ? m : d.calm(), z),
       /* Drawn from its first contact, or from the months that shaped it when the price went through before: LVMH stayed there in 2019. */
       first = [pts[0]?.date, past.crossed?.from].filter((x) => x !== undefined).sort()[0] ?? m.slice(-300).find((x) => x[2] >= z.lo && x[3] <= z.hi)?.[0] ?? m[Math.max(0, m.length - 60)][0];
     return { past, above, zone: { ...z, pts, first } };
