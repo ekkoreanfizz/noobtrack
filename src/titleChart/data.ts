@@ -5,6 +5,7 @@ import { cleanMonths, reading, type Drawing } from '@/longTerm';
 import { rsi, sma, type Candle } from '@/priceStats';
 import { RSI_N } from '@/titleChart/rsiPane';
 import type { ChartInput, Figure, Row, Unit } from '@/titleChart/types';
+import { readsAsFund } from '@/titleChart/fundZones';
 import { bandOf, drawingOf, standing, type VideoBand, type VideoDrawing } from '@/titleChart/videoZones';
 import { calmLows, calmZones } from '@/titleChart/excess';
 import { pickZones } from '@/zonePick';
@@ -49,7 +50,7 @@ export function titleData(input: ChartInput) {
   const video: VideoDrawing | null = months.length && !alone ? standing(drawingOf(symbol, splits), months) : null;
   /** His band under the lows, which can come from an older video than his zones. */
   const band: VideoBand | null = months.length && !alone ? bandOf(symbol, months, splits) : null;
-  return { input, symbol, eu, units, rows, average, mood, view, channel, video, band, last, read: once((): Drawing[] => reading(months)), calm, floors: once(() => drawn(3, last[4])), five: once(() => drawn(5)) };
+  return { fund: readsAsFund(symbol, input.fund), input, symbol, eu, units, rows, average, mood, view, channel, video, band, last, read: once((): Drawing[] => reading(months)), calm, floors: once(() => drawn(3, last[4])), five: once(() => drawn(5)) };
 }
 export type TitleData = ReturnType<typeof titleData>;
 /** The same title read without the videos: what the app draws alone. */

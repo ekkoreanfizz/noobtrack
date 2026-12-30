@@ -30,5 +30,5 @@ export interface Alert { v: number; up: boolean; d: string }
 export interface TitleStore { droites: Drawn[]; alertes: Alert[]; zones?: ZoneEdits }
 
 export interface Order { date: string; n: number; px: number }
-export interface ChartInput { symbol: string; unit: string; daily: Candle[]; monthly: Candle[] | null; hourly: Candle[] | null; /** Without the drawings of the videos. */ alone?: boolean; /** Splits and free shares since the videos. */ splits?: SplitEvent[] }
+export interface ChartInput { symbol: string; unit: string; daily: Candle[]; monthly: Candle[] | null; hourly: Candle[] | null; /** Without the drawings of the videos. */ alone?: boolean; /** Splits and free shares since the videos. */ splits?: SplitEvent[]; /** An ETF or a fund: its supports are read on the weeks (`fundZones`). */ fund?: boolean }
 export type { Figure };
