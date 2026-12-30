@@ -28,6 +28,7 @@ export function zoneProofs(d: TitleData, z: ZoneItem['zone']): string {
 
 function zoneWhy({ zone: z, past: h, above }: ZoneItem): string {
   const y = h.crossed?.date.slice(0, 4), tip = z.pts[z.pts.length - 1];
+  if (z.turns && above) return `Ancien soutien : ${z.turns.length} rebonds, cassé depuis : bloque à la remontée`;
   if (!h.ceilings && !h.floors) return h.crossed ? `Franchi vers le ${h.crossed.up ? 'haut' : 'bas'} en ${y}, pas encore retesté` : tip ? `Grand ${tip.top ? 'sommet' : 'creux'} de ${tip.date.slice(0, 4)}` : 'Niveau où le cours a changé de sens';
   if (above) return h.crossed && !h.crossed.up ? (h.floors ? `Plancher ${times(h.floors)}, cassé en ${y} : devenu plafond` : `Cassé en ${y} : bloque depuis`) : h.ceilings ? `Plafond : a repoussé le cours ${times(h.ceilings)}` : `Ancien plancher : a tenu ${times(h.floors)}`;
   if (h.crossed && !h.crossed.up) return `Cassé en ${y}, le cours vient de repasser dessus : à confirmer`;
