@@ -383,6 +383,28 @@
    "debtLong": 839000000,
    "shares": 253611809,
    "sharesOn": "2026-09-30"
+  },
+  "FGA.PA": {
+   "end": "2026-09-30",
+   "currency": "EUR",
+   "source": "rapport",
+   "url": "https://echanges.dila.gouv.fr/OPENDATA/AMF/EQS/8888/01/FCEQS009057_20261230.pdf",
+   "total": 740473000,
+   "equity": 74270000,
+   "minority": 0,
+   "currentAssets": 398402000,
+   "cash": 67612000,
+   "inventory": 239918000,
+   "receivables": 47347000,
+   "property": 194255000,
+   "goodwill": 0,
+   "intangibles": 113868000,
+   "currentLiabilities": 334225000,
+   "payables": 153057000,
+   "debtShort": 78644000,
+   "debtLong": 293754000,
+   "shares": 44312060,
+   "sharesOn": "2026-09-30"
   }
  }
 }
