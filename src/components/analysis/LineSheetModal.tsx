@@ -22,6 +22,7 @@ import { useGlance } from '@/components/analysis/useGlance';
 import { useIsin } from '@/useIsins';
 import { lastSeen } from '@/titleChart/lastSeen';
 import { lineKind } from '@/exposureLines';
+import { isCommodity } from '@/allocation';
 
 const NO_PEERS: Peer[] = [];
 
@@ -52,6 +53,8 @@ function SheetBody({ line, dividend, state, set, accountName, actions, subtitle,
   // An ETF or a fund (no company accounts): from the watchlist type, else from the holding.
   const holding = state.holdings.find((h) => h.envelopeId === line.envelopeId && h.ticker === line.ticker);
   const fund = line.kind === 'ETF' || line.kind === 'Fonds' || (!!holding && lineKind(holding) === 'etf');
+  /* A gold tracker noted as a share is read like a fund on the chart. */
+  const asFund = fund || (/\betc\b|\bphysi(cal|que)\b/i.test(line.name) && isCommodity(holding, line.name));
   const valuation = useValuation(symbol, code, searching, fund);
   const score = useScore(!fund && sure ? symbol : null);
   const tabs = useGlance({ symbol, isin: code, searching, fund, dividend, valuation, score });
@@ -70,7 +73,7 @@ function SheetBody({ line, dividend, state, set, accountName, actions, subtitle,
       {/* The chart takes the whole width; the other tabs, the width of a page. */}
       <div className={shown === 'risque' ? '' : 'mx-auto max-w-page'}>
       <ErrorBoundary what="Cet onglet" on={shown}>{shown === 'entreprise' ? <div key="e">{score && <ScoreCard score={score} />}{sure && (code || !searching || !symbol.endsWith('.PA')) && <BalanceCard symbol={symbol} isin={code} price={line.price} />}<CompanySheet scored={!!score} isin={code} searching={searching} symbol={symbol} price={line.price} /></div> : shown === 'prix' ? <ValueSheet key="p" v={valuation} symbol={symbol} name={line.name} peers={peerStore?.peers ?? holding?.peers ?? NO_PEERS} />
-        : shown === 'dividende' && dividend ? <DividendSheet key="d" line={dividend} set={set} /> : <RiskSheet key="r" line={line} state={state} set={set} peerStore={peerStore} valuation={valuation} verdict={single ? tabs[0].verdict : undefined} />}</ErrorBoundary>
+        : shown === 'dividende' && dividend ? <DividendSheet key="d" line={dividend} set={set} /> : <RiskSheet key="r" fund={asFund} line={line} state={state} set={set} peerStore={peerStore} valuation={valuation} verdict={single ? tabs[0].verdict : undefined} />}</ErrorBoundary>
       {shown !== 'risque' && <div className="mt-3 flex justify-end"><button onClick={onClose} className="btn-primary">Terminé</button></div>}
       </div>
       </HeldContent>

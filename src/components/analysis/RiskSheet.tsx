@@ -19,7 +19,7 @@ import Help from '@/components/analysis/Help';
 import { HELP } from '@/helpTexts';
 
 /** « Cours et risque » of a line: the chart (its RSI inside) with a light column beside it, the reading of a recent big move, then the peers. */
-export default function RiskSheet({ line, state, set, peerStore, valuation, verdict }: { line: LineDividend; state: AppState; set: (fn: (p: AppState) => AppState) => void; peerStore?: PeerStore; valuation?: Valuation; verdict?: Verdict }) {
+export default function RiskSheet({ fund, line, state, set, peerStore, valuation, verdict }: { fund?: boolean; line: LineDividend; state: AppState; set: (fn: (p: AppState) => AppState) => void; peerStore?: PeerStore; valuation?: Valuation; verdict?: Verdict }) {
   const [pts, setPts] = useState<Candle[] | null>(null), [ccy, setCcy] = useState<string | null>(null);
   const [err, setErr] = useState(false), [info, setInfo] = useState<ClosesInfo | null>(null);
   const [world, setWorld] = useState<{ date: string; close: number }[] | null>(null);
@@ -73,7 +73,7 @@ export default function RiskSheet({ line, state, set, peerStore, valuation, verd
       {pts && (
         <div className={`flex flex-col gap-3 ${verdict ? 'min-h-[calc(100vh/var(--ui-zoom,1)-86px)]' : 'min-h-[calc(100vh/var(--ui-zoom,1)-136px)]'}`}>
           {info?.old && <OldCloses info={info} className="text-[12.5px] text-ink-muted" />}
-          <PriceChart sheet facts={facts} below={<Peers line={line} own={pts} symbol={symbol} state={state} set={set} store={peerStore} />} verdict={verdict} valuation={valuation} pts={pts} symbol={symbol} ccyNote={ccyNote} unit={unit} orders={mine} avg={line.qty > 0 && line.toEur ? line.avgCost / line.toEur : null}>
+          <PriceChart fund={fund} sheet facts={facts} below={<Peers line={line} own={pts} symbol={symbol} state={state} set={set} store={peerStore} />} verdict={verdict} valuation={valuation} pts={pts} symbol={symbol} ccyNote={ccyNote} unit={unit} orders={mine} avg={line.qty > 0 && line.toEur ? line.avgCost / line.toEur : null}>
             {reading && <TechReading r={reading} />}
           </PriceChart>
         </div>

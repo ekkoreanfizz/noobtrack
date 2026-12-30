@@ -1,6 +1,7 @@
 import type { ISeriesPrimitive, SeriesAttachedParameter, Time } from 'lightweight-charts';
 import { msOf } from '@/titleChart/axis';
 import type { TitleEngine } from '@/titleChart/engine';
+import { gripsOf } from '@/titleChart/grips';
 import { layer } from '@/titleChart/paintZones';
 import { INK, penColor } from '@/titleChart/palette';
 import { nf, pc, span } from '@/titleChart/text';
@@ -20,6 +21,7 @@ export class DrawnPainter implements ISeriesPrimitive<Time> {
   paneViews() { return this.views; }
 
   private dot(x: Pen, a: number, b: number) { const { c } = this.e; x.fillStyle = c.bg; x.strokeStyle = c.moi; x.lineWidth = 2; x.beginPath(); x.arc(a, b, 4.5, 0, 7); x.fill(); x.stroke(); }
+  private square(x: Pen, a: number, b: number) { const { c } = this.e; x.fillStyle = c.bg; x.strokeStyle = c.moi; x.lineWidth = 2; x.beginPath(); x.roundRect(a - 4.5, b - 4.5, 9, 9, 2); x.fill(); x.stroke(); }
   private across(x: Pen, y: number, w: number, color: string) { x.strokeStyle = color; x.lineWidth = 1; x.beginPath(); x.moveTo(0, y); x.lineTo(w, y); x.stroke(); }
 
   /** A line carried to the right edge, with its parallel when it is a channel. */
@@ -31,7 +33,7 @@ export class DrawnPainter implements ISeriesPrimitive<Time> {
       const dy = Y(a.v + d.off) - y0; ray(dy);
       x.save(); x.globalAlpha = 0.07; x.fillStyle = penColor(d.c, c); x.beginPath(); x.moveTo(x0, y0); x.lineTo(end, y0 + slope * (end - x0)); x.lineTo(end, y0 + dy + slope * (end - x0)); x.lineTo(x0, y0 + dy); x.fill(); x.restore();
     }
-    if (on) { this.dot(x, x0, y0); this.dot(x, x1, y1); }
+    if (on) for (const g of gripsOf(this.e, d, w)) if (g.part === 'mid') this.square(x, g.x, g.y); else this.dot(x, g.x, g.y);
   }
 
   /** A stroke of the pen, as the hand drew it: only the corners are rounded, over 8 pixels. */

@@ -32,13 +32,13 @@ const RAIL = 46;
 const toggle = (on: boolean) => `num inline-flex items-center gap-1.5 rounded-[9px] border px-3 py-1.5 text-[13px] text-ink ${on ? '' : 'border-line hover:bg-bg-hover'}`;
 
 /** The chart of a title: candles of an hour to a month, the zones that hold the price, and the user's own drawings. */
-export default function TitleChart({ symbol, daily, monthly, unit, ccyNote, orders, avg, valuation, verdict, aside, below }: { /** In a sheet: under the chart, over the notes. */ below?: ReactNode; /** The word of the chart, when no tab says it. */ verdict?: Verdict; /** In a sheet: the chart fills the window, what it says goes on its right with these blocks under it. */ aside?: ReactNode; symbol: string; daily: Candle[]; monthly: Candle[] | null; unit: string; ccyNote: string; orders: Order[]; avg: number | null; valuation?: Valuation }) {
+export default function TitleChart({ fund, symbol, daily, monthly, unit, ccyNote, orders, avg, valuation, verdict, aside, below }: { /** An ETF or a fund: its own supports. */ fund?: boolean; /** In a sheet: under the chart, over the notes. */ below?: ReactNode; /** The word of the chart, when no tab says it. */ verdict?: Verdict; /** In a sheet: the chart fills the window, what it says goes on its right with these blocks under it. */ aside?: ReactNode; symbol: string; daily: Candle[]; monthly: Candle[] | null; unit: string; ccyNote: string; orders: Order[]; avg: number | null; valuation?: Valuation }) {
   const { theme } = useTheme(), c = paletteOf(theme === 'dark');
   const box = useRef<HTMLDivElement>(null), wrap = useRef<HTMLDivElement>(null), plus = useRef<HTMLButtonElement>(null);
   const [hourly, setHourly] = useState<Candle[] | null | 'wait' | 'none'>(null), [zoom, setZoom] = useState(currentUiZoom), [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
   const [e, setEngine] = useState<TitleEngine | null>(null), [, refresh] = useReducer((n: number) => n + 1, 0);
   const hours = Array.isArray(hourly) ? hourly : null, ordersSig = JSON.stringify([orders, avg]);
-  const splits = useSplits(symbol), data = useMemo(() => titleData({ symbol, unit, daily, monthly, hourly: hours, splits }), [symbol, unit, daily, monthly, hours, splits]);
+  const splits = useSplits(symbol), data = useMemo(() => titleData({ symbol, unit, daily, monthly, hourly: hours, splits, fund }), [symbol, unit, daily, monthly, hours, splits, fund]);
   const latest = useRef(data); latest.current = data;
 
   const readHours = () => {

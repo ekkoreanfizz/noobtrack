@@ -7,6 +7,7 @@ import { testName, testTitle } from '@/titleChart/backtest';
 import { candleSigns, outcome } from '@/titleChart/candles';
 import { gaps, inShort, type Gap } from '@/titleChart/compare';
 import { aloneData, titleData } from '@/titleChart/data';
+import { readsAsFund, weeklyLows } from '@/titleChart/fundZones';
 import { autoZones, edited, noEdits, readTitle } from '@/titleChart/reading';
 import { lastSeen } from '@/titleChart/lastSeen';
 import { calmLows, offExcess } from '@/titleChart/excess';
@@ -66,6 +67,13 @@ const row = (i: number, o: number, h: number, l: number, c: number, v = 100): Ro
   eq('dernier grand sommet : résistance', lastHigh(peak, peak[59][4])?.hi, 101);
   eq('dernier grand sommet : plus rien une fois dépassé en clôture', lastHigh([...peak, row(60, 104, 105, 103, 104)], 104), null);
   eq('jamais plus de 6 zones, 3 soutiens en Facile', autoZones(d, 'Complet').length <= 6 && autoZones(d, 'Facile').filter((x) => x.lo <= d.last[4]).length <= 3, true);
+  /* An index fund: weekly lows never closed below since, three at most, the closest first. */
+  const wk = (l: number[]) => l.map((c, i): Row => [new Date(Date.UTC(2020, 0, 6) + i * 7 * 864e5).toISOString().slice(0, 10), c, c + 1, c - 1, c, 0]);
+  const dips = wk([100, 96, 92, 88, 92, 96, 100, 104, 100, 96, 100, 104, 108, 104, 100, 98, 102, 106, 110, 112, 111]);
+  eq('ETF : derniers creux de la semaine, les plus proches d’abord', weeklyLows(dips, 111, 3).map((z) => [z.lo, z.hi <= z.lo * 1.05 && z.hi > z.lo]), [[97, true], [95, true], [87, true]]);
+  eq('ETF : un creux cassé en clôture ne compte plus', weeklyLows(wk([...dips.map((x) => x[4]), 100, 93, 97, 101, 105]), 105, 3).map((z) => z.lo), [92, 87]);
+  const fonds = titleData({ symbol: 'ZZZ.PA', unit: ' €', daily, monthly, hourly: null, fund: true });
+  eq('ETF : 3 soutiens en Facile, 6 zones au plus, or lu comme un ETF, action non', [autoZones(fonds, 'Facile').filter((x) => x.lo <= d.last[4]).every((x) => x.id.startsWith('e')), autoZones(fonds, 'Facile').filter((x) => x.lo <= d.last[4]).length <= 3, autoZones(fonds, 'Complet').length <= 6, readsAsFund('GC=F'), readsAsFund('AI.PA')], [true, true, true, true, false]);
   eq('unités : pas d’heures sans cours à l’heure', d.units, ['j', 's', 'm']);
   eq('tuiles : une par zone et par bande', longTiles(d, read, false).length, read.zones.length + read.lines.length);
   eq('tuiles du moment : support, résistance, ligne', shortTiles(d, 'j').length, 3);
