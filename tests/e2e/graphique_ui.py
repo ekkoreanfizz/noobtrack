@@ -100,7 +100,7 @@ with sync_playwright() as p:
     for u,w in (('1H','heure'),('1J','jour'),('1S','semaine')):
         b(u).click(); pg.wait_for_timeout(1200); res[f'bougies {u}']=f'une bougie = 1 {w}' in note() and b(u).get_attribute('aria-pressed')=='true'
         pg.screenshot(path=f'{OUT}/graphique_{u}.png')
-    dlg.get_by_role('button',name='Figures').click(); pg.wait_for_timeout(300); res['figures : cartes']=dlg.get_by_role('region',name='Figures du graphique').count()==1
+    dlg.get_by_role('button',name='Signaux').click(); pg.wait_for_timeout(300); res['figures : cartes']=dlg.get_by_role('region',name='Signaux du graphique').count()==1
     dlg.get_by_text('Voir le backtest de toutes les figures').wait_for(timeout=30000); res['figures : backtest du titre']=True
     dlg.get_by_role('button',name='Mes ordres').click(); pg.wait_for_timeout(200); res['mes ordres : PRU']='PRU 77,46' in norm(dlg.inner_text())
     b('Moyennes').click(); b('M30').click(); b('M200').click(); pg.wait_for_timeout(300); pg.screenshot(path=f'{OUT}/graphique_moyennes.png')

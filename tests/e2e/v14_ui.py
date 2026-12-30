@@ -62,13 +62,14 @@ with sync_playwright() as p:
         res['fiche : tendances CT MT LT']=all(x in norm(dlg.get_by_label('Tendances',exact=True).inner_text()) for x in ['1 mois','2 mois et demi','10 mois'])
         # 1.9.8 : nouveau graphique (bougies, figures par un bouton)
         res['1J : double sommet en formation']='Double sommet en formation' in d
-        res['1J : explication et règle']='Comment c’est repéré' in d and 'Ces figures sont des indices' in d
+        res['1J : son résultat au test']='annonce une baisse : juste 40 fois sur 100, contre 48 au hasard' in d
+        dlg.get_by_role('button',name='Double sommet en formation').click(); pg.wait_for_timeout(300); t=norm(dlg.inner_text()); res['1J : explication et règle, au clic']='Comment c’est repéré' in t and 'Refermer' in t; dlg.get_by_role('button',name='Double sommet en formation').click()
         z=' '.join(b.get_attribute('title') or '' for b in dlg.get_by_role('group',name='Repères du graphique').locator('button').all()); res['1J : zones']='Support le plus proche' in z and 'Résistance la plus proche' in z
         dlg.screenshot(path=f'{OUT}/v14_fiche_1j.png')
         dlg.get_by_role('button',name='1M',exact=True).click(); pg.wait_for_timeout(600); d=norm(dlg.inner_text())
         dlg.screenshot(path=f'{OUT}/v14_fiche_1m.png')
-        dlg.get_by_role('button',name='Figures').click(); pg.wait_for_timeout(300)
-        res['Figures coupées']='Ces figures sont des indices' not in norm(dlg.inner_text())
+        dlg.get_by_role('button',name='Signaux').click(); pg.wait_for_timeout(300)
+        res['Figures coupées']='Figures vues, sans valeur prouvée' not in norm(dlg.inner_text())
         pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
         # Point de marché du mardi (Nicolas Chéron) dans Actualité du marché
         page_marche(pg,'Jour'); pg.wait_for_timeout(1500)

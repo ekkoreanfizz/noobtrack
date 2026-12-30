@@ -53,9 +53,9 @@ with sync_playwright() as p:
         pg.locator('button[title^="Ouvrir la fiche de Saint-Gobain"]').first.click(); pg.wait_for_timeout(2500)
         dlg=pg.get_by_role('dialog'); d=norm(dlg.inner_text())
         res['ETE en formation repérée']='Épaule-tête-épaule en formation' in d
-        res['ETE : ligne de cou expliquée']='ligne de cou' in d and 'Trois derniers sommets' in norm(dlg.locator('article',has_text='Épaule-tête-épaule').first.text_content())
+        dlg.get_by_role('button',name='Épaule-tête-épaule').click(); pg.wait_for_timeout(300); d=norm(dlg.inner_text()); res['ETE : ligne de cou expliquée']='ligne de cou' in d and 'Trois derniers sommets' in d
         dlg.screenshot(path=f'{OUT}/v15_ete.png')
-        dlg.get_by_role('button',name='Figures').click(); pg.wait_for_timeout(300)
+        dlg.get_by_role('button',name='Signaux').click(); pg.wait_for_timeout(300)
         res['figures masquées']='Épaule-tête-épaule' not in norm(dlg.inner_text())
         pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
     except Exception as e:

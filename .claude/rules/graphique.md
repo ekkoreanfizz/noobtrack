@@ -42,6 +42,7 @@ paths:
 - Mesures : sur 19 graphiques de Tino arrivés après l'apprentissage, 25 de ses 37 zones retrouvées au lieu de 21 (mais ils ont servi à choisir ce réglage) ; 163 au lieu de 158 sur 222 pour les anciens.
 
 ## Figures, signaux, supports sur moyenne
+- Bouton « Signaux » (`FigureCards`, choix d'Aubin du 31/12/2026) : en carte, seulement ce qui fait mieux que le hasard (`beatsChance`, contacts M100 / M200 en semaines) ; les autres figures en liste avec leur résultat sur 57 actions, une seule dessinée, au clic (`TitleEngine.picked`).
 - `chartPatterns.ts` (`levels`, `channel` r² ≥ 0,6, `doubles`, `maCross`, `recordGap`, `watchSignals`, zones en bandes `Level.lo/hi`, `otherZones`, `toWeekly`), textes `analysis/chartFigures.ts`.
   `chartTrends.ts` (`trendLines` en log, `trends` CT/MT/LT).
 - `chartShapes.ts` (triangle/biseau, headShoulders, cupHandle, flag, consolidation, compression) et `chartSignals.ts` (divergence RSI 10, pullBack, gaps sur high/low quotidiens) ; textes `analysis/shapeFigures.ts`.

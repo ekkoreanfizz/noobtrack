@@ -65,7 +65,7 @@ with sync_playwright() as p:
         res['clic : fiche ouverte']=dlg.count()==1
         res['onglets avec leur avis']=all(x in gt for x in ['Cours','Entreprise','Prix','Dividende'])
         res['figures masquées au départ']='Épaule-tête-épaule' not in norm(dlg.inner_text())
-        dlg.get_by_role('button',name='Figures').click(); pg.wait_for_timeout(500)
+        dlg.get_by_role('button',name='Signaux').click(); pg.wait_for_timeout(500)
         res['Figures : affichées en un clic']='Épaule-tête-épaule' in norm(dlg.inner_text())
         dlg.screenshot(path=f'{OUT}/v17_fiche.png')
         pg.keyboard.press('Escape'); pg.wait_for_timeout(400)

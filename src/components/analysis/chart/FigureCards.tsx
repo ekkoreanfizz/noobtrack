@@ -54,8 +54,8 @@ export default function FigureCards({ e, daily }: { e: TitleEngine; daily: Candl
   const whenOf = (i: number) => { const r = rows[i]; return unit === 'h' ? `${day(r[0])} à ${r[0].slice(11, 13)} h` : unit === 'm' ? day(r[0], { month: 'long', year: 'numeric' }) : unit === 's' ? `semaine finie le ${day(r[0])}` : day(r[0]); };
   const good = e.figures.filter((f) => /^w\d/.test(f.id) || beatsChance(testName(f))), goodSigns = e.recentSigns.filter((x) => beatsChance(PATTERNS[x.kind].name));
   const rest = [
-    ...e.figures.filter((f) => !good.includes(f)).map((f) => ({ id: f.id, label: f.chip.split(' : ')[0], state: f.state, body: f.body, name: testName(f), drawn: !!drawingOf(f) })),
-    ...e.recentSigns.filter((x) => !goodSigns.includes(x)).map((x) => ({ id: `b${x.i}`, label: PATTERNS[x.kind].name, state: whenOf(x.i), body: PATTERNS[x.kind].body, name: PATTERNS[x.kind].name, drawn: true })),
+    ...e.figures.filter((f) => !good.includes(f)).map((f) => ({ id: f.id, label: f.chip.split(' : ')[0], state: f.state, body: f.body, rule: f.rule, name: testName(f), drawn: !!drawingOf(f) })),
+    ...e.recentSigns.filter((x) => !goodSigns.includes(x)).map((x) => ({ id: `b${x.i}`, label: PATTERNS[x.kind].name, state: whenOf(x.i), body: PATTERNS[x.kind].body, rule: PATTERNS[x.kind].rule, name: PATTERNS[x.kind].name, drawn: true })),
   ];
   const line = (f: (typeof rest)[number]) => {
     const all = f.name ? SHARES[f.name] : null, on = e.picked === f.id;
@@ -66,7 +66,7 @@ export default function FigureCards({ e, daily }: { e: TitleEngine; daily: Candl
           <span className="text-ink-muted">{all ? `annonce une ${all[0] > 0 ? 'hausse' : 'baisse'} : juste ${all[2]} fois sur 100, contre ${all[3]} au hasard` : 'jamais testé'}</span>
           <span className="text-[12.5px] font-medium text-brand">{on ? 'Refermer' : f.drawn ? 'Voir' : 'Lire'}</span>
         </button>
-        {on && <p className="max-w-[95ch] px-1 pb-3 text-[13px] text-ink">{f.body}</p>}
+        {on && <div className="max-w-[95ch] px-1 pb-3 pt-1 text-[13px] text-ink"><p>{f.body}</p><p className="mt-1 text-[12.5px] text-ink-muted">Comment c’est repéré : {f.rule}</p></div>}
       </li>
     );
   };

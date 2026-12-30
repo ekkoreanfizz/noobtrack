@@ -11,3 +11,4 @@
 - ETF, or et argent : les supports sont lus sur les derniers creux de la semaine, plus proches du cours
 - Après une forte baisse, le graphique montre aussi les zones qui peuvent bloquer la remontée. Sur un titre vu par Tino, celles calculées par l'appli sont marquées « appli »
 - EssilorLuxottica et Danone : les canaux de Tino partent bien de 2009 et de 2000
+- Graphique : le bouton « Figures » devient « Signaux » et ne met en avant que ce qui a fait mieux que le hasard dans nos tests. Les autres figures sont en liste avec leur vrai résultat, et un clic en dessine une seule
