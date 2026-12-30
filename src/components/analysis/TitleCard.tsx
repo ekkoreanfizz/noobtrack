@@ -32,7 +32,10 @@ export default function TitleCard({ name, sub, symbol, day, stats, pts, isin, fu
   const company: Verdict = fund ? { tone: 'none', word: 'Fonds (ETF)', why: 'un fonds regroupe plusieurs entreprises : pas de comptes à lire' } : scoreVerdict(score) ?? companyVerdict(co.data?.years, !isin ? 'noisin' : co.loading && !co.data ? 'loading' : co.error && !co.data ? 'error' : 'ok');
   const div: Verdict = dividend !== undefined ? dividendVerdict(dividend)
     : yieldPct ? { tone: 'mid', word: `${fr(yieldPct, 1)}\u00a0% par an`, why: 'dividendes des 12 derniers mois ÷ cours' } : { tone: 'none', word: 'Pas de dividende', why: 'rien versé sur 12 mois' };
-  const verdicts: [string, Verdict][] = [['Graphique', chart], ['Entreprise', company], ['Dividende', div]];
+  // An ETF has no company to read, and often no dividend: nothing empty on its card.
+  const all: [string, Verdict][] = [['Graphique', chart], ['Entreprise', company], ['Dividende', div]];
+  const verdicts = fund ? all.filter(([l, v]) => l === 'Graphique' || (l === 'Dividende' && v.tone !== 'none')) : all;
+  const shown = fund ? stats.filter((s) => s.label !== 'Dividende' || s.value !== '—') : stats;
   return (
     <div className="group relative rounded-2xl border-[1.5px] border-line bg-bg-card shadow-[0_2px_0_rgb(var(--line))] transition hover:border-line-strong/70 hover:shadow-[0_2px_0_rgb(var(--line)),0_6px_16px_rgb(43_33_24/0.08)]">
       <button type="button" onClick={onOpen} className="block w-full px-4 pb-3 pt-3.5 text-left" title={`Ouvrir la fiche de ${name} : graphique, entreprise, dividende`}>
@@ -43,9 +46,9 @@ export default function TitleCard({ name, sub, symbol, day, stats, pts, isin, fu
           {day !== null && <span className={`num shrink-0 rounded-full px-2 py-0.5 text-[12.5px] font-medium ${day >= 0 ? 'bg-gain/10 text-gain' : 'bg-accent-red/10 text-accent-red'}`} title="Depuis la clôture de la veille">{pct(day, 2)}</span>}
         </div>
         {/* The label is under the name: beside it, it hid the end of the name. */}
-        <div className="mt-0.5 flex min-h-[22px] items-center justify-between gap-2"><span className="min-w-0 truncate text-xs text-ink-muted" title={sub}>{sub}</span>{badge && <span className="shrink-0 leading-none">{badge}</span>}</div>
-        <div className="num mt-3 grid grid-cols-3 gap-2">
-          {stats.map((s) => (
+        <div className="mt-0.5 flex min-h-[22px] items-center justify-between gap-2"><span className="min-w-0 truncate text-xs text-ink-muted" title={sub}>{sub}{fund && !/ETF|Fonds/.test(sub) ? ' · ETF' : ''}</span>{badge && <span className="shrink-0 leading-none">{badge}</span>}</div>
+        <div className={`num mt-3 grid gap-2 ${shown.length === 2 ? 'grid-cols-2' : 'grid-cols-3'}`}>
+          {shown.map((s) => (
             <div key={s.label} className="min-w-0 rounded-lg bg-bg-hover/70 px-2 py-1.5" title={s.hint}>
               <div className="truncate text-[11px] text-ink-muted">{s.label}</div>
               <div className={`truncate text-[13.5px] font-medium ${s.tone === undefined ? 'text-ink' : tone(s.tone)}`}>{s.value}</div>

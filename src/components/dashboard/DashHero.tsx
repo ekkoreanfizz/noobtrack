@@ -20,8 +20,10 @@ export interface Post { label: string; value: number }
  * The overview's band: net worth, what the investments earned this month, the split in one bar,
  * and the curve of the recorded days (1 month / 6 months / 1 year / all).
  */
-export default function DashHero({ netWorth, debt = 0, earned, posts, snaps, carried }: {
+export default function DashHero({ netWorth, debt = 0, earned, posts, snaps, carried, tall }: {
   netWorth: number;
+  /** Tall window: the two cards of the day are longer, the band leaves them the room. */
+  tall: boolean;
   /** Loans that are not on a property, taken off the net worth. */
   debt?: number;
   earned: { gain: number; label: string } | null;
@@ -53,7 +55,7 @@ export default function DashHero({ netWorth, debt = 0, earned, posts, snaps, car
   const twice = change !== null && !!earned && Math.abs(change - earned.gain) < 1;
 
   return (
-    <section aria-label="Patrimoine net" className="page-band dash-band grid gap-6 rounded-2xl border-[1.5px] border-[rgb(var(--band-1))] bg-[linear-gradient(135deg,rgb(var(--band-1))_0%,rgb(var(--band-2))_60%,rgb(var(--band-3))_100%)] p-6 text-white shadow-[0_3px_0_rgb(var(--band-0)),0_8px_20px_rgb(43_33_24/0.13)] lg:gap-12 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
+    <section aria-label="Patrimoine net" className={`page-band dash-band ${tall ? 'dash-tall' : ''} grid gap-6 rounded-2xl border-[1.5px] border-[rgb(var(--band-1))] bg-[linear-gradient(135deg,rgb(var(--band-1))_0%,rgb(var(--band-2))_60%,rgb(var(--band-3))_100%)] p-6 text-white shadow-[0_3px_0_rgb(var(--band-0)),0_8px_20px_rgb(43_33_24/0.13)] lg:gap-12 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)]`}>
       <div className="flex min-w-0 flex-col">
         <div className="text-[13px] text-[#e9dccd]">Patrimoine net</div>
         <div className="font-display num mt-1 text-[40px] font-semibold leading-tight tracking-tight sm:text-[56px]"><Amount value={netWorth} /></div>
@@ -61,7 +63,7 @@ export default function DashHero({ netWorth, debt = 0, earned, posts, snaps, car
           <div className="num mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px]"
             title="Ce que tes placements ont rapporté (hausse ou baisse des cours, ventes, dividendes). L’argent que tu as versé n’est pas compté : ce n’est pas un gain.">
             <span className={`rounded-full bg-white/15 px-2 py-0.5 font-medium ${flat ? 'text-white' : earned.gain > 0 ? 'text-[#c9f0d6]' : 'text-[#ffc9c2]'}`}>{flat ? '' : earned.gain > 0 ? '▲ ' : '▼ '}{signed(earned.gain)} {earned.label}</span>
-            <span className="text-[#e9dccd]">hors versements</span>
+            <span className="text-[#e9dccd]">sur tes placements, hors versements</span>
           </div>
         )}
         {total > 0 && (

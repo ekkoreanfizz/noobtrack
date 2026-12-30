@@ -1,3 +1,4 @@
+import Help from '@/components/analysis/Help';
 import Loading from '@/components/Loading';
 import { useEffect, useMemo, useState } from 'react';
 import type { AppState } from '@/types';
@@ -76,7 +77,6 @@ export default function Analysis({ state, set }: { state: AppState; set: (fn: (p
     <div className="mx-auto flex max-w-page flex-col gap-6">
       <div>
         <h1 className="font-display text-[22px] font-semibold text-ink">Mes titres</h1>
-        <p className="text-[13px] text-ink-muted">Ce qui bouge sur tes lignes, le verdict de chacune, et la fiche de n’importe quel titre.</p>
       </div>
       <TitleTool state={state} set={set} watch={watch} setWatch={setWatch} onText={setText} />
       <PageTabs label="Mes titres" tabs={VIEWS} value={view} onChange={setView} />
@@ -89,9 +89,7 @@ export default function Analysis({ state, set }: { state: AppState; set: (fn: (p
         ) : (
           <>
             <section className={card} aria-label="Tes titres">
-              <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 className="text-[15px] font-semibold text-ink">Tes titres <span className="num font-normal text-ink-muted">{lines.length}</span></h2>
-                <span className="text-xs text-ink-muted">PEA et comptes-titres · clique sur un titre pour sa fiche complète</span></div>
-              <p className="mt-1 text-[11.5px] text-ink-faint">Règles fixes, ni avis ni conseil.</p>
+              <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 className="text-[15px] font-semibold text-ink">Tes titres <span className="num font-normal text-ink-muted">{lines.length}</span><Help text="Tes lignes de PEA et de comptes-titres. Clique sur un titre pour sa fiche complète. Règles fixes, ni avis ni conseil." /></h2></div>
               {status === 'loading' && !results ? <Loading text="Lecture de tes titres…" className="mt-3" /> : allFailed || !lines.length ? (
                 <p className="mt-3 text-[13px] text-ink-muted">Tes titres n’ont pas pu être lus sur Yahoo Finance (connexion, ou tickers inconnus). <button onClick={load} className="font-medium text-brand hover:underline">Réessayer</button></p>
               ) : (

@@ -118,7 +118,8 @@ export function findSubscriptions(ops: RealOp[]): Subscription[] {
   const start = dates[0], end = dates[dates.length - 1];
   const groups = new Map<string, RealOp[]>();
   for (const o of ops) {
-    if (o.amount >= 0 || o.category === TRANSFER || o.category === INCOME) continue;
+    // A loan ends by itself and has its own page: not a subscription.
+    if (o.amount >= 0 || o.category === TRANSFER || o.category === INCOME || o.category === 'Crédits') continue;
     const k = merchantKey(o.label);
     if (k) groups.set(k, [...(groups.get(k) ?? []), o]);
   }

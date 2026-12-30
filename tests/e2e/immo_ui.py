@@ -37,7 +37,7 @@ with sync_playwright() as p:
     menu('Appartement','Corriger le capital restant dû'); pg.get_by_label('Capital restant dû',exact=False).last.fill('170 000'); dlg().get_by_role('button',name='Enregistrer').click(); w()
     res['correction : 170 000 €']='Reste 170 000 €' in norm(d.inner_text()) and d.get_by_title('D’après ton tableau au 01/12/2026').count()==1
     # rachat de prêt
-    d.get_by_role('button',name='Voir le crédit').click(); w(500); res['Voir le crédit : ouvre Crédits']='repris de ta page Immobilier' in main()
+    d.get_by_role('button',name='Voir le crédit').click(); w(500); res['Voir le crédit : ouvre Crédits']='Modifier dans Immobilier' in main()
     pg.get_by_role('button',name='Mon prêt change').click(); w(); q=lambda: norm(dlg().inner_text())
     res['rachat : pénalités au maximum légal']=norm(pg.get_by_label('Pénalités de départ').input_value())=='1 275' and 'maximum légal' in q()
     res['rachat : rien sans taux']=dlg().get_by_role('button',name='Enregistrer ce prêt').is_disabled()

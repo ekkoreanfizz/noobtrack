@@ -14,7 +14,7 @@ paths:
 
 ## Fiscalité
 - `tax.ts` : `Household` (seul/couple, parent isolé), `householdParts`, plafonnement du quotient familial (`qfCapped`, `bracketParts`), `computeDons` (au-delà du plafond à 75 % → 66 %) ; exemples de service-public.gouv.fr dans
-  `tests/logic/v25.ts`. `household.ts` (`readHousehold`). `tax/Household`, `tax/Lever`, `tax/ReviewList`, bandeau `tax/TaxHero`.
+  `tests/logic/v25.ts`. `household.ts` (`readHousehold`). `tax/Household`, `tax/Lever` (PER ; `Gifts` = les deux dons, un seul total), `tax/ReviewList` (`short` = texte dans un « ? »), bandeau `tax/TaxHero`.
 - `paramsForIncomeOf` (`rates.ts`) : barème voté `impotVote` de `taux.json` tant que le barème officiel de l'appli est celui de l'année d'avant (à retirer quand `impot.year` passe à 2027).
 - `placementTax.ts` + `tax/PlacementsCard` (impôt par compte si tout était retiré, ventes du CTO). `taxReview` : `yearEnd` = carte « Avant le 31 décembre ».
 - « Préparer ma déclaration » (`tax/TaxReturnPage` + `tax/ReturnLines`, calcul `taxReturn.ts`) : cases à remplir / préremplies à vérifier / rien à déclarer. Coches `taxProfile.declared` (montant au moment de la coche : s'il change,

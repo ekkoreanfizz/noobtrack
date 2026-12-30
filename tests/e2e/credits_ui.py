@@ -15,7 +15,7 @@ with sync_playwright() as p:
     net = lambda: int(''.join(c for c in pg.get_by_label('Patrimoine net').locator('.font-display').first.inner_text() if c.isdigit()))
     before = net()
     nav('Crédits'); t = text()
-    ck('le crédit du bien vient d’Immobilier', 'Appartement' in t and '829,87 €' in t and 'repris de ta page Immobilier' in t)
+    ck('le crédit du bien vient d’Immobilier', 'Appartement' in t and '830 €' in t and 'Où part ta prochaine mensualité' in t and 'Modifier dans Immobilier' in t)
     pg.get_by_role('button', name='+ Ajouter un crédit').first.click()
     d = pg.get_by_role('dialog')
     d.get_by_role('button', name='Ajouter le crédit').click(); ck('nom demandé', 'Donne un nom' in d.inner_text())

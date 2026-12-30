@@ -29,9 +29,16 @@ export function nextZoom(now: number, dir: 1 | -1): number {
   return ZOOM_STEPS[Math.min(ZOOM_STEPS.length - 1, Math.max(0, ZOOM_STEPS.indexOf(now) + dir))] ?? 100;
 }
 
+const zoomNow = () => Math.round(uiZoomFor(window.innerWidth, window.innerHeight) * readUserZoom()) / 100;
+
+/** True when the window, once zoomed, is at least `px` tall. Worked out here, not read on <html>: the zoom is set after the first render. */
+export function useTallWindow(px: number): boolean {
+  return useSyncExternalStore((fn) => { window.addEventListener('resize', fn); return () => window.removeEventListener('resize', fn); }, () => window.innerHeight / zoomNow() >= px);
+}
+
 function applyZoom(): void {
   const el = document.documentElement;
-  const z = String(Math.round(uiZoomFor(window.innerWidth, window.innerHeight) * readUserZoom()) / 100);
+  const z = String(zoomNow());
   el.style.setProperty('zoom', z);
   el.style.setProperty('--ui-zoom', z);
 }

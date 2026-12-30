@@ -19,6 +19,7 @@ paths:
 Le graphique de la fiche a sa propre fiche : `graphique.md`. Projection et historique des dividendes : `investissements.md`.
 
 - Mes titres (`analysis`, `components/Analysis.tsx`, `TitleCard`), avec « Analyser un titre » (`TitleTool`, recherches `noobtrack-analyses-recentes`), la watchlist et « Trouver une entreprise ».
+- Explications de la page dans des « ? », pas en petites lignes ; carte d'un ETF : « · ETF » dans le sous-titre, ni Entreprise ni Dividende vides (choix d'Aubin, 30/12/2026).
 - Fiche unique `analysis/LineSheetModal.tsx` (RiskSheet / DividendSheet = corps seuls), ouverte d'une ligne par `portfolio/LineSheet.tsx` (+ Acheter / Vendre). Largeur `max-w-[min(1480px,96vw)]`.
   Rien en double, rien de chargé en haut (demande d'Aubin), et le graphique entier dès l'ouverture : bandeau brun (nom, compte, PRU, ISIN, Acheter / Vendre ; `Modal` `sub`, `actions`, `tall`), puis une ligne
   `ScoreLine` (note et `shortVerdict`) + `SheetTabs`, chaque onglet portant son avis (`useGlance.ts`, `glance.ts`). ETF ou fonds : ni « Entreprise » ni « Prix », « Dividende » seulement s'il en verse ; sans onglet, l'avis passe dans `ChartAside`.

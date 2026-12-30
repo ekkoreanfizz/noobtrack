@@ -7,6 +7,7 @@ import { ChevronRight, PiggyBank, TrendingUp, Home, RefreshCw } from 'lucide-rea
 import type { AppState } from '@/types';
 import { FIRST, eur0, fr } from '@/format';
 import { useNetWorthSnapshots, usePortfolioSnapshots } from '@/localSnapshots';
+import { useTallWindow } from '@/uiZoom';
 import { dayMonth } from '@/chartDates';
 import { gainThisMonth, settled } from '@/netWorthPeriod';
 import { computePositions } from '@/positions';
@@ -81,6 +82,8 @@ export default function Dashboard({ state, year, set, go, onAction }: {
   const [missing, setMissing] = useState<string[]>([]);
 
   const positions = useMemo(() => computePositions(state).filter((p) => p.qty > 0), [state]);
+  // Room for every title and six lines to do (his window: about 1200 px once zoomed). With three titles or fewer, the three boxes already say it all.
+  const tall = useTallWindow(1100) && positions.length > 3;
   const stocksTotal = positions.reduce((s, p) => s + p.value, 0);
   // Sectors and countries: without gold and commodities, which have neither (like cash).
   const expo = useMemo(() => exposurePositions(positions, state.holdings), [positions, state.holdings]);
@@ -150,7 +153,7 @@ export default function Dashboard({ state, year, set, go, onAction }: {
 
       {!onlyGuide(state) && <>
 
-      <DashHero netWorth={totals.netWorth} debt={totals.otherDebt} earned={earned ? { gain: earned.gain, label: earnedLabel } : null} posts={patri} snaps={history.days} carried={history.carried} />
+      <DashHero netWorth={totals.netWorth} debt={totals.otherDebt} earned={earned ? { gain: earned.gain, label: earnedLabel } : null} posts={patri} snaps={history.days} carried={history.carried} tall={tall} />
 
       {/* The amounts, in one card */}
       <div className={`${DASH_FRAME} dash-tiles perso-2 grid grid-cols-2 gap-y-6 py-5 lg:grid-cols-4`}>
@@ -173,7 +176,7 @@ export default function Dashboard({ state, year, set, go, onAction }: {
           values={{ annee: savedInYear(state, year).total + (state.objective?.before?.year === year ? state.objective.before.amount : 0), epargne: totals.savingsTotal, 'epargne-placements': totals.savingsTotal + totals.investmentsTotal, patrimoine: totals.netWorth }} />
       </div>
 
-      <BriefCard state={state} positions={positions} daily={daily} todos={todos} go={go} />
+      <BriefCard tall={tall} state={state} positions={positions} daily={daily} todos={todos} go={go} />
 
       {/* Cards in the order chosen by the user (Personnaliser), some maybe hidden */}
       <DashboardBlocks layout={layout} setLayout={setLayout} editing={editing} onEdit={() => setEditing(true)} onDone={() => setEditing(false)} blocks={[

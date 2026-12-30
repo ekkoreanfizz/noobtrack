@@ -1,7 +1,7 @@
 import { Search } from 'lucide-react';
 import { useState } from 'react';
 import type { AppState, BudgetExpense, RealOp } from '@/types';
-import { eur } from '@/format';
+import { eur, eur0 } from '@/format';
 import { RowMenu } from '@/components/ui';
 import { INCOME, TRANSFER, UNSORTED, merchantKey } from '@/statementImport';
 import TipLines, { byLabel } from '@/components/TipLines';
@@ -70,10 +70,16 @@ export default function RealVsPlanned({ state, set, ym, planned, onImport }: {
               // Planned: share of the budget used. Not planned: size next to the biggest spending.
               const pct = x.p > 0 ? Math.min(100, Math.max(0, (x.r / x.p) * 100)) : Math.max(0, (x.r / maxReal) * 100);
               return (
-                <div key={x.c} onMouseMove={(e) => setTip({ c: x.c, ...spotIn(e.currentTarget.parentElement!.parentElement!, e) })} className="num grid grid-cols-[minmax(0,130px)_minmax(0,1fr)_minmax(0,150px)] items-center gap-3 border-t border-line py-1.5 text-[13px]">
+                <div key={x.c} onMouseMove={(e) => setTip({ c: x.c, ...spotIn(e.currentTarget.parentElement!.parentElement!, e) })} className="num grid grid-cols-[minmax(0,130px)_minmax(0,1fr)_minmax(0,260px)] items-center gap-3 border-t border-line py-1.5 text-[13px]">
                   <span className={`truncate ${x.c === UNSORTED ? 'text-accent-amber' : 'text-ink'}`}>{x.c}</span>
-                  <span className="h-1.5 overflow-hidden rounded bg-line-soft"><span className={`block h-1.5 rounded ${over ? 'bg-accent-red' : x.p > 0 ? 'bg-gain' : 'bg-cash'}`} style={{ width: `${pct}%` }} /></span>
-                  <span className={`text-right ${over ? 'text-accent-red' : 'text-ink'}`}>{eur(x.r)}{x.p > 0 ? <span className="text-ink-muted"> / {eur(x.p)}</span> : <span className="text-ink-muted"> · non prévu</span>}</span>
+                  <span className="h-2 overflow-hidden rounded bg-line-soft">
+                    {over ? (
+                      <span className="flex h-full gap-[3px]" title={`${eur0(x.r - x.p)} de plus que prévu`}>
+                        <i className="rounded-l bg-accent-red/35" style={{ width: `${(x.p / x.r) * 100}%` }} /><i className="flex-1 rounded-r bg-accent-red" />
+                      </span>
+                    ) : <span className={`block h-full rounded ${x.p > 0 ? 'bg-gain' : 'bg-cash'}`} style={{ width: `${pct}%` }} />}
+                  </span>
+                  <span className="text-right text-ink">{over && <b className="mr-3 font-medium text-accent-red">+{eur0(x.r - x.p)}</b>}{eur(x.r)}{x.p > 0 ? <span className="text-ink-muted"> / {eur(x.p)}</span> : <span className="text-ink-muted"> · non prévu</span>}</span>
                 </div>
               );
             })}

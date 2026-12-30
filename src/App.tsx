@@ -216,7 +216,7 @@ function AppInner() {
   const hints: Hints = !appearance.menuAmounts ? {} : {
     dashboard: Math.abs(totals.netWorth) >= 0.5 ? eur0(totals.netWorth) : undefined,
     credits: debt > 0 ? eur0(debt) : undefined,
-    budget: month.income > 0 ? `${month.reste < 0 ? 'manque' : 'reste'} ${eur0(Math.abs(month.reste))}` : undefined,
+    budget: month.income > 0 ? `${month.reste < 0 ? 'manque' : 'reste prévu'} ${eur0(Math.abs(month.reste))}` : undefined,
     savings: state.savingsAccounts.length ? eur0(totals.savingsTotal) : undefined,
     investments: state.brokerEnvelopes.length ? eur0(totals.investmentsTotal) : undefined,
     employeeSavings: totals.employeeSavingsTotal > 0 ? eur0(totals.employeeSavingsTotal) : undefined,

@@ -31,6 +31,7 @@ t('nouveau, un seul paiement', (() => { const [s] = one([op('2026-11-14', 'CLOUD
 t('nouveau prélèvement non classé', one([op('2026-11-14', 'INCONNU', 9, 'À classer', 'PRLV SEPA INCONNU')]).length === 1);
 t('achat par carte unique : rien', one([op('2026-11-14', 'INCONNU', 9)]).length === 0);
 t('impôt : rien', one([op('2026-11-14', 'DGFIP', 300, 'Impôts', 'PRLV SEPA DGFIP')]).length === 0);
+t('un crédit n’est pas un abonnement', !one(['2026-08-05', '2026-09-05', '2026-10-05', '2026-11-05'].map((d) => op(d, 'PRET IMMO', 829.87, 'Crédits'))).length);
 t('premier relevé : pas « nouveau »', findSubscriptions([op('2026-11-14', 'CLOUD', 2.99, 'Abonnements'), op('2026-11-20', 'X', 5)]).length === 0);
 // A month without statement does not break a run nor look like a stop.
 const noAug = [...base.filter((o) => !o.date.startsWith('2026-08')), ...each('VIDEO', ['2026-06-05', '2026-07-05', '2026-09-05', '2026-10-05', '2026-11-05'], 13.49)];

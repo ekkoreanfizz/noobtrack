@@ -45,7 +45,7 @@ export default function Household({ prof, save, income, setIncome, withheld, set
       <div className="mt-3 grid items-start gap-x-6 gap-y-4 md:grid-cols-2">
         <div>
           <span className={cap}>Revenu net imposable de l’année<Help text="Le cumul « net imposable » de ta fiche de paie de décembre. En couple, additionne les deux." /></span>
-          {money('Revenu net imposable de l’année', income, setIncome, 'Sur ta fiche de paie de décembre')}
+          {money('Revenu net imposable de l’année', income, setIncome, 'Voir ta fiche de paie')}
           {!income && payFromBudget > 0 && (
             <span className="num mt-1 block text-xs text-ink-muted">D’après ton budget : {eur0(payFromBudget)} nets versés par an, en général un peu moins que le net imposable.{' '}
               <button type="button" onClick={() => setIncome(String(Math.round(payFromBudget)))} className="font-medium text-brand hover:underline" title="Une première estimation, en attendant ta fiche de paie">Utiliser ce montant</button></span>
@@ -53,7 +53,7 @@ export default function Household({ prof, save, income, setIncome, withheld, set
         </div>
         <div>
           <span className={cap}>Impôt déjà prélevé cette année<Help text="Le cumul « impôt sur le revenu prélevé à la source » de ta fiche de paie de décembre. Il sert à savoir s’il te restera un solde à payer." /></span>
-          {money('Impôt déjà prélevé cette année', withheld, setWithheld, 'Même fiche de paie, facultatif')}
+          {money('Impôt déjà prélevé cette année', withheld, setWithheld, 'Facultatif')}
         </div>
         <div className={`grid grid-cols-[1fr_1.3fr] gap-3 ${half ? 'col-span-full' : 'min-[1800px]:col-span-full'}`}>
           <div>

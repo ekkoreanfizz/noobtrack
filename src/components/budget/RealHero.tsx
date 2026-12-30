@@ -7,15 +7,19 @@ import { BAND, MonthNav, MONTHS } from '@/components/budget/BudgetHero';
 const monthOf = (r: RealMonth) => MONTHS[Number(r.ym.slice(5)) - 1];
 const signed = (v: number) => `${v < 0 ? '−' : ''}${eur0(Math.abs(v))}`;
 
-function Row({ label, value, plan, color, title }: { label: string; value: number; plan: number; color: string; title: string }) {
+function Row({ label, value, plan, color, title, over = false }: { label: string; value: number; plan: number; color: string; title: string; /** Above what was planned: the excess shows, in the bar and in euros. */ over?: boolean }) {
+  const excess = over && plan > 0;
   const share = plan > 0 ? Math.max(0, Math.min(100, (value / plan) * 100)) : value > 0 ? 100 : 0;
   return (
     <div title={title}>
       <div className="num flex items-baseline justify-between gap-3 text-[14px]">
         <span className="font-medium">{label}</span>
-        <span><b className="font-medium">{eur0(value)}</b> <span className="text-[#e9dccd]">{plan > 0 ? `sur ${eur0(plan)} prévus` : '· rien de prévu'}</span></span>
+        <span>{excess && <b className="mr-3 font-medium text-[#ffc4b8]">+{eur0(value - plan)}</b>}<b className="font-medium">{eur0(value)}</b> <span className="text-[#e9dccd]">{plan > 0 ? `sur ${eur0(plan)} prévus` : '· rien de prévu'}</span></span>
       </div>
-      <div className="mt-2 h-[9px] overflow-hidden rounded-full bg-white/[0.16]"><div className="h-full rounded-full transition-[width] duration-300" style={{ width: `${share}%`, background: color }} /></div>
+      <div className="mt-2 h-[9px] overflow-hidden rounded-full bg-white/[0.16]">
+        {excess ? <div className="flex h-full gap-[3px]"><i className="bg-[#ffb4a3]/50" style={{ width: `${(plan / value) * 100}%` }} /><i className="flex-1 bg-[#ff8f78]" /></div>
+          : <div className="h-full rounded-full transition-[width] duration-300" style={{ width: `${share}%`, background: color }} />}
+      </div>
     </div>
   );
 }
@@ -47,7 +51,7 @@ export default function RealHero({ real, plan, before, onIncome, year, month, on
       <div className="flex min-w-0 flex-col justify-center gap-6">
         <p className="text-[13px] text-[#e9dccd]">{name.replace(/^./, (c) => c.toUpperCase())}, comparé à ton budget</p>
         <Row label="Revenus" value={real.income} plan={plan.income} color="#c9f0d6" title="Opérations classées « Revenu » dans ton relevé" />
-        <Row label="Dépenses" value={real.spent} plan={plan.fixed + plan.courantes} color={real.spent > plan.fixed + plan.courantes + 1 ? '#ffb4a3' : '#f0c674'} title="Dépenses du relevé, remboursements déduits" />
+        <Row over={real.spent > plan.fixed + plan.courantes + 1} label="Dépenses" value={real.spent} plan={plan.fixed + plan.courantes} color="#f0c674" title="Dépenses du relevé, remboursements déduits" />
         <Row label="Épargne versée" value={real.saved} plan={plan.savings} color="#c9f0d6" title="Versements notés dans l’appli sur les comptes reliés à ton budget" />
         {real.received && real.income + 1 < plan.income ? (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-white/15 bg-white/[0.08] px-3 py-2 text-[13px]">

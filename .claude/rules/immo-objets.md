@@ -10,6 +10,7 @@ paths:
 # Immobilier, Crédits, Objets de valeur
 
 - Un seul bien, crédit ou plan : il prend toute la largeur (dessin à côté du détail, carte en deux colonnes), jamais une demi-page vide.
+- Un seul crédit (`credits/AloneLoan`, choix d'Aubin, 30/12/2026) : part remboursée et partage de la prochaine mensualité dans le cadre, intérêts et assurance encore à payer (`toCome`) et trois outils en boutons dans la carte. Dès deux crédits : l'ancienne présentation.
 - Immobilier : `realestate/*` (`House` = dessin rempli à la part possédée, `AssetTile`, `AssetDetail`, `AddProperty` en 3 étapes, `PropertyForm`), bandeau `RealEstateHero`. Le détail du prêt (échéancier, « Mon prêt change », retour en arrière, anciens taux) est seulement dans Crédits ; Immobilier garde « Reste … à … %, jusqu'en … » et « Voir le crédit ».
 - Changement de prêt `loanChange.ts` (`compareLoans`, `changeLoan`, `undoLoanChange`) + `LoanChangeWindow` : les anciens prêts vont dans `asset.pastLoans` (`PastLoan`), `loanSchedule` enchaîne toutes les périodes,
   `loanExpenses(state, 'AAAA-MM')` = mensualité du mois voulu. Pénalités préremplies au maximum légal, garantie et dossier laissés vides. `ROUNDING` : le reste d'arrondi part avec la dernière mensualité.

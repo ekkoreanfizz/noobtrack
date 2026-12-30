@@ -1,5 +1,6 @@
 import type { LoanView } from '@/loans';
 import { BAND_CLASS } from '@/components/market/SessionBand';
+import { AloneBand } from '@/components/credits/AloneLoan';
 import { eur0, fr } from '@/format';
 
 const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
@@ -19,7 +20,7 @@ export default function CreditsHero({ loans, income, today }: { loans: LoanView[
   const span = last ? Math.max(1, monthNo(last) - now) : 1;
   const share = income > 0 ? (monthly / income) * 100 : null;
   return (
-    <section aria-label="Tes crédits" className={`${BAND_CLASS} page-band grid gap-6 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)]`}>
+    <section aria-label="Tes crédits" className={`${BAND_CLASS} page-band grid gap-6 lg:gap-12 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)]`}>
       <div className="flex min-w-0 flex-col">
         <div className="text-[13px] text-[#e9dccd]">Il te reste à rembourser · {loans.length} crédit{loans.length > 1 ? 's' : ''}</div>
         <div className="font-display num mt-1 text-[40px] font-semibold leading-tight tracking-tight sm:text-[50px]">{eur0(due)}</div>
@@ -34,7 +35,7 @@ export default function CreditsHero({ loans, income, today }: { loans: LoanView[
           </div>
         </div>
       </div>
-      <div className="flex min-w-0 flex-col">
+      {loans.length === 1 && last ? <AloneBand loan={loans[0]} today={today} /> : <div className="flex min-w-0 flex-col">
         <div className="text-[13px] text-[#e9dccd]">Quand seras-tu libéré ?</div>
         {last ? (
           <div className="my-auto pt-3">
@@ -53,7 +54,7 @@ export default function CreditsHero({ loans, income, today }: { loans: LoanView[
           </div>
         ) : null}
         {dated.length < loans.length && <p className="mt-3 text-[13px] text-[#e9dccd]">{loans.filter((l) => !l.end).map((l) => l.name).join(', ')} : complète la mensualité et la durée pour connaître la fin.</p>}
-      </div>
+      </div>}
     </section>
   );
 }

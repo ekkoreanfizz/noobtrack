@@ -15,6 +15,7 @@ paths:
   une ligne par dépense : catégorie, type ou compte dans le menu « … ». Bloc vide = boutons d'exemples. « Mois par mois » replié en bas.
 - Budget réel : `budgetReal.ts` (`realMonth`, `lastImported` = mois ouvert par défaut, car Aubin importe une fois le mois terminé), `budget/RealHero` (pas de « resté » sans revenu lu ; virement reçu inconnu → « C'est un revenu ? »),
   `MonthBars`, `PlanRows`, le reste en `FoldCard`. Tests : `tests/logic/v33.ts`.
+- Dépassement (choix d'Aubin, 30/12/2026) : bout rouge vif au bout de la barre et « +75 € » (`RealHero`, `RealVsPlanned`). Menu : « reste prévu » (mois en cours), différent du mois importé ouvert dans la page. Un crédit n'est jamais un abonnement.
 - `realMonth.saved` retire l'argent sorti d'un autre compte le même mois (`accountMoves`).
 - Relevé du compte courant Bourso : PDF texte, `statementImport.ts`. Virement reçu nommé salaire/paie/rémunération = Revenu.
 - Abonnements : `subscriptions.ts` (`reviewSubscriptions` : hausse, nouveau, annuel qui revient, à résilier encore prélevé ; `subscriptionMarks`, `subscriptionSeen`), carte `Subscriptions.tsx` (coût par mois + alerte principale,
@@ -24,6 +25,7 @@ paths:
   Tests : `tests/logic/debits.ts`, `tests/e2e/debits_ui.py`.
 
 ## Épargne et épargne salariale
+- Cadre d'Épargne (choix d'Aubin, 30/12/2026) : part de chaque livret sur une ligne, sans les montants déjà donnés par les cartes, ni « Plus haut » ni « Plus bas ».
 - Bandeaux `savings/SavingsHero`, `employee/EmployeeHero`. Mouvements par livret/plan (`savings/AccountDetail`, `employee/PlanMoves`). `savings/QuickMove.tsx` note un versement sur la carte du livret,
   `MoveModal` ne sert plus qu'aux intérêts et aux anciens mouvements, moyenne `paidPerMonth`.
 - Supprimer un livret ou un compte vidé garde ses mouvements et ses ordres (`closedAccounts.ts`) : un ordre peut donc viser un compte qui n'existe plus. Avec de l'argent dedans, tout part.

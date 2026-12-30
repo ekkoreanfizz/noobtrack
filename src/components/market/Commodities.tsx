@@ -116,13 +116,13 @@ const shortUnit = (u: string) => u.replace(' de dollar', '').replace(/ \(.*\)$/,
 
 function Row({ item, onOpen }: { item: Item; onOpen: () => void }) {
   const c = item.changePercent;
-  const up = (c ?? 0) >= 0;
+  const now = c == null ? 0 : Math.round(c * 100) / 100; // as written: « 0,00 % » is neither up nor down
   return (
     <button type="button" disabled={!item.symbol} onClick={onOpen} title={`Ouvrir le graphique : ${item.label}`} className="-mx-1.5 flex w-[calc(100%+12px)] items-center gap-2 rounded-md px-1.5 py-1 text-left text-[13px] enabled:hover:bg-bg-card">
       <span className="min-w-0 flex-1 leading-tight text-ink">{item.label}{item.unit && <span className="block text-[11.5px] text-ink-muted">{shortUnit(item.unit)}</span>}</span>
       <span className="tabular-nums text-ink-muted" title={item.unit ? `Prix du contrat à terme, en ${item.unit} (tel que Yahoo Finance le cote)` : undefined}>{item.price == null ? '—' : fr(item.price, item.price < 10 ? 3 : 2)}</span>
-      <span className={`min-w-[62px] rounded-full px-1.5 py-0.5 text-right text-[12px] font-medium tabular-nums ${c == null ? 'text-ink-muted' : up ? 'bg-gain/10 text-gain' : 'bg-accent-red/10 text-accent-red'}`}>
-        {c == null ? '—' : `${up ? '+' : ''}${fr(c, 2)}\u00a0%`}
+      <span className={`min-w-[62px] rounded-full px-1.5 py-0.5 text-right text-[12px] font-medium tabular-nums ${c == null ? 'text-ink-muted' : now === 0 ? 'bg-line-soft text-ink-muted' : now > 0 ? 'bg-gain/10 text-gain' : 'bg-accent-red/10 text-accent-red'}`}>
+        {c == null ? '—' : `${now > 0 ? '+' : now < 0 ? '−' : ''}${fr(Math.abs(now), 2)}\u00a0%`}
       </span>
     </button>
   );

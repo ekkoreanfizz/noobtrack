@@ -1,4 +1,5 @@
 import { FIRST } from '@/format';
+import Help from '@/components/analysis/Help';
 import Loading from '@/components/Loading';
 import Unfold from '@/components/Unfold';
 import { useEffect, useState } from 'react';
@@ -66,7 +67,7 @@ export default function TodayList({ titles }: { titles: TodayTitle[] }) {
   if (!titles.length) return null;
   const row = (t: TodayTitle) => { const it = found![t.symbol]!, place = places[t.symbol], way = WAY[place?.way ?? 'flat'], signs = it.reasons.filter((r) => !place?.near.length || !isLevel(r)), worth = proofs(it, t.fund); return (
     <li key={t.symbol}><button type="button" onClick={t.open} className={`flex w-full items-center gap-3 rounded-r-xl border-[1.5px] border-l-[4px] border-line bg-bg-hover/50 px-4 py-2 text-left text-[13.5px] hover:bg-bg-hover ${way[2]}`} title={`Ouvrir la fiche de ${t.name}`}>
-      <b className="w-[150px] shrink-0 truncate text-ink">{t.name}</b>
+      <b className="w-[280px] shrink-0 truncate text-ink">{t.name}</b>
       <span title="Évolution du cours sur les 5 dernières séances" className={`num w-[88px] shrink-0 rounded-full px-2 py-0.5 text-center text-[12px] font-medium ${way[1]}`}>{place ? `${way[0]} ${pctS(place.pct)}` : '—'}</span>
       <span className="flex-1 text-ink">{signs.join(' · ')}
         {!!place?.near.length && <span className={signs.length ? 'mt-0.5 block text-[12.5px] text-ink-muted' : 'block'}><b className="font-medium">Position :</b> {place.near.join(' · ')}</span>}
@@ -77,8 +78,7 @@ export default function TodayList({ titles }: { titles: TodayTitle[] }) {
   ); };
   return (
     <section className="rounded-2xl border-[1.5px] border-line-strong/60 bg-bg-card shadow-[0_2px_0_rgb(var(--line)),0_6px_16px_rgb(43_33_24/0.07)] px-6 py-4" aria-label="À regarder aujourd’hui">
-      <h2 className="text-[15px] font-semibold text-ink">À regarder aujourd’hui{found && ` · ${fresh.length} titre${fresh.length > 1 ? 's' : ''} sur ${uniq.length}`}</h2>
-      <p className="text-[12.5px] text-ink-muted">Seulement ce qui est nouveau à la dernière séance. Vert ou rouge : le cours a monté ou baissé sur 5 séances. Clique pour ouvrir la fiche.</p>
+      <h2 className="text-[15px] font-semibold text-ink">À regarder aujourd’hui{found && ` · ${fresh.length} titre${fresh.length > 1 ? 's' : ''} sur ${uniq.length}`}<Help text={`Seulement ce qui est nouveau à la dernière séance. Vert ou rouge : le cours a monté ou baissé sur 5 séances. Repéré par des règles fixes sur les cours de clôture. « Ce que vaut ce signe » : essai sur 57 grandes actions françaises pendant 10 ans, cours 20 séances plus tard (moyennes en semaines : 116 grandes actions pendant 20 ans). La ligne « Prix » est une information : elle ne change ni les signes, ni leur ordre, ni leur couleur. Ni avis, ni conseil.`} /></h2>
       {!found ? <Loading text="Lecture des cours…" className="mt-2" /> : (
         <>
           {fresh.length ? <ul className="mt-3 flex flex-col gap-2">{fresh.map(row)}</ul> : <p className="mt-2 text-[13px] text-ink">Rien de nouveau : aucune cassure, aucun grand niveau touché, aucun RSI extrême depuis la séance d’avant.</p>}
@@ -94,7 +94,6 @@ export default function TodayList({ titles }: { titles: TodayTitle[] }) {
         <p className="mt-2 text-[12.5px] text-ink-muted">{all ? `Rien de notable pour : ${calm.map((t) => t.name).join(', ')}.` : `${calm.length > 1 ? `Les ${calm.length} autres` : 'L’autre'} : rien de notable aujourd’hui · `}
           {!all && <button type="button" onClick={() => setAll(true)} className="underline hover:text-ink">voir lesquels</button>}</p>
       )}
-      <p className="mt-1 text-[11px] text-ink-faint">Repéré par des règles fixes sur les cours de clôture. « Ce que vaut ce signe » : essai sur 57 grandes actions françaises pendant 10 ans, cours 20 séances plus tard (moyennes en semaines : 116 grandes actions pendant 20 ans). La ligne « Prix » est une information : elle ne change ni les signes, ni leur ordre, ni leur couleur. Ni avis, ni conseil.</p>
     </section>
   );
 }

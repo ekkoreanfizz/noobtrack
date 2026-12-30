@@ -11,7 +11,7 @@ import { DASH_FRAME } from '@/components/dashboard/DashCard';
 import TaxHero from '@/components/tax/TaxHero';
 import Household from '@/components/tax/Household';
 import { readHousehold } from '@/household';
-import Lever from '@/components/tax/Lever';
+import Lever, { Gifts } from '@/components/tax/Lever';
 import PlacementsCard from '@/components/tax/PlacementsCard';
 import ReviewList from '@/components/tax/ReviewList';
 import TaxReturnPage from '@/components/tax/TaxReturnPage';
@@ -122,7 +122,7 @@ function Simulator({ state, set, go, onReturn }: Props & { onReturn: () => void 
             <h2 className="text-[15px] font-semibold text-ink">Avant le 31 décembre</h2>
             {daysLeft <= 90 && <span className="num text-[13px] font-medium text-ink">{daysLeft > 1 ? `encore ${daysLeft} jours` : 'dernier jour'}</span>}
           </div>
-          <ReviewList items={urgent} />
+          <ReviewList short items={urgent} />
         </section>
       )}
 
@@ -132,12 +132,12 @@ function Simulator({ state, set, go, onReturn }: Props & { onReturn: () => void 
           <h2 className="text-[15px] font-semibold text-ink">Simuler une baisse d’impôt</h2>
           {r.verse > 0 && <span className="num text-[13px] text-ink-muted">Tu verses {eur0(r.verse)} · impôt en moins {eur0(r.saved)} · coût réel {eur0(r.verse - r.saved)}</span>}
         </div>
-        <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
+        <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
           <Lever title="PER" help="Plan d’épargne retraite : les versements se déduisent du revenu imposable."
-            desc={`Déduit de ton revenu : l’économie dépend de ta tranche (${(toNum(income) ?? 0) > 0 ? pct(r.avecPer.tmi, 0) : 'indique ton revenu en haut pour la connaître'}). Bloqué jusqu’à la retraite, sauf cas prévus (achat de la résidence principale…).`}
+            desc={(toNum(income) ?? 0) > 0 ? `Déduit de ton revenu, taxé à ${pct(r.avecPer.tmi, 0)}. Argent bloqué jusqu’à la retraite, sauf exceptions.` : 'Indique ton revenu pour connaître l’économie.'}
             value={perPayment} onChange={setPerPayment} cap={r.capInfo.cap} fill={r.capInfo.cap ? r.per / r.capInfo.cap : 0}
             capText={r.capInfo.estimated
-              ? `plafond ${year} : ${eur0(r.capInfo.cap)} (estimé) · ${r.per < r.capInfo.cap ? `encore ${eur0(r.capInfo.cap - r.per)}` : 'atteint'} · le montant exact est sur ton avis d’impôt`
+              ? `plafond ${year} : ${eur0(r.capInfo.cap)} (estimé) · ${r.per < r.capInfo.cap ? `encore ${eur0(r.capInfo.cap - r.per)}` : 'atteint'}`
               : `plafond de ton avis d’impôt : ${eur0(r.capInfo.cap)} · ${r.per < r.capInfo.cap ? `encore ${eur0(r.capInfo.cap - r.per)}` : 'atteint'}`}
             save={r.perSave} real={r.per - r.perSave}
             extra={(
@@ -151,14 +151,10 @@ function Simulator({ state, set, go, onReturn }: Props & { onReturn: () => void 
                 )}
               </div>
             )} />
-          <Lever title="Dons aide aux personnes" help="Organismes d’aide aux personnes en difficulté (repas, soins, logement)."
-            desc={`Restos du Cœur, Secours populaire… ${params.dons75Rate} % du don en réduction d’impôt.`}
-            value={dons75} onChange={setDons75} cap={params.dons75Cap} fill={params.dons75Cap ? r.d75 / params.dons75Cap : 0}
-            capText={r.dons.excess > 0 ? `${eur0(params.dons75Cap)} à ${params.dons75Rate} %, ${eur0(r.dons.excess)} à ${params.dons66Rate} %` : `plafond ${eur0(params.dons75Cap)} à ${params.dons75Rate} % · au-delà, ${params.dons66Rate} %`} save={r.save75} real={r.d75 - r.save75} />
-          <Lever title="Autres dons" help="Associations et fondations reconnues d’intérêt général."
-            desc={`Associations d’intérêt général : ${params.dons66Rate} % du don, dans la limite de ${params.dons66CapRate} % du revenu imposable.`}
-            value={dons66} onChange={setDons66} cap={r.dons.plafond66} fill={r.dons.plafond66 ? r.d66 / r.dons.plafond66 : 0}
-            capText={r.inc > 0 ? `plafond ${eur0(r.dons.plafond66)}` : 'plafond : 20 % de ton revenu imposable'} save={r.save66} real={r.d66 - r.save66} />
+          <Gifts save={r.save75 + r.save66} real={r.d75 + r.d66 - r.save75 - r.save66} rows={[
+            { label: 'Aide aux personnes', name: 'Dons aide aux personnes', help: `Restos du Cœur, Secours populaire… ${params.dons75Rate} % du don en réduction d’impôt, puis ${params.dons66Rate} % au-delà du plafond.`, value: dons75, onChange: setDons75, cap: `${params.dons75Rate} % en moins sur l’impôt, jusqu’à ${eur0(params.dons75Cap)}` },
+            { label: 'Autres associations', name: 'Autres dons', help: `Associations et fondations d’intérêt général, dans la limite de ${params.dons66CapRate} % du revenu imposable.`, value: dons66, onChange: setDons66, cap: `${params.dons66Rate} % en moins sur l’impôt${r.inc > 0 ? `, jusqu’à ${eur0(r.dons.plafond66)}` : ''}` },
+          ]} />
         </div>
         <p className="mt-4 text-xs text-ink-muted">Estimation simplifiée : un seul type de revenu, sans crédits d’impôt (emploi à domicile, garde d’enfants…) ni loyers. Pour ta déclaration, le simulateur officiel d’impots.gouv.fr fait foi.</p>
       </section>

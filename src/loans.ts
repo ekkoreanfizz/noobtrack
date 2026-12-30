@@ -21,9 +21,10 @@ const ymAfter = (d: Date, months: number) => { const t = d.getFullYear() * 12 + 
 /** Last payment: from the schedule, else the loan's length, else counted from what is due today at the current payment. */
 export function lastPayment(l: LoanTerms, today = new Date()): string | undefined {
   const rows = loanSchedule(l);
-  if (rows?.length) return rows[rows.length - 1].month;
+  if (rows?.length && rows[rows.length - 1].remaining < 1) return rows[rows.length - 1].month;
   const planned = loanEnd(l);
-  if (planned) return planned;
+  // A schedule that stops with capital left (payment too low for the length typed): counted below from what is due.
+  if (planned && !rows?.length) return planned;
   const pay = paymentOf(l), r = (l.loanRate || 0) / 100 / 12;
   let due = currentRemaining(l, today);
   if (!(pay > 0) || !(due > 0) || pay <= due * r) return undefined;
@@ -59,4 +60,20 @@ export function monthlyIncome(state: AppState, month: number): number {
 /** A fixed expense typed by hand in the budget that looks like this loan (same amount within 1 €): it would count twice. */
 export function twiceInBudget(state: AppState, l: LoanView, month: number) {
   return (getMonthData(state, month).budgetExpenses ?? []).find((e) => Math.abs(e.amount - l.monthly) < 1 && (e.category === 'Crédits' || /cr[ée]dit|pr[êe]t|emprunt/i.test(e.name)));
+}
+
+/** The payments to come: read in the schedule when it goes to the end, else counted from what is due today at the current payment. Null when the payment never ends the loan. */
+export function toCome(l: LoanView, today: Date) {
+  const all = loanSchedule(l.terms), whole = !!all?.length && all[all.length - 1].remaining < 1;
+  const rows: { interest: number; principal: number }[] = whole ? all.filter((r) => r.month > ymAfter(today, 0)) : [];
+  if (!whole) {
+    const pay = l.monthly - l.insurance, r = l.rate / 1200;
+    for (let due = l.due; due > 0.005 && rows.length < 600;) {
+      const interest = due * r, principal = due - (pay - interest) < ROUNDING ? due : pay - interest;
+      if (principal <= 0) return null;
+      rows.push({ interest, principal });
+      due -= principal;
+    }
+  }
+  return rows.length && rows.length < 600 ? { next: rows[0], interest: rows.reduce((s, r) => s + r.interest, 0), insurance: rows.length * l.insurance } : null;
 }

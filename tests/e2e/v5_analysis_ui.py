@@ -57,7 +57,7 @@ with sync_playwright() as p:
     card=lambda n: pg.locator('div.group',has=pg.locator(f'button[title^="Ouvrir la fiche de {n}"]')).first
     res['carte : Saint-Gobain régulier']='Régulier' in norm(card('Saint-Gobain').inner_text())
     res['carte : Veolia a baissé']=card('Veolia').locator('[title*="baissé en"]').count()>0
-    res['carte : ETF sans dividende, fonds']='Fonds (ETF)' in norm(card('Amundi MSCI World').inner_text())
+    etf=norm(card('Amundi MSCI World').inner_text()); res['carte : ETF, rien de vide']='· ETF' in etf and 'Entreprise' not in etf and 'Dividende' not in etf
     pg.get_by_role('region',name='Tes titres').screenshot(path=os.path.join(OUT,'analyse_titres.png'))
     # Fiche
     pg.locator('button[title^="Ouvrir la fiche de Saint-Gobain"]').first.click(); pg.wait_for_timeout(400)

@@ -47,7 +47,7 @@ export default function AmountCurve({ rows, today, name, steps, monthly, onCard,
   const ticks = span > 92 ? axis.ticks : Array.from({ length: Math.floor(span / step) + 1 }, (_, i) => last.t - i * step * 864e5).reverse();
   const every = Math.ceil(data.length / 13), months = data.filter((_, i) => (data.length - 1 - i) % every === 0)
     // Today and the start of the period, when they sit too close to the month beside them, leave it their place.
-    .filter((d, i, all) => !(i === 0 && all.length > 2 && all[1].t - d.t < (last.t - first.t) / 26)).map((d) => d.t);
+    .filter((d, i, all) => !(i === 0 && all.length > 2 && (all[1].date.slice(0, 7) === d.date.slice(0, 7) || all[1].t - d.t < (last.t - first.t) / 26))).map((d) => d.t);
   const tick = (t: number) => (msDay(t) === today ? 'aujourd’hui' : monthly ? (every > 1 || t === months[0] || msDay(t).slice(5, 7) === '01' ? monthYear(msDay(t)) : monthYear(msDay(t)).slice(0, -3)) : axis.tickFormatter(t));
   const year = (d: string) => (d.slice(0, 4) === today.slice(0, 4) ? '' : ` ${d.slice(0, 4)}`);
   const bubble = chartTip({
