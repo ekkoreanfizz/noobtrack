@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ChevronsLeft, ChevronsRight } from 'lucide-react';
-import type { SheetList } from '@/components/analysis/SheetNav';
+import type { TitleGroup } from '@/components/analysis/useSheetTitles';
 import { fr } from '@/format';
 import { store } from '@/store';
 
@@ -24,9 +24,8 @@ export function PanelStrip({ onOpen }: { onOpen: () => void }) {
 }
 
 /** The titles one click away from the sheet, with today's change when it is known: those held, and those followed. */
-export default function TitlePanel({ list, onClose }: { list: SheetList; onClose: () => void }) {
-  const groups = list.groups ?? [{ id: 'own', label: list.title ?? 'Tes titres', items: list.items }];
-  const [seen, setSeen] = useState(() => groups.find((g) => g.items.some((t) => t.id === list.at))?.id ?? groups[0].id);
+export default function TitlePanel({ groups, at, pick, failed, onClose }: { groups: TitleGroup[]; at: string; pick: (key: string) => void; /** The price of the title clicked could not be read. */ failed: boolean; onClose: () => void }) {
+  const [seen, setSeen] = useState(() => groups.find((g) => g.items.some((t) => t.id === at))?.id ?? (groups.find((g) => g.items.length) ?? groups[0]).id);
   const group = groups.find((g) => g.id === seen) ?? groups[0];
   return (
     <nav aria-label={group.label} className="sticky top-[76px] max-h-[calc(100vh/var(--ui-zoom,1)-92px)] w-[270px] shrink-0 overflow-y-auto rounded-2xl border-[1.5px] border-line bg-bg-card p-2">
@@ -36,11 +35,12 @@ export default function TitlePanel({ list, onClose }: { list: SheetList; onClose
         </div>
         <button type="button" onClick={onClose} aria-label="Ranger la liste" title="Ranger la liste" className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-ink-muted hover:bg-bg-hover hover:text-ink"><ChevronsLeft className="h-4 w-4" /></button>
       </div>
-      {!group.items.length && <p className="px-3 py-2 text-[13px] text-ink-muted">Aucun titre suivi pour l’instant.</p>}
+      {!group.items.length && <p className="px-3 py-2 text-[13px] text-ink-muted">{group.id === 'watch' ? 'Aucun titre suivi pour l’instant.' : 'Aucun titre pour l’instant.'}</p>}
+      {failed && <p role="alert" className="px-3 py-2 text-[13px] text-accent-red">Le cours de ce titre n’a pas pu être lu. Réessaie plus tard.</p>}
       {group.items.map((t) => {
-        const on = t.id === list.at, day = t.day == null ? null : Math.round(t.day * 100) / 100;
+        const on = t.id === at, day = t.day == null ? null : Math.round(t.day * 100) / 100;
         return (
-          <button key={t.id} type="button" aria-current={on || undefined} title={t.name} onClick={() => list.go(t.id)}
+          <button key={t.id} type="button" aria-current={on || undefined} title={t.name} onClick={() => pick(t.id)}
             className={`num flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-[13.5px] ${on ? 'bg-brand font-medium text-on-brand' : 'text-ink hover:bg-bg-hover'}`}>
             <span className="truncate">{t.name}</span>
             {day !== null && <span className={`shrink-0 ${on ? '' : day > 0 ? 'text-gain' : day < 0 ? 'text-accent-red' : 'text-ink-muted'}`}>{day > 0 ? '+' : day < 0 ? '−' : ''}{fr(Math.abs(day), 2)}{'\u00a0'}%</span>}

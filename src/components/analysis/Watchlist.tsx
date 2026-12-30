@@ -1,12 +1,11 @@
 import GlideBox from '@/components/GlideBox';
 import { useEffect, useMemo, useState } from 'react';
 import type { AppState } from '@/types';
-import type { LineDividend } from '@/dividendStats';
 import { fetchCandles, type Candle } from '@/priceStats';
 import { fetchPricesBatch, type PriceQuote } from '@/services/priceService';
 import { watchSignals } from '@/chartPatterns';
 import WatchBadge from '@/components/analysis/WatchBadge';
-import { watchStats, type WatchItem } from '@/watchlist';
+import { asLine, watchStats, type WatchItem } from '@/watchlist';
 import TickerSearch from '@/components/TickerSearch';
 import LineSheetModal from '@/components/analysis/LineSheetModal';
 import TitleCard from '@/components/analysis/TitleCard';
@@ -17,15 +16,9 @@ import { eur, fr } from '@/format';
 const pct = (v: number | null | undefined, d = 1) => (v === null || v === undefined ? '—' : `${v >= 0 ? '+' : '−'}${fr(Math.abs(v), d)}\u00a0%`);
 const card = `${DASH_FRAME} px-6 py-4`;
 
-/** A followed title as a « line » with no shares, for the sheet (« Cours et risque »). */
-export const asLine = (w: WatchItem, price: number): LineDividend => ({
-  key: `watch|${w.symbol}`, envelopeId: 'watch', ticker: w.symbol, name: w.name, kind: w.type ?? 'Action', qty: 0, value: 0, cost: 0, avgCost: 0, price,
-  toEur: 1, perShare12: 0, yieldPct: null, yocPct: null, years: [], thisYear: 0, noCutYears: 0, cutYear: null, growthPct: null, received: 0, totalReturnPct: null,
-  netFactor: 1, payoutRatio: null, tags: [],
-});
-
 /** « Ma watchlist »: price, day, 1 year, distance to the 200-day average, dividend yield; a click opens the sheet. */
-export default function Watchlist({ state, set, items, setItems, next }: {
+export default function Watchlist({ state, set, items, setItems, next, open, setOpen }: {
+  /** The sheet shown, by symbol: also asked for by the page (alerts, « À regarder aujourd’hui »). */ open: string | null; setOpen: (symbol: string | null) => void;
   state: AppState; set: (fn: (p: AppState) => AppState) => void;
   /** The followed titles (kept by the page, shared with « Analyser un titre »). */
   /** Day of the next results, by symbol. */
@@ -36,9 +29,6 @@ export default function Watchlist({ state, set, items, setItems, next }: {
   const [quotes, setQuotes] = useState<Map<string, PriceQuote>>(new Map());
   const [candles, setCandles] = useState<Record<string, Candle[]>>({});
   const [divs, setDivs] = useState<Record<string, { date: string; amount: number }[]>>({});
-  const [open, setOpen] = useState<string | null>(null);
-  // « À regarder aujourd’hui » opens a watchlist sheet by this event.
-  useEffect(() => { const h = (e: Event) => setOpen((e as CustomEvent<string>).detail); window.addEventListener('noobtrack-watch-open', h); return () => window.removeEventListener('noobtrack-watch-open', h); }, []);
   const sig = items.map((i) => i.symbol).sort().join(',');
 
   useEffect(() => {
@@ -114,7 +104,7 @@ export default function Watchlist({ state, set, items, setItems, next }: {
           <p className="mt-1 text-[11.5px] text-ink-faint">Cours Yahoo Finance, relus à l’ouverture de la page.</p>
         </>
       )}
-      {sheet && sheet.price && <LineSheetModal line={asLine(sheet.w, sheet.price)} dividend={null} state={state} set={set} accountName="Watchlist" isin={sheet.w.isin} peerStore={{ peers: sheet.w.peers ?? [], auto: sheet.w.peersAuto, save: (next) => setItems((all) => all.map((i) => (i.symbol === sheet.w.symbol ? { ...i, peers: next, peersAuto: 2 } : i))) }} subtitle={`Suivi depuis le ${sheet.w.added.split('-').reverse().join('/')} · cours ${eur(sheet.price)}`} list={{ items: rows.filter((r) => r.price).map((r) => ({ id: r.w.symbol, name: r.w.name, day: r.day })), title: 'Ta watchlist', at: sheet.w.symbol, go: setOpen }} onClose={() => setOpen(null)} />}
+      {sheet && sheet.price && <LineSheetModal line={asLine(sheet.w, sheet.price)} dividend={null} state={state} set={set} accountName="Watchlist" isin={sheet.w.isin} peerStore={{ peers: sheet.w.peers ?? [], auto: sheet.w.peersAuto, save: (next) => setItems((all) => all.map((i) => (i.symbol === sheet.w.symbol ? { ...i, peers: next, peersAuto: 2 } : i))) }} subtitle={`Suivi depuis le ${sheet.w.added.split('-').reverse().join('/')} · cours ${eur(sheet.price)}`} list={{ items: rows.filter((r) => r.price).map((r) => ({ id: r.w.symbol, name: r.w.name, day: r.day })), at: sheet.w.symbol, go: setOpen }} onClose={() => setOpen(null)} />}
     </section>
   );
 }

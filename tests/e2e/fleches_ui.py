@@ -33,13 +33,13 @@ with sync_playwright() as p:
     dlg=pg.get_by_role('dialog'); nom=lambda: dlg.locator('h2').first.inner_text(); nav=dlg.get_by_role('group',name='Changer de titre')
     un=nom(); res['compteur']=norm(nav.inner_text()).startswith('1 / '); n=int(nav.inner_text().split('/')[1])
     # Liste des titres à gauche, en option : fermée au départ, gardée d'un titre à l'autre.
-    liste=dlg.get_by_role('navigation',name='Tes titres'); large=lambda: round(pg.locator('.title-chart').first.bounding_box()['width']); w0=large(); res['liste fermée au départ']=liste.count()==0
-    dlg.get_by_role('button',name='Liste',exact=True).click(); pg.wait_for_timeout(500); w1=large()
-    res['liste ouverte, graphique ajusté']=liste.get_by_role('button').count()==n and w1<w0-150 and '%' in liste.inner_text()
+    liste=dlg.get_by_role('navigation',name='Mes titres'); titres=liste.locator('button[title]:not([aria-label])'); large=lambda: round(pg.locator('.title-chart').first.bounding_box()['width']); w0=large(); res['liste fermée au départ']=liste.count()==0
+    dlg.get_by_role('button',name='Afficher la liste de titres').click(); pg.wait_for_timeout(500); w1=large()
+    res['liste ouverte, graphique ajusté']=titres.count()==n and w1<w0-150 and '%' in liste.inner_text()
     pg.evaluate("document.querySelector('[role=dialog]').dataset.meme='1'")
-    liste.get_by_role('button').nth(2).click(); pg.wait_for_timeout(1000); res['liste : la fenêtre reste, seul le contenu change']=pg.evaluate("document.querySelector('[role=dialog]').dataset.meme==='1' && !document.querySelector('[data-held]')"); res['liste : un clic change de titre']=nom()!=un and nav.inner_text().startswith('3 /') and liste.count()==1
-    pg.screenshot(path=os.path.join(OUT,'fiche_liste.png')); liste.get_by_role('button').first.click(); pg.wait_for_timeout(700)
-    dlg.get_by_role('button',name='Liste',exact=True).click(); pg.wait_for_timeout(500); res['liste cachée : toute la largeur']=liste.count()==0 and abs(large()-w0)<=2
+    titres.nth(2).click(); pg.wait_for_timeout(1000); res['liste : la fenêtre reste, seul le contenu change']=pg.evaluate("document.querySelector('[role=dialog]').dataset.meme==='1' && !document.querySelector('[data-held]')"); res['liste : un clic change de titre']=nom()!=un and nav.inner_text().startswith('3 /') and liste.count()==1
+    pg.screenshot(path=os.path.join(OUT,'fiche_liste.png')); titres.first.click(); pg.wait_for_timeout(700)
+    dlg.get_by_role('button',name='Ranger la liste').click(); pg.wait_for_timeout(500); res['liste cachée : toute la largeur']=liste.count()==0 and abs(large()-w0)<=2
     nav.get_by_role('button',name='Titre suivant').click(); pg.wait_for_timeout(500); deux=nom()
     res['flèche : titre suivant']=deux!=un and nav.inner_text().startswith('2 /')
     pg.keyboard.press('ArrowRight'); pg.wait_for_timeout(500)
@@ -66,7 +66,15 @@ with sync_playwright() as p:
     pg.keyboard.press('Escape'); pg.wait_for_timeout(500)
     res['Échap : retour à la fiche']=dlg.count()==1 and abs(pg.locator('.title-chart').bounding_box()['height']-h)<2
     pg.keyboard.press('Escape'); pg.wait_for_timeout(500); res['Échap encore : fiche fermée']=dlg.count()==0
-    pg.get_by_role('button',name='Investissements').first.click(); pg.wait_for_timeout(800); print(errs); br.close()
+    # La liste est aussi à côté d'un titre suivi, et passe des titres suivis à ceux qu'on a.
+    pg.evaluate("localStorage.setItem('noobtrack-watchlist',JSON.stringify([{symbol:'AI.PA',name:'Air Exemple',type:'Action',added:'2026-12-01'}]));localStorage.setItem('noobtrack-fiche-liste','1')"); pg.reload(); pg.wait_for_timeout(1200)
+    pg.get_by_role('button',name='Mes titres').first.click(); pg.wait_for_timeout(1000); pg.get_by_role('tab',name='Watchlist').click(); pg.wait_for_timeout(1000)
+    pg.get_by_role('region',name='Ma watchlist').locator('button[title^="Ouvrir la fiche de"]').first.click(); pg.wait_for_timeout(1200)
+    suivi=dlg.get_by_role('navigation',name='Watchlist'); res['titre suivi : liste ouverte, gardée après rechargement']=nom()=='Air Exemple' and suivi.count()==1
+    pg.evaluate("document.querySelector('[role=dialog]').dataset.meme='1'"); dlg.get_by_role('button',name='Mes titres',exact=True).click(); titres.nth(1).click(); pg.wait_for_timeout(1200)
+    res['du titre suivi à un titre détenu']=nom()==deux and nav.inner_text().startswith('2 /') and 'PRU' in dlg.inner_text() and pg.evaluate("document.querySelector('[role=dialog]').dataset.meme==='1'")
+    dlg.get_by_role('button',name='Watchlist',exact=True).click(); suivi.locator('button[title="Air Exemple"]').click(); pg.wait_for_timeout(1000); res['et retour']=nom()=='Air Exemple'
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(400); pg.get_by_role('button',name='Investissements').first.click(); pg.wait_for_timeout(800); print(errs); br.close()
 res['aucune erreur']=not errs
 for k,v in res.items(): print('OK ' if v else 'KO ',k)
 sys.exit(0 if all(res.values()) else 1)

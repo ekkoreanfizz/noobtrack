@@ -1,9 +1,27 @@
 import type { Candle } from '@/priceStats';
 import { sma } from '@/priceStats';
+import type { LineDividend } from '@/dividendStats';
+import { store } from '@/store';
 
 /** « Ma watchlist »: titles followed without owning them, kept in this browser (`noobtrack-…`, so in the backup). */
 export interface WatchItem { symbol: string; name: string; isin?: string; type?: string; added: string; peers?: { ticker: string; name: string; suggested?: boolean }[]; peersAuto?: boolean | 2 }
 export const WATCH_KEY = 'noobtrack-watchlist';
+export function savedWatch(): WatchItem[] { try { const v = JSON.parse(store.getItem(WATCH_KEY) ?? '[]'); return Array.isArray(v) ? v : []; } catch { return []; } }
+/** Told to the page that holds the list in memory (`detail`: the whole list), which would write its own over it. */
+export const WATCH_CHANGED = 'noobtrack-watch-changed';
+export function savePeers(symbol: string, peers: NonNullable<WatchItem['peers']>): void {
+  const next = savedWatch().map((i) => (i.symbol === symbol ? { ...i, peers, peersAuto: 2 as const } : i));
+  try { store.setItem(WATCH_KEY, JSON.stringify(next)); } catch { /* full: kept while the page is open */ }
+  window.dispatchEvent(new CustomEvent(WATCH_CHANGED, { detail: next }));
+}
+
+/** A followed title as a « line » with no shares, for the sheet (« Cours et risque »). */
+export const asLine = (w: WatchItem, price: number): LineDividend => ({
+  key: `watch|${w.symbol}`, envelopeId: 'watch', ticker: w.symbol, name: w.name, kind: w.type ?? 'Action', qty: 0, value: 0, cost: 0, avgCost: 0, price,
+  toEur: 1, perShare12: 0, yieldPct: null, yocPct: null, years: [], thisYear: 0, noCutYears: 0, cutYear: null, growthPct: null, received: 0, totalReturnPct: null,
+  netFactor: 1, payoutRatio: null, tags: [],
+});
+
 
 export interface WatchStats { yearPct: number | null; vsMm200: number | null; yieldPct: number | null }
 

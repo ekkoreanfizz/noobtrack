@@ -14,7 +14,7 @@ import TitleCard from '@/components/analysis/TitleCard';
 import AlertsCard from '@/components/analysis/AlertsCard';
 import { useAgenda } from '@/useAgenda';
 import TitleTool from '@/components/analysis/TitleTool';
-import { WATCH_KEY, type WatchItem } from '@/watchlist';
+import { WATCH_CHANGED, WATCH_KEY, type WatchItem } from '@/watchlist';
 import { lineKind } from '@/exposureLines';
 import { useLocalStorage } from '@/useLocalStorage';
 import PageTabs from '@/components/PageTabs';
@@ -35,6 +35,8 @@ export default function Analysis({ state, set }: { state: AppState; set: (fn: (p
   const [status, setStatus] = useState<'loading' | 'error' | 'ok'>('loading');
   const [open, setOpen] = useState<string | null>(null);
   const [watch, setWatch] = useLocalStorage<WatchItem[]>(WATCH_KEY, []);
+  useEffect(() => { const h = (e: Event) => setWatch((e as CustomEvent<WatchItem[]>).detail); window.addEventListener(WATCH_CHANGED, h); return () => window.removeEventListener(WATCH_CHANGED, h); }, [setWatch]);
+  const [watchOpen, setWatchOpen] = useState<string | null>(null);
   const [view, setView] = useState<View>('mine');
   const [text, setText] = useState('');
   const next = new Map(useAgenda(state).events.filter((e) => e.kind === 'resultats' && e.ticker).map((e) => [e.ticker!.toUpperCase(), e.date]));
@@ -68,7 +70,7 @@ export default function Analysis({ state, set }: { state: AppState; set: (fn: (p
     return () => { live = false; };
   }, [sig]);
   const lineTitles = lines.map((l) => ({ symbol: symOf(l), name: l.name, from: 'ligne' as const, isin: isinOf(l.ticker), fund: lineKind(state.holdings.find((h) => h.envelopeId === l.envelopeId && h.ticker === l.ticker)) === 'etf', open: () => setOpen(l.key) }));
-  const watchTitles = watch.map((w) => ({ symbol: w.symbol, name: w.name, from: 'watchlist' as const, isin: w.isin, fund: w.type === 'ETF' || w.type === 'Fonds', open: () => window.dispatchEvent(new CustomEvent('noobtrack-watch-open', { detail: w.symbol })) }));
+  const watchTitles = watch.map((w) => ({ symbol: w.symbol, name: w.name, from: 'watchlist' as const, isin: w.isin, fund: w.type === 'ETF' || w.type === 'Fonds', open: () => { setView('watch'); setWatchOpen(w.symbol); } }));
   const titles = [...lineTitles, ...watchTitles];
   const hasLines = state.brokerOrders.some((o) => o.ticker !== 'DEPOT' && o.ticker !== 'DCA');
 
@@ -109,11 +111,11 @@ export default function Analysis({ state, set }: { state: AppState; set: (fn: (p
             </section>
           </>
         ))}
-      {view === 'watch' && <Watchlist state={state} set={set} items={watch} setItems={setWatch} next={next} />}
+      {view === 'watch' && <Watchlist open={watchOpen} setOpen={setWatchOpen} state={state} set={set} items={watch} setItems={setWatch} next={next} />}
       </>}
       {found.sheet}
 
-      {sheet && <LineSheetModal list={{ groups: [{ id: 'mine', label: 'Mes titres', items: lines.map((l) => ({ id: l.key, name: l.name, day: dayOf(l.key) })) }, { id: 'watch', label: 'Watchlist', items: watch.map((w) => ({ id: w.symbol, name: w.name })) }], items: lines.map((l) => ({ id: l.key, name: l.name, day: dayOf(l.key) })), at: sheet.key, go: setOpen }} line={sheet} dividend={sheet} state={state} set={set} accountName={envName(sheet.envelopeId)} onClose={() => setOpen(null)} />}
+      {sheet && <LineSheetModal list={{ items: lines.map((l) => ({ id: l.key, name: l.name, day: dayOf(l.key) })), at: sheet.key, go: setOpen }} line={sheet} dividend={sheet} state={state} set={set} accountName={envName(sheet.envelopeId)} onClose={() => setOpen(null)} />}
     </div>
   );
 }

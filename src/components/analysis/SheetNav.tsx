@@ -2,8 +2,7 @@ import { useEffect } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 /** The titles the sheet was opened from, in the order of the page: ‹ and › walk through them. */
-type Titles = { id: string; name: string; day?: number | null }[];
-export interface SheetList { /** Several lists to choose from, in the panel beside the sheet. */ groups?: { id: string; label: string; items: Titles }[]; /** `day`: today's change in %, for the list beside the sheet. */ items: { id: string; name: string; day?: number | null }[]; at: string; /** Name of that list when it isn't « Tes titres ». */ title?: string; go: (id: string) => void }
+export interface SheetList { /** `day`: today's change in %, for the list beside the sheet. */ items: { id: string; name: string; day?: number | null }[]; at: string; go: (id: string) => void }
 
 const button = 'grid h-7 w-7 place-items-center rounded-full bg-white/10 text-white transition hover:bg-white/20';
 /** The keys belong to a field being typed in, or to a tab or a choice that already moves with them. */

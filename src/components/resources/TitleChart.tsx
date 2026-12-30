@@ -2,7 +2,7 @@ import Loading from '@/components/Loading';
 import { useEffect, useState } from 'react';
 import PriceChart from '@/components/analysis/PriceChart';
 import LineSheetModal from '@/components/analysis/LineSheetModal';
-import { asLine } from '@/components/analysis/Watchlist';
+import { asLine } from '@/watchlist';
 import { DASH_FRAME } from '@/components/dashboard/DashCard';
 import { eur } from '@/format';
 import { fetchCandles, type Candle } from '@/priceStats';

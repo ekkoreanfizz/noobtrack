@@ -4,3 +4,6 @@
 - Épargne : le montant et le % de chaque livret sont de retour dans le cadre du haut
 - Avenir : tes réponses et ton épargne pour la retraite sont l'une au-dessus de l'autre, à côté de la courbe
 - Les boutons « + Ajouter » un livret, un compte, un plan ou un objet sont bien visibles
+- Mes titres : la watchlist a son onglet, à côté d'« Entreprises notées »
+- Fiche d'un titre : la liste de tes titres et de ta watchlist est à côté de toutes les fiches ; une flèche la range contre le bord, un clic la ressort
+- Fiscalité : quand ton impôt est déjà à 0 €, la page le dit au lieu d'afficher « 0 € d'économie »
