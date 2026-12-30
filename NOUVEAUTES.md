@@ -1,5 +1,11 @@
-- Fiche d'un titre, onglet « Entreprise » : la carte « Son bilan » montre ce que l'entreprise possède, comment c'est financé, et trois valeurs par action face au cours (comptable, tangible, Graham). Pour les entreprises françaises et américaines
-- « Son bilan » ne montre que les derniers comptes parus : si de nouveaux sont sortis et ne sont pas encore lisibles, les anciens sont cachés et l'appli le dit
-- Cinq bulles au survol disent d'où viennent les montants : patrimoine net, dépenses, dividendes à venir, bilan de l'année et budget mois par mois
-- ETF sur les grands indices (MSCI World, S&P 500, pays émergents…) : tous les secteurs et tous les pays, relus chaque semaine
-- Un ETF « MSCI World Technology » ou d'un autre secteur n'est plus pris pour un MSCI World entier
+- Toutes les pages profitent de la largeur de la fenêtre : sur un grand écran, les cartes passent côte à côte dans Investissements, Fiscalité, Avenir, Bilan et Agenda, donc tu descends moins
+- Marché : un clic sur un indice ou une matière première ouvre son graphique
+- Marché, plus court : tes lignes sont à droite de l'actualité, et la tendance des indices s'ouvre avec « Voir »
+- Investissements, « Mon risque » : la carte « Et ton patrimoine entier ? » montre ce qu'il te resterait si 2008, 2020 ou 2022 revenait
+- Investissements : Secteurs et Pays côte à côte, et une carte des pays plus contrastée en mode clair
+- Vue d'ensemble : dans « À venir et à faire », ce qui est à vérifier vient d'abord, avec une pastille orange, puis les dates de la plus proche à la plus lointaine
+- L'échéancier et « Mon prêt change » d'un bien sont maintenant dans Crédits ; Immobilier garde le reste à payer, le taux et un lien
+- Bilan : deux onglets, « Mois » et « Année » ; « Mon année » a rejoint « Année », avec ton épargne et ce qui t'attend l'année suivante
+- Les secteurs portent les mêmes noms partout : Technologie, Conso. cyclique, Conso. de base
+- Corrigé : la variation du jour d'une matière première pouvait être fausse ; elle affiche « — » quand Yahoo ne la donne pas
+- Corrigé : « Baisse comme le CAC 40 » s'affichait parfois alors qu'il montait
