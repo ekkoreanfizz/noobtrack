@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import type { AppState } from '@/types';
 import { DASH_FRAME } from '@/components/dashboard/DashCard';
 import ContractImport from '@/components/ContractImport';
-import { eveningPlan, eveningPossible, markRead, openFolder, saveAutomations, statementPdf, testNotification, turnEvening, useAutomations, useStatements, type StatementFile } from '@/automations';
+import { EVERY, eveningPlan, eveningPossible, markRead, openFolder, saveAutomations, statementPdf, testNotification, turnEvening, useAutomations, useStatements, type StatementFile } from '@/automations';
 import { getDaily } from '@/useDaily';
 import { plural } from '@/format';
 
@@ -17,7 +17,7 @@ function Switch({ label, on, disabled, onChange }: { label: string; on: boolean;
 const Head = ({ title, right }: { title: string; right: ReactNode }) => <div className="flex items-center justify-between gap-3 pb-1"><h2 className="text-[15px] font-semibold text-ink">{title}</h2>{right}</div>;
 const row = 'flex items-center justify-between gap-4 border-b border-line py-3 text-[14px] text-ink';
 
-/** Réglages › Automatismes: the evening check, the statements folder, the month's report. */
+/** Réglages › Automatismes: the evening check, how often the prices are read, the statements folder, the month's report. */
 export default function AutomationsPanel({ state, set }: { state: AppState; set: (fn: (p: AppState) => AppState) => void }) {
   const a = useAutomations();
   const { possible: folderOk, folder, files, refresh } = useStatements();
@@ -47,6 +47,12 @@ export default function AutomationsPanel({ state, set }: { state: AppState; set:
         <p className="mt-2 text-[13px] text-ink-muted">Tes alertes se posent sur le graphique d’un titre, avec l’outil « Alerte de prix ». La liste est dans « Mes titres ».</p>
       </section>
       <div className="flex flex-col gap-4">
+        <section className={card} aria-label="Actualisation des cours">
+          <Head title="Actualisation des cours" right={<select aria-label="Actualiser les cours" value={a.every} onChange={(e) => saveAutomations({ every: Number(e.target.value) })} className="num rounded-lg border border-line bg-bg-input px-2 py-1 text-[13px] text-ink">
+            {EVERY.map((v) => <option key={v} value={v}>{v === 60 ? 'toutes les heures' : v ? `toutes les ${v}\u00a0min` : 'à l’ouverture seulement'}</option>)}
+          </select>} />
+          <p className="mt-3 text-[13px] text-ink-muted">{a.every ? 'À l’ouverture de l’appli, puis pendant les heures de Bourse.' : 'Ensuite, c’est toi qui actualises avec le bouton. Laissée ouverte, l’appli ne relit pas le cours de clôture.'}</p>
+        </section>
         <section className={card} aria-label="Relevés d’assurance vie et PER">
           <Head title="Relevés d’assurance vie et PER" right={<Switch label="Chercher les relevés" on={a.folder} disabled={!folderOk} onChange={(v) => saveAutomations({ folder: v })} />} />
           <p className="mt-3 text-[13px] text-ink-muted">{folderOk === false ? 'Fonctionne avec Noobtrack.exe seulement.' : 'Dépose tes PDF dans le dossier « releves », à côté de Noobtrack.exe : l’appli les trouve au lancement et te demande de valider.'}</p>

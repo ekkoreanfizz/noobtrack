@@ -9,9 +9,10 @@ import { store } from '@/store';
 import { WATCH_KEY, type WatchItem } from '@/watchlist';
 
 /** « Réglages › Automatismes »: what the app does by itself, each one with its own switch. */
-export interface Automations { evening: boolean; alerts: boolean; /** % (0: never). */ move: number; folder: boolean; monthly: boolean }
+export interface Automations { evening: boolean; alerts: boolean; /** % (0: never). */ move: number; folder: boolean; monthly: boolean; /** Minutes between two reads of the prices while a market is open (0: only when the app opens, and by hand). */ every: number }
+export const EVERY = [15, 30, 60, 0] as const;
 const KEY = 'noobtrack-automatismes', EVENT = 'noobtrack:automatismes';
-const DEFAULTS: Automations = { evening: false, alerts: true, move: 5, folder: true, monthly: true };
+const DEFAULTS: Automations = { evening: false, alerts: true, move: 5, folder: true, monthly: true, every: 30 };
 const parse = <T,>(k: string): T | null => { try { return JSON.parse(store.getItem(k) ?? 'null') as T | null; } catch { return null; } };
 export const readAutomations = (): Automations => ({ ...DEFAULTS, ...parse<Partial<Automations>>(KEY) });
 export function saveAutomations(patch: Partial<Automations>) {

@@ -14,7 +14,7 @@ export function closesRange(orders: BrokerOrder[], today = new Date()): '5y' | '
 
 type Range = '5y' | '10y';
 type Closes = Map<string, DailyCloses>;
-/** Prices read less than 15 minutes ago are not asked again (same pace as the day's prices). */
+/** Prices read less than 15 minutes ago are not asked again. */
 const FRESH = 15 * 60 * 1000;
 let kept: Map<string, KeptSeries> | null = null, loading: Promise<Map<string, KeptSeries>> | null = null;
 const load = () => (loading ??= readKept().then((m) => (kept = m)));

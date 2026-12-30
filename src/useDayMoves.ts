@@ -1,3 +1,4 @@
+import { useAutomations } from '@/automations';
 import { useEffect, useState } from 'react';
 import { useRetry } from '@/useRetry';
 import { fetchNativeBatch } from '@/services/priceService';
@@ -42,11 +43,11 @@ export const subsWithDay = (subs: SubLine[] | null, d: DayMoves): SubLine[] | nu
   return gap === undefined ? l : { ...l, gaps: { ...l.gaps, '1J': { gap, move: null } } };
 });
 
-const QUARTER = 15 * 60 * 1000;
+const MIN = 60 * 1000;
 const kept = new Map<Zone, { at: number; p: Promise<DayQuotes> }>();
-function readDay(zone: Zone): Promise<DayQuotes> {
+function readDay(zone: Zone, every: number): Promise<DayQuotes> {
   const hit = kept.get(zone);
-  if (hit && Date.now() - hit.at < QUARTER - 30000) return hit.p;
+  if (hit && Date.now() - hit.at < (every || 30) * MIN - 30000) return hit.p;
   const z = SECTOR_FUNDS[zone];
   const list = [...new Set([z.market, ...Object.values(z.funds), ...Object.values(SUBS[zone]).flat().flatMap((s) => s.tickers)])];
   // The server reads at most 60 symbols per request.
@@ -57,17 +58,17 @@ function readDay(zone: Zone): Promise<DayQuotes> {
   return p;
 }
 
-/** Today's session, read only when asked (`on`) and again every 15 minutes while it is shown. */
+/** Today's session, read only when asked (`on`) and again as often as « Réglages › Automatismes » says while it is shown. */
 export function useDayMoves(zone: Zone, on: boolean): { moves: DayMoves | null; failed: boolean } {
   const [s, set] = useState<{ zone: Zone; moves: DayMoves | null; failed: boolean }>({ zone, moves: null, failed: false });
-  const again = useRetry();
+  const again = useRetry(), { every } = useAutomations();
   useEffect(() => {
     if (!on) return;
     let live = true;
-    const read = () => readDay(zone).then((q) => { const moves = dayMoves(zone, q); if (live) set({ zone, moves, failed: !moves }); }).catch(() => { if (live) set((o) => (o.zone === zone && o.moves ? o : { zone, moves: null, failed: true })); });
+    const read = () => readDay(zone, every).then((q) => { const moves = dayMoves(zone, q); if (live) set({ zone, moves, failed: !moves }); }).catch(() => { if (live) set((o) => (o.zone === zone && o.moves ? o : { zone, moves: null, failed: true })); });
     void read();
-    const t = window.setInterval(() => void read(), QUARTER);
+    const t = every ? window.setInterval(() => void read(), every * MIN) : undefined;
     return () => { live = false; window.clearInterval(t); };
-  }, [zone, on, again]);
+  }, [zone, on, again, every]);
   return s.zone === zone ? s : { moves: null, failed: false };
 }

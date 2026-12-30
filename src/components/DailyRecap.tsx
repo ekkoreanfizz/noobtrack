@@ -1,5 +1,6 @@
 import Loading from '@/components/Loading';
 import Unfold from '@/components/Unfold';
+import { useAutomations } from '@/automations';
 import { store } from '@/store';
 import { useEffect, useMemo, useState } from 'react';
 import { ChevronDown, RefreshCw } from 'lucide-react';
@@ -40,7 +41,7 @@ export const recapCache = () => cache;
 
 /**
  * "La séance" of Actualité du marché: the day of the lines, the market's mood and why the biggest lines moved.
- * `page`: all the lines (the others under « + N autres lignes »), read again every 15 minutes.
+ * `page`: all the lines (the others under « + N autres lignes »), read again as often as « Réglages › Automatismes » says.
  */
 export default function DailyRecap({ state, page = false, bare = false }: {
   state: AppState; page?: boolean;
@@ -55,6 +56,7 @@ export default function DailyRecap({ state, page = false, bare = false }: {
   const [hiddenSaved, setHidden] = useState(() => { try { return store.getItem(HIDE_KEY) === '1'; } catch { return false; } });
   const hidden = !page && hiddenSaved;
   const [more, setMore] = useState(false);
+  const { every } = useAutomations();
 
   const load = async (force = false) => {
     if (!positions.length) return;
@@ -77,11 +79,11 @@ export default function DailyRecap({ state, page = false, bare = false }: {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { if (!hidden) void load(); }, [sig, hidden]);
   useEffect(() => {
-    if (!page) return;
-    const t = window.setInterval(() => { if (document.visibilityState === 'visible') void load(true); }, 15 * 60 * 1000);
+    if (!page || !every) return;
+    const t = window.setInterval(() => { if (document.visibilityState === 'visible') void load(true); }, every * 60 * 1000);
     return () => window.clearInterval(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page, sig]);
+  }, [page, sig, every]);
 
   if (!positions.length) return null;
   const toggleHidden = () => { const v = !hiddenSaved; setHidden(v); try { store.setItem(HIDE_KEY, v ? '1' : '0'); } catch { /* not kept */ } };

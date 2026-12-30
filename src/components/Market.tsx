@@ -42,7 +42,7 @@ function MarketPage({ state, w, set, go }: { state: AppState; set?: (fn: (p: App
   return (
     <CustomProvider value={custom}>
     <div className="mx-auto flex max-w-page flex-col gap-6">
-      <MarketHead tab={week ? 'marketWeek' : 'market'} go={go} right={<CustomButton />} sub={week ? 'Ta rétrospective depuis lundi : tes placements, les indices, les matières premières et les titres de la vidéo du vendredi.' : `${today.charAt(0).toUpperCase() + today.slice(1)} · la séance, les indices et les matières premières (relus toutes les 15 minutes).`} />
+      <MarketHead tab={week ? 'marketWeek' : 'market'} go={go} right={<CustomButton />} sub={week ? 'Ta rétrospective depuis lundi : tes placements, les indices, les matières premières et les titres de la vidéo du vendredi.' : `${today.charAt(0).toUpperCase() + today.slice(1)} · la séance, les indices et les matières premières.`} />
       {w ? <WeekBand week={w.week} failed={w.failed} hasLines={w.hasLines} onPick={setPicked} />
         : <SessionBand state={state} onPick={setPicked} />}
       <div className="custom-grid">
