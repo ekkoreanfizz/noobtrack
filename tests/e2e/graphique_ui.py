@@ -52,6 +52,18 @@ with sync_playwright() as p:
     res['droite gardée']=len(garde().get('droites',[]))==1; dlg.get_by_role('button',name='Rouge').click(); pg.wait_for_timeout(100); res['droite : couleur']=garde()['droites'][0].get('c')=='#D32F2F'
     dlg.get_by_role('button',name='Plus épais').click(); pg.wait_for_timeout(100); res['droite : plus épaisse']=garde()['droites'][0].get('w')==3
     outil('Canal'); [pg.mouse.click(*P(*q)) for q in ((.2,.6),(.4,.5),(.4,.35))]; pg.wait_for_timeout(300); res['canal gardé']=len(garde()['droites'])==2 and garde()['droites'][1].get('off',0)>0
+    canal=lambda: garde()['droites'][1]; c0=canal(); pente=lambda c:(c['b']['v']-c['a']['v'])/(c['b']['t']-c['a']['t'])
+    def glisse(de,vers): pg.mouse.move(*P(*de)); pg.mouse.down(); pg.mouse.move(*P(*vers),steps=5); pg.mouse.up(); pg.wait_for_timeout(250); return canal()
+    pg.screenshot(path=f'{OUT}/graphique_canal.png')
+    # Canal choisi : lignes de (.2,.6) à (.4,.5) et .15 plus haut ; carrés au milieu, ronds aux bouts
+    c1=glisse((.3,.4),(.3,.3)); res['canal : le carré l’élargit, sa ligne du bas ne bouge pas']=c1['off']>c0['off']*1.3 and c1['a']==c0['a'] and c1['b']==c0['b']
+    c2=glisse((.3,.55),(.3,.6)); res['canal : l’autre carré élargit de l’autre côté']=c2['off']>c1['off'] and abs(c2['a']['v']+c2['off']-c1['a']['v']-c1['off'])<.05 and abs(pente(c2)-pente(c1))<1e-12
+    c3=glisse((.4,.25),(.4,.2)); res['canal : un rond de la ligne du haut l’incline, même largeur']=pente(c3)>pente(c2) and abs(c3['off']-c2['off'])<.001 and c3['a']==c2['a']
+    c4=glisse((.3,.575),(.3,.05)); res['canal : ne se referme jamais']=c4['off']>0
+    pg.keyboard.press('Control+z'); pg.wait_for_timeout(200); pg.keyboard.press('Control+z'); pg.wait_for_timeout(200); pg.mouse.click(*P(.25,.625)); pg.wait_for_timeout(200)
+    dlg.get_by_role('button',name='Canal plus étroit').click(); pg.wait_for_timeout(200); res['canal : − rétrécit']=0<canal()['off']<c2['off']
+    pg.keyboard.press('Control+z'); pg.wait_for_timeout(200); pg.mouse.click(*P(.25,.625)); c5=glisse((.45,.525),(.45,.6)); res['canal : une ligne le déplace en entier']=abs(c5['off']-c2['off'])<.001 and c5['a']['v']<c2['a']['v'] and abs((c5['b']['v']-c5['a']['v'])-(c2['b']['v']-c2['a']['v']))<.01
+    for _ in range(3): pg.keyboard.press('Control+z'); pg.wait_for_timeout(150)
     pg.keyboard.press('Control+z'); pg.wait_for_timeout(200); res['Ctrl+Z annule le canal']=len(garde()['droites'])==1
     outil('Alerte de prix'); pg.mouse.click(*P(.6,.08)); pg.wait_for_timeout(200); a=garde().get('alertes',[]); res['alerte gardée, à la hausse']=len(a)==1 and a[0]['up'] is True
     pg.screenshot(path=f'{OUT}/graphique_outils.png')

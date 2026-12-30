@@ -1,5 +1,6 @@
 import { msOf } from '@/titleChart/axis';
 import type { TitleEngine } from '@/titleChart/engine';
+import { gripsOf, widened } from '@/titleChart/grips';
 import { ZonePainter } from '@/titleChart/paintZones';
 import { INK } from '@/titleChart/palette';
 import type { Alert, Anchor, Drawn, LineRole, Slant } from '@/titleChart/types';
@@ -8,7 +9,7 @@ import { monthOf, onLine } from '@/titleChart/zones';
 type Grab =
   | { kind: 'band'; l: Slant & { id: LineRole }; part: 'a' | 'b' | 'mid'; y: number; t: [number, number]; v: [number, number] }
   | { kind: 'zone'; id: string; lo: number; hi: number; part: 'hi' | 'lo' | 'mid'; y: number }
-  | { kind: 'level'; d: Drawn | Alert } | { kind: 'point'; d: Drawn; part: 'a' | 'b' } | { kind: 'line'; d: Drawn; x: number; y: number; old: { a: Anchor; b: Anchor } } | { kind: 'ink'; d: Drawn; x: number; y: number; old: Anchor[] };
+  | { kind: 'level'; d: Drawn | Alert } | { kind: 'point'; d: Drawn; part: 'a' | 'b'; far: boolean } | { kind: 'width'; d: Drawn; far: boolean; y: number; old: Drawn } | { kind: 'line'; d: Drawn; x: number; y: number; old: { a: Anchor; b: Anchor } } | { kind: 'ink'; d: Drawn; x: number; y: number; old: Anchor[] };
 
 type Dot = [number, number];
 /** From a point to a piece of line, in pixels. */
@@ -62,7 +63,11 @@ export function listen(e: TitleEngine, ui: { plus: (y: number | null) => void; m
     /* A thin zone (small zoom) keeps a third of its height in the middle, to be moved and not only stretched. */
     if (z?.id && x >= painter.left(z.first) - 3) { const a = e.Y(z.hi), b = e.Y(z.lo), r = Math.min(7, (b - a) / 3), part = y > a - 7 && y < a + r ? 'hi' : y > b - r && y < b + 7 ? 'lo' : y > a && y < b ? 'mid' : null; if (part) return { kind: 'zone', id: z.id, lo: z.lo, hi: z.hi, part, y }; }
     if (!e.set.show.traces) return null;
-    for (const d of e.store.droites) if (!d.h && !d.ink) for (const part of ['a', 'b'] as const) if (Math.hypot(e.X(d[part]!.t) - x, e.Y(d[part]!.v) - y) < 10) return { kind: 'point', d, part };
+    /* The chosen one first; the squares only exist once it is chosen, else a pull on its middle moves the channel. */
+    for (const d of [...e.store.droites].sort((p, q) => +(q === e.sel) - +(p === e.sel))) {
+      const g = d.h || d.ink ? undefined : gripsOf(e, d, width()).find((q) => (q.part !== 'mid' || d === e.sel) && Math.hypot(q.x - x, q.y - y) < 10);
+      if (g) return g.part === 'mid' ? { kind: 'width', d, far: g.far, y, old: { ...d } } : { kind: 'point', d, part: g.part, far: g.far };
+    }
     const d = hit(x, y);
     if (d && 'ink' in d && d.ink) return { kind: 'ink', d, x, y, old: d.ink };
     return !d ? null : d.v !== undefined ? { kind: 'level', d } : { kind: 'line', d: d as Drawn, x, y, old: { a: { ...(d as Drawn).a! }, b: { ...(d as Drawn).b! } } };
@@ -77,7 +82,8 @@ export function listen(e: TitleEngine, ui: { plus: (y: number | null) => void; m
       const v = priceAt(y), dv = v - priceAt(g.y);
       if (g.part === 'hi') e.setZone(g.id, g.lo, Math.max(v, g.lo * 1.004)); else if (g.part === 'lo') e.setZone(g.id, Math.min(v, g.hi * 0.996), g.hi); else if (g.lo + dv > 0) e.setZone(g.id, g.lo + dv, g.hi + dv);
     } else if (g.kind === 'level') { g.d.v = cents(priceAt(y)); if ('up' in g.d) Object.assign(g.d, e.alert(g.d.v)); }
-    else if (g.kind === 'point') { const p = point(x, y), other = g.d[g.part === 'a' ? 'b' : 'a']!; if (p && (g.part === 'a' ? p.t < other.t : p.t > other.t)) g.d[g.part] = p; }
+    else if (g.kind === 'point') { const p = point(x, y), other = g.d[g.part === 'a' ? 'b' : 'a']!; if (p && (g.part === 'a' ? p.t < other.t : p.t > other.t)) g.d[g.part] = { t: p.t, v: p.v - (g.far ? g.d.off! : 0) }; }
+    else if (g.kind === 'width') { const v = priceAt(y), w = widened(g.old, g.far, v - priceAt(g.y), Math.abs(priceAt(y - 4) - v)); if (w) Object.assign(g.d, w); }
     else if (g.kind === 'ink') { const di = spot(x) - spot(g.x), dv = priceAt(y) - priceAt(g.y); g.d.ink = g.old.map((p) => ({ t: e.timeAt(e.posOf(p.t) + di), v: p.v + dv })); }
     else {
       const ts = chart.timeScale(), di = Math.round((ts.coordinateToLogical(x) ?? 0) - (ts.coordinateToLogical(g.x) ?? 0)), dv = priceAt(y) - priceAt(g.y), t = (p: Anchor) => e.axis[Math.round(e.posOf(p.t)) + di], a = t(g.old.a), b = t(g.old.b);
@@ -124,7 +130,7 @@ export function listen(e: TitleEngine, ui: { plus: (y: number | null) => void; m
     if (pen) return e.tool === 'stylo' ? write(x, y) : void (pen = null);
     if (drag) return move(drag, x, y);
     if (!box.contains(m.target as Node)) return;
-    const g = grab(x, y); ui.cursor(e.tool ? 'outil' : !g ? '' : g.kind === 'zone' && g.part !== 'mid' ? 'bord' : 'prise');
+    const g = grab(x, y); ui.cursor(e.tool ? 'outil' : !g ? '' : (g.kind === 'zone' && g.part !== 'mid') || g.kind === 'width' ? 'bord' : 'prise');
     if (e.tool) { e.mouse = inside(x, y) ? point(x, y) : null; e.redraw(); } else ui.plus(inside(x, y) ? y : null);
   }, o);
   window.addEventListener('pointerup', () => { if (pen) return lift(); if (!drag) return; drag = null; chart.applyOptions({ handleScroll: true }); if (moved) { e.remember(before); e.save(); } }, o);

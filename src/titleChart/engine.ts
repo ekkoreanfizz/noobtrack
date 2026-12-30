@@ -274,6 +274,8 @@ export class TitleEngine {
     else return;
     this.save();
   }
+  /** A wider (+1) or narrower (-1) channel: its first line stays in place. */
+  widen(k: 1 | -1) { const s = this.sel; if (!s || 'up' in s || !s.off) return; this.remember(); s.off *= 1.15 ** k; this.save(); }
   addZone(lo: number, hi: number) { this.remember(); const m = this.edits(), id = `m${Math.max(-1, ...m.add.map((z) => +z.id.slice(1))) + 1}`; m.add.push({ id, lo: 0, hi: 0 }); this.setZone(id, lo, hi); this.off.delete(id); this.sel = null; this.zsel = id; this.save(); }
   /** A zone as thick as the ones the app draws, around a price. */
   zoneAround(v: number) { const p = this.d.rows('m').slice(-300), h = Math.min(Math.max(0.055 * (Math.max(...p.map((x) => x[2])) - Math.min(...p.map((x) => x[3]))), 0.06 * v), 0.3 * v) / 2; this.addZone(v - h, v + h); }
