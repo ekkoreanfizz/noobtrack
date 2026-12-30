@@ -7,6 +7,7 @@ import { testName, testTitle } from '@/titleChart/backtest';
 import { candleSigns, outcome } from '@/titleChart/candles';
 import { gaps, inShort, type Gap } from '@/titleChart/compare';
 import { aloneData, titleData } from '@/titleChart/data';
+import { ceilings } from '@/titleChart/ceilings';
 import { readsAsFund, weeklyLows } from '@/titleChart/fundZones';
 import { autoZones, edited, noEdits, readTitle } from '@/titleChart/reading';
 import { lastSeen } from '@/titleChart/lastSeen';
@@ -74,6 +75,11 @@ const row = (i: number, o: number, h: number, l: number, c: number, v = 100): Ro
   eq('ETF : un creux cassé en clôture ne compte plus', weeklyLows(wk([...dips.map((x) => x[4]), 100, 93, 97, 101, 105]), 105, 3).map((z) => z.lo), [92, 87]);
   const fonds = titleData({ symbol: 'ZZZ.PA', unit: ' €', daily, monthly, hourly: null, fund: true });
   eq('ETF : 3 soutiens en Facile, 6 zones au plus, or lu comme un ETF, action non', [autoZones(fonds, 'Facile').filter((x) => x.lo <= d.last[4]).every((x) => x.id.startsWith('e')), autoZones(fonds, 'Facile').filter((x) => x.lo <= d.last[4]).length <= 3, autoZones(fonds, 'Complet').length <= 6, readsAsFund('GC=F'), readsAsFund('AI.PA')], [true, true, true, true, false]);
+  /* Two old tops (120, then 200) and a floor at 150 that gave way: all of them wait over a price of 100. */
+  const fall = [80, 82, 84, 86, 88, 90, 100, 105, 110, 119, 105, 95, 90, 95, 100, 98, 105, 125, 140, 160, 175, 185, 190, 180, 165, 151, 165, 180, 190, 199, 185, 170, 160, 152, 160, 170, 160, 140, 120, 105, 98, 100, 102, 100].map((c, i) => row(i, c, c + 1, c - 1, c));
+  eq('anciens plafonds : les deux plus proches et le plus haut sommet', ceilings(fall, 100, [], false).map((z) => [Math.floor(z.lo), Math.ceil(z.hi)]), [[116, 120], [150, 158], [194, 200]]);
+  eq('anciens plafonds : rien au-dessus d’un cours au plus haut', ceilings(fall, 210, [], true), []);
+  eq('anciens plafonds : jamais sur une zone déjà là', ceilings(fall, 100, [{ id: 'v0', src: 'v', lo: 115, hi: 125 }], true).some((z) => z.lo < 126), false);
   eq('unités : pas d’heures sans cours à l’heure', d.units, ['j', 's', 'm']);
   eq('tuiles : une par zone et par bande', longTiles(d, read, false).length, read.zones.length + read.lines.length);
   eq('tuiles du moment : support, résistance, ligne', shortTiles(d, 'j').length, 3);

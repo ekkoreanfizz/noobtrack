@@ -109,7 +109,7 @@ export class ZonePainter implements ISeriesPrimitive<Time> {
     for (const l of bands) for (const q of l.touches) { const p = this.spot(q); if (!p || p[0] < 0 || p[0] > w) continue; x.beginPath(); x.arc(p[0], p[1], 3.5, 0, 7); x.fillStyle = c.bg; x.fill(); x.strokeStyle = c[l.color]; x.lineWidth = 2; x.stroke(); }
     const written: number[] = [], line = this.e.px(15);
     for (const z of zones) {
-      const digits = z.hi < 10 ? 2 : z.hi < 100 && z.hi - z.lo < 8 ? 1 : 0, s = `${nf(z.lo, digits)} – ${nf(z.hi, digits)}${this.e.d.eu}`;
+      const digits = z.hi < 10 ? 2 : z.hi < 100 && z.hi - z.lo < 8 ? 1 : 0, s = `${nf(z.lo, digits)} – ${nf(z.hi, digits)}${this.e.d.eu}${z.own ? ' · appli' : ''}`;
       let y = (Y(z.hi) + Y(z.lo)) / 2 + 4;
       // Off screen, a very stretched scale gives heights so big that adding 1 changes nothing: the loop would never end.
       if (!(Math.abs(y) < 1e6)) continue;

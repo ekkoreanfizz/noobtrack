@@ -1,4 +1,5 @@
 import type { TitleData } from '@/titleChart/data';
+import { ceilings } from '@/titleChart/ceilings';
 import { fundZones } from '@/titleChart/fundZones';
 import type { LineItem, Reading, Slant, Zone, ZoneEdits, ZoneItem } from '@/titleChart/types';
 import type { VideoBand } from '@/titleChart/videoZones';
@@ -21,6 +22,11 @@ const nowOf = (d: TitleData) => ({ now: d.last[4], t: Date.parse(d.last[0]) });
 
 /** The zones before any change by hand. An ETF, a fund, gold and silver have their own reading (`fundZones`). « Facile »: the closest supports only, the far ones say nothing of today; « Complet »: these and all the others. `whole`: as they are read, all of them, at their full width. */
 export function autoZones(d: TitleData, detail: Detail, whole = false): Zone[] {
+  const l = holdingZones(d, detail, whole);
+  return [...l, ...ceilings(d.rows('m'), d.last[4], l, detail === 'Complet')];
+}
+
+function holdingZones(d: TitleData, detail: Detail, whole: boolean): Zone[] {
   if (d.fund && !d.video) { const z = fundZones(d.rows('s'), d.rows('m'), d.last[4], detail === 'Facile' ? NEAR : MAX + 1, MAX + 1); if (z.some((x) => x.lo <= d.last[4])) return z; }
   if (whole) return foundZones(d, detail);
   const { now } = nowOf(d), m = d.rows('m'), fine = (l: Zone[]) => l.map((z) => tighten(m, z, now)), easy = foundZones(d, 'Facile');
