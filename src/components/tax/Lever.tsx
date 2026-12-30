@@ -2,9 +2,18 @@ import type { ReactNode } from 'react';
 import { eur0 } from '@/format';
 import Help from '@/components/tax/Help';
 
-/** One way to lower the tax: amount paid, cap, saving and real cost. */
-export default function Lever({ title, help, desc, value, onChange, fill, capText, save, real, extra }: {
-  title: string; help: string; desc: string; value: string; onChange: (v: string) => void; cap: number; fill: number; capText: string; save: number; real: number; extra?: ReactNode;
+/** What it saves, or why it saves nothing. */
+const Saved = ({ save, none }: { save: number; none?: string }) => (
+  <div className="mt-auto pt-3">
+    <div className="num border-t border-line pt-3 text-[13.5px]">
+      {none ? <p className="text-ink">{none}</p> : <div className="flex justify-between"><span className="text-ink-muted">Économie d’impôt</span><span className="font-medium text-ink">{eur0(save)}</span></div>}
+    </div>
+  </div>
+);
+
+/** One way to lower the tax: amount paid, cap and saving. */
+export default function Lever({ title, help, desc, value, onChange, fill, capText, save, none, extra }: {
+  title: string; help: string; desc: string; value: string; onChange: (v: string) => void; cap: number; fill: number; capText: string; save: number; /** Said instead of the saving when there is nothing to save. */ none?: string; extra?: ReactNode;
 }) {
   return (
     <div className="flex flex-col rounded-xl border-[1.5px] border-line bg-bg-hover/60 p-4">
@@ -17,14 +26,13 @@ export default function Lever({ title, help, desc, value, onChange, fill, capTex
       <div className="mt-3 h-1.5 overflow-hidden rounded bg-line-soft"><div className="h-1.5 rounded bg-brand" style={{ width: `${Math.min(100, Math.max(0, fill * 100))}%` }} /></div>
       <div className="num mt-1 text-xs text-ink-muted">{capText}</div>
       {extra}
-      <div className="mt-auto pt-3"><div className="num flex justify-between border-t border-line pt-3 text-[13.5px]"><span className="text-ink-muted">Économie d’impôt</span><span className="font-medium text-ink">{eur0(save)}</span></div></div>
-      <div className="num mt-1 flex justify-between text-[13.5px]"><span className="text-ink-muted">Ce que ça te coûte vraiment</span><span className="font-medium text-ink">{eur0(real)}</span></div>
+      <Saved save={save} none={none} />
     </div>
   );
 }
 
 /** The gifts, both kinds in one card. */
-export function Gifts({ rows, save, real }: { rows: { label: string; /** Name read aloud. */ name: string; help: string; value: string; onChange: (v: string) => void; cap: string }[]; save: number; real: number }) {
+export function Gifts({ rows, save, none }: { rows: { label: string; /** Name read aloud. */ name: string; help: string; value: string; onChange: (v: string) => void; cap: string }[]; save: number; none?: string }) {
   return (
     <div className="flex flex-col rounded-xl border-[1.5px] border-line bg-bg-hover/60 p-4">
       <div className="font-medium text-ink">Dons</div>
@@ -40,8 +48,7 @@ export function Gifts({ rows, save, real }: { rows: { label: string; /** Name re
           </div>
         </div>
       ))}
-      <div className="mt-auto pt-3"><div className="num flex justify-between border-t border-line pt-3 text-[13.5px]"><span className="text-ink-muted">Économie d’impôt</span><span className="font-medium text-ink">{eur0(save)}</span></div></div>
-      <div className="num mt-1 flex justify-between text-[13.5px]"><span className="text-ink-muted">Ce que ça te coûte vraiment</span><span className="font-medium text-ink">{eur0(real)}</span></div>
+      <Saved save={save} none={none} />
     </div>
   );
 }
