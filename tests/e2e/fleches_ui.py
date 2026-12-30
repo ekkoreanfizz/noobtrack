@@ -32,6 +32,13 @@ with sync_playwright() as p:
     pg.locator('button[title^="Ouvrir la fiche de"]').first.click(); pg.locator('.title-chart canvas').first.wait_for(timeout=15000); pg.wait_for_timeout(600)
     dlg=pg.get_by_role('dialog'); nom=lambda: dlg.locator('h2').first.inner_text(); nav=dlg.get_by_role('group',name='Changer de titre')
     un=nom(); res['compteur']=norm(nav.inner_text()).startswith('1 / '); n=int(nav.inner_text().split('/')[1])
+    # Liste des titres à gauche, en option : fermée au départ, gardée d'un titre à l'autre.
+    liste=dlg.get_by_role('navigation',name='Tes titres'); large=lambda: round(pg.locator('.title-chart').first.bounding_box()['width']); w0=large(); res['liste fermée au départ']=liste.count()==0
+    dlg.get_by_role('button',name='Liste',exact=True).click(); pg.wait_for_timeout(500); w1=large()
+    res['liste ouverte, graphique ajusté']=liste.get_by_role('button').count()==n and w1<w0-150 and '%' in liste.inner_text()
+    liste.get_by_role('button').nth(2).click(); pg.wait_for_timeout(700); res['liste : un clic change de titre']=nom()!=un and nav.inner_text().startswith('3 /') and liste.count()==1
+    pg.screenshot(path=os.path.join(OUT,'fiche_liste.png')); liste.get_by_role('button').first.click(); pg.wait_for_timeout(700)
+    dlg.get_by_role('button',name='Liste',exact=True).click(); pg.wait_for_timeout(500); res['liste cachée : toute la largeur']=liste.count()==0 and abs(large()-w0)<=2
     nav.get_by_role('button',name='Titre suivant').click(); pg.wait_for_timeout(500); deux=nom()
     res['flèche : titre suivant']=deux!=un and nav.inner_text().startswith('2 /')
     pg.keyboard.press('ArrowRight'); pg.wait_for_timeout(500)

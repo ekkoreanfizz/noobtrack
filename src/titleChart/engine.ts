@@ -57,7 +57,7 @@ export class TitleEngine {
       autoSize: true, layout: { background: { type: ColorType.Solid, color: c.bg }, textColor: c.text, fontFamily: getComputedStyle(document.body).fontFamily, fontSize: this.px(12), attributionLogo: true, panes: { separatorColor: c.border, enableResize: false } },
       localization: { locale: 'fr-FR', timeFormatter: (t: Time) => { const iso = isoOf(t); return day(iso, this.unit === 'm' ? MY : undefined) + (iso.length > 10 ? ` ${iso.slice(11, 13)} h` : ''); } },
       grid: { vertLines: { color: c.grid[0] }, horzLines: { color: c.grid[1] } }, crosshair: { mode: CrosshairMode.Normal, vertLine: line, horzLine: line },
-      rightPriceScale: { minimumWidth: 88, borderColor: c.border, scaleMargins: { top: 0.09, bottom: 0.2 } }, timeScale: { borderColor: c.border, fixLeftEdge: true, fixRightEdge: true, minBarSpacing: 0.1, timeVisible: true },
+      rightPriceScale: { minimumWidth: 88, borderColor: c.border, scaleMargins: { top: 0.09, bottom: 0.2 } }, timeScale: { borderColor: c.border, fixLeftEdge: true, fixRightEdge: true, minBarSpacing: 0.1, timeVisible: true, lockVisibleTimeRangeOnResize: true },
     });
     this.chart.timeScale().subscribeVisibleLogicalRangeChange((r) => { if (!r || this.busy || this.wait) return; this.wait = requestAnimationFrame(() => { this.wait = 0; const q = this.chart.timeScale().getVisibleLogicalRange(); if (q && !this.busy) this.moved(q); }); });
     this.chart.subscribeCrosshairMove((e) => this.say(e.time));

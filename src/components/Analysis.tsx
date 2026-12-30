@@ -112,7 +112,7 @@ export default function Analysis({ state, set }: { state: AppState; set: (fn: (p
       </>}
       {found.sheet}
 
-      {sheet && <LineSheetModal list={{ items: lines.map((l) => ({ id: l.key, name: l.name })), at: sheet.key, go: setOpen }} line={sheet} dividend={sheet} state={state} set={set} accountName={envName(sheet.envelopeId)} onClose={() => setOpen(null)} />}
+      {sheet && <LineSheetModal list={{ items: lines.map((l) => ({ id: l.key, name: l.name, day: dayOf(l.key) })), at: sheet.key, go: setOpen }} line={sheet} dividend={sheet} state={state} set={set} accountName={envName(sheet.envelopeId)} onClose={() => setOpen(null)} />}
     </div>
   );
 }
