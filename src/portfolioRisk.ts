@@ -78,10 +78,15 @@ export function fallsOf(lines: RiskLine[], closes: Map<string, DailyCloses>, tod
   return { points, worst, from, left: lines.filter((l) => !kept.some((r) => r.l === l)).map((l) => l.name), covered: sum(kept) / total };
 }
 
+/**
+ * `back`: from the record of the world's shares (MSCI World, in dollars, without dividends) to the day it was reached again:
+ * 31/10/2007 → 06/03/2014, 12/02/2020 → 26/08/2020, 04/01/2022 → 07/02/2024.
+ * `homes`: change of the old homes in France, in % (Insee): −9.3 over one year at the 2nd quarter of 2009; prices went up in the first half of 2020 and all through 2022.
+ */
 export const CRISES = [
-  { id: '2008', name: 'crise financière', months: 16, dates: 'du 31 octobre 2007 au 9 mars 2009' },
-  { id: '2020', name: 'Covid', months: 1, dates: 'du 19 février au 18 mars 2020' },
-  { id: '2022', name: 'hausse des taux', months: 9, dates: 'du 3 janvier au 12 octobre 2022' },
+  { id: '2008', name: 'crise financière', months: 16, dates: 'du 31 octobre 2007 au 9 mars 2009', back: '6 ans et 4 mois', homes: -9.3 },
+  { id: '2020', name: 'Covid', months: 1, dates: 'du 19 février au 18 mars 2020', back: '6 mois', homes: 0 },
+  { id: '2022', name: 'hausse des taux', months: 9, dates: 'du 3 janvier au 12 octobre 2022', back: '2 ans et 1 mois', homes: 0 },
 ];
 export type CrisisResults = Record<string, { changes: Record<string, number | null> } | { error: string }>;
 export interface CrisisLoss { id: string; loss: number; pct: number; /** Value of the lines counted. */ base: number; /** Lines counted with an index, not listed yet. */ byIndex: string[]; /** Lines left out: no price then, and no fair index. */ left: string[] }
@@ -99,6 +104,22 @@ export function crisisLosses(lines: RiskLine[], res: CrisisResults): CrisisLoss[
     }
     return { id, loss, pct: base ? (loss / base) * 100 : 0, base, byIndex, left };
   });
+}
+
+export interface WealthPart { name: string; now: number; /** null: not worked out, counted as it is. */ change: number | null }
+/** The whole wealth through a past crisis: the lines as in `crisisLosses`, the homes as the old homes in France (the loan does not move), the rest as it is. */
+export function wealthCrisis(w: { investmentsTotal: number; realEstateGross: number; realEstateNet: number; savingsTotal: number; employeeSavingsTotal: number; valuablesTotal: number; otherDebt: number; netWorth: number }, crisis: CrisisLoss) {
+  const homes = CRISES.find((c) => c.id === crisis.id)!.homes;
+  const parts: WealthPart[] = [
+    { name: 'Placements', now: w.investmentsTotal, change: crisis.loss },
+    { name: 'Immobilier, crédit déduit', now: w.realEstateNet, change: (w.realEstateGross * homes) / 100 },
+    { name: 'Livrets', now: w.savingsTotal, change: 0 },
+    { name: 'Épargne salariale', now: w.employeeSavingsTotal, change: null },
+    { name: 'Objets de valeur', now: w.valuablesTotal, change: null },
+    { name: 'Autres crédits', now: -w.otherDebt, change: 0 },
+  ].filter((p) => Math.abs(p.now) >= 0.5 || Math.abs(p.change ?? 0) >= 0.5);
+  const change = parts.reduce((s, p) => s + (p.change ?? 0), 0);
+  return { parts, change, after: w.netWorth + change, pct: w.netWorth > 0 ? (change / w.netWorth) * 100 : null };
 }
 
 let kept: { key: string; p: Promise<CrisisResults> } | null = null;

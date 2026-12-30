@@ -22,6 +22,7 @@ paths:
 - « Fermer ce compte » (`closeAccount.ts`, fenêtre `CloseAccount`, liste `ClosedAccounts` sous « Tes comptes ») : ventes, retrait et versements notés d'un coup, le compte garde ses opérations et reçoit `closed` (de quoi « Rouvrir »).
   Tout choix ou rappel de compte passe par `isOpen`, les calculs gardent les comptes fermés. Impôt estimé = `placementTax`. Tests : `tests/logic/v42.ts`, `tests/e2e/fermer_ui.py`.
 - Positions calculées depuis `brokerOrders` (`positions.ts`). `portfolioRisk.ts`, `server/crises.ts`.
+  « Et ton patrimoine entier ? » (`tabs/WholeCrisis`, calcul `wealthCrisis`, demande d'Aubin, 30/12/2026) : vrai temps de retour du MSCI World (`CRISES.back`), jamais une estimation avec un taux supposé, et dit comme celui d'un indice. Logement : Insee (`CRISES.homes`). Tests : `tests/logic/crise.ts`, `tests/e2e/crise_ui.py`.
 - Actions rapides : renvoyées toutes les 100 ms jusqu'à ce que la page les prenne (`e.preventDefault()` dans chaque écouteur).
 
 ## Pays, secteurs, activités

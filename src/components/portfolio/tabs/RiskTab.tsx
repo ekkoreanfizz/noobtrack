@@ -10,6 +10,7 @@ import { CRISES, crisisLosses, fallsOf, fetchCrises, isHedged, PROXY_NAMES, risk
 import { DashCard, DashTitle } from '@/components/dashboard/DashCard';
 import TabBand, { BandBoxes, toneOf } from '@/components/portfolio/tabs/TabBand';
 import { HeroBox } from '@/components/portfolio/InvestHero';
+import WholeCrisis from '@/components/portfolio/tabs/WholeCrisis';
 import FallChart from '@/components/portfolio/tabs/FallChart';
 import { OverlapLine } from '@/components/portfolio/FundOverlap';
 import Help from '@/components/analysis/Help';
@@ -90,6 +91,7 @@ export default function RiskTab({ state, onOpenLine }: { state: AppState; onOpen
           <OverlapLine positions={positions} holdings={state.holdings} />
         </DashCard>
       </div>
+      {losses && losses.some((l) => l.base > 0) && <WholeCrisis state={state} losses={losses} />}
     </>
   );
 }
