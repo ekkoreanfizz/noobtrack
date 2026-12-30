@@ -10,7 +10,7 @@ import Hub, { Others, type Item } from '@/components/resources/Hub';
 import { Avatar, type Person } from '@/components/resources/Person';
 import VideoPage from '@/components/resources/VideoPage';
 import { Modal } from '@/components/ui';
-import { feedDate } from '@/feeds';
+import { feedDate, isRecent } from '@/feeds';
 import { CHANNELS_KEY, PODCAST, startFollows, type Channel } from '@/follows';
 import { useArticles } from '@/useArticles';
 import { useLocalStorage } from '@/useLocalStorage';
@@ -36,6 +36,9 @@ export default function Resources({ state, set }: { state: AppState; set: (fn: (
   const [adding, setAdding] = useState(false);
   const top = useRef<HTMLDivElement>(null);
 
+  // Two months of his videos: older zones are read on the chart of each title.
+  const studied = useMemo(() => releases.videos.filter((v) => v.channel.id === PODCAST.id && isRecent(v.date, 60) && titlesIn(v, summaries, {}).length > 0), [releases.videos, summaries]);
+  const analyses = who === PODCAST.id && studied.length > 0;
   const people: Person[] = useMemo(() => [...channels.map((c) => ({ key: c.id, name: c.name })), ...authors.map((a) => ({ key: a.url, name: a.name }))].map((p, tone) => ({ ...p, tone })), [channels, authors]);
   const items: Item[] = useMemo(() => {
     const of = (key: string) => people.find((p) => p.key === key);
@@ -77,8 +80,8 @@ export default function Resources({ state, set }: { state: AppState; set: (fn: (
             <>
               {releases.down.length > 0 && <p role="status" className="rounded-lg bg-warn-bg px-4 py-2 text-[13px] text-ink">YouTube ne répond pas en ce moment pour {releases.down.join(', ')} : voici les dernières vidéos connues. L’appli réessaie toute seule.</p>}
               {errors.length > 0 && <p role="status" className="rounded-lg bg-warn-bg px-4 py-2 text-[13px] text-ink">Articles de {errors.join(', ')} pas lus pour l’instant (connexion ou site indisponible).</p>}
-              <Hub people={people} items={items} brief={who === PODCAST.id} who={who} onWho={setWho} onOpen={show} onAdd={() => setAdding(true)} onRemove={(p) => follows.remove(p.key)} />
-              {who === PODCAST.id && <Analyses videos={releases.videos.filter((v) => v.channel.id === PODCAST.id)} summaries={summaries} mine={mine} onOpen={(v, symbol) => show(items.find((i) => i.link === v.link) ?? null, symbol)} />}
+              <Hub people={people} items={items} brief={analyses} who={who} onWho={setWho} onOpen={show} onAdd={() => setAdding(true)} onRemove={(p) => follows.remove(p.key)} />
+              {analyses && <Analyses videos={studied} summaries={summaries} mine={mine} onOpen={(v, symbol) => show(items.find((i) => i.link === v.link) ?? null, symbol)} />}
               {!items.length && (reading ? <Loading text="Lecture des dernières sorties…" rows={4} className={`${DASH_FRAME} px-6 py-4`} /> : <p className="text-[13px] text-ink-muted">Rien à montrer pour l’instant.</p>)}
             </>
           )}

@@ -13,6 +13,8 @@ paths:
 
 - Page `resources`, `components/Resources.tsx` : un hub (`resources/Hub`, dernières vidéos et articles de ceux que l'on suit, 3 par personne au plus dans « Tous », un rond = une personne) ; un clic ouvre la vidéo
   (`VideoPage` : `PlayerView`, lecteur officiel youtube-nocookie + une colonne à côté, `SummaryList` d'abord, puis les titres ou les parties, graphique dessous) ou l'article (`ArticlePage`).
+- « Ses dernières analyses » (`resources/Analyses`, `MiniChart`) : sous une rangée de vidéos quand on choisit Le Podcast de la Bourse. Une carte par titre de ses vidéos de moins de 2 mois (titres et minutes lus tout seuls dans les sommaires), ceux de l'utilisateur d'abord, 9 puis « Voir les … titres » ;
+  zones de `videoZones.ts` (date écrite si elles viennent d'une vidéo plus ancienne, « Pas de zone relevée » sinon), phrase de `resumes.json`. Un clic ouvre la vidéo sur ce titre (`first`).
 - Qui on suit : `src/follows.ts` (chaînes `noobtrack-chaines`, auteurs Substack `noobtrack-lectures`). Listes vides au départ, avec des idées (`IDEAS`, identifiants vérifiés sur YouTube) ; `startFollows` garde l'ancienne liste de ceux qui se servaient déjà de la page.
   Ajout par adresse : `/api/chaine` (`server/channels.ts`, lit la page de la chaîne, cookies facultatifs refusés). Images des vidéos : `/api/vignette` (la page ne contacte pas YouTube pour cela), sinon la couleur de la personne.
 - `useReleases.ts` : vidéos longues et directs de chaque chaîne, gardés dans `noobtrack-sorties` pour les pannes (une chaîne sans direct répond 404 : normal). Le Podcast de la Bourse : seulement ses vidéos de bourse (`wanted`).
