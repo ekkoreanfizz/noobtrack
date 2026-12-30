@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { AppState, TaxProfile } from '@/types';
 import { FIRST, eur0, fr } from '@/format';
-import { computeDons, computeIncomeTax } from '@/tax';
+import { NOT_CLAIMED_UNDER, computeDons, computeIncomeTax, firstTaxedIncome } from '@/tax';
 import { yearlyPayFromBudget } from '@/budgetPlan';
 import { appliedRates, paramsForIncomeOf, stateDifferences } from '@/rates';
 import { perCapFor, taxReview } from '@/taxReview';
@@ -76,15 +76,16 @@ function Simulator({ state, set, go, onReturn }: Props & { onReturn: () => void 
     const d66 = toNum(dons66) ?? 0;
     const input = { income: inc, status, parts, household, perPayment: per, perCapNotice: toNum(perNotice) };
     const capInfo = perCapFor(input, params, rates, year);
-    const sans = computeIncomeTax(inc, params, status, parts, 0, household);
-    const avecPer = computeIncomeTax(inc, params, status, parts, Math.min(per, capInfo.cap), household);
+    // Under 61 €, nothing is claimed.
+    const taxOf = (i: number, less: number) => { const t = computeIncomeTax(i, params, status, parts, less, household); return { ...t, impotFinal: t.impotFinal < NOT_CLAIMED_UNDER ? 0 : t.impotFinal }; };
+    const less = Math.min(per, capInfo.cap), sans = taxOf(inc, 0), avecPer = taxOf(inc, less);
     const perSave = Math.max(0, sans.impotFinal - avecPer.impotFinal);
     const dons = computeDons(d75, d66, avecPer.netImposableApresAbattement, params);
     // Reductions for gifts cannot exceed the tax left after the PER deduction.
     const save75 = Math.min(dons.reduction75, avecPer.impotFinal);
     const save66 = Math.min(dons.reduction66, Math.max(0, avecPer.impotFinal - save75));
     const final = Math.max(0, avecPer.impotFinal - save75 - save66);
-    return { inc, per, d75, d66, input, capInfo, sans, avecPer, perSave, dons, save75, save66, final, saved: sans.impotFinal - final, verse: per + d75 + d66 };
+    return { from: firstTaxedIncome(params, status, parts, household), more: sans.impotFinal ? taxOf(inc + 1000, less).impotFinal - avecPer.impotFinal : taxOf(inc + 1000, 0).impotFinal, inc, per, d75, d66, input, capInfo, sans, avecPer, perSave, dons, save75, save66, final, saved: sans.impotFinal - final, verse: per + d75 + d66 };
   }, [income, perPayment, perCollectif, dons75, dons66, perNotice, status, parts, household, params, rates, year]);
 
   const placements = useMemo(() => placementTax(state, rates, household.couple, today), [state, rates, household.couple]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -94,6 +95,8 @@ function Simulator({ state, set, go, onReturn }: Props & { onReturn: () => void 
   const verifiedAt = new Date(rates.verifiedAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }).replace(...FIRST);
   // Nothing to lower: said in words, a bare « 0 € » looks like a fault.
   const noTax = r.inc > 0 && r.sans.impotFinal < 0.5 ? 'Ton impôt est déjà à 0 € : rien à économiser.' : undefined;
+  const [anyway, setAnyway] = useState(false);
+  const lep = !state.savingsAccounts.some((a) => a.presetKey === 'lep');
   const card = `${DASH_FRAME} p-6`;
 
   return (
@@ -111,7 +114,7 @@ function Simulator({ state, set, go, onReturn }: Props & { onReturn: () => void 
         </div>
       </div>
 
-      <TaxHero year={year} income={r.inc} final={r.final} without={r.sans.impotFinal} saved={r.saved} tmi={r.avecPer.tmi} withheld={toNum(withheld)}
+      <TaxHero from={r.from} more={r.more} year={year} income={r.inc} final={r.final} without={r.sans.impotFinal} saved={r.saved} tmi={r.avecPer.tmi} withheld={toNum(withheld)}
         brackets={r.sans.brackets} parts={r.sans.parts} bracketParts={r.sans.bracketParts} decote={r.sans.decote} kids={r.sans.qfAdvantage} kidsCapped={r.sans.qfCapped} abattement={status === 'salarie' ? ' de 10\u00a0%' : ''} />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 min-[1800px]:grid-cols-[minmax(0,1fr)_minmax(0,1.9fr)] [&>*]:min-w-0">
@@ -131,9 +134,10 @@ function Simulator({ state, set, go, onReturn }: Props & { onReturn: () => void 
       {/* Leviers */}
       <section className={`${card} col-span-full min-[1800px]:order-1 min-[1800px]:col-span-1`}>
         <div className="flex flex-wrap items-baseline justify-between gap-2 pb-1">
-          <h2 className="text-[15px] font-semibold text-ink">Simuler une baisse d’impôt</h2>
+          <h2 className="text-[15px] font-semibold text-ink">{noTax && !anyway ? 'Ce qui te sert, sans impôt à payer' : 'Simuler une baisse d’impôt'}</h2>
           {r.verse > 0 && !noTax && <span className="num text-[13px] text-ink-muted">Tu verses {eur0(r.verse)} · impôt en moins {eur0(r.saved)}</span>}
         </div>
+        {noTax && !anyway ? <NothingToSave from={r.from} cap={r.capInfo.cap} onTry={() => setAnyway(true)} lep={lep} /> : <>
         <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
           <Lever title="PER" help="Plan d’épargne retraite : les versements se déduisent du revenu imposable."
             desc={(toNum(income) ?? 0) > 0 ? `Déduit de ton revenu${noTax ? '' : `, taxé à ${pct(r.avecPer.tmi, 0)}`}. Argent bloqué jusqu’à la retraite, sauf exceptions.` : 'Indique ton revenu pour connaître l’économie.'}
@@ -158,6 +162,7 @@ function Simulator({ state, set, go, onReturn }: Props & { onReturn: () => void 
             { label: 'Autres associations', name: 'Autres dons', help: `Associations et fondations d’intérêt général, dans la limite de ${params.dons66CapRate} % du revenu imposable.`, value: dons66, onChange: setDons66, cap: `${params.dons66Rate} % en moins sur l’impôt${r.inc > 0 ? `, jusqu’à ${eur0(r.dons.plafond66)}` : ''}` },
           ]} />
         </div>
+        </>}
         <p className="mt-4 text-xs text-ink-muted">Estimation simplifiée : un seul type de revenu, sans crédits d’impôt (emploi à domicile, garde d’enfants…) ni loyers. Pour ta déclaration, le simulateur officiel d’impots.gouv.fr fait foi.</p>
       </section>
 
@@ -171,6 +176,23 @@ function Simulator({ state, set, go, onReturn }: Props & { onReturn: () => void 
           <p className="mt-2 text-xs text-ink-muted">Des pistes à étudier, pas un conseil personnalisé. En cas de doute, ton centre des impôts peut trancher.</p>
         </details>
       )}
+    </div>
+  );
+}
+
+/** Income of the tax notice under which the LEP is open, one share, in 2026 (service-public.gouv.fr, 8 April 2026). */
+function NothingToSave({ from, cap, onTry, lep }: { from: number; cap: number; onTry: () => void; lep: boolean }) {
+  const row = (title: string, text: string, side: string) => (
+    <div className="flex items-start justify-between gap-6 border-t border-line py-3">
+      <div className="min-w-0"><div className="font-medium text-ink">{title}</div><div className="num mt-0.5 text-[13px] text-ink-muted">{text}</div></div>
+      <div className="num shrink-0 text-right text-[14px] font-medium text-ink">{side}</div>
+    </div>
+  );
+  return (
+    <div className="mt-3">
+      {lep && row('Le LEP, le livret pour les revenus modestes', 'Ouvert si le revenu fiscal de référence de ton avis d’impôt ne dépasse pas 23 028 € (une part). Jusqu’à 10 000 €, sans impôt.', '2,5 % au lieu de 1,7 % sur le Livret A')}
+      {row('PER et dons : rien à gagner cette année', `Ils font baisser l’impôt, et le tien est déjà à 0 €. Ils deviennent utiles au-delà d’environ ${eur0(from)}. Le plafond PER que tu n’utilises pas (${eur0(cap)}) se garde pour les années suivantes.`, '0 € d’économie')}
+      <button type="button" onClick={onTry} className="mt-1 text-[13px] font-medium text-brand hover:underline">Essayer quand même un montant</button>
     </div>
   );
 }
