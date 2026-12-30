@@ -55,10 +55,10 @@ export function indexTwo(i: MarketIndex, all: MarketIndex[], news: NewsLike[], c
   let detail = '';
   if (['cac', 'stoxx', 'sp', 'nasdaq'].includes(i.id) && others.length >= 2) {
     const same = others.filter((x) => Math.sign(x.changePercent!) === Math.sign(p) || Math.abs(x.changePercent!) < 0.1).length;
-    const where = i.id === 'cac' ? 'la France' : i.id === 'stoxx' ? 'l’Europe' : 'les États-Unis';
+    const where = i.id === 'cac' ? 'à la France' : i.id === 'stoxx' ? 'à l’Europe' : 'aux États-Unis';
     detail = same === others.length
-      ? `Toutes les grandes bourses ${p >= 0 ? 'montent' : 'baissent'} aujourd’hui : le mouvement est mondial, pas propre à ${where}.`
-      : same === 0 ? `Les autres grandes bourses vont dans l’autre sens : le mouvement est surtout propre à ${where}.`
+      ? `Toutes les grandes bourses ${p >= 0 ? 'montent' : 'baissent'} aujourd’hui : le mouvement est mondial, pas propre ${where}.`
+      : same === 0 ? `Les autres grandes bourses vont dans l’autre sens : le mouvement est surtout propre ${where}.`
         : `Les grandes bourses sont partagées aujourd’hui (${others.map((x) => `${x.label} ${pctTxt(x.changePercent!)}`).join(', ')}).`;
   }
   return { headline, detail, kind: kinds[0]?.kind ?? null, articles };

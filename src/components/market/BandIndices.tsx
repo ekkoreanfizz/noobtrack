@@ -3,6 +3,9 @@ import { Check, SlidersHorizontal } from 'lucide-react';
 import { MARKET_INDICES, ZONES } from '@/marketIndices';
 import { chooseIndices, useChosenIndices } from '@/useChosenIndices';
 
+export const INDEX_HINT = 'Clique sur un indice pour ouvrir son graphique';
+export const INDEX_TILE = 'min-w-0 rounded-r-lg border-l-[3px] px-2 py-1.5 text-left hover:bg-white/10';
+
 /** The indices of the band, by zone, and « Choisir » to pick them. `tile` draws one, or gives null when it was not read. */
 export default function BandIndices({ title, hint, empty, tile }: { title: string; hint?: string; empty?: string; tile: (id: string) => ReactNode }) {
   const chosen = useChosenIndices();

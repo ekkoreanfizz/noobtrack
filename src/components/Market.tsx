@@ -9,6 +9,7 @@ import WeekSummary from '@/components/market/WeekSummary';
 import WeekBand from '@/components/market/WeekBand';
 import { useWeek } from '@/useWeek';
 import MarketHead from '@/components/market/MarketHead';
+import IndexSheet from '@/components/market/IndexSheet';
 import SessionBand from '@/components/market/SessionBand';
 import { DayNewsCard, IndexTrendsCard } from '@/components/market/DayNewsCard';
 import Commodities from '@/components/market/Commodities';
@@ -42,14 +43,14 @@ function MarketPage({ state, w, set, go }: { state: AppState; set?: (fn: (p: App
     <CustomProvider value={custom}>
     <div className="mx-auto flex max-w-page flex-col gap-6">
       <MarketHead tab={week ? 'marketWeek' : 'market'} go={go} right={<CustomButton />} sub={week ? 'Ta rétrospective depuis lundi : tes placements, les indices, les matières premières et les titres de la vidéo du vendredi.' : `${today.charAt(0).toUpperCase() + today.slice(1)} · la séance, les indices et les matières premières (relus toutes les 15 minutes).`} />
-      {w ? <WeekBand week={w.week} failed={w.failed} hasLines={w.hasLines} />
-        : <SessionBand state={state} picked={picked} onPick={(id) => setPicked((p) => (p === id ? null : id))} />}
+      {w ? <WeekBand week={w.week} failed={w.failed} hasLines={w.hasLines} onPick={setPicked} />
+        : <SessionBand state={state} onPick={setPicked} />}
       <div className="custom-grid">
       <CustomBlocks blocks={[
         ...(week ? [] : [{ id: 'actu', label: LABELS.actu, width: 'half' as const, tall: true, node: <DayNewsCard /> }]),
         { id: 'matieres', label: LABELS.matieres, width: 'half' as const, node: <Commodities week={week} /> },
-        ...(week ? [] : [{ id: 'tendances', label: LABELS.tendances, width: 'half' as const, node: <IndexTrendsCard /> }]),
-        ...(week ? [] : [{ id: 'seance', label: 'Tes lignes aujourd’hui', width: 'half' as const, node: hasLines ? <DailyRecap state={state} page bare pickedIndex={picked} /> : (
+        ...(week ? [] : [{ id: 'tendances', label: LABELS.tendances, width: 'half' as const, node: <IndexTrendsCard onPick={setPicked} /> }]),
+        ...(week ? [] : [{ id: 'seance', label: 'Tes lignes aujourd’hui', width: 'half' as const, node: hasLines ? <DailyRecap state={state} page bare /> : (
           <section className={`${DASH_FRAME} px-6 py-4 text-[13px] text-ink-muted`}>
             <h2 className="text-[15px] font-semibold text-ink">La séance</h2>
             <p className="mt-1">Ajoute tes actions et tes ETF dans Investissements : tu verras ici comment ils ont bougé dans la journée et pourquoi.</p>
@@ -60,6 +61,7 @@ function MarketPage({ state, w, set, go }: { state: AppState; set?: (fn: (p: App
       ]} />
       </div>
       <CustomBar labels={LABELS} />
+      {picked && <IndexSheet id={picked} go={setPicked} onClose={() => setPicked(null)} />}
     </div>
     </CustomProvider>
   );

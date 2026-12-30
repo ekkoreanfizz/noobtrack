@@ -3,6 +3,7 @@ import Retry from '@/components/Retry';
 import { useRetry } from '@/useRetry';
 import { useEffect, useMemo, useState } from 'react';
 import { Check, SlidersHorizontal } from 'lucide-react';
+import MarketSheet from '@/components/market/MarketSheet';
 import { DASH_FRAME } from '@/components/dashboard/DashCard';
 import { useLocalStorage } from '@/useLocalStorage';
 import { fr } from '@/format';
@@ -24,7 +25,7 @@ const DEFAULT = ['brent', 'gaz', 'cuivre', 'argent', 'ble', 'cacao'];
 export default function Commodities({ week = false }: { week?: boolean }) {
   const [items, setItems] = useState<Item[] | null>(null);
   const [shown, setShown] = useLocalStorage<string[]>('noobtrack-matieres', DEFAULT);
-  const [open, setOpen] = useState(false), again = useRetry();
+  const [open, setOpen] = useState(false), [seen, setSeen] = useState<string | null>(null), again = useRetry();
   useEffect(() => {
     let live = true;
     setItems((l) => (l?.length ? l : null));
@@ -46,6 +47,8 @@ export default function Commodities({ week = false }: { week?: boolean }) {
     return () => { live = false; };
   }, [week, again]);
   const list = useMemo(() => (items ?? []).filter((i) => shown.includes(i.id)), [items, shown]);
+  /* In the order of the card. */
+  const inOrder = GROUPS.flatMap((g) => list.filter((i) => i.group === g.id && i.symbol)), one = inOrder.find((i) => i.id === seen);
   const toggle = (id: string) => setShown((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
   return (
     <section className={`${DASH_FRAME} px-6 py-4`}>
@@ -91,12 +94,19 @@ export default function Commodities({ week = false }: { week?: boolean }) {
               return (
                 <div key={g.id} className="rounded-xl border-[1.5px] border-line bg-bg-hover/60 px-3 py-2">
                   <p className="mb-1 text-[12.5px] font-medium text-ink-muted">{g.label}</p>
-                  {rows.map((i) => <Row key={i.id} item={i} />)}
+                  {rows.map((i) => <Row key={i.id} item={i} onOpen={() => setSeen(i.id)} />)}
                 </div>
               );
             })}
           </div>
         )}
+      {one && (
+        <MarketSheet title={one.label} sub={one.unit && `Contrat à terme, en ${one.unit}`} symbol={one.symbol!} unit={one.unit?.startsWith('cents') ? 'cents' : '$'}
+          move={one.changePercent == null ? null : { pct: one.changePercent, words: week ? 'depuis lundi' : 'sur la séance' }}
+          list={{ items: inOrder.map((i) => ({ id: i.id, name: i.label })), at: one.id, go: setSeen }} onClose={() => setSeen(null)}>
+          <p className="border-t border-line pt-4 text-[12.5px] text-ink-muted">Un contrat à terme a une date de fin : le graphique passe de l’un au suivant, et le prix peut sauter ce jour-là.</p>
+        </MarketSheet>
+      )}
     </section>
   );
 }
@@ -104,16 +114,16 @@ export default function Commodities({ week = false }: { week?: boolean }) {
 /** « cents de dollar par boisseau » → « cents par boisseau »; the full words stay in the tooltip. */
 const shortUnit = (u: string) => u.replace(' de dollar', '').replace(/ \(.*\)$/, '').replace('dollars par', '$ par').replace('quintal américain', 'quintal');
 
-function Row({ item }: { item: Item }) {
+function Row({ item, onOpen }: { item: Item; onOpen: () => void }) {
   const c = item.changePercent;
   const up = (c ?? 0) >= 0;
   return (
-    <div className="flex items-center gap-2 py-1 text-[13px]">
+    <button type="button" disabled={!item.symbol} onClick={onOpen} title={`Ouvrir le graphique : ${item.label}`} className="-mx-1.5 flex w-[calc(100%+12px)] items-center gap-2 rounded-md px-1.5 py-1 text-left text-[13px] enabled:hover:bg-bg-card">
       <span className="min-w-0 flex-1 leading-tight text-ink">{item.label}{item.unit && <span className="block text-[11.5px] text-ink-muted">{shortUnit(item.unit)}</span>}</span>
       <span className="tabular-nums text-ink-muted" title={item.unit ? `Prix du contrat à terme, en ${item.unit} (tel que Yahoo Finance le cote)` : undefined}>{item.price == null ? '—' : fr(item.price, item.price < 10 ? 3 : 2)}</span>
       <span className={`min-w-[62px] rounded-full px-1.5 py-0.5 text-right text-[12px] font-medium tabular-nums ${c == null ? 'text-ink-muted' : up ? 'bg-gain/10 text-gain' : 'bg-accent-red/10 text-accent-red'}`}>
         {c == null ? '—' : `${up ? '+' : ''}${fr(c, 2)}\u00a0%`}
       </span>
-    </div>
+    </button>
   );
 }

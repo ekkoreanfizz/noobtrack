@@ -2,6 +2,7 @@ import { FIRST } from '@/format';
 import { useState } from 'react';
 import Loading from '@/components/Loading';
 import { DASH_FRAME, DashTitle } from '@/components/dashboard/DashCard';
+import { MARKET_INDICES } from '@/marketIndices';
 import type { NewsItem, Trend } from '@/scores';
 import { useDayNews } from '@/useScores';
 
@@ -48,8 +49,14 @@ function Pill({ t, label }: { t: Trend; label: string }) {
   return <td className="px-1 py-1.5 text-center"><span title={`${label} : ${word}`} className={`inline-block min-w-[74px] rounded-full px-2 py-0.5 text-[12.5px] font-medium ${tone}`}>{word}</span></td>;
 }
 
+/** The name of an index, which opens its chart when the app can read it. */
+function IndexName({ name, onPick }: { name: string; onPick: (id: string) => void }) {
+  const id = MARKET_INDICES.find((x) => x.short === name)?.id;
+  return id ? <button type="button" onClick={() => onPick(id)} title={`Ouvrir le graphique : ${name}`} className="font-medium hover:underline">{name}</button> : <>{name}</>;
+}
+
 /** « La tendance des indices »: short, medium and long term in one word each. Hidden while it is not read: the news card says why. */
-export function IndexTrendsCard() {
+export function IndexTrendsCard({ onPick }: { /** Opens the chart of an index the app can read. */ onPick: (id: string) => void }) {
   const { data } = useDayNews();
   if (!data?.indices.length) return null;
   return (
@@ -60,7 +67,7 @@ export function IndexTrendsCard() {
           <thead><tr className="text-xs text-ink-muted"><th className="py-1 text-left font-medium">Indice</th>
             <th className="font-medium" title="Le cours face à ses moyennes de 7 et 20 séances">Court terme</th><th className="font-medium" title="Le cours face à sa moyenne de 10 semaines, et le sens de cette moyenne">Moyen terme</th><th className="font-medium" title="Le cours face à sa moyenne de 10 mois, et le sens de cette moyenne">Long terme</th></tr></thead>
           <tbody>{data.indices.map((i) => (
-            <tr key={i.name} className="border-t border-line"><th scope="row" className="py-1.5 pr-3 text-left font-medium text-ink">{i.name} <span className="font-normal text-ink-muted">{i.place}</span></th>
+            <tr key={i.name} className="border-t border-line"><th scope="row" className="py-1.5 pr-3 text-left font-medium text-ink"><IndexName name={i.name} onPick={onPick} /> <span className="font-normal text-ink-muted">{i.place}</span></th>
               <Pill t={i.short} label="Court terme" /><Pill t={i.mid} label="Moyen terme" /><Pill t={i.long} label="Long terme" /></tr>
           ))}</tbody>
         </table>

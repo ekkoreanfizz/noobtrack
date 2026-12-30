@@ -2,11 +2,10 @@ import { useMemo } from 'react';
 import type { AppState } from '@/types';
 import { computePositions } from '@/positions';
 import { buildRecap, moodOf, type MarketIndex } from '@/recap';
-import { INDEX_QUERY } from '@/recapText';
 import { useDaily } from '@/useDaily';
 import { useIndices } from '@/useIndices';
 import { MARKET_INDICES } from '@/marketIndices';
-import BandIndices from '@/components/market/BandIndices';
+import BandIndices, { INDEX_HINT, INDEX_TILE } from '@/components/market/BandIndices';
 import { useChosenIndices } from '@/useChosenIndices';
 import { FIRST, eur0, fr } from '@/format';
 
@@ -35,9 +34,9 @@ function sessionWords(iso: string | null): string {
 
 /**
  * Band of « Marché du jour »: what your placements did today, the market's mood (VIX) and the indices of the day.
- * A click on an index asks why it moves (shown under the band, by `DailyRecap`).
+ * A click on an index opens its chart (`IndexSheet`).
  */
-export default function SessionBand({ state, picked, onPick }: { state: AppState; picked: string | null; onPick: (id: string) => void }) {
+export default function SessionBand({ state, onPick }: { state: AppState; onPick: (id: string) => void }) {
   const chosen = useChosenIndices();
   const indices = useIndices(chosen);
   const daily = useDaily(state);
@@ -46,14 +45,12 @@ export default function SessionBand({ state, picked, onPick }: { state: AppState
   const idx = (id: string) => indices?.find((i) => i.id === id);
   const mood = moodOf(idx('vix')?.price ?? null);
   const ok = (i: MarketIndex | undefined): i is MarketIndex => !!i && typeof i.changePercent === 'number';
-  const tiles = chosen.map(idx).filter(ok);
   const lines = recap?.lines.filter((l) => Number.isFinite(l.pct)) ?? [];
   const best = lines.length ? lines.reduce((a, b) => (b.pct > a.pct ? b : a)) : null;
   const worst = lines.length > 1 ? lines.reduce((a, b) => (b.pct < a.pct ? b : a)) : null;
   const session = recap?.session ?? idx('cac')?.marketTime ?? null;
 
   const head = indices === null ? 'Lecture des cours…' : sessionWords(session);
-  const tip = (i: MarketIndex) => (INDEX_QUERY[i.id] ? `Pourquoi ${infoOf(i.id)?.short ?? i.label} bouge aujourd’hui` : i.id === 'gold' ? 'Cours de l’or en dollars' : undefined);
   const gain = recap && recap.covered > 0 ? (
     <div className="flex flex-wrap items-baseline gap-x-3">
       <span className="font-display num text-[40px] font-semibold leading-tight tracking-tight sm:text-[46px]">{signed(recap.dayEur)}</span>
@@ -76,13 +73,13 @@ export default function SessionBand({ state, picked, onPick }: { state: AppState
           </div>
         )}
       </div>
-      <BandIndices title="Les indices du jour" hint={tiles.some((i) => INDEX_QUERY[i.id]) ? 'Clique sur un indice pour savoir pourquoi il bouge' : undefined}
+      <BandIndices title="Les indices du jour" hint={INDEX_HINT}
         empty={indices !== null ? 'Les indices (CAC 40, S&P 500…) n’ont pas pu être lus pour l’instant.' : undefined}
         tile={(id) => {
           const i = idx(id);
           return ok(i) && (
-            <button type="button" disabled={!INDEX_QUERY[i.id]} onClick={() => onPick(i.id)} aria-pressed={picked === i.id} title={tip(i)}
-              className={`min-w-0 rounded-r-lg border-l-[3px] px-2 py-1.5 text-left ${i.changePercent! >= 0 ? 'border-[#9fdcb4]' : 'border-[#f2a99f]'} ${picked === i.id ? 'bg-white/20' : INDEX_QUERY[i.id] ? 'hover:bg-white/10' : 'cursor-default'}`}>
+            <button type="button" onClick={() => onPick(i.id)} title={`Ouvrir le graphique : ${infoOf(i.id)?.short ?? i.label}`}
+              className={`${INDEX_TILE} ${i.changePercent! >= 0 ? 'border-[#9fdcb4]' : 'border-[#f2a99f]'}`}>
               <div className="truncate text-[13px] font-medium">{infoOf(i.id)?.short ?? i.label}</div>
               <div className={`text-[20px] font-semibold leading-tight ${up(i.changePercent!)}`}>{pct(i.changePercent!)}</div>
               {level(i) && <div className="text-[11px] leading-snug text-[#e0cfbd]">{level(i)}</div>}

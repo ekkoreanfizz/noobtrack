@@ -1,5 +1,3 @@
-import { useIndices } from '@/useIndices';
-import { useChosenIndices } from '@/useChosenIndices';
 import Loading from '@/components/Loading';
 import Unfold from '@/components/Unfold';
 import { store } from '@/store';
@@ -9,7 +7,7 @@ import type { AppState } from '@/types';
 import { computePositions } from '@/positions';
 import { FIRST, eur0, fr } from '@/format';
 import { buildRecap, moodOf, TAG_LABEL, type DayQuote, type MarketIndex } from '@/recap';
-import { indexTwo, INDEX_QUERY, lineTwo } from '@/recapText';
+import { lineTwo } from '@/recapText';
 import RecapRow from '@/components/RecapRow';
 import { getDaily } from '@/useDaily';
 import { DASH_FRAME } from '@/components/dashboard/DashCard';
@@ -44,19 +42,16 @@ export const recapCache = () => cache;
  * "La séance" of Actualité du marché: the day of the lines, the market's mood and why the biggest lines moved.
  * `page`: all the lines (the others under « + N autres lignes »), read again every 15 minutes.
  */
-export default function DailyRecap({ state, page = false, bare = false, pickedIndex = null }: {
+export default function DailyRecap({ state, page = false, bare = false }: {
   state: AppState; page?: boolean;
-  /** Under the band of « Marché du jour »: the band already shows the day's gain, the mood and the indices; only the lines here, and why the index picked in the band moves. */
-  bare?: boolean; pickedIndex?: string | null;
+  /** Under the band of « Marché du jour »: the band already shows the day's gain, the mood and the indices; only the lines here. */
+  bare?: boolean;
 }) {
   const positions = useMemo(() => computePositions(state).filter((p) => p.qty > 0), [state]);
   const sig = positions.map((p) => `${p.envelopeId}|${p.ticker}`).sort().join(',');
   const [data, setData] = useState<Loaded | null>(cache && cache.sig === sig ? cache : null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
-  const [picked, setPicked] = useState<string | null>(null);
-  const bandIndices = useIndices(useChosenIndices());
-  const [idxNews, setIdxNews] = useState<Record<string, News[] | 'loading'>>({});
   const [hiddenSaved, setHidden] = useState(() => { try { return store.getItem(HIDE_KEY) === '1'; } catch { return false; } });
   const hidden = !page && hiddenSaved;
   const [more, setMore] = useState(false);
@@ -88,25 +83,10 @@ export default function DailyRecap({ state, page = false, bare = false, pickedIn
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page, sig]);
 
-  const pick = (id: string) => {
-    const next = !id || picked === id ? null : id;
-    setPicked(next);
-    const q = next ? INDEX_QUERY[next] : undefined;
-    if (!next || !q || idxNews[next]) return;
-    setIdxNews((m) => ({ ...m, [next]: 'loading' }));
-    post('/api/actus', { items: [{ key: next, symbol: q.symbol, name: q.q }] })
-      .then((r) => setIdxNews((m) => ({ ...m, [next]: Array.isArray(r?.news?.[next]) ? r.news[next] : [] })))
-      .catch(() => setIdxNews((m) => ({ ...m, [next]: [] })));
-  };
-
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { if (bare && (pickedIndex ?? null) !== picked) pick(pickedIndex ?? picked ?? ''); }, [bare, pickedIndex]);
-
   if (!positions.length) return null;
   const toggleHidden = () => { const v = !hiddenSaved; setHidden(v); try { store.setItem(HIDE_KEY, v ? '1' : '0'); } catch { /* not kept */ } };
   const recap = data ? buildRecap(positions, state.holdings, data.daily, data.indices) : null;
-  // An index added to the band after this card was read is known by the band only.
-  const idx = (id: string) => data?.indices.find((i) => i.id === id) ?? bandIndices?.find((i) => i.id === id);
+  const idx = (id: string) => data?.indices.find((i) => i.id === id);
   const cac = idx('cac');
   const mood = moodOf(idx('vix')?.price ?? null);
   const moodCls = { ok: 'bg-gain/15 text-gain', mid: 'bg-bg-hover text-ink', warn: 'bg-warn-bg text-accent-amber', bad: 'bg-accent-red/15 text-accent-red' };
@@ -151,32 +131,15 @@ export default function DailyRecap({ state, page = false, bare = false, pickedIn
               </div>
               )}
               {!bare && <div className="mt-2 flex flex-wrap gap-2">
-                {chips.map((i) => {
-                  const can = !!INDEX_QUERY[i.id];
-                  const on = picked === i.id;
-                  return (
-                    <button key={i.id} type="button" disabled={!can} onClick={() => pick(i.id)} aria-pressed={on}
-                      title={can ? `Pourquoi ${i.label} bouge aujourd’hui` : i.id === 'gold' ? 'Cours de l’or en dollars' : undefined}
-                      className={`min-w-[96px] rounded-lg border px-2 py-1.5 text-left text-xs text-ink-muted ${on ? 'border-2 border-brand bg-bg-hover' : 'border-line'} ${can ? 'cursor-pointer hover:border-line-strong' : 'cursor-default'}`}>
-                      {i.label}
-                      <div className={`num text-[13px] font-medium ${i.id === 'eurusd' ? 'text-ink' : tone(i.changePercent!)}`}>
-                        {i.id === 'eurusd' && i.price ? <>{fr(i.price, 3)} <span className={`text-[11px] ${tone(i.changePercent!)}`}>{pct(i.changePercent!)}</span></> : pct(i.changePercent!)}
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>}
-              {picked && (() => {
-                const i = idx(picked);
-                const n = idxNews[picked];
-                if (!i) return null;
-                return (
-                  <div className={`${bare ? 'mb-3' : 'mt-2'} rounded-lg bg-bg-hover px-4 py-3`}>
-                    {n === 'loading' || !n ? <Loading text="Lecture des articles du jour…" /> : <RecapRow t={indexTwo(i, data.indices, n, cutoff)} />}
+                {chips.map((i) => (
+                  <div key={i.id} className="min-w-[96px] rounded-lg border border-line px-2 py-1.5 text-xs text-ink-muted">
+                    {i.label}
+                    <div className={`num text-[13px] font-medium ${i.id === 'eurusd' ? 'text-ink' : tone(i.changePercent!)}`}>
+                      {i.id === 'eurusd' && i.price ? <>{fr(i.price, 3)} <span className={`text-[11px] ${tone(i.changePercent!)}`}>{pct(i.changePercent!)}</span></> : pct(i.changePercent!)}
+                    </div>
                   </div>
-                );
-              })()}
-              {!bare && !picked && chips.some((i) => INDEX_QUERY[i.id]) && <p className="mt-1 text-xs text-ink-faint">Clique sur un indice pour savoir pourquoi il bouge.</p>}
+                ))}
+              </div>}
               {top.length > 0 ? (
                 <div className={bare ? '' : 'mt-4'}>
                   <div className={bare ? 'pb-1 text-[15px] font-semibold text-ink' : 'text-[13px] font-medium text-ink'}>{page ? 'Tes lignes aujourd’hui' : 'Ce qui a fait bouger ta journée'}</div>

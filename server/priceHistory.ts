@@ -1,6 +1,7 @@
 import { said } from '../src/said';
 import { toYahooSymbol } from './stockQuotes';
 import { askYahoo } from './yahooAsk';
+import { daysOf, FEW, fillMonths, isFuture, monthsOf } from './futuresHistory';
 import { zoneDay } from './zoneDay';
 
 /**
@@ -108,17 +109,29 @@ async function withoutHoles(host: string, symbol: string, points: Candle[]): Pro
   return fillDays(points, hit.points);
 }
 
+/** A commodity: its months are made from its days. Without days, the longer of the weeks and of Yahoo's months, completed by the hours; its days then come from the hours too. */
+async function fetchFuture(symbol: string, range: string): Promise<{ currency: string | null; points: Candle[] }> {
+  const got = await fetchOne(symbol, range === 'max' ? 'jours' : range);
+  if (range === 'heures') return got;
+  if (got.points.length >= FEW) return range === 'max' ? { ...got, points: monthsOf(got.points) } : got;
+  const read = (r: string) => fetchOne(symbol, r).then((x) => x.points, () => [] as Candle[]);
+  const [hours, weeks, months] = await Promise.all([read('heures'), range === 'max' ? read('semaines') : [], range === 'max' ? read('max') : []]), days = daysOf(hours);
+  if (range !== 'max') return days.length > got.points.length ? { ...got, points: days } : got;
+  const fromWeeks = monthsOf(weeks);
+  return { ...got, points: fillMonths(fromWeeks.length > months.length ? fromWeeks : months, monthsOf(days)) };
+}
+
 async function fetchOne(symbol: string, range: string): Promise<{ currency: string | null; points: Candle[] }> {
   let last: Error | null = null;
   for (const host of HOSTS) {
     // 'range=max' gives quarters for the oldest indices (S&P 500): with dates instead, Yahoo keeps the months.
-    const span = range === 'max' || range === 'jours' ? `interval=${range === 'max' ? '1mo' : '1d'}&period1=0&period2=${Math.ceil(Date.now() / 1000)}` : range === 'heures' ? 'interval=1h&range=730d' : `interval=1d&range=${range}`;
+    const span = range === 'semaines' ? `interval=1wk&period1=0&period2=${Math.ceil(Date.now() / 1000)}` : range === 'max' || range === 'jours' ? `interval=${range === 'max' ? '1mo' : '1d'}&period1=0&period2=${Math.ceil(Date.now() / 1000)}` : range === 'heures' ? 'interval=1h&range=730d' : `interval=1d&range=${range}`;
     const url = `https://${host}/v8/finance/chart/${encodeURIComponent(symbol)}?${span}`;
     try {
       const { ok, status, data } = await askYahoo(url);
       if (!ok) { last = new Error(`HTTP ${status}`); continue; }
       const out = range === 'heures' ? parseHours(data) : parseCandles(data, range === 'max');
-      if (out.points.length) return range === 'heures' || range === 'max' ? out : { ...out, points: await withoutHoles(host, symbol, out.points) };
+      if (out.points.length) return range === 'heures' || range === 'max' || range === 'semaines' ? out : { ...out, points: await withoutHoles(host, symbol, out.points) };
       last = new Error('aucun cours');
     } catch (e) {
       last = e instanceof Error ? e : new Error(String(e));
@@ -135,7 +148,7 @@ export async function handlePriceHistory(input: unknown): Promise<{ status: numb
   if (!tickers.length) return { status: 400, json: { error: 'tickers attendus' } };
   const out: Record<string, { currency: string | null; points: Candle[] } | { error: string }> = {};
   await Promise.all(tickers.map(async (t) => {
-    try { out[t] = await fetchOne(toYahooSymbol(t), range); } catch (e) { out[t] = { error: said(e, 'échec') }; }
+    try { const s = toYahooSymbol(t); out[t] = await (isFuture(s) ? fetchFuture : fetchOne)(s, range); } catch (e) { out[t] = { error: said(e, 'échec') }; }
   }));
   return { status: 200, json: { results: out } };
 }

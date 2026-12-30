@@ -5,7 +5,7 @@ import type { LineDividend } from '@/dividendStats';
 import { eur, fr } from '@/format';
 import OldCloses from '@/components/OldCloses';
 import type { ClosesInfo } from '@/lineCloses';
-import { bigMoves, datedOrders, range52, readingAt, versusFund, watchCandles, type Candle } from '@/priceStats';
+import { bigMoves, datedOrders, readingAt, versusFund, watchCandles, type Candle } from '@/priceStats';
 import TechReading from '@/components/analysis/TechReading';
 import Peers, { type PeerStore } from '@/components/analysis/Peers';
 import { useDaily } from '@/useDaily';
@@ -14,6 +14,7 @@ import { dayLabel, pctS, toneOf } from '@/components/analysis/fmt';
 import { recordGap } from '@/chartPatterns';
 import type { Valuation } from '@/useValuation';
 import type { Verdict } from '@/glance';
+import Range52 from '@/components/analysis/Range52';
 import Help from '@/components/analysis/Help';
 import { HELP } from '@/helpTexts';
 
@@ -40,7 +41,6 @@ export default function RiskSheet({ line, state, set, peerStore, valuation, verd
     return () => { live = false; stop(); };
   }, [symbol, first]);
 
-  const r52 = pts ? range52(pts) : null;
   const rec = pts ? recordGap(pts) : null;
   const since = pts?.[0]?.date.slice(0, 4);
   const vs = world && world.length > 1 ? versusFund(orders.map((o) => ({ date: o.date, side: o.side, qty: o.qty, amount: o.qty * o.price + (o.side === 'buy' ? o.fees + o.ttf : 0) })), line.value, world) : null;
@@ -64,11 +64,7 @@ export default function RiskSheet({ line, state, set, peerStore, valuation, verd
       {gain !== null ? <><b className={`text-[16px] font-medium ${toneOf(gain)}`}>{pctS(gain)}</b> sur ton PRU, {won >= 0 ? '+' : '−'}{eur(Math.abs(won), 0)}</> : year !== null && <><b className={`text-[16px] font-medium ${toneOf(year)}`}>{pctS(year)}</b> sur 1 an</>}
       {gain !== null && dated && vs && <div className="mt-0.5">ETF MSCI World : <b className={`font-medium ${toneOf(vs.fund)}`}>{pctS(vs.fund)}</b><Help text={HELP.sinceBuy} /></div>}
     </div>
-    {r52 && <div className="border-t border-line pt-4">
-      <h3 className="mb-3 text-[14px] font-semibold text-ink">Sur 52 semaines<Help text={HELP.range52 + record} /></h3>
-      <div className="relative h-2 rounded bg-gradient-to-r from-accent-red/20 via-bg-hover to-gain/20" title={r52.fromHigh > -0.05 ? 'Au plus haut' : `${pctS(r52.fromHigh)} sous son plus haut`}><i className="absolute -top-1 h-4 w-1 rounded bg-ink" style={{ left: `calc(${r52.position * 100}% - 2px)` }} /></div>
-      <div className="mt-2 flex justify-between text-[12.5px] text-ink-muted"><span>{fr(r52.low, 2)}</span><span>{fr(r52.high, 2)}</span></div>
-    </div>}
+    {pts && <Range52 pts={pts} more={record} />}
   </>;
   return (
     <>

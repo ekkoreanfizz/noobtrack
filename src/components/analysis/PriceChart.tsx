@@ -36,7 +36,7 @@ export default function PriceChart({ pts, symbol, ccyNote, unit, orders = NONE, 
   const trendRows = (
     <div aria-label="Tendances" className="border-t border-line pt-4">
       <h3 className="mb-2 text-[14px] font-semibold text-ink">Tendances<Help text={HELP.trends} /></h3>
-      {tr.map((t) => <div key={t.days} className="flex items-baseline justify-between gap-2 py-[3px] text-[13px] text-ink-muted" title={`Cours face à sa moyenne des ${t.days} dernières séances et pente de cette moyenne${t.gapPct === null ? '' : ` : ${t.gapPct >= 0 ? '+' : '−'}${fr(Math.abs(t.gapPct), 1)}\u00a0%`}`}><span>{t.label}</span><b className={`font-medium ${ARROW[t.state][1]}`}>{ARROW[t.state][0]} {t.state}</b></div>)}
+      {tr.map((t) => <div key={t.days} className="flex items-baseline justify-between gap-2 py-[3px] text-[13px] text-ink-muted" title={`Cours face à sa moyenne des ${t.days} dernières séances et pente de cette moyenne${t.gapPct === null ? '' : ` : ${t.gapPct >= 0 ? '+' : '−'}${fr(Math.abs(t.gapPct), 1)}\u00a0%`}`}><span>{t.label}</span>{t.gapPct === null ? <b className="font-normal">pas assez de cours</b> : <b className={`font-medium ${ARROW[t.state][1]}`}>{ARROW[t.state][0]} {t.state}</b>}</div>)}
     </div>
   );
   const short = all === 'err' && <p className="mb-2 rounded-lg bg-warn-bg px-3 py-2 text-[13px] text-ink">Tout l’historique n’a pas pu être lu sur Yahoo Finance : le graphique s’arrête à 10 ans, sans les bougies d’un mois.</p>;

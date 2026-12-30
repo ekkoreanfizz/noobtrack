@@ -1,6 +1,6 @@
 import type { Week } from '@/weekSummary';
 import { BAND_CLASS, pct, signed, up } from '@/components/market/SessionBand';
-import BandIndices from '@/components/market/BandIndices';
+import BandIndices, { INDEX_HINT, INDEX_TILE } from '@/components/market/BandIndices';
 import { MARKET_INDICES } from '@/marketIndices';
 import Retry from '@/components/Retry';
 import { FIRST, fr } from '@/format';
@@ -16,7 +16,7 @@ function level(i: Idx): string {
 }
 
 /** Band of « Marché de la semaine »: what the placements did since Monday, the best and worst lines, the indices of the week. While it is read it keeps its height, so that the cards below do not jump. */
-export default function WeekBand({ week, failed, hasLines }: { week: Week | null; failed: boolean; hasLines: boolean }) {
+export default function WeekBand({ week, failed, hasLines, onPick }: { onPick: (id: string) => void; week: Week | null; failed: boolean; hasLines: boolean }) {
   const mine = week?.gain ?? week?.estimate ?? null;
   const best = week?.lines[0];
   const worst = week && week.lines.length > 1 ? week.lines[week.lines.length - 1] : undefined;
@@ -48,14 +48,14 @@ export default function WeekBand({ week, failed, hasLines }: { week: Week | null
           </div>
         )}
       </div>
-      {week && <BandIndices title="Les indices depuis lundi" empty="Les indices n’ont pas pu être lus pour l’instant." tile={(id) => {
+      {week && <BandIndices title="Les indices depuis lundi" hint={INDEX_HINT} empty="Les indices n’ont pas pu être lus pour l’instant." tile={(id) => {
         const i = week.indices.find((x) => x.id === id);
         return i && (
-          <div className={`min-w-0 rounded-r-lg border-l-[3px] px-2 py-1.5 ${i.pct >= 0 ? 'border-[#9fdcb4]' : 'border-[#f2a99f]'}`}>
+          <button type="button" onClick={() => onPick(id)} title={`Ouvrir le graphique : ${MARKET_INDICES.find((x) => x.id === id)?.short}`} className={`${INDEX_TILE} ${i.pct >= 0 ? 'border-[#9fdcb4]' : 'border-[#f2a99f]'}`}>
             <div className="truncate text-[13px] font-medium">{MARKET_INDICES.find((x) => x.id === id)?.short}</div>
             <div className={`text-[20px] font-semibold leading-tight ${up(i.pct)}`}>{pct(i.pct)}</div>
             <div className="text-[11px] leading-snug text-[#e0cfbd]">{level(i)}</div>
-          </div>
+          </button>
         );
       }} />}
     </section>

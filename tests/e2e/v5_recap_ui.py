@@ -31,7 +31,7 @@ with sync_playwright() as p:
     page_marche(pg,'Jour'); pg.wait_for_timeout(2500)
     band=pg.get_by_role('region',name='La séance'); sec=pg.get_by_role('region',name='Tes lignes aujourd’hui')  # refonte : bandeau + carte des lignes
     t=(band.inner_text()+'\n'+sec.inner_text()).replace('\u202f',' ').replace('\xa0',' ')
-    if os.environ.get('DUMP'): print(t); print('=== buttons', [x.inner_text()[:30] for x in pg.locator('main button[aria-pressed]').all()])
+    if os.environ.get('DUMP'): print(t); print('=== buttons', [x.inner_text()[:30] for x in pg.locator('main button[title^="Ouvrir le graphique"]').all()])
     res['carte affichée']='La séance' in t
     res['séance du jour']='La séance d’aujourd’hui · cours de' in t
     res['ambiance nerveuse (VIX 22)']='nerveuse' in t
@@ -43,12 +43,12 @@ with sync_playwright() as p:
     sec.get_by_role('button',name='Voir les 2 articles').click(); pg.wait_for_timeout(200)
     res['articles dépliés']=norm(sec.inner_text()).count('Saint-Gobain négocie le rachat')==1
     sec.get_by_role('button',name='Masquer les 2 articles').click()
-    band.locator('button[aria-pressed]',has_text='CAC 40').first.click(); pg.wait_for_timeout(800)
-    ti=norm(band.inner_text()+'\n'+sec.inner_text())
+    band.locator('button[title^="Ouvrir le graphique"]',has_text='CAC 40').first.click(); dlg=pg.get_by_role('dialog',name='CAC 40'); dlg.get_by_text('la presse parle').wait_for()
+    ti=norm(dlg.inner_text())
     res['clic sur le CAC 40 : raison']='CAC 40 −0,4 % : la presse parle surtout des taux d’intérêt et les banques centrales.' in ti
     res['clic sur le CAC 40 : mouvement mondial']='Toutes les grandes bourses baissent aujourd’hui : le mouvement est mondial, pas propre à la France.' in ti
-    sec.screenshot(path=os.path.join(OUT,'recap_indice.png'))
-    band.locator('button[aria-pressed]',has_text='CAC 40').first.click(); pg.wait_for_timeout(200)
+    dlg.screenshot(path=os.path.join(OUT,'recap_indice.png'))
+    pg.keyboard.press('Escape'); dlg.wait_for(state='detached')
     res['nom envoyé pour chercher les articles']='Saint-Gobain' in ' '.join(names)
     res['variation des placements']='tes placements sur la séance' in t
     sec.screenshot(path=os.path.join(OUT,'recap.png'))
