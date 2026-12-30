@@ -15,7 +15,8 @@ paths:
   `loanExpenses(state, 'AAAA-MM')` = mensualité du mois voulu. Pénalités préremplies au maximum légal, garantie et dossier laissés vides. `ROUNDING` : le reste d'arrondi part avec la dernière mensualité.
 - Page `Credits` (`loans.ts`, `AppState.loans`, hors biens immobiliers ; `wealth.otherDebt` retiré du patrimoine, poste `loans` négatif dans l'historique, `loanExpenses` dans le budget).
 - `prepay.ts` + `credits/PrepayWindow` : remboursement anticipé, mensualité inchangée, `breakEven` = rendement à battre, frais = maximum légal (fiches F1669 et F2440 de service-public.gouv.fr, à revérifier chaque année). Tests : `tests/logic/v31.ts`.
-- Objets de valeur : `valuables.ts` (prix et estimations à l'unité × `quantity`), comptés dans `wealth.ts` ; `shelves.ts` (`guessShelf` = rayon proposé d'après le nom, `Valuable.shelf` = rayon choisi) ;
+- Objets de valeur : `valuables.ts` (prix et estimations à l'unité × `quantity`), comptés dans `wealth.ts` ; `shelves.ts` : `familyOf` = catégorie affichée (Pokémon, Montres, Or… ; tout produit de cartes va dans Pokémon sauf si le nom dit un autre jeu),
+  `kindOf` = type dedans (Display, Coffret…), `guessShelf` = proposé d'après le nom, `Valuable.shelf` = choisi à la main ;
   `valuables/*` (`ValuablesHero`, `ValuableForm`, `Showcase`, `ObjectList`, `ObjectWindow`, `PriceRound` = prix à la chaîne, `Drawing` = dessins maison, aucune image). Vue gardée dans `noobtrack-objets-vue`.
   Import Excel `valuables/ImportValuables` + `import/xlsxRead.ts` (lecteur .xlsx maison) + `import/valuablesImport.ts`.
 - Tests : `tests/logic/v38.ts`, `v39.ts`, `tests/e2e/{immo,valuables,credits}_ui.py`.

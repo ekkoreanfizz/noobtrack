@@ -1,6 +1,6 @@
 import type { Valuable, ValuableCategory } from '@/types';
 
-/** « Rayons » of the showcase. The usual ones; the user can also write their own. */
+/** What an object is (`Valuable.shelf`). The usual ones; the user can also write their own. On the page they are gathered by category (`familyOf`). */
 export const SHELVES = ['Display', 'Coffret Dresseur', 'Coffret', 'Boosters', 'Cartes', 'Collection', 'Montre', 'Or', 'Véhicule', 'Art', 'Autre'] as const;
 export type Shelf = (typeof SHELVES)[number];
 
@@ -34,20 +34,47 @@ export const guessShelf = (name: string): Shelf => read(name, COLLECTION) ?? rea
 const OWN: Record<ValuableCategory, Shelf> = { Collection: 'Collection', Montre: 'Montre', 'Or / métal physique': 'Or', Véhicule: 'Véhicule', Art: 'Art', Autre: 'Autre' };
 /** Shelf where an object stands: the user's, else its category (and, inside a collection, its name). */
 export const shelfOf = (v: Pick<Valuable, 'name' | 'category' | 'shelf'>): string => v.shelf || (v.category === 'Collection' && read(v.name, COLLECTION)) || OWN[v.category] || 'Autre';
-/** What the object is drawn as, also on a shelf named by the user. */
-export const drawnAs = (v: Pick<Valuable, 'name' | 'category' | 'shelf'>): Shelf => (categoryOf(shelfOf(v)) ? (shelfOf(v) as Shelf) : (shelfOf({ ...v, shelf: undefined }) as Shelf));
+/** Card games: everything about one stands in a single category, sorted inside by kind of product. */
+export const POKEMON = 'Pokémon';
+const GAMES: [RegExp, string][] = [[/\bpokemon\b/, POKEMON], [/\bone piece\b/, 'One Piece'], [/\blorcana\b/, 'Lorcana'], [/\byu-?gi-?oh\b/, 'Yu-Gi-Oh'], [/\bmagic\b/, 'Magic'], [/\bdragon ?ball\b/, 'Dragon Ball']];
+/** Kinds of product of a card game. */
+export const KINDS: readonly string[] = ['Display', 'Coffret Dresseur', 'Coffret', 'Boosters', 'Cartes'] satisfies Shelf[];
+const PLURAL: Record<string, string> = { Display: 'Displays', 'Coffret Dresseur': 'Coffrets Dresseur', Coffret: 'Coffrets', Montre: 'Montres', Véhicule: 'Véhicules', Collection: 'Autres', Autre: 'Autres' };
+/** « Montre » → « Montres », as a heading. */
+export const plural = (shelf: string) => PLURAL[shelf] ?? shelf;
+export const gameOf = (text: string) => GAMES.find(([re]) => re.test(plain(text)))?.[1];
 
-const TINT: Record<Shelf, string> = {
-  Display: '#e3b5d3', 'Coffret Dresseur': '#e8a98f', Coffret: '#b9c6e8', Boosters: '#c8b5e3', Cartes: '#a9d3c1', Collection: '#dcbf9f', Montre: '#8fc1d6', Or: '#f0c674', Véhicule: '#c4cf8f', Art: '#e6c3a0', Autre: '#e8d5c0',
+type Placed = Pick<Valuable, 'name' | 'category' | 'shelf'>;
+/** Category of the page: Pokémon (or the other game its name says), Montres, Or… or the one written by the user. */
+export function familyOf(v: Placed): string {
+  const s = shelfOf(v);
+  if (KINDS.includes(s)) return gameOf(v.name) ?? POKEMON;
+  if (s === 'Collection' && !v.shelf) return gameOf(v.name) ?? plural(s);
+  return GAMES.find(([, name]) => plain(name) === plain(s))?.[1] ?? plural(s);
+}
+/** Kind of product inside a card game; elsewhere, the shelf itself. */
+export function kindOf(v: Placed): string {
+  const s = shelfOf(v);
+  return KINDS.includes(s) || !GAMES.some(([, name]) => name === familyOf(v)) ? s : read(v.name, COLLECTION) ?? 'Collection';
+}
+/** « Pokémon · Display », « Montres ». */
+export const placeOf = (v: Placed) => (KINDS.includes(kindOf(v)) ? `${familyOf(v)} · ${kindOf(v)}` : familyOf(v));
+/** The objects of a category, kind by kind, in the order they come. */
+export const byKind = (items: Valuable[]) => [...new Set(items.map(kindOf))].map((kind) => ({ kind, items: items.filter((v) => kindOf(v) === kind) }));
+/** What the object is drawn as, also in a category named by the user. */
+export const drawnAs = (v: Placed): Shelf => (categoryOf(kindOf(v)) ? (kindOf(v) as Shelf) : (kindOf({ ...v, shelf: undefined }) as Shelf));
+
+const TINT: Record<string, string> = {
+  Pokémon: '#e3b5d3', Autres: '#dcbf9f', Montres: '#8fc1d6', Or: '#f0c674', Véhicules: '#c4cf8f', Art: '#e8a98f',
 };
 const MORE = ['#9fd0c8', '#e9b8b0', '#b6cf9a', '#c3b8d8', '#e6d08c', '#a8c4e0'];
 const sum = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
-export const tintOf = (shelf: string): string => TINT[shelf as Shelf] ?? MORE[sum(shelf) % MORE.length];
+export const tintOf = (family: string): string => TINT[family] ?? MORE[sum(family) % MORE.length];
 /** A hue of its own for each object, always the same. */
 export const hueOf = (name: string): number => (sum(name) * 47) % 360;
 
 /** Search without accents nor capitals: every word typed must be there. */
 export function matches(v: Valuable, query: string): boolean {
-  const words = plain(query).split(/\s+/).filter(Boolean), text = plain(`${v.name} ${shelfOf(v)} ${v.note ?? ''}`);
+  const words = plain(query).split(/\s+/).filter(Boolean), text = plain(`${v.name} ${placeOf(v)} ${plural(shelfOf(v))} ${v.note ?? ''}`);
   return words.every((w) => text.includes(w));
 }

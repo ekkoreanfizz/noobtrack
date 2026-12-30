@@ -11,7 +11,7 @@ import PriceRound from '@/components/valuables/PriceRound';
 import Showcase from '@/components/valuables/Showcase';
 import ValuableForm, { type TypedObject } from '@/components/valuables/ValuableForm';
 import ValuablesHero from '@/components/valuables/ValuablesHero';
-import { matches, shelfOf } from '@/shelves';
+import { byKind, familyOf, matches } from '@/shelves';
 import { store } from '@/store';
 import { offerUndo } from '@/undo';
 import { useGlide } from '@/useGlide';
@@ -21,7 +21,7 @@ type Shown = { what: 'add' | 'import' | 'prices' } | { what: 'open' | 'edit' | '
 const VIEW = 'noobtrack-objets-vue';
 const pill = 'rounded-full border-[1.5px] border-line-strong/60 bg-bg-card px-4 py-1.5 text-[13px] font-medium text-ink hover:bg-bg-hover';
 
-/** « Objets de valeur »: collections, watches, gold… standing on shelves (or as a list), counted in net worth at the price typed. */
+/** « Objets de valeur »: collections, watches, gold… by category on shelves (or as a list), counted in net worth at the price typed. */
 export default function Valuables({ state, set }: { state: AppState; set: (fn: (p: AppState) => AppState) => void }) {
   const list = useMemo(() => state.valuables ?? [], [state.valuables]);
   const [shown, setShown] = useState<Shown>(null);
@@ -33,12 +33,14 @@ export default function Valuables({ state, set }: { state: AppState; set: (fn: (
 
   const shelves = useMemo(() => {
     const by = new Map<string, Valuable[]>();
-    for (const v of list) by.set(shelfOf(v), [...(by.get(shelfOf(v)) ?? []), v]);
+    for (const v of list) by.set(familyOf(v), [...(by.get(familyOf(v)) ?? []), v]);
     return [...by].map(([name, items]) => ({ name, n: items.length, value: items.reduce((s, v) => s + currentValue(v), 0) })).sort((a, b) => b.value - a.value);
   }, [list]);
   const shelf = picked && shelves.some((s) => s.name === picked) ? picked : null;
-  const items = apply(list.filter((v) => (!shelf || shelfOf(v) === shelf) && matches(v, query)), sortValue);
-  const groups = shelves.map((s) => ({ name: s.name, items: items.filter((v) => shelfOf(v) === s.name) })).filter((g) => g.items.length > 0);
+  const items = apply(list.filter((v) => (!shelf || familyOf(v) === shelf) && matches(v, query)), sortValue);
+  // The fullest first: it takes a whole row, the small ones share the next.
+  const groups = shelves.map((s) => ({ name: s.name, kinds: byKind(items.filter((v) => familyOf(v) === s.name)) })).map((g) => ({ ...g, items: g.kinds.flatMap((k) => k.items) }))
+    .filter((g) => g.items.length > 0).sort((a, b) => b.items.length - a.items.length);
   // What went away because of the search or a shelf just goes; an object deleted slides out.
   const filter = `${view}|${shelf}|${query}`, lastFilter = useRef(filter), quiet = lastFilter.current !== filter;
   useEffect(() => { lastFilter.current = filter; }, [filter]);
@@ -91,7 +93,7 @@ export default function Valuables({ state, set }: { state: AppState; set: (fn: (
           <ValuablesHero list={list} shelves={shelves} shelf={shelf} onShelf={(s) => setPicked(shelf === s ? null : s)} />
           <div className="flex flex-wrap items-center justify-between gap-3">
             {shelves.length > 1 ? (
-              <div role="radiogroup" aria-label="Rayon affiché" className="num flex min-w-0 flex-wrap gap-2">
+              <div role="radiogroup" aria-label="Catégorie affichée" className="num flex min-w-0 flex-wrap gap-2">
                 <button role="radio" aria-checked={!shelf} onClick={() => setPicked(null)} className={chip(!shelf)}>Tout</button>
                 {shelves.map((s) => <button key={s.name} role="radio" aria-checked={shelf === s.name} onClick={() => setPicked(shelf === s.name ? null : s.name)} title={eur0(s.value)} className={chip(shelf === s.name)}>{s.name} <span className="opacity-70">{s.n}</span></button>)}
               </div>

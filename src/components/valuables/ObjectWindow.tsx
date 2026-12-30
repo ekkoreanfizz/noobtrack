@@ -6,7 +6,7 @@ import Drawing from '@/components/valuables/Drawing';
 import { unitText } from '@/components/valuables/words';
 import { monthYear } from '@/chartDates';
 import { calm } from '@/motion';
-import { shelfOf, tintOf } from '@/shelves';
+import { familyOf, placeOf, tintOf } from '@/shelves';
 import { currentValue, paidTotal, qty, unitValue } from '@/valuables';
 
 /** One object: its drawing, what it is worth, its price over time, and today's price to type. */
@@ -24,7 +24,7 @@ export default function ObjectWindow({ v, onClose, onPrice, onEdit, onDelete }: 
         <div className="grid items-center gap-6 sm:grid-cols-[190px_minmax(0,1fr)]">
           <div className="grid h-[180px] rounded-2xl bg-bg-card p-4 [align-items:end] [justify-items:center]"><Drawing v={v} className="h-[146px] max-w-full" /></div>
           <div className="min-w-0">
-            <div className="text-[13px] text-ink-muted">{shelfOf(v)}{n > 1 && `, ${n} exemplaires`}</div>
+            <div className="text-[13px] text-ink-muted">{placeOf(v)}{n > 1 && `, ${n} exemplaires`}</div>
             <div className="font-display text-[34px] font-semibold leading-tight text-ink">{eur0(currentValue(v))}</div>
             <p className="text-[13.5px] text-ink-muted">{n > 1 && `${unitText(unit)} l’un. `}{gain === null ? 'Prix payé inconnu.' : <>Payé {eur0(paidTotal(v))}, soit <b className={`font-medium ${gain >= 0 ? 'text-gain' : 'text-accent-red'}`}>{gain >= 0 ? '+' : '−'}{eur0(Math.abs(gain))}</b></>}</p>
             {bars.length > 1 && (
@@ -32,7 +32,7 @@ export default function ObjectWindow({ v, onClose, onPrice, onEdit, onDelete }: 
                 {bars.map((b, i) => (
                   <div key={i} className="min-w-0 flex-1 text-center text-[12px] text-ink-muted" title={b.date ? `${b.paid ? 'Payé' : 'Prix'} ${unitText(b.value)}, ${monthYear(b.date)}` : undefined}>
                     <span className="block truncate text-ink">{fr(b.value, 0)}</span>
-                    <i className="block origin-bottom rounded-[5px]" style={{ height: `${Math.max(3, (b.value / top) * 58)}px`, background: b.paid ? 'rgb(var(--line-strong))' : tintOf(shelfOf(v)) }} />
+                    <i className="block origin-bottom rounded-[5px]" style={{ height: `${Math.max(3, (b.value / top) * 58)}px`, background: b.paid ? 'rgb(var(--line-strong))' : tintOf(familyOf(v)) }} />
                     <span className="mt-0.5 block truncate">{b.when}</span>
                   </div>
                 ))}
