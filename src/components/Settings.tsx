@@ -6,7 +6,6 @@ import { Panel, DecimalInput } from '@/components/ui';
 import { BackupCard, BrokersCard, DataCard } from '@/components/SettingsCards';
 import PageTabs from '@/components/PageTabs';
 import RatesPanel from '@/components/RatesPanel';
-import UpdateCard from '@/components/UpdateCard';
 import SecurityPanel from '@/components/settings/SecurityPanel';
 import TaxParamsPanel from '@/components/settings/TaxParamsPanel';
 import AutomationsPanel from '@/components/settings/AutomationsPanel';
@@ -16,8 +15,8 @@ import { BUDGET_FIXED_EXPENSE_CATEGORIES, BUDGET_VARIABLE_EXPENSE_CATEGORIES } f
 
 const ENV_KINDS: BrokerEnvelopeKind[] = ['PEA', 'CTO', 'PEA-PME', 'Assurance Vie', 'PER'];
 
-type Tab = 'general' | 'security' | 'auto' | 'look' | 'rates';
-const TABS: { id: Tab; label: string }[] = [{ id: 'general', label: 'Général' }, { id: 'security', label: 'Sécurité' }, { id: 'auto', label: 'Automatismes' }, { id: 'look', label: 'Apparence' }, { id: 'rates', label: 'Taux et frais' }];
+type Tab = 'general' | 'data' | 'look' | 'rates';
+const TABS: { id: Tab; label: string }[] = [{ id: 'general', label: 'Général' }, { id: 'data', label: 'Données et sécurité' }, { id: 'look', label: 'Apparence' }, { id: 'rates', label: 'Taux et frais' }];
 
 export default function Settings({
   state,
@@ -31,7 +30,7 @@ export default function Settings({
   /** Tab shown first. */
   first?: Tab;
 }) {
-  const [tab, setTab] = useState<Tab>(() => (takeAsked() ? 'auto' : first));
+  const [tab, setTab] = useState<Tab>(() => (takeAsked() ? 'general' : first));
   const setTax = (kind: BrokerEnvelopeKind, field: 'flatTax' | 'socialContrib' | 'ttf', value: number) => {
     set((p) => ({
       ...p,
@@ -48,27 +47,80 @@ export default function Settings({
       <h1 className="font-display text-[22px] font-semibold text-ink">Réglages</h1>
       <PageTabs label="Réglages" tabs={TABS} value={tab} onChange={setTab} />
 
-      {tab === 'general' && (
-        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
-          <BackupCard />
-          <div className="flex flex-col gap-4">
-            <UpdateCard />
+      {tab === 'general' && <AutomationsPanel state={state} set={set} />}
+      {tab === 'data' && (
+        <>
+          <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+            <BackupCard />
             <DataCard state={state} year={year ?? new Date().getFullYear()} />
           </div>
-        </div>
+          <SecurityPanel />
+        </>
       )}
-      {tab === 'security' && <SecurityPanel />}
-      {tab === 'auto' && <AutomationsPanel state={state} set={set} />}
       {tab === 'look' && <ThemePanel />}
       {tab === 'rates' && <>
       <BrokersCard state={state} set={set} />
       <RatesPanel state={state} set={set} />
 
+      <details className="group card">
+        <summary className="cursor-pointer list-none px-6 py-4">
+          <span className="text-[15px] font-semibold text-ink">Catégories du budget</span>
+          <span className="ml-2 text-[13px] text-ink-muted">ajoute les tiennes, elles apparaissent dans les listes du Budget</span>
+          <span className="float-right text-ink-muted transition group-open:rotate-90">›</span>
+        </summary>
+        <div className="border-t border-line p-4 sm:p-6">
+      {/* Catégories de dépenses personnalisées */}
+      <Panel
+        title="Catégories de dépenses"
+        subtitle="Ajoute tes propres catégories : elles apparaissent dans les listes du Budget"
+        bodyClass="p-6"
+        right={<Tag className="h-4 w-4 text-brand" />}
+      >
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div>
+            <h4 className="text-sm font-medium text-ink mb-3">Dépenses fixes</h4>
+            <div className="flex flex-wrap gap-2 mb-3">
+              {BUDGET_FIXED_EXPENSE_CATEGORIES.map((c) => (
+                <span key={c} className="chip bg-bg-hover text-ink-muted border border-line-soft">{c}</span>
+              ))}
+              {state.customFixedCategories.map((c) => (
+                <span key={c} className="chip bg-brand-glow text-brand border border-brand/30 inline-flex items-center gap-2">
+                  {c}
+                  <button onClick={() => set((p) => ({ ...p, customFixedCategories: p.customFixedCategories.filter((x) => x !== c) }))} className="hover:text-accent-red transition">
+                    <Trash2 className="h-3 w-3" />
+                  </button>
+                </span>
+              ))}
+            </div>
+            <AddCategoryInput onAdd={(name) => set((p) => ({ ...p, customFixedCategories: [...p.customFixedCategories, name] }))} existing={[...BUDGET_FIXED_EXPENSE_CATEGORIES, ...state.customFixedCategories]} />
+          </div>
+          <div>
+            <h4 className="text-sm font-medium text-ink mb-3">Dépenses courantes</h4>
+            <div className="flex flex-wrap gap-2 mb-3">
+              {BUDGET_VARIABLE_EXPENSE_CATEGORIES.map((c) => (
+                <span key={c} className="chip bg-bg-hover text-ink-muted border border-line-soft">{c}</span>
+              ))}
+              {state.customVariableCategories.map((c) => (
+                <span key={c} className="chip bg-brand-glow text-brand border border-brand/30 inline-flex items-center gap-2">
+                  {c}
+                  <button onClick={() => set((p) => ({ ...p, customVariableCategories: p.customVariableCategories.filter((x) => x !== c) }))} className="hover:text-accent-red transition">
+                    <Trash2 className="h-3 w-3" />
+                  </button>
+                </span>
+              ))}
+            </div>
+            <AddCategoryInput onAdd={(name) => set((p) => ({ ...p, customVariableCategories: [...p.customVariableCategories, name] }))} existing={[...BUDGET_VARIABLE_EXPENSE_CATEGORIES, ...state.customVariableCategories]} />
+          </div>
+        </div>
+      </Panel>
+        </div>
+      </details>
+
       {/* Réglages avancés : rarement utiles, gardés pour corriger un cas particulier à la main. */}
       <details className="group card">
         <summary className="cursor-pointer list-none px-6 py-4">
           <span className="text-[15px] font-semibold text-ink">Réglages avancés</span>
-          <span className="ml-2 text-[13px] text-ink-muted">fiscalité par enveloppe, barème détaillé, catégories du budget</span>
+          <span className="ml-2 text-[13px] text-ink-muted">fiscalité par enveloppe, barème détaillé</span>
           <span className="float-right text-ink-muted transition group-open:rotate-90">›</span>
         </summary>
         <div className="flex flex-col gap-6 border-t border-line p-4 sm:p-6">
@@ -84,8 +136,7 @@ export default function Settings({
           <p>
             Ces taux sont utilisés pour estimer l'impôt et les cotisations sociales
             lors d'une vente. Le PFU (Prélèvement Forfaitaire Unique) combine l'impôt
-            sur le revenu et les cotisations sociales. Les valeurs par défaut
-            reflètent la fiscalité française 2024.
+            sur le revenu et les cotisations sociales. 
           </p>
         </div>
         <div className="overflow-x-auto">
@@ -142,50 +193,6 @@ export default function Settings({
       {/* Paramètres Fiscaux — Barème IR & déductions */}
       <TaxParamsPanel state={state} set={set} />
 
-      {/* Catégories de dépenses personnalisées */}
-      <Panel
-        title="Catégories de dépenses"
-        subtitle="Ajoutez vos propres catégories pour le budget — elles apparaîtront dans les listes déroulantes"
-        bodyClass="p-6"
-        right={<Tag className="h-4 w-4 text-brand" />}
-      >
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div>
-            <h4 className="text-sm font-medium text-ink mb-3">Dépenses fixes</h4>
-            <div className="flex flex-wrap gap-2 mb-3">
-              {BUDGET_FIXED_EXPENSE_CATEGORIES.map((c) => (
-                <span key={c} className="chip bg-bg-hover text-ink-muted border border-line-soft">{c}</span>
-              ))}
-              {state.customFixedCategories.map((c) => (
-                <span key={c} className="chip bg-brand-glow text-brand border border-brand/30 inline-flex items-center gap-2">
-                  {c}
-                  <button onClick={() => set((p) => ({ ...p, customFixedCategories: p.customFixedCategories.filter((x) => x !== c) }))} className="hover:text-accent-red transition">
-                    <Trash2 className="h-3 w-3" />
-                  </button>
-                </span>
-              ))}
-            </div>
-            <AddCategoryInput onAdd={(name) => set((p) => ({ ...p, customFixedCategories: [...p.customFixedCategories, name] }))} existing={[...BUDGET_FIXED_EXPENSE_CATEGORIES, ...state.customFixedCategories]} />
-          </div>
-          <div>
-            <h4 className="text-sm font-medium text-ink mb-3">Dépenses courantes</h4>
-            <div className="flex flex-wrap gap-2 mb-3">
-              {BUDGET_VARIABLE_EXPENSE_CATEGORIES.map((c) => (
-                <span key={c} className="chip bg-bg-hover text-ink-muted border border-line-soft">{c}</span>
-              ))}
-              {state.customVariableCategories.map((c) => (
-                <span key={c} className="chip bg-brand-glow text-brand border border-brand/30 inline-flex items-center gap-2">
-                  {c}
-                  <button onClick={() => set((p) => ({ ...p, customVariableCategories: p.customVariableCategories.filter((x) => x !== c) }))} className="hover:text-accent-red transition">
-                    <Trash2 className="h-3 w-3" />
-                  </button>
-                </span>
-              ))}
-            </div>
-            <AddCategoryInput onAdd={(name) => set((p) => ({ ...p, customVariableCategories: [...p.customVariableCategories, name] }))} existing={[...BUDGET_VARIABLE_EXPENSE_CATEGORIES, ...state.customVariableCategories]} />
-          </div>
-        </div>
-      </Panel>
         </div>
       </details>
       </>}
