@@ -14,7 +14,8 @@ import { useAgenda } from '@/useAgenda';
 import { fetchDividendHistory, lineDividends } from '@/dividendStats';
 import { upcomingDividends } from '@/dividendsAuto';
 import { gainByName, noQuoteText, noQuoteToday } from '@/dayGain';
-import { eur, eur0, fr, plural } from '@/format';
+import { fundNames } from '@/fundName';
+import { eur, eur0, fr } from '@/format';
 import { DashCard, DashTitle } from '@/components/dashboard/DashCard';
 
 const pct = (v: number) => `${v >= 0 ? '+' : '−'}${fr(Math.abs(v), 2)}\u00a0%`;
@@ -22,7 +23,7 @@ const signedEur = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(
 const tone = (v: number) => (v > 0 ? 'text-gain' : v < 0 ? 'text-accent-red' : 'text-ink');
 const tile = 'num min-w-0 border-l-[1.5px] border-line pl-4 first:border-l-0 first:pl-0';
 /** Lines of « À venir et à faire » before « Tout voir », and titles of « Ta journée » in a tall window. */
-const SHOWN = 3, SHOWN_TALL = 6, TITLES = 14;
+const SHOWN = 3, SHOWN_TALL = 4, TITLES = 8;
 
 /** The next dividend expected (last year's payments, one year later), from the shared yearly history. */
 function useNextDividend(state: AppState): NextDividend | null {
@@ -54,14 +55,21 @@ export default function BriefCard({ state, positions, daily, todos, go, tall }: 
   const [past, setPast] = useState(false);
   const session = useRef<HTMLDivElement>(null);
   useSlideIn(session, past ? 0 : 1);
-  const [all, setAll] = useState(false);
+  const [all, setAll] = useState(false), [more, setMore] = useState(false);
   const b = past && before ? before : now;
   const rows = briefRows(state, todos, events, dividend, today);
   const vs = b && versus(b);
-  const minH = tall ? 'lg:min-h-[25rem]' : 'lg:min-h-[14.875rem]';
-  // In a tall window, today's titles one by one: the biggest moves in euros when there are too many, from the best to the worst.
+  const minH = tall ? 'lg:min-h-[20rem]' : 'lg:min-h-[14.875rem]';
+  // In a tall window, today's titles one by one: the biggest moves in euros, from the best to the worst; the others under « Afficher plus ».
   const titles = tall && !past && daily ? gainByName(positions, daily).sort((x, z) => Math.abs(z.eur) - Math.abs(x.eur)) : [];
-  const list = titles.slice(0, TITLES).sort((x, z) => z.eur - x.eur);
+  const byGain = (l: typeof titles) => [...l].sort((x, z) => z.eur - x.eur);
+  const list = byGain(titles.slice(0, TITLES)), rest = byGain(titles.slice(TITLES)), names = fundNames(titles.map((g) => g.name));
+  const titleRows = (l: typeof titles) => l.map((g) => (
+    <li key={g.name} className="flex justify-between gap-3 border-t-[1.5px] border-line-soft py-2">
+      <span className="truncate text-ink" title={g.name}>{names.get(g.name)}</span>
+      <span className="shrink-0"><b className={`font-medium ${tone(g.eur)}`}>{signedEur(g.eur)}</b> <span className="ml-2 text-ink-muted">{pct(g.pct)}</span></span>
+    </li>
+  ));
   const missing = noQuoteToday(positions, daily);
   const item = (r: (typeof rows)[number], line: boolean) => (
     <li key={r.id} className={`num flex items-center justify-between gap-4 py-2 ${line ? 'border-t-[1.5px] border-line-soft' : ''}`}>
@@ -86,13 +94,10 @@ export default function BriefCard({ state, positions, daily, todos, go, tall }: 
               {list.length > 0 ? (
                 <>
                   <ul className="num mt-4 grid grid-cols-2 gap-x-10 text-[14px]">
-                    {list.map((g) => (
-                      <li key={g.name} className="flex justify-between gap-3 border-t-[1.5px] border-line-soft py-2">
-                        <span className="truncate text-ink" title={g.name}>{g.name}</span>
-                        <span className="shrink-0"><b className={`font-medium ${tone(g.eur)}`}>{signedEur(g.eur)}</b> <span className="ml-2 text-ink-muted">{pct(g.pct)}</span></span>
-                      </li>
-                    ))}
+                    {titleRows(list)}
                   </ul>
+                  {rest.length > 0 && <Unfold open={more}><ul className="num grid grid-cols-2 gap-x-10 text-[14px]">{titleRows(rest)}</ul></Unfold>}
+                  {rest.length > 0 && <button type="button" aria-expanded={more} onClick={() => setMore((v) => !v)} className="mr-6 text-[13px] font-medium text-brand hover:underline">{more ? 'Afficher moins' : `Afficher plus (${rest.length})`}</button>}
                   {b.mood && <span className="mr-6 text-[13px] text-ink-muted" title="Ambiance du marché américain, d’après l’indice de peur VIX">Ambiance du marché : <b className="font-medium text-ink">{b.mood}</b></span>}
                 </>
               ) : (
@@ -107,7 +112,7 @@ export default function BriefCard({ state, positions, daily, todos, go, tall }: 
                   {b.mood && <div className={tile} title="Ambiance du marché américain, d’après l’indice de peur VIX"><div className="text-[13px] text-ink-muted">Ambiance</div><div className="mt-1 text-[17px] font-medium text-ink">{b.mood.replace(/^./, (c) => c.toUpperCase())}</div></div>}
                 </div>
               )}
-              {!past && <button type="button" onClick={() => go('market')} className="mt-4 text-[13px] font-medium text-brand hover:underline">{titles.length > TITLES ? `Le marché du jour et ${plural(titles.length - TITLES, 'autre titre', 'autres titres')} ›` : 'Le marché du jour ›'}</button>}
+              {!past && <button type="button" onClick={() => go('market')} className="mt-4 text-[13px] font-medium text-brand hover:underline">Le marché du jour ›</button>}
             </>
           ) : <div className="text-sm text-ink-muted">{!positions.length ? 'Ajoute tes titres dans Investissements : tu verras ici ce qu’ils ont fait à chaque séance.' : daily === null ? <Loading text="Lecture des cours…" /> : 'Aucun cours lu pour l’instant : réessaie avec « actualiser ».'}</div>}
         </div>

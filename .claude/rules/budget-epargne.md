@@ -26,6 +26,8 @@ paths:
 
 ## Épargne et épargne salariale
 - Cadre d'Épargne (choix d'Aubin, 30/12/2026) : part de chaque livret sur une ligne, sans les montants déjà donnés par les cartes, ni « Plus haut » ni « Plus bas ».
+- Parts en % des revenus (choix d'Aubin) : à côté de chaque bloc de l'anneau (`BudgetRing`) ; mois avec relevé, trois cases du budget prévu (`RealHero`), le relevé ne sépare pas fixes et courantes.
+- Bandeau d'Épargne : montant et % par livret, un par ligne (choix d'Aubin).
 - Bandeaux `savings/SavingsHero`, `employee/EmployeeHero`. Mouvements par livret/plan (`savings/AccountDetail`, `employee/PlanMoves`). `savings/QuickMove.tsx` note un versement sur la carte du livret,
   `MoveModal` ne sert plus qu'aux intérêts et aux anciens mouvements, moyenne `paidPerMonth`.
 - Supprimer un livret ou un compte vidé garde ses mouvements et ses ordres (`closedAccounts.ts`) : un ordre peut donc viser un compte qui n'existe plus. Avec de l'argent dedans, tout part.

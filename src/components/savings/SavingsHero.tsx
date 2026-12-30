@@ -47,17 +47,19 @@ export default function SavingsHero({ accounts, deposits, interest, year, ratesT
             <div className="mt-6 flex h-3 shrink-0 gap-0.5 overflow-hidden rounded-full">
               {accounts.map((a, i) => a.balance > 0 && <i key={a.id} className="transition-[width] duration-500" style={{ width: `${(a.balance / total) * 100}%`, background: bandColor(i) }} />)}
             </div>
-            <ul className="num mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-[#e9dccd]">
+            <ul className="num mt-2 flex flex-1 flex-col divide-y divide-white/15 text-[14px] text-[#e9dccd]">
               {accounts.map((a, i) => a.balance > 0 && (
-                <li key={a.id} className="flex items-center gap-1.5">
+                <li key={a.id} className="flex min-h-[23px] flex-1 items-center gap-2">
                   <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: bandColor(i) }} />
-                  {a.name} {pcts[i]}{'\u00a0'}%
+                  <span className="min-w-0 flex-1 truncate">{a.name}</span>
+                  <span className="text-[15px] font-medium text-white">{eur0(a.balance)}</span>
+                  <span className="w-11 shrink-0 text-right">{pcts[i]}{'\u00a0'}%</span>
                 </li>
               ))}
             </ul>
           </>
         )}
-        <div className="num amount-boxes mt-auto gap-2 pt-3">
+        <div className="num amount-boxes mt-auto gap-2 pt-2">
           <div className={box} title="Versements moins retraits de l’année, sans les intérêts"><div className="text-xs text-[#e9dccd]">Versé en {year}</div><div className="mt-0.5 text-[19px] font-semibold">{signed(paidInYear(deposits, year))}</div></div>
           <div className={box} title="Ce que tu peux encore verser avant d’atteindre les plafonds de tes livrets"><div className="text-xs text-[#e9dccd]">Place restante</div><div className="mt-0.5 text-[19px] font-semibold">{hasCeiling ? eur0(room) : 'sans plafond'}</div></div>
         </div>

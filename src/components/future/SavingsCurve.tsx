@@ -63,7 +63,7 @@ export default function SavingsCurve({ parts, monthly, rates, scenario, inflatio
           <div title={PARTS[0].hint}><div className="flex items-center gap-2 text-[13px] text-ink-muted"><span className="w-3 shrink-0 border-t-2 border-dashed border-ink-muted" />Mis de côté</div><div className={`${figure} text-ink`}>{eur0(last.verse)}</div></div>
         </div>
       )}
-      <div className="mt-3 h-[210px] min-[1800px]:h-[300px]">
+      <div className="mt-3 h-[210px] min-[1800px]:h-[300px] min-[1800px]:min-h-[300px] min-[1800px]:flex-1">
         <ResponsiveContainer width="100%" height="100%">
           {view === 'detail' ? (
             <AreaChart data={rows} margin={{ top: 6, right: 22, bottom: 0, left: 0 }}>

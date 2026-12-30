@@ -84,8 +84,10 @@ export default function RetirementTab({ state, set }: { state: AppState; set: (f
           </div>
         )}
       </section>
-      <div className={`grid grid-cols-1 gap-4 md:grid-cols-2 [&>*]:min-w-0 ${askFirst ? '' : 'min-[1800px]:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)_minmax(0,1.15fr)]'}`}>
+      <div className={`grid grid-cols-1 gap-4 md:grid-cols-2 [&>*]:min-w-0 ${askFirst ? '' : 'min-[1800px]:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]'}`}>
         {!askFirst && <div className="col-span-full grid min-[1800px]:col-span-1">{curve}</div>}
+        {/* Wide window: the two short cards one above the other, beside the curve. */}
+        <div className={askFirst ? 'contents' : 'contents min-[1800px]:flex min-[1800px]:flex-col min-[1800px]:gap-4 min-[1800px]:[&>*]:flex-1'}>
         <DashCard label="Tes réponses">
           <DashTitle title="Toi" right={<Toggle on={answers} onClick={() => setAnswers((v) => !v)} />} />
           <div className="mt-1">
@@ -135,12 +137,12 @@ export default function RetirementTab({ state, set }: { state: AppState; set: (f
                 <Answer label="Tes comptes retraite" value={counted.length ? counted.map((a) => a.name).join(', ') : 'aucun compte choisi'} />
                 <Answer label="Tu mets pour ta retraite" value={p.monthly === undefined ? 'à remplir' : `${eur0(monthly)} par mois`} />
                 {parts.livrets > 0 && <Answer label="Tes livrets rapportent" value={livretText} />}
-                <Answer label="Tes placements rapportent" help={HELP.rates} value={`${SCENARIOS.map((s) => str(rates[s.key])).join(' · ')}\u00a0% par an`} />
                 <Answer label="Inflation" help={HELP.inflation} value={`${fr(inflation, inflation % 1 ? 1 : 0)}\u00a0% par an`} />
               </>
             )}
           </div>
         </DashCard>
+        </div>
       </div>
       {askFirst && curve}
       <p className="text-[12.5px] text-ink-muted">Un ordre de grandeur, pas une promesse. En euros d’aujourd’hui, avant impôts et frais.</p>

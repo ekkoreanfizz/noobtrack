@@ -298,7 +298,7 @@
     }
     /* Tall window: the same with the longer cards of the day (min-height in `BriefCard`). */
     .dash-head + .dash-band.dash-tall {
-      min-height: clamp(22.75rem, calc(100vh / var(--ui-zoom, 1) - 42.5rem), 47rem);
+      min-height: clamp(22.75rem, calc(100vh / var(--ui-zoom, 1) - 37.5rem), 47rem);
     }
   }
 
