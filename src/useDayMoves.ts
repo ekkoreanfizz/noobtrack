@@ -58,7 +58,7 @@ function readDay(zone: Zone, every: number): Promise<DayQuotes> {
   return p;
 }
 
-/** Today's session, read only when asked (`on`) and again as often as « Réglages › Automatismes » says while it is shown. */
+/** Today's session, read only when asked (`on`) and again as often as « Réglages › Général » says while it is shown. */
 export function useDayMoves(zone: Zone, on: boolean): { moves: DayMoves | null; failed: boolean } {
   const [s, set] = useState<{ zone: Zone; moves: DayMoves | null; failed: boolean }>({ zone, moves: null, failed: false });
   const again = useRetry(), { every } = useAutomations();

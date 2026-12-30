@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Percent, Plus, Trash2, Tag } from 'lucide-react';
+import { Percent, Plus, Trash2 } from 'lucide-react';
 import type { AppState, BrokerEnvelopeKind } from '@/types';
 import { fr } from '@/format';
 import { Panel, DecimalInput } from '@/components/ui';
@@ -69,13 +69,6 @@ export default function Settings({
           <span className="float-right text-ink-muted transition group-open:rotate-90">›</span>
         </summary>
         <div className="border-t border-line p-4 sm:p-6">
-      {/* Catégories de dépenses personnalisées */}
-      <Panel
-        title="Catégories de dépenses"
-        subtitle="Ajoute tes propres catégories : elles apparaissent dans les listes du Budget"
-        bodyClass="p-6"
-        right={<Tag className="h-4 w-4 text-brand" />}
-      >
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div>
             <h4 className="text-sm font-medium text-ink mb-3">Dépenses fixes</h4>
@@ -112,7 +105,6 @@ export default function Settings({
             <AddCategoryInput onAdd={(name) => set((p) => ({ ...p, customVariableCategories: [...p.customVariableCategories, name] }))} existing={[...BUDGET_VARIABLE_EXPENSE_CATEGORIES, ...state.customVariableCategories]} />
           </div>
         </div>
-      </Panel>
         </div>
       </details>
 

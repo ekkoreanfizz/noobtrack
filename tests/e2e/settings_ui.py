@@ -10,8 +10,8 @@ with sync_playwright() as p:
     y=seed(pg)
     pg.get_by_role('button',name='Réglages').first.click(); pg.wait_for_timeout(600)
     tab=lambda n:(pg.get_by_role('tab',name=n).click(),pg.wait_for_timeout(300))
-    res['onglets']=[x.inner_text() for x in pg.get_by_role('tab').all()]==['Général','Sécurité','Automatismes','Apparence','Taux et frais']
-    res['sauvegarde jamais faite']='Aucune sauvegarde pour l’instant' in norm(pg.inner_text('main'))
+    res['onglets']=[x.inner_text() for x in pg.get_by_role('tab').all()]==['Général','Données et sécurité','Apparence','Taux et frais']
+    tab('Données et sécurité'); res['sauvegarde jamais faite']='Aucune sauvegarde pour l’instant' in norm(pg.inner_text('main'))
     tab('Taux et frais'); t=norm(pg.inner_text('main'))
     res['ordre : courtiers, taux, réglages avancés']=t.index('Courtiers et frais')<t.index('Taux et barèmes')<t.index('Réglages avancés')
     res['courtiers : résumé et utilisation']='1,99 € jusqu’à 500 €, puis 0,6 %' in t and 'PEA' in t
@@ -29,7 +29,7 @@ with sync_playwright() as p:
     res['courtier utilisé : pas de suppression']=pg.get_by_role('menuitem',name='Supprimer').count()==0
     pg.keyboard.press('Escape')
     # rappel
-    tab('Général')
+    tab('Données et sécurité')
     pg.get_by_role('combobox').filter(has_text='tous les 30 jours').select_option('7'); pg.wait_for_timeout(200)
     res['rappel 7 jours enregistré']=pg.evaluate("localStorage.getItem('noobtrack-backup-remind-days')")=='7'
     # sauvegarde

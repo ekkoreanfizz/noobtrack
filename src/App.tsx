@@ -211,7 +211,7 @@ function AppInner() {
   }
 
   const totals = wealthTotals(state, year);
-  // Amounts of the menu: turned off in Réglages › Apparence.
+  // Amounts of the menu: turned off in Réglages › Général.
   const debt = totals.realEstateDebt + totals.otherDebt, month = monthTotals(state, new Date().getMonth());
   const hints: Hints = !appearance.menuAmounts ? {} : {
     dashboard: Math.abs(totals.netWorth) >= 0.5 ? eur0(totals.netWorth) : undefined,

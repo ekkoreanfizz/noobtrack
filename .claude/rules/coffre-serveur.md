@@ -37,4 +37,4 @@ paths:
 ## Automatismes et Réglages
 - `automations.ts`, `settings/AutomationsPanel` ; tâche Windows à 18 h 30 → `Noobtrack.exe --veille` (`server/evening.ts`, `server/windows/powershell.ts`) qui lit `donnees/veille.json` (en clair : noms de titres et alertes,
   jamais de montants) ; dossier `releves` (`server/statementsFolder.ts`) ; rythme de lecture des cours (`every`, 30 min de base, choix d'Aubin ; 0 : à l'ouverture seulement), suivi par `useAutoQuotes`, `DailyRecap` et `useDayMoves`. Test : `tests/e2e/automatismes_ui.py`.
-- `Réglages` en onglets (`PageTabs`, `components/settings/*`, `SecurityPanel`, UpdateCard). `appearance.menuAmounts` = montants du menu (allumé par défaut ; éteint, ils disparaissent). Choix d'Aubin : ni œil dans le menu, ni flou.
+- `Réglages` en quatre onglets, Général, Données et sécurité, Apparence, Taux et frais (choix d'Aubin, 31/12/2026 ; plus de « Taille du texte », le zoom du menu suffit) (`PageTabs`, `components/settings/*`, `SecurityPanel`, UpdateCard). `appearance.menuAmounts` = montants du menu (allumé par défaut ; éteint, ils disparaissent). Choix d'Aubin : ni œil dans le menu, ni flou.

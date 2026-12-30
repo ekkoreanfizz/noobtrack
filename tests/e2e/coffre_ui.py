@@ -70,13 +70,13 @@ try:
         unlock(pg, 'pas le bon du tout'); pg.get_by_text('Ce n’est pas le bon mot de passe.').wait_for(); ok('mauvais mot de passe refusé', pg.locator('aside').count() == 0)
         unlock(pg, PASS); inside(pg); ok('bon mot de passe', pg.get_by_text(re.compile(r'12\s000')).count() > 0)
         # ── Changer de mot de passe et modifier juste avant de fermer
-        settings(pg, 'Sécurité'); pg.get_by_role('button', name='Changer', exact=True).click()
+        settings(pg, 'Données et sécurité'); pg.get_by_role('button', name='Changer', exact=True).click()
         dlg = pg.get_by_role('dialog'); dlg.get_by_label('Mot de passe actuel').fill('faux mot de passe'); new_password(dlg, PASS2); dlg.get_by_role('button', name='Changer', exact=True).click()
         dlg.get_by_text('Ce n’est pas ton mot de passe actuel.').wait_for(); dlg.get_by_label('Mot de passe actuel').fill(PASS); dlg.get_by_role('button', name='Changer', exact=True).click()
         pg.get_by_text('Ton mot de passe est changé.').wait_for()
         pg.get_by_label('Verrouiller toute seule').select_option('30'); pg.reload(); pg.get_by_label('Mot de passe', exact=True).wait_for()
         unlock(pg, PASS); pg.get_by_text('Ce n’est pas le bon mot de passe.').wait_for(); ok('l’ancien ne marche plus', True)
-        unlock(pg, PASS2); inside(pg); settings(pg, 'Sécurité'); ok('réglage changé juste avant la fermeture gardé', pg.get_by_label('Verrouiller toute seule').input_value() == '30')
+        unlock(pg, PASS2); inside(pg); settings(pg, 'Données et sécurité'); ok('réglage changé juste avant la fermeture gardé', pg.get_by_label('Verrouiller toute seule').input_value() == '30')
         time.sleep(1); heads = {json.dumps(json.loads(t)['head']['pass']) for t in files().values()}; ok('les copies suivent le nouveau mot de passe', len(heads) == 1, str(len(heads)))
         # ── Deux fenêtres du même navigateur
         two = ctx.new_page(); two.goto(URL); unlock(two, PASS2); inside(two); pg.get_by_text('Ouvert dans une autre fenêtre').wait_for(timeout=8000); ok('une seule fenêtre à la fois', True)
@@ -84,7 +84,7 @@ try:
         two.close(); pg.get_by_role('button', name='Mot de passe oublié ?').click(); pg.get_by_label('Clé de secours').fill(key.lower()); pg.get_by_role('button', name='Ouvrir', exact=True).click()
         pg.get_by_text('Choisis un nouveau mot de passe').wait_for(); new_password(pg, PASS3); pg.get_by_role('button', name='Enregistrer et ouvrir').click(); inside(pg); ok('clé de secours puis nouveau mot de passe', pg.get_by_text(re.compile(r'12\s000')).count() > 0)
         # ── Sauvegarde chiffrée, tout effacer, restaurer
-        settings(pg, 'Général')
+        settings(pg, 'Données et sécurité')
         with pg.expect_download() as d: pg.get_by_role('button', name='Sauvegarder maintenant').first.click()
         saved = f'{DIR}/sauvegarde.json'; d.value.save_as(saved); ok('sauvegarde chiffrée', not readable(open(saved).read()) and 'coffre' in open(saved).read())
         pg.get_by_role('button', name='Tout effacer…').click(); pg.get_by_label('Confirmation').fill('EFFACER'); pg.get_by_role('button', name='Tout effacer', exact=True).click()
@@ -94,7 +94,7 @@ try:
         cdp = ctx.new_cdp_session(pg); cdp.send('WebAuthn.enable')
         opts = {'protocol': 'ctap2', 'ctap2Version': 'ctap2_1', 'transport': 'internal', 'hasResidentKey': True, 'hasUserVerification': True, 'isUserVerified': True, 'automaticPresenceSimulation': True}
         weak = cdp.send('WebAuthn.addVirtualAuthenticator', {'options': opts})['authenticatorId']
-        settings(pg, 'Général'); settings(pg, 'Sécurité'); sw = pg.get_by_role('switch', name='Windows Hello'); sw.click(); pg.get_by_text('ne permet pas encore').wait_for(); ok('sans secret : le mot de passe reste', sw.get_attribute('aria-checked') == 'false')
+        settings(pg, 'Général'); settings(pg, 'Données et sécurité'); sw = pg.get_by_role('switch', name='Windows Hello'); sw.click(); pg.get_by_text('ne permet pas encore').wait_for(); ok('sans secret : le mot de passe reste', sw.get_attribute('aria-checked') == 'false')
         cdp.send('WebAuthn.removeVirtualAuthenticator', {'authenticatorId': weak}); cdp.send('WebAuthn.addVirtualAuthenticator', {'options': {**opts, 'hasPrf': True}})
         sw.click(); pg.get_by_text('Windows Hello est activé.').wait_for(); pg.get_by_role('button', name='Verrouiller maintenant').click()
         hello, field = pg.get_by_role('button', name='Ouvrir avec Windows Hello'), pg.get_by_label('Mot de passe', exact=True)
@@ -125,7 +125,7 @@ try:
         shot = os.environ.get('SHOT'); shot and w.screenshot(path=shot)
         w.get_by_role('button', name='Reprendre cette copie').click(); unlock(w, PASS); inside(w); ok('copie du navigateur reprise', w.get_by_text(re.compile(r'4\s321')).count() > 0); ok('fichier réparé', good())
         aside = [n for n in os.listdir(f'{DIR}/donnees/copies') if n.endswith('.abime')]; ok('fichier abîmé mis de côté', len(aside) == 1 and open(f'{DIR}/donnees/copies/{aside[0]}').read() == half)
-        time.sleep(1); was = open(F).read(); settings(w, 'Sécurité'); w.get_by_label('Verrouiller toute seule').select_option('30'); w.wait_for_timeout(4500); ok('l’enregistrement dans le dossier a repris', good() and open(F).read() != was)
+        time.sleep(1); was = open(F).read(); settings(w, 'Données et sécurité'); w.get_by_label('Verrouiller toute seule').select_option('30'); w.wait_for_timeout(4500); ok('l’enregistrement dans le dossier a repris', good() and open(F).read() != was)
         # Autre navigateur, sans copie à lui : celles du dossier
         w.goto('about:blank'); damage('\0' * 500); c5 = b.new_context(); v = c5.new_page(); v.set_default_timeout(9000); v.goto(URL); broken(v); ok('navigateur vide : pas d’écran de bienvenue', v.get_by_text('Tout ton patrimoine').count() == 0)
         v.get_by_role('button', name='Reprendre cette copie').click(); unlock(v, PASS); inside(v); ok('copie du dossier reprise', v.get_by_text(re.compile(r'4\s321')).count() > 0 and good())
@@ -133,7 +133,7 @@ try:
         v.wait_for_timeout(1000); v.goto('about:blank'); t = json.loads(open(F).read()); t['body'] = 'AAAA' + t['body'][4:]; damage(json.dumps(t)); v.goto(URL); unlock(v, PASS); broken(v); ok('contenu chiffré abîmé : l’appli prévient aussi', True)
         v.get_by_role('button', name='Reprendre cette copie').click(); unlock(v, PASS); inside(v); ok('reprise après un contenu abîmé', v.get_by_text(re.compile(r'4\s321')).count() > 0)
         # Dossier qui ne répond plus : dit à l'écran, puis le message part
-        v.route('**/api/donnees', lambda r: r.abort()); settings(v, 'Sécurité'); v.get_by_label('Verrouiller toute seule').select_option('60'); v.get_by_text('n’arrive plus à écrire').wait_for(timeout=20000); ok('dossier injoignable : l’appli prévient', True)
+        v.route('**/api/donnees', lambda r: r.abort()); settings(v, 'Données et sécurité'); v.get_by_label('Verrouiller toute seule').select_option('60'); v.get_by_text('n’arrive plus à écrire').wait_for(timeout=20000); ok('dossier injoignable : l’appli prévient', True)
         v.unroute('**/api/donnees'); v.get_by_text('n’arrive plus à écrire').wait_for(state='detached', timeout=9000); ok('le message part quand ça remarche', True)
         # Plus aucune copie lisible
         v.goto('about:blank'); shutil.rmtree(f'{DIR}/donnees'); os.makedirs(f'{DIR}/donnees'); damage(''); c6 = b.new_context(); z = c6.new_page(); z.goto(URL); z.get_by_text('Aucune copie lisible').wait_for(); z.get_by_role('button', name='Repartir de zéro').click(); z.get_by_text('Choisis ton mot de passe').wait_for(); ok('sans copie : repartir de zéro', True)

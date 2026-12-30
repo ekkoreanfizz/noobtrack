@@ -19,7 +19,7 @@ export interface Todo {
   detail: string;
   cta: string;
   go: TabId;
-  /** Opens Réglages on « Automatismes ». */
+  /** Opens Réglages on « Général ». */
   auto?: boolean;
 }
 

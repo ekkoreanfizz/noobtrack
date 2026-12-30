@@ -13,3 +13,4 @@
 - EssilorLuxottica et Danone : les canaux de Tino partent bien de 2009 et de 2000
 - Graphique : le bouton « Figures » devient « Signaux » et ne met en avant que ce qui a fait mieux que le hasard dans nos tests. Les autres figures sont en liste avec leur vrai résultat, et un clic en dessine une seule
 - Ressources : en choisissant Le Podcast de la Bourse, ses dernières analyses s'affichent, une carte par titre avec le graphique, ses zones et la minute de la vidéo
+- Réglages : quatre onglets au lieu de cinq, ce qui sert tous les jours est dans « Général ». « Taille du texte » est retiré, le − 80 % + en bas du menu fait la même chose

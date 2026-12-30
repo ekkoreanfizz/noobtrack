@@ -28,7 +28,7 @@ with sync_playwright() as p:
     edit("s.budgetSavings=[{id:'s1',name:'PEA',amount:1900},{id:'s2',name:'Virement livret A',amount:800}]")
     # Menu
     side = norm(pg.locator('aside').inner_text()); ck('menu : montants', side.count('€') >= 4); shot('menu', pg.locator('aside'))
-    pg.locator('aside').get_by_role('button', name='Réglages').click(); pg.wait_for_timeout(700); pg.get_by_role('tab', name='Apparence').click(); pg.wait_for_timeout(300)
+    pg.locator('aside').get_by_role('button', name='Réglages').click(); pg.wait_for_timeout(700)
     sw = pg.get_by_role('switch', name='Montants dans le menu'); sw.click(); pg.wait_for_timeout(300)
     ck('menu : montants retirés', '€' not in pg.locator('aside').inner_text()); shot('reglage-menu'); sw.click(); pg.wait_for_timeout(200)
     # Budget

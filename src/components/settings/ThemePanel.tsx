@@ -78,7 +78,7 @@ export default function ThemePanel() {
         </div>
       </Row>
       <div className="flex justify-end border-t border-line pt-3">
-        <button onClick={() => setAppearance({ ...DEFAULT_APPEARANCE })} className="text-[13px] font-medium text-brand hover:underline">Revenir aux réglages d’origine</button>
+        <button onClick={() => setAppearance({ ...DEFAULT_APPEARANCE, primary: undefined, secondary: undefined, startPage: ap.startPage, menuAmounts: ap.menuAmounts })} className="text-[13px] font-medium text-brand hover:underline">Revenir aux réglages d’origine</button>
       </div>
     </Panel>
   );

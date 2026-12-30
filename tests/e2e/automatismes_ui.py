@@ -1,4 +1,4 @@
-"""Réglages › Automatismes et bilan du mois : interrupteurs, dossier des relevés, rappel du 1er. Serveur simulé, données fictives."""
+"""Réglages › Général et bilan du mois : interrupteurs, dossier des relevés, rappel du 1er. Serveur simulé, données fictives."""
 import json, sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright
@@ -25,7 +25,7 @@ with sync_playwright() as p:
     data(0); pg.get_by_role('button', name='Tout voir').click(); pg.wait_for_timeout(400); t = pg.locator('main').inner_text()
     ck('accueil : bilan prêt et relevé trouvé', 'Ton bilan de décembre est prêt' in t and 'Un relevé trouvé dans ton dossier' in t)
     pg.get_by_role('button', name='Vérifier', exact=True).first.click(); pg.wait_for_timeout(900)
-    ck('ouvre Automatismes', pg.get_by_role('tab', name='Automatismes').get_attribute('aria-selected') == 'true')
+    ck('ouvre Réglages, Général', pg.get_by_role('tab', name='Général').get_attribute('aria-selected') == 'true')
     sw = pg.get_by_role('switch', name='Le soir, même appli fermée'); sw.click(); pg.wait_for_timeout(700)
     ck('activé, en clair seulement noms et alertes', sw.get_attribute('aria-checked') == 'true' and sent and set(sent[0]['plan']) == {'alerts', 'lines', 'move'} and sent[0]['plan']['alerts'] == [{'symbol': 'SGO.PA', 'name': 'Saint-Gobain', 'v': 90, 'up': True, 'd': '2027-01-02'}] and all(set(l) == {'symbol', 'name'} for l in sent[0]['plan']['lines']))
     rythme = pg.get_by_label('Actualiser les cours', exact=True); ck('cours : toutes les 30 min au départ', rythme.input_value() == '30')

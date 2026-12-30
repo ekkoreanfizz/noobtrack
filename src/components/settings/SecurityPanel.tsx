@@ -24,7 +24,7 @@ function Row({ name, sub, children }: { name: string; sub: string; children: Rea
   );
 }
 
-/** Réglages › Sécurité: the ways of opening the app, and when it locks itself. */
+/** Réglages › Données et sécurité: the ways of opening the app, and when it locks itself. */
 export default function SecurityPanel() {
   const [head, setHead] = useState(headNow), [minutes, setMinutes] = useState(lockMinutes);
   const [can, setCan] = useState<boolean | null>(null), [busy, setBusy] = useState(false), [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);

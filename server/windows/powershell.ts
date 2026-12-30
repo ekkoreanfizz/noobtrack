@@ -20,7 +20,7 @@ export const addTask = (exe: string, dir: string) => runPowerShell(`
 $a = New-ScheduledTaskAction -Execute $env:NBT_EXE -Argument '--veille' -WorkingDirectory $env:NBT_DIR
 $t = New-ScheduledTaskTrigger -Daily -At '${EVENING}'
 $s = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 10)
-Register-ScheduledTask -TaskName $env:NBT_TASK -Action $a -Trigger $t -Settings $s -Description 'Previent quand une alerte de prix est atteinte. Se coupe dans Noobitracker, Reglages, Automatismes.' -Force | Out-Null
+Register-ScheduledTask -TaskName $env:NBT_TASK -Action $a -Trigger $t -Settings $s -Description 'Previent quand une alerte de prix est atteinte. Se coupe dans Noobitracker, Reglages, General.' -Force | Out-Null
 `, { NBT_EXE: exe, NBT_DIR: dir, NBT_TASK: TASK });
 
 export const removeTask = () => runPowerShell(`

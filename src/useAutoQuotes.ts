@@ -13,7 +13,7 @@ const AFTER_CLOSE = 10;
 /**
  * Whether the prices should be read again now:
  * - at launch, unless they were read less than 5 minutes ago;
- * - every `every` minutes while a market is open (Monday to Friday), 30 unless changed in « Réglages › Automatismes »; 0: only at launch;
+ * - every `every` minutes while a market is open (Monday to Friday), 30 unless changed in « Réglages › Général »; 0: only at launch;
  * - once after each close (17h40 for Paris, 22h10 for New York if there are lines in dollars), so that
  *   the day's point of the history keeps the closing price when the app is still open.
  */

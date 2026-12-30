@@ -41,7 +41,7 @@ export const recapCache = () => cache;
 
 /**
  * "La séance" of Actualité du marché: the day of the lines, the market's mood and why the biggest lines moved.
- * `page`: all the lines (the others under « + N autres lignes »), read again as often as « Réglages › Automatismes » says.
+ * `page`: all the lines (the others under « + N autres lignes »), read again as often as « Réglages › Général » says.
  */
 export default function DailyRecap({ state, page = false, bare = false }: {
   state: AppState; page?: boolean;

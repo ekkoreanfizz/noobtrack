@@ -14,7 +14,7 @@ paths:
 
 - « Marché » = onglets Jour / Semaine / Agenda (`market/MarketHead`, `TabId` `market`, `marketWeek`, `agenda` ; `lastMarketTab` = dernier onglet, seulement depuis le menu ; un lien ouvre l'onglet voulu).
   Bandeaux `market/SessionBand` (`BAND_CLASS`) et `WeekBand`. Tests : `page_marche(pg, onglet)` dans `seed.py`, `tests/e2e/leger_ui.py`.
-- Récap du jour : `components/DailyRecap.tsx` + `recap.ts` (variation de la séance, comparaison à l'indice, ambiance par le VIX), mode `page` (« La séance », toutes les lignes, relu au rythme choisi dans Réglages › Automatismes, 30 min de base).
+- Récap du jour : `components/DailyRecap.tsx` + `recap.ts` (variation de la séance, comparaison à l'indice, ambiance par le VIX), mode `page` (« La séance », toutes les lignes, relu au rythme choisi dans Réglages › Général, 30 min de base).
   Serveur `server/market.ts` (`/api/marche` indices, `/api/actus` titres Google Actualités FR + Yahoo ; synthèse sans IA : `newsKind.ts` + `explainLine`). Indices partagés `useIndices.ts`.
   Gain du jour : `dayGain.ts` (`gainByName` pour « Ta journée ») ; variation du jour : voir `investissements.md`. « nouveau » lu : `useSeen.ts`.
 - Semaine = depuis la clôture du vendredi d'avant (`useWeek`, `changeSinceMonday`), aussi pour « 1S » de Secteurs (`startOf`). « La semaine » `market/WeekSummary.tsx` + `weekSummary.ts`

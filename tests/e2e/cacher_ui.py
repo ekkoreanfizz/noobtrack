@@ -1,4 +1,4 @@
-"""Réglages › Apparence : les montants du menu disparaissent, sans flou ni œil, et le reste de l'appli ne change pas. Données inventées."""
+"""Réglages › Général : les montants du menu disparaissent, sans flou ni œil, et le reste de l'appli ne change pas. Données inventées."""
 import json,sys,os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from seed import seed
 from playwright.sync_api import sync_playwright
@@ -9,7 +9,7 @@ with sync_playwright() as p:
     pg.on('pageerror',lambda e: errs.append(str(e)[:200])); seed(pg); pg.reload(); menu=pg.locator('aside').first; menu.wait_for()
     pg.locator('main h1').first.wait_for(); pg.wait_for_timeout(600); euros=lambda: '€' in menu.inner_text(); ok(euros(),'montants dans le menu au départ'); pg.screenshot(path=f'{OUT}/cacher_avant.png')
     ok(not menu.get_by_role('button',name='montants').count(),'pas d’œil dans le menu')
-    pg.get_by_role('button',name='Réglages').first.click(); pg.get_by_role('tab',name='Apparence').click(); s=pg.get_by_role('switch',name='Montants dans le menu'); s.click(); pg.wait_for_timeout(200)
+    pg.get_by_role('button',name='Réglages').first.click(); s=pg.get_by_role('switch',name='Montants dans le menu'); s.click(); pg.wait_for_timeout(200)
     ok(not euros(),'réglage éteint : ils disparaissent',menu.inner_text()); s.scroll_into_view_if_needed(); pg.screenshot(path=f'{OUT}/cacher_reglage.png')
     home=lambda: (menu.get_by_role('button',name='Vue d’ensemble').click(), pg.locator('main h1').first.wait_for(), pg.wait_for_timeout(600))
     home(); ok(not euros() and '€' in pg.locator('main').inner_text(),'les pages gardent leurs montants'); pg.screenshot(path=f'{OUT}/cacher_apres.png')

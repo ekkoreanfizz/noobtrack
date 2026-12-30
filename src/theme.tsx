@@ -3,7 +3,6 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 /** What the user picked; "auto" follows the system setting. */
 export type ThemeChoice = 'light' | 'dark' | 'auto';
 export type Accent = 'brun' | 'foret' | 'ardoise' | 'bordeaux' | 'encre';
-export type TextSize = 'small' | 'normal' | 'large';
 export type FontPreset = 'moderne' | 'sobre' | 'editorial' | 'douce' | 'lisible';
 
 export const FONTS: { id: FontPreset; label: string; sub: string; display: string; body: string }[] = [
@@ -18,7 +17,6 @@ type Theme = 'light' | 'dark';
 export interface Appearance {
   theme: ThemeChoice;
   accent: Accent;
-  textSize: TextSize;
   font: FontPreset;
   /** Amounts next to the pages in the menu. */
   menuAmounts: boolean;
@@ -62,9 +60,8 @@ export const ACCENTS: { id: Accent; label: string; light: string; dark: string }
   { id: 'bordeaux', label: 'Bordeaux', light: '#7A2E3A', dark: '#D98A96' },
   { id: 'encre', label: 'Encre', light: '#24566F', dark: '#72AACB' },
 ];
-const TEXT_PX: Record<TextSize, string> = { small: '15px', normal: '16px', large: '17.5px' };
 
-export const DEFAULT_APPEARANCE: Appearance = { theme: 'light', accent: 'brun', textSize: 'normal', font: 'sobre', menuAmounts: true, startPage: 'dashboard' };
+export const DEFAULT_APPEARANCE: Appearance = { theme: 'light', accent: 'brun', font: 'sobre', menuAmounts: true, startPage: 'dashboard' };
 const KEY = 'noobtrack-appearance';
 
 function load(): Appearance {
@@ -139,7 +136,6 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     const second = appearance.secondary ? shown(appearance.secondary, theme === 'dark') : null;
     if (second) el.style.setProperty('--second', second.join(' ')); else el.style.removeProperty('--second');
     for (const f of FONTS) el.classList.toggle(`font-${f.id}`, f.id === appearance.font && f.id !== 'moderne');
-    el.style.fontSize = TEXT_PX[appearance.textSize];
     localStorage.setItem(KEY, JSON.stringify(appearance));
   }, [theme, appearance]);
 
