@@ -41,8 +41,8 @@ type Tab = 'month' | 'year';
 /** Two cards side by side; a card alone takes the whole line. On paper, one under the other. */
 const PAIR = 'grid grid-cols-1 gap-4 lg:grid-cols-2 print:block print:space-y-4 print:!break-inside-auto [&>*]:min-w-0 [&>:only-child]:col-span-full';
 
-/** The year on a wide window: three cards on a line. */
-const TRIO = `${PAIR} min-[1800px]:grid-cols-[minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(0,1fr)]`;
+/** The year on a wide window: three cards on a line, when there are three. */
+const TRIO = `${PAIR} min-[1800px]:has-[>:nth-child(3)]:grid-cols-[minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(0,1fr)]`;
 
 /** The page « Bilan » in two tabs: a month, a year. */
 export default function BilanPage(props: Props) {
