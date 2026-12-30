@@ -9,10 +9,9 @@ import type { Post } from '@/useArticles';
 import { TieBadge } from '@/components/resources/Tie';
 import PriceChart from '@/components/analysis/PriceChart';
 import LineSheetModal from '@/components/analysis/LineSheetModal';
-import { asLine } from '@/components/analysis/Watchlist';
 import { fetchPricesBatch } from '@/services/priceService';
 import { markSeen } from '@/useSeen';
-import { WATCH_KEY, type WatchItem } from '@/watchlist';
+import { WATCH_KEY, asLine, type WatchItem } from '@/watchlist';
 import { useLocalStorage } from '@/useLocalStorage';
 import { eur, fr } from '@/format';
 

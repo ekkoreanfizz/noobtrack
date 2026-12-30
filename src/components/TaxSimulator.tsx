@@ -92,6 +92,8 @@ function Simulator({ state, set, go, onReturn }: Props & { onReturn: () => void 
   const urgent = review.filter((i) => i.yearEnd), other = review.filter((i) => !i.yearEnd);
   const daysLeft = Math.ceil((new Date(year, 11, 31, 23, 59).getTime() - today.getTime()) / 864e5);
   const verifiedAt = new Date(rates.verifiedAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }).replace(...FIRST);
+  // Nothing to lower: said in words, a bare « 0 € » looks like a fault.
+  const noTax = r.inc > 0 && r.sans.impotFinal < 0.5 ? 'Ton impôt est déjà à 0 € : rien à économiser.' : undefined;
   const card = `${DASH_FRAME} p-6`;
 
   return (
@@ -130,16 +132,16 @@ function Simulator({ state, set, go, onReturn }: Props & { onReturn: () => void 
       <section className={`${card} col-span-full min-[1800px]:order-1 min-[1800px]:col-span-1`}>
         <div className="flex flex-wrap items-baseline justify-between gap-2 pb-1">
           <h2 className="text-[15px] font-semibold text-ink">Simuler une baisse d’impôt</h2>
-          {r.verse > 0 && <span className="num text-[13px] text-ink-muted">Tu verses {eur0(r.verse)} · impôt en moins {eur0(r.saved)} · coût réel {eur0(r.verse - r.saved)}</span>}
+          {r.verse > 0 && !noTax && <span className="num text-[13px] text-ink-muted">Tu verses {eur0(r.verse)} · impôt en moins {eur0(r.saved)}</span>}
         </div>
         <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
           <Lever title="PER" help="Plan d’épargne retraite : les versements se déduisent du revenu imposable."
-            desc={(toNum(income) ?? 0) > 0 ? `Déduit de ton revenu, taxé à ${pct(r.avecPer.tmi, 0)}. Argent bloqué jusqu’à la retraite, sauf exceptions.` : 'Indique ton revenu pour connaître l’économie.'}
+            desc={(toNum(income) ?? 0) > 0 ? `Déduit de ton revenu${noTax ? '' : `, taxé à ${pct(r.avecPer.tmi, 0)}`}. Argent bloqué jusqu’à la retraite, sauf exceptions.` : 'Indique ton revenu pour connaître l’économie.'}
             value={perPayment} onChange={setPerPayment} cap={r.capInfo.cap} fill={r.capInfo.cap ? r.per / r.capInfo.cap : 0}
             capText={r.capInfo.estimated
               ? `plafond ${year} : ${eur0(r.capInfo.cap)} (estimé) · ${r.per < r.capInfo.cap ? `encore ${eur0(r.capInfo.cap - r.per)}` : 'atteint'}`
               : `plafond de ton avis d’impôt : ${eur0(r.capInfo.cap)} · ${r.per < r.capInfo.cap ? `encore ${eur0(r.capInfo.cap - r.per)}` : 'atteint'}`}
-            save={r.perSave} real={r.per - r.perSave}
+            save={r.perSave} none={noTax}
             extra={(
               <div className="mt-2">
                 {perCollectif > 0 && <p className="num mb-2 text-xs text-ink-muted">+ {eur0(perCollectif)} versés sur ton PER collectif en {year} (Épargne salariale), comptés dans le total.</p>}
@@ -151,7 +153,7 @@ function Simulator({ state, set, go, onReturn }: Props & { onReturn: () => void 
                 )}
               </div>
             )} />
-          <Gifts save={r.save75 + r.save66} real={r.d75 + r.d66 - r.save75 - r.save66} rows={[
+          <Gifts save={r.save75 + r.save66} none={noTax ?? (r.inc > 0 && r.avecPer.impotFinal < 0.5 ? 'Ton PER ramène déjà ton impôt à 0 € : rien de plus à économiser.' : undefined)} rows={[
             { label: 'Aide aux personnes', name: 'Dons aide aux personnes', help: `Restos du Cœur, Secours populaire… ${params.dons75Rate} % du don en réduction d’impôt, puis ${params.dons66Rate} % au-delà du plafond.`, value: dons75, onChange: setDons75, cap: `${params.dons75Rate} % en moins sur l’impôt, jusqu’à ${eur0(params.dons75Cap)}` },
             { label: 'Autres associations', name: 'Autres dons', help: `Associations et fondations d’intérêt général, dans la limite de ${params.dons66CapRate} % du revenu imposable.`, value: dons66, onChange: setDons66, cap: `${params.dons66Rate} % en moins sur l’impôt${r.inc > 0 ? `, jusqu’à ${eur0(r.dons.plafond66)}` : ''}` },
           ]} />

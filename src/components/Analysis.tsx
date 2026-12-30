@@ -14,7 +14,7 @@ import TitleCard from '@/components/analysis/TitleCard';
 import AlertsCard from '@/components/analysis/AlertsCard';
 import { useAgenda } from '@/useAgenda';
 import TitleTool from '@/components/analysis/TitleTool';
-import { WATCH_KEY, type WatchItem } from '@/watchlist';
+import { WATCH_CHANGED, WATCH_KEY, type WatchItem } from '@/watchlist';
 import { lineKind } from '@/exposureLines';
 import { useLocalStorage } from '@/useLocalStorage';
 import PageTabs from '@/components/PageTabs';
@@ -23,8 +23,7 @@ import { useTitleSheet } from '@/components/analysis/useTitleSheet';
 import { DASH_FRAME } from '@/components/dashboard/DashCard';
 
 const card = `${DASH_FRAME} px-6 py-4`;
-type View = 'mine' | 'find';
-const VIEWS: { id: View; label: string }[] = [{ id: 'mine', label: 'Mes titres' }, { id: 'find', label: 'Entreprises notées' }];
+type View = 'mine' | 'watch' | 'find';
 const pct = (v: number, d = 1) => `${v >= 0 ? '+' : '−'}${fr(Math.abs(v), d)}\u00a0%`;
 
 /**
@@ -36,6 +35,8 @@ export default function Analysis({ state, set }: { state: AppState; set: (fn: (p
   const [status, setStatus] = useState<'loading' | 'error' | 'ok'>('loading');
   const [open, setOpen] = useState<string | null>(null);
   const [watch, setWatch] = useLocalStorage<WatchItem[]>(WATCH_KEY, []);
+  useEffect(() => { const h = (e: Event) => setWatch((e as CustomEvent<WatchItem[]>).detail); window.addEventListener(WATCH_CHANGED, h); return () => window.removeEventListener(WATCH_CHANGED, h); }, [setWatch]);
+  const [watchOpen, setWatchOpen] = useState<string | null>(null);
   const [view, setView] = useState<View>('mine');
   const [text, setText] = useState('');
   const next = new Map(useAgenda(state).events.filter((e) => e.kind === 'resultats' && e.ticker).map((e) => [e.ticker!.toUpperCase(), e.date]));
@@ -69,9 +70,11 @@ export default function Analysis({ state, set }: { state: AppState; set: (fn: (p
     return () => { live = false; };
   }, [sig]);
   const lineTitles = lines.map((l) => ({ symbol: symOf(l), name: l.name, from: 'ligne' as const, isin: isinOf(l.ticker), fund: lineKind(state.holdings.find((h) => h.envelopeId === l.envelopeId && h.ticker === l.ticker)) === 'etf', open: () => setOpen(l.key) }));
-  const watchTitles = watch.map((w) => ({ symbol: w.symbol, name: w.name, from: 'watchlist' as const, isin: w.isin, fund: w.type === 'ETF' || w.type === 'Fonds', open: () => window.dispatchEvent(new CustomEvent('noobtrack-watch-open', { detail: w.symbol })) }));
+  const watchTitles = watch.map((w) => ({ symbol: w.symbol, name: w.name, from: 'watchlist' as const, isin: w.isin, fund: w.type === 'ETF' || w.type === 'Fonds', open: () => { setView('watch'); setWatchOpen(w.symbol); } }));
   const titles = [...lineTitles, ...watchTitles];
   const hasLines = state.brokerOrders.some((o) => o.ticker !== 'DEPOT' && o.ticker !== 'DCA');
+
+  const views: { id: View; label: string; count?: number }[] = [{ id: 'mine', label: 'Mes titres', count: lines.length }, { id: 'watch', label: 'Watchlist', count: watch.length }, { id: 'find', label: 'Entreprises notées' }];
 
   return (
     <div className="mx-auto flex max-w-page flex-col gap-6">
@@ -79,11 +82,11 @@ export default function Analysis({ state, set }: { state: AppState; set: (fn: (p
         <h1 className="font-display text-[22px] font-semibold text-ink">Mes titres</h1>
       </div>
       <TitleTool state={state} set={set} watch={watch} setWatch={setWatch} onText={setText} />
-      <PageTabs label="Mes titres" tabs={VIEWS} value={view} onChange={setView} />
+      <PageTabs label="Mes titres" tabs={views} value={view} onChange={setView} />
       {view === 'find' ? <CompanyFinder text={text} status={found.status} onPick={(c) => found.pick({ symbol: c.symbol, name: c.name, type: 'Action' })} /> : <>
-      {titles.length > 0 && <TodayList titles={titles} />}
+      {(view === 'mine' ? lineTitles : watchTitles).length > 0 && <TodayList key={view} titles={view === 'mine' ? lineTitles : watchTitles} />}
       <AlertsCard state={state} onOpen={(symbol, name) => { const t = titles.find((x) => x.symbol === symbol); if (t) t.open(); else void found.pick({ symbol, name }); }} />
-        {!hasLines ? (
+        {view === 'mine' && (!hasLines ? (
           <section className={`${card} text-center`}><p className="text-[15px] font-medium text-ink">Ajoute une première ligne</p>
             <p className="mt-1 text-[13px] text-ink-muted">Dès que tu as une action ou un ETF dans Investissements, tu verras ici ce qui bouge et le verdict de chaque titre. En attendant, cherche un titre en haut de la page.</p></section>
         ) : (
@@ -107,8 +110,8 @@ export default function Analysis({ state, set }: { state: AppState; set: (fn: (p
               )}
             </section>
           </>
-        )}
-      <Watchlist state={state} set={set} items={watch} setItems={setWatch} next={next} />
+        ))}
+      {view === 'watch' && <Watchlist open={watchOpen} setOpen={setWatchOpen} state={state} set={set} items={watch} setItems={setWatch} next={next} />}
       </>}
       {found.sheet}
 

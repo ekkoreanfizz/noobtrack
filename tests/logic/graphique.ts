@@ -7,6 +7,7 @@ import { testName, testTitle } from '@/titleChart/backtest';
 import { candleSigns, outcome } from '@/titleChart/candles';
 import { gaps, inShort, type Gap } from '@/titleChart/compare';
 import { aloneData, titleData } from '@/titleChart/data';
+import { brokenFloors, ceilings } from '@/titleChart/ceilings';
 import { readsAsFund, weeklyLows } from '@/titleChart/fundZones';
 import { autoZones, edited, noEdits, readTitle } from '@/titleChart/reading';
 import { lastSeen } from '@/titleChart/lastSeen';
@@ -74,6 +75,13 @@ const row = (i: number, o: number, h: number, l: number, c: number, v = 100): Ro
   eq('ETF : un creux cassé en clôture ne compte plus', weeklyLows(wk([...dips.map((x) => x[4]), 100, 93, 97, 101, 105]), 105, 3).map((z) => z.lo), [92, 87]);
   const fonds = titleData({ symbol: 'ZZZ.PA', unit: ' €', daily, monthly, hourly: null, fund: true });
   eq('ETF : 3 soutiens en Facile, 6 zones au plus, or lu comme un ETF, action non', [autoZones(fonds, 'Facile').filter((x) => x.lo <= d.last[4]).every((x) => x.id.startsWith('e')), autoZones(fonds, 'Facile').filter((x) => x.lo <= d.last[4]).length <= 3, autoZones(fonds, 'Complet').length <= 6, readsAsFund('GC=F'), readsAsFund('AI.PA')], [true, true, true, true, false]);
+  /* A floor at 150 that held three times before it gave way, two old tops: over a price of 100. */
+  const legs = [80, 120, 95, 160, 200, 151, 185, 152, 190, 150, 175, 100, 104], steps = legs.flatMap((a, i) => (i < legs.length - 1 ? Array.from({ length: 8 }, (_, k) => a + ((legs[i + 1] - a) * k) / 8) : [a, a]));
+  const weeks = steps.map((c, i): Row => [new Date(Date.UTC(2020, 0, 6) + i * 7 * 864e5).toISOString().slice(0, 10), c, c + 1, c - 1, c, 0]), floors = brokenFloors(weeks, 100), months = steps.map((c, i) => row(i, c, c + 1, c - 1, c));
+  eq('ancien soutien : trois rebonds au même prix, cassé depuis', [floors.length, floors[0]?.lo, floors[0]?.held], [1, 149, 3]);
+  eq('anciens plafonds : l’ancien soutien et le plus haut sommet toujours là', ceilings(months, weeks, 100, [], false).filter((z) => z.lo === 149 || z.hi === 200).length, 2);
+  eq('anciens plafonds : rien au-dessus d’un cours au plus haut', ceilings(months, weeks, 210, [], true), []);
+  eq('anciens plafonds : jamais sur une zone déjà là', ceilings(months, weeks, 100, [{ id: 'v0', src: 'v', lo: 115, hi: 160 }], true).some((z) => z.lo < 160), false);
   eq('unités : pas d’heures sans cours à l’heure', d.units, ['j', 's', 'm']);
   eq('tuiles : une par zone et par bande', longTiles(d, read, false).length, read.zones.length + read.lines.length);
   eq('tuiles du moment : support, résistance, ligne', shortTiles(d, 'j').length, 3);

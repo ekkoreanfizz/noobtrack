@@ -54,7 +54,7 @@ with sync_playwright() as p:
         pg.evaluate("(v)=>localStorage.setItem('fin-tracker-v2',v)", json.dumps(st)); pg.reload(); pg.wait_for_timeout(1500)
         # Watchlist
         pg.get_by_role('button',name='Mes titres').first.click(); pg.wait_for_timeout(2000)
-        w=pg.get_by_role('region',name='Ma watchlist')
+        pg.get_by_role('tab',name='Watchlist').click(); pg.wait_for_timeout(300); w=pg.get_by_role('region',name='Ma watchlist')
         res['watchlist : état vide utile']='Aucun titre suivi' in norm(w.inner_text())
         w.get_by_role('button',name='+ Suivre un titre').click(); pg.wait_for_timeout(200)
         w.get_by_role('combobox').fill('air'); pg.wait_for_timeout(900)
@@ -68,7 +68,7 @@ with sync_playwright() as p:
         pg.screenshot(path=f'{OUT}/v13_watchlist_fiche.png')
         pg.get_by_role('button',name='Fermer').click(); pg.wait_for_timeout(300)
         w.screenshot(path=f'{OUT}/v13_watchlist.png')
-        pg.reload(); pg.wait_for_timeout(1200); pg.get_by_role('button',name='Mes titres').first.click(); pg.wait_for_timeout(1500)
+        pg.reload(); pg.wait_for_timeout(1200); pg.get_by_role('button',name='Mes titres').first.click(); pg.get_by_role('tab',name='Watchlist').click(); pg.wait_for_timeout(1500)
         res['watchlist : gardée après rechargement']='Air Exemple' in norm(pg.get_by_role('region',name='Ma watchlist').inner_text())
         pg.get_by_role('button',name='Ne plus suivre Air Exemple').click(); pg.wait_for_timeout(300)
         res['watchlist : ✕ retire']='Aucun titre suivi' in norm(pg.get_by_role('region',name='Ma watchlist').inner_text())

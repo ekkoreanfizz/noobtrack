@@ -1,9 +1,8 @@
 import { useState } from 'react';
 import type { AppState } from '@/types';
-import type { WatchItem } from '@/watchlist';
+import { asLine, type WatchItem } from '@/watchlist';
 import type { PickedSecurity } from '@/components/TickerSearch';
 import LineSheetModal from '@/components/analysis/LineSheetModal';
-import { asLine } from '@/components/analysis/Watchlist';
 import { fetchPricesBatch } from '@/services/priceService';
 import { eur } from '@/format';
 
