@@ -13,6 +13,8 @@ export interface StatementOp {
   date: string;
   /** Text of the operation as printed (first line). */
   raw: string;
+  /** The lines printed under it (reason of a transfer…). Read to propose a category, not kept. */
+  detail?: string;
   /** Merchant or payee, cleaned ("CARTE 17/11/26 CARREFOUR ULIS CB*0938" → "CARREFOUR ULIS"). */
   label: string;
   kind: 'carte' | 'avoir' | 'virement' | 'prelevement' | 'autre';
@@ -21,7 +23,7 @@ export interface StatementOp {
 }
 
 export interface Statement {
-  bank: 'Boursobank';
+  bank: 'Boursobank' | 'Caisse d’Epargne';
   from?: string;
   to?: string;
   opening: number;
@@ -34,11 +36,11 @@ export interface Statement {
 
 const DATE = /^(\d{2})\/(\d{2})\/(\d{4})$/;
 const AMOUNT = /^\d{1,3}(?:[ .\u00a0\u202f]?\d{3})*,\d{2}$/;
-const toIso = (d: string) => { const m = DATE.exec(d.trim())!; return `${m[3]}-${m[2]}-${m[1]}`; };
+export const toIso = (d: string) => { const m = DATE.exec(d.trim())!; return `${m[3]}-${m[2]}-${m[1]}`; };
 const toNum = (s: string) => Number(s.replace(/[ .\u00a0\u202f]/g, '').replace(',', '.'));
 
 /** Groups the pieces of one page into lines (same height, within 2 points), left to right. */
-function linesOf(pieces: TextPiece[]): TextPiece[][] {
+export function linesOf(pieces: TextPiece[]): TextPiece[][] {
   const sorted = [...pieces].sort((a, b) => b.y - a.y || a.x - b.x);
   const lines: TextPiece[][] = [];
   for (const p of sorted) {
@@ -66,6 +68,12 @@ export function parseBoursoStatement(pieces: TextPiece[]): Statement {
   if (!/BOURSOBANK|Boursorama/i.test(all) || !/MOUVEMENTS EN EUR/.test(all)) {
     throw new StatementError('Ce fichier ne ressemble pas à un relevé de compte Boursobank.');
   }
+  // A savings account or a PEA has the same table: its transfers and interest are not a budget.
+  const top = pieces.find((p) => p.page === 1 && p.str.trim() === 'Débit');
+  const title = pieces.filter((p) => p.page === 1 && (!top || p.y > top.y)).map((p) => p.str).join(' ');
+  if (/Compte d.{1,3}pargne/i.test(title) || /P\.E\.A\b/.test(title)) {
+    throw new StatementError('C’est le relevé d’un livret ou d’un PEA. Ici, importe seulement celui de ton compte courant.');
+  }
   const period = /du (\d{2}\/\d{2}\/\d{4}) au (\d{2}\/\d{2}\/\d{4})/.exec(all);
   const ops: StatementOp[] = [];
   let opening: number | undefined;
@@ -85,20 +93,30 @@ export function parseBoursoStatement(pieces: TextPiece[]): Statement {
       const text = l.map((p) => p.str).join(' ');
       if (/SOLDE AU/.test(text)) { const a = amountOf(l); if (a) opening = signed(a); current = null; continue; }
       if (/Nouveau solde/.test(text)) {
-        const label = l.find((p) => /Nouveau solde/.test(p.str))!;
+        const label = l.find((p) => /Nouveau/.test(p.str)) ?? l[0];
         const a = pieces.find((p) => p.page === page && Math.abs(p.y - label.y) <= 3 && p.x > deb.x - 40 && AMOUNT.test(p.str.trim()));
         if (a) closing = signed(a);
         current = null;
         continue;
       }
+      // Above the table: the banner of the account, which also starts with a date.
+      if (l[0].y >= deb.y) continue;
       const first = l[0];
-      if (DATE.test(first.str.trim()) && first.x < deb.x / 4) {
+      // Printed close to each other, the date and the text come as one piece.
+      const start = /^(\d{2}\/\d{2}\/\d{4})(?:\s+(.*))?$/.exec(first.str.trim());
+      const words = l.filter((p) => p !== first && p.x < deb.x - 50 && !DATE.test(p.str.trim())).map((p) => p.str);
+      if (start && first.x < deb.x / 4) {
         const a = amountOf(l);
         if (!a) { current = null; continue; }
-        const raw = l.filter((p) => p !== first && p !== a && p.x < deb.x - 50 && !DATE.test(p.str.trim())).map((p) => p.str).join(' ').replace(/\s+/g, ' ').trim();
+        let raw = [start[2] ?? '', ...words].join(' ').replace(/\s+/g, ' ').trim();
+        // The value date can be stuck to the text too.
+        if (!l.some((p) => p !== first && DATE.test(p.str.trim()))) raw = raw.replace(/\s+\d{2}\/\d{2}\/\d{4}$/, '');
         const { label, kind } = cleanLabel(raw);
-        current = { date: toIso(first.str), raw, label, kind, amount: signed(a) };
+        current = { date: toIso(start[1]), raw, label, kind, amount: signed(a) };
         ops.push(current);
+      } else if (current) {
+        const more = [first.x < deb.x - 50 ? first.str : '', ...words].join(' ').trim();
+        if (more) current.detail = `${current.detail ?? ''} ${more}`.trim();
       }
     }
   }
@@ -147,7 +165,7 @@ export function proposeCategory(op: StatementOp, learned: Record<string, string>
   if (learned[k] && !(learned[k] === INCOME && op.amount < 0)) return learned[k];
   const up = op.label.toUpperCase();
   for (const [re, cat] of RULES) if (re.test(up)) return cat;
-  if (op.kind === 'virement') return op.amount > 0 && /\bSALAIRES?\b|\bPAIE\b|\bPAYE\b|REMUNERATION/.test(`${up} ${op.raw.toUpperCase()}`) ? INCOME : TRANSFER;
+  if (op.kind === 'virement') return op.amount > 0 && /\bSALAIRES?\b|\bPAIE\b|\bPAYE\b|REMUNERATION/.test(`${up} ${op.raw} ${op.detail ?? ''}`.toUpperCase()) ? INCOME : TRANSFER;
   return UNSORTED;
 }
 

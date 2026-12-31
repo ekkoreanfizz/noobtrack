@@ -2,10 +2,10 @@
 paths:
   - "src/components/{Budget,BudgetFlow,RealVsPlanned,StatementImport,Subscriptions,DebitChecks,Savings,SavingsYears,EmployeeSavings}.tsx"
   - "src/components/{budget,savings,employee}/**"
-  - "src/{budgetPlan,budgetReal,budgetYear,statementImport,subscriptions,debitChecks,reserve,savingsRules,employee,todos}.ts"
+  - "src/{budgetPlan,budgetReal,budgetYear,statementImport,statementBanks,subscriptions,debitChecks,reserve,savingsRules,employee,todos}.ts"
   - "server/statementsFolder.ts"
-  - "tests/logic/{v33,debits}.ts"
-  - "tests/e2e/{budget_janvier,debits}_ui.py"
+  - "tests/logic/{v33,debits,releves}.ts"
+  - "tests/e2e/{budget_janvier,debits,releves}_ui.py"
 ---
 # Budget et Épargne
 
@@ -17,7 +17,9 @@ paths:
   `MonthBars`, `PlanRows`, le reste en `FoldCard`. Tests : `tests/logic/v33.ts`.
 - Dépassement (choix d'Aubin, 30/12/2026) : bout rouge vif au bout de la barre et « +75 € » (`RealHero`, `RealVsPlanned`). Menu : « reste prévu » (mois en cours), différent du mois importé ouvert dans la page. Un crédit n'est jamais un abonnement.
 - `realMonth.saved` retire l'argent sorti d'un autre compte le même mois (`accountMoves`).
-- Relevé du compte courant Bourso : PDF texte, `statementImport.ts`. Virement reçu nommé salaire/paie/rémunération = Revenu.
+- Relevé du compte courant en PDF : `statementBanks.ts` (`parseStatement` reconnaît la banque), BoursoBank dans `statementImport.ts`, Caisse d'Epargne dans `statementBanks.ts` (montant signé, seuls les blocs « COMPTE DE DEPOT » sont lus).
+  Refusé si les opérations ne retombent pas sur le solde imprimé ; livret et PEA refusés. `raw` = première ligne seulement (clé des doublons, ne pas la changer), lignes du dessous dans `detail`.
+  Virement reçu nommé salaire/paie/rémunération = Revenu. Virement envoyé : hors dépenses, puis « C'est une dépense ? » dans `RealVsPlanned` (`sentToAsk`, `answerSent`), réponse retenue dans `merchantRules`. Tests : `tests/logic/releves.ts`, `tests/e2e/releves_ui.py`.
 - Abonnements : `subscriptions.ts` (`reviewSubscriptions` : hausse, nouveau, annuel qui revient, à résilier encore prélevé ; `subscriptionMarks`, `subscriptionSeen`), carte `Subscriptions.tsx` (coût par mois + alerte principale,
   « Voir le détail »), alerte dans « À faire » (`todos.ts`).
 - « Prélèvements à vérifier » : `debitChecks.ts` (`reviewDebits`, relevés des 62 derniers jours : même montant pris 2 ou 3 fois, premier prélèvement d'un nom, montant au moins doublé, gros paiement jamais vu), carte `DebitChecks.tsx`,

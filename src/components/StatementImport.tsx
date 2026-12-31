@@ -5,9 +5,10 @@ import { eur, uid } from '@/format';
 import { Modal } from '@/components/ui';
 import { getFixedCategories, getVariableCategories } from '@/defaults';
 import {
-  INCOME, TRANSFER, UNSORTED, merchantKey, opKey, parseBoursoStatement, proposeCategory, StatementError,
+  INCOME, TRANSFER, UNSORTED, merchantKey, opKey, proposeCategory, StatementError,
   type Statement, type TextPiece,
 } from '@/statementImport';
+import { parseStatement } from '@/statementBanks';
 
 const dateFr = (iso: string) => iso.split('-').reverse().join('/');
 
@@ -61,12 +62,14 @@ export default function StatementImport({ open, onClose, onSaved, state, set }: 
     setBusy(true);
     try {
       if (!/\.pdf$/i.test(file.name) && file.type !== 'application/pdf') throw new StatementError('Choisis le relevé au format PDF, tel que téléchargé depuis ta banque.');
-      const parsed = parseBoursoStatement(await readPdf(file));
+      const parsed = parseStatement(await readPdf(file));
       const known = new Set((state.realOps ?? []).map((o) => o.key));
       setSt(parsed);
       setRows(parsed.ops.map((op) => { const proposed = proposeCategory(op, state.merchantRules); return { op, proposed, category: proposed, dup: known.has(opKey(op)) }; }));
     } catch (e) {
-      setError(e instanceof StatementError ? e.message : 'Impossible de lire ce fichier. Est-ce bien un relevé de compte en PDF ?');
+      setError(e instanceof StatementError ? e.message
+        : (e as Error)?.name === 'PasswordException' ? 'Ce PDF est protégé par un mot de passe. Ouvre-le, enregistre une copie sans mot de passe, puis choisis cette copie.'
+        : 'Impossible de lire ce fichier. Est-ce bien un relevé de compte en PDF ?');
     } finally {
       setBusy(false);
     }
@@ -94,7 +97,7 @@ export default function StatementImport({ open, onClose, onSaved, state, set }: 
       <div className="flex flex-col gap-4">
         {!st && (
           <>
-            <p className="text-[13px] text-ink-muted">Relevé de compte courant Boursobank, en PDF (« Extrait de votre compte »). Le fichier est lu sur ton ordinateur : rien n’est envoyé.</p>
+            <p className="text-[13px] text-ink-muted">Relevé de compte courant BoursoBank ou Caisse d’Epargne, en PDF, tel que téléchargé depuis ta banque. Le fichier est lu sur ton ordinateur : rien n’est envoyé.</p>
             <label className={`flex cursor-pointer flex-col items-center gap-2 rounded-xl border border-dashed border-line-strong px-4 py-8 text-center hover:bg-bg-hover ${busy ? 'opacity-60' : ''}`}>
               <FileText className="h-6 w-6 text-ink-muted" />
               <span className="text-sm font-medium text-ink">{busy ? 'Lecture du relevé…' : 'Choisir le relevé PDF'}</span>
@@ -106,7 +109,7 @@ export default function StatementImport({ open, onClose, onSaved, state, set }: 
         {st && (
           <>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-sm font-medium text-ink">Relevé {st.from && st.to ? `du ${dateFr(st.from)} au ${dateFr(st.to)}` : ''} · Boursobank</span>
+              <span className="text-sm font-medium text-ink">Relevé {st.from && st.to ? `du ${dateFr(st.from)} au ${dateFr(st.to)}` : ''} · {st.bank === 'Boursobank' ? 'BoursoBank' : st.bank}</span>
               {st.balanced
                 ? <span className="num flex items-center gap-2 rounded-md bg-gain/10 px-2 py-1 text-[13px] text-gain"><Check className="h-4 w-4" />Solde vérifié : {eur(st.opening)} → {eur(st.closing)}</span>
                 : <span className="num rounded-md bg-accent-red/10 px-2 py-1 text-[13px] text-accent-red">Le relevé ne tombe pas juste ({eur(st.computedClosing)} au lieu de {eur(st.closing)}) : import refusé</span>}

@@ -48,6 +48,26 @@ export function lastImported(state: Pick<AppState, 'realOps'>, today = new Date(
   return ym ? { year: Number(ym.slice(0, 4)), month: Number(ym.slice(5)) - 1 } : null;
 }
 
+/** The largest payee paid by transfer that month and left out of the expenses, as long as the user has not said what it is (a rent?). */
+export function sentToAsk(state: AppState, ym: string): { label: string; amount: number; count: number } | null {
+  const by = new Map<string, { label: string; amount: number; count: number }>();
+  for (const o of state.realOps ?? []) {
+    const key = merchantKey(o.label);
+    if (!o.date.startsWith(ym) || o.amount >= 0 || o.category !== TRANSFER || state.merchantRules?.[key]) continue;
+    const s = by.get(key) ?? { label: o.label, amount: 0, count: 0 };
+    by.set(key, { ...s, amount: s.amount - o.amount, count: s.count + 1 });
+  }
+  return [...by.values()].sort((a, b) => b.amount - a.amount)[0] ?? null;
+}
+
+/** Answer to « C’est une dépense ? »: a category, or `TRANSFER` for the user's own accounts. Holds for every month and the next statements. */
+export function answerSent(state: AppState, label: string, category: string): AppState {
+  const key = merchantKey(label);
+  return { ...state,
+    realOps: (state.realOps ?? []).map((o) => (o.amount < 0 && o.category === TRANSFER && merchantKey(o.label) === key ? { ...o, category } : o)),
+    merchantRules: { ...(state.merchantRules ?? {}), [key]: category } };
+}
+
 /** « C’est un revenu »: every transfer received from that payee counts as income, and the next statements too. */
 export function countAsIncome(state: AppState, op: RealOp): AppState {
   const key = merchantKey(op.label);

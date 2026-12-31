@@ -5,6 +5,7 @@ import { eur, eur0 } from '@/format';
 import { RowMenu } from '@/components/ui';
 import { INCOME, TRANSFER, UNSORTED, merchantKey } from '@/statementImport';
 import TipLines, { byLabel } from '@/components/TipLines';
+import { answerSent, sentToAsk } from '@/budgetReal';
 import { spotIn, type BubbleSpot } from '@/components/LinesBubble';
 import { opCategories } from '@/components/StatementImport';
 
@@ -33,6 +34,7 @@ export default function RealVsPlanned({ state, set, ym, planned, onImport }: {
       || (/^\d+(\.\d+)?$/.test(n) && Math.abs(o.amount).toFixed(2).includes(n))).sort((a, b) => b.date.localeCompare(a.date));
   })();
   const cats = opCategories(state);
+  const ask = sentToAsk(state, ym);
 
   const real = new Map<string, number>();
   for (const o of ops) if (o.category !== INCOME && o.category !== TRANSFER) real.set(o.category, (real.get(o.category) ?? 0) - o.amount);
@@ -62,6 +64,16 @@ export default function RealVsPlanned({ state, set, ym, planned, onImport }: {
         <p className="mt-2 text-[13px] text-ink-muted">Importe le relevé PDF de ton compte courant pour comparer tes vraies dépenses du mois à ce que tu avais prévu.</p>
       ) : (
         <>
+          {ask && (
+            <div role="group" aria-label="Virement envoyé à classer" title="Pour l’instant, pas compté dans tes dépenses" className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-line bg-bg-hover px-3 py-2 text-[13px]">
+              <span className="num min-w-0 flex-1 text-ink">{ask.count > 1 ? `${ask.count} virements envoyés` : 'Virement envoyé'} à <b className="font-medium">{ask.label}</b>, {eur(ask.amount)} : c’est une dépense, comme un loyer ?</span>
+              <select aria-label="Oui, c’est une dépense" value="" onChange={(e) => { const c = e.target.value; set((p) => answerSent(p, ask.label, c)); }} className="rounded-md border border-line bg-bg-input px-2 py-1 text-[12.5px] text-ink">
+                <option value="" disabled>Oui, la ranger dans…</option>
+                {cats.filter((c) => ![INCOME, TRANSFER, UNSORTED].includes(c)).map((c) => <option key={c} value={c}>{c}</option>)}
+              </select>
+              <button type="button" onClick={() => set((p) => answerSent(p, ask.label, TRANSFER))} title="Ce virement restera en dehors des dépenses, sur les prochains relevés aussi" className="btn-ghost !px-3 !py-1 text-[12.5px]">Non, ne pas le compter</button>
+            </div>
+          )}
           <div className="relative" onMouseLeave={() => setTip(null)}>
           <div className={`mt-3 space-y-0.5 ${rows.length > 5 ? 'lg:columns-2 lg:gap-12 [&>*]:break-inside-avoid' : ''}`}>
             {rows.map((x) => {
