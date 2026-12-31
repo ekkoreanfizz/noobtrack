@@ -16,7 +16,7 @@ with sync_playwright() as p:
     pg.route('**/api/stock-quotes', lambda r: r.fulfill(json={'quotes': [{'ticker': t, 'price': 75, 'changePercent': 1.2, 'resolvedSymbol': t, 'marketTime': '2026-12-24T12:35:00Z', 'currency': 'EUR'} for t in (json.loads(r.request.post_data).get('tickers') or []) + (json.loads(r.request.post_data).get('nativeTickers') or [])]}))
     pg.route('**/api/search', lambda r: r.fulfill(json={'results': [{'symbol': 'ZZZ.PA', 'name': 'Société Exemple', 'type': 'Action'}]}))
     shot = lambda n, el=None: SHOT and (el or pg).screenshot(path=f'{SHOT}/{n}.png')
-    menu = lambda n: (pg.locator('aside nav button').filter(has=pg.locator(f'span:text-is("{n}")')).click(), pg.wait_for_timeout(900))
+    menu = lambda n: (pg.locator('aside nav button').filter(has=pg.locator(f'span:text-is("{n}")')).click(), pg.wait_for_timeout(300), pg.wait_for_function("!document.querySelector('main').innerText.includes('Chargement…')"), pg.wait_for_timeout(600))  # the first opening of a page can take over a second here
     main = lambda: norm(pg.locator('main').inner_text())
     # Premier lancement : le guide seul, sans rangée de « 0 € »
     pg.goto('http://localhost:5173/'); pg.wait_for_timeout(500); pg.evaluate('localStorage.clear()'); pg.reload(); pg.wait_for_timeout(900)
