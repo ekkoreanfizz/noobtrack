@@ -35,3 +35,4 @@ paths:
 - Écrits par Claude à partir de la vraie transcription (bouton « Afficher la transcription » de YouTube, dans le navigateur de l'appli Claude sur le PC d'Aubin), avec nos mots, la minute de chaque point, `symbol` = graphique,
   `titles` = ce qu'il dit de chaque titre (`text`, relié par la minute), et la liste elle-même si le sommaire n'en nomme pas (symboles vérifiés sur Yahoo).
 - Lus sur GitHub `main` par `/api/resumes` (`server/summaries.ts`) : pousser ce seul fichier sur `main` met l'appli à jour sans nouvelle version. Ne jamais y mettre la transcription elle-même.
+- Vidéo hebdomadaire « ETFs » de Tradosaure (`channel` « Tradosaure ») : son sommaire ne nomme aucun ETF. Relire le nom de chaque ETF à l'écran (barre du haut du graphique), la transcription ne suffit pas (« produits de base » = consommation de base) ; `index` = l'indice suivi, en toutes lettres.

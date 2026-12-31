@@ -510,5 +510,201 @@
     "text": "Elles résistent bien. Les moyennes ne sont pas encore à acheter selon lui."
    }
   ]
+ },
+ {
+  "id": "RnhEf8S5wGY",
+  "date": "2026-12-25",
+  "channel": "Tradosaure",
+  "title": "ETFs : 2027, l’envol ?",
+  "short": "Ses ETF ont rebondi : aucun de ceux qu’il garde en cœur de portefeuille n’est revenu dans la zone où il renforce.",
+  "points": [
+   {
+    "theme": "ETF",
+    "time": "1:09",
+    "at": 69,
+    "name": "Sa méthode",
+    "text": "Il investit une somme fixe chaque mois, et garde une partie de l’argent pour les replis vers ses zones."
+   },
+   {
+    "theme": "ETF",
+    "time": "5:14",
+    "at": 314,
+    "name": "ETF satellites",
+    "text": "Ceux-là s’achètent et se revendent : tous ceux de sa liste sont encore en hausse."
+   }
+  ],
+  "titles": [
+   {
+    "time": "0:24",
+    "at": 24,
+    "label": "Amundi MSCI World Swap (CW8)",
+    "symbol": "CW8.PA",
+    "text": "Il attend un retour vers 680 à 695 € pour renforcer.",
+    "index": "MSCI World"
+   },
+   {
+    "time": "0:53",
+    "at": 53,
+    "label": "iShares MSCI ACWI",
+    "symbol": "IUSQ.DE",
+    "text": "Il attend un retour vers 105 à 108 € pour renforcer.",
+    "index": "MSCI ACWI"
+   },
+   {
+    "time": "1:39",
+    "at": 99,
+    "label": "Xtrackers MSCI World Quality",
+    "symbol": "XDEQ.DE",
+    "text": "Il était encore dans sa zone la semaine d’avant, il en est sorti.",
+    "index": "MSCI World Quality"
+   },
+   {
+    "time": "1:56",
+    "at": 116,
+    "label": "iShares MSCI World Momentum",
+    "symbol": "IS3R.DE",
+    "text": "Il attend un retour vers 78 à 86 € pour renforcer.",
+    "index": "MSCI World Momentum"
+   },
+   {
+    "time": "2:12",
+    "at": 132,
+    "label": "S&P 500",
+    "symbol": "^GSPC",
+    "text": "L’indice a rebondi sur sa zone, 6 300 à 6 900 points, et revient vers ses plus hauts.",
+    "index": "S&P 500"
+   },
+   {
+    "time": "2:56",
+    "at": 176,
+    "label": "S&P 500 à poids égaux",
+    "symbol": "XDEW.DE",
+    "text": "Même rebond, sur sa zone de 107 à 111 €.",
+    "index": "S&P 500 Equal Weight"
+   },
+   {
+    "time": "3:28",
+    "at": 208,
+    "label": "Nasdaq 100",
+    "symbol": "^NDX",
+    "text": "Il a rebondi il y a un mois vers 25 000 points.",
+    "index": "Nasdaq 100"
+   },
+   {
+    "time": "3:48",
+    "at": 228,
+    "label": "STOXX Europe 600",
+    "symbol": "^STOXX",
+    "text": "Il attend un retour vers 620 à 640 points pour renforcer.",
+    "index": "STOXX Europe 600"
+   },
+   {
+    "time": "4:12",
+    "at": 252,
+    "label": "Euro Stoxx 50",
+    "symbol": "^STOXX50E",
+    "text": "L’indice n’est plus dans sa zone.",
+    "index": "Euro Stoxx 50"
+   },
+   {
+    "time": "4:42",
+    "at": 282,
+    "label": "iShares Core MSCI EMU",
+    "symbol": "CEMU.AS",
+    "text": "Il attend un retour vers 205 à 230 € : le cours s’en est approché, sans y revenir.",
+    "index": "MSCI EMU"
+   },
+   {
+    "time": "5:30",
+    "at": 330,
+    "label": "Amundi PEA Eau",
+    "symbol": "AWAT.PA",
+    "text": "Toujours en hausse, après une petite pause."
+   },
+   {
+    "time": "5:55",
+    "at": 355,
+    "label": "STOXX Europe 600 Conso. de base",
+    "symbol": "FOO.PA",
+    "text": "En hausse depuis environ un mois.",
+    "index": "STOXX Europe 600 Consumer Staples"
+   },
+   {
+    "time": "6:10",
+    "at": 370,
+    "label": "Amundi PEA Inde",
+    "symbol": "PINR.PA",
+    "text": "Petit recul cette semaine, mais toujours en hausse.",
+    "index": "MSCI India"
+   },
+   {
+    "time": "6:26",
+    "at": 386,
+    "label": "Santé mondiale",
+    "symbol": "HLTW.PA",
+    "text": "Toujours en hausse.",
+    "index": "MSCI World Health Care"
+   },
+   {
+    "time": "6:41",
+    "at": 401,
+    "label": "iShares Digital Security",
+    "symbol": "L0CK.DE",
+    "text": "À son plus haut historique."
+   },
+   {
+    "time": "7:04",
+    "at": 424,
+    "label": "MSCI EMU High Dividend",
+    "symbol": "CD8.PA",
+    "text": "Déjà revenu sur ses plus hauts.",
+    "index": "MSCI EMU High Dividend"
+   },
+   {
+    "time": "7:20",
+    "at": 440,
+    "label": "iShares Ageing Population",
+    "symbol": "2B77.DE",
+    "text": "Toujours en hausse, avec un joli rebond."
+   },
+   {
+    "time": "7:33",
+    "at": 453,
+    "label": "VanEck Video Gaming and eSports",
+    "symbol": "ESP0.DE",
+    "text": "Au plus haut depuis six mois."
+   },
+   {
+    "time": "7:48",
+    "at": 468,
+    "label": "Amundi Global Sport and eSport",
+    "symbol": "MILL.PA",
+    "text": "À son plus haut historique."
+   },
+   {
+    "time": "8:07",
+    "at": 487,
+    "label": "Santé européenne",
+    "symbol": "HLT.PA",
+    "text": "En hausse depuis environ deux mois.",
+    "index": "STOXX Europe 600 Healthcare"
+   },
+   {
+    "time": "8:18",
+    "at": 498,
+    "label": "S&P Euro Dividend Aristocrats",
+    "symbol": "EUDV.PA",
+    "text": "À son plus haut historique.",
+    "index": "S&P Euro Dividend Aristocrats"
+   },
+   {
+    "time": "8:28",
+    "at": 508,
+    "label": "Assurance européenne",
+    "symbol": "INS.PA",
+    "text": "En hausse depuis plusieurs mois, à un nouveau record.",
+    "index": "STOXX Europe 600 Insurance"
+   }
+  ]
  }
 ]
