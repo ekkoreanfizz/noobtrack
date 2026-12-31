@@ -74,7 +74,7 @@ export default function TaxHero({ year, income, final, without, saved, tmi, with
               <div className="text-[13px] text-[#e9dccd]">Ton revenu, part par part · après abattement{abattement}{saved > 0.5 ? ', avant PER' : ''}</div>
               <div className="num my-auto flex gap-1">
                 {rows.map((b) => (
-                  <div key={b.rate} className="min-w-[120px]" style={{ flex: `${b.taxable} 1 0` }} title={b.to ? `De ${eur0(b.from * bracketParts)} à ${eur0(b.to * bracketParts)}` : `Au-delà de ${eur0(b.from * bracketParts)}`}>
+                  <div key={b.rate} className="min-w-0" style={{ flex: `${b.taxable} 1 0`, minWidth: 'min(120px, 18%)' }} title={b.to ? `De ${eur0(b.from * bracketParts)} à ${eur0(b.to * bracketParts)}` : `Au-delà de ${eur0(b.from * bracketParts)}`}>
                     <div className="grid h-14 place-items-center rounded-lg text-[14px] font-semibold" style={{ background: SHADE[b.rate] ?? SHADE[30], color: b.rate >= 30 ? 'rgb(var(--band-1))' : undefined }}>{b.rate}{'\u00a0'}%</div>
                     <div className="mt-2 text-[13px]">{eur0(b.taxable)}</div>
                     <div className="text-[13px] font-medium">{b.tax > 0.5 ? `${eur0(b.tax)} d’impôt` : 'pas d’impôt'}</div>
