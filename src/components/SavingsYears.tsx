@@ -1,4 +1,5 @@
 import type { SavingsAccount, SavingsDeposit } from '@/types';
+import { earningBalance, interestOfYear, notedInterest } from '@/livretInterest';
 import { eur0, fr } from '@/format';
 
 /**
@@ -18,11 +19,14 @@ export default function SavingsYears({ accounts, deposits }: { accounts: Savings
       const moves = deposits.filter((d) => d.accountId === a.id);
       paid += moves.filter((d) => !d.interest && d.date.startsWith(String(y))).reduce((s, d) => s + d.amount, 0);
       const balanceAt = (m: string) => a.balance - moves.filter((d) => d.date.slice(0, 7) > m).reduce((s, d) => s + d.amount, 0);
-      for (let mo = 1; mo <= 12; mo++) {
+      // A finished year: what the bank paid when it is noted, else the real calculation (rates of each date, by fortnight).
+      const known = y < thisYear ? (notedInterest(a.id, deposits, y)?.amount ?? interestOfYear(a, deposits, y)?.amount) : undefined;
+      if (known !== undefined) interest += known;
+      else for (let mo = 1; mo <= 12; mo++) {
         const m = `${y}-${String(mo).padStart(2, '0')}`;
         if (m > thisMonth) break;
         const b = Math.max(0, balanceAt(m));
-        interest += ((a.ceiling > 0 ? Math.min(b, a.ceiling) : b) * a.rate) / 100 / 12;
+        interest += (earningBalance(a, b) * a.rate) / 100 / 12;
       }
       end += Math.max(0, balanceAt(y === thisYear ? thisMonth : `${y}-12`));
     }

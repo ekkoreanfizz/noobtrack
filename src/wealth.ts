@@ -1,3 +1,4 @@
+import { earningBalance } from '@/livretInterest';
 import { employeeOut, employeeTotal } from '@/employee';
 import type { AppState, RealEstateAsset } from '@/types';
 import { portfolioTotals } from '@/positions';
@@ -22,8 +23,7 @@ export function wealthTotals(state: AppState, _year?: number) {
   const otherDebt = (state.loans ?? []).reduce((s, l) => s + (l.remainingCredit || 0), 0);
   const netWorth = savingsTotal + pf.totalValue + employeeSavingsTotal + realEstateNet + valuablesTotal - otherDebt;
   const savingsInterest = state.savingsAccounts.reduce((sum, a) => {
-    const eff = a.ceiling > 0 ? Math.min(a.balance, a.ceiling) : a.balance;
-    return sum + (eff * a.rate) / 100;
+    return sum + (earningBalance(a, a.balance) * a.rate) / 100;
   }, 0);
   const ownCost = state.realEstateAssets.filter((a) => !isRental(a)).reduce((s, a) => s + monthlyCost(a), 0);
   const rentalCashFlow = state.realEstateAssets.filter(isRental).reduce((s, a) => s + (a.monthlyRent || 0) - monthlyCost(a), 0);

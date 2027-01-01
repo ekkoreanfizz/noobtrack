@@ -2,7 +2,7 @@
 paths:
   - "src/components/{Budget,BudgetFlow,RealVsPlanned,StatementImport,Subscriptions,DebitChecks,Savings,SavingsYears,EmployeeSavings}.tsx"
   - "src/components/{budget,savings,employee}/**"
-  - "src/{budgetPlan,budgetReal,budgetYear,statementImport,statementBanks,statementCsv,statementKnown,subscriptions,debitChecks,reserve,savingsRules,employee,todos}.ts"
+  - "src/{budgetPlan,budgetReal,budgetYear,statementImport,statementBanks,statementCsv,statementKnown,subscriptions,debitChecks,reserve,savingsRules,livretInterest,employee,todos}.ts"
   - "server/statementsFolder.ts"
   - "tests/logic/{v33,debits,releves,releves_csv}.ts"
   - "tests/e2e/{budget_janvier,debits,releves}_ui.py"
@@ -35,6 +35,8 @@ paths:
 - Bandeau d'Épargne : montant et % par livret, un par ligne (choix d'Aubin).
 - Bandeaux `savings/SavingsHero`, `employee/EmployeeHero`. Mouvements par livret/plan (`savings/AccountDetail`, `employee/PlanMoves`). `savings/QuickMove.tsx` note un versement sur la carte du livret,
   `MoveModal` ne sert plus qu'aux intérêts et aux anciens mouvements, moyenne `paidPerMonth`.
+- Intérêts d'une année finie : `livretInterest.ts` (24 quinzaines, taux de chaque date, Livret A, LDDS et LEP seulement ; historique dans `taux.json`, `livrets.history`, à compléter à chaque changement de taux), carte `savings/InterestCard` de janvier à mars,
+  enlevée une fois les intérêts notés (mouvement `interest` daté du 31 décembre). Ces trois livrets rapportent aussi au-dessus du plafond (`earningBalance`). Tests : `tests/logic/interets.ts`, `tests/e2e/interets_ui.py`.
 - Supprimer un livret ou un compte vidé garde ses mouvements et ses ordres (`closedAccounts.ts`) : un ordre peut donc viser un compte qui n'existe plus. Avec de l'argent dedans, tout part.
 - `owned` (mouvement de livret ou dépôt sur un compte) = argent déjà à lui (vente d'un bien…), mis à la main par le menu « ⋯ » : dans le solde, jamais dans « mis de côté ». Ne pas le mettre sur un virement entre deux comptes suivis : le retrait est déjà déduit. Argent sorti de l'épargne salariale : déduit par `employeeOut`.
 - Dates notées : `isoLocal()`, jamais `toISOString()` (la veille entre minuit et 1 h).

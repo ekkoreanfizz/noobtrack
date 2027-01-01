@@ -145,6 +145,12 @@
       "ceiling": 15300,
       "since": "2026-08-01"
     },
+    "history": {
+      "livretA": [["2025-08-01", 1.7], ["2026-02-01", 1.5], ["2026-08-01", 1.7]],
+      "ldds": [["2025-08-01", 1.7], ["2026-02-01", 1.5], ["2026-08-01", 1.7]],
+      "lep": [["2025-08-01", 2.7], ["2026-02-01", 2.5], ["2026-08-01", 2.5]],
+      "source": "Banque de France, rapport 2025 sur l'épargne réglementée, annexe 4 ; service-public.gouv.fr, actualité A15818"
+    },
     "nextRevision": "2027-02-01",
     "source": "info.gouv.fr, 31 juillet 2026",
     "url": "https://www.info.gouv.fr/actualite/augmentation-du-taux-du-livret-a-a-compter-du-1er-aout-2026"
