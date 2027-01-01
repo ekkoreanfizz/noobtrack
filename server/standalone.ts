@@ -228,7 +228,11 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
       void _u; void _s;
       return send(res, 200, JSON.stringify(info));
     }
-    if (req.method === 'POST') return send(res, 200, JSON.stringify(await applyUpdate(VERSION, log)));
+    if (req.method === 'POST') {
+      let code: unknown;
+      try { code = (JSON.parse(await readBody(req, MAX_API_BODY)) as { code?: unknown } | null)?.code; } catch { /* no code: refused below */ }
+      return send(res, 200, JSON.stringify(await applyUpdate(VERSION, code, log)));
+    }
     return send(res, 405, JSON.stringify({ error: 'method not allowed' }));
   }
 

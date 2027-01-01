@@ -1,4 +1,4 @@
-"""Mise à jour en un clic, du vrai serveur jusqu'au redémarrage : barre d'avancée, connexion coupée, fichier contrôlé et remplacé, page rechargée.
+"""Mise à jour, du vrai serveur jusqu'au redémarrage : code de la version, GitHub piraté, barre d'avancée, connexion coupée, fichier contrôlé et remplacé, page rechargée.
 GitHub est joué ici, et Windows par un petit script (le nouveau « Noobtrack.exe » est un script qui lance le serveur en version 9.9.9).
 Usage : python3 tests/e2e/run.py maj (prépare /tmp/coffre), ou seul une fois /tmp/coffre prêt."""
 import hashlib, json, os, subprocess, tempfile, threading, time, urllib.request
@@ -15,19 +15,25 @@ def bundle(version, to): subprocess.run(['npx', 'esbuild', 'server/standalone.ts
 here = json.load(open(f'{ROOT}/package.json'))['version']; bundle(here, 'avant.cjs'); bundle('9.9.9', 'apres.cjs')
 
 NEW = b'#!/bin/sh\nshift\necho $$ > ' + f'{DIR}/pid'.encode() + b'\nexec node /tmp/coffre/apres.cjs "$@"\nexit\n' + b'#' * 6_000_000
-mode = 'coupe'
+EVIL = NEW.replace(b'#' * 50, b'pirate' * 8 + b'##', 1)  # another .exe, published with its own fingerprint
+letters = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'
+def code(exe):
+    n = int(hashlib.sha256(exe).hexdigest()[:20], 16); s = ''.join(letters[n >> 5 * (15 - i) & 31] for i in range(16)); return '-'.join(s[i:i + 4] for i in range(0, 16, 4))
+mode = 'pirate'; served = 0
 class Hub(BaseHTTPRequestHandler):
     def log_message(self, *a): pass
     def do_GET(self):
+        global served
         if self.path == '/latest':
-            sha = '0' * 64 if mode == 'faux' else hashlib.sha256(NEW).hexdigest()
-            b = json.dumps({'tag_name': 'v9.9.9', 'body': f'- Nouveauté A\n\nSHA-256 : {sha}', 'assets': [{'name': 'Noobtrack.exe', 'size': len(NEW), 'browser_download_url': f'http://localhost:{HUB}/exe'}]}).encode()
+            sha = hashlib.sha256(EVIL if mode == 'pirate' else NEW).hexdigest()
+            b = json.dumps({'tag_name': 'v9.9.9', 'body': f'- Nouveauté A\n- Code de la version : {code(EVIL)}\n\nSHA-256 : {sha}', 'assets': [{'name': 'Noobtrack.exe', 'size': len(NEW), 'browser_download_url': f'http://localhost:{HUB}/exe'}]}).encode()
             self.send_response(200); self.send_header('Content-Length', str(len(b))); self.end_headers(); self.wfile.write(b); return
+        served += 1; data = EVIL if mode in ('pirate', 'faux') else NEW
         self.send_response(200); self.send_header('Content-Length', str(len(NEW))); self.end_headers()
         step = len(NEW) // 20
         for i in range(0, len(NEW), step):
             if mode == 'coupe' and i > len(NEW) * .4: self.connection.close(); return
-            try: self.wfile.write(NEW[i:i + step])
+            try: self.wfile.write(data[i:i + step])
             except OSError: return  # the app hung up
             time.sleep(0.02 if mode == 'faux' else 0.2)
 hub = ThreadingHTTPServer(('127.0.0.1', HUB), Hub); hub.daemon_threads = True; threading.Thread(target=hub.serve_forever, daemon=True).start()
@@ -63,7 +69,15 @@ try:
                 time.sleep(0.05)
             raise SystemExit(f'KO attendu : {js}')
         seen = lambda: [int(t.split('\u00a0')[0]) for t in pg.evaluate('__vu') if '%' in t]
-        pg.get_by_role('button', name='Installer', exact=True).click(); pg.get_by_role('button', name='Réessayer', exact=True).wait_for()
+        install, again, box = pg.get_by_role('button', name='Installer', exact=True), pg.get_by_role('button', name='Réessayer', exact=True), pg.get_by_label('Code de la version 9.9.9')
+        install.click(); box.wait_for(); ok('code : demandé avant d’installer', install.is_disabled() and not served)
+        pg.wait_for_timeout(300); pg.screenshot(path=f'{OUT}/maj_code.png')
+        box.fill(code(NEW)); install.click(); again.wait_for(); pg.wait_for_timeout(300); pg.screenshot(path=f'{OUT}/maj_refus.png')
+        ok('GitHub piraté : la fausse version est refusée, sans même être téléchargée', 'ce code n’est pas celui de cette version' in pg.inner_text('body') and not served and open(exe).read() == 'ancien')
+        r = [pg.evaluate("(b)=>fetch('/api/update',{method:'POST',body:b}).then(r=>r.json())", b) for b in ('', '{}', 'null', '{"code":["x"]}')]
+        ok('sans code : refusé par le serveur aussi', all(not x['ok'] and 'code' in x['error'] for x in r) and not served, r)
+        mode = 'coupe'; again.click(); pg.get_by_text('le téléchargement s’est interrompu').wait_for()
+        ok('coupée : le code reste écrit', box.input_value() == code(NEW))
         s = seen(); ok('coupée : la barre avançait, puis le motif et « Réessayer »', 10 < max(s) < 60 and 'Pas installée : le téléchargement s’est interrompu' in pg.inner_text('body') and not bar.count(), s)
         ok('coupée : rien n’est remplacé', open(exe).read() == 'ancien' and not os.path.exists(f'{DIR}/Noobtrack-nouveau.exe'))
         mode = 'faux'; pg.get_by_role('button', name='Réessayer', exact=True).click(); pg.get_by_text('empreinte SHA-256').wait_for()

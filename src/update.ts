@@ -37,18 +37,18 @@ function followProgress(): () => void {
 }
 
 /**
- * Installs the new version: the app downloads it, checks it, swaps the .exe and restarts. The page
+ * Installs the new version, once its code is given: the app downloads it, checks it, swaps the .exe and restarts. The page
  * then waits for the new one to answer and reloads.
  */
-export async function installUpdate(): Promise<{ ok: boolean; error?: string }> {
+export async function installUpdate(code: string): Promise<{ ok: boolean; error?: string }> {
   setStage({ step: 'download', got: 0, size: 0 });
   const stop = followProgress();
-  try { return await installAndWait(stop); } finally { stop(); setStage(null); }
+  try { return await installAndWait(code, stop); } finally { stop(); setStage(null); }
 }
 
-async function installAndWait(stop: () => void): Promise<{ ok: boolean; error?: string }> {
+async function installAndWait(code: string, stop: () => void): Promise<{ ok: boolean; error?: string }> {
   let res: { ok: boolean; error?: string };
-  try { res = await (await fetch('/api/update', { method: 'POST' })).json(); } catch { return { ok: false, error: 'l’appli ne répond plus. Ferme-la, rouvre-la, puis réessaie' }; }
+  try { res = await (await fetch('/api/update', { method: 'POST', body: JSON.stringify({ code }) })).json(); } catch { return { ok: false, error: 'l’appli ne répond plus. Ferme-la, rouvre-la, puis réessaie' }; }
   if (!res.ok) return res;
   stop();
   setStage({ step: 'restart', got: 0, size: 0 });

@@ -28,7 +28,7 @@ paths:
 
 ## Serveur et mise à jour
 - `server/standalone.ts` : port 5173, s'arrête 3 min après la fermeture de la fenêtre. Règle de sécurité `PROTECT` : la page ne contacte que l'appli et le lecteur YouTube → tout nouveau site passe par une API de `server/`.
-- `server/update.ts` : `download` abandonne si la connexion coupe ou se tait 30 s, bouton « Réessayer ». Pas de signature de mise à jour : sa clé serait dans le même compte GitHub, donc sans effet si le compte est volé.
+- `server/update.ts` : `download` abandonne si la connexion coupe ou se tait 30 s, bouton « Réessayer ». Code de la version (`versionCode.ts`, `UpdateCode`) : tiré de l'empreinte de l'exe et donné par Claude dans le projet d'Aubin, hors de GitHub ; un compte GitHub volé ne suffit donc pas à faire installer un faux exe. Le code n'est pas secret : c'est l'endroit où il est lu qui compte.
   Déroulé de la mise à jour : voir « Publier une version » dans `CLAUDE.md`.
 - Avancée (choix d'Aubin : une ligne et une barre, pas d'étapes, pas de page) : `GET /api/update/avancee` (octets écrits, lus par la page toutes les 0,4 s), `useUpdateStage` partagé entre `UpdateBanner` et `UpdateCard`, dessin `UpdateProgress`.
   Pourcentage pour le téléchargement seulement, puis « Installation… », « Redémarrage… ». Test de bout en bout avec un faux GitHub : `tests/e2e/maj_ui.py`, à passer à chaque changement de `server/update.ts`.

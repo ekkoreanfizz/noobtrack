@@ -4,11 +4,12 @@ import https from 'node:https';
 import crypto from 'node:crypto';
 import { pipeline } from 'node:stream';
 import { spawn } from 'node:child_process';
+import { isCodeOf } from './versionCode';
 
 /**
  * One-click update of Noobtrack.exe from the GitHub releases of the project. A release carries the
  * new Noobtrack.exe and, in its notes, the file's SHA-256: the download is checked against it before
- * anything is replaced. Windows lets a running .exe be renamed (not overwritten): the old one becomes
+ * anything is replaced. Both are on GitHub, so the person also gives the version's code, received elsewhere (versionCode.ts). Windows lets a running .exe be renamed (not overwritten): the old one becomes
  * Noobtrack-ancien.exe, the new one takes its name and is started, the old one is removed at the next start.
  */
 export const REPO = 'ekkoreanfizz/noobtrack';
@@ -97,21 +98,22 @@ export function updateProgress(): { step: 'download' | 'install'; got: number; s
 }
 
 /** One installation at a time, even asked from two places. */
-export function applyUpdate(current: string, log: (m: string) => void) {
+export function applyUpdate(current: string, code: unknown, log: (m: string) => void) {
   if (!running) {
     coming = { file: null, size: 0 };
-    running = install(current, log).finally(() => { running = null; coming = null; });
+    running = install(current, code, log).finally(() => { running = null; coming = null; });
   }
   return running;
 }
 
 /** Downloads, checks and swaps the .exe, then starts the new one. Only from the packaged .exe on Windows. */
-async function install(current: string, log: (m: string) => void): Promise<{ ok: boolean; error?: string }> {
+async function install(current: string, code: unknown, log: (m: string) => void): Promise<{ ok: boolean; error?: string }> {
   const exe = process.execPath;
   if (!(process as unknown as { pkg?: unknown }).pkg || process.platform !== 'win32') return { ok: false, error: 'mise à jour possible seulement depuis Noobtrack.exe sous Windows' };
   const info = await checkUpdate(current);
   if (!info.available || !info.url) return { ok: false, error: info.error ?? 'pas de nouvelle version' };
   if (!info.sha) return { ok: false, error: 'la version publiée n’indique pas son empreinte SHA-256 : mise à jour refusée' };
+  if (!isCodeOf(code, info.sha)) { log(`mise à jour ${info.latest} refusée : code faux`); return { ok: false, error: 'ce code n’est pas celui de cette version. Recopie-le depuis ton projet ; s’il est encore refusé, n’installe rien et préviens Claude' }; }
   const dir = path.dirname(exe);
   const tmp = path.join(dir, 'Noobtrack-nouveau.exe');
   try {

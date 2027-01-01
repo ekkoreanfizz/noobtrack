@@ -22,13 +22,15 @@ Utilisateur : Aubin, sur un PC Windows (le dossier `donnees` à côté de son ex
   `tests/e2e/seed.py` remplit des données d'exemple (fictives).
 - Exe : `npm run exe` → `release/Noobtrack.exe` (sans console, sous-système GUI patché dans `scripts/make-exe.mjs`).
 
-## Publier une version (mise à jour en un clic)
+## Publier une version
 1. Monter `version` dans `package.json` et écrire les nouveautés dans `NOUVEAUTES.md` (affichées dans l'appli).
 2. Commit + `git -c push.negotiate=true push origin HEAD:main`.
 3. GitHub Actions (`.github/workflows/release.yml`) fabrique l'exe et crée la release `vX.Y.Z` avec le SHA-256
    dans les notes (~2 min 30). Le dépôt `ekkoreanfizz/noobtrack` est public : rien de personnel dedans.
    Pousser un tag ou créer une release depuis la session est bloqué : passer par ce workflow.
-- L'appli (`server/update.ts`) vérifie la release, télécharge, contrôle le SHA-256, renomme l'exe en
+4. `node scripts/code-version.mjs X.Y.Z` : lire la liste des commits depuis la version d'avant. Tous connus et voulus → donner à Aubin, dans son projet, le code affiché (l'appli le demande pour installer).
+   Un commit inconnu → ne pas donner le code, le prévenir. Ne jamais écrire ce code sur GitHub ni dans `NOUVEAUTES.md`.
+- L'appli (`server/update.ts`) vérifie la release et le code, télécharge, contrôle le SHA-256, renomme l'exe en
   `Noobtrack-ancien.exe`, met le nouveau, relance avec `spawn(exe, [process.argv[1], '--apres-maj'])`
   (avec pkg, l'entrée de l'appli doit être le 1er argument, sinon l'exe démarre en Node nu).
 - Fin de message de commit : les lignes données par la session (`Co-Authored-By`, `Claude-Session`).
