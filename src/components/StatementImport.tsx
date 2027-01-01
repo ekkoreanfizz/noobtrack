@@ -9,7 +9,7 @@ import {
   type Statement, type TextPiece,
 } from '@/statementImport';
 import { parseStatement } from '@/statementBanks';
-import { decodeCsv, parseCsvStatement } from '@/statementCsv';
+import { csvFromZip, decodeCsv, parseCsvStatement } from '@/statementCsv';
 import { findKnown, type Known } from '@/statementKnown';
 
 const dateFr = (iso: string) => iso.split('-').reverse().join('/');
@@ -63,10 +63,9 @@ export default function StatementImport({ open, onClose, onSaved, state, set }: 
     reset();
     setBusy(true);
     try {
-      const csv = /\.csv$/i.test(file.name);
-      if (/\.zip$/i.test(file.name)) throw new StatementError('Ce fichier est compressé. Ouvre-le, puis choisis le fichier CSV qu’il contient.');
-      if (!csv && !/\.pdf$/i.test(file.name) && file.type !== 'application/pdf') throw new StatementError('Choisis un relevé PDF ou un fichier CSV, tel que téléchargé depuis ta banque.');
-      const parsed = csv ? parseCsvStatement(decodeCsv(new Uint8Array(await file.arrayBuffer()))) : parseStatement(await readPdf(file));
+      const csv = /\.csv$/i.test(file.name), zip = /\.zip$/i.test(file.name);
+      if (!csv && !zip && !/\.pdf$/i.test(file.name) && file.type !== 'application/pdf') throw new StatementError('Choisis un relevé PDF ou un fichier CSV, tel que téléchargé depuis ta banque.');
+      const parsed = zip ? parseCsvStatement(await csvFromZip(await file.arrayBuffer())) : csv ? parseCsvStatement(decodeCsv(new Uint8Array(await file.arrayBuffer()))) : parseStatement(await readPdf(file));
       const known = findKnown(parsed, state.realOps ?? []);
       setSt(parsed);
       setRows(parsed.ops.map((op, i) => { const proposed = proposeCategory(op, state.merchantRules); return { op, proposed, category: proposed, dup: known[i] }; }));
@@ -103,7 +102,7 @@ export default function StatementImport({ open, onClose, onSaved, state, set }: 
           <>
             <ul className="list-disc space-y-1 pl-5 text-[13px] text-ink-muted">
               <li><b className="font-medium text-ink">Chaque mois, le relevé PDF</b> de ton compte courant : BoursoBank ou Caisse d’Epargne. Le solde est vérifié.</li>
-              <li><b className="font-medium text-ink">Entre deux relevés, le fichier CSV</b> des opérations, à télécharger sur le site de ta banque : BoursoBank, Caisse d’Epargne ou Fortuneo.</li>
+              <li><b className="font-medium text-ink">Entre deux relevés, le fichier CSV</b> des opérations, à télécharger sur le site de ta banque : BoursoBank, Caisse d’Epargne ou Fortuneo. S’il arrive compressé (.zip), choisis-le tel quel.</li>
             </ul>
             <p className="text-[13px] text-ink-muted">Une opération présente dans les deux n’est comptée qu’une fois. Le fichier est lu sur ton ordinateur : rien n’est envoyé.</p>
             <label className={`flex cursor-pointer flex-col items-center gap-2 rounded-xl border border-dashed border-line-strong px-4 py-8 text-center hover:bg-bg-hover ${busy ? 'opacity-60' : ''}`}>
@@ -119,7 +118,7 @@ export default function StatementImport({ open, onClose, onSaved, state, set }: 
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-sm font-medium text-ink">{st.file ? 'Opérations' : 'Relevé'} {st.from && st.to ? `du ${dateFr(st.from)} au ${dateFr(st.to)}` : ''} · {st.bank === 'Boursobank' ? 'BoursoBank' : st.bank}</span>
               {st.balanced === null
-                ? <span className="rounded-md bg-bg-hover px-2 py-1 text-[13px] text-ink-muted" title="Le relevé PDF du mois, lui, permet de vérifier le solde">Ce fichier ne donne pas de solde à vérifier</span>
+                ? <span className="rounded-md bg-bg-hover px-2 py-1 text-[13px] text-ink-muted" title="Ce fichier ne le permet pas. Le relevé PDF du mois, lui, permet de vérifier le solde">Solde non vérifié</span>
                 : st.balanced
                 ? <span className="num flex items-center gap-2 rounded-md bg-gain/10 px-2 py-1 text-[13px] text-gain"><Check className="h-4 w-4" />Solde vérifié : {eur(st.opening)} → {eur(st.closing)}</span>
                 : <span className="num rounded-md bg-accent-red/10 px-2 py-1 text-[13px] text-accent-red">Le relevé ne tombe pas juste ({eur(st.computedClosing)} au lieu de {eur(st.closing)}) : import refusé</span>}

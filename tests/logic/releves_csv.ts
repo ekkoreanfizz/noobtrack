@@ -19,6 +19,12 @@ ok('BoursoBank : salaire reconnu par la catégorie de la banque', proposeCategor
 const old = parseCsvStatement('dateOp;dateVal;label;category;categoryParent;supplierFound;amount;comment;accountNum;accountLabel;accountbalance\n2026-12-02;2026-12-02;"CARTE 01/12/26 CARREFOUR CB*0001";A;B;c;-54,20;;000;"BOURSORAMA BANQUE";370.00\n');
 ok('BoursoBank : ancien modèle de fichier', brief(old) === '2026-12-02 -54.2 CARREFOUR');
 
+/* Solde de BoursoBank : celui du compte à la fin de la date de valeur. */
+const bl = (d: string, v: string, a: string, s: string, n = '00000000000') => `${d};${v};"CARTE 01/01/27 X CB*0001";X;Y;Z;${a};;${n};Perso;${s};Non\r\n`;
+const week = (s7 = '70.5', n?: string) => parseCsvStatement(BH + bl('2027-01-07', '2027-01-07', '-20,00', s7) + bl('2027-01-07', '2027-01-06', '0,50', '90') + bl('2027-01-05', '2027-01-05', '-10,00', '90', n));
+ok('BoursoBank : solde vérifié jour par jour', week().balanced === true && week().opening === 100 && week().closing === 70.5);
+ok('BoursoBank : solde qui ne suit pas, ou deux comptes : non vérifié', week('71.5').balanced === null && week('70.5', '11111111111').balanced === null);
+
 const CH = 'Date de comptabilisation;Libelle simplifie;Libelle operation;Reference;Informations complementaires;Type operation;Categorie;Sous categorie;Debit;Credit;Date operation;Date de valeur;Pointage operation\r\n';
 const cafe = '20/11/2026;CAFE;CB CAFÉ DU COIN FACT 191126;;;Carte bancaire;Alimentation;Restaurant;-3,50;;19/11/2026;20/11/2026;0\r\n';
 const ceText = `${CH}28/11/2026;SOCIETE;VIR SEPA SOCIETE FICTIVE;R1;SALAIRE NOV-;Virement recu;A;B;;+2000,00;28/11/2026;28/11/2026;0\r\n${cafe}${cafe}`;

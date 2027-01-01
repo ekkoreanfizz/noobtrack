@@ -33,7 +33,7 @@ export interface Statement {
   opening: number;
   closing: number;
   ops: StatementOp[];
-  /** Recomputed closing balance equals the printed one; null when the file gives no balance (`opening` and `closing` then mean nothing). */
+  /** Recomputed closing balance equals the printed one; null when the file gives no balance that can be checked (`opening` and `closing` then mean nothing). */
   balanced: boolean | null;
   computedClosing: number;
 }
