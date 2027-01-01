@@ -4,14 +4,14 @@ import { useEffect, useRef, useState, type InputHTMLAttributes, type ReactNode }
 import { createPortal } from 'react-dom';
 import { ArrowLeft, X } from 'lucide-react';
 
-type ModalProps = { /** Over the page but beside the menu, which stays in use: the sheet of a title. */ page?: boolean; /** On the right of a page that stays sharp: everything that is filled in or compared. */ side?: boolean; /** Name of the window when its title changes. */ label?: string; onClose: () => void; title: string; children: ReactNode; maxWidth?: string; right?: ReactNode; /** A second line under the title, buttons at its side, and a window as tall as the screen allows (sheet of a title). */ sub?: ReactNode; actions?: ReactNode; tall?: boolean };
+type ModalProps = { /** Over the page but beside the menu, which stays in use: the sheet of a title. */ page?: boolean; /** On the right of a page that stays sharp: everything that is filled in or compared. */ side?: boolean; /** Name of the window when its title changes. */ label?: string; onClose: () => void; title: string; children: ReactNode; maxWidth?: string; right?: ReactNode; /** A second line under the title, buttons at its side, and a window as tall as the screen allows (sheet of a title). */ sub?: ReactNode; actions?: ReactNode; tall?: boolean; /** Before « Retour ». */ lead?: ReactNode; /** The column of titles stays on the left (`page`). */ column?: boolean };
 
 export function Modal({ open, ...rest }: ModalProps & { open: boolean }) {
   return open ? <ModalBox {...rest} /> : null;
 }
 
 /** Mounted only while the window is open, so that it can also leave softly. */
-function ModalBox({ onClose, title, children, maxWidth = 'max-w-lg', right, sub, actions, tall, side, page, label }: ModalProps) {
+function ModalBox({ onClose, title, children, maxWidth = 'max-w-lg', right, sub, actions, tall, side, page, label, lead, column }: ModalProps) {
   const box = useSoftExit<HTMLDivElement>(side ? 0 : undefined);
   const typed = useRef(false); // a click on the page must not lose what was typed
   useEffect(() => {
@@ -39,11 +39,11 @@ function ModalBox({ onClose, title, children, maxWidth = 'max-w-lg', right, sub,
 
   const band = 'sticky top-0 z-10 flex items-center justify-between gap-3 bg-[linear-gradient(135deg,rgb(var(--band-1))_0%,rgb(var(--band-2))_100%)] px-6 text-white', body = tall || page ? 'px-4 pb-4 pt-3' : 'p-6';
   if (page) return (
-    <div ref={box} className="fixed inset-y-0 left-0 right-0 z-40 md:left-60">
+    <div ref={box} className={`fixed inset-y-0 left-0 right-0 z-40 ${column ? 'md:left-[540px]' : 'md:left-60'}`}>
       <div role="dialog" aria-label={label ?? title} aria-modal="true" className="h-full overflow-y-auto bg-bg-base animate-[fadeIn_0.15s_ease-out]">
         <header className={`${band} py-2`}>
           <div className="flex min-w-0 items-center gap-4">
-            <button onClick={onClose} aria-label="Fermer" title="Revenir à la page (Échap)" className="flex shrink-0 items-center gap-1.5 rounded-full bg-white/10 px-3.5 py-1.5 text-[13px] font-medium text-white transition hover:bg-white/20"><ArrowLeft className="h-4 w-4" />Retour</button>
+            {lead}<button onClick={onClose} aria-label="Fermer" title="Revenir à la page (Échap)" className="flex shrink-0 items-center gap-1.5 rounded-full bg-white/10 px-3.5 py-1.5 text-[13px] font-medium text-white transition hover:bg-white/20"><ArrowLeft className="h-4 w-4" />Retour</button>
             <div className="min-w-0"><h2 className="truncate text-[15px] font-semibold">{title}</h2>{sub && <div className="num truncate text-[12.5px] text-white/75">{sub}</div>}</div>
           </div>
           <div className="flex shrink-0 items-center gap-4">{actions}{right}</div>

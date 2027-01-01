@@ -1,10 +1,11 @@
-import { useState, type ReactNode } from 'react';
+import { useContext, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { AppState } from '@/types';
 import type { LineDividend } from '@/dividendStats';
 import ErrorBoundary from '@/components/ErrorBoundary';
 import { Modal } from '@/components/ui';
 import { FIRST, eur } from '@/format';
-import TitlePanel, { PanelStrip, useTitlePanel } from '@/components/analysis/TitlePanel';
+import TitleColumn, { ListButton } from '@/components/analysis/TitleColumn';
+import { PageColumn, useTitleColumn } from '@/components/analysis/useTitleColumn';
 import SheetNav, { type SheetList } from '@/components/analysis/SheetNav';
 import { useSheetTitles } from '@/components/analysis/useSheetTitles';
 import HeldContent from '@/components/analysis/HeldContent';
@@ -37,12 +38,22 @@ type Props = {
 export default function LineSheetModal({ list, ...rest }: Props & { list?: SheetList }) {
   // The tab stays from one title to the next, to compare them on the same subject.
   const [tab, setTab] = useState<SheetTab>('risque');
-  const [panel, togglePanel] = useTitlePanel(), titles = useSheetTitles(rest.state, rest, list, panel);
-  const side = !titles.any ? null : panel ? <TitlePanel groups={titles.groups} at={titles.at} pick={titles.pick} failed={titles.failed} onClose={togglePanel} /> : <PanelStrip onOpen={togglePanel} />;
-  return <SheetBody {...titles.shown} state={rest.state} set={rest.set} onClose={rest.onClose} side={side} list={titles.nav} tab={tab} setTab={setTab} />;
+  const [shown] = useTitleColumn(), toPage = useContext(PageColumn), titles = useSheetTitles(rest.state, rest, list, shown);
+  /* On « Mes titres », the column is the page's: the sheet only tells it where it is. */
+  const { at, failed, pick } = titles, go = useRef(pick);
+  useLayoutEffect(() => { go.current = pick; });
+  useLayoutEffect(() => toPage?.({ at, failed, pick: (key) => go.current(key) }), [toPage, at, failed]);
+  useLayoutEffect(() => () => toPage?.(null), [toPage]);
+  const column = shown && (!!toPage || titles.any);
+  return (
+    <>
+      {column && !toPage && <TitleColumn groups={titles.groups} at={at} view={null} pick={pick} failed={failed} />}
+      <SheetBody {...titles.shown} state={rest.state} set={rest.set} onClose={rest.onClose} column={column} lead={toPage || titles.any ? <ListButton light /> : undefined} list={titles.nav} tab={tab} setTab={setTab} />
+    </>
+  );
 }
 
-function SheetBody({ line, dividend, state, set, accountName, actions, subtitle, peerStore, isin, onClose, tab, setTab, list, side }: Props & { side: ReactNode; list?: SheetList; tab: SheetTab; setTab: (t: SheetTab) => void }) {
+function SheetBody({ line, dividend, state, set, accountName, actions, subtitle, peerStore, isin, onClose, tab, setTab, list, lead, column }: Props & { lead?: ReactNode; column: boolean; list?: SheetList; tab: SheetTab; setTab: (t: SheetTab) => void }) {
   const found = useDaily(state)?.get(line.key)?.symbol, symbol = found ?? line.ticker;
   // « EL » typed for a French line is EL.PA, not Estée Lauder: no score until its real symbol is known.
   const sure = !!found || line.ticker.includes('.') || line.envelopeId === 'watch';
@@ -65,11 +76,9 @@ function SheetBody({ line, dividend, state, set, accountName, actions, subtitle,
   const shown: SheetTab = useful.some((t) => t.id === tab) ? tab : 'risque';
   const sub = <>{subtitle ?? `${accountName} · ${line.qty.toLocaleString('fr-FR')} part${line.qty > 1 ? 's' : ''} · PRU ${eur(line.avgCost)}${shown === 'risque' ? '' : ` · cours ${eur(line.price)}`}`}{code && <span title={given ? undefined : 'Trouvé automatiquement dans le registre officiel européen (ESMA) et confirmé par Yahoo Finance'}> · ISIN {code}</span>}{seen && <> · {seen.url ? <a className="underline decoration-white/40 underline-offset-2 hover:text-white" target="_blank" rel="noreferrer" title="Ouvrir la vidéo du Podcast de la Bourse. Un repère, pas un avis d’achat." href={seen.url}>{seenOn}</a> : seenOn}</>}</>;
   return (
-    <Modal open page onClose={onClose} title={line.name} sub={sub} actions={actions} right={list && <SheetNav {...list} />}>
-      <div className="flex items-start gap-4">
-      {side}
-      <HeldContent of={line.key} className="min-w-0 flex-1">
-      {(score || !single) && <div className="mb-3 flex items-center gap-4">{score && <ScoreLine score={score} />}{!single && <div className="min-w-0 flex-[1_0.01_auto]"><SheetTabs tab={shown} tabs={useful} onTab={setTab} /></div>}</div>}
+    <Modal open page lead={lead} column={column} onClose={onClose} title={line.name} sub={sub} actions={actions} right={list && <SheetNav {...list} />}>
+      <HeldContent of={line.key}>
+      {(score || !single) && <div className="mb-3 flex items-center gap-4">{score && <ScoreLine score={score} />}{!single && <div className="min-w-0 flex-[1_0.01_auto]"><SheetTabs tight={column && window.innerWidth < 2300} tab={shown} tabs={useful} onTab={setTab} /></div>}</div>}
       {/* The chart takes the whole width; the other tabs, the width of a page. */}
       <div className={shown === 'risque' ? '' : 'mx-auto max-w-page'}>
       <ErrorBoundary what="Cet onglet" on={shown}>{shown === 'entreprise' ? <div key="e">{score && <ScoreCard score={score} />}{sure && (code || !searching || !symbol.endsWith('.PA')) && <BalanceCard symbol={symbol} isin={code} price={line.price} />}<CompanySheet scored={!!score} isin={code} searching={searching} symbol={symbol} price={line.price} /></div> : shown === 'prix' ? <ValueSheet key="p" v={valuation} symbol={symbol} name={line.name} peers={rivals.peers} />
@@ -78,7 +87,6 @@ function SheetBody({ line, dividend, state, set, accountName, actions, subtitle,
       {shown !== 'risque' && <div className="mt-3 flex justify-end"><button onClick={onClose} className="btn-primary">Terminé</button></div>}
       </div>
       </HeldContent>
-      </div>
     </Modal>
   );
 }
