@@ -132,5 +132,9 @@ const row = (i: number, o: number, h: number, l: number, c: number, v = 100): Ro
   eq('mèche d’excès sur un ancien sommet : zone laissée en place', offExcess({ lo: 43, hi: 51 }, old, calmLows(old), 57), { lo: 43, hi: 51 });
   eq('titre sans vidéo : le plus haut support vient des zones calculées sous le cours', d.floors().every((z) => (z.lo + z.hi) / 2 < d.last[4]), true);
   const noel = Date.parse('2026-12-25'); eq('vue par Tino : la vidéo et sa minute, rien après deux mois', [lastSeen('MC.PA', noel)?.url, lastSeen('MSFT', noel), lastSeen('ZZZ.PA', noel)], ['https://www.youtube.com/watch?v=cgTc-SoyquE&t=4120s', null, null]);
+  const by = (symbol: string, name: string, isin?: string) => { const x = lastSeen(symbol, noel, undefined, { name, isin }); return x && [x.who, x.url?.split('t=')[1], x.about]; };
+  eq('ETF vu par Tradosaure : le même indice, jamais une variante', [by('WPEA.PA', 'iShares MSCI World Swap PEA UCITS ETF'), by('CW8.PA', 'Amundi MSCI World Swap'), by('INS.PA', 'Amundi STOXX Europe 600 Insurance'), by('PUST.PA', 'Amundi PEA Nasdaq-100 UCITS ETF Acc'), by('X.PA', 'Mon ETF', 'IE0002XZSHO1')],
+    [['Tradosaure', '24s', 'MSCI World'], ['Tradosaure', '24s', undefined], ['Tradosaure', '508s', undefined], ['Tradosaure', '208s', 'Nasdaq 100'], ['Tradosaure', '24s', 'MSCI World']]);
+  eq('ETF : couvert en change, ESG, autre indice ou action : rien', [by('A.PA', 'iShares MSCI World EUR Hedged UCITS ETF'), by('B.PA', 'Amundi MSCI World ESG'), by('C.PA', 'Amundi CAC 40'), by('D.PA', 'Amundi Nasdaq-100 Daily (2x) Leveraged'), lastSeen('WPEA.PA', noel)], [null, null, null, null, null]);
   console.log(`graphique : ${ok} OK, ${ko} KO`); if (ko) process.exit(1);
 })();

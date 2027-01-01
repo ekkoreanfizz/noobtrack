@@ -38,7 +38,7 @@ paths:
   `BANDS` = droites de Tino ; un support cassé de 5 % en clôture mensuelle depuis la vidéo disparaît (`standing`).
 - Titre sans vidéo : `reading.ts` montre les 3 meilleures zones calculées sous le cours (`TitleData.floors`) ; « support le plus proche » ajouté seulement en Complet ou s'il y a une vidéo.
 - `compare.ts` (`Whose` dans les réglages du graphique : tracés de Tino, de l'appli, ou les deux ; `aloneData` = le titre lu sans les vidéos).
-- « Vue par Tino le … » dans la fiche : `lastSeen.ts` (vidéos publiques et `resumes.json`, rien après 2 mois ; choix d'Aubin : discret, pas de carte ni de critères).
+- « Vue par Tino le … » (action) ou « Vu par Tradosaure le … » (ETF) dans la fiche : `lastSeen.ts` (vidéos publiques et `resumes.json`, rien après 2 mois ; choix d'Aubin : discret, pas de carte ni de critères). ETF : même titre, ou même indice (`index` dans `resumes.json`, comparé au nom sans l'émetteur ; une variante ESG, couverte ou à levier ne correspond pas), dit au survol.
 - Mesures : sur 19 graphiques de Tino arrivés après l'apprentissage, 25 de ses 37 zones retrouvées au lieu de 21 (mais ils ont servi à choisir ce réglage) ; 163 au lieu de 158 sur 222 pour les anciens.
 
 ## Figures, signaux, supports sur moyenne

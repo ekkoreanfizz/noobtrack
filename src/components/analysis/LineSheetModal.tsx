@@ -23,6 +23,7 @@ import ScoreCard, { ScoreLine, useScore } from '@/components/scores/ScoreCard';
 import { useGlance } from '@/components/analysis/useGlance';
 import { useIsin } from '@/useIsins';
 import { lastSeen } from '@/titleChart/lastSeen';
+import { useSummaries } from '@/useSummaries';
 import { lineKind } from '@/exposureLines';
 import { isCommodity } from '@/allocation';
 
@@ -69,12 +70,12 @@ function SheetBody({ line, dividend, state, set, accountName, actions, subtitle,
   const score = useScore(!fund && sure ? symbol : null);
   const rivals = usePeers({ line, symbol, state, set, store: peerStore });
   const tabs = useGlance({ symbol, isin: code, searching, fund, dividend, valuation, score, peers: rivals.peers });
-  const seen = lastSeen(symbol), seenOn = seen && `Vue par Tino le ${new Date(`${seen.date}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }).replace(...FIRST)}`;
+  const seen = lastSeen(symbol, undefined, useSummaries(), fund ? { name: line.name, isin: code } : undefined), seenOn = seen && `${fund ? 'Vu' : 'Vue'} par ${seen.who} le ${new Date(`${seen.date}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }).replace(...FIRST)}`;
   /* A fund has no accounts and no usual price: only the tabs that say something. */
   const useful = fund ? tabs.filter((t) => t.id === 'risque' || (t.id === 'dividende' && t.verdict.tone !== 'none')) : tabs, single = useful.length < 2;
   /* The tab kept from another title may not exist here. */
   const shown: SheetTab = useful.some((t) => t.id === tab) ? tab : 'risque';
-  const sub = <>{subtitle ?? `${accountName} · ${line.qty.toLocaleString('fr-FR')} part${line.qty > 1 ? 's' : ''} · PRU ${eur(line.avgCost)}${shown === 'risque' ? '' : ` · cours ${eur(line.price)}`}`}{code && <span title={given ? undefined : 'Trouvé automatiquement dans le registre officiel européen (ESMA) et confirmé par Yahoo Finance'}> · ISIN {code}</span>}{seen && <> · {seen.url ? <a className="underline decoration-white/40 underline-offset-2 hover:text-white" target="_blank" rel="noreferrer" title="Ouvrir la vidéo du Podcast de la Bourse. Un repère, pas un avis d’achat." href={seen.url}>{seenOn}</a> : seenOn}</>}</>;
+  const sub = <>{subtitle ?? `${accountName} · ${line.qty.toLocaleString('fr-FR')} part${line.qty > 1 ? 's' : ''} · PRU ${eur(line.avgCost)}${shown === 'risque' ? '' : ` · cours ${eur(line.price)}`}`}{code && <span title={given ? undefined : 'Trouvé automatiquement dans le registre officiel européen (ESMA) et confirmé par Yahoo Finance'}> · ISIN {code}</span>}{seen && <> · {seen.url ? <a className="underline decoration-white/40 underline-offset-2 hover:text-white" target="_blank" rel="noreferrer" title={`Ouvrir la vidéo ${seen.who === 'Tino' ? 'du Podcast de la Bourse' : `de ${seen.who}`}${seen.about ? ` : il y parle du ${seen.about}` : ''}. Un repère, pas un avis d’achat.`} href={seen.url}>{seenOn}</a> : seenOn}</>}</>;
   return (
     <Modal open page lead={lead} column={column} onClose={onClose} title={line.name} sub={sub} actions={actions} right={list && <SheetNav {...list} />}>
       <HeldContent of={line.key}>
