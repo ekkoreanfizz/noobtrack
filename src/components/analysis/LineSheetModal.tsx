@@ -79,7 +79,7 @@ function SheetBody({ line, dividend, state, set, accountName, actions, subtitle,
   return (
     <Modal open page lead={lead} column={column} onClose={onClose} title={line.name} sub={sub} actions={actions} right={list && <SheetNav {...list} />}>
       <HeldContent of={line.key}>
-      {(score || !single) && <div className="mb-3 flex items-center gap-4">{score && <ScoreLine score={score} />}{!single && <div className="min-w-0 flex-[1_0.01_auto]"><SheetTabs tight={column && window.innerWidth < 2300} tab={shown} tabs={useful} onTab={setTab} /></div>}</div>}
+      {(score || !single) && <div className="mb-3 flex items-center gap-4">{score && <ScoreLine score={score} />}{!single && <div className="min-w-0 flex-[1_1_auto]"><SheetTabs tight={column && window.innerWidth < 2300} tab={shown} tabs={useful} onTab={setTab} /></div>}</div>}
       {/* The chart takes the whole width; the other tabs, the width of a page. */}
       <div className={shown === 'risque' ? '' : 'mx-auto max-w-page'}>
       <ErrorBoundary what="Cet onglet" on={shown}>{shown === 'entreprise' ? <div key="e">{score && <ScoreCard score={score} />}{sure && (code || !searching || !symbol.endsWith('.PA')) && <BalanceCard symbol={symbol} isin={code} price={line.price} />}<CompanySheet scored={!!score} isin={code} searching={searching} symbol={symbol} price={line.price} /></div> : shown === 'prix' ? <ValueSheet key="p" v={valuation} symbol={symbol} name={line.name} peers={rivals.peers} />

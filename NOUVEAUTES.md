@@ -1,16 +1,12 @@
-- Fiche d'un titre : en passant d'un titre à l'autre, la fenêtre et la liste ne clignotent plus, seul le contenu change
-- Vue d'ensemble : « Ta journée » montre les 8 titres qui ont le plus compté sur un grand écran, et « Afficher plus » ouvre les autres. Les noms d'ETF écrits en majuscules sont raccourcis
-- Budget : la part de tes revenus en % pour les dépenses fixes, les dépenses courantes et l'épargne
-- Épargne : le montant et le % de chaque livret sont de retour dans le cadre du haut
-- Avenir : tes réponses et ton épargne pour la retraite sont l'une au-dessus de l'autre, à côté de la courbe
-- Les boutons « + Ajouter » un livret, un compte, un plan ou un objet sont bien visibles
-- Mes titres : la watchlist a son onglet, à côté d'« Entreprises notées »
-- Fiche d'un titre : la liste de tes titres et de ta watchlist est à côté de toutes les fiches ; une flèche la range contre le bord, un clic la ressort
-- Fiscalité : une seule barre au lieu de cinq lignes de tranches. Si ton impôt est à 0 €, la page dit à partir de quel revenu tu paierais, pourquoi le PER et les dons ne te feraient rien économiser, et signale le LEP
-- Graphique : un canal ou une droite tracés à la main se règlent après coup, avec les ronds pour incliner et les carrés pour élargir
-- ETF, or et argent : les supports sont lus sur les derniers creux de la semaine, plus proches du cours
-- Après une forte baisse, le graphique montre aussi les zones qui peuvent bloquer la remontée. Sur un titre vu par Tino, celles calculées par l'appli sont marquées « appli »
-- EssilorLuxottica et Danone : les canaux de Tino partent bien de 2009 et de 2000
-- Graphique : le bouton « Figures » devient « Signaux » et ne met en avant que ce qui a fait mieux que le hasard dans nos tests. Les autres figures sont en liste avec leur vrai résultat, et un clic en dessine une seule
-- Ressources : en choisissant Le Podcast de la Bourse, ses dernières analyses s'affichent, une carte par titre avec le graphique, ses zones et la minute de la vidéo
-- Réglages : quatre onglets au lieu de cinq, ce qui sert tous les jours est dans « Général ». « Taille du texte » est retiré, le − 80 % + en bas du menu fait la même chose
+- Mes titres : ta liste et ta watchlist sont dans une colonne à gauche, la même sur la page et à côté de chaque fiche. Tu peux la replier, l'appli s'en souvient
+- Watchlist : une carte avec une longue étiquette ne passe plus sous la carte d'à côté
+- Fiche d'une entreprise : un onglet « Concurrents » compare sa note, son PER, ses ventes, sa marge et sa dette à celles du même métier
+- Fiche d'une entreprise notée : l'onglet « Entreprise » montre les points gagnés dans chaque partie de la note, et où elle en perd le plus
+- Le bandeau du prix montre aussi le premier plafond au-dessus du cours
+- Bilan : la performance se calcule sur l'argent vraiment placé, tes premières saisies ne comptent plus comme un gain, et une ligne vendue est indiquée
+- Budget : les relevés PDF de la Caisse d'Epargne sont lus, en plus de ceux de BoursoBank
+- Budget : entre deux relevés, tu peux importer les opérations en CSV de BoursoBank, de la Caisse d'Epargne et de Fortuneo. Celles déjà dans un relevé ne sont pas comptées deux fois. Pour la Caisse d'Epargne et Fortuneo, la lecture du CSV n'a pas encore été essayée sur un vrai fichier : vérifie le résultat
+- Budget : pour un virement envoyé, comme un loyer, l'appli demande « C'est une dépense ? » et retient ta réponse
+- Réglages : « Lire tes banques automatiquement », en option et éteinte au départ. Lecture seule, par le service Enable Banking, avec un bouton « Couper l'accès ». Elle n'a jamais été essayée avec une vraie banque, seulement avec une banque fictive
+- Épargne : de janvier à mars, les intérêts de l'année passée (Livret A, LDDS, LEP) sont calculés avec les vrais taux et tes versements. Compare avec ta banque, puis ajoute-les d'un clic
+- Fiche d'un ETF : « Vu par Tradosaure le … » ouvre sa vidéo au bon moment. Sa vidéo sur les ETF a aussi son résumé et ses titres dans Ressources
