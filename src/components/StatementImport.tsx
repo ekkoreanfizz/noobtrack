@@ -124,7 +124,7 @@ export default function StatementImport({ open, onClose, onSaved, state, set }: 
                 : <span className="num rounded-md bg-accent-red/10 px-2 py-1 text-[13px] text-accent-red">Le relevé ne tombe pas juste ({eur(st.computedClosing)} au lieu de {eur(st.closing)}) : import refusé</span>}
             </div>
             <p className="text-xs text-ink-muted">
-              {rows.length} opérations{rows.some((r) => r.dup) ? `, dont ${rows.filter((r) => r.dup).length} déjà importée${rows.filter((r) => r.dup).length > 1 ? 's (ignorées)' : ' (ignorée)'}` : ''}.{st.savings ? ` ${st.savings} ligne${st.savings > 1 ? 's' : ''} de tes comptes d’épargne laissée${st.savings > 1 ? 's' : ''} de côté.` : ''} Catégories proposées d’après le commerçant : corrige-les, l’appli s’en souviendra.
+              {rows.length} opérations{rows.some((r) => r.dup) ? `, dont ${rows.filter((r) => r.dup).length} déjà importée${rows.filter((r) => r.dup).length > 1 ? 's (ignorées)' : ' (ignorée)'}` : ''}.{st.savings ? ` ${st.savings} ligne${st.savings > 1 ? 's' : ''} de tes comptes d’épargne laissée${st.savings > 1 ? 's' : ''} de côté.` : ''} Catégories proposées d’après le commerçant{st.file ? ' ou ta banque' : ''} : corrige-les, l’appli s’en souviendra.
               Les virements entre tes comptes ne comptent pas comme dépenses.
             </p>
             <div className="max-h-[calc(46vh/var(--ui-zoom,1))] overflow-y-auto rounded-lg border border-line">

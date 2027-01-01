@@ -25,12 +25,22 @@ const week = (s7 = '70.5', n?: string) => parseCsvStatement(BH + bl('2027-01-07'
 ok('BoursoBank : solde vérifié jour par jour', week().balanced === true && week().opening === 100 && week().closing === 70.5);
 ok('BoursoBank : solde qui ne suit pas, ou deux comptes : non vérifié', week('71.5').balanced === null && week('70.5', '11111111111').balanced === null);
 
+/* Catégories de la banque. */
+const cat = (t: string, c: string, a: string, learned = {}) => proposeCategory(parseCsvStatement(BH + line('2027-01-05', t, c, a)).ops[0], learned);
+const shop = 'CARTE 04/01/27 ENSEIGNE INVENTEE CB*0001';
+ok('catégorie de la banque reprise si elle a un équivalent', cat(shop, 'Vêtements et accessoires', '-5,00') === 'Vêtements' && cat(shop, 'Restaurants, bars, discothèques…', '-5,00') === 'Restaurants');
+ok('sans équivalent clair : à classer', ['Non catégorisé', 'Vie Quotidienne - Autres', 'Tabac'].every((c) => cat(shop, c, '-5,00') === 'À classer'));
+ok('choix d’Aubin, puis commerçant connu, avant la banque', cat(shop, 'Alimentation', '-5,00', { 'ENSEIGNE INVENTEE': 'Cadeaux' }) === 'Cadeaux' && cat('CARTE 04/01/27 FNAC CB*0001', 'Alimentation', '-5,00') === 'Shopping');
+ok('argent reçu et virement : jamais devinés', cat('REMISE', 'Alimentation', '5,00') === 'À classer' && cat('VIR SEPA X', 'Loyer', '-5,00') === 'Virement (exclu)');
+
 const CH = 'Date de comptabilisation;Libelle simplifie;Libelle operation;Reference;Informations complementaires;Type operation;Categorie;Sous categorie;Debit;Credit;Date operation;Date de valeur;Pointage operation\r\n';
 const cafe = '20/11/2026;CAFE;CB CAFÉ DU COIN FACT 191126;;;Carte bancaire;Alimentation;Restaurant;-3,50;;19/11/2026;20/11/2026;0\r\n';
 const ceText = `${CH}28/11/2026;SOCIETE;VIR SEPA SOCIETE FICTIVE;R1;SALAIRE NOV-;Virement recu;A;B;;+2000,00;28/11/2026;28/11/2026;0\r\n${cafe}${cafe}`;
 const ce = parseCsvStatement(decodeCsv(Uint8Array.from(ceText, (c) => c.charCodeAt(0))));
 ok('Caisse d’Epargne : encodage Windows, date du relevé, noms nettoyés', ce.bank === 'Caisse d’Epargne' && brief(ce) === '2026-11-20 -3.5 CAFÉ DU COIN|2026-11-20 -3.5 CAFÉ DU COIN|2026-11-28 2000 SOCIETE FICTIVE');
 ok('Caisse d’Epargne : salaire reconnu', proposeCategory(ce.ops[2]) === 'Revenu');
+
+ok('Caisse d’Epargne : sous-catégorie reprise', proposeCategory(ce.ops[0]) === 'Restaurants');
 
 const FH = 'Date opération;Date valeur;libellé;Débit;Crédit;\r\n';
 const fo = parseCsvStatement(`${FH}13/12/2026;13/12/2026;CARTE 12/12 FNAC FICTIVE;-6,4;\r\n30/11/2026;30/11/2026;VIR ORGANISME;; 45;\r\n`);

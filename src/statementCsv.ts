@@ -54,11 +54,11 @@ function dayOf(s: string): string | null {
   return /^\d{4}-\d{2}-\d{2}$/.test(iso) && !Number.isNaN(d.getTime()) && d.toISOString().startsWith(iso) ? iso : null;
 }
 
-interface Layout { bank: Statement['bank']; /** First column of the file. */ first: string; date: string; text: string; amount?: string; debit?: string; credit?: string; detail?: string; account?: string }
+interface Layout { bank: Statement['bank']; /** First column of the file. */ first: string; date: string; text: string; amount?: string; debit?: string; credit?: string; detail?: string; /** Category given by the bank, optional. */ category?: string; account?: string }
 const LAYOUTS: Layout[] = [
-  { bank: 'Boursobank', first: 'date operation', date: 'date operation', text: 'libelle', amount: 'solde', detail: 'categorie', account: 'libelle compte' },
-  { bank: 'Boursobank', first: 'dateop', date: 'dateop', text: 'label', amount: 'amount', detail: 'category', account: 'accountlabel' },
-  { bank: 'Caisse d’Epargne', first: 'date de comptabilisation', date: 'date de comptabilisation', text: 'libelle operation', debit: 'debit', credit: 'credit', detail: 'informations complementaires' },
+  { bank: 'Boursobank', first: 'date operation', date: 'date operation', text: 'libelle', amount: 'solde', detail: 'categorie', category: 'categorie', account: 'libelle compte' },
+  { bank: 'Boursobank', first: 'dateop', date: 'dateop', text: 'label', amount: 'amount', detail: 'category', category: 'category', account: 'accountlabel' },
+  { bank: 'Caisse d’Epargne', first: 'date de comptabilisation', date: 'date de comptabilisation', text: 'libelle operation', debit: 'debit', credit: 'credit', detail: 'informations complementaires', category: 'sous categorie' },
   { bank: 'Fortuneo', first: 'date operation', date: 'date operation', text: 'libelle', debit: 'debit', credit: 'credit' },
 ];
 /**
@@ -90,7 +90,7 @@ export function parseCsvStatement(text: string): Statement {
   const layout = LAYOUTS.find((l) => names[0] === l.first && [l.date, l.text, l.amount, l.debit, l.credit, l.account].every((c) => !c || names.includes(c)));
   if (!layout) throw new StatementError('L’appli ne reconnaît pas ce fichier CSV. Elle lit celui des opérations du compte courant chez BoursoBank, Caisse d’Epargne et Fortuneo.');
   const col = (c?: string) => (c ? names.indexOf(c) : -1);
-  const at = { date: col(layout.date), text: col(layout.text), amount: col(layout.amount), debit: col(layout.debit), credit: col(layout.credit), detail: col(layout.detail), account: col(layout.account) };
+  const at = { date: col(layout.date), text: col(layout.text), amount: col(layout.amount), debit: col(layout.debit), credit: col(layout.credit), detail: col(layout.detail), category: col(layout.category), account: col(layout.account) };
   // BoursoBank's last column of that name; the first one is the amount.
   const balanceAt = layout.amount === 'solde' ? names.lastIndexOf('solde') : -1, valueAt = names.indexOf('date valeur'), numberAt = names.indexOf('numero compte');
   const lines: Parameters<typeof checkBalance>[0] = [], accounts = new Set<string>();
@@ -107,10 +107,10 @@ export function parseCsvStatement(text: string): Statement {
       cents = v === null || (out && into) ? null : out ? -Math.abs(v) : v;
     }
     if (!date || !raw || cents === null) throw new StatementError(`Ligne ${i + 2} du fichier illisible : rien n’a été importé, pour ne pas en oublier.`);
-    const detail = at.detail >= 0 ? r[at.detail] : '';
+    const detail = at.detail >= 0 ? r[at.detail] : '', bankCategory = at.category >= 0 ? r[at.category] : '';
     lines.push({ date, valueDate: dayOf(r[valueAt] ?? '') ?? '', cents, balance: r[balanceAt] ?? '' });
     accounts.add(r[numberAt] ?? '');
-    ops.push({ date, raw, ...(layout.bank === 'Caisse d’Epargne' ? labelOf(raw) : cleanLabel(raw)), ...(detail ? { detail } : {}), amount: cents / 100 });
+    ops.push({ date, raw, ...(layout.bank === 'Caisse d’Epargne' ? labelOf(raw) : cleanLabel(raw)), ...(detail ? { detail } : {}), ...(bankCategory ? { bankCategory } : {}), amount: cents / 100 });
   });
   if (!ops.length) throw new StatementError(savings ? 'Ce fichier ne contient que des comptes d’épargne. Ici, importe celui de ton compte courant.' : 'Aucune opération trouvée dans le fichier.');
   // Oldest first, as on a statement.
