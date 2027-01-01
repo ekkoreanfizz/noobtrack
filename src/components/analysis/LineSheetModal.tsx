@@ -27,16 +27,16 @@ import { isCommodity } from '@/allocation';
 
 type Props = {
   line: LineDividend; dividend: LineDividend | null; state: AppState; set: (fn: (p: AppState) => AppState) => void;
-  accountName: string; actions?: ReactNode; subtitle?: string; peerStore?: PeerStore; isin?: string; /** The tab shown first. */ first?: SheetTab; onClose: () => void;
+  accountName: string; actions?: ReactNode; subtitle?: string; peerStore?: PeerStore; isin?: string; onClose: () => void;
 };
 
 /**
  * The sheet of a line: one page beside the menu whose tabs change only its content (« Cours », « Entreprise », « Prix », « Concurrents », « Dividende »), each with its verdict.
  * `dividend`: the line with its dividend history, null when not read (no Dividende tab).
  */
-export default function LineSheetModal({ list, first = 'risque', ...rest }: Props & { list?: SheetList }) {
+export default function LineSheetModal({ list, ...rest }: Props & { list?: SheetList }) {
   // The tab stays from one title to the next, to compare them on the same subject.
-  const [tab, setTab] = useState<SheetTab>(first);
+  const [tab, setTab] = useState<SheetTab>('risque');
   const [panel, togglePanel] = useTitlePanel(), titles = useSheetTitles(rest.state, rest, list, panel);
   const side = !titles.any ? null : panel ? <TitlePanel groups={titles.groups} at={titles.at} pick={titles.pick} failed={titles.failed} onClose={togglePanel} /> : <PanelStrip onOpen={togglePanel} />;
   return <SheetBody {...titles.shown} state={rest.state} set={rest.set} onClose={rest.onClose} side={side} list={titles.nav} tab={tab} setTab={setTab} />;

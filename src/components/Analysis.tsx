@@ -83,7 +83,7 @@ export default function Analysis({ state, set }: { state: AppState; set: (fn: (p
       </div>
       <TitleTool state={state} set={set} watch={watch} setWatch={setWatch} onText={setText} />
       <PageTabs label="Mes titres" tabs={views} value={view} onChange={setView} />
-      {view === 'find' ? <CompanyFinder text={text} status={found.status} onPick={(c) => found.pick({ symbol: c.symbol, name: c.name, type: 'Action' }, 'prix')} /> : <>
+      {view === 'find' ? <CompanyFinder text={text} status={found.status} onPick={(c) => found.pick({ symbol: c.symbol, name: c.name, type: 'Action' })} /> : <>
       {(view === 'mine' ? lineTitles : watchTitles).length > 0 && <TodayList key={view} titles={view === 'mine' ? lineTitles : watchTitles} />}
       <AlertsCard state={state} onOpen={(symbol, name) => { const t = titles.find((x) => x.symbol === symbol); if (t) t.open(); else void found.pick({ symbol, name }); }} />
         {view === 'mine' && (!hasLines ? (

@@ -43,7 +43,7 @@ with sync_playwright() as p:
     pg.get_by_role('region',name='Chercher un titre').get_by_role('combobox').fill('zzzz'); res['aucun résultat : dit']='Aucune entreprise notée' in f.inner_text()
     pg.get_by_role('region',name='Chercher un titre').get_by_role('combobox').fill('haffner' if N else 'saint-gobain'); res['recherche']=rows()==1
     f.get_by_role('listitem').first.get_by_role('button').click(); pg.wait_for_timeout(1500)
-    res['entreprise notée : ouverte sur son prix']=pg.get_by_role('tablist',name='La fiche').get_by_role('tab',name='Prix').get_attribute('aria-selected')=='true'
+    res['entreprise notée : ouverte sur le graphique']=pg.get_by_role('tablist',name='La fiche').get_by_role('tab',name='Cours').get_attribute('aria-selected')=='true'
     res['cours demandé au symbole exact']=('ALHAF.PA' if N else 'SGO.PA') in (asked[-1].get('nativeTickers') or [])
     n=card('Note de l’entreprise'); res['fiche : la note et une phrase']=n.count()==1 and 'Fondamentaux solides' in n.inner_text() and 'prix' not in n.inner_text()
     tl=pg.get_by_role('tablist',name='La fiche'); res['fiche : un avis par onglet']=all(x in tl.inner_text() for x in ('Cours','Entreprise','Prix')) and (bool(N) or 'Solide' in tl.inner_text())
