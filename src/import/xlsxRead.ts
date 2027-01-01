@@ -14,14 +14,14 @@ async function inflate(data: Uint8Array): Promise<Uint8Array> {
 }
 
 /** Files of a zip, by name (only those asked for are decompressed). */
-export async function unzip(buf: ArrayBuffer, wanted: (name: string) => boolean): Promise<Record<string, string>> {
+export async function unzipBytes(buf: ArrayBuffer, wanted: (name: string) => boolean): Promise<Record<string, Uint8Array>> {
   const b = new Uint8Array(buf);
   let eocd = -1;
   for (let i = b.length - 22; i >= Math.max(0, b.length - 66000); i--) if (u32(b, i) === 0x06054b50) { eocd = i; break; }
-  if (eocd < 0) throw new Error('pas un fichier Excel');
+  if (eocd < 0) throw new Error('pas un fichier zip');
   const count = u16(b, eocd + 10);
   let p = u32(b, eocd + 16);
-  const out: Record<string, string> = {};
+  const out: Record<string, Uint8Array> = {};
   const dec = new TextDecoder();
   for (let k = 0; k < count; k++) {
     if (u32(b, p) !== 0x02014b50) break;
@@ -32,9 +32,15 @@ export async function unzip(buf: ArrayBuffer, wanted: (name: string) => boolean)
     if (!wanted(name)) continue;
     const start = local + 30 + u16(b, local + 26) + u16(b, local + 28);
     const raw = b.subarray(start, start + size);
-    out[name] = dec.decode(method === 0 ? raw : await inflate(raw));
+    out[name] = method === 0 ? raw : await inflate(raw);
   }
   return out;
+}
+
+/** Same, as text. */
+async function unzip(buf: ArrayBuffer, wanted: (name: string) => boolean): Promise<Record<string, string>> {
+  const dec = new TextDecoder();
+  return Object.fromEntries(Object.entries(await unzipBytes(buf, wanted)).map(([name, bytes]) => [name, dec.decode(bytes)]));
 }
 
 const unxml = (s: string) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'")

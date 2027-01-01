@@ -15,6 +15,8 @@ export interface StatementOp {
   raw: string;
   /** The lines printed under it (reason of a transfer…). Read to propose a category, not kept. */
   detail?: string;
+  /** Category given by the bank in its CSV file. */
+  bankCategory?: string;
   /** Merchant or payee, cleaned ("CARTE 17/11/26 CARREFOUR ULIS CB*0938" → "CARREFOUR ULIS"). */
   label: string;
   kind: 'carte' | 'avoir' | 'virement' | 'prelevement' | 'autre';
@@ -33,7 +35,7 @@ export interface Statement {
   opening: number;
   closing: number;
   ops: StatementOp[];
-  /** Recomputed closing balance equals the printed one; null when the file gives no balance (`opening` and `closing` then mean nothing). */
+  /** Recomputed closing balance equals the printed one; null when the file gives no balance that can be checked (`opening` and `closing` then mean nothing). */
   balanced: boolean | null;
   computedClosing: number;
 }
@@ -160,6 +162,27 @@ const RULES: [RegExp, string][] = [
   [/GROUPON|STEAM|CINEMA|\bUGC\b|PATHE|FNAC SPECTACLES|TICKETMASTER|RIOT|PLAYSTATION|NINTENDO/, 'Loisirs'],
 ];
 
+/** The bank's own categories (without accents) that clearly match one of the budget's; any other one stays to sort. */
+const BANK_RULES: [RegExp, string][] = [
+  [/mutuelle|complementaire sante/, 'Mutuelle'],
+  [/^alimentation$|supermarche/, 'Courses'],
+  [/restaurant/, 'Restaurants'],
+  [/carburant/, 'Carburant'],
+  [/peage|parking|transports? quotidien/, 'Transports'],
+  [/hebergement|hotel/, 'Voyages'],
+  [/pharmacie|medecin/, 'Santé'],
+  [/telephonie/, 'Internet/Tél'],
+  [/vetement/, 'Vêtements'],
+  [/mobilier|bricolage/, 'Maison'],
+  [/electronique/, 'Shopping'],
+  [/divertissement|cinema/, 'Loisirs'],
+  [/^sports?\b/, 'Sport'],
+  [/^loyer/, 'Loyer'],
+  [/electricite/, 'Énergie'],
+  [/^impots?\b/, 'Impôts'],
+  [/^assurances?( (auto|habitation|moto).*)?$/, 'Assurances'],
+];
+
 /** Key under which the user's choice for a merchant is remembered. */
 export const merchantKey = (label: string) => label.toUpperCase().replace(/[^A-Z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
 
@@ -167,10 +190,14 @@ export function proposeCategory(op: StatementOp, learned: Record<string, string>
   const k = merchantKey(op.label);
   // A payee known as an income can also be paid: money going out is never an income.
   if (learned[k] && !(learned[k] === INCOME && op.amount < 0)) return learned[k];
-  const up = op.label.toUpperCase();
+  // Without accents: in « CAFÉ », « CAF » would be read as a word of its own.
+  const plain = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+  const up = plain(op.label).toUpperCase();
   for (const [re, cat] of RULES) if (re.test(up)) return cat;
   if (op.kind === 'virement') return op.amount > 0 && /\bSALAIRES?\b|\bPAIE\b|\bPAYE\b|REMUNERATION/.test(`${up} ${op.raw} ${op.detail ?? ''}`.toUpperCase()) ? INCOME : TRANSFER;
-  return UNSORTED;
+  // A shop the app does not know: what the bank says. Money received is never guessed, except a refund.
+  const bank = plain(op.bankCategory ?? '').toLowerCase();
+  return (op.amount < 0 || op.kind === 'avoir') && BANK_RULES.find(([re]) => re.test(bank))?.[1] || UNSORTED;
 }
 
 /** Same operation already imported (same date, amount and text). */
