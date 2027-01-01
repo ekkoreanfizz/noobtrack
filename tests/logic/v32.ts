@@ -41,7 +41,7 @@ eq('sans revenu : rien à dire', perGain(st(0), 2026), null);
 eq('revenu sous le seuil d’impôt : aucun gain', perGain(st(12000), 2026)?.save, 0);
 const g = perGain(st(50000), 2026)!;
 eq('tranche à 30 % : 1 000 € font environ 300 € de moins', [g.pay, Math.round(g.save)], [1000, 300]);
-const todos = (s: AppState) => computeTodos(s, { ratesToReview: 0, today: new Date(2026, 11, 24) } as never).filter((t) => t.id === 'per').map((t) => t.kind);
+const todos = (s: AppState) => computeTodos(s, { ratesToReview: 0 }, new Date(2026, 11, 24)).filter((t) => t.id === 'per').map((t) => t.kind);
 eq('alerte seulement si utile', [todos(st(50000)), todos(st(12000)), todos(st(0))], [['warn'], [], []]);
 
 

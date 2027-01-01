@@ -3,6 +3,7 @@ import { operationsCsv } from '@/csvExport';
 import { annuity, currentRemaining, loanEnd, syncCredits } from '@/realEstate';
 import { parseEcbXml } from '../../server/fx';
 import { computeIncomeTax, computePer, computeDons66 } from '@/tax';
+import { embeddedRates, taxParamsFrom } from '@/rates';
 import { defaultTaxParams, demoYearState, defaultYearState } from '@/defaults';
 import { portfolioTotals } from '@/positions';
 import { isTtfSubject, TTF_ISINS } from '@/data/ttf2026';
@@ -46,7 +47,8 @@ const eq = (name: string, got: unknown, want: unknown, tol = 0.01) => {
   pass ? ok++ : ko++;
   console.log(`${pass ? 'OK ' : 'KO '} ${name} → ${JSON.stringify(got)}${pass ? '' : ` (attendu ${JSON.stringify(want)})`}`);
 };
-const P = defaultTaxParams();
+// Year written here: with today's date, the PER caps would change every 1 January and the checks below with them.
+const P = taxParamsFrom(embeddedRates, 2026);
 // 1. Impôt 2026, 45 000 € salarié, 1 part
 const ir = computeIncomeTax(45000, P, 'salarie', 1);
 eq('abattement 10 %', ir.abattement, 4500);
@@ -78,6 +80,12 @@ console.log(`   (ancienne méthode TMI × versement : ${(per2.deductible * 0.30)
 eq('plafond dons 66 % sur 40 500 €', computeDons66(10000, 40500, P).plafond, 8100);
 // 5. Paramètres 2026
 eq('prélèvements sociaux', P.socialContrib, 18.6); eq('plafond dons 75 %', P.dons75Cap, 2000); eq('PER plancher', P.perCapMin, 4710);
+// Versements de 2027 : 10 % et 80 % du plafond de la Sécurité sociale 2026 (48 060 €).
+{
+  const p27 = taxParamsFrom(embeddedRates, 2027);
+  eq('PER plancher 2027', p27.perCapMin, 4806); eq('PER plafond 2027', p27.perCapMax, 38448);
+  eq('PER : réglages par défaut = ceux de l’année en cours', defaultTaxParams().perCapMin, taxParamsFrom(embeddedRates, new Date().getFullYear()).perCapMin);
+}
 // 6. Positions : tes 8 lignes PEA
 const H: [string, string, number, number, number][] = [['World', 'CW8', 80, 40.99, 40.93], ['Insurance', 'INS', 17, 90.65, 105.2], ['Saint-Gobain', 'SGO.PA', 16, 77.46, 75.08], ['CAC 40', 'CACC.PA', 25, 41.79, 42.69], ['EM', 'PAEEM.PA', 25, 32.43, 33.52], ['BESI', 'BESI.AS', 5, 154.52, 142.7], ['Veolia', 'VIE.PA', 15, 33.47, 36.37], ['Eau', 'AWAT.PA', 15, 32.5, 34.36]];
 const st = { brokerEnvelopes: [{ id: 'pea', name: 'PEA', kind: 'PEA' as const, cash: 2498.08 }], brokerOrders: H.map(([n, t, q, pr], i) => ({ id: String(i), date: '2026-06-02', side: 'buy' as const, ticker: t, name: n, qty: q, price: pr, envelopeId: 'pea', fees: 0, ttf: 0 })), holdings: H.map(([n, t, q, pr, px], i) => ({ id: String(i), name: n, ticker: t, sectors: [], type: 'ETF' as const, qty: q, pru: pr, price: px, dividend: 0, envelopeId: 'pea' })) };
