@@ -175,6 +175,8 @@ export class TitleEngine {
     this.lines.forEach((s) => chart.removeSeries(s)); this.tags.forEach((t) => this.price.removePriceLine(t)); this.lines = []; this.tags = []; this.later = new Map();
     const base = this.whose === 'Appli' ? this.solo : d;
     this.reading = readTitle(base, set.detail, store.zones, this.whose === 'Les deux'); this.ghosts = long && this.whose === 'Les deux' ? this.own() : null;
+    /* Ceilings put away (Aubin): the ones set by hand stay, and the channel too. */
+    if (long && !show.plafonds) { const kept = (r: Reading): Reading => ({ ...r, zones: r.zones.filter((z) => !z.above || z.zone.src === 'm') }); this.reading = kept(this.reading); if (this.ghosts) this.ghosts = kept(this.ghosts); }
     const tag = (price: number, color: string, o: Partial<Parameters<Series['createPriceLine']>[0]> = {}) => this.tags.push(this.price.createPriceLine({ price, color, lineWidth: 1, axisLabelVisible: true, title: '', ...o }));
     if (long) {
       this.zones = this.reading.zones.filter((z) => on(z.zone.id)).map(({ above, zone: z }) => ({ id: z.id, lo: z.lo, hi: z.hi, first: z.first, color: above ? 'r' : 's', pts: z.pts, own: z.src === 'c' && !!(base.video ?? base.band) }));
@@ -244,7 +246,7 @@ export class TitleEngine {
   /** What sits under the candles: the chart is laid out again, on the same dates. */
   toggleUnder(k: 'volume' | 'rsi') { this.keep(() => this.change({ show: { ...this.set.show, [k]: !this.set.show[k] } })); }
   pick(id: string) { this.picked = this.picked === id ? null : id; this.draw(); this.emit(); }
-  toggle(k: Exclude<ShowKey, 'volume' | 'rsi'>) { this.change({ show: { ...this.set.show, [k]: !this.set.show[k] } }); if (k === 'traces') this.sel = null; this.draw(); this.emit(); }
+  toggle(k: Exclude<ShowKey, 'volume' | 'rsi'>) { this.change({ show: { ...this.set.show, [k]: !this.set.show[k] } }); if (k === 'traces') this.sel = null; if (k === 'plafonds') this.zsel = null; this.draw(); this.emit(); }
   /** A click on a tile: hides or shows what it names, on this title only. */
   toggleTile(key: string) { if (this.off.has(key)) this.off.delete(key); else this.off.add(key); this.draw(); this.emit(); }
   /** Whether a video drew this title: there is then something to compare. */

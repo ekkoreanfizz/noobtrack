@@ -32,6 +32,7 @@ paths:
 - ETF, fonds, or et argent (`fundZones.ts`, `ChartInput.fund`, `readsAsFund`) : supports à part (Aubin, 30/12/2026) : creux le plus bas des 3 semaines de chaque côté, jamais cassé depuis en clôture de semaine, 1,5 à 5 % d'épaisseur, 3 plus proches en Facile, 6 zones au plus en Complet. Aucun creux tenu : lecture des actions.
   Repère, pas preuve : depuis 2006, 57 % de rebonds sur 40 ETF larges contre 58 % pour un prix décalé.
 - Droite d'une vidéo (`line`) : la noter depuis son premier contact visible à l'écran, dézoomer (EssilorLuxottica était notée depuis 2020 alors que Tino la pose sur 2009 et 2020).
+- Bouton Plafonds (`show.plafonds`, Aubin, 01/01/2027) : masque les zones au-dessus du cours, sur tous les titres, du graphique et de la liste à droite ; celles placées à la main et le canal restent.
 - Bouton Contacts (`marks` dans `paintZones.ts`) : flèche rouge = repoussé, flèche bleue = rebond, en semaines et en mois. Pas d'ovales (Aubin, 28/12/2026).
 - Stylo (`Drawn.ink`, `thin` dans `pointer.ts`) : trait à main levée, noir au départ, gardé avec les autres tracés.
 - Comment Tino fait ses zones (348 zones) : bougies en mois ; un prix touché plusieurs fois (63 %, contre 51 % au hasard), souvent un ancien plafond devenu plancher (39 % contre 29 %) ; bords sur les mèches et les corps ; épaisseur médiane 11 %. Ses vieux cours peuvent oublier des actions gratuites (Interparfums) : replacer la zone sur les bougies qu'elle touche chez lui.

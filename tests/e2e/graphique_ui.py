@@ -91,6 +91,8 @@ with sync_playwright() as p:
     b('Volume').click(); pg.wait_for_timeout(300); off=aff()['volume']; muet='barres du bas' not in note(); b('Volume').click(); pg.wait_for_timeout(300); res['volume : se masque et revient, choix gardé']=not off and muet and aff()['volume'] and 'barres du bas' in note()
     vue=lambda: hash(box.screenshot()); allume=vue(); b('Contacts').click(); pg.wait_for_timeout(300); eteint=vue(); sans=aff()['marques']; b('Contacts').click(); pg.wait_for_timeout(300)
     res['contacts : flèches masquées d’un clic']=allume!=eteint and not sans and aff()['marques']
+    avant=tuiles.locator('button').count(); rouge=vue(); b('Plafonds').click(); pg.wait_for_timeout(300); sans=tuiles.locator('button').count(); cache=vue(); garde_off=aff()['plafonds']; b('Plafonds').click(); pg.wait_for_timeout(300)
+    res['plafonds : masqués d’un clic, choix gardé, reviennent']=sans<avant and rouge!=cache and garde_off is False and aff()['plafonds'] and tuiles.locator('button').count()==avant
     traits=lambda: [x for x in garde().get('droites',[]) if x.get('ink')]; r=box.bounding_box(); X=lambda k: r['x']+r['width']*k; H=lambda k: r['y']+r['height']*k
     b('Stylo').click(); pg.mouse.move(X(.55),H(.62)); pg.mouse.down()
     for k in range(1,16): pg.mouse.move(X(.55+k*.015),H(.62+(.1 if k%8>3 else 0)+k*.002))
