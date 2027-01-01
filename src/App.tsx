@@ -65,6 +65,7 @@ import { startSlidingMarks } from '@/slidingMark';
 import { startSavedMarks } from '@/savedMark';
 import Loading from '@/components/Loading';
 import { useEveningSync } from '@/automations';
+import { useBankSync } from '@/bankLink';
 
 /**
  * Before going local-only, each signed-in user had their own storage key
@@ -160,6 +161,7 @@ function AppInner() {
   useWarmCloses(state, !welcome && !multi.demo);
   useFillIsins(state, set, !welcome && !multi.demo);
   useEveningSync(state);
+  useBankSync(state, set, !welcome && !multi.demo);
 
   // Capital still due on property loans: recalculated each month from the loan.
   useEffect(() => {

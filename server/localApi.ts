@@ -1,4 +1,5 @@
 import type { Plugin, Connect } from 'vite';
+import { handleBanks } from './banks';
 import { handleStockQuotes } from './stockQuotes';
 import { handleBenchmarkHistory } from './benchmarkHistory';
 import { handleRates } from './rates';
@@ -30,6 +31,7 @@ import { handleDayNews, handleScores } from './scores';
  * Supabase edge functions. Market data is fetched server-side from Yahoo
  * Finance, which avoids the browser's CORS restrictions.
  *
+ *   POST /api/banques            { action, pass, … }  (lecture des comptes, Enable Banking)
  *   POST /api/stock-quotes       { tickers?, isins?, isinTickers? }
  *   POST /api/benchmark-history  { range?, presets?, tickers? }
  *   POST /api/rates              { file? }  (taux officiels depuis GitHub)
@@ -57,6 +59,7 @@ import { handleDayNews, handleScores } from './scores';
  *   POST /api/actualite          actualité du jour et tendance des indices (actualite.json sur GitHub)
  */
 export const ROUTES: Record<string, (body: unknown) => Promise<{ status: number; json: unknown }>> = {
+  '/api/banques': handleBanks,
   '/api/stock-quotes': handleStockQuotes,
   '/api/benchmark-history': handleBenchmarkHistory,
   '/api/rates': handleRates,

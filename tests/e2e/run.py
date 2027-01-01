@@ -6,7 +6,7 @@ import concurrent.futures as cf, os, re, shutil, signal, subprocess, sys, time, 
 
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE)); OUT = os.path.join(HERE, 'out')
 URL = 'http://localhost:5173/'; LIMIT = 240
-SOLO = {'coffre_ui', 'maj_ui'}  # their own server, on the same port
+SOLO = {'banques_ui', 'coffre_ui', 'maj_ui'}  # their own server, on the same port
 
 # The texts checked name December 2026: every test believes it is that day, for Python and in the pages. TEST_DATE tries another one.
 DAY = os.environ.get('TEST_DATE', '2026-12-25T17:00:00+00:00')

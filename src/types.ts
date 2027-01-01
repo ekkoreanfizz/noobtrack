@@ -181,8 +181,8 @@ export interface RealOp {
   key: string;
   /** Bank of the statement; absent = Boursobank, the only one read before. */
   bank?: string;
-  /** Read from a downloaded CSV file; absent = PDF statement. */
-  file?: 'csv';
+  /** Read from a downloaded CSV file, or from the bank itself (see bankLink.ts); absent = PDF statement. */
+  file?: 'csv' | 'lien';
 }
 
 export type SavingsRow = 'Eco' | 'PEA' | 'PER' | 'Dons 75%' | 'Dons 66%';

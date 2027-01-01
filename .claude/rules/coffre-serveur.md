@@ -7,9 +7,11 @@ paths:
   - "src/{store,fileStore,backup,update,automations,said,localSnapshots,useLocalStorage}.ts"
   - "server/{standalone,localApi,update,evening,statementsFolder,zoneDay}.ts"
   - "server/windows/**"
+  - "{server/banks,src/bankLink}.ts"
+  - "src/components/settings/BankLinks.tsx"
   - "scripts/*.mjs"
   - "tests/logic/coffre.ts"
-  - "tests/e2e/{coffre,automatismes,maj}_ui.py"
+  - "tests/e2e/{coffre,automatismes,maj,banques}_ui.py"
 ---
 # Coffre, données, exe, mise à jour, automatismes
 
@@ -38,3 +40,11 @@ paths:
 - `automations.ts`, `settings/AutomationsPanel` ; tâche Windows à 18 h 30 → `Noobtrack.exe --veille` (`server/evening.ts`, `server/windows/powershell.ts`) qui lit `donnees/veille.json` (en clair : noms de titres et alertes,
   jamais de montants) ; dossier `releves` (`server/statementsFolder.ts`) ; rythme de lecture des cours (`every`, 30 min de base, choix d'Aubin ; 0 : à l'ouverture seulement), suivi par `useAutoQuotes`, `DailyRecap` et `useDayMoves`. Test : `tests/e2e/automatismes_ui.py`.
 - `Réglages` en quatre onglets, Général, Données et sécurité, Apparence, Taux et frais (choix d'Aubin, 31/12/2026 ; plus de « Taille du texte », le zoom du menu suffit) (`PageTabs`, `components/settings/*`, `SecurityPanel`, UpdateCard). `appearance.menuAmounts` = montants du menu (allumé par défaut ; éteint, ils disparaissent). Choix d'Aubin : ni œil dans le menu, ni flou.
+
+## Lire tes banques automatiquement
+- Option éteinte au départ (Réglages › Général, `settings/BankLinks.tsx`), demandée par Aubin : un interrupteur, une recherche de banque, « Couper l'accès ». Jamais essayée sur une vraie banque (01/01/2027).
+- Passe par Enable Banking (docs : enablebanking.com/docs/api/reference), avec l'application gratuite de l'utilisateur, limitée aux comptes qu'il y a reliés. `bankLink.ts` garde la clé `.pem` dans le coffre (`noobtrack-banques`),
+  signe un laissez-passer de 10 minutes dans la page ; `server/banks.ts` (`/api/banques`) ne reçoit que lui, ne garde rien et ne connaît que six appels, aucun paiement. Ne jamais envoyer la clé au serveur, ni lire depuis la tâche du soir.
+- Retour de la banque : https obligatoire, donc `https://localhost/noobtrack`, que rien n'écoute ; l'utilisateur colle l'adresse (`codeIn` vérifie `state`).
+- Lecture à l'ouverture puis toutes les 6 h au plus (souvent 4 lectures par jour permises), compte courant seul, opérations passées en compte seulement, une ligne illisible refuse tout. Doublons : `seen` (déjà lues, même effacées du Budget), puis `findKnown`.
+- « beta » chez Enable Banking = liaison récente et peu utilisée, pas instable (leur aide). Tests : `tests/logic/banques.ts`, `tests/e2e/banques_ui.py` (faux service dans le serveur).

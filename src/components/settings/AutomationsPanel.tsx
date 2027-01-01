@@ -1,6 +1,7 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState } from 'react';
 import type { AppState } from '@/types';
-import { DASH_FRAME } from '@/components/dashboard/DashCard';
+import BankLinks from '@/components/settings/BankLinks';
+import { card, Head, row, Switch } from '@/components/settings/parts';
 import ContractImport from '@/components/ContractImport';
 import { EVERY, eveningPlan, eveningPossible, markRead, openFolder, saveAutomations, statementPdf, testNotification, turnEvening, useAutomations, useStatements, type StatementFile } from '@/automations';
 import { getDaily } from '@/useDaily';
@@ -8,19 +9,9 @@ import UpdateCard from '@/components/UpdateCard';
 import { useTheme } from '@/theme';
 import { plural } from '@/format';
 
-const card = `${DASH_FRAME} p-6`;
-function Switch({ label, on, disabled, onChange }: { label: string; on: boolean; disabled?: boolean; onChange: (v: boolean) => void }) {
-  return (
-    <button type="button" role="switch" aria-checked={on} aria-label={label} disabled={disabled} onClick={() => onChange(!on)} className={`relative h-[22px] w-[38px] shrink-0 rounded-full transition disabled:opacity-40 ${on ? 'bg-brand' : 'bg-line-strong'}`}>
-      <span className={`absolute top-[3px] h-4 w-4 rounded-full bg-white transition-all ${on ? 'right-[3px]' : 'left-[3px]'}`} />
-    </button>
-  );
-}
-const Head = ({ title, right }: { title: string; right: ReactNode }) => <div className="flex items-center justify-between gap-3 pb-1"><h2 className="text-[15px] font-semibold text-ink">{title}</h2>{right}</div>;
 const pick = 'num rounded-lg border border-line bg-bg-input px-2 py-1 text-[13px] text-ink';
 /** Pages the app can open on. */
 const START = [['dashboard', 'Vue d’ensemble'], ['savings', 'Épargne'], ['investments', 'Investissements'], ['realestate', 'Immobilier'], ['budget', 'Budget'], ['tax', 'Fiscalité'], ['bilan', 'Bilan']];
-const row = 'flex items-center justify-between gap-4 border-b border-line py-3 text-[14px] text-ink';
 
 /** Réglages › Général: daily use, the evening check, how often the prices are read, the statements folder, the month's report. */
 export default function AutomationsPanel({ state, set }: { state: AppState; set: (fn: (p: AppState) => AppState) => void }) {
@@ -66,6 +57,7 @@ export default function AutomationsPanel({ state, set }: { state: AppState; set:
       </section>
       </div>
       <div className="flex flex-col gap-4">
+        <BankLinks state={state} set={set} />
         <section className={card} aria-label="Relevés d’assurance vie et PER">
           <Head title="Relevés d’assurance vie et PER" right={<Switch label="Chercher les relevés" on={a.folder} disabled={!folderOk} onChange={(v) => saveAutomations({ folder: v })} />} />
           <p className="mt-3 text-[13px] text-ink-muted">{folderOk === false ? 'Fonctionne avec Noobtrack.exe seulement.' : 'Dépose tes PDF dans le dossier « releves », à côté de Noobtrack.exe : l’appli les trouve au lancement et te demande de valider.'}</p>

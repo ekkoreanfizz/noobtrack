@@ -1,5 +1,5 @@
 import type { RealOp } from '@/types';
-import { opKey, type Statement, type StatementOp } from '@/statementImport';
+import { opKey, type StatementOp } from '@/statementImport';
 
 /** `same`: this very operation is already there. `alike`: the PDF and the CSV of a bank may write one operation differently. */
 export type Known = 'same' | 'alike' | null;
@@ -15,7 +15,7 @@ const bankOf = (o: RealOp) => o.bank ?? 'Boursobank';
  * Which operations of a statement are already in the budget. Each saved operation answers for one only:
  * two coffees at the same price on the same day stay two, even when the first was imported the week before.
  */
-export function findKnown(st: Pick<Statement, 'bank' | 'file' | 'ops'>, saved: RealOp[]): Known[] {
+export function findKnown(st: { bank: string; file?: RealOp['file']; ops: StatementOp[] }, saved: RealOp[]): Known[] {
   const left = new Set(saved.filter((o) => bankOf(o) === st.bank));
   const take = (ok: (o: RealOp) => boolean) => { for (const o of left) if (ok(o)) { left.delete(o); return true; } return false; };
   const out: Known[] = st.ops.map((op) => (take((o) => o.key === opKey(op)) ? 'same' : null));
