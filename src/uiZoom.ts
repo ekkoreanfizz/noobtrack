@@ -36,6 +36,9 @@ export function useTallWindow(px: number): boolean {
   return useSyncExternalStore((fn) => { window.addEventListener('resize', fn); return () => window.removeEventListener('resize', fn); }, () => window.innerHeight / zoomNow() >= px);
 }
 
+/** True when the window, once zoomed, is at least `px` wide. */
+export const roomyWindow = (px: number) => window.innerWidth / zoomNow() >= px;
+
 function applyZoom(): void {
   const el = document.documentElement;
   const z = String(zoomNow());

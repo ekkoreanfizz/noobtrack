@@ -84,8 +84,9 @@ with sync_playwright() as p:
         pg.get_by_text('Saint-Gobain',exact=True).first.click(); pg.wait_for_timeout(1500)
         dlg=pg.get_by_role('dialog'); dt=norm(dlg.inner_text()) if dlg.count() else ''
         res['ligne : fiche ouverte sur Cours']='Saint-Gobain' in dt and pg.get_by_role('tab',name='Cours').get_attribute('aria-selected')=='true'
-        res['ligne : concurrent suggéré']='Compagnie Exemple' in dt and 'suggéré' in dt and set(peers_reqs)=={'SGO.PA'}
-        if not res['ligne : concurrent suggéré']: print('DEBUG', peers_reqs, dt[-600:])
+        dlg.get_by_role('tab',name='Concurrents').click(); dlg.get_by_text('suggéré').first.wait_for(); ct=norm(dlg.inner_text())
+        res['ligne : concurrents de la liste par métier, sans demander à Yahoo']='Kingspan Group' in ct and not peers_reqs
+        dlg.get_by_role('tab',name='Cours').click(); pg.wait_for_timeout(800)
         dlg.get_by_role('button',name='1S',exact=True).click(); pg.wait_for_timeout(500)  # 1.9.8 : nouveau graphique
         dlg.get_by_role('button',name='Moyennes').click(); dlg.get_by_role('button',name='M10',exact=True).click(); pg.wait_for_timeout(300)
         dt=norm(dlg.inner_text()); res['fiche : bougies 1S + M10']=dlg.get_by_role('img',name='une bougie = 1 semaine').count()==1 and dlg.get_by_role('button',name='M10',exact=True).get_attribute('aria-pressed')=='true'
@@ -96,7 +97,7 @@ with sync_playwright() as p:
             if pg.locator('button[aria-label="Fermer"]').count(): pg.locator('button[aria-label="Fermer"]').last.click(force=True); pg.wait_for_timeout(300)
         st=json.loads(pg.evaluate("localStorage.getItem('fin-tracker-v2')")); s=st['years'][str(st['currentYear'])]
         h=[x for x in s['holdings'] if x['ticker']=='SGO.PA'][0]
-        res['concurrents : suggérés une seule fois']=h.get('peersAuto')==2 and h['peers'][0].get('suggested') is True
+        res['concurrents : suggérés une seule fois']=h.get('peersAuto')==3 and h['peers'][0].get('suggested') is True
         # Budget : épargne reliée au compte du même nom
         pg.get_by_role('button',name='Budget').first.click(); pg.wait_for_timeout(1200)
         st=json.loads(pg.evaluate("localStorage.getItem('fin-tracker-v2')")); s=st['years'][str(st['currentYear'])]

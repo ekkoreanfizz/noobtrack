@@ -13,13 +13,16 @@ import TodayList from '@/components/analysis/TodayList';
 import TitleCard from '@/components/analysis/TitleCard';
 import AlertsCard from '@/components/analysis/AlertsCard';
 import { useAgenda } from '@/useAgenda';
+import TitleColumn, { ListButton } from '@/components/analysis/TitleColumn';
+import { PageColumn, useTitleColumn, type SheetInColumn } from '@/components/analysis/useTitleColumn';
+import { useTitleGroups } from '@/components/analysis/useTitleGroups';
 import TitleTool from '@/components/analysis/TitleTool';
 import { WATCH_CHANGED, WATCH_KEY, type WatchItem } from '@/watchlist';
 import { lineKind } from '@/exposureLines';
 import { useLocalStorage } from '@/useLocalStorage';
 import PageTabs from '@/components/PageTabs';
 import CompanyFinder from '@/components/scores/CompanyFinder';
-import { useTitleSheet } from '@/components/analysis/useTitleSheet';
+import { useTitleSheet, type Picked } from '@/components/analysis/useTitleSheet';
 import { DASH_FRAME } from '@/components/dashboard/DashCard';
 
 const card = `${DASH_FRAME} px-6 py-4`;
@@ -55,7 +58,9 @@ export default function Analysis({ state, set }: { state: AppState; set: (fn: (p
   const symOf = (l: { key: string; ticker: string }) => daily?.get(l.key)?.symbol ?? l.ticker;
   const signals = useSignals(lines.map(symOf));
   const isinOf = (ticker: string) => state.brokerOrders.find((o) => o.ticker === ticker && o.isin)?.isin ?? state.holdings.find((h) => h.ticker === ticker && h.isin)?.isin;
-  const sheet = open ? lines.find((l) => l.key === open) : null;
+  const [column] = useTitleColumn(), { groups, lines: held } = useTitleGroups(state, watch, column), [inSheet, setInSheet] = useState<SheetInColumn | null>(null);
+  // Its dividends not read yet, or not readable: the sheet opens without them.
+  const withDiv = open ? lines.find((l) => l.key === open) : undefined, sheet = withDiv ?? held.find((l) => l.key === open);
   const [candles, setCandles] = useState<Record<string, Candle[]>>({});
   const sig = [...new Set(lines.map(symOf))].sort().join(',');
   useEffect(() => {
@@ -74,15 +79,28 @@ export default function Analysis({ state, set }: { state: AppState; set: (fn: (p
   const titles = [...lineTitles, ...watchTitles];
   const hasLines = state.brokerOrders.some((o) => o.ticker !== 'DEPOT' && o.ticker !== 'DCA');
 
+  const leave = () => { setOpen(null); setWatchOpen(null); };
+  const search = async (s: Picked) => { if (await found.pick(s)) leave(); };
+  const show = (v: View) => { leave(); found.close(); setView(v); };
+  const pick = (key: string) => {
+    if (inSheet) return inSheet.pick(key);
+    const followed = key.startsWith('watch|');
+    setView(followed ? 'watch' : 'mine');
+    if (followed) setWatchOpen(key.slice(6)); else setOpen(key);
+  };
+  const tool = <TitleTool narrow={column} state={state} status={found.status} onPick={(s) => void search(s)} onText={setText} />;
+
   const views: { id: View; label: string; count?: number }[] = [{ id: 'mine', label: 'Mes titres', count: lines.length }, { id: 'watch', label: 'Watchlist', count: watch.length }, { id: 'find', label: 'Entreprises notées' }];
 
   return (
+    <PageColumn.Provider value={setInSheet}>
+    {column && <TitleColumn groups={groups} at={inSheet?.at ?? null} view={inSheet ? null : view} failed={inSheet?.failed} pick={pick} onView={show} search={tool} />}
+    <div className={column ? 'pl-[300px]' : ''}>
     <div className="mx-auto flex max-w-page flex-col gap-6">
-      <div>
-        <h1 className="font-display text-[22px] font-semibold text-ink">Mes titres</h1>
+      <div className="flex items-center gap-4">
+        <ListButton /><h1 className="font-display text-[22px] font-semibold text-ink">{column ? views.find((v) => v.id === view)?.label : 'Mes titres'}</h1>
       </div>
-      <TitleTool state={state} set={set} watch={watch} setWatch={setWatch} onText={setText} />
-      <PageTabs label="Mes titres" tabs={views} value={view} onChange={setView} />
+      {!column && <>{tool}<PageTabs label="Mes titres" tabs={views} value={view} onChange={setView} /></>}
       {view === 'find' ? <CompanyFinder text={text} status={found.status} onPick={(c) => found.pick({ symbol: c.symbol, name: c.name, type: 'Action' })} /> : <>
       {(view === 'mine' ? lineTitles : watchTitles).length > 0 && <TodayList key={view} titles={view === 'mine' ? lineTitles : watchTitles} />}
       <AlertsCard state={state} onOpen={(symbol, name) => { const t = titles.find((x) => x.symbol === symbol); if (t) t.open(); else void found.pick({ symbol, name }); }} />
@@ -115,7 +133,9 @@ export default function Analysis({ state, set }: { state: AppState; set: (fn: (p
       </>}
       {found.sheet}
 
-      {sheet && <LineSheetModal list={{ items: lines.map((l) => ({ id: l.key, name: l.name, day: dayOf(l.key) })), at: sheet.key, go: setOpen }} line={sheet} dividend={sheet} state={state} set={set} accountName={envName(sheet.envelopeId)} onClose={() => setOpen(null)} />}
+      {sheet && <LineSheetModal list={{ items: lines.map((l) => ({ id: l.key, name: l.name, day: dayOf(l.key) })), at: sheet.key, go: setOpen }} line={sheet} dividend={withDiv ?? null} state={state} set={set} accountName={envName(sheet.envelopeId)} onClose={() => setOpen(null)} />}
     </div>
+    </div>
+    </PageColumn.Provider>
   );
 }

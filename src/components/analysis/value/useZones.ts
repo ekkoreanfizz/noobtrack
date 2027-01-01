@@ -9,7 +9,7 @@ import type { SplitEvent } from '@/titleChart/videoZones';
 import { longTiles, type Tile } from '@/titleChart/tiles';
 
 export interface PriceZone { lo: number; hi: number; why: string; tip?: string; /** Where its prices come from: the video of a day, the app's calculation, or the user. */ from: 'tino' | 'calcul' | 'toi'; date?: string }
-export interface Zones { list: PriceZone[]; near: { lo: number; hi: number } | null; price: number; ccy: string }
+export interface Zones { list: PriceZone[]; near: { lo: number; hi: number } | null; /** The first ceiling above the price; `peak`: it is its highest price. */ top: { lo: number; hi: number; peak: boolean } | null; price: number; ccy: string }
 
 /** Without the video when the user chose to see the app's own drawings on the charts. */
 const chartOf = (symbol: string, daily: Candle[], monthly: Candle[], splits: SplitEvent[]) => titleData({ splits, alone: readSettings().whose === 'Appli', symbol, unit: '', daily, monthly: monthly.length ? monthly : null, hourly: null });
@@ -40,9 +40,10 @@ export function useZones(symbol: string): Zones | null {
   const splits = useSplits(symbol);
   return useMemo(() => {
     if (!pts) return null;
-    if (!pts.daily.length) return { list: [], near: null, price: 0, ccy: pts.ccy };
+    if (!pts.daily.length) return { list: [], near: null, top: null, price: 0, ccy: pts.ccy };
     const d = chartOf(symbol, pts.daily, pts.monthly, splits), now = d.last[4], list = supportsOf(symbol, d);
     const s = d.view('j').figs.find((f) => f.id === 'support')?.level;
-    return { list, near: s && s.hi <= now * 1.005 && (!list[0] || s.lo > list[0].hi) ? { lo: s.lo, hi: s.hi } : null, price: now, ccy: pts.ccy };
+    const above = readTitle(d, 'Facile', readDrawn(symbol).zones).zones.find((z) => z.above && z.zone.lo > now)?.zone, high = Math.max(...d.rows('m').map((q) => q[2]));
+    return { list, top: above ? { lo: above.lo, hi: above.hi, peak: above.hi >= high * 0.995 } : null, near: s && s.hi <= now * 1.005 && (!list[0] || s.lo > list[0].hi) ? { lo: s.lo, hi: s.hi } : null, price: now, ccy: pts.ccy };
   }, [pts, symbol, splits]);
 }

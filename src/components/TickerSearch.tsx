@@ -17,12 +17,14 @@ interface Result extends PickedSecurity { held?: boolean }
 const ISIN_RE = /^[A-Z]{2}[A-Z0-9]{9}\d$/;
 
 /** One field for name, ticker or ISIN: shows held lines first, then market results. */
-export default function TickerSearch({ held, onPick, autoFocus, onText }: {
+export default function TickerSearch({ held, onPick, autoFocus, onText, narrow, recent = [] }: {
   held: { ticker: string; name: string; isin?: string; type?: string }[];
   onPick: (s: PickedSecurity) => void;
   autoFocus?: boolean;
   /** What is being typed, to filter a list below. */
   onText?: (v: string) => void;
+  /** In the column of titles: short hint, and the last searches offered under the empty field. */
+  narrow?: boolean; recent?: PickedSecurity[];
 }) {
   const [q, setQ] = useState('');
   const [open, setOpen] = useState(false);
@@ -37,7 +39,7 @@ export default function TickerSearch({ held, onPick, autoFocus, onText }: {
     ? held.filter((h) => h.name.toLowerCase().includes(needle) || h.ticker.toLowerCase().includes(needle) || (h.isin ?? '').toLowerCase() === needle)
       .map((h) => ({ symbol: h.ticker, name: h.name, isin: h.isin, type: (h.type as Result['type']) ?? undefined, held: true }))
     : [];
-  const results = [...local, ...remote.filter((r) => !local.some((l) => l.symbol === r.symbol))].slice(0, 8);
+  const results: Result[] = narrow && !needle ? recent : [...local, ...remote.filter((r) => !local.some((l) => l.symbol === r.symbol))].slice(0, 8);
 
   useEffect(() => {
     window.clearTimeout(timer.current);
@@ -82,7 +84,7 @@ export default function TickerSearch({ held, onPick, autoFocus, onText }: {
             if (e.key === 'ArrowUp') { e.preventDefault(); setActive((a) => Math.max(a - 1, 0)); }
             if (e.key === 'Enter' && results[active]) { e.preventDefault(); pick(results[active]); }
           }}
-          placeholder="Nom, ticker ou ISIN (ex. Veolia, VIE.PA, FR0000124141)"
+          placeholder={narrow ? 'Chercher un titre' : 'Nom, ticker ou ISIN (ex. Veolia, VIE.PA, FR0000124141)'}
           className="input-base w-full pl-9 pr-9"
           aria-label="Rechercher un titre"
           role="combobox"
@@ -90,8 +92,9 @@ export default function TickerSearch({ held, onPick, autoFocus, onText }: {
         />
         {loading && <Loader2 size={15} className="absolute right-3 top-1/2 -translate-y-1/2 animate-spin text-ink-muted" />}
       </div>
-      {open && needle.length >= 1 && (results.length > 0 || error || (!loading && needle.length >= 2)) && (
-        <div role="listbox" className="absolute z-20 mt-1 w-full overflow-hidden rounded-lg border border-line bg-bg-card shadow-xl">
+      {open && (needle.length >= 1 || (narrow && recent.length > 0)) && (results.length > 0 || error || (!loading && needle.length >= 2)) && (
+        <div role="listbox" className={`absolute z-20 mt-1 overflow-hidden rounded-lg border border-line bg-bg-card shadow-xl ${narrow ? 'w-[420px]' : 'w-full'}`}>
+          {narrow && !needle && <p className="px-3 pb-1 pt-2 text-[12.5px] text-ink-muted">Dernières recherches</p>}
           {results.map((r, i) => (
             <button
               key={r.symbol + (r.held ? '-held' : '')}

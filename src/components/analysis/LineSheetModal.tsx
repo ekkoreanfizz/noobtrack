@@ -1,16 +1,18 @@
-import { useState, type ReactNode } from 'react';
+import { useContext, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { AppState } from '@/types';
 import type { LineDividend } from '@/dividendStats';
 import ErrorBoundary from '@/components/ErrorBoundary';
 import { Modal } from '@/components/ui';
 import { FIRST, eur } from '@/format';
-import TitlePanel, { PanelStrip, useTitlePanel } from '@/components/analysis/TitlePanel';
+import TitleColumn, { ListButton } from '@/components/analysis/TitleColumn';
+import { PageColumn, useTitleColumn } from '@/components/analysis/useTitleColumn';
 import SheetNav, { type SheetList } from '@/components/analysis/SheetNav';
 import { useSheetTitles } from '@/components/analysis/useSheetTitles';
 import HeldContent from '@/components/analysis/HeldContent';
 import SheetTabs, { type SheetTab } from '@/components/analysis/SheetTabs';
 import RiskSheet from '@/components/analysis/RiskSheet';
-import type { Peer, PeerStore } from '@/components/analysis/Peers';
+import { usePeers, type PeerStore } from '@/components/analysis/usePeers';
+import PeersSheet from '@/components/analysis/PeersSheet';
 import DividendSheet from '@/components/analysis/DividendSheet';
 import BalanceCard from '@/components/analysis/BalanceCard';
 import CompanySheet from '@/components/analysis/CompanySheet';
@@ -24,26 +26,34 @@ import { lastSeen } from '@/titleChart/lastSeen';
 import { lineKind } from '@/exposureLines';
 import { isCommodity } from '@/allocation';
 
-const NO_PEERS: Peer[] = [];
-
 type Props = {
   line: LineDividend; dividend: LineDividend | null; state: AppState; set: (fn: (p: AppState) => AppState) => void;
   accountName: string; actions?: ReactNode; subtitle?: string; peerStore?: PeerStore; isin?: string; onClose: () => void;
 };
 
 /**
- * The sheet of a line: one page beside the menu whose tabs change only its content (« Cours », « Entreprise », « Prix », « Dividende »), each with its verdict.
+ * The sheet of a line: one page beside the menu whose tabs change only its content (« Cours », « Entreprise », « Prix », « Concurrents », « Dividende »), each with its verdict.
  * `dividend`: the line with its dividend history, null when not read (no Dividende tab).
  */
 export default function LineSheetModal({ list, ...rest }: Props & { list?: SheetList }) {
   // The tab stays from one title to the next, to compare them on the same subject.
   const [tab, setTab] = useState<SheetTab>('risque');
-  const [panel, togglePanel] = useTitlePanel(), titles = useSheetTitles(rest.state, rest, list, panel);
-  const side = !titles.any ? null : panel ? <TitlePanel groups={titles.groups} at={titles.at} pick={titles.pick} failed={titles.failed} onClose={togglePanel} /> : <PanelStrip onOpen={togglePanel} />;
-  return <SheetBody {...titles.shown} state={rest.state} set={rest.set} onClose={rest.onClose} side={side} list={titles.nav} tab={tab} setTab={setTab} />;
+  const [shown] = useTitleColumn(), toPage = useContext(PageColumn), titles = useSheetTitles(rest.state, rest, list, shown);
+  /* On « Mes titres », the column is the page's: the sheet only tells it where it is. */
+  const { at, failed, pick } = titles, go = useRef(pick);
+  useLayoutEffect(() => { go.current = pick; });
+  useLayoutEffect(() => toPage?.({ at, failed, pick: (key) => go.current(key) }), [toPage, at, failed]);
+  useLayoutEffect(() => () => toPage?.(null), [toPage]);
+  const column = shown && (!!toPage || titles.any);
+  return (
+    <>
+      {column && !toPage && <TitleColumn groups={titles.groups} at={at} view={null} pick={pick} failed={failed} />}
+      <SheetBody {...titles.shown} state={rest.state} set={rest.set} onClose={rest.onClose} column={column} lead={toPage || titles.any ? <ListButton light /> : undefined} list={titles.nav} tab={tab} setTab={setTab} />
+    </>
+  );
 }
 
-function SheetBody({ line, dividend, state, set, accountName, actions, subtitle, peerStore, isin, onClose, tab, setTab, list, side }: Props & { side: ReactNode; list?: SheetList; tab: SheetTab; setTab: (t: SheetTab) => void }) {
+function SheetBody({ line, dividend, state, set, accountName, actions, subtitle, peerStore, isin, onClose, tab, setTab, list, lead, column }: Props & { lead?: ReactNode; column: boolean; list?: SheetList; tab: SheetTab; setTab: (t: SheetTab) => void }) {
   const found = useDaily(state)?.get(line.key)?.symbol, symbol = found ?? line.ticker;
   // « EL » typed for a French line is EL.PA, not Estée Lauder: no score until its real symbol is known.
   const sure = !!found || line.ticker.includes('.') || line.envelopeId === 'watch';
@@ -57,7 +67,8 @@ function SheetBody({ line, dividend, state, set, accountName, actions, subtitle,
   const asFund = fund || (/\betc\b|\bphysi(cal|que)\b/i.test(line.name) && isCommodity(holding, line.name));
   const valuation = useValuation(symbol, code, searching, fund);
   const score = useScore(!fund && sure ? symbol : null);
-  const tabs = useGlance({ symbol, isin: code, searching, fund, dividend, valuation, score });
+  const rivals = usePeers({ line, symbol, state, set, store: peerStore });
+  const tabs = useGlance({ symbol, isin: code, searching, fund, dividend, valuation, score, peers: rivals.peers });
   const seen = lastSeen(symbol), seenOn = seen && `Vue par Tino le ${new Date(`${seen.date}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }).replace(...FIRST)}`;
   /* A fund has no accounts and no usual price: only the tabs that say something. */
   const useful = fund ? tabs.filter((t) => t.id === 'risque' || (t.id === 'dividende' && t.verdict.tone !== 'none')) : tabs, single = useful.length < 2;
@@ -65,19 +76,17 @@ function SheetBody({ line, dividend, state, set, accountName, actions, subtitle,
   const shown: SheetTab = useful.some((t) => t.id === tab) ? tab : 'risque';
   const sub = <>{subtitle ?? `${accountName} · ${line.qty.toLocaleString('fr-FR')} part${line.qty > 1 ? 's' : ''} · PRU ${eur(line.avgCost)}${shown === 'risque' ? '' : ` · cours ${eur(line.price)}`}`}{code && <span title={given ? undefined : 'Trouvé automatiquement dans le registre officiel européen (ESMA) et confirmé par Yahoo Finance'}> · ISIN {code}</span>}{seen && <> · {seen.url ? <a className="underline decoration-white/40 underline-offset-2 hover:text-white" target="_blank" rel="noreferrer" title="Ouvrir la vidéo du Podcast de la Bourse. Un repère, pas un avis d’achat." href={seen.url}>{seenOn}</a> : seenOn}</>}</>;
   return (
-    <Modal open page onClose={onClose} title={line.name} sub={sub} actions={actions} right={list && <SheetNav {...list} />}>
-      <div className="flex items-start gap-4">
-      {side}
-      <HeldContent of={line.key} className="min-w-0 flex-1">
-      {(score || !single) && <div className="mb-3 flex items-center gap-4">{score && <ScoreLine score={score} />}{!single && <div className="min-w-0 flex-1"><SheetTabs tab={shown} tabs={useful} onTab={setTab} /></div>}</div>}
+    <Modal open page lead={lead} column={column} onClose={onClose} title={line.name} sub={sub} actions={actions} right={list && <SheetNav {...list} />}>
+      <HeldContent of={line.key}>
+      {(score || !single) && <div className="mb-3 flex items-center gap-4">{score && <ScoreLine score={score} />}{!single && <div className="min-w-0 flex-[1_0.01_auto]"><SheetTabs tight={column && window.innerWidth < 2300} tab={shown} tabs={useful} onTab={setTab} /></div>}</div>}
       {/* The chart takes the whole width; the other tabs, the width of a page. */}
       <div className={shown === 'risque' ? '' : 'mx-auto max-w-page'}>
-      <ErrorBoundary what="Cet onglet" on={shown}>{shown === 'entreprise' ? <div key="e">{score && <ScoreCard score={score} />}{sure && (code || !searching || !symbol.endsWith('.PA')) && <BalanceCard symbol={symbol} isin={code} price={line.price} />}<CompanySheet scored={!!score} isin={code} searching={searching} symbol={symbol} price={line.price} /></div> : shown === 'prix' ? <ValueSheet key="p" v={valuation} symbol={symbol} name={line.name} peers={peerStore?.peers ?? holding?.peers ?? NO_PEERS} />
-        : shown === 'dividende' && dividend ? <DividendSheet key="d" line={dividend} set={set} /> : <RiskSheet key="r" fund={asFund} line={line} state={state} set={set} peerStore={peerStore} valuation={valuation} verdict={single ? tabs[0].verdict : undefined} />}</ErrorBoundary>
+      <ErrorBoundary what="Cet onglet" on={shown}>{shown === 'entreprise' ? <div key="e">{score && <ScoreCard score={score} />}{sure && (code || !searching || !symbol.endsWith('.PA')) && <BalanceCard symbol={symbol} isin={code} price={line.price} />}<CompanySheet scored={!!score} isin={code} searching={searching} symbol={symbol} price={line.price} /></div> : shown === 'prix' ? <ValueSheet key="p" v={valuation} symbol={symbol} name={line.name} peers={rivals.peers} />
+        : shown === 'concurrents' ? <PeersSheet key="c" line={line} symbol={symbol} list={rivals} />
+        : shown === 'dividende' && dividend ? <DividendSheet key="d" line={dividend} set={set} /> : <RiskSheet key="r" fund={asFund} line={line} state={state} peers={useful.some((t) => t.id === 'concurrents') ? undefined : rivals} valuation={valuation} verdict={single ? tabs[0].verdict : undefined} />}</ErrorBoundary>
       {shown !== 'risque' && <div className="mt-3 flex justify-end"><button onClick={onClose} className="btn-primary">Terminé</button></div>}
       </div>
       </HeldContent>
-      </div>
     </Modal>
   );
 }

@@ -1,7 +1,6 @@
 import type { AppState } from '@/types';
-import type { WatchItem } from '@/watchlist';
 import TickerSearch from '@/components/TickerSearch';
-import { useTitleSheet, type Picked } from '@/components/analysis/useTitleSheet';
+import type { Picked } from '@/components/analysis/useTitleSheet';
 import { DASH_FRAME } from '@/components/dashboard/DashCard';
 import { useLocalStorage } from '@/useLocalStorage';
 
@@ -9,18 +8,24 @@ import { useLocalStorage } from '@/useLocalStorage';
  * The only search of « Mes titres », above its tabs: any share or fund, by its name, ticker or ISIN, opens the full sheet
  * (chart and figures, company, dividend, competitors), without buying it; « Suivre » adds it to the watchlist.
  */
-export default function TitleTool({ state, set, watch, setWatch, onText }: {
-  state: AppState; set: (fn: (p: AppState) => AppState) => void; watch: WatchItem[]; setWatch: (v: WatchItem[] | ((p: WatchItem[]) => WatchItem[])) => void;
+export default function TitleTool({ state, onPick, status, onText, narrow }: {
+  state: AppState; onPick: (s: Picked) => void; /** What the reading of its price says. */ status: string | null;
+  /** In the column of titles. */ narrow?: boolean;
   /** What is being typed: the rated list below follows it. */
   onText?: (v: string) => void;
 }) {
   const [recent, setRecent] = useLocalStorage<Picked[]>('noobtrack-analyses-recentes', []);
   const held = state.holdings.map((h) => ({ ticker: h.ticker, name: h.name, isin: h.isin }));
-  const { pick: openSheet, status, sheet } = useTitleSheet({ state, set, watch, setWatch });
   const pick = (s: Picked) => {
     setRecent((r) => [s, ...r.filter((x) => x.symbol !== s.symbol)].slice(0, 6));
-    void openSheet(s);
+    onPick(s);
   };
+  if (narrow) return (
+    <section aria-label="Chercher un titre">
+      <TickerSearch narrow recent={recent} held={held} onText={onText} onPick={(s) => pick({ symbol: s.symbol, name: s.name, isin: s.isin, type: s.type })} />
+      {status && <p className="mt-2 text-[13px] text-ink-muted">{status}</p>}
+    </section>
+  );
   return (
     <section className={`${DASH_FRAME} px-6 py-4`} aria-label="Chercher un titre">
       <TickerSearch held={held} onText={onText} onPick={(s) => pick({ symbol: s.symbol, name: s.name, isin: s.isin, type: s.type })} />
@@ -37,7 +42,6 @@ export default function TitleTool({ state, set, watch, setWatch, onText }: {
           </div>
         </div>
       )}
-      {sheet}
     </section>
   );
 }

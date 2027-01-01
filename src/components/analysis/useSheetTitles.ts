@@ -1,19 +1,15 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { AppState } from '@/types';
-import { lineDividends, plainLine, watchDividendHistory, type DivResults, type LineDividend } from '@/dividendStats';
-import { computePositions } from '@/positions';
-import { isContractKind } from '@/contracts';
-import { cleanName } from '@/recap';
-import { useDaily } from '@/useDaily';
-import { fetchPricesBatch, type PriceQuote } from '@/services/priceService';
+import { lineDividends, watchDividendHistory, type DivResults, type LineDividend } from '@/dividendStats';
+import { fetchPricesBatch } from '@/services/priceService';
 import { asLine, savePeers, savedWatch } from '@/watchlist';
+import { useTitleGroups } from '@/components/analysis/useTitleGroups';
 import type { SheetList } from '@/components/analysis/SheetNav';
-import type { PeerStore } from '@/components/analysis/Peers';
+import type { PeerStore } from '@/components/analysis/usePeers';
 import { eur } from '@/format';
 
 /** What a sheet shows of a title, whatever page it was opened from. */
 export interface SheetOf { line: LineDividend; dividend: LineDividend | null; accountName: string; actions?: ReactNode; subtitle?: string; peerStore?: PeerStore; isin?: string }
-export interface TitleGroup { id: 'mine' | 'watch'; label: string; items: SheetList['items'] }
 
 /**
  * The titles beside every sheet, held and followed, and the one shown: the title the page asked for (`base`), then the one clicked in the list.
@@ -21,31 +17,16 @@ export interface TitleGroup { id: 'mine' | 'watch'; label: string; items: SheetL
  */
 export function useSheetTitles(state: AppState, base: SheetOf, list: SheetList | undefined, open: boolean) {
   const [asked, setAsked] = useState<string | null>(null), [failed, setFailed] = useState(false);
-  const [quotes, setQuotes] = useState<Map<string, PriceQuote>>(new Map());
   const [results, setResults] = useState<DivResults | null>(null);
-  const daily = useDaily(state), baseKey = base.line.key;
-  const lines = useMemo(() => {
-    const listed = new Set(state.brokerEnvelopes.filter((e) => !isContractKind(e.kind)).map((e) => e.id));
-    return computePositions(state).filter((p) => p.qty > 0 && listed.has(p.envelopeId)).map((p) => plainLine(state, p)).sort((a, b) => b.value - a.value);
-  }, [state]);
+  const baseKey = base.line.key;
   // Read again when the title changes: « Suivre » may have added one.
   const watch = useMemo(() => savedWatch(), [baseKey, asked, open]); // eslint-disable-line react-hooks/exhaustive-deps
-  const sig = watch.map((w) => w.symbol).join(',');
-  useEffect(() => {
-    if (!open || !sig) return;
-    let live = true;
-    fetchPricesBatch(sig.split(',').map((ticker) => ({ ticker, exact: true }))).then((m) => { if (live) setQuotes(m); }, () => {});
-    return () => { live = false; };
-  }, [open, sig]);
+  const { lines, groups, quotes, setQuotes } = useTitleGroups(state, watch, open);
   useEffect(() => { setAsked(null); setFailed(false); }, [baseKey]);
 
   const mineAsked = !!asked && !asked.startsWith('watch|');
   useEffect(() => (mineAsked ? watchDividendHistory(state, { got: setResults, failed: () => {} }) : undefined), [mineAsked]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const groups: TitleGroup[] = [
-    { id: 'mine', label: 'Mes titres', items: lines.map((l) => ({ id: l.key, name: cleanName(l.name), day: daily?.get(l.key)?.pct })) },
-    { id: 'watch', label: 'Watchlist', items: watch.map((w) => ({ id: `watch|${w.symbol}`, name: w.name, day: quotes.get(w.symbol.toUpperCase())?.changePercent })) },
-  ];
   const own = (key: string) => list?.items.find((t) => t.id === key || `${base.line.envelopeId}|${t.id}` === key)?.id;
   const pick = (key: string) => {
     setFailed(false);

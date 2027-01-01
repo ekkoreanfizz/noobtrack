@@ -52,7 +52,9 @@ export const addDays = (iso: string, n: number) => new Date(Date.parse(`${iso}T1
 /* ---------- Yahoo Finance ---------- */
 
 const TYPES = ['NetIncomeCommonStockholders', 'FreeCashFlow', 'OperatingCashFlow', 'StockholdersEquity', 'OrdinarySharesNumber', 'NetDebt', 'CurrentAssets', 'TotalLiabilitiesNetMinorityInterest'] as const;
-type Kind = (typeof TYPES)[number];
+/** Only asked to compare companies (`compare.ts`). */
+export const COMPARE_TYPES = ['OperatingRevenue', 'TotalDebt', 'CashAndCashEquivalents'] as const;
+type Kind = (typeof TYPES)[number] | (typeof COMPARE_TYPES)[number];
 export interface YahooYear { end: string; v: Partial<Record<Kind, number>> }
 export interface YahooAccounts { currency: string | null; years: YahooYear[]; trailing: { end: string; v: Partial<Record<Kind, number>> } | null }
 
@@ -78,13 +80,14 @@ export function parseAccounts(json: unknown, today = new Date()): YahooAccounts 
   const list = [...years.values()].sort((a, b) => a.end.localeCompare(b.end)), last = list.at(-1);
   const recent = addDays(today.toISOString().slice(0, 10), -270);
   const t = [...trail.values()].filter((r) => r.end > (last?.end ?? '') && r.end >= recent && r.v.NetIncomeCommonStockholders !== undefined).sort((a, b) => a.end.localeCompare(b.end)).at(-1);
-  // Shares of the latest quarter read, else of the last year.
-  if (t) t.v.OrdinarySharesNumber = quarter.filter((q) => q.end <= t.end).sort((a, b) => a.end.localeCompare(b.end)).at(-1)?.n ?? last?.v.OrdinarySharesNumber;
+  // Shares of the latest quarter read, else of the last year. A count far from the year's is a mistake (Renesas, 30/09/2026: 144 million instead of 1.8 billion).
+  const usual = last?.v.OrdinarySharesNumber;
+  if (t) t.v.OrdinarySharesNumber = quarter.filter((q) => q.end <= t.end && (!usual || (q.n > usual / 3 && q.n < usual * 3))).sort((a, b) => a.end.localeCompare(b.end)).at(-1)?.n ?? last?.v.OrdinarySharesNumber;
   return { currency, years: list, trailing: t?.v.OrdinarySharesNumber ? t : null };
 }
 
-export async function readAccounts(symbol: string): Promise<YahooAccounts> {
-  const s = encodeURIComponent(symbol), types = [...TYPES.map((t) => `annual${t}`), 'trailingNetIncomeCommonStockholders', 'trailingFreeCashFlow', 'trailingOperatingCashFlow', 'quarterlyOrdinarySharesNumber'].join(',');
+export async function readAccounts(symbol: string, more: readonly Kind[] = []): Promise<YahooAccounts> {
+  const s = encodeURIComponent(symbol), types = [...[...TYPES, ...more].map((t) => `annual${t}`), 'trailingNetIncomeCommonStockholders', 'trailingFreeCashFlow', 'trailingOperatingCashFlow', 'quarterlyOrdinarySharesNumber'].join(',');
   return parseAccounts(await yahoo(`/ws/fundamentals-timeseries/v1/finance/timeseries/${s}?symbol=${s}&type=${types}&period1=1262304000&period2=${Math.ceil(Date.now() / 1000)}`));
 }
 
