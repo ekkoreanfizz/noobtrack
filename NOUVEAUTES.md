@@ -1,12 +1,1 @@
-- Mes titres : ta liste et ta watchlist sont dans une colonne à gauche, la même sur la page et à côté de chaque fiche. Tu peux la replier, l'appli s'en souvient
-- Watchlist : une carte avec une longue étiquette ne passe plus sous la carte d'à côté
-- Fiche d'une entreprise : un onglet « Concurrents » compare sa note, son PER, ses ventes, sa marge et sa dette à celles du même métier
-- Fiche d'une entreprise notée : l'onglet « Entreprise » montre les points gagnés dans chaque partie de la note, et où elle en perd le plus
-- Le bandeau du prix montre aussi le premier plafond au-dessus du cours
-- Bilan : la performance se calcule sur l'argent vraiment placé, tes premières saisies ne comptent plus comme un gain, et une ligne vendue est indiquée
-- Budget : les relevés PDF de la Caisse d'Epargne sont lus, en plus de ceux de BoursoBank
-- Budget : entre deux relevés, tu peux importer les opérations en CSV de BoursoBank, de la Caisse d'Epargne et de Fortuneo. Celles déjà dans un relevé ne sont pas comptées deux fois. Pour la Caisse d'Epargne et Fortuneo, la lecture du CSV n'a pas encore été essayée sur un vrai fichier : vérifie le résultat
-- Budget : pour un virement envoyé, comme un loyer, l'appli demande « C'est une dépense ? » et retient ta réponse
-- Réglages : « Lire tes banques automatiquement », en option et éteinte au départ. Lecture seule, par le service Enable Banking, avec un bouton « Couper l'accès ». Elle n'a jamais été essayée avec une vraie banque, seulement avec une banque fictive
-- Épargne : de janvier à mars, les intérêts de l'année passée (Livret A, LDDS, LEP) sont calculés avec les vrais taux et tes versements. Compare avec ta banque, puis ajoute-les d'un clic
-- Fiche d'un ETF : « Vu par Tradosaure le … » ouvre sa vidéo au bon moment. Sa vidéo sur les ETF a aussi son résumé et ses titres dans Ressources
+- Graphique d'un titre : un bouton « Plafonds » cache ou montre les zones rouges au-dessus du cours, sur le graphique et dans la liste à droite. Ton choix est gardé pour tous les titres ; le canal et les zones que tu as placées restent affichés
