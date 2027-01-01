@@ -17,6 +17,8 @@ import EditAccountModal, { type EditForm } from '@/components/savings/EditAccoun
 import { DASH_FRAME } from '@/components/dashboard/DashCard';
 import { ChevronDown, PiggyBank } from 'lucide-react';
 import MoveModal, { type MoveForm } from '@/components/savings/MoveModal';
+import { earningBalance } from '@/livretInterest';
+import InterestCard from '@/components/savings/InterestCard';
 import QuickMove from '@/components/savings/QuickMove';
 import { isStateSet, LIVRET_JEUNE_CEILING, PEL_CEILING, pelRate } from '@/savingsRules';
 
@@ -30,7 +32,7 @@ const longDate = (iso: string) => {
 /** 1.7 → "1,7", 2.25 → "2,25" (no trailing zero). */
 const pct = (v: number) => String(+v.toFixed(2)).replace('.', ',');
 const toNum = (v: string) => Number(String(v).replace(/\s/g, '').replace(',', '.'));
-const interestOf = (a: SavingsAccount) => ((a.ceiling > 0 ? Math.min(a.balance, a.ceiling) : a.balance) * a.rate) / 100;
+const interestOf = (a: SavingsAccount) => (earningBalance(a, a.balance) * a.rate) / 100;
 const REGULATED = ['livretA', 'ldds', 'lep', 'livretJeune'];
 
 
@@ -197,6 +199,7 @@ export default function Savings({ state, set, year, go }: { state: AppState; set
           <button onClick={applyOfficial} className="font-medium text-brand hover:underline">Mettre les taux officiels</button>
         </div>
       )}
+      <InterestCard accounts={accounts} deposits={state.savingsDeposits ?? []} todayIso={todayIso} onSave={(a, dep) => withUndo(`${eur(dep.amount)} d’intérêts notés sur ${a.name}`, () => saveMove(dep, dep.inBalance ? 0 : dep.amount))} />
       {/* Livrets */}
       {accounts.length === 0 ? (
         <section className={`${card} px-6 py-10 text-center`}>
