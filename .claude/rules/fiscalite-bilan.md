@@ -25,7 +25,8 @@ paths:
 ## Bilan
 - Bilan en deux onglets, « Mois » et « Année » (choix d'Aubin, 30/12/2026 : pas de « Mon année » à part ; `readyMonth`), bandeau `bilan/BilanHero`. `bilan.ts` : écart poste par poste, `posts` (`bilan/PostsTable`), `savedFrom` (taux d'épargne sur les mois suivis), `statementMonths` (relevé ou budget prévu, mois par mois).
   Le Bilan déduit les remboursements des dépenses. « Mis de côté » = net de tous les comptes (de l'argent déplacé d'un compte à l'autre n'est pas de l'épargne) ; `savedSince` = seulement les mois suivis (« Même rythme »).
-  `BilanPage` lit les jours de `settled().all` (un bien saisi le 1er mois n'est pas une hausse). Tests : `tests/logic/v41.ts`.
+  `BilanPage` lit les jours de `settled().days`, comme l'accueil : les jours où les comptes ont été saisis ne sont pas une hausse, et c'est écrit sous le bandeau ; `all` ne sert qu'au patrimoine de fin d'un mois de saisie. Ventes, frais et « Mis de côté » comptent depuis le 1er du mois (ils sont datés).
+  Performance = `investReturn` (`netWorthPeriod.ts`) : chaque jour sur l'argent placé ce jour-là, puis enchaîné, jamais « gagné ÷ valeur du premier jour ». « Saisies et corrections » (`typed`) ni vert ni rouge. Une ligne vendue s'arrête au prix de vente, avec sa date et son gain depuis l'achat. Tests : `tests/logic/v41.ts`, `tests/e2e/bilan_debut_ui.py`.
 - Onglet « Année » : cartes « Ton épargne » et « Pour l'année suivante » (`bilan/YearCards`, calcul `yearStory.ts`). Part de `trackingStart` (jours de saisie écartés).
   « Même rythme » seulement à partir de 3 mois suivis. Jusqu'à fin mars l'onglet s'ouvre sur l'année passée (`storyYear`). Test `year_story_ui.py`.
 - `yearLines` : performance de chaque ligne sur l'année (cours du 1er janvier, ou prix payé, ou cours du jour d'ajout si `initial`), achats et ventes compris, sans dividendes ; ligne écartée si le cours est à plus de 40 % du prix payé

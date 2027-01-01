@@ -9,7 +9,7 @@ import { TRANSFER, INCOME } from '@/statementImport';
 import { isoLocal } from '@/format';
 import { employeeOut } from '@/employee';
 
-export interface BilanPart { label: string; value: number }
+export interface BilanPart { label: string; value: number; /** Typed into the app: neither won nor lost. */ typed?: boolean }
 export interface Bilan {
   from: string; to: string;
   /** Net worth at the start (the day before `from`) and at the end; null without any record. */
@@ -92,7 +92,8 @@ export function computeBilan(state: AppState, snaps: NetWorthSnapshot[], year: n
   const parts: BilanPart[] = [];
   if (change !== null) {
     const post = (k: PostKey) => postOf(b!, k) - postOf(a!, k);
-    parts.push({ label: 'Versements sur tes comptes', value: deposits + savingsMoved });
+    const moved = deposits + savingsMoved;
+    parts.push({ label: moved < 0 ? 'Retraits de tes comptes' : 'Versements sur tes comptes', value: moved });
     parts.push({ label: markets! >= 0 ? 'Hausse des marchés' : 'Baisse des marchés', value: markets! });
     if (dividends) parts.push({ label: 'Dividendes', value: dividends });
     if (interest) parts.push({ label: 'Intérêts des livrets', value: interest });
@@ -110,7 +111,7 @@ export function computeBilan(state: AppState, snaps: NetWorthSnapshot[], year: n
     if (Math.abs(post('valuables')) > 0.5) parts.push({ label: 'Objets de valeur', value: post('valuables') });
     if (Math.abs(post('loans')) > 0.5) parts.push({ label: post('loans') > 0 ? 'Autres crédits remboursés' : 'Autres crédits', value: post('loans') });
     const rest = change - parts.reduce((s, p) => s + p.value, 0);
-    if (Math.abs(rest) > 0.5) parts.push({ label: 'Saisies et corrections dans l’appli', value: rest });
+    if (Math.abs(rest) > 0.5) parts.push({ label: 'Saisies et corrections dans l’appli', value: rest, typed: true });
   }
 
   // Budget of the period (months of this year's budget).

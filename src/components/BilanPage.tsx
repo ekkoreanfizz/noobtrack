@@ -4,9 +4,10 @@ import { ChevronLeft, ChevronRight, Download } from 'lucide-react';
 import type { AppState } from '@/types';
 import { useNetWorthSnapshots, usePortfolioSnapshots } from '@/localSnapshots';
 import BilanInvest from '@/components/BilanInvest';
-import { at, investGain, settled } from '@/netWorthPeriod';
+import { at, investReturn, settled } from '@/netWorthPeriod';
 import { computeBilan } from '@/bilan';
-import { eur0, fr } from '@/format';
+import { dayFr } from '@/chartDates';
+import { eur0, fr, isoLocal } from '@/format';
 import { chartTip } from '@/components/ChartTip';
 import TipLines, { type TipLine } from '@/components/TipLines';
 import { useChartColors } from '@/theme';
@@ -55,10 +56,10 @@ export default function BilanPage(props: Props) {
 function Period({ mode, tabs, ...props }: Props & { mode: 'month' | 'year'; tabs: ReactNode }) {
   const { state, year: currentYear, years = [currentYear], stateFor } = props;
   const recorded = useNetWorthSnapshots(), pf = usePortfolioSnapshots();
-  // As on the overview: a property typed in during the first month was already owned, it is not a rise.
-  const snaps = useMemo(() => settled(recorded, pf).all, [recorded, pf]);
+  // As on the overview: the days the accounts were typed in are left out, and a property typed in during the first month was already owned.
+  const { days: snaps, all } = useMemo(() => settled(recorded, pf), [recorded, pf]);
   // The first days of a month, the month just over comes first: its report is ready.
-  const [ready] = useState(() => { const ym = readAutomations().monthly ? readyMonth(snaps) : null; return ym && years.includes(Number(ym.slice(0, 4))) ? ym : null; });
+  const [ready] = useState(() => { const ym = readAutomations().monthly ? readyMonth(all) : null; return ym && years.includes(Number(ym.slice(0, 4))) ? ym : null; });
   useEffect(() => { if (ready) markReportSeen(ready); }, [ready]);
   // « Année » opens on the year just over until the end of March; a year picked by hand holds for both tabs.
   const [picked, setPicked] = useState(() => ({ month: ready ? Number(ready.slice(0, 4)) : currentYear, year: storyYear(years) }));
@@ -85,6 +86,9 @@ function Period({ mode, tabs, ...props }: Props & { mode: 'month' | 'year'; tabs
   const vsPrev = (now: number | null, before: number | null | undefined) => (prev && now !== null && before !== null && before !== undefined
     ? `en ${MONTHS[prevYm.m]} : ${signed(before)}` : null);
   const invested = b.markets === null ? null : b.markets + b.dividends;
+  const typing = all.length > 0 && snaps[0].date > all[0].date, startDay = snaps[0] ? dayFr(snaps[0].date) : '';
+  // Net worth at the end of a month spent typing the accounts in: known, even without a change to show.
+  const endNet = b.endNet ?? all.filter((s) => s.date <= b.to).at(-1)?.total ?? null;
   const title = mode === 'month' ? `${MONTHS[month][0].toUpperCase()}${MONTHS[month].slice(1)} ${year}` : `Année ${year}`;
   const lastMonth = year === today.getFullYear() ? today.getMonth() : 11;
   const card = DASH_FRAME;
@@ -101,13 +105,15 @@ function Period({ mode, tabs, ...props }: Props & { mode: 'month' | 'year'; tabs
       </div>
       {ready && mode === 'month' && ready === `${year}-${String(month + 1).padStart(2, '0')}` && <p className="no-print rounded-lg bg-gain/10 px-4 py-2 text-[13.5px] text-ink">Ton bilan du mois est prêt : « Télécharger en PDF » pour le garder.</p>}
 
-      <BilanHero endNet={b.endNet} change={b.change} period={period} parts={b.parts}
-        empty={b.change === null ? (b.partialFrom
+      <BilanHero endNet={endNet} change={b.change} period={period} parts={b.parts}
+        empty={b.change === null ? (typing && snaps[0].date >= b.from && b.to < isoLocal(today)
+          ? `Tu as fini de remplir l’appli le ${startDay}. Le bilan commence après ce jour-là, pour ne pas prendre ce que tu as saisi pour un gain.`
+          : b.partialFrom
           ? `Pas encore assez d’historique : l’appli a noté ton patrimoine pour la première fois le ${b.partialFrom.split('-').reverse().join('/')}. Le bilan s’affichera dès le lendemain, en comparant les deux jours.`
           : 'Pas encore d’historique pour cette période : l’appli enregistre ton patrimoine chaque jour où elle est ouverte, à partir de ton premier lancement.') : undefined}
         tiles={[
-          { label: 'Mis de côté', value: eur0(b.saved), sub: 'dont crédit remboursé', tip: 'Versements sur tes comptes et capital de crédit remboursé', before: vsPrev(b.saved, prev?.saved)?.replace(/[+−]/, '') },
-          { label: 'Taux d’épargne', value: b.savingRate !== null ? `${fr(b.savingRate * 100, 1)}\u00a0%` : '—', sub: b.savedFrom ? `depuis ${MONTHS[Number(b.savedFrom.slice(5, 7)) - 1]}, début du suivi` : 'de tes revenus', tip: 'Ce que tu as mis de côté, divisé par tes revenus des mêmes mois', before: prev && prev.savingRate !== null ? `en ${MONTHS[prevYm.m]} : ${fr(prev.savingRate * 100, 1)}\u00a0%` : null },
+          { label: 'Mis de côté', value: eur0(b.saved), sub: b.savedLoans > 0.5 ? 'dont crédit remboursé' : typing && b.partialFrom ? `net versé depuis le ${dayFr(b.from)}` : 'versé, moins les retraits', tip: `Versements sur tes comptes${b.savedLoans > 0.5 ? ' et capital de crédit remboursé' : ''}, retraits déduits, depuis le ${dayFr(b.from)}`, before: vsPrev(b.saved, prev?.saved)?.replace(/[+−]/, '') },
+          { label: 'Taux d’épargne', value: b.savingRate !== null ? `${fr(b.savingRate * 100, 1)}\u00a0%` : '—', sub: b.savedFrom ? `depuis ${MONTHS[Number(b.savedFrom.slice(5, 7)) - 1]}, début du suivi` : b.savingRate !== null && b.savingRate > 1 ? 'plus que tes revenus' : 'de tes revenus', tip: `Ce que tu as mis de côté, divisé par tes revenus des mêmes mois${b.savingRate !== null && b.savingRate > 1 ? '. Plus de 100 % : une partie de l’argent versé était déjà à toi. Tu peux le dire dans l’historique du compte, menu « ⋯ », « Argent déjà à toi »' : ''}`, before: prev && prev.savingRate !== null ? `en ${MONTHS[prevYm.m]} : ${fr(prev.savingRate * 100, 1)}\u00a0%` : null },
           { label: 'Placements', value: invested !== null ? signed(invested) : '—', sub: 'marchés et dividendes', tip: 'Ce que tes placements ont rapporté ou perdu, dividendes compris, sans compter ce que tu as versé', before: vsPrev(invested, prev && prev.markets !== null ? prev.markets + prev.dividends : null) },
         ]}
         nav={(
@@ -124,7 +130,7 @@ function Period({ mode, tabs, ...props }: Props & { mode: 'month' | 'year'; tabs
             )}
           </div>
         )} />
-      {b.change !== null && b.partialFrom && <p className="-mt-2 text-xs text-ink-muted">L’historique commence le {b.partialFrom.split('-').reverse().join('/')} : le bilan part de ce jour-là.</p>}
+      {b.change !== null && b.partialFrom && <p className="-mt-2 text-xs text-ink-muted">{typing ? `Tu as rempli l’appli jusqu’au ${startDay} : le bilan part de ce jour-là, pour ne pas prendre tes saisies pour un gain.` : <>L’historique commence le {b.partialFrom.split('-').reverse().join('/')} : le bilan part de ce jour-là.</>}</p>}
 
       <div className={mode === 'year' ? TRIO : PAIR}>
       {b.posts.length > 0 && <PostsTable posts={b.posts} from={b.partialFrom ? shortDate(b.partialFrom) : `Au 1er ${MONTHS[mode === 'month' ? month : 0]}`} to={shortDate(b.to)} />}
@@ -132,8 +138,8 @@ function Period({ mode, tabs, ...props }: Props & { mode: 'month' | 'year'; tabs
       {(() => {
         const from = b.partialFrom ?? b.from;
         const p0 = at(pf, new Date(new Date(`${from}T12:00:00Z`).getTime() - 864e5).toISOString().slice(0, 10)) ?? null;
-        const gain = pf.length ? investGain(state, pf, p0 && p0.date < from ? p0.date : from, b.to) : null;
-        return <BilanInvest state={state} from={from} to={b.to} gain={gain} startValue={p0?.value ?? null} dividends={b.dividends} fees={b.fees} />;
+        const result = pf.length ? investReturn(state, pf, p0 && p0.date < from ? p0.date : from, b.to) : null;
+        return <BilanInvest state={state} from={from} to={b.to} result={result} since={b.from} dividends={b.dividends} fees={b.fees} />;
       })()}
       {mode === 'year' && <YearCards state={view} year={year} part="saving" />}
       </div>

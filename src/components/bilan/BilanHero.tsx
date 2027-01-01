@@ -46,11 +46,11 @@ export default function BilanHero({ nav, endNet, change, period, tiles, parts, e
           <div className="num mt-2 flex flex-1 flex-col justify-evenly gap-1">
             {rows.map((p) => (
               <div key={p.label} className="grid grid-cols-[minmax(0,13fr)_minmax(0,16fr)_100px] items-center gap-3">
-                <div className="truncate text-[13px] text-white" title={p.label}>{p.label}</div>
+                <div className="truncate text-[13px] text-white" title={p.typed ? 'Comptes, lignes ou soldes que tu as entrés ou corrigés : ni un gain ni une perte' : p.label}>{p.label}</div>
                 <div className="flex h-2.5">
-                  <div className="h-2.5 min-w-[3px] rounded-full" style={{ width: `${(Math.abs(p.value) / max) * 100}%`, background: p.value >= 0 ? '#c9f0d6' : '#ffb4a3' }} />
+                  <div className="h-2.5 min-w-[3px] rounded-full" style={{ width: `${(Math.abs(p.value) / max) * 100}%`, background: p.typed ? '#d9c6b2' : p.value >= 0 ? '#c9f0d6' : '#ffb4a3' }} />
                 </div>
-                <span className={`text-right text-[14px] font-medium ${p.value >= 0 ? 'text-[#c9f0d6]' : 'text-[#ffc4b8]'}`}>{signed(p.value)}</span>
+                <span className={`text-right text-[14px] font-medium ${p.typed ? 'text-[#f1e6da]' : p.value >= 0 ? 'text-[#c9f0d6]' : 'text-[#ffc4b8]'}`}>{signed(p.value)}</span>
               </div>
             ))}
             {change !== null && (

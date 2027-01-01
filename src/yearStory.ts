@@ -44,7 +44,7 @@ export function yearStory(state: AppState, snaps: NetWorthSnapshot[], pf: Snapsh
   };
 }
 
-export interface YearLine { ticker: string; name: string; pct: number; /** First day counted. */ since: string }
+export interface YearLine { ticker: string; name: string; pct: number; /** First day counted. */ since: string; /** Last sale of the period; `held`: some shares are left. */ sold?: string; held: boolean }
 
 const closeAt = (pts: Candle[] | undefined, d: string) => { let c: number | null = null; for (const p of pts ?? []) { if (p.date > d) break; c = p.close; } return c; };
 const cash = (o: BrokerOrder) => o.ticker === 'DEPOT' || o.ticker === 'DCA';
@@ -65,14 +65,14 @@ export function yearLines(state: Pick<AppState, 'brokerOrders'>, candles: Record
     const costs = (o: BrokerOrder) => (o.fees + (o.ttf || 0)) * (o.currency === 'USD' && o.priceCcy ? o.fxRate || 1 : 1);
     // A close far from the price paid that day: split, other currency or other share.
     if (orders.some((o) => { const c = !o.initial && closeAt(pts, o.date.slice(0, 10)); return !!c && Math.abs(c / px(o) - 1) > 0.4; })) continue;
-    let startQty = 0, qty = 0, paid = 0, received = 0, since = '', ok = true;
+    let startQty = 0, qty = 0, paid = 0, received = 0, since = '', sold: string | undefined, ok = true;
     for (const o of orders) {
       const d = o.date.slice(0, 10), sign = o.side === 'buy' ? 1 : -1;
       if (o.side === 'sell' && o.qty > qty + 1e-6) { ok = false; break; }
       qty += sign * o.qty;
       if (d < from) { startQty = qty; continue; }
       if (!since) since = d;
-      if (o.side === 'sell') received += o.qty * px(o) - costs(o);
+      if (o.side === 'sell') { received += o.qty * px(o) - costs(o); sold = d; }
       else if (o.initial) { const c = closeAt(pts, d); if (c === null) { ok = false; break; } paid += o.qty * c; }
       else paid += o.qty * px(o) + costs(o);
     }
@@ -81,7 +81,7 @@ export function yearLines(state: Pick<AppState, 'brokerOrders'>, candles: Record
     if (c0 === null || c1 === null) continue;
     const base = startQty * c0 + paid;
     if (base <= 0) continue;
-    out.push({ ticker, name: cleanName(orders[orders.length - 1].name), pct: ((qty * c1 + received) / base - 1) * 100, since: startQty > 1e-6 ? from : since });
+    out.push({ ticker, name: cleanName(orders[orders.length - 1].name), pct: ((qty * c1 + received) / base - 1) * 100, since: startQty > 1e-6 ? from : since, sold, held: qty > 1e-6 });
   }
   return out.sort((a, b) => b.pct - a.pct);
 }

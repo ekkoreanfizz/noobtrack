@@ -45,12 +45,23 @@ export function periodFrom(key: PeriodKey, last: string, first: string): string 
  * plus the gains of the sales and the dividends noted in between. Added up day by day, so that a day when lines were
  * typed in (with the gain they already had) can be left out. Deposits count for nothing.
  */
-export function investGain(state: Pick<AppState, 'brokerOrders' | 'dividends'> & Partial<Pick<AppState, 'brokerEnvelopes'>>, pf: Snapshot[], from: string, to: string): number | null {
+export function investGain(state: InvestState, pf: Snapshot[], from: string, to: string): number | null {
+  return investReturn(state, pf, from, to)?.gain ?? null;
+}
+
+type InvestState = Pick<AppState, 'brokerOrders' | 'dividends'> & Partial<Pick<AppState, 'brokerEnvelopes'>>;
+
+/**
+ * `gain`: see `investGain`. `pct`: the same gains day after day, each over the money that was there that day (what came in
+ * included), then chained: money that arrives during the period, or lines typed in, never swell nor shrink it.
+ * Null when there was nothing invested.
+ */
+export function investReturn(state: InvestState, pf: Snapshot[], from: string, to: string): { gain: number; pct: number | null } | null {
   const a = at(pf, from), b = at(pf, to);
   if (!a || !b || a.date >= b.date) return null;
   const upTo = (d: string) => realizedGains({ brokerOrders: state.brokerOrders.filter((o) => o.date <= d) }).total;
   const days = pf.filter((s) => s.date >= a.date && s.date <= b.date);
-  let total = 0, soldBefore = upTo(a.date);
+  let total = 0, index = 1, counted = false, soldBefore = upTo(a.date);
   for (let i = 1; i < days.length; i++) {
     const p = days[i - 1], n = days[i];
     const inside = (d: string) => d > p.date && d <= n.date;
@@ -61,9 +72,13 @@ export function investGain(state: Pick<AppState, 'brokerOrders' | 'dividends'> &
     const gain = (n.value - n.cost) - (p.value - p.cost) + realized + divs;
     const paidIn = state.brokerOrders.filter((o) => isCash(o) && !o.initial && inside(o.date)).reduce((s, o) => s + cashIn(o), 0);
     // Cost that no sale, dividend or noted deposit explains: money put in by hand, or lines typed into the app.
-    if (isMarket(gain, n.cost - p.cost - realized - divs - paidIn, p, n)) total += gain;
+    if (isMarket(gain, n.cost - p.cost - realized - divs - paidIn, p, n)) {
+      total += gain;
+      const base = p.value + Math.max(0, n.value - p.value - gain);
+      if (base > 1) { index *= Math.max(0, 1 + gain / base); counted = true; }
+    }
   }
-  return total;
+  return { gain: total, pct: counted ? (index - 1) * 100 : null };
 }
 
 const isCash = (o: BrokerOrder) => o.ticker === 'DEPOT' || o.ticker === 'DCA';

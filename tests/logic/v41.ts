@@ -3,9 +3,9 @@ import { accountEmptied, deleteAccount, deleteLivret, deletePlan } from '@/close
 import { realMonth } from '@/budgetReal';
 import { defaultYearState } from '@/defaults';
 import { recordDailySnapshots, type NetWorthSnapshot } from '@/localSnapshots';
-import { investGain, settled } from '@/netWorthPeriod';
+import { investGain, investReturn, settled } from '@/netWorthPeriod';
 import { savedInYear } from '@/wealth';
-import { yearStory } from '@/yearStory';
+import { yearLines, yearStory } from '@/yearStory';
 import type { AppState, BrokerOrder, Snapshot } from '@/types';
 
 /** Real-life sequences: an account emptied into another, deleted, the last one closed, a property typed in. Invented figures. */
@@ -85,6 +85,24 @@ const sold = play('2026-10-01', { [DAY]: [(s) => ({ ...s, realEstateAssets: [] }
 eq('bien vendu, argent marqué « déjà à toi »', [round(december(sold).saved), savedInYear(sold.s, 2026).total, realMonth(sold.s, 2026, 11, new Date())?.saved, part(sold, /Versements/)], [300, 300, 300, 13300]);
 const invested = { ...start(), brokerOrders: [order({ date: DAY, ticker: 'DEPOT', name: 'Apport', price: 5000, owned: true }), order({ date: DAY, ticker: 'DEPOT', name: 'Apport', price: 100 })] };
 eq('… sur un compte d’investissement', savedInYear(invested, 2026).total, 100);
+
+// The accounts typed in over the first days, then money paid in: the % is over the money that was there, and the typing is no gain.
+const price = (v: number): Act => (s) => ({ ...s, holdings: s.holdings.map((h) => (h.id === 'AAA' ? { ...h, price: v } : h)) });
+const small = { ...start(), savingsAccounts: start().savingsAccounts.map((a) => ({ ...a, balance: 100 })), brokerEnvelopes: [{ id: 'pea', name: 'PEA', kind: 'PEA', cash: 1000 }], brokerOrders: [] } as AppState;
+const filled = play('2026-12-02', {
+  '2026-12-08': [(s) => ({ ...s, savingsAccounts: s.savingsAccounts.map((a) => ({ ...a, balance: 6000 })), brokerOrders: [order({ date: '2026-12-08', ticker: 'AAA', qty: 190, price: 100, initial: true })] })],
+  '2026-12-15': [price(99)],
+}, small);
+const inv = investReturn(filled.s, filled.pf, '2026-12-02', '2026-12-25');
+eq('performance : sur l’argent placé ce jour-là, pas celui du premier jour', [round(inv?.gain), Math.round((inv?.pct ?? 0) * 100) / 100], [-190, -0.95]);
+const after = computeBilan(filled.s, settled(filled.nw, filled.pf).days, 2026, 11, new Date(), filled.pf);
+eq('comptes remplis les premiers jours : pas une hausse du mois', [after.partialFrom, round(after.change), after.parts.some((p) => p.typed)], ['2026-12-08', -190, false]);
+const late = play('2026-10-01', { '2026-12-20': [(s, d) => ({ ...s, brokerEnvelopes: s.brokerEnvelopes.map((e) => (e.id === 'pea' ? { ...e, cash: 50500 } : e)), brokerOrders: [...s.brokerOrders, order({ date: d, ticker: 'DEPOT', name: 'Apport', price: 50000 })] })], '2026-12-10': [price(110)] });
+eq('un gros versement en fin de période ne change pas la performance', Math.round((investReturn(late.s, late.pf, '2026-11-30', '2026-12-25')?.pct ?? 0) * 100) / 100, 7.84);
+eq('plus de retraits que de versements : dit « Retraits »', december(play('2026-10-01', { [DAY]: [pay('la', -700), pay('ld', 200)] })).parts.find((p) => /comptes$/.test(p.label)), { label: 'Retraits de tes comptes', value: -500 });
+const pts = [['2026-11-30', 100], ['2026-12-18', 92], ['2026-12-24', 50]].map(([date, close]) => ({ date, open: close, high: close, low: close, close, volume: 1 })) as never;
+const sell = (qty: number) => yearLines({ brokerOrders: [order({ date: '2026-09-01', ticker: 'AAA', qty: 10, price: 80, initial: true }), order({ date: '2026-12-18', ticker: 'AAA', side: 'sell', qty, price: 92 })] }, { AAA: pts }, '2026-12-01', '2026-12-25').map((l) => [round(l.pct), l.sold, l.held]);
+eq('ligne vendue : arrêtée au prix de vente, et dite vendue', [sell(10), sell(5)], [[[-8, '2026-12-18', false]], [[-29, '2026-12-18', true]]]);
 
 Object.assign(g, { Date: before.d, localStorage: before.l, window: before.w, CustomEvent: before.c });
 console.log(`essais de la vraie vie : ${ok} OK, ${ko} KO`);
