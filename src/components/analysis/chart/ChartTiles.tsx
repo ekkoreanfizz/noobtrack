@@ -2,10 +2,11 @@ import type { Tile } from '@/titleChart/tiles';
 import { inZone, money } from '@/valuationWords';
 import type { Valuation } from '@/useValuation';
 import type { Palette } from '@/titleChart/palette';
+import { paints } from '@/titleChart/zoneInk';
 
 /** What holds the price and what holds it back, one tile each: a click hides it on the chart. Every tile keeps the same height. */
 export default function ChartTiles({ tiles, off, onToggle, c, valuation, list = false }: { tiles: Tile[]; off: (key: string) => boolean; onToggle: (key: string) => void; c: Palette; valuation?: Valuation; /** One line each, on the side of the chart: the reasons are under the mouse. */ list?: boolean }) {
-  const dot = (t: Tile) => (t.color === 'both' ? `linear-gradient(${c.r} 50%, ${c.s} 50%)` : t.color === 'none' ? 'rgb(var(--line))' : `rgb(${c.fill[t.color]})`);
+  const dot = (t: Tile) => (t.ink ? paints(c, 's', t.ink).dot : t.color === 'both' ? `linear-gradient(${c.r} 50%, ${c.s} 50%)` : t.color === 'none' ? 'rgb(var(--line))' : `rgb(${c.fill[t.color]})`);
   /* Under the first support: does a usual price of the share fall there? A second reading, never a signal. */
   const first = valuation?.status === 'ok' && valuation.position && valuation.position.state !== 'none' ? tiles.find((t) => t.band) : undefined;
   const priced = (b: { lo: number; hi: number }) => inZone(valuation!.marks.filter((m) => m.on), b.lo, b.hi).map((m) => `${m.name.toLowerCase()} à ${money(m.price, valuation!.ccy)}`).join(', ') || 'aucun prix dans la zone';

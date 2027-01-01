@@ -5,6 +5,7 @@ import { gripsOf } from '@/titleChart/grips';
 import { layer } from '@/titleChart/paintZones';
 import { INK, penColor } from '@/titleChart/palette';
 import { nf, pc, span } from '@/titleChart/text';
+import { paints } from '@/titleChart/zoneInk';
 import type { Anchor, Drawn, Figure } from '@/titleChart/types';
 
 type Pen = CanvasRenderingContext2D;
@@ -58,7 +59,8 @@ export class DrawnPainter implements ISeriesPrimitive<Time> {
     }
     if (mouse && (tool === 'alerte' || tool === 'horizontale')) this.across(x, Y(mouse.v), w, c.moi);
     if (mouse && tool === 'zone') {
-      if (pts[0]) { const a = Y(pts[0].v), b = Y(mouse.v); x.fillStyle = `rgba(${c.fill.s},.4)`; x.fillRect(X(pts[0].t), Math.min(a, b), w, Math.abs(b - a)); } else this.across(x, Y(mouse.v), w, c.s);
+      /* Already in the colour it will keep: red once the whole zone is above the price. */
+      if (pts[0]) { const a = Y(pts[0].v), b = Y(mouse.v); x.fillStyle = paints(c, Math.min(pts[0].v, mouse.v) > e.now ? 'r' : 's').fill; x.fillRect(X(pts[0].t), Math.min(a, b), w, Math.abs(b - a)); } else this.across(x, Y(mouse.v), w, mouse.v > e.now ? c.r : c.s);
     }
     const m = e.measure ?? (tool === 'mesure' && pts[0] && mouse ? [pts[0], mouse] as [Anchor, Anchor] : null);
     if (m) this.ruler(x, m, w, h);

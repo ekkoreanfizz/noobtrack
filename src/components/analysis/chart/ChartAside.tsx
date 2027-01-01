@@ -5,6 +5,7 @@ import type { TitleEngine } from '@/titleChart/engine';
 import type { Whose } from '@/titleChart/compare';
 import type { Valuation } from '@/useValuation';
 import { edited } from '@/titleChart/reading';
+import { colored } from '@/titleChart/zoneInk';
 import { day, nf } from '@/titleChart/text';
 import { DOT } from '@/components/analysis/SheetTabs';
 import ChartTiles from '@/components/analysis/chart/ChartTiles';
@@ -29,7 +30,7 @@ export default function ChartAside({ data, e, seen, unit, ccyNote, valuation, ve
             {(Object.keys(WHOSE) as Whose[]).map((w) => <option key={w} value={w}>{w}</option>)}
           </select>}
         </div>
-        {e?.long && edited(e.store.zones) && <button type="button" onClick={() => e.resetZones()} className="mb-1 rounded-lg border border-line px-2.5 py-0.5 text-[12px] font-medium text-brand hover:bg-bg-hover">Annuler mes changements</button>}
+        {e?.long && (edited(e.store.zones) || colored(e.store.zones)) && <button type="button" onClick={() => e.resetZones()} className="mb-1 rounded-lg border border-line px-2.5 py-0.5 text-[12px] font-medium text-brand hover:bg-bg-hover">Annuler mes changements</button>}
         {e && <ChartTiles list tiles={e.tiles} valuation={e.long ? valuation : undefined} c={e.c} off={(k) => e.off.has(k)} onToggle={(k) => e.toggleTile(k)} />}
       </div>
     </aside>

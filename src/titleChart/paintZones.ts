@@ -3,6 +3,7 @@ import type { DrawnBand, TitleEngine } from '@/titleChart/engine';
 import { DAY, msOf } from '@/titleChart/axis';
 import { nf } from '@/titleChart/text';
 import type { Slant, Touch } from '@/titleChart/types';
+import { paints } from '@/titleChart/zoneInk';
 import { monthOf, onLine } from '@/titleChart/zones';
 
 /** The long-term channel, when no big line is found: its two lines, their bands and the excesses left out. */
@@ -49,11 +50,11 @@ export class ZonePainter implements ISeriesPrimitive<Time> {
     if (channel) for (const [band, k] of [[channel.hiBand, 'r'], [channel.loBand, 's']] as const) this.between(x, this.curve(band[0]), this.curve(band[1]), `rgba(${c.rgb[k]},.1)`);
     if (low && top) this.between(x, this.path(top, 0), this.path(low, 0), `rgba(${c.rgb.s},.035)`);
     for (const l of bands) {
-      const [u, v] = this.sides(l);
-      this.between(x, u, v, `rgba(${c.fill[l.color]},.4)`);
-      x.strokeStyle = `rgba(${c.rgb[l.color]},.6)`; x.lineWidth = 1; for (const q of [u, v]) { trace(x, q); x.stroke(); }
+      const [u, v] = this.sides(l), p = paints(c, l.color, l.ink);
+      this.between(x, u, v, p.fill);
+      x.strokeStyle = p.edge; x.lineWidth = 1; for (const q of [u, v]) { trace(x, q); x.stroke(); }
     }
-    for (const z of zones) { const x0 = this.left(z.first), a = Y(z.hi); x.fillStyle = `rgba(${c.fill[z.color]},.4)`; x.fillRect(x0, a, w - x0, Math.max(Y(z.lo) - a, 3)); }
+    for (const z of zones) { const x0 = this.left(z.first), a = Y(z.hi); x.fillStyle = paints(c, z.color, z.ink).fill; x.fillRect(x0, a, w - x0, Math.max(Y(z.lo) - a, 3)); }
     if (channel) for (const [l, k] of [[channel.hi, 'r'], [channel.lo, 's']] as const) { trace(x, this.curve(l)); x.strokeStyle = c[k]; x.lineWidth = 2; x.stroke(); }
     this.dashes(x, w);
   }
@@ -106,7 +107,7 @@ export class ZonePainter implements ISeriesPrimitive<Time> {
     if (this.e.long && this.e.set.show.marques) this.marks(x, w);
     const { c, bands, zones, channel, zsel, long, X, Y } = this.e, font = getComputedStyle(document.body).fontFamily, put = (s: string, px: number, py: number, color: string) => { x.strokeStyle = c.halo; x.lineWidth = 4; x.strokeText(s, px, py); x.fillStyle = color; x.fillText(s, px, py); };
     x.font = `600 ${this.e.px(12)}px ${font}`; x.lineJoin = 'round';
-    for (const l of bands) for (const q of l.touches) { const p = this.spot(q); if (!p || p[0] < 0 || p[0] > w) continue; x.beginPath(); x.arc(p[0], p[1], 3.5, 0, 7); x.fillStyle = c.bg; x.fill(); x.strokeStyle = c[l.color]; x.lineWidth = 2; x.stroke(); }
+    for (const l of bands) for (const q of l.touches) { const p = this.spot(q); if (!p || p[0] < 0 || p[0] > w) continue; x.beginPath(); x.arc(p[0], p[1], 3.5, 0, 7); x.fillStyle = c.bg; x.fill(); x.strokeStyle = paints(c, l.color, l.ink).line; x.lineWidth = 2; x.stroke(); }
     const written: number[] = [], line = this.e.px(15);
     for (const z of zones) {
       const digits = z.hi < 10 ? 2 : z.hi < 100 && z.hi - z.lo < 8 ? 1 : 0, s = `${nf(z.lo, digits)} – ${nf(z.hi, digits)}${this.e.d.eu}${z.own ? ' · appli' : ''}`;
@@ -114,16 +115,16 @@ export class ZonePainter implements ISeriesPrimitive<Time> {
       // Off screen, a very stretched scale gives heights so big that adding 1 changes nothing: the loop would never end.
       if (!(Math.abs(y) < 1e6)) continue;
       while (written.some((q) => Math.abs(q - y) < line)) y += 1;
-      written.push(y); put(s, w - x.measureText(s).width - 10, y, c.txt[z.color]);
+      written.push(y); put(s, w - x.measureText(s).width - 10, y, paints(c, z.color, z.ink).text);
     }
     const band = long ? bands.find((l) => l.id === zsel) : undefined, zone = long && zsel ? zones.find((z) => z.id === zsel) : undefined;
     if (band) {
-      x.strokeStyle = c[band.color]; x.lineWidth = 2; for (const q of this.sides(band)) { trace(x, q); x.stroke(); }
+      x.strokeStyle = paints(c, band.color, band.ink).line; x.lineWidth = 2; for (const q of this.sides(band)) { trace(x, q); x.stroke(); }
       if (!band.brokenAt) for (const t of this.ends(band)) { x.beginPath(); x.arc(X(t), Y(onLine(band, t)), 7, 0, 7); x.fillStyle = c.bg; x.fill(); x.stroke(); }
     }
     if (zone) {
       const x0 = Math.max(this.left(zone.first), -9), a = Y(zone.hi), b = Y(zone.lo), m = (Math.max(x0, 0) + w) / 2;
-      x.strokeStyle = c[zone.color]; x.lineWidth = 1.5; x.strokeRect(x0, a, w - x0 + 9, b - a);
+      x.strokeStyle = paints(c, zone.color, zone.ink).line; x.lineWidth = 1.5; x.strokeRect(x0, a, w - x0 + 9, b - a);
       for (const y of [a, b]) { x.fillStyle = c.bg; x.beginPath(); x.roundRect(m - 13, y - 4, 26, 8, 4); x.fill(); x.stroke(); }
     }
     if (!channel) return;

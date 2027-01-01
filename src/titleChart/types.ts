@@ -21,7 +21,7 @@ export type Reading = { zones: ZoneItem[]; lines: LineItem[]; lid: Slant | null 
 
 /** What the user changed by hand on the zones and the slanted bands of a title. */
 /** `lig`: price at the band's start, slope of a month, and thickness when it was changed. */
-export interface ZoneEdits { mod: Record<string, { lo: number; hi: number }>; sup: string[]; add: { id: string; lo: number; hi: number }[]; lig?: Partial<Record<LineRole, { p: number; m: number; e?: number }>> }
+export interface ZoneEdits { mod: Record<string, { lo: number; hi: number }>; sup: string[]; add: { id: string; lo: number; hi: number }[]; lig?: Partial<Record<LineRole, { p: number; m: number; e?: number }>>; /** Colour chosen for a zone (`at`: a price it held that day) or a band. */ col?: Record<string, { c: string; at?: number }> }
 export interface Anchor { t: number; v: number }
 /** A line (`h`: flat, at `v`), a channel when `off` is set, or a stroke of the pen (`ink`). `w`: thickness on screen, 2 when not set. */
 export interface Drawn { h?: boolean; v?: number; a?: Anchor; b?: Anchor; off?: number; ink?: Anchor[]; c?: string; w?: number }

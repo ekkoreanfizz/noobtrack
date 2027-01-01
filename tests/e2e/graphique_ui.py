@@ -73,6 +73,8 @@ with sync_playwright() as p:
     pg.mouse.move(*P(.7,.45)); pg.mouse.down(); pg.mouse.move(*P(.7,.55),steps=4); pg.mouse.up(); pg.wait_for_timeout(300); z2=garde()['zones']['add'][0]
     res['zone déplacée à la souris']=z2['hi']<z[0]['hi'] and abs((z2['hi']-z2['lo'])-(z[0]['hi']-z[0]['lo']))<.05
     res['une zone se voit sélectionnée']='Glisse la zone' in dlg.inner_text()
+    vert=dlg.get_by_role('button',name='Vert'); vert.click(); pg.wait_for_timeout(200); teinte=garde()['zones'].get('col'); vu=vert.get_attribute('aria-pressed')=='true'; dlg.get_by_role('button',name='Auto',exact=True).click(); pg.wait_for_timeout(200)
+    res['zone : couleur choisie, gardée, puis automatique']=list((teinte or {}).values())[0]['c']=='#1E7A4C' and vu and 'col' not in garde()['zones'] and dlg.get_by_role('button',name='Auto',exact=True).count()==0
     larg=lambda q: q['hi']-q['lo']; dlg.get_by_role('button',name='Plus épais').click(); pg.wait_for_timeout(200); z3=garde()['zones']['add'][0]; dlg.get_by_role('button',name='Plus fin').click(); dlg.get_by_role('button',name='Plus fin').click(); pg.wait_for_timeout(200); z4=garde()['zones']['add'][0]
     res['zone : plus épaisse, puis plus fine']=larg(z3)>larg(z2)*1.2 and larg(z4)<larg(z2)*.85
     pg.keyboard.press('Delete'); pg.wait_for_timeout(200); res['Suppr enlève la zone']=not garde().get('zones',{}).get('add')

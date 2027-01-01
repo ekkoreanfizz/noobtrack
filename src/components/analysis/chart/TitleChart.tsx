@@ -10,6 +10,7 @@ import { TitleEngine } from '@/titleChart/engine';
 import { MEANS, paletteOf } from '@/titleChart/palette';
 import { listen } from '@/titleChart/pointer';
 import { edited } from '@/titleChart/reading';
+import { colored } from '@/titleChart/zoneInk';
 import { readSettings } from '@/titleChart/settings';
 import { day, MY, nf, pc, UNITS, unitOf } from '@/titleChart/text';
 import type { Order } from '@/titleChart/types';
@@ -97,7 +98,7 @@ export default function TitleChart({ fund, symbol, daily, monthly, unit, ccyNote
               {(Object.keys(WHOSE) as Whose[]).map((w) => <option key={w} value={w}>{WHOSE[w]}</option>)}
             </select>
           </> : <span>Tracés calculés par l’appli</span>}
-          {edited(e.store.zones) && <button type="button" onClick={() => e.resetZones()} className="rounded-lg border border-line px-2.5 py-0.5 font-medium text-brand hover:bg-bg-hover">Annuler mes changements</button>}
+          {(edited(e.store.zones) || colored(e.store.zones)) && <button type="button" onClick={() => e.resetZones()} className="rounded-lg border border-line px-2.5 py-0.5 font-medium text-brand hover:bg-bg-hover">Annuler mes changements</button>}
         </>}{!big && size}</div>
       </div>
       {e && <ChartTiles tiles={e.tiles} valuation={e.long ? valuation : undefined} c={e.c} off={(k) => e.off.has(k)} onToggle={(k) => e.toggleTile(k)} />}

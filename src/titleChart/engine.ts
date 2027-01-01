@@ -15,13 +15,14 @@ import { addRsi, addRsiFills, rsiWord } from '@/titleChart/rsiPane';
 import { writeSettings, type Settings, type ShowKey } from '@/titleChart/settings';
 import { readDrawn, writeDrawn } from '@/titleChart/store';
 import { compact, day, MY, nf, pc } from '@/titleChart/text';
-import { channelTile, longTiles, shortTiles, type Tile } from '@/titleChart/tiles';
+import { channelTile, lineKey, longTiles, shortTiles, type Tile } from '@/titleChart/tiles';
 import type { Alert, Anchor, Drawn, Figure, LineRole, Order, Reading, Row, Slant, TitleStore, Unit, Zone, ZoneItem } from '@/titleChart/types';
-import { onLine } from '@/titleChart/zones';
+import { inkOf, lineInk } from '@/titleChart/zoneInk';
+import { middle, onLine } from '@/titleChart/zones';
 
 export type Tool = 'zone' | 'stylo' | 'droite' | 'horizontale' | 'canal' | 'mesure' | 'alerte';
-export interface DrawnZone { id: string | null; lo: number; hi: number; first: string; color: 's' | 'r'; pts?: ZoneItem['zone']['pts']; /** Found by the app, beside the drawing of a video. */ own?: boolean }
-export type DrawnBand = Slant & { id: LineRole; color: 's' | 'r' };
+export interface DrawnZone { id: string | null; lo: number; hi: number; first: string; color: 's' | 'r'; /** Colour chosen by the user. */ ink?: string; pts?: ZoneItem['zone']['pts']; /** Found by the app, beside the drawing of a video. */ own?: boolean }
+export type DrawnBand = Slant & { id: LineRole; color: 's' | 'r'; ink?: string };
 export interface Said { text: string; tone?: 'up' | 'down' | 'moi' | 'f' | 'plain' }
 type Series = ISeriesApi<SeriesType>;
 
@@ -177,10 +178,12 @@ export class TitleEngine {
     this.reading = readTitle(base, set.detail, store.zones, this.whose === 'Les deux'); this.ghosts = long && this.whose === 'Les deux' ? this.own() : null;
     const tag = (price: number, color: string, o: Partial<Parameters<Series['createPriceLine']>[0]> = {}) => this.tags.push(this.price.createPriceLine({ price, color, lineWidth: 1, axisLabelVisible: true, title: '', ...o }));
     if (long) {
-      this.zones = this.reading.zones.filter((z) => on(z.zone.id)).map(({ above, zone: z }) => ({ id: z.id, lo: z.lo, hi: z.hi, first: z.first, color: above ? 'r' : 's', pts: z.pts, own: z.src === 'c' && !!(base.video ?? base.band) }));
-      this.bands = this.reading.lines.filter((l) => on(l.role === 'tendance' ? 'bas' : 'haut')).map(({ role, line }) => ({ ...line, id: role, color: role === 'tendance' ? 's' : 'r' }));
+      this.zones = this.reading.zones.filter((z) => on(z.zone.id)).map(({ above, zone: z }) => ({ id: z.id, lo: z.lo, hi: z.hi, first: z.first, color: above ? 'r' : 's', ink: inkOf(store.zones, z.id, z), pts: z.pts, own: z.src === 'c' && !!(base.video ?? base.band) }));
+      this.bands = this.reading.lines.filter((l) => on(l.role === 'tendance' ? 'bas' : 'haut')).map(({ role, line }) => ({ ...line, id: role, color: role === 'tendance' ? 's' : 'r', ink: lineInk(store.zones, role) }));
       for (const l of this.bands) if (!l.brokenAt) this.ahead.forEach((x) => { const v = onLine(l, msOf(x)); if (v > 0) this.note(msOf(x), l.color === 's' ? 'Bande du bas' : 'Bande du haut', v); });
       this.tiles = longTiles(base, this.reading, edited(store.zones));
+      const inks = new Map<string | null, string | undefined>([...this.reading.zones.map(({ zone: z }) => [z.id, inkOf(store.zones, z.id, z)] as const), ...this.reading.lines.map(({ role }) => [lineKey(role), lineInk(store.zones, role)] as const)]);
+      this.tiles = this.tiles.map((t) => ({ ...t, ink: inks.get(t.key) }));
       const c0 = this.shape(), t = c0 && channelTile(d, this.unit); if (t) this.tiles = [...this.tiles, t];
       this.channel = c0 && on('tend') ? this.channelShape(c0) : null;
     } else {
@@ -265,7 +268,7 @@ export class TitleEngine {
   alert(v: number): Alert { return { v, up: v > this.now, d: this.d.last[0] }; }
   add(o: Drawn | Alert) { this.remember(); this.showTraces(); if ('up' in o) this.store.alertes.push(o); else this.store.droites.push(o as Drawn); this.sel = o; this.zsel = null; this.save(); }
   private edits() { return (this.store.zones ??= { mod: {}, sup: [], add: [] }); }
-  setZone(id: string, lo: number, hi: number) { const m = this.edits(), z = { lo: Math.max(Math.round(lo * 100) / 100, 0.01), hi: Math.round(hi * 100) / 100 }, mine = m.add.find((x) => x.id === id); if (mine) Object.assign(mine, z); else m.mod[id] = z; }
+  setZone(id: string, lo: number, hi: number) { const m = this.edits(), z = { lo: Math.max(Math.round(lo * 100) / 100, 0.01), hi: Math.round(hi * 100) / 100 }, mine = m.add.find((x) => x.id === id); if (mine) Object.assign(mine, z); else m.mod[id] = z; if (m.col?.[id]) m.col[id].at = middle(z); }
   setBand(id: LineRole, p: number, m: number) { const g = (this.edits().lig ??= {}); g[id] = { ...g[id], p, m }; }
   /** Thicker (+1) or thinner (-1): the chosen zone, band, line or channel. */
   thicken(k: 1 | -1) {
@@ -285,12 +288,21 @@ export class TitleEngine {
   zoneAround(v: number) { const p = this.d.rows('m').slice(-300), h = Math.min(Math.max(0.055 * (Math.max(...p.map((x) => x[2])) - Math.min(...p.map((x) => x[3]))), 0.06 * v), 0.3 * v) / 2; this.addZone(v - h, v + h); }
   resetZones() { this.remember(); delete this.store.zones; this.zsel = null; this.save(); }
   clear() { this.remember(); this.store = { ...this.store, droites: [], alertes: [] }; this.sel = null; this.save(); }
+  /** The colour of the chosen zone or band: null gives back blue under the price, red above. */
+  paintZone(color: string | null) {
+    const id = this.zsel, z = this.zoneOf(id);
+    if (!id || (!z && !this.reading.lines.some((l) => l.role === id))) return;
+    this.remember(); const m = this.edits(), col = (m.col ??= {});
+    if (color) col[id] = { c: color, ...(z ? { at: middle(z) } : {}) }; else delete col[id];
+    if (!Object.keys(col).length) delete m.col;
+    this.save();
+  }
   paint(color: string) { if (!this.sel || 'up' in this.sel) return; this.remember(); (this.sel as Drawn).c = color; this.save(); }
   remove() {
     const id = this.zsel, s = this.sel;
     if (!id && !s) return;
     this.remember();
-    if (id) { const m = this.edits(); if (m.add.some((z) => z.id === id)) m.add = m.add.filter((z) => z.id !== id); else { delete m.mod[id]; if (m.lig) delete m.lig[id as LineRole]; m.sup.push(id); } this.zsel = null; }
+    if (id) { const m = this.edits(); if (m.col) delete m.col[id]; if (m.add.some((z) => z.id === id)) m.add = m.add.filter((z) => z.id !== id); else { delete m.mod[id]; if (m.lig) delete m.lig[id as LineRole]; m.sup.push(id); } this.zsel = null; }
     else { this.store.droites = this.store.droites.filter((d) => d !== s); this.store.alertes = this.store.alertes.filter((d) => d !== s); this.sel = null; }
     this.save();
   }

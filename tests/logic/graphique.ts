@@ -18,6 +18,7 @@ import { longTiles, shortTiles } from '@/titleChart/tiles';
 import type { Figure, Row, Slant } from '@/titleChart/types';
 import { thin } from '@/titleChart/pointer';
 import { bandOf, drawingOf, splitsFrom, standing, videoOf } from '@/titleChart/videoZones';
+import { colored, inkOf } from '@/titleChart/zoneInk';
 import { channelTop, oldTops, tighten, lastHigh, broken, brokenSince, lastLow, pastOf, refusals } from '@/titleChart/zones';
 
 // Graphique d'un titre : zones, bande, canal, tracés à la main, alertes, bougies à l'heure. Cours inventés.
@@ -87,6 +88,8 @@ const row = (i: number, o: number, h: number, l: number, c: number, v = 100): Ro
   eq('tuiles du moment : support, résistance, ligne', shortTiles(d, 'j').length, 3);
   const e = { ...noEdits(), add: [{ id: 'm0', lo: 60, hi: 64 }], sup: ['couvercle'], lig: { tendance: { p: 40, m: 0.5 } } }, mine = readTitle(d, 'Facile', e);
   eq('à la main : zone ajoutée, haut supprimé, bande inclinée', [mine.zones.some((x) => x.zone.id === 'm0' && x.zone.src === 'm'), mine.lines.length, mine.lines[0].line.perMonth, edited(e), edited(noEdits())], [true, 1, 0.5, true, false]);
+  const teinte = { ...noEdits(), col: { c0: { c: '#1E7A4C', at: 42 }, couvercle: { c: '#1F5FA8' } } };
+  eq('couleur choisie : suit sa zone, pas une autre du même rang ; bande ; compte à part des prix', [inkOf(teinte, 'c0', { lo: 40, hi: 44 }), inkOf(teinte, 'c0', { lo: 20, hi: 24 }), inkOf(teinte, 'couvercle'), inkOf(undefined, 'c0'), edited(teinte), colored(teinte)], ['#1E7A4C', undefined, '#1F5FA8', undefined, false, true]);
   const lu = { date: '2025-12-12', zones: [[50, 60], [20, 25], [90, 95]] as [number, number][] }, mois = (...c: number[]) => c.map((close, i) => ({ date: `2026-0${i}-01`.replace('2026-00', '2025-12'), close }));
   eq('vidéo : un support cassé depuis s\'efface, un plafond reste', [standing(lu, mois(80, 48))?.zones.length, standing(lu, mois(80, 40, 70))?.zones, standing({ ...lu, zones: [[50, 60]] }, mois(80, 40)), standing(null, [])], [3, [[20, 25], [90, 95]], null, null]);
   const mc = (close: number) => [{ date: '2026-02-01', close: 100 }, { date: '2026-06-01', close }];

@@ -6,7 +6,7 @@ import type { LineItem, LineRole, Reading, Unit, ZoneItem } from '@/titleChart/t
 import { brokenSince, middle, onLine, pastOf, refusals } from '@/titleChart/zones';
 
 /** A tile over the chart: what it names, its prices, how far it is, and why. `key`: what a click hides, null when nothing. */
-export interface Tile { key: string | null; color: 's' | 'r' | 'both' | 'none'; name: string; value: string; gap: string; note: string; why: string; tip?: string; /** Lowest and highest price of a support. */ band?: { lo: number; hi: number }; /** Fall from this support to the next one, in %, when it is a big one. */ drop?: number }
+export interface Tile { key: string | null; color: 's' | 'r' | 'both' | 'none'; /** Colour chosen by the user. */ ink?: string; name: string; value: string; gap: string; note: string; why: string; tip?: string; /** Lowest and highest price of a support. */ band?: { lo: number; hi: number }; /** Fall from this support to the next one, in %, when it is a big one. */ drop?: number }
 const FROM = { v: 'vidéo', c: 'calcul', m: 'à toi' };
 export const lineKey = (r: LineRole) => (r === 'tendance' ? 'bas' : 'haut');
 
