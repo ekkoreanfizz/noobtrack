@@ -23,14 +23,18 @@ export interface StatementOp {
 }
 
 export interface Statement {
-  bank: 'Boursobank' | 'Caisse d’Epargne';
+  bank: 'Boursobank' | 'Caisse d’Epargne' | 'Fortuneo';
+  /** Operations downloaded as a CSV file; absent for a PDF statement. */
+  file?: 'csv';
+  /** Lines of savings accounts left aside. */
+  savings?: number;
   from?: string;
   to?: string;
   opening: number;
   closing: number;
   ops: StatementOp[];
-  /** Recomputed closing balance equals the printed one. */
-  balanced: boolean;
+  /** Recomputed closing balance equals the printed one; null when the file gives no balance (`opening` and `closing` then mean nothing). */
+  balanced: boolean | null;
   computedClosing: number;
 }
 
@@ -53,8 +57,8 @@ export function linesOf(pieces: TextPiece[]): TextPiece[][] {
 export function cleanLabel(raw: string): { label: string; kind: StatementOp['kind'] } {
   let s = raw.replace(/\s+/g, ' ').trim();
   let kind: StatementOp['kind'] = 'autre';
-  if (/^CARTE /.test(s)) { kind = 'carte'; s = s.replace(/^CARTE \d{2}\/\d{2}\/\d{2} /, ''); }
-  else if (/^AVOIR /.test(s)) { kind = 'avoir'; s = s.replace(/^AVOIR \d{2}\/\d{2}\/\d{2} /, ''); }
+  if (/^CARTE /.test(s)) { kind = 'carte'; s = s.replace(/^CARTE \d{2}\/\d{2}(\/\d{2})? /, ''); }
+  else if (/^AVOIR /.test(s)) { kind = 'avoir'; s = s.replace(/^AVOIR \d{2}\/\d{2}(\/\d{2})? /, ''); }
   else if (/^VIR /.test(s)) { kind = 'virement'; s = s.replace(/^VIR (INST |SEPA |PERMANENT )?/, ''); }
   else if (/^PRLV /.test(s)) { kind = 'prelevement'; s = s.replace(/^PRLV (SEPA )?/, ''); }
   s = s.replace(/\s*\d*\s*CB\*\d+$/, '').replace(/(\s\d+)+$/, '').trim();

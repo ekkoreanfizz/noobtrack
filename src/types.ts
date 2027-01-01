@@ -179,6 +179,10 @@ export interface RealOp {
   category: string;
   /** Same date + amount + text: used to skip an operation already imported. */
   key: string;
+  /** Bank of the statement; absent = Boursobank, the only one read before. */
+  bank?: string;
+  /** Read from a downloaded CSV file; absent = PDF statement. */
+  file?: 'csv';
 }
 
 export type SavingsRow = 'Eco' | 'PEA' | 'PER' | 'Dons 75%' | 'Dons 66%';

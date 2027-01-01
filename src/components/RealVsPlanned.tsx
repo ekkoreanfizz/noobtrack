@@ -61,7 +61,7 @@ export default function RealVsPlanned({ state, set, ym, planned, onImport }: {
         <button onClick={onImport} className="text-[13px] font-medium text-brand hover:underline">Importer un relevé</button>
       </div>
       {!ops.length ? (
-        <p className="mt-2 text-[13px] text-ink-muted">Importe le relevé PDF de ton compte courant pour comparer tes vraies dépenses du mois à ce que tu avais prévu.</p>
+        <p className="mt-2 text-[13px] text-ink-muted">Importe le relevé de ton compte courant pour comparer tes vraies dépenses du mois à ce que tu avais prévu.</p>
       ) : (
         <>
           {ask && (

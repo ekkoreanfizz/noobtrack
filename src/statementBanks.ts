@@ -18,7 +18,7 @@ function amountOf(line: TextPiece[], from: number): number | null {
 }
 
 /** "CB EPICERIE 12 FACT 010126" → "EPICERIE", "* OFFRE X" (a fee) → "OFFRE X"; transfers and direct debits as at Boursobank. */
-function labelOf(raw: string): Pick<StatementOp, 'label' | 'kind'> {
+export function labelOf(raw: string): Pick<StatementOp, 'label' | 'kind'> {
   const s = raw.replace(/^\*\s*/, '').replace(/\s*\bFACT \d+$/, '');
   const c = cleanLabel(s.replace(/^CB\s+/, ''));
   return { label: c.label, kind: /^CB\s/.test(s) ? 'carte' : c.kind };

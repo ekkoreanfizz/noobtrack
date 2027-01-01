@@ -2,9 +2,9 @@
 paths:
   - "src/components/{Budget,BudgetFlow,RealVsPlanned,StatementImport,Subscriptions,DebitChecks,Savings,SavingsYears,EmployeeSavings}.tsx"
   - "src/components/{budget,savings,employee}/**"
-  - "src/{budgetPlan,budgetReal,budgetYear,statementImport,statementBanks,subscriptions,debitChecks,reserve,savingsRules,employee,todos}.ts"
+  - "src/{budgetPlan,budgetReal,budgetYear,statementImport,statementBanks,statementCsv,statementKnown,subscriptions,debitChecks,reserve,savingsRules,employee,todos}.ts"
   - "server/statementsFolder.ts"
-  - "tests/logic/{v33,debits,releves}.ts"
+  - "tests/logic/{v33,debits,releves,releves_csv}.ts"
   - "tests/e2e/{budget_janvier,debits,releves}_ui.py"
 ---
 # Budget et Épargne
@@ -19,6 +19,8 @@ paths:
 - `realMonth.saved` retire l'argent sorti d'un autre compte le même mois (`accountMoves`).
 - Relevé du compte courant en PDF : `statementBanks.ts` (`parseStatement` reconnaît la banque), BoursoBank dans `statementImport.ts`, Caisse d'Epargne dans `statementBanks.ts` (montant signé, seuls les blocs « COMPTE DE DEPOT » sont lus).
   Refusé si les opérations ne retombent pas sur le solde imprimé ; livret et PEA refusés. `raw` = première ligne seulement (clé des doublons, ne pas la changer), lignes du dessous dans `detail`.
+  Entre deux relevés, CSV du site de la banque : `statementCsv.ts` (BoursoBank, Caisse d'Epargne, Fortuneo ; colonnes prises d'outils publics, pas encore vues sur un vrai fichier), une ligne illisible refuse tout, pas de solde à vérifier (`balanced: null`).
+  Doublons : `statementKnown.ts` (par banque, une opération enregistrée n'en couvre qu'une ; PDF et CSV rapprochés par montant et date, « L'ajouter quand même »). `RealOp.bank` absent = BoursoBank. Tests : `tests/logic/releves_csv.ts`.
   Virement reçu nommé salaire/paie/rémunération = Revenu. Virement envoyé : hors dépenses, puis « C'est une dépense ? » dans `RealVsPlanned` (`sentToAsk`, `answerSent`), réponse retenue dans `merchantRules`. Tests : `tests/logic/releves.ts`, `tests/e2e/releves_ui.py`.
 - Abonnements : `subscriptions.ts` (`reviewSubscriptions` : hausse, nouveau, annuel qui revient, à résilier encore prélevé ; `subscriptionMarks`, `subscriptionSeen`), carte `Subscriptions.tsx` (coût par mois + alerte principale,
   « Voir le détail »), alerte dans « À faire » (`todos.ts`).

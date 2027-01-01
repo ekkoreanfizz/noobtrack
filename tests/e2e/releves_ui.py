@@ -27,6 +27,13 @@ with sync_playwright() as p:
         ask.get_by_label('Oui, c’est une dépense').select_option('Loyer'); ask.wait_for(state='detached'); res['loyer compté dans les dépenses']='785 €' in hero()
         pg.get_by_role('button',name='Importer un relevé').first.click(); pg.get_by_label('Relevé PDF').set_input_files('/tmp/releve_ce_fictif.pdf'); pg.get_by_role('button',name='Rien de nouveau').wait_for()
         res['deuxième import : rien de nouveau']=len(json.loads(pg.evaluate("localStorage.getItem('fin-tracker-v2')"))['years'][str(y)]['realOps'])==4
+        # Le fichier de la semaine : une opération déjà dans le relevé (écrite autrement) et une nouvelle.
+        open('/tmp/ops_fictif.csv','w',encoding='latin-1').write('Date de comptabilisation;Libelle simplifie;Libelle operation;Informations complementaires;Debit;Credit;Date operation\r\n'
+            f'03/12/{y};BOULANGERIE;CB BOULANGERIE FICTIVE FACT 021226;;-7,35;;02/12/{y}\r\n04/11/{y};CARREFOUR;CB CARREFOUR FICTIF FACT 031126;;-54,20;;03/11/{y}\r\n')
+        pg.get_by_role('button',name='Autre fichier').click(); pg.get_by_label('Relevé PDF').set_input_files('/tmp/ops_fictif.csv'); add=pg.get_by_role('button',name='Ajouter 1 opération'); add.wait_for()
+        t=norm(pg.get_by_role('dialog').inner_text()); res['CSV : doublon reconnu, pas de solde annoncé']='dont 1 déjà importée' in t and 'ne donne pas de solde' in t
+        if len(sys.argv)>1: pg.screenshot(path=sys.argv[1]+'/import-csv.png')
+        more=pg.get_by_role('button',name='L’ajouter quand même'); more.click(); pg.get_by_role('button',name='Ajouter 2 opérations').wait_for(); res['doublon repris à la main']=more.count()==0
     except Exception as e: errs.append('exception '+str(e)[:400])
     res['aucune erreur de page']=not errs
     for k,v in res.items(): print('OK ' if v else 'KO ',k)
