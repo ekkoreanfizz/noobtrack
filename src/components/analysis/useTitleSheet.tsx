@@ -30,5 +30,5 @@ export function useTitleSheet({ state, set, watch, setWatch }: {
       actions={<button type="button" onClick={follow} disabled={followed} className={followed ? 'rounded-full border border-white/40 px-4 py-1.5 text-[13px] text-white/80' : 'btn bg-[#FBF8F1] py-1.5 text-[13px] font-medium text-[#4A3021] hover:bg-white'}>{followed ? '✓ Dans ta watchlist' : '+ Suivre ce titre'}</button>}
       onClose={() => setOpen(null)} />
   );
-  return { pick, status, sheet };
+  return { pick, status, sheet, close: () => setOpen(null) };
 }

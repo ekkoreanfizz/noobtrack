@@ -9,18 +9,19 @@ import { useLocalStorage } from '@/useLocalStorage';
  * The only search of « Mes titres », above its tabs: any share or fund, by its name, ticker or ISIN, opens the full sheet
  * (chart and figures, company, dividend, competitors), without buying it; « Suivre » adds it to the watchlist.
  */
-export default function TitleTool({ state, set, watch, setWatch, onText }: {
+export default function TitleTool({ state, set, watch, setWatch, onText, narrow, onPick, said }: {
   state: AppState; set: (fn: (p: AppState) => AppState) => void; watch: WatchItem[]; setWatch: (v: WatchItem[] | ((p: WatchItem[]) => WatchItem[])) => void;
   /** What is being typed: the rated list below follows it. */
-  onText?: (v: string) => void;
+  onText?: (v: string) => void; narrow?: boolean; onPick?: (s: Picked) => void; said?: string | null;
 }) {
   const [recent, setRecent] = useLocalStorage<Picked[]>('noobtrack-analyses-recentes', []);
   const held = state.holdings.map((h) => ({ ticker: h.ticker, name: h.name, isin: h.isin }));
   const { pick: openSheet, status, sheet } = useTitleSheet({ state, set, watch, setWatch });
   const pick = (s: Picked) => {
     setRecent((r) => [s, ...r.filter((x) => x.symbol !== s.symbol)].slice(0, 6));
-    void openSheet(s);
+    if (onPick) onPick(s); else void openSheet(s);
   };
+  if (narrow) return <><TickerSearch narrow held={held} onText={onText} onPick={(s) => pick({ symbol: s.symbol, name: s.name, isin: s.isin, type: s.type })} />{said && <p className="mt-2 text-[13px] text-ink-muted">{said}</p>}</>;
   return (
     <section className={`${DASH_FRAME} px-6 py-4`} aria-label="Chercher un titre">
       <TickerSearch held={held} onText={onText} onPick={(s) => pick({ symbol: s.symbol, name: s.name, isin: s.isin, type: s.type })} />

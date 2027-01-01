@@ -5,6 +5,9 @@ import ErrorBoundary from '@/components/ErrorBoundary';
 import { Modal } from '@/components/ui';
 import { FIRST, eur } from '@/format';
 import TitlePanel, { PanelStrip, useTitlePanel } from '@/components/analysis/TitlePanel';
+import TitleColumn, { ListButton } from '@/components/analysis/TitleColumn';
+import TitlePicker from '@/components/analysis/TitlePicker';
+import { essai, useFolded } from '@/essai';
 import SheetNav, { type SheetList } from '@/components/analysis/SheetNav';
 import { useSheetTitles } from '@/components/analysis/useSheetTitles';
 import HeldContent from '@/components/analysis/HeldContent';
@@ -37,12 +40,14 @@ type Props = {
 export default function LineSheetModal({ list, ...rest }: Props & { list?: SheetList }) {
   // The tab stays from one title to the next, to compare them on the same subject.
   const [tab, setTab] = useState<SheetTab>('risque');
-  const [panel, togglePanel] = useTitlePanel(), titles = useSheetTitles(rest.state, rest, list, panel);
-  const side = !titles.any ? null : panel ? <TitlePanel groups={titles.groups} at={titles.at} pick={titles.pick} failed={titles.failed} onClose={togglePanel} /> : <PanelStrip onOpen={togglePanel} />;
-  return <SheetBody {...titles.shown} state={rest.state} set={rest.set} onClose={rest.onClose} side={side} list={titles.nav} tab={tab} setTab={setTab} />;
+  const [panel, togglePanel] = useTitlePanel(), titles = useSheetTitles(rest.state, rest, list, panel || essai() !== '0');
+  const v = essai(), [alone] = useState(() => !document.querySelector('[data-page-titres]')), [folded] = useFolded();
+  const side = v !== '0' || !titles.any ? null : panel ? <TitlePanel groups={titles.groups} at={titles.at} pick={titles.pick} failed={titles.failed} onClose={togglePanel} /> : <PanelStrip onOpen={togglePanel} />;
+  const name = v === 'b' && titles.any ? <TitlePicker name={titles.shown.line.name} groups={titles.groups} at={titles.at} pick={titles.pick} failed={titles.failed} /> : undefined;
+  return <>{v === 'a' && alone && !folded && <TitleColumn groups={titles.groups} at={titles.at} view={null} pick={titles.pick} failed={titles.failed} />}<SheetBody {...titles.shown} name={name} column={v === 'a' && !folded} lead={v === 'a' ? <ListButton light /> : undefined} state={rest.state} set={rest.set} onClose={rest.onClose} side={side} list={titles.nav} tab={tab} setTab={setTab} /></>;
 }
 
-function SheetBody({ line, dividend, state, set, accountName, actions, subtitle, peerStore, isin, onClose, tab, setTab, list, side }: Props & { side: ReactNode; list?: SheetList; tab: SheetTab; setTab: (t: SheetTab) => void }) {
+function SheetBody({ line, dividend, state, set, accountName, actions, subtitle, peerStore, isin, onClose, tab, setTab, list, side, name, lead, column }: Props & { name?: ReactNode; lead?: ReactNode; column?: boolean; side: ReactNode; list?: SheetList; tab: SheetTab; setTab: (t: SheetTab) => void }) {
   const found = useDaily(state)?.get(line.key)?.symbol, symbol = found ?? line.ticker;
   // « EL » typed for a French line is EL.PA, not Estée Lauder: no score until its real symbol is known.
   const sure = !!found || line.ticker.includes('.') || line.envelopeId === 'watch';
@@ -65,7 +70,7 @@ function SheetBody({ line, dividend, state, set, accountName, actions, subtitle,
   const shown: SheetTab = useful.some((t) => t.id === tab) ? tab : 'risque';
   const sub = <>{subtitle ?? `${accountName} · ${line.qty.toLocaleString('fr-FR')} part${line.qty > 1 ? 's' : ''} · PRU ${eur(line.avgCost)}${shown === 'risque' ? '' : ` · cours ${eur(line.price)}`}`}{code && <span title={given ? undefined : 'Trouvé automatiquement dans le registre officiel européen (ESMA) et confirmé par Yahoo Finance'}> · ISIN {code}</span>}{seen && <> · {seen.url ? <a className="underline decoration-white/40 underline-offset-2 hover:text-white" target="_blank" rel="noreferrer" title="Ouvrir la vidéo du Podcast de la Bourse. Un repère, pas un avis d’achat." href={seen.url}>{seenOn}</a> : seenOn}</>}</>;
   return (
-    <Modal open page onClose={onClose} title={line.name} sub={sub} actions={actions} right={list && <SheetNav {...list} />}>
+    <Modal open page name={name} lead={lead} column={column} onClose={onClose} title={line.name} sub={sub} actions={actions} right={list && <SheetNav {...list} />}>
       <div className="flex items-start gap-4">
       {side}
       <HeldContent of={line.key} className="min-w-0 flex-1">

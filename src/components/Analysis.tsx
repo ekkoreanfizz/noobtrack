@@ -13,6 +13,10 @@ import TodayList from '@/components/analysis/TodayList';
 import TitleCard from '@/components/analysis/TitleCard';
 import AlertsCard from '@/components/analysis/AlertsCard';
 import { useAgenda } from '@/useAgenda';
+import TitleColumn, { ListButton } from '@/components/analysis/TitleColumn';
+import { essai, useFolded } from '@/essai';
+import { cleanName } from '@/recap';
+import { fetchPricesBatch } from '@/services/priceService';
 import TitleTool from '@/components/analysis/TitleTool';
 import { WATCH_CHANGED, WATCH_KEY, type WatchItem } from '@/watchlist';
 import { lineKind } from '@/exposureLines';
@@ -74,15 +78,32 @@ export default function Analysis({ state, set }: { state: AppState; set: (fn: (p
   const titles = [...lineTitles, ...watchTitles];
   const hasLines = state.brokerOrders.some((o) => o.ticker !== 'DEPOT' && o.ticker !== 'DCA');
 
+  const [folded] = useFolded(), colonne = essai() === 'a' && !folded, [days, setDays] = useState<Record<string, number | undefined>>({});
+  const wsig = watch.map((w) => w.symbol).join(',');
+  useEffect(() => {
+    if (!colonne || !wsig) return;
+    let live = true;
+    fetchPricesBatch(wsig.split(',').map((ticker) => ({ ticker, exact: true }))).then((m) => { if (live) setDays(Object.fromEntries([...m].map(([k, q]) => [k, q.changePercent ?? undefined]))); }, () => {});
+    return () => { live = false; };
+  }, [wsig, colonne]);
+  const shut = () => { setOpen(null); setWatchOpen(null); found.close(); };
+  const at = found.sheet ? null : view === 'mine' && open ? open : view === 'watch' && watchOpen ? `watch|${watchOpen}` : null;
+  const column = colonne && <TitleColumn at={at} view={at || found.sheet ? null : view} failed={false}
+    groups={[{ id: 'mine', label: 'Mes titres', items: lines.map((l) => ({ id: l.key, name: cleanName(l.name), day: dayOf(l.key) })) }, { id: 'watch', label: 'Watchlist', items: watch.map((w) => ({ id: `watch|${w.symbol}`, name: w.name, day: days[w.symbol.toUpperCase()] })) }]}
+    onView={(v) => { shut(); setView(v); }}
+    pick={(id) => { shut(); if (id.startsWith('watch|')) { setView('watch'); setWatchOpen(id.slice(6)); } else { setView('mine'); setOpen(id); } }}
+    search={<TitleTool narrow said={found.status} onPick={(s) => { shut(); void found.pick(s); }} state={state} set={set} watch={watch} setWatch={setWatch} onText={setText} />} />;
+
   const views: { id: View; label: string; count?: number }[] = [{ id: 'mine', label: 'Mes titres', count: lines.length }, { id: 'watch', label: 'Watchlist', count: watch.length }, { id: 'find', label: 'Entreprises notées' }];
 
   return (
-    <div className="mx-auto flex max-w-page flex-col gap-6">
-      <div>
-        <h1 className="font-display text-[22px] font-semibold text-ink">Mes titres</h1>
+    <div data-page-titres className={`mx-auto flex max-w-page flex-col gap-6 ${colonne ? 'pl-[300px]' : ''}`}>
+      {column}
+      <div className="flex items-center gap-4">
+        {essai() === 'a' && <ListButton />}<h1 className="font-display text-[22px] font-semibold text-ink">{colonne ? views.find((v) => v.id === view)!.label : 'Mes titres'}</h1>
       </div>
-      <TitleTool state={state} set={set} watch={watch} setWatch={setWatch} onText={setText} />
-      <PageTabs label="Mes titres" tabs={views} value={view} onChange={setView} />
+      {!colonne && <><TitleTool onPick={essai() === 'a' ? (s) => { shut(); void found.pick(s); } : undefined} state={state} set={set} watch={watch} setWatch={setWatch} onText={setText} />
+      <PageTabs label="Mes titres" tabs={views} value={view} onChange={setView} /></>}
       {view === 'find' ? <CompanyFinder text={text} status={found.status} onPick={(c) => found.pick({ symbol: c.symbol, name: c.name, type: 'Action' })} /> : <>
       {(view === 'mine' ? lineTitles : watchTitles).length > 0 && <TodayList key={view} titles={view === 'mine' ? lineTitles : watchTitles} />}
       <AlertsCard state={state} onOpen={(symbol, name) => { const t = titles.find((x) => x.symbol === symbol); if (t) t.open(); else void found.pick({ symbol, name }); }} />

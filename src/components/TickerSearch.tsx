@@ -17,10 +17,10 @@ interface Result extends PickedSecurity { held?: boolean }
 const ISIN_RE = /^[A-Z]{2}[A-Z0-9]{9}\d$/;
 
 /** One field for name, ticker or ISIN: shows held lines first, then market results. */
-export default function TickerSearch({ held, onPick, autoFocus, onText }: {
+export default function TickerSearch({ held, onPick, autoFocus, onText, narrow }: {
   held: { ticker: string; name: string; isin?: string; type?: string }[];
   onPick: (s: PickedSecurity) => void;
-  autoFocus?: boolean;
+  autoFocus?: boolean; narrow?: boolean;
   /** What is being typed, to filter a list below. */
   onText?: (v: string) => void;
 }) {
@@ -82,7 +82,7 @@ export default function TickerSearch({ held, onPick, autoFocus, onText }: {
             if (e.key === 'ArrowUp') { e.preventDefault(); setActive((a) => Math.max(a - 1, 0)); }
             if (e.key === 'Enter' && results[active]) { e.preventDefault(); pick(results[active]); }
           }}
-          placeholder="Nom, ticker ou ISIN (ex. Veolia, VIE.PA, FR0000124141)"
+          placeholder={narrow ? 'Chercher un titre' : 'Nom, ticker ou ISIN (ex. Veolia, VIE.PA, FR0000124141)'}
           className="input-base w-full pl-9 pr-9"
           aria-label="Rechercher un titre"
           role="combobox"
@@ -91,7 +91,7 @@ export default function TickerSearch({ held, onPick, autoFocus, onText }: {
         {loading && <Loader2 size={15} className="absolute right-3 top-1/2 -translate-y-1/2 animate-spin text-ink-muted" />}
       </div>
       {open && needle.length >= 1 && (results.length > 0 || error || (!loading && needle.length >= 2)) && (
-        <div role="listbox" className="absolute z-20 mt-1 w-full overflow-hidden rounded-lg border border-line bg-bg-card shadow-xl">
+        <div role="listbox" className={`absolute z-20 mt-1 ${narrow ? 'w-[420px]' : 'w-full'} overflow-hidden rounded-lg border border-line bg-bg-card shadow-xl`}>
           {results.map((r, i) => (
             <button
               key={r.symbol + (r.held ? '-held' : '')}
