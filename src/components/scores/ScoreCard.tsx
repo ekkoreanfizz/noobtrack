@@ -1,12 +1,13 @@
 import { FIRST } from '@/format';
 import { useState, type ReactNode } from 'react';
 import { useScores } from '@/useScores';
-import { SCORE_HELP, companyPhrases, shortVerdict, type CompanyScore, type ScoreKey, type Source } from '@/scores';
+import { SCORE_HELP, companyPhrases, lostOn, partsOf, shortVerdict, type CompanyScore, type ScoreKey, type Source } from '@/scores';
 import { ScoreBar, ScoreRing } from '@/components/scores/ScoreMarks';
 import Help from '@/components/analysis/Help';
 
 type Part = 'score' | 'move';
 const SHOWN: ScoreKey[] = ['basics', 'growth', 'price', 'short'];
+const barColor = (share: number) => `rgb(var(${share >= 0.67 ? '--gain' : share >= 0.34 ? '--accent-amber' : '--accent-red'}))`;
 const long = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }).replace(...FIRST);
 /** No line may start with « : » or « % ». */
 const tied = (t: string) => t.replace(/ ([:;!?%])/g, '\u00a0$1');
@@ -21,7 +22,7 @@ export function useScore(symbol: string | null): CompanyScore | null {
 /** Top of the sheet: the score and one sentence. The price and the chart are said by their own tabs. */
 export function ScoreLine({ score }: { score: CompanyScore }) {
   return (
-    <section aria-label="Note de l’entreprise" className="flex max-w-[400px] shrink-0 items-center gap-2">
+    <section aria-label="Note de l’entreprise" className="flex min-w-[205px] max-w-[400px] shrink items-center gap-2">
       <ScoreRing value={score.global} size={38} label="Note générale" />
       <p className="font-display text-[15px] font-semibold leading-tight text-ink">{shortVerdict(score.verdict)}<Help text={SCORE_HELP.global} /></p>
     </section>
@@ -38,14 +39,35 @@ function namedSources(list: Source[]) {
   return once.map((s, i) => ({ url: s.url, name: once.filter((o) => o.source === s.source).length > 1 ? `${s.source} ${once.slice(0, i + 1).filter((o) => o.source === s.source).length}` : s.source }));
 }
 
-/** Top of « Entreprise »: the only list for and against the company, then how its score is made and why the share moves. */
+/** « Pourquoi 55 sur 100 ? »: the points won in each part. */
+function WhyScore({ score }: { score: CompanyScore }) {
+  const parts = partsOf(score);
+  if (!parts) return null;
+  return (
+    <section aria-label="Pourquoi cette note" className="mb-3 rounded-xl border border-line bg-bg-card px-6 py-4 text-[13.5px] text-ink">
+      <h3 className="font-display text-[20px] font-semibold leading-tight">{score.global} sur 100 : {lostOn(parts)}</h3>
+      <ul className="mt-2">{parts.map((p) => (
+        <li key={p.key} className="grid grid-cols-[120px_minmax(120px,1fr)_84px_minmax(0,1.6fr)] items-center gap-x-5 border-t border-line py-2.5 first:border-0">
+          <span className="font-medium">{p.name}</span>
+          <span aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-line"><span className="block h-full rounded-full" style={{ width: `${(p.points / p.max) * 100}%`, background: barColor(p.points / p.max) }} /></span>
+          <span className="num whitespace-nowrap font-medium">{p.points} sur {p.max}</span>
+          <span className="text-[13px] leading-snug text-ink-muted">{p.about}</span>
+        </li>
+      ))}</ul>
+    </section>
+  );
+}
+
+/** Top of « Entreprise »: the points of its score, then the only list for and against the company, then the details of the score and why the share moves. */
 export default function ScoreCard({ score: c }: { score: CompanyScore }) {
   const [open, setOpen] = useState<Part | null>(null);
   const { data } = useScores();
   const a = c.analysis, said = companyPhrases(c);
   const part = (id: Part, label: string) => <button type="button" aria-expanded={open === id} onClick={() => setOpen(open === id ? null : id)} className="font-medium text-brand hover:underline">{label}</button>;
   const more = (children: ReactNode) => <div className="mt-3 text-[13px] leading-snug text-ink">{children}</div>;
-  return (
+  const shown = partsOf(c) ? SHOWN.filter((k) => k === 'short') : SHOWN;
+  return (<>
+    <WhyScore score={c} />
     <section aria-label="Pour et contre" className="mb-3 rounded-xl border border-line bg-bg-card px-6 py-4 text-[13.5px] leading-snug text-ink">
       {a && <p className="mb-3 text-sm">{tied(a.does)}</p>}
       <div className="grid gap-x-8 gap-y-3 [grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr))]">
@@ -60,7 +82,7 @@ export default function ScoreCard({ score: c }: { score: CompanyScore }) {
         {data && <span className="ml-auto text-[12.5px] text-ink-muted">Note du {long(data.date)}, ni avis ni conseil</span>}
       </div>
       {open === 'score' && more(<>
-        <div className="grid gap-x-4 gap-y-2 [grid-template-columns:repeat(auto-fit,minmax(130px,1fr))]">{SHOWN.map((k) => <ScoreBar key={k} company={c} k={k} />)}</div>
+        <div className="grid gap-x-4 gap-y-2 [grid-template-columns:repeat(auto-fit,minmax(130px,1fr))]">{shown.map((k) => <ScoreBar key={k} company={c} k={k} />)}</div>
         <p className="mt-3 text-ink-muted">{SCORE_HELP.global} « Prix face aux gains » regarde le bénéfice et le cash d’aujourd’hui ; l’onglet « Prix » compare l’action à son propre passé : les deux peuvent dire autre chose.</p>
         {a && <p className="mt-2">Dans ses comptes : {[...said.good, ...said.bad, ...c.check].map(tied).join(' ')}</p>}
         {/société financière/.test(c.verdict) && <p className="mt-2">C’est une société financière : la note regarde surtout ce qu’elle gagne sur l’argent des actionnaires.</p>}
@@ -70,5 +92,5 @@ export default function ScoreCard({ score: c }: { score: CompanyScore }) {
         <p className="mt-2 text-xs text-ink-muted">Causes probables : une annonce sortie juste avant un mouvement n’en est pas toujours la raison.</p>
       </>)}
     </section>
-  );
+  </>);
 }

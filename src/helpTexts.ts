@@ -6,6 +6,7 @@ export const HELP = {
   trends: 'Pour chaque durée, la moyenne mobile des 20, 50 ou 200 dernières séances (jours de bourse), soit environ 1 mois, 2 mois et demi et 10 mois. Haussière : le cours est au-dessus de sa moyenne et la moyenne monte. Baissière : le cours est en dessous et la moyenne baisse. Sinon : neutre.',
   glanceChart: 'Synthèse des tendances sur 1 mois, 2 mois et demi et 10 mois (20, 50 et 200 séances) et du signal le plus marquant du jour.',
   glanceCompany: 'Score de Piotroski (9 critères de rentabilité, de dette et d’efficacité, d’après les comptes officiels) et dette nette exprimée en années d’EBITDA (résultat d’exploitation + amortissements) : le temps qu’il faudrait pour la rembourser.',
+  glancePeers: 'Sa note et ses chiffres à côté de ceux des entreprises du même métier. Une place, pas un avis d’achat.',
   glancePrice: 'Le cours d’aujourd’hui face au prix auquel l’action s’échange d’habitude, sur 10 ans, d’après son bénéfice, sa trésorerie, son dividende et sa tendance. Une information, pas un signal : « chère » ne veut pas dire « à éviter », « bon marché » ne veut pas dire « à acheter ».',
   glanceScore: 'D’après la note de l’entreprise : bénéfice en vrai cash, dette, nombre d’actions et marge.',
   glanceDividend: 'Rendement : dividendes versés sur 12 mois ÷ cours. Régularité : nombre d’années sans baisse du dividende sur 10 ans.',

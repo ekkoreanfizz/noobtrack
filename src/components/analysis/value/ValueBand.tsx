@@ -6,8 +6,8 @@ import type { Zones } from '@/components/analysis/value/useZones';
 /** Dear or not, at a glance: the word, the next zone under the price, and a ruler with both. `hot`: the zone under the mouse. */
 export default function ValueBand({ price, ccy, pos, on, reason, zones, hot }: { price: number; ccy: string; pos: Position | null; on: Mark[]; reason?: string; zones: Zones; hot: number | null }) {
   const why = pos ? (offRange(pos.word) && splitOf(on)) || pos.why : '';
-  const has = !!pos && pos.state !== 'none', z = zones.list, near = zones.near, m = (x: number) => money(x, ccy), two = (a: number, b: number) => `${m(a).replace(/\u00a0\D+$/, '')} à ${m(b)}`;
-  const all = [price, ...(has ? [pos.lo, pos.hi] : []), ...z.flatMap((x) => [x.lo, x.hi]), ...(near ? [near.lo] : [])], low = Math.min(...all), high = Math.max(...all), room = (high - low || price * 0.1) * 0.2;
+  const has = !!pos && pos.state !== 'none', z = zones.list, near = zones.near, top = zones.top, m = (x: number) => money(x, ccy), two = (a: number, b: number) => `${m(a).replace(/\u00a0\D+$/, '')} à ${m(b)}`;
+  const all = [price, ...(has ? [pos.lo, pos.hi] : []), ...z.flatMap((x) => [x.lo, x.hi]), ...(near ? [near.lo] : []), ...(top ? [top.lo, top.hi] : [])], low = Math.min(...all), high = Math.max(...all), room = (high - low || price * 0.1) * 0.2;
   const x0 = Math.max(0, low - room), x1 = high + room, at = (v: number) => Math.max(0, Math.min(100, ((v - x0) / (x1 - x0)) * 100));
   const inside = z.find((x) => price >= x.lo && price <= x.hi), next = inside ?? z.find((x) => x.hi < price);
   const seg = 'absolute top-[44px] flex h-[26px] items-center justify-center overflow-hidden whitespace-nowrap text-[13px] font-medium text-[#2b2118]';
@@ -26,7 +26,7 @@ export default function ValueBand({ price, ccy, pos, on, reason, zones, hot }: {
           {next && <div className="font-display text-[27px] font-semibold leading-tight">{two(next.lo, next.hi)}</div>}
           {next && !inside && <div className="text-[13px] text-white/80">{Math.max(1, Math.round((1 - next.hi / price) * 100))}{'\u00a0'}% sous le cours</div>}</div>}
       </div>
-      <div className={`relative mt-4 ${apart ? 'h-[126px]' : 'h-[150px]'}`} role="img" aria-label={`Cours ${money(price, ccy, 2)}${has ? `, prix habituel ${two(pos.lo, pos.hi)}` : ''}${z.map((x, i) => `, zone ${i + 1} : ${two(x.lo, x.hi)}`).join('')}`}>
+      <div className={`relative mt-4 ${apart ? 'h-[126px]' : 'h-[150px]'}`} role="img" aria-label={`Cours ${money(price, ccy, 2)}${has ? `, prix habituel ${two(pos.lo, pos.hi)}` : ''}${z.map((x, i) => `, zone ${i + 1} : ${two(x.lo, x.hi)}`).join('')}${top ? `, plafond : ${two(top.lo, top.hi)}` : ''}`}>
         {has ? <>
           <div className={`${seg} left-0 rounded-l-lg bg-[#8fd0ac]`} style={{ width: `${at(lo)}%` }}>{word('Sous son prix habituel', 0, at(lo))}</div>
           <div className={`${seg} bg-[#f0dcb4]`} style={{ left: `${at(lo)}%`, width: `${at(hi) - at(lo)}%` }}>{word('Prix habituel', at(lo), at(hi))}</div>
@@ -41,6 +41,9 @@ export default function ValueBand({ price, ccy, pos, on, reason, zones, hot }: {
             <div className={`absolute left-1/2 -translate-x-1/2 whitespace-nowrap text-center text-[13px] leading-snug ${hot === i ? 'text-white' : 'text-[#d6ebfd]'}`} style={{ top: apart || !i ? 9 : 33 }}><b className="text-white">Zone {i + 1}</b> · {x.from === 'tino' ? 'Tino' : x.from === 'toi' ? 'à toi' : 'calcul'}{apart ? <br /> : ' · '}{two(x.lo, x.hi)}</div>
           </div>
         ))}
+        {top && <div className="absolute top-[82px]" style={{ left: `${at(top.lo)}%`, width: `${Math.max(0.6, at(top.hi) - at(top.lo))}%` }} title={top.peak ? 'Son plus haut : le cours peut y buter.' : 'Le cours y a déjà buté.'}>
+          <i className="block h-[5px] rounded-sm bg-[#f0a394]" />
+          <div className="absolute left-1/2 top-[9px] -translate-x-1/2 whitespace-nowrap text-center text-[13px] leading-snug text-[#fbdcd5]"><b className="text-white">Plafond</b>{top.peak ? ' · son plus haut' : ''}<br />{two(top.lo, top.hi)}</div></div>}
         {near && <div className="absolute top-[82px]" style={{ left: `${at((near.lo + near.hi) / 2)}%` }}><i className="block h-[5px] w-1 -translate-x-1/2 rounded-sm bg-[#7fc0f5]" />
           {(!z[0] || at(near.lo) - at(z[0].hi) > 7) && <span className="absolute left-0 top-[9px] -translate-x-1/2 whitespace-nowrap text-[13px] text-[#d6ebfd]" title="Support le plus proche sur la dernière année, vu en bougies d’un jour">support à {m((near.lo + near.hi) / 2)}</span>}</div>}
       </div>

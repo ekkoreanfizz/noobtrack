@@ -8,7 +8,7 @@ import { useDaily } from '@/useDaily';
 import { fetchPricesBatch, type PriceQuote } from '@/services/priceService';
 import { asLine, savePeers, savedWatch } from '@/watchlist';
 import type { SheetList } from '@/components/analysis/SheetNav';
-import type { PeerStore } from '@/components/analysis/Peers';
+import type { PeerStore } from '@/components/analysis/usePeers';
 import { eur } from '@/format';
 
 /** What a sheet shows of a title, whatever page it was opened from. */

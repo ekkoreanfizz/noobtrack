@@ -4,13 +4,13 @@ import type { LineDividend } from '@/dividendStats';
 import { store } from '@/store';
 
 /** « Ma watchlist »: titles followed without owning them, kept in this browser (`noobtrack-…`, so in the backup). */
-export interface WatchItem { symbol: string; name: string; isin?: string; type?: string; added: string; peers?: { ticker: string; name: string; suggested?: boolean }[]; peersAuto?: boolean | 2 }
+export interface WatchItem { symbol: string; name: string; isin?: string; type?: string; added: string; peers?: { ticker: string; name: string; suggested?: boolean }[]; peersAuto?: boolean | 2 | 3 }
 export const WATCH_KEY = 'noobtrack-watchlist';
 export function savedWatch(): WatchItem[] { try { const v = JSON.parse(store.getItem(WATCH_KEY) ?? '[]'); return Array.isArray(v) ? v : []; } catch { return []; } }
 /** Told to the page that holds the list in memory (`detail`: the whole list), which would write its own over it. */
 export const WATCH_CHANGED = 'noobtrack-watch-changed';
 export function savePeers(symbol: string, peers: NonNullable<WatchItem['peers']>): void {
-  const next = savedWatch().map((i) => (i.symbol === symbol ? { ...i, peers, peersAuto: 2 as const } : i));
+  const next = savedWatch().map((i) => (i.symbol === symbol ? { ...i, peers, peersAuto: 3 as const } : i));
   try { store.setItem(WATCH_KEY, JSON.stringify(next)); } catch { /* full: kept while the page is open */ }
   window.dispatchEvent(new CustomEvent(WATCH_CHANGED, { detail: next }));
 }

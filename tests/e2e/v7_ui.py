@@ -122,7 +122,7 @@ with sync_playwright() as p:
     pg.locator('.title-chart canvas').first.wait_for(timeout=15000); res['cours : graphique en bougies']=dlg.get_by_role('img',name='une bougie = 1').count()==1 and dlg.get_by_label('Nombre de bougies du RSI').count()==1  # 1.9.6 : Lightweight Charts
     res['cours : pas de carte à part, sauf lecture d’un gros mouvement récent']=('Lecture technique du' in dt and 'À confirmer à la clôture' in dt) or 'Où en est le cours' not in dt  # 1.9.22
     res['cours : historique demandé avec le symbole']=any('SGO.PA' in r.get('tickers',[]) for r in hist_reqs)
-    dlg.get_by_role('button',name='+ Ajouter un concurrent').click(); pg.wait_for_timeout(200)
+    dlg.get_by_role('tab',name='Concurrents').click(); dlg.get_by_role('button',name='+ Ajouter un concurrent').click(); pg.wait_for_timeout(200)
     res['concurrents : recherche']=dlg.get_by_role('combobox').count()+dlg.locator('input').count()>0
     dlg.get_by_role('button',name='Fermer',exact=True).last.click()
     # Concurrent ajouté directement dans les données (la recherche Yahoo n'est pas joignable ici)
@@ -132,7 +132,7 @@ with sync_playwright() as p:
     pg.evaluate("(v)=>localStorage.setItem('fin-tracker-v2',v)", json.dumps(st)); pg.reload(); pg.wait_for_timeout(2500)
     pg.get_by_role('button',name='Mes titres').first.click(); pg.wait_for_timeout(2500)
     pg.locator('button[title^="Ouvrir la fiche de Saint-Gobain"]').first.click(); pg.wait_for_timeout(500)
-    pg.get_by_role('dialog').get_by_role('tab',name='Cours').click(); pg.wait_for_timeout(3000)
+    pg.get_by_role('dialog').get_by_role('tab',name='Concurrents').click(); pg.get_by_role('dialog').get_by_text('Pire baisse').wait_for(); pg.wait_for_timeout(1500)
     dlg=pg.get_by_role('dialog'); dt=norm(dlg.inner_text())
     res['concurrents : tableau']='Vinci' in dt and 'Holcim' in dt and 'ta ligne' in dt and 'Pire baisse' in dt and any(k in dt for k in ('Calme','Agitée','Très agitée'))
     dlg.locator('div.max-h-\\[90vh\\], [role=dialog] > div').first.screenshot(path=f'{OUT}/cours_risque.png') if False else dlg.screenshot(path=f'{OUT}/cours_risque.png')

@@ -89,6 +89,29 @@ export function factsOf(list: CompanyScore[]): (c: CompanyScore) => string {
     return [good[0], bad[0] ?? good[1]].filter(Boolean).join(' ') || `${c.verdict.split('. ')[0].replace(/\.$/, '')}.`;
   };
 }
+/** The points each part brings to the score, out of what it can bring; they add up to it. Null when a part has no score of its own. */
+export interface Part { key: 'basics' | 'growth' | 'price' | 'chart'; name: string; points: number; max: number; about: string }
+export function partsOf(c: CompanyScore): Part[] | null {
+  if (c.basics === null || c.growth === null || c.price === null) return null;
+  const raw = [c.basics * 0.4, c.growth * 0.2, c.price * 0.2], known = raw.map(Math.round), chart = c.global - known[0] - known[1] - known[2];
+  /* The file does not give the part of the chart: it is what is left. The other parts take the rounding when it does not fit. */
+  if (chart < -2 || chart > 22) return null;
+  const left = Math.max(0, Math.min(20, chart));
+  known[0] += chart - left;
+  const bank = /société financière/.test(c.verdict);
+  return [
+    { key: 'basics', name: 'Fondamentaux', points: known[0], max: 40, about: bank ? 'Ce qu’elle gagne sur l’argent des actionnaires, et la régularité de ses gains.' : 'Bénéfice en vrai cash, dette, nombre d’actions et marge.' },
+    { key: 'growth', name: 'Croissance', points: known[1], max: 20, about: 'Rythme des ventes et du bénéfice sur les dernières années.' },
+    { key: 'price', name: 'Prix', points: known[2], max: 20, about: 'Le cours face au bénéfice et au cash d’aujourd’hui. L’onglet « Prix », lui, compare l’action à son propre passé.' },
+    { key: 'chart', name: 'Graphique', points: left, max: 20, about: 'Le cours face à ses moyennes de 10 mois et 10 semaines, et son chemin sur un an.' },
+  ];
+}
+/** « elle perd surtout des points sur le graphique et le prix »: where more than half of a part is missing, the largest first. */
+export function lostOn(parts: Part[]): string {
+  const NAME = { basics: 'les fondamentaux', growth: 'la croissance', price: 'le prix', chart: 'le graphique' };
+  const low = parts.filter((p) => p.points < p.max / 2).sort((a, b) => b.max - b.points - (a.max - a.points)).slice(0, 2).map((p) => NAME[p.key]);
+  return low.length ? `elle perd surtout des points sur ${low.join(' et ')}` : 'aucune partie ne la tire vraiment vers le bas';
+}
 const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 export interface Filter { text: string; country: string; sector: string; sort: ScoreKey }

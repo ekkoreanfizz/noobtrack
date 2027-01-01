@@ -14,6 +14,7 @@ import { handleFeed } from './feeds';
 import { handleChannel, handleThumb } from './channels';
 import { handleSummaries } from './summaries';
 import { handlePeers } from './peers';
+import { handleCompare } from './compare';
 import { handleIndustries } from './industries';
 import { handleCompany } from './company';
 import { handleValuation } from './valuation';
@@ -44,6 +45,7 @@ import { handleDayNews, handleScores } from './scores';
  *   POST /api/chaine           { url }  (nom d’une chaîne YouTube ou d’un Substack à suivre)
  *   POST /api/vignette         { id }   (image d’une vidéo YouTube)
  *   POST /api/concurrents        { symbol }  (concurrents suggérés, Yahoo)
+ *   POST /api/comparer          { symbols } (PER, ventes, marge et dette de quelques entreprises, Yahoo)
  *   POST /api/activites         { tickers }  (activité de chaque action : sous-secteurs, Yahoo)
  *   POST /api/valorisation       { symbol, isin? } (10 ans de chiffres par action : Yahoo, SEC, rapports européens, CompaniesMarketCap)
  *   POST /api/entreprise         { isin }    (comptes annuels officiels : GLEIF + filings.xbrl.org)
@@ -74,6 +76,7 @@ export const ROUTES: Record<string, (body: unknown) => Promise<{ status: number;
   '/api/vignette': handleThumb,
   '/api/resumes': handleSummaries,
   '/api/concurrents': handlePeers,
+  '/api/comparer': handleCompare,
   '/api/activites': handleIndustries,
   '/api/entreprise': handleCompany,
   '/api/valorisation': handleValuation,

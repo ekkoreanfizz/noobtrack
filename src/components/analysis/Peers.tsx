@@ -1,16 +1,12 @@
 import Loading from '@/components/Loading';
 import { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
-import type { AppState } from '@/types';
 import type { LineDividend } from '@/dividendStats';
 import TickerSearch from '@/components/TickerSearch';
 import { changeOver, fetchCandles, maxDrawdown, riskOf, RISK_HINT, type Candle } from '@/priceStats';
 import { fr } from '@/format';
+import type { PeerList } from '@/components/analysis/usePeers';
 import { pctS, RISK_CLS, toneOf } from '@/components/analysis/fmt';
-
-/** Where the peers of a title are kept when it is not a line (the watchlist keeps them with the followed title). */
-export interface PeerStore { peers: Peer[]; auto?: boolean | 2; save: (next: Peer[]) => void }
-export interface Peer { ticker: string; name: string; suggested?: boolean }
 
 interface Row { ticker: string; name: string; own: boolean; suggested?: boolean; price: number | null; day: number | null; y1: number | null; y5: number | null; yieldPct: number | null; dd: number | null; risk: string | null; error?: boolean }
 
@@ -35,40 +31,11 @@ const rowOf = (ticker: string, name: string, own: boolean, pts: Candle[] | null)
   ? { ticker, name, own, price: pts[pts.length - 1].close, day: (pts[pts.length - 1].close / pts[pts.length - 2].close - 1) * 100, y1: changeOver(pts, 252), y5: changeOver(pts, Math.min(pts.length - 1, 1255)) ?? null, yieldPct: null, dd: maxDrawdown(pts).pct, risk: riskOf(pts)?.label ?? null }
   : { ticker, name, own, price: null, day: null, y1: null, y5: null, yieldPct: null, dd: null, risk: null, error: true };
 
-/** « Face à ses concurrents »: peers chosen by the user, compared on price, dividend and risk. */
-export default function Peers({ line, own, symbol, state, set, store }: {
-  line: LineDividend; own: Candle[]; symbol: string; state: AppState; set: (fn: (p: AppState) => AppState) => void; store?: PeerStore;
-}) {
-  const holding = state.holdings.find((h) => h.ticker === line.ticker && h.envelopeId === line.envelopeId);
-  const peers = store ? store.peers : holding?.peers ?? [];
-  /* Suggested before 1.9.41, some were of another trade (spirits beside perfumes): searched once more. */
-  const known = store ? store.auto : holding?.peersAuto, auto = known === 2 || (!!known && !peers.some((p) => p.suggested));
-  const save = (next: Peer[]) => (store ? store.save(next) : set((p) => ({
-    ...p, holdings: p.holdings.map((h) => (h.ticker === line.ticker && h.envelopeId === line.envelopeId ? { ...h, peers: next, peersAuto: 2 } : h)),
-  })));
+/** The competitors compared on price, dividend and risk, with the button that adds one. Under the chart for a fund, which has no « Concurrents » tab. */
+export default function Peers({ line, own, symbol, title = 'Face à ses concurrents', list: { peers, suggesting, save } }: { line: LineDividend; own: Candle[]; symbol: string; title?: string; list: PeerList }) {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [adding, setAdding] = useState(false);
   const key = peers.map((p) => p.ticker).join(',');
-  const [suggesting, setSuggesting] = useState(false);
-
-  // Once per line: a few shares of the same industry, from Yahoo Finance; the user removes what doesn't fit.
-  useEffect(() => {
-    if ((!holding && !store) || auto || (!known && peers.length)) return;
-    let live = true;
-    setSuggesting(true);
-    fetch('/api/concurrents', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ symbol }) })
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
-      .then((j: { peers?: { ticker: string; name: string }[] }) => {
-        if (!live) return;
-        const found = (j.peers ?? []).map((p) => ({ ticker: p.ticker, name: p.name, suggested: true }));
-        const kept = peers.filter((p) => !p.suggested);
-        save([...kept, ...found.filter((p) => !kept.some((k) => k.ticker === p.ticker))].slice(0, 6));
-      })
-      .catch(() => { /* tried again next time the sheet opens */ })
-      .finally(() => live && setSuggesting(false));
-    return () => { live = false; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [symbol, auto]);
 
   useEffect(() => {
     let live = true;
@@ -90,7 +57,7 @@ export default function Peers({ line, own, symbol, state, set, store }: {
   return (
     <div className="rounded-xl border border-line bg-bg-card px-4 py-3">
       <div className="flex items-baseline justify-between gap-2">
-        <h3 className="text-[15px] font-semibold text-ink">Face à ses concurrents</h3>
+        <h3 className="text-[15px] font-semibold text-ink">{title}</h3>
         {peers.length < 6 && <button type="button" onClick={() => setAdding((a) => !a)} className="text-xs font-medium text-brand hover:underline">{adding ? 'Fermer' : '+ Ajouter un concurrent'}</button>}
       </div>
       {adding && <div className="mt-2"><TickerSearch autoFocus held={[]} onPick={(s) => { if (s.symbol && s.symbol !== symbol && !peers.some((p) => p.ticker === s.symbol)) save([...peers, { ticker: s.symbol, name: s.name }]); setAdding(false); }} /></div>}
@@ -104,7 +71,7 @@ export default function Peers({ line, own, symbol, state, set, store }: {
           <tbody>
             {(rows ?? []).map((r) => (
               <tr key={r.ticker} className="border-b border-line last:border-0">
-                <td className="py-2">{r.own ? <><b className="text-ink">{r.name}</b> {line.qty > 0 && <span className="text-xs text-ink-muted">· ta ligne</span>}</> : <span className="text-ink">{r.name}</span>}{r.suggested && <span className="ml-1.5 rounded-full bg-bg-hover px-1.5 py-px text-[10.5px] text-ink-muted" title="Ajouté automatiquement : une entreprise du même métier que Yahoo Finance rapproche de ta ligne. Retire-la avec la croix si elle ne te parle pas.">suggéré</span>}{r.error && <span className="ml-1 text-xs text-ink-faint">(cours introuvable)</span>}</td>
+                <td className="py-2">{r.own ? <><b className="text-ink">{r.name}</b> {line.qty > 0 && <span className="text-xs text-ink-muted">· ta ligne</span>}</> : <span className="text-ink">{r.name}</span>}{r.suggested && <span className="ml-1.5 rounded-full bg-bg-hover px-1.5 py-px text-[10.5px] text-ink-muted" title="Ajouté automatiquement : une entreprise du même métier. Retire-la avec la croix si elle ne te parle pas.">suggéré</span>}{r.error && <span className="ml-1 text-xs text-ink-faint">(cours introuvable)</span>}</td>
                 <td className="py-2 text-right text-ink">{r.price === null ? '—' : fr(r.price, 2)}</td>
                 <td className={`py-2 text-right ${toneOf(r.day)}`}>{pctS(r.day)}</td>
                 <td className={`py-2 text-right ${toneOf(r.y1)}`}>{pctS(r.y1)}</td>

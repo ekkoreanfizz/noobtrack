@@ -1,6 +1,6 @@
 # Notes des entreprises et actualité du soir : Marché › Jour, Mes titres › Entreprises notées, la fiche. Notes fictives, ou vrais fichiers : NOTES=dossier.
 # Captures : CAPTURES=dossier.
-import json,sys,os,glob; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+import json,re,sys,os,glob; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from seed import seed, page_marche
 from playwright.sync_api import sync_playwright
 CHROME=next((p for p in ['/usr/bin/google-chrome',*glob.glob('/opt/pw-browsers/chromium-*/chrome-linux*/chrome')] if os.path.exists(p)),None)
@@ -18,6 +18,8 @@ with sync_playwright() as p:
     pg.route('**/api/**',lambda r: js(r,{}))
     pg.route('**/api/scores',lambda r: js(r,{'error':'x'} if down['on'] else S)); pg.route('**/api/actualite',lambda r: js(r,{'error':'x'} if down['on'] else A))
     pg.route('**/api/stock-quotes',lambda r: js(r,{'quotes':[{'ticker':t,'price':50,'currency':'EUR','resolvedSymbol':t} for t in (json.loads(r.request.post_data).get('tickers') or [])+(json.loads(r.request.post_data).get('nativeTickers') or [])]}))
+    FIG=lambda i: {'end':'2025-12-31','per':[12.5,20,0][min(i,2)],'growth':4.0,'margin':8.0,'debt':1.5,'roe':10.0}
+    pg.route('**/api/comparer',lambda r: js(r,{'results':{s:FIG(i) for i,s in enumerate(json.loads(r.request.post_data)['symbols'])}}))
     pg.on('request',lambda r: asked.append(json.loads(r.post_data)) if r.url.endswith('/api/stock-quotes') else None)
     seed(pg)
     def shot(n):
@@ -41,14 +43,17 @@ with sync_playwright() as p:
     pg.get_by_role('region',name='Chercher un titre').get_by_role('combobox').fill('zzzz'); res['aucun résultat : dit']='Aucune entreprise notée' in f.inner_text()
     pg.get_by_role('region',name='Chercher un titre').get_by_role('combobox').fill('haffner' if N else 'saint-gobain'); res['recherche']=rows()==1
     f.get_by_role('listitem').first.get_by_role('button').click(); pg.wait_for_timeout(1500)
+    res['entreprise notée : ouverte sur son prix']=pg.get_by_role('tablist',name='La fiche').get_by_role('tab',name='Prix').get_attribute('aria-selected')=='true'
     res['cours demandé au symbole exact']=('ALHAF.PA' if N else 'SGO.PA') in (asked[-1].get('nativeTickers') or [])
     n=card('Note de l’entreprise'); res['fiche : la note et une phrase']=n.count()==1 and 'Fondamentaux solides' in n.inner_text() and 'prix' not in n.inner_text()
     tl=pg.get_by_role('tablist',name='La fiche'); res['fiche : un avis par onglet']=all(x in tl.inner_text() for x in ('Cours','Entreprise','Prix')) and (bool(N) or 'Solide' in tl.inner_text())
     e=card('Pour et contre'); res['pour et contre : pas en haut de la fiche']=e.count()==0; shot('fiche')
     tl.get_by_role('tab',name='Entreprise').click(); pg.wait_for_timeout(500)
     res['Entreprise : pour, contre, à surveiller']=all(t in e.inner_text() for t in ('Pour','Contre','À surveiller','Relue le 25 décembre 2026')); shot('entreprise')
-    e.get_by_role('button',name='Comment la note est faite').click(); res['la note : ses parties']='Élan du mois' in e.inner_text() and 'Court terme' not in e.inner_text()
+    w=card('Pourquoi cette note').inner_text(); res['la note : points par partie, qui font le total']=bool(N) or ('61 sur 100' in w and sum(int(x) for x in re.findall(r'(\d+) sur (?:40|20)\b',w))==61); e.get_by_role('button',name='Comment la note est faite').click(); res['la note : ses parties']='Élan du mois' in e.inner_text() and 'Court terme' not in e.inner_text()
     e.get_by_role('button',name='Pourquoi ça bouge').click(); res['fiche : causes']='Causes probables' in e.inner_text()
+    tl.get_by_role('tab',name='Concurrents').click(); k=card('Les chiffres des concurrents'); k.get_by_role('table').wait_for(); kt=k.inner_text()
+    res['concurrents : phrase, chiffres et perte']=bool(N) or ('moins chère selon le PER' in kt and '12,5' in kt and 'perte' in kt and '1,5\u00a0an de cash' in kt); res['concurrents : pas de débordement']=not side(); shot('concurrents')
     pg.get_by_role('button',name='Terminé').click(); pg.wait_for_timeout(500)
     pg.set_viewport_size({'width':900,'height':900}); pg.wait_for_timeout(400); res['petite largeur : pas de débordement']=not side(); shot('trouver-900')
     pg.set_viewport_size({'width':1440,'height':1000}); down['on']=True; pg.reload(); pg.wait_for_timeout(1500); find()
