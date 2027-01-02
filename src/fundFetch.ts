@@ -27,7 +27,7 @@ export function fundSource(h: Holding): FundSource {
 
 /** A fund to read on the web: no pasted composition, and its index's figures missing or old; without a known index, no preset either (justETF). */
 export function needsFetch(h: Holding): boolean {
-  if (!isFund(h) || !isinOf(h) || h.exposure || isCommodity(h, h.name)) return false;
+  if (!isFund(h) || h.type === 'SCPI' || !isinOf(h) || h.exposure || isCommodity(h, h.name)) return false;
   const f = h.fetched;
   if (fundIndex(h)) return !indexReading(h) || ageDays(f!.fetchedAt) > INDEX_DAYS;
   if (presetFor(h)) return false;
@@ -37,7 +37,7 @@ export function needsFetch(h: Holding): boolean {
 
 /** A fund whose yearly fees (TER) should be read on justETF: never read, or read more than 3 months ago (1 month if not found). */
 export function needsTer(h: Holding): boolean {
-  if (!isFund(h) || !isinOf(h) || isCommodity(h, h.name)) return false;
+  if (!isFund(h) || h.type === 'SCPI' || !isinOf(h) || isCommodity(h, h.name)) return false;
   const t = h.terInfo;
   return !t || ageDays(t.fetchedAt) > (t.pct === null ? RETRY_NOT_FOUND_DAYS : REFRESH_DAYS);
 }

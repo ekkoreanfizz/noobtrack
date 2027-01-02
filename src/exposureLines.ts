@@ -84,4 +84,6 @@ export function countryItems(positions: ComputedPosition[], holdings: Holding[])
 export type LineKind = 'all' | 'etf' | 'stock';
 /** Same split as the filter above the lines: a fund (ETF, fund, tracker…) or not. */
 export const lineKind = (h: Pick<Holding, 'type'> | undefined): Exclude<LineKind, 'all'> => (isFund(h) ? 'etf' : 'stock');
+/** The parts of an account's bar: like `lineKind`, with the SCPI on their own. */
+export const mixKind = (h: Pick<Holding, 'type'> | undefined): 'stock' | 'etf' | 'scpi' => (h?.type === 'SCPI' ? 'scpi' : lineKind(h));
 export const LINE_KIND_LABEL: Record<LineKind, string> = { all: 'toutes les lignes', etf: 'les ETF et fonds', stock: 'les actions (hors ETF et fonds)' };

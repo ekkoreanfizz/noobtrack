@@ -8,7 +8,7 @@ export function fundCosts(positions: ComputedPosition[], holdings: Holding[]) {
   const rows = new Map<string, { name: string; value: number; pct: number | null; known: boolean }>();
   for (const p of positions) {
     const h = holdings.find((x) => x.ticker === p.ticker && x.envelopeId === p.envelopeId);
-    if (!isFund(h) || p.value <= 0) continue;
+    if (!isFund(h) || h?.type === 'SCPI' || p.value <= 0) continue;
     const key = (h?.isin || p.ticker).toUpperCase();
     const pct = h?.terInfo?.pct ?? null;
     const r = rows.get(key) ?? { name: p.name, value: 0, pct, known: !!h?.terInfo };

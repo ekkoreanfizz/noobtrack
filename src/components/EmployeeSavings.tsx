@@ -3,7 +3,7 @@ import GlideBox from '@/components/GlideBox';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Briefcase, ChevronDown, Landmark } from 'lucide-react';
 import type { AppState, EmployeeFund, EmployeeMove, EmployeeMoveKind, EmployeePlan } from '@/types';
-import { isoLocal, eur, eur0, uid } from '@/format';
+import { isoLocal, eur, eur0, fr, uid } from '@/format';
 import { RowMenu } from '@/components/ui';
 import { appliedRates } from '@/rates';
 import { fundsTotal, isRetirementPlan, MOVE_LABELS, moveIntoFund } from '@/employee';
@@ -46,17 +46,20 @@ export default function EmployeeSavings({ state, set, year }: { state: AppState;
   };
 
   // ── Plans ──
-  const openAdd = () => { setError(null); setPlanForm({ id: null, name: '', kind: 'PEE', manager: '', balance: '', available: '', balanceDate: todayIso }); };
-  const openEdit = (p: EmployeePlan) => { setError(null); setPlanForm({ id: p.id, name: p.name, kind: p.kind, manager: p.manager ?? '', balance: n(p.balance), available: n(p.available), balanceDate: p.balanceDate ?? todayIso }); };
+  const openAdd = () => { setError(null); setPlanForm({ id: null, name: '', kind: 'PEE', manager: '', balance: '', available: '', balanceDate: todayIso, yearlyFee: '' }); };
+  const openEdit = (p: EmployeePlan) => { setError(null); setPlanForm({ id: p.id, name: p.name, kind: p.kind, manager: p.manager ?? '', balance: n(p.balance), available: n(p.available), balanceDate: p.balanceDate ?? todayIso, yearlyFee: n(p.yearlyFee) }); };
   const savePlan = () => {
     if (!planForm) return;
     const bal = planForm.balance.trim() ? toNum(planForm.balance) : 0;
     const av = planForm.available.trim() ? toNum(planForm.available) : undefined;
     if (Number.isNaN(bal) || bal < 0) { setError('Vérifie le solde.'); return; }
     if (av !== undefined && (Number.isNaN(av) || av < 0 || av > bal + 0.005)) { setError('La part disponible doit être comprise entre 0 et le solde.'); return; }
+    const fee = planForm.yearlyFee.trim() ? toNum(planForm.yearlyFee) : 0;
+    if (Number.isNaN(fee) || fee < 0) { setError('Vérifie les frais de tenue de compte.'); return; }
+    const funds = plans.find((x) => x.id === planForm.id)?.funds;
     const plan: EmployeePlan = {
       id: planForm.id ?? uid(), name: planForm.name.trim() || planForm.kind, kind: planForm.kind, ...(planForm.manager.trim() ? { manager: planForm.manager.trim() } : {}),
-      balance: bal, ...(av !== undefined ? { available: av } : {}), balanceDate: planForm.balanceDate || todayIso,
+      balance: funds?.length ? fundsTotal(funds) : bal, ...(funds?.length ? { funds } : {}), ...(fee > 0 ? { yearlyFee: fee } : {}), ...(av !== undefined ? { available: av } : {}), balanceDate: planForm.balanceDate || todayIso,
     };
     set((p) => ({ ...p, employeePlans: planForm.id ? (p.employeePlans ?? []).map((x) => (x.id === plan.id ? plan : x)) : [...(p.employeePlans ?? []), plan] }));
     setPlanForm(null);
@@ -74,13 +77,14 @@ export default function EmployeeSavings({ state, set, year }: { state: AppState;
     if (!moveForm) return;
     const v = toNum(moveForm.amount);
     if (Number.isNaN(v) || v < 0 || (moveForm.kind !== 'releve' && v === 0)) { setError('Indique un montant.'); return; }
-    const plan = plans.find((x) => x.id === moveForm.planId);
+    const plan = plans.find((x) => x.id === moveForm.planId), out = moveForm.kind === 'retrait' || moveForm.kind === 'frais';
     if (!plan) return;
-    if (moveForm.kind === 'retrait' && v > plan.balance + 0.005) { setError(`Le solde de ${plan.name} est de ${eur(plan.balance)} : impossible de retirer plus.`); return; }
+    if (out && v > plan.balance + 0.005) { setError(`Le solde de ${plan.name} est de ${eur(plan.balance)} : impossible de retirer plus.`); return; }
     const av = moveForm.available.trim() ? toNum(moveForm.available) : undefined;
     if (moveForm.kind === 'releve' && av !== undefined && (Number.isNaN(av) || av > v + 0.005)) { setError('La part disponible doit être comprise entre 0 et le solde.'); return; }
-    const signed = moveForm.kind === 'retrait' ? -v : v;
-    const mv: EmployeeMove = { id: uid(), date: moveForm.date || todayIso, planId: plan.id, kind: moveForm.kind, amount: signed };
+    const signed = out ? -v : v;
+    const fundId = moveForm.kind !== 'releve' && plan.funds?.length ? moveForm.fundId ?? plan.funds[0].id : undefined;
+    const mv: EmployeeMove = { id: uid(), date: moveForm.date || todayIso, planId: plan.id, kind: moveForm.kind, amount: signed, ...(fundId ? { fundId } : {}) };
     set((p) => ({
       ...p,
       employeeMoves: [...(p.employeeMoves ?? []), mv],
@@ -88,7 +92,7 @@ export default function EmployeeSavings({ state, set, year }: { state: AppState;
         if (x.id !== plan.id) return x;
         if (moveForm.kind === 'releve') return { ...x, balance: v, balanceDate: mv.date, ...(av !== undefined ? { available: av } : {}) };
         // With funds, the money goes into (or comes out of) the fund chosen, at the value of its unit.
-        const funds = x.funds?.length ? moveIntoFund(x.funds, moveForm.fundId ?? x.funds[0].id, signed) : undefined;
+        const funds = x.funds?.length ? moveIntoFund(x.funds, fundId ?? x.funds[0].id, signed) : undefined;
         const balance = funds ? fundsTotal(funds) : +(x.balance + signed).toFixed(2);
         // A withdrawal comes out of the available part; a payment is locked (PEE: 5 years).
         const avail = x.available !== undefined && moveForm.kind === 'retrait' ? Math.max(0, x.available - v) : x.available;
@@ -114,12 +118,16 @@ export default function EmployeeSavings({ state, set, year }: { state: AppState;
     const i = moves.findIndex((x) => x.id === m.id);
     return moves.some((x, j) => j > i && x.planId === m.planId && x.kind === 'releve');
   };
-  const delMove = (m: EmployeeMove) => withUndo(`${MOVE_LABELS[m.kind]} supprimé${m.kind === 'abondement' || m.kind === 'retrait' || m.kind === 'releve' || m.kind === 'versement' ? '' : 'e'}`, () => set((p) => ({
+  const delMove = (m: EmployeeMove) => withUndo(`${MOVE_LABELS[m.kind]} supprimé${m.kind === 'abondement' || m.kind === 'retrait' || m.kind === 'releve' || m.kind === 'versement' ? '' : m.kind === 'frais' ? 's' : 'e'}`, () => set((p) => ({
     ...p,
     employeeMoves: (p.employeeMoves ?? []).filter((x) => x.id !== m.id),
     // A statement line only leaves the history; other moves are taken back out of the balance,
     // unless a later statement already gave the balance.
-    employeePlans: m.kind === 'releve' || laterStatement(m) ? p.employeePlans : (p.employeePlans ?? []).map((x) => (x.id === m.planId ? { ...x, balance: +Math.max(0, x.balance - m.amount).toFixed(2) } : x)),
+    employeePlans: m.kind === 'releve' || laterStatement(m) ? p.employeePlans : (p.employeePlans ?? []).map((x) => {
+      if (x.id !== m.planId) return x;
+      const funds = m.fundId && x.funds?.some((f) => f.id === m.fundId) ? moveIntoFund(x.funds, m.fundId, -m.amount) : undefined;
+      return { ...x, ...(funds ? { funds } : {}), balance: funds ? fundsTotal(funds) : +Math.max(0, x.balance - m.amount).toFixed(2) };
+    }),
   })));
 
   const card = DASH_FRAME, opened = plans.findIndex((p) => p.id === detail), alone = plans.length === 1;
@@ -162,7 +170,7 @@ export default function EmployeeSavings({ state, set, year }: { state: AppState;
                     <span aria-hidden="true" className={`shrink-0 ${retire ? 'text-accent-blue' : 'text-accent-teal'}`}><Icon size={18} /></span>
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2"><h2 className="text-[15px] font-semibold text-ink">{p.name}</h2>{p.name !== p.kind && <span className="rounded-full bg-bg-hover px-2 py-px text-[11px] font-medium text-ink-muted">{p.kind}</span>}</div>
-                      <div className="num text-[13px] text-ink-muted">{[p.manager && `chez ${p.manager}`, p.balanceDate && `relevé du ${dateFr(p.balanceDate)}`].filter(Boolean).join(' · ')}</div>
+                      <div className="num text-[13px] text-ink-muted">{[p.manager && `chez ${p.manager}`, p.balanceDate && `${p.funds?.length ? 'valeurs' : 'relevé'} du ${dateFr(p.balanceDate)}`].filter(Boolean).join(' · ')}</div>
                     </div>
                   </div>
                   <RowMenu label={`Plus d’actions pour ${p.name}`} items={[
@@ -196,6 +204,9 @@ export default function EmployeeSavings({ state, set, year }: { state: AppState;
                     </>}
                   </div>
                 </div>
+                {!!(p.yearlyFee || inYear('frais')) && <div className="num mt-3 flex flex-wrap justify-between gap-x-3 text-[13px]" title="En général payés par ton entreprise tant que tu y travailles. Après ton départ, ils peuvent être prélevés sur ton plan.">
+                  <span className="text-ink-muted">Frais de tenue de compte</span>
+                  <span className="text-ink">{[p.yearlyFee && `${eur(p.yearlyFee)} par an${p.balance > 0 ? `, soit ${fr((p.yearlyFee / p.balance) * 100, 2)}\u00a0% du plan` : ''}`, inYear('frais') && `${eur(-inYear('frais'))} prélevés en ${y}`].filter(Boolean).join(' · ')}</span></div>}
                 <PlanFunds plan={p} onEdit={() => setFundsOf(p.id)} />
                 {retire && <p className="mt-3 text-[12.5px] text-ink-muted">{p.kind === 'PERCO' ? 'Ancien PERCO : tes versements volontaires ne se déduisent pas de ton revenu. Ceux d’un PER collectif, si.' : 'Tes versements volontaires peuvent se déduire de ton revenu (plafond PER) : ils sont repris dans Fiscalité.'}</p>}
                 </div>

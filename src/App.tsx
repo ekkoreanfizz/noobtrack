@@ -57,6 +57,7 @@ const BilanPage = lazy(LOADERS.bilan);
 import Sidebar, { MobileNav, QUICK_ACTION_EVENT, type TabId, type QuickAction, type Hints } from '@/components/Sidebar';
 import { wealthTotals } from '@/wealth';
 import { monthTotals } from '@/budgetYear';
+import { loadScpiPrices, withScpiPrices } from '@/scpiPrices';
 import { refreshAllPrices, applyFx, fillMissingExposure } from '@/quotes';
 import { useFx } from '@/fx';
 import { syncCredits } from '@/realEstate';
@@ -185,6 +186,7 @@ function AppInner() {
   useEffect(() => {
     if (welcome) return;
     void fillMissingExposure(state, set);
+    if (state.holdings.some((h) => h.type === 'SCPI')) void loadScpiPrices().then((list) => set((p) => withScpiPrices(p, list)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [welcome]);
 

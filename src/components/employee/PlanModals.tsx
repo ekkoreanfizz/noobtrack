@@ -4,7 +4,7 @@ import { eur } from '@/format';
 import { Modal } from '@/components/ui';
 import { MOVE_LABELS, PLAN_KINDS } from '@/employee';
 
-export type PlanForm = { id: string | null; name: string; kind: EmployeePlanKind; manager: string; balance: string; available: string; balanceDate: string };
+export type PlanForm = { id: string | null; name: string; kind: EmployeePlanKind; manager: string; balance: string; available: string; balanceDate: string; yearlyFee: string };
 export type MoveForm = { planId: string; kind: EmployeeMoveKind; amount: string; date: string; available: string; fundId?: string };
 const IN_KINDS: EmployeeMoveKind[] = ['versement', 'abondement', 'interessement', 'participation'];
 const lbl = 'mb-2 block text-[12.5px] text-ink-muted';
@@ -17,6 +17,7 @@ export default function PlanModals({ plans, todayIso, error, planForm, setPlanFo
   toDelete: EmployeePlan | null; setToDelete: (p: EmployeePlan | null) => void; confirmDelete: (p: EmployeePlan) => void;
 }) {
   const moveFunds = moveForm ? plans.find((p) => p.id === moveForm.planId)?.funds : undefined;
+  const byFunds = !!plans.find((p) => p.id === planForm?.id)?.funds?.length;
   return (
     <>
       {/* Plan */}
@@ -31,9 +32,11 @@ export default function PlanModals({ plans, todayIso, error, planForm, setPlanFo
             <div className="grid grid-cols-2 gap-3">
               <label className="block"><span className={lbl}>Nom</span><input value={planForm.name} onChange={(e) => setPlanForm({ ...planForm, name: e.target.value })} placeholder={planForm.kind} className="input-base w-full" /></label>
               <label className="block"><span className={lbl}>Gestionnaire</span><input value={planForm.manager} onChange={(e) => setPlanForm({ ...planForm, manager: e.target.value })} placeholder="Amundi, Natixis…" className="input-base w-full" /></label>
-              <label className="block"><span className={lbl}>Solde du relevé (€)</span><input inputMode="decimal" value={planForm.balance} onChange={(e) => setPlanForm({ ...planForm, balance: e.target.value })} placeholder="0" className="input-base num w-full text-right" /></label>
+              <label className="block"><span className={lbl}>Solde du relevé (€)</span><input inputMode="decimal" disabled={byFunds} title={byFunds ? 'C’est le total de tes fonds : change-le avec « Mettre à jour les fonds »' : undefined} value={planForm.balance} onChange={(e) => setPlanForm({ ...planForm, balance: e.target.value })} placeholder="0" className="input-base num w-full text-right" /></label>
               <label className="block"><span className={lbl}>Au</span><input type="date" value={planForm.balanceDate} max={todayIso} onChange={(e) => setPlanForm({ ...planForm, balanceDate: e.target.value })} className="input-base w-full" /></label>
               <label className="col-span-2 block"><span className={lbl}>Dont disponible (€)</span><input inputMode="decimal" value={planForm.available} onChange={(e) => setPlanForm({ ...planForm, available: e.target.value })} placeholder="d’après ton relevé" className="input-base num w-full text-right" /></label>
+              <label className="col-span-2 block"><span className={lbl}>Frais de tenue de compte par an (€)</span><input inputMode="decimal" value={planForm.yearlyFee} onChange={(e) => setPlanForm({ ...planForm, yearlyFee: e.target.value })} placeholder="0" className="input-base num w-full text-right" />
+                <span className="mt-1 block text-xs text-ink-muted">Laisse vide si ton entreprise les paie, en général tant que tu y travailles. Après ton départ, ils peuvent être prélevés sur ton plan.</span></label>
             </div>
             {error && <p className="text-sm text-accent-red">{error}</p>}
             <div className="win-foot justify-end"><button onClick={() => setPlanForm(null)} className="btn-ghost">Annuler</button><button onClick={savePlan} className="btn-primary">{planForm.id ? 'Enregistrer' : 'Ajouter le plan'}</button></div>
@@ -52,8 +55,12 @@ export default function PlanModals({ plans, todayIso, error, planForm, setPlanFo
             </div>
             {moveForm.kind !== 'releve' && (
               <label className="block"><span className={lbl}>Type</span>
-                <select value={moveForm.kind} onChange={(e) => setMoveForm({ ...moveForm, kind: e.target.value as EmployeeMoveKind })} className="input-base w-full">
-                  {[...IN_KINDS, 'retrait' as const].map((k) => <option key={k} value={k}>{k === 'versement' ? 'Ton versement volontaire' : MOVE_LABELS[k]}</option>)}
+                <select value={moveForm.kind} onChange={(e) => {
+                  // The yearly fee noted on the plan is offered, and taken away again with another type.
+                  const kind = e.target.value as EmployeeMoveKind, fee = String(plans.find((p) => p.id === moveForm.planId)?.yearlyFee ?? '').replace('.', ',');
+                  setMoveForm({ ...moveForm, kind, amount: kind === 'frais' ? moveForm.amount || fee : moveForm.kind === 'frais' && moveForm.amount === fee ? '' : moveForm.amount });
+                }} className="input-base w-full">
+                  {[...IN_KINDS, 'retrait' as const, 'frais' as const].map((k) => <option key={k} value={k}>{k === 'versement' ? 'Ton versement volontaire' : MOVE_LABELS[k]}</option>)}
                 </select></label>
             )}
             {moveForm.kind !== 'releve' && !!moveFunds?.length && (

@@ -13,12 +13,12 @@ import { useHeroPerf } from '@/components/portfolio/useHeroPerf';
 
 const WORDS: Record<CurvePeriod, string> = { '1w': 'sur 7 jours', '1m': 'sur 1 mois', '6m': 'sur 6 mois', '1y': 'sur 1 an', all: '' };
 /** ETF, shares, cash: light enough to read on the dark band (same as the overview's band). */
-export const MIX_COLORS = { etf: '#8fc1d6', stock: '#c4cf8f', cash: '#e8d5c0' };
+export const MIX_COLORS = { etf: '#8fc1d6', stock: '#c4cf8f', scpi: '#e0a98a', cash: '#e8d5c0' };
 const fmtDate = (iso: string) => iso.split('-').reverse().join('/');
 const pct = (v: number, d = 1) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${fr(Math.abs(v), d)}\u00a0%`;
 const signed = (v: number) => `${v >= 0 ? '+' : '−'}${eur0(Math.abs(v))}`;
 
-export interface Mix { etf: number; stock: number; cash: number }
+export interface Mix { etf: number; stock: number; scpi: number; cash: number }
 
 /** A small framed box on the band (« Aujourd’hui », « Dividendes »…). */
 export function HeroBox({ label, value, tone, children, title }: { label: string; value: string; tone?: 'up' | 'down'; children?: ReactNode; title?: string }) {
@@ -43,8 +43,8 @@ export default function InvestHero({ label, total, pnl, pnlPct, invested, mix, b
 }) {
   const [asked, setPeriod] = useState<CurvePeriod>('1y');
   const { perf, info } = useHeroPerf(orders, asked, envelopes, dividends);
-  const sum = mix.etf + mix.stock + mix.cash;
-  const parts = ([['stock', 'Actions'], ['etf', 'ETF'], ['cash', 'Liquidités']] as const).filter(([k]) => mix[k] > 0.5);
+  const sum = mix.etf + mix.stock + mix.scpi + mix.cash;
+  const parts = ([['stock', 'Actions'], ['etf', 'ETF'], ['scpi', 'SCPI'], ['cash', 'Liquidités']] as const).filter(([k]) => mix[k] > 0.5);
   const pcts = wholePercents(parts.map(([k]) => mix[k]));
   const start = perf ? (perf.period === 'all' ? perf.first : perf.rows[0].date) : '';
   const words = perf ? (perf.period === 'all' ? `depuis le ${dayMonth(start)}` : WORDS[perf.period]) : '';

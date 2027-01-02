@@ -20,8 +20,8 @@ export function statementPrice(state: Pick<AppState, 'brokerEnvelopes'>, h: Hold
   return l && l.units > 0 && l.value > 0 ? l.value / l.units : null;
 }
 
-/** Price kept by hand or by the statement, not looked up on the stock exchange. */
-export const isManual = (state: Pick<AppState, 'brokerEnvelopes'>, h: Holding) => !isAutoQuoted(state, h) && (!!h.manualPrice || statementPrice(state, h) !== null);
+/** Price kept by hand or by the statement (an SCPI is never quoted), not looked up on the stock exchange. */
+export const isManual = (state: Pick<AppState, 'brokerEnvelopes'>, h: Holding) => !isAutoQuoted(state, h) && (h.type === 'SCPI' || !!h.manualPrice || statementPrice(state, h) !== null);
 
 /**
  * A stock-exchange price far from the insurer's unit value (another share class, a dollar listing…) is not

@@ -1,6 +1,8 @@
 import GlideBox from '@/components/GlideBox';
 import { useState } from 'react';
 import { ChevronRight } from 'lucide-react';
+import { mixKind } from '@/exposureLines';
+import { officialPrice, useScpiPrices } from '@/scpiPrices';
 import { SUPPORT_COLORS } from '@/components/portfolio/EnvelopesCard';
 import type { AppState, BrokerEnvelope, Holding, OrderSide } from '@/types';
 import type { ComputedPosition } from '@/positions';
@@ -51,6 +53,7 @@ export default function LinesTable({ state, env, shown, stocks, sort, toggle, dr
   reorder: (from: string, to: string) => void;
   set?: (fn: (p: AppState) => AppState) => void;
 }) {
+  const scpiPrices = useScpiPrices();
   const [pruOf, setPruOf] = useState<ComputedPosition | null>(null);
   const insurer = !!env.statements?.length;
   const [dragged, setDragged] = useState<string | null>(null);
@@ -72,6 +75,7 @@ export default function LinesTable({ state, env, shown, stocks, sort, toggle, dr
         {shown.map((r) => {
           const h = holdingOf(r);
           const d = dayOf(r);
+          const official = h?.type === 'SCPI' ? officialPrice(h, scpiPrices) : undefined, scpi = official?.price === h?.price ? official : undefined;
           const short = cleanName(r.name);
           const weight = stocks ? (r.value / stocks) * 100 : 0;
           const usdLine = r.currency === 'USD' && !!r.priceCcy;
@@ -81,12 +85,12 @@ export default function LinesTable({ state, env, shown, stocks, sort, toggle, dr
               onDragEnd={() => { setDragged(null); setOver(null); }}
               onDragOver={(e) => { e.preventDefault(); if (over !== r.ticker) setOver(r.ticker); }}
               onDrop={(e) => { e.preventDefault(); if (dragged && dragged !== r.ticker) reorder(dragged, r.ticker); setDragged(null); setOver(null); }}
-              onClick={(e) => { if (!(e.target as HTMLElement).closest('button, a, input, select, [role="menu"]')) openSheet(r); }}
-              title={`Voir la fiche de ${short} : cours, risque et concurrents`}
+              onClick={(e) => { if (!(e.target as HTMLElement).closest('button, a, input, select, [role="menu"]')) (h?.type === 'SCPI' ? openEditPosition : openSheet)(r); }}
+              title={h?.type === 'SCPI' ? `Voir ou changer la valeur d’une part de ${short}` : `Voir la fiche de ${short} : cours, risque et concurrents`}
               className={`border-b border-line last:border-0 hover:bg-bg-hover/60 ${drag ? 'cursor-grab' : 'cursor-pointer'} ${dragged === r.ticker ? 'opacity-40' : ''} ${over === r.ticker && dragged && dragged !== r.ticker ? 'bg-bg-hover' : ''}`}>
               <td className="max-w-[360px] py-2 pl-1 pr-3">
                 <div className="flex items-center gap-3">
-                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-[11px] font-medium text-white" style={{ background: isFund(h) ? SUPPORT_COLORS.etf : SUPPORT_COLORS.stock }} aria-hidden>{initials(short)}</span>
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-[11px] font-medium text-white" style={{ background: SUPPORT_COLORS[mixKind(h)] }} aria-hidden>{initials(short)}</span>
                 <div className="min-w-0">
                 <div className="flex items-center gap-2"><span className="truncate font-medium text-ink" title={r.name}>{short}</span>
                   {r.currency === 'USD' && !usdEnv && <span className="shrink-0 rounded bg-bg-hover px-1.5 py-px text-[10.5px] font-medium text-ink-muted" title="Titre coté en dollars">USD</span>}</div>
@@ -99,6 +103,7 @@ export default function LinesTable({ state, env, shown, stocks, sort, toggle, dr
               <td className={`py-2 text-right ${refreshing && !h?.manualPrice ? 'animate-pulse' : ''}`}>
                 <div className="text-ink">{usdLine ? usdFmt(r.priceCcy!) : eur(r.price)}</div>
                 {d ? <span className={`mt-0.5 inline-block rounded px-1.5 py-px text-xs font-medium ${pill(d.pct)}`} title={`Depuis la clôture de la veille : ${signedEur(d.eur)} sur cette ligne`}>{signedPct(d.pct)}</span>
+                  : h?.type === 'SCPI' ? <div className="text-xs text-ink-muted" title={scpi ? `Prix de retrait : ce que la société de gestion te rend pour une part vendue. Relu sur son site le ${scpi.read.split('-').reverse().join('/')}.` : 'Valeur de la part saisie par toi'}>{scpi ? 'prix de retrait' : 'saisi par toi'}</div>
                   : <div className="text-xs text-ink-muted" title={h?.manualPrice ? (env.statements?.length ? 'Valeur de la part d’après le relevé de l’assureur : pas de cours en Bourse pour ce support' : 'Cours saisi à la main : pas de variation du jour') : 'Variation du jour pas encore connue'}>—</div>}
               </td>
               <td className="py-2 pl-3 text-right">

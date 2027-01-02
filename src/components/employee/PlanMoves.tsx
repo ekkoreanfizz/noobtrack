@@ -17,6 +17,7 @@ export default function PlanMoves({ plan, moves, onDelete, onClose }: {
   const mine = moves.map((m, i) => ({ m, i })).filter(({ m }) => m.planId === plan.id).sort((a, b) => b.m.date.localeCompare(a.m.date) || b.i - a.i).map(({ m }) => m);
   const years = [...new Set(mine.map((m) => m.date.slice(0, 4)))].sort().reverse();
   const sumOf = (y: string, test: (m: EmployeeMove) => boolean) => mine.filter((m) => m.date.startsWith(y) && test(m)).reduce((s, m) => s + m.amount, 0);
+  const fees = mine.some((m) => m.kind === 'frais'), cols = fees ? 'grid-cols-[56px_1fr_1fr_1fr_1fr]' : 'grid-cols-[70px_1fr_1fr_1fr]';
   return (
     <InPlace label={`Mouvements et années · ${plan.name}`} onClose={onClose}>
         <div className="grid items-start gap-x-8 gap-y-6 lg:grid-cols-2">
@@ -39,13 +40,14 @@ export default function PlanMoves({ plan, moves, onDelete, onClose }: {
           {years.length > 0 && (
             <section aria-label="Par année">
               <h3 className="pb-1 text-[15px] font-semibold text-ink">Par année</h3>
-              <div className="num grid grid-cols-[70px_1fr_1fr_1fr] gap-x-3 border-b border-line-soft py-2 text-[12.5px] text-ink-muted"><span>Année</span><span className="text-right">Tes versements</span><span className="text-right">De ton entreprise</span><span className="text-right">Retraits</span></div>
+              <div className={`num grid ${cols} gap-x-3 border-b border-line-soft py-2 text-[12.5px] text-ink-muted`}><span>Année</span><span className="text-right">Tes versements</span><span className="text-right">De ton entreprise</span><span className="text-right">Retraits</span>{fees && <span className="text-right">Frais</span>}</div>
               {years.map((y) => (
-                <div key={y} className="num grid grid-cols-[70px_1fr_1fr_1fr] gap-x-3 border-b border-line-soft py-2 text-sm text-ink">
+                <div key={y} className={`num grid ${cols} gap-x-3 border-b border-line-soft py-2 text-sm text-ink`}>
                   <span className="font-medium">{y}</span>
                   <span className="text-right">{eur0(sumOf(y, (m) => m.kind === 'versement'))}</span>
                   <span className="text-right text-gain">{eur0(sumOf(y, (m) => COMPANY.includes(m.kind)))}</span>
                   <span className="text-right">{eur0(-sumOf(y, (m) => m.kind === 'retrait'))}</span>
+                  {fees && <span className="text-right">{eur0(-sumOf(y, (m) => m.kind === 'frais'))}</span>}
                 </div>
               ))}
             </section>
