@@ -19,12 +19,12 @@ with sync_playwright() as p:
     pg.route('**/api/modele-banque',post); shot=lambda n: len(sys.argv)>1 and (pg.wait_for_timeout(400),pg.screenshot(path=f'{sys.argv[1]}/{n}.png'))
     ops=lambda: [o for o in json.loads(pg.evaluate("localStorage.getItem('fin-tracker-v2')"))['years'][str(y)].get('realOps',[])]
     try:
-        pg.get_by_role('button',name='Budget').first.click(); pg.get_by_role('button',name='Importer un relevé').first.click()
+        pg.get_by_role('button',name='Budget').first.click(); pg.get_by_role('button',name='Importer le relevé du mois').first.click()
         pg.get_by_label('Relevé PDF').set_input_files('/tmp/autre_lu.pdf'); add=pg.get_by_role('button',name='Ajouter 3 opérations'); add.wait_for(); name=pg.get_by_placeholder('Nom de ta banque')
         res['banque inconnue lue, solde vérifié']='Solde vérifié : 1 000,00 € → 2 864,80 €' in norm(pg.get_by_role('dialog').inner_text()); res['sans nom de banque : pas d’ajout']=add.is_disabled()
         name.fill('Banque Inventée'); shot('banque-inconnue-lue'); add.click(); pg.get_by_role('dialog').wait_for(state='detached')
         pg.wait_for_function("(y)=>(JSON.parse(localStorage.getItem('fin-tracker-v2')).years[y].realOps||[]).length===3",arg=str(y)); res['opérations rangées sous ce nom']={o['bank'] for o in ops()}=={'Banque Inventée'}
-        pg.get_by_role('button',name='Importer un relevé').first.click(); pg.get_by_label('Relevé PDF').set_input_files('/tmp/autre_lu.pdf'); name.fill('banque inventee'); pg.get_by_role('button',name='Rien de nouveau').wait_for(); res['deuxième import, nom écrit autrement : rien de nouveau']=True
+        pg.get_by_role('button',name='Importer le relevé du mois').first.click(); pg.get_by_label('Relevé PDF').set_input_files('/tmp/autre_lu.pdf'); name.fill('banque inventee'); pg.get_by_role('button',name='Rien de nouveau').wait_for(); res['deuxième import, nom écrit autrement : rien de nouveau']=True
         pg.get_by_role('button',name='Autre fichier').click(); pg.get_by_label('Relevé PDF').set_input_files('/tmp/autre_non_lu.pdf'); view=pg.get_by_role('group',name='Modèle masqué'); view.wait_for()
         t=norm(view.text_content()); res['modèle : en-têtes gardés, rien de personnel']='Débit' in t and 'Ancien solde' in t and not any(w in t for w in ('Camille','CARREFOUR','Inventée','54,20','2 864'))
         go=pg.get_by_role('button',name='Envoyer',exact=True); res['rien ne part tout seul']=not sent and go.is_disabled()

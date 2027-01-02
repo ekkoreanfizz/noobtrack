@@ -18,7 +18,7 @@ with sync_playwright() as p:
         nav=lambda: pg.get_by_role('button',name='Budget').first.click()
         nav(); pg.wait_for_timeout(900); hero=pg.get_by_role('region',name='Budget du mois'); t=lambda: norm(hero.inner_text())
         res['ouverture en janvier']=f'Janvier {y+1}' in t()
-        pg.get_by_role('button',name='Importer un relevé').click(); pg.get_by_label('Relevé PDF').set_input_files('/tmp/releve_fictif.pdf'); pg.get_by_role('button',name='Ajouter 3 opérations').click(); pg.wait_for_timeout(700)
+        pg.get_by_role('button',name='Importer le relevé du mois').click(); pg.get_by_label('Relevé PDF').set_input_files('/tmp/releve_fictif.pdf'); pg.get_by_role('button',name='Ajouter 3 opérations').click(); pg.wait_for_timeout(700)
         res['après l’import : décembre ouvert']=f'Décembre {y}' in t()
         body=lambda: norm(pg.locator('main').inner_text())
         res['dépenses de décembre lues']='135 €' in t() and '81,00 €' in body() and 'Dépensé en décembre' in t() and 'C’est un revenu ?' in t()

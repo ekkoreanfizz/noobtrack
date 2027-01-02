@@ -23,7 +23,7 @@ with sync_playwright() as p:
         hero=pg.get_by_role('region',name='Budget du mois'); t=lambda: norm(hero.inner_text())
         nx=lambda: pg.get_by_role('button',name='Mois suivant').click(); pv=lambda: pg.get_by_role('button',name='Mois précédent').click()
         go('Budget'); hero.wait_for()
-        res['novembre importé : choix Comparé, Anneau, Flux']=f'Novembre {y}' in t() and hero.get_by_role('radio',name='Comparé').is_checked()
+        res['novembre importé : anneau ou flux']=f'Novembre {y}' in t() and hero.get_by_role('radio',name='Anneau').is_checked()
         hero.get_by_role('radio',name='Anneau').click(); hero.get_by_role('img',name='Répartition du budget').wait_for()
         res['anneau des vraies dépenses']='832 €' in t() and '650 €' in t() and '918 €' in t()
         pg.screenshot(path=f'{OUT}/suivi_anneau.png')
@@ -31,6 +31,9 @@ with sync_playwright() as p:
         pg.screenshot(path=f'{OUT}/suivi_flux.png')
         nx(); nx(); pg.wait_for_timeout(500)
         res['janvier reprend les lignes de décembre']=f'Janvier {y+1}' in t() and '1 250 €' in t() and pg.get_by_label('Montant Électricité').input_value()=='80'
+        said=pg.get_by_role('group',name='Mois repris'); res['janvier : montants de décembre repris, à valider']='Tes montants de décembre sont repris.' in norm(said.inner_text())
+        pg.screenshot(path=f'{OUT}/simple_janvier.png'); said.get_by_role('button',name='Oui, tout est bon').click(); pg.wait_for_timeout(300)
+        res['validé : la question part']=said.count()==0 and st()[str(y+1)].get('budgetChecked')==f'{y+1}-01'
         res['lignes reprises sous le nouveau nom de catégorie']='Internet et téléphone' in t() and 'Internet/Tél' not in t()
         res['anneau en janvier']=hero.get_by_role('radio',name='Anneau').count()==1
         pg.screenshot(path=f'{OUT}/suivi_janvier.png')

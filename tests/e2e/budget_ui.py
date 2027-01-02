@@ -10,11 +10,11 @@ with sync_playwright() as p:
     y=seed(pg)
     pg.get_by_role('button',name='Budget').first.click(); pg.locator('main').get_by_text('Crédit Appartement').first.wait_for(); pg.wait_for_timeout(300)
     t=norm(pg.inner_text('main'))
-    res['mois courant + budget type']=f'Décembre {y}' in t and 'suit le budget type' in t
+    res['mois courant, sans budget type']=f'Décembre {y}' in t and 'budget type' not in t
     res['crédit repris (829,87 €)']='Crédit Appartement' in t and '829,87 €' in t
-    # budget type : ajouter des dépenses courantes
-    pg.get_by_role('button',name='Modifier le budget type').click(); pg.wait_for_timeout(300)
-    res['mode budget type']='Sert à tous les mois que tu n’as pas modifiés' in norm(pg.inner_text('main'))
+    # depuis janvier : ajouter des dépenses courantes pour toute l'année
+    for _ in range(11): pg.get_by_role('button',name='Mois précédent').click()
+    pg.wait_for_timeout(300)
     for n,a,c in [('Courses','450','Alimentation'),('Transport','150','Transport'),('Sorties','200','Loisirs')]:
         pg.get_by_role('button',name='Ajouter une dépense courante').click(); pg.wait_for_timeout(150)
         pg.locator('input[aria-label="Nom"]:focus').fill(n)
@@ -22,9 +22,10 @@ with sync_playwright() as p:
     # relier l'épargne
     pg.get_by_role('button',name='Plus d’actions pour PEA').click(); pg.get_by_role('menuitem',name='Choisir le compte').click(); pg.get_by_role('button',name='Plus d’actions pour Livret A').click(); pg.get_by_role('menuitem',name='Choisir le compte').click(); pg.get_by_label('Compte de PEA').select_option(label='PEA'); pg.get_by_label('Compte de Livret A').select_option(label='Livret A'); pg.wait_for_timeout(200)
     s=st(pg,y)
-    res['budget type enregistré']=len([e for e in s['budgetExpenses'] if e['kind']=='courante'])==3 and not s.get('budgetMonths')
+    res['janvier et les mois suivants enregistrés']=len([e for e in s['budgetExpenses'] if e['kind']=='courante'])==3 and not s.get('budgetMonths')
     res['épargne reliée']=s['budgetSavings'][0].get('target','').startswith('broker:') and s['budgetSavings'][1].get('target','').startswith('savings:')
-    pg.get_by_role('button',name='Retour à décembre').click(); pg.wait_for_timeout(300)
+    for _ in range(11): pg.get_by_role('button',name='Mois suivant').click()
+    pg.wait_for_timeout(300)
     t=norm(pg.inner_text('main'))
     res['bandeau dépenses 1 710 €']='1 710 €' in t
     res['reste libre 790 €']='Reste libre prévu ce mois' in t and '790 €' in t
@@ -39,7 +40,7 @@ with sync_playwright() as p:
     res['modif → décembre a ses montants']=m in (s.get('budgetMonths') or {}) and next(e for e in s['budgetExpenses'] if e['name']=='Courses')['amount']==450
     res['texte « a ses propres montants »']='Décembre a ses propres montants' in norm(pg.inner_text('main'))
     pg.get_by_role('button',name='Mois précédent').click(); pg.wait_for_timeout(200)
-    res['novembre suit le type (450)']=pg.get_by_label('Montant Courses').input_value()=='450'
+    res['novembre inchangé (450)']=pg.get_by_label('Montant Courses').input_value()=='450'
     pg.get_by_role('button',name='Mois suivant').click(); pg.wait_for_timeout(200)
     # supprimer + annuler
     pg.get_by_role('button',name='Plus d’actions pour Sorties').click(); pg.get_by_role('menuitem',name='Supprimer').click(); pg.wait_for_timeout(200)
@@ -47,9 +48,9 @@ with sync_playwright() as p:
     pg.screenshot(path=f'{OUT}/budget_undo.png')
     pg.get_by_role('button',name='Annuler').click(); pg.wait_for_timeout(200)
     res['annuler rend la ligne']=pg.get_by_label('Montant Sorties').count()==1
-    pg.get_by_role('button',name='Revenir au budget type').click(); pg.wait_for_timeout(200)
+    pg.get_by_role('button',name='Reprendre les montants habituels').click(); pg.wait_for_timeout(200)
     s=st(pg,y)
-    res['revenir au type']=str(11) not in (s.get('budgetMonths') or {}) and pg.get_by_label('Montant Courses').input_value()=='450'
+    res['montants habituels repris']=str(11) not in (s.get('budgetMonths') or {}) and pg.get_by_label('Montant Courses').input_value()=='450'
     # saisie avec virgule
     pg.get_by_label('Montant Électricité').fill('80,5'); pg.wait_for_timeout(200)
     s=st(pg,y); res['virgule acceptée']=next(e for e in s['budgetMonths']['11']['budgetExpenses'] if e['name']=='Électricité')['amount']==80.5

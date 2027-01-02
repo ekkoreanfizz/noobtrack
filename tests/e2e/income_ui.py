@@ -13,7 +13,8 @@ with sync_playwright() as p:
     pg.get_by_role('button',name='Budget').first.click(); pg.wait_for_timeout(600)
     t=norm(pg.inner_text('main'))
     res['loyer repris de l’Immobilier']='Loyer Studio' in t and '3 550,00 €' in t
-    pg.get_by_role('button',name='Modifier le budget type').click(); pg.wait_for_timeout(200)
+    for _ in range(11): pg.get_by_role('button',name='Mois précédent').click()
+    pg.wait_for_timeout(200)
     pg.get_by_role('button',name='Plus d’actions pour Salaire').click(); pg.get_by_role('menuitem',name='Type et rythme').click()
     pg.get_by_label('Type de Salaire').select_option('salaire')
     pg.get_by_role('button',name='Ajouter un revenu').click(); pg.wait_for_timeout(150)
@@ -21,14 +22,16 @@ with sync_playwright() as p:
     pg.get_by_label('Type de Prime annuelle').select_option('prime')
     pg.get_by_label('Rythme de Prime annuelle').select_option(label='Par an, en mars')
     pg.get_by_label('Montant Prime annuelle').fill('2400'); pg.wait_for_timeout(200)
-    pg.get_by_role('button',name='Retour à décembre').click(); pg.wait_for_timeout(200)
+    for _ in range(11): pg.get_by_role('button',name='Mois suivant').click()
+    pg.wait_for_timeout(200)
     t=norm(pg.inner_text('main'))
     res['prime en mars : pas comptée en décembre']='3 550,00 €' in t and 'Versé en mars' in t
     for _ in range(9): pg.get_by_role('button',name='Mois précédent').click()
     pg.wait_for_timeout(200); t=norm(pg.inner_text('main'))
     res['mars : +2 400 €']='Mars' in t and '5 950,00 €' in t
     for _ in range(9): pg.get_by_role('button',name='Mois suivant').click()
-    pg.get_by_role('button',name='Modifier le budget type').click(); pg.wait_for_timeout(200)
+    for _ in range(11): pg.get_by_role('button',name='Mois précédent').click()
+    pg.wait_for_timeout(200)
     pg.get_by_label('Rythme de Prime annuelle').select_option(label='Par an, lissé'); pg.wait_for_timeout(200)
     res['lissé : 200 €/mois']='Lissé : 200,00 € par mois' in norm(pg.inner_text('main'))
     pg.get_by_label('Rythme de Prime annuelle').select_option(label='Chaque mois'); pg.wait_for_timeout(200)

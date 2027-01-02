@@ -1,5 +1,6 @@
 import BudgetFlow, { type FlowGroup, type FlowItem } from '@/components/BudgetFlow';
 import BudgetRing from '@/components/budget/BudgetRing';
+import { Check } from 'lucide-react';
 import { useLocalStorage } from '@/useLocalStorage';
 
 /** Two views of the same drawing, side by side in one small switch. */
@@ -14,19 +15,44 @@ export function Switch<T extends string>({ label, options, value, onPick, band }
   );
 }
 
-/** Right side of the brown band: where the money goes, as a ring or as a flow (the choice is kept). */
-export function BandDrawing({ income, incomes, groups, short }: { income: number; incomes: FlowItem[]; groups: FlowGroup[]; /** Money is missing: a line of advice goes below, the flow is a little lower. */ short: boolean }) {
+type Block = FlowGroup['id'];
+const BLOCKS: [Block, string][] = [['fixes', 'Fixes'], ['courantes', 'Courantes'], ['epargne', 'Épargne'], ['reste', 'Reste']];
+
+/** Right side of the brown band: where the money goes (or went), as a ring or as a flow; the ring shows the blocks that are ticked. The choices are kept. */
+export function BandDrawing({ title, hint, income, center, incomes, groups, short }: {
+  title: string; /** Hover text of the title. */ hint?: string; income: number; /** Under the amount, in the middle of the whole ring. */ center?: string; incomes: FlowItem[]; groups: FlowGroup[]; /** Money is missing: a line of advice goes below, the flow is a little lower. */ short?: boolean;
+}) {
   const [drawing, setDrawing] = useLocalStorage<'ring' | 'flow'>('noobtrack-budget-dessin', 'ring');
+  const [off, setOff] = useLocalStorage<Block[]>('noobtrack-budget-decoches', []);
   const empty = !groups.some((g) => g.items.some((i) => i.value > 0));
+  const only = off.length ? BLOCKS.map(([b]) => b).filter((b) => !off.includes(b)) : [];
+  // The last ticked block unticked: everything comes back.
+  const pick = (b: Block) => { const next = off.includes(b) ? off.filter((x) => x !== b) : [...off, b]; setOff(next.length < BLOCKS.length ? next : []); };
   return (
     <>
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="text-[13px] font-normal text-[#e9dccd]">Où va ton argent</h2>
-        {!empty && <Switch band label="Dessin" options={[['ring', 'Anneau'], ['flow', 'Flux']]} value={drawing} onPick={setDrawing} />}
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <h2 className="text-[13px] font-normal text-[#e9dccd]" title={hint}>{title}</h2>
+        {!empty && (
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            {drawing === 'ring' && (
+              <div role="group" aria-label="Montrer dans l’anneau" className="flex gap-3">
+                {BLOCKS.map(([b, l]) => {
+                  const on = !off.includes(b);
+                  return (
+                    <button key={b} type="button" role="checkbox" aria-checked={on} onClick={() => pick(b)} className={`flex items-center gap-1.5 text-[12.5px] ${on ? 'text-white' : 'text-[#e9dccd] hover:text-white'}`}>
+                      <span className={`grid h-4 w-4 place-items-center rounded border ${on ? 'border-white bg-white text-[rgb(var(--band-1))]' : 'border-white/50'}`}>{on && <Check size={12} strokeWidth={3} />}</span>{l}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+            <Switch band label="Dessin" options={[['ring', 'Anneau'], ['flow', 'Flux']]} value={drawing} onPick={setDrawing} />
+          </div>
+        )}
       </div>
       <div className="mt-2 flex flex-1 items-center">
         {empty ? <p className="text-[13px] text-[#e9dccd]">Ajoute tes revenus et tes dépenses juste en dessous : le dessin se remplit tout seul.</p>
-          : drawing === 'ring' ? <BudgetRing income={income} groups={groups} />
+          : drawing === 'ring' ? <BudgetRing income={income} groups={groups} center={center} only={only} />
             : <BudgetFlow incomes={incomes} groups={groups} detailed height={short ? 240 : 270} band />}
       </div>
     </>
