@@ -93,6 +93,10 @@
       {
         "plafondDe": 2023,
         "expireLe": "2026-12-31"
+      },
+      {
+        "plafondDe": 2024,
+        "expireLe": "2027-12-31"
       }
     ],
     "noDeductionFromAge": 70,

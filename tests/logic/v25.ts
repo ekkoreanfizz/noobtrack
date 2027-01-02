@@ -38,7 +38,8 @@ const V = paramsForIncomeOf(P, 2026);
 eq('revenus 2026 : barème voté', V.voted, true);
 eq('45 000 € avec le barème voté', computeIncomeTax(45000, V.params, 'salarie', 1).impotFinal, (30230 - 11855) * 0.11 + (40500 - 30230) * 0.3);
 eq('barème corrigé à la main : gardé', paramsForIncomeOf({ ...P, brackets: P.brackets.map((b, i) => (i === 1 ? { ...b, limit: 12000 } : b)) }, 2026).voted, false);
-eq('revenus 2027 : pas ce barème', paramsForIncomeOf(P, 2027).voted, false);
+eq('revenus 2027 : dernier barème connu, celui de 2027', paramsForIncomeOf(P, 2027).params.brackets.map((b) => b.limit).join(), '0,11855,30230,86438,185919');
+eq('revenus 2025 : pas ce barème', paramsForIncomeOf(P, 2025).voted, false);
 
 const g = computeDons(3000, 0, 40000, P);
 eq('dons : 2 000 € à 75 %, le reste à 66 %', g.reduction75, 1500 + 660);

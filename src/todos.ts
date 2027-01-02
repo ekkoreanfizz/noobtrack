@@ -48,7 +48,7 @@ export function perGain(state: Pick<AppState, 'taxProfile' | 'taxParams' | 'empl
   const prof = state.taxProfile ?? {}, income = prof.income ?? 0;
   if (income <= 0) return null;
   const { params } = paramsForIncomeOf(state.taxParams, year), { parts, household } = readHousehold(prof), status = prof.status ?? 'salarie', paid = (prof.perPayment ?? 0) + perCollectifPaid(state, year);
-  const { cap } = perCapFor({ income, status, parts, household, perPayment: paid, perCapNotice: prof.perCapNotice }, params, appliedRates(), year), pay = Math.min(1000, Math.max(0, cap - paid));
+  const { cap } = perCapFor({ income, status, parts, household, perPayment: paid, perCapNotice: prof.perCapNotice, perUnused: prof.perUnused }, params, appliedRates(), year), pay = Math.min(1000, Math.max(0, cap - paid));
   const tax = (x: number) => claimed(computeIncomeTax(income, params, status, parts, x, household).impotFinal);
   return { pay, save: pay > 0 ? Math.max(0, tax(paid) - tax(paid + pay)) : 0 };
 }
