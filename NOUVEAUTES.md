@@ -1,10 +1,13 @@
-- Budget : tu peux fixer un objectif par type de dépense, par exemple 300 € de courses par mois. La carte « Tes dépenses » montre où tu en es, et prévient quand tu t'en approches
-- Budget : une dépense, un revenu ou une épargne que tu changes vaut pour le mois affiché et les suivants. Un bouton permet de ne changer que ce mois-là, et les mois d'avant ne bougent pas
-- Budget : l'anneau et les flux montrent aussi les vraies dépenses des mois avec un relevé
-- Budget : les catégories sont rangées par ordre alphabétique, et les doublons sont réunis : « Sorties » passe dans « Loisirs », « Transport (abonnement) » dans « Transports ». Tes opérations déjà classées suivent
-- Budget : nouvelle catégorie « Remboursement » pour l'argent qu'on te rend. Il est déduit de tes dépenses et ne compte pas comme un revenu
-- Budget : un virement d'une de tes banques vers l'autre est reconnu tout seul. Il ne compte ni comme une dépense, ni comme un revenu
-- Budget : l'appli essaie de lire le relevé PDF d'une banque qu'elle ne connaît pas, et ne l'accepte que si le solde tombe juste au centime. Sinon, le bouton « Envoyer » transmet sa mise en page masquée, sans tes noms ni tes montants, pour que la banque soit ajoutée. Pas encore essayé sur un vrai relevé d'une autre banque que BoursoBank et la Caisse d'Epargne
-- Épargne : la réserve de sécurité se calcule sur tes vraies dépenses des trois derniers mois quand elles dépassent ton budget prévu
-- Fiscalité : un montant conseillé par mois pour ton PER, avec l'impôt en moins. Il compte le plafond minimum légal et les plafonds non utilisés des trois années d'avant, à recopier de ton avis d'impôt. Il ne regarde que l'impôt, pas ce que tu peux mettre de côté, et le plafond des indépendants n'est pas calculé
-- Fiscalité : les revenus de 2027 utilisent le barème 2027
+- Budget : plus simple. Des cases à cocher choisissent ce que l'anneau montre, les montants repris du mois d'avant se valident en un clic, et un bouton en haut importe le relevé du mois. Les objectifs par dépense, « Comparé » et le budget type sont retirés
+- Investissements : l'onglet « Performance » est retiré, son contenu est dans la carte « Performance détaillée », sous tes comptes. Les frais tiennent dans une petite carte à déplier, et un double-clic sur le nom d'un compte le renomme
+- Investissements : un PER rempli par un relevé a maintenant sa courbe, à partir du premier relevé
+- Investissements : à l'achat chez BoursoBank, les ETF d'Amundi sont comptés sans courtage dès 100 €, depuis le 5 octobre 2026. Tes anciens ordres ne changent pas
+- Secteurs : les ETF sont aussi répartis par sous-secteur, avec tes actions. C'est une estimation pour certains fonds, et c'est écrit. Les bulles se ferment seules
+- SCPI : trouvées par leur nom. La valeur de la part se remplit seule pour 37 d'entre elles, avec le prix de retrait, souvent plus bas que le prix d'achat : une perte au début est donc normale. Pour les autres, tu la tapes
+- Épargne salariale : les fonds se cherchent par code ISIN, et les frais de tenue de compte sont comptés quand tu les notes
+- Épargne : la réserve de sécurité est plus claire, avec le calcul visible
+- Fiscalité : ce qu'on te rendra ou ce qu'il restera à payer, d'après le taux de ta fiche de paie. Salaire et PER se notent par an ou par mois, et tes trajets en voiture sont comparés aux 10 % automatiques
+- Fiscalité : aide à domicile, garde d'enfant et cotisation syndicale sont comptées
+- Avenir : un seul taux, que tu règles toi-même. Ce que tu mets sur un livret est compté au taux du livret, aussi dans la carte Projection
+- Bilan : le PDF devient un tableau de bord avec des camemberts, une feuille pour un mois, deux pour une année
+- Marché : la page s'ouvre sur « Jour », avec l'actualité du matin et celle du soir. Un clic sur la note d'une entreprise l'explique, et la recherche est dans « Entreprises notées »

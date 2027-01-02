@@ -81,7 +81,7 @@ export function useOrderForm({ state, set, selectedEnv, positions, setPriceFetch
   const etfOffer = (qty: number, price: number, env: BrokerEnvelope | null | undefined, brokerId?: string) => {
     const p = brokerId ? state.brokerFeeProfiles[brokerId] : null, t = orderForm.ticker.trim().toUpperCase();
     const type = state.holdings.find((h) => h.ticker === t && h.envelopeId === env?.id)?.type ?? orderDraft.type;
-    if (!env || env.contract || orderForm.side !== 'buy' || orderForm.initial || !t || !isFund({ type }) || !hasFreeEtf(p)) return null;
+    if (!env || env.contract || orderForm.side !== 'buy' || orderForm.initial || !t || type === 'SCPI' || !isFund({ type }) || !hasFreeEtf(p)) return null;
     return { on: orderForm.etfFree ?? freeEtfPurchase(p, { etf: true, name: orderForm.name, date: orderForm.date, amount: qty * price }) };
   };
 

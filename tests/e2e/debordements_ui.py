@@ -19,7 +19,7 @@ def visit(p,W,H,zoom,k):
         pg.locator('aside button').filter(has=pg.locator(f'span:text-is("{n}")')).first.click(); pg.wait_for_function("n=>document.querySelector('main h1,main h2')?.innerText.trim()===n",arg=n); pg.wait_for_timeout(700); found=[]
         for i in range(max(1,pg.locator('main [role=tab]').count())):
             if i: pg.locator('main [role=tab]').nth(i).click(); pg.wait_for_timeout(500)
-            if n=='Investissements' and not i: pg.get_by_role('button',name='Performance détaillée').click(); pg.get_by_role('button',name='à ajouter ›').first.wait_for()
+            if n=='Investissements' and not i: pg.get_by_role('button',name='Performance détaillée').click(); pg.get_by_role('button',name='à ajouter ›').first.wait_for(); pg.wait_for_timeout(700)
             found+=[f for f in scan(pg) if f['kind']!='touche presque le bord']
         print('KO ' if found else 'OK ',f'{n} · {W}×{H}, zoom {zoom} %, montants ×{k}',found[:4] or '')
     b.close()
