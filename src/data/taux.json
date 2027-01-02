@@ -57,8 +57,9 @@
     "limits": [0, 11855, 30230, 86438, 185919],
     "decote": { "seul": 915, "couple": 1513 },
     "quotientFamilial": { "demiPart": 1847, "parentIsole": 4356 },
+    "abattementSalaires": { "min": 520, "max": 14875 },
     "adoptedOn": "2026-12-18",
-    "source": "Projet de loi de finances pour 2027, article 2, texte adopté n° 413 (Assemblée nationale, 18 décembre 2026) ; Conseil constitutionnel saisi le 21 décembre 2026",
+    "source": "Loi n° 2026-1330 du 30 décembre 2026 de finances pour 2027 ; abattement de 10 % : service-public.gouv.fr (F1989), vérifié le 1er janvier 2027",
     "url": "https://www.assemblee-nationale.fr/dyn/17/textes/l17t0413_texte-adopte-seance"
   },
   "prelevementsSociaux": {

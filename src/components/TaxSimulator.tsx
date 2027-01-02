@@ -12,6 +12,7 @@ import { DASH_FRAME } from '@/components/dashboard/DashCard';
 import TaxHero from '@/components/tax/TaxHero';
 import Household from '@/components/tax/Household';
 import { readHousehold } from '@/household';
+import { rightRate, yearWithheld } from '@/withheld';
 import Lever, { Gifts } from '@/components/tax/Lever';
 import PerAdvice from '@/components/tax/PerAdvice';
 import PerCap from '@/components/tax/PerCap';
@@ -54,7 +55,6 @@ function Simulator({ state, set, go, stateFor, onReturn }: Props & { onReturn: (
   const save = (patch: Partial<TaxProfile>) => set?.((p) => ({ ...p, taxProfile: { ...(p.taxProfile ?? {}), ...patch } }));
   const str = (v?: number) => (v === undefined ? '' : String(v).replace('.', ','));
   const [income, setIncomeRaw] = useState(str(prof.income));
-  const [withheld, setWithheldRaw] = useState(str(prof.withheld));
   const [perPayment, setPerRaw] = useState(str(prof.perPayment));
   const [dons75, setD75Raw] = useState(str(prof.dons75));
   const [dons66, setD66Raw] = useState(str(prof.dons66));
@@ -91,6 +91,7 @@ function Simulator({ state, set, go, stateFor, onReturn }: Props & { onReturn: (
     return { advice, from: firstTaxedIncome(params, status, parts, household), more: sans.impotFinal ? taxOf(inc + 1000, less).impotFinal - avecPer.impotFinal : taxOf(inc + 1000, 0).impotFinal, inc, per, d75, d66, input, capInfo, sans, avecPer, perSave, dons, save75, save66, final, saved: sans.impotFinal - final, verse: per + d75 + d66 };
   }, [income, perPayment, perCollectif, dons75, dons66, perNotice, prof.perUnused, lastIncome, status, parts, household, params, rates, year]);
 
+  const withheld = yearWithheld(prof, year, today);
   const placements = useMemo(() => placementTax(state, rates, household.couple, today), [state, rates, household.couple]); // eslint-disable-line react-hooks/exhaustive-deps
   const review = useMemo(() => taxReview(state, r.input, params, rates, today, placements), [state, r.input, params, rates, placements]); // eslint-disable-line react-hooks/exhaustive-deps
   const urgent = review.filter((i) => i.yearEnd), other = review.filter((i) => !i.yearEnd);
@@ -118,12 +119,12 @@ function Simulator({ state, set, go, stateFor, onReturn }: Props & { onReturn: (
         </div>
       </div>
 
-      <TaxHero from={r.from} more={r.more} year={year} income={r.inc} final={r.final} without={r.sans.impotFinal} saved={r.saved} tmi={r.avecPer.tmi} withheld={toNum(withheld)}
+      <TaxHero from={r.from} more={r.more} year={year} income={r.inc} final={r.final} without={r.sans.impotFinal} saved={r.saved} tmi={r.avecPer.tmi} withheld={withheld} onAddRate={status === 'salarie' ? () => { const f = document.getElementById('tax-taken'); f?.scrollIntoView({ block: 'center', behavior: 'smooth' }); f?.focus({ preventScroll: true }); } : undefined}
         brackets={r.sans.brackets} parts={r.sans.parts} bracketParts={r.sans.bracketParts} decote={r.sans.decote} kids={r.sans.qfAdvantage} kidsCapped={r.sans.qfCapped} abattement={status === 'salarie' ? ' de 10\u00a0%' : ''} />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 min-[1800px]:grid-cols-[minmax(0,1fr)_minmax(0,1.9fr)] [&>*]:min-w-0">
       {/* On a wide window: the household beside the simulation, then what is urgent beside the investments. */}
-      <Household half={urgent.length > 0} prof={prof} save={save} income={income} setIncome={bind(setIncomeRaw, 'income')} withheld={withheld} setWithheld={bind(setWithheldRaw, 'withheld')} payFromBudget={yearlyPayFromBudget(state)} />
+      <Household half={urgent.length > 0} prof={prof} save={save} income={income} setIncome={bind(setIncomeRaw, 'income')} right={rightRate(r.avecPer.impotFinal, r.inc, withheld?.amount ?? null)} payFromBudget={yearlyPayFromBudget(state)} />
 
       {urgent.length > 0 && (
         <section className={`${card} min-[1800px]:order-2 ${placements.rows.length ? '' : 'min-[1800px]:col-span-full'}`} aria-label="Avant le 31 décembre">
@@ -154,7 +155,7 @@ function Simulator({ state, set, go, stateFor, onReturn }: Props & { onReturn: (
               <div className="mt-2">
                 {perCollectif > 0 && <p className="num mb-2 text-xs text-ink-muted">+ {eur0(perCollectif)} versés sur ton PER collectif en {year} (Épargne salariale), comptés dans le total.</p>}
                 {r.advice && <PerAdvice advice={r.advice} year={year} />}
-                <div className="mt-3"><PerCap year={year} info={r.capInfo} status={status} notice={perNotice} setNotice={setPerNotice} unused={prof.perUnused} setUnused={(perUnused) => save({ perUnused })} /></div>
+                <div className="mt-3"><PerCap year={year} info={r.capInfo} status={status} notice={perNotice} setNotice={setPerNotice} unused={prof.perUnused} setUnused={(perUnused) => save({ perUnused })} expires={rates.per.expiring.find((x) => x.expireLe.startsWith(String(year)))} onFix={onReturn} /></div>
               </div>
             )} />
           <Gifts save={r.save75 + r.save66} none={noTax ?? (r.inc > 0 && r.avecPer.impotFinal < 0.5 ? 'Ton PER ramène déjà ton impôt à 0 € : rien de plus à économiser.' : undefined)} rows={[

@@ -380,8 +380,11 @@ export interface TaxProfile {
   soloParent?: boolean;
   /** Shares typed by hand (shared custody, disability…): replaces the computed ones. */
   customParts?: number;
-  /** Income tax already withheld over the year (pay slip). */
+  /** Income tax withheld over the whole year, read on December's pay slip (« Préparer ma déclaration »). */
   withheld?: number;
+  /** Withholding read on any pay slip: its rate in %, or what is taken each month (one or the other). */
+  withheldRate?: number;
+  withheldMonthly?: number;
   perPayment?: number;
   dons75?: number;
   dons66?: number;

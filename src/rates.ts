@@ -96,6 +96,7 @@ export function paramsForIncomeOf(p: TaxParams, incomeYear: number): { params: T
       brackets: sorted.map((b, i) => ({ ...b, limit: v.limits[i] })),
       decoteForfaitSeul: v.decote.seul, decoteForfaitCouple: v.decote.couple,
       qfHalfPart: v.quotientFamilial.demiPart, qfSoloParent: v.quotientFamilial.parentIsole,
+      abattements: { ...p.abattements, salarie: { ...p.abattements.salarie, ...v.abattementSalaires } },
     },
   };
 }

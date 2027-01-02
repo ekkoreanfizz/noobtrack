@@ -21,7 +21,7 @@ export default function Lever({ title, help, desc, value, onChange, fill, capTex
       {desc && <div className="mt-0.5 text-[12.5px] text-ink-muted">{desc}</div>}
       <div className="relative mt-3">
         <input inputMode="decimal" value={value} onChange={(e) => onChange(e.target.value)} placeholder="0" aria-label={`Montant versé : ${title}`} className="input-base num w-full pr-20 text-right" />
-        <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-ink-muted">€ versés</span>
+        <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-ink-muted">€ par an</span>
       </div>
       <div className="mt-3 h-1.5 overflow-hidden rounded bg-line-soft"><div className="h-1.5 rounded bg-brand" style={{ width: `${Math.min(100, Math.max(0, fill * 100))}%` }} /></div>
       <div className="num mt-1 text-xs text-ink-muted">{capText}</div>
@@ -44,7 +44,7 @@ export function Gifts({ rows, save, none }: { rows: { label: string; /** Name re
           </div>
           <div className="relative">
             <input inputMode="decimal" value={r.value} onChange={(e) => r.onChange(e.target.value)} placeholder="0" aria-label={`Montant versé : ${r.name}`} className="input-base num w-full pr-20 text-right" />
-            <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-ink-muted">€ versés</span>
+            <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-ink-muted">€ par an</span>
           </div>
         </div>
       ))}

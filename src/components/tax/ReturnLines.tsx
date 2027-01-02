@@ -9,7 +9,7 @@ function AmountField({ line, base, onSave, autoFocus }: { line: ReturnLine; base
   const [text, setText] = useState(base ? String(base).replace('.', ',') : '');
   return (
     <form className="flex items-center gap-2" onSubmit={(e) => { e.preventDefault(); onSave(toNum(text)); }}>
-      <input autoFocus={autoFocus} inputMode="decimal" value={text} onChange={(e) => setText(e.target.value.replace(/[^\d.,\s]/g, ''))} placeholder="Montant" aria-label={`Montant : ${line.title}`} className="input-base num w-28 text-right" />
+      <input autoFocus={autoFocus} inputMode="decimal" value={text} onChange={(e) => setText(e.target.value.replace(/[^\d.,\s]/g, ''))} placeholder={line.field === 'income' || line.field === 'withheld' ? 'Sur l’année' : 'Montant'} aria-label={`Montant : ${line.title}`} className="input-base num w-28 text-right" />
       <button type="submit" className="btn-outline w-[104px]">Valider</button>
     </form>
   );

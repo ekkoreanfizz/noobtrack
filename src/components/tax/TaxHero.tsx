@@ -1,5 +1,6 @@
 import type { BracketDetail } from '@/tax';
 import { eur0, fr } from '@/format';
+import type { yearWithheld } from '@/withheld';
 
 const pct = (v: number, d = 1) => `${fr(v, d)}\u00a0%`;
 const box = 'rounded-xl border border-white/15 bg-white/[0.08] px-3 py-2';
@@ -11,10 +12,10 @@ const Fact = ({ label, value, hint }: { label: string; value: string; hint: stri
 );
 
 /** Band of the Fiscalité page: the tax and what it means, then the income in one bar: its brackets, or how far it is from the first euro of tax. */
-export default function TaxHero({ year, income, final, without, saved, tmi, withheld, brackets, parts, bracketParts, decote, kids, kidsCapped, abattement, from, more }: {
+export default function TaxHero({ year, income, final, without, saved, tmi, withheld, onAddRate, brackets, parts, bracketParts, decote, kids, kidsCapped, abattement, from, more }: {
   year: number; income: number; final: number; without: number; saved: number; tmi: number;
-  /** Already taken from the pay over the year, if typed. */
-  withheld?: number;
+  /** Taken from the pay over the whole year, if known; else a way to say it (employees). */
+  withheld: ReturnType<typeof yearWithheld>; onAddRate?: () => void;
   /** Brackets before the PER, per part (from the tax computation). */
   brackets: BracketDetail[]; parts: number; bracketParts: number; decote: number; abattement: string;
   /** Tax saved by the children's shares, and whether the law's cap applies. */
@@ -24,13 +25,13 @@ export default function TaxHero({ year, income, final, without, saved, tmi, with
   /** Tax added by 1 000 € more income. */
   more: number;
 }) {
-  const avg = income > 0 ? (final / income) * 100 : 0, nothing = without < 0.5;
+  const avg = income > 0 ? (final / income) * 100 : 0, nothing = without < 0.5, rest = final - (withheld?.amount ?? 0);
   const rows = brackets.map((b) => ({ ...b, taxable: b.taxable * bracketParts, tax: b.tax * bracketParts })).filter((b) => b.taxable > 0.5);
   const scale = Math.max(from * 1.25, income);
   return (
     <section aria-label="Impôt estimé" className="page-band grid gap-8 rounded-2xl border-[1.5px] border-[rgb(var(--band-1))] bg-[linear-gradient(135deg,rgb(var(--band-1))_0%,rgb(var(--band-2))_60%,rgb(var(--band-3))_100%)] p-6 text-white shadow-[0_3px_0_rgb(var(--band-0)),0_8px_20px_rgb(43_33_24/0.13)] lg:grid-cols-[minmax(0,400px)_minmax(0,1fr)]">
       <div className="flex min-w-0 flex-col">
-        <div className="text-[13px] text-[#e9dccd]">Impôt estimé · revenus {year}, à payer en {year + 1}</div>
+        <div className="text-[13px] text-[#e9dccd]">Impôt estimé pour toute l’année {year}</div>
         {income > 0 ? (
           <>
             <div className="font-display num mt-1 text-[40px] font-semibold leading-tight tracking-tight sm:text-[50px]">{eur0(final)}</div>
@@ -40,11 +41,18 @@ export default function TaxHero({ year, income, final, without, saved, tmi, with
               {saved > 0.5 && <span className="rounded-full bg-white/15 px-2 py-0.5 font-medium text-[#c9f0d6]" title={`${eur0(without)} sans PER ni dons`}>−{eur0(saved)} grâce au PER et aux dons</span>}
               {kids > 0.5 && <span className="rounded-full bg-white/10 px-2 py-0.5 text-[#f1e6da]" title={kidsCapped ? 'L’avantage des parts des enfants a atteint le maximum prévu par la loi' : 'Déjà compté dans l’impôt affiché'}>enfants −{eur0(kids)}{kidsCapped ? ' (maximum)' : ''}</span>}
             </div>
-            {withheld !== undefined && (
-              <div className={`${box} num mt-auto flex items-baseline justify-between gap-3`} title="L’impôt estimé moins ce qui a déjà été prélevé sur ton salaire. Le solde se règle après ta déclaration.">
-                <div className="text-xs text-[#e9dccd]">{withheld > final ? 'On devrait te rembourser' : 'Il te restera à payer'}<br />{eur0(withheld)} déjà prélevés</div>
-                <div className="text-[19px] font-semibold">{eur0(Math.abs(final - withheld))}</div>
+            {withheld ? (
+              <div className={`${box} num mt-auto`} title={withheld.exact ? 'Total de ta fiche de paie de décembre' : 'Estimation pour 12 mois, avec ce que dit ta fiche de paie'}>
+                <div className="flex items-baseline justify-between gap-3 text-[13px] text-[#e9dccd]"><span>Pris sur ton salaire en {year}</span><span>{withheld.exact ? '' : 'environ '}{eur0(withheld.amount)}</span></div>
+                <div className="mt-1 flex items-baseline justify-between gap-3 border-t border-white/15 pt-1">
+                  <span className="text-[13px]">{Math.abs(rest) < 1 ? 'Rien de plus à payer' : rest < 0 ? `On devrait te rendre, à l’été ${year + 1}` : `Restera à payer, en septembre ${year + 1}`}</span>
+                  {Math.abs(rest) >= 1 && <span className="text-[19px] font-semibold">{eur0(Math.abs(rest))}</span>}
+                </div>
               </div>
+            ) : onAddRate && (
+              <button type="button" onClick={onAddRate} className={`${box} mt-auto text-left text-[13px] hover:bg-white/15`}>
+                <span className="block text-[#e9dccd]">Te restera-t-il quelque chose à payer ?</span><span className="font-medium">Ajoute ton taux, écrit sur ta fiche de paie ›</span>
+              </button>
             )}
           </>
         ) : (

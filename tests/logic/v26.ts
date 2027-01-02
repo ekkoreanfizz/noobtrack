@@ -1,5 +1,6 @@
 import { defaultYearState } from '@/defaults';
 import type { AppState, TaxProfile } from '@/types';
+import { rightRate, yearWithheld } from '@/withheld';
 import { declaredYear, isDone, lineMark, perCollectifPaid, profileForNewYear, taxReturn } from '@/taxReturn';
 
 // 1.9.7 : préparer sa déclaration. Données fictives.
@@ -51,5 +52,17 @@ eq('avril, année passée absente', declaredYear([2027], new Date(2027, 3, 15)),
 const next = profileForNewYear({ income: 45000, couple: true, children: 2, status: 'salarie', perPayment: 2000, dons75: 200, dons66: 10, withheld: 900, perCapNotice: 5000, declared: { per: 2000 } })!;
 eq('nouvelle année : foyer gardé', [next.income, next.couple, next.children], [45000, true, 2]);
 eq('nouvelle année : versements et coches remis à zéro', [next.perPayment, next.dons75, next.dons66, next.withheld, next.perCapNotice, next.declared], [undefined, undefined, undefined, undefined, undefined, undefined]);
+eq('nouvelle année : taux gardé', profileForNewYear({ withheldRate: 5.6 })?.withheldRate, 5.6);
+
+// Prélèvement à la source : toujours l'année entière, jamais ce qui a été pris depuis janvier.
+const jan = new Date(2027, 0, 2), dec = new Date(2027, 11, 20), w = (p: Parameters<typeof yearWithheld>[0], d = jan, y = 2027) => yearWithheld(p, y, d)?.amount ?? null;
+eq('taux × revenu', w({ income: 32000, withheldRate: 5 }), 1600);
+eq('montant du mois × 12', w({ income: 32000, withheldMonthly: 150 }), 1800);
+eq('un cumul en janvier ne compte pas', w({ income: 32000, withheld: 150 }), null);
+eq('le cumul de décembre remplace le taux', w({ income: 32000, withheld: 1750, withheldRate: 5 }, dec), 1750);
+eq('année passée : son cumul', w({ income: 32000, withheld: 1750 }, jan, 2026), 1750);
+eq('indépendant : pas de fiche de paie', w({ income: 32000, withheldRate: 5, status: 'micro_bnc' }), null);
+eq('taux juste, sans écart', rightRate(1792, 32000, 1800), { rate: 5.6, off: false });
+eq('taux trop haut : à corriger', rightRate(1792, 32000, 3200)?.off, true);
 console.log(`1.9.7 : ${ok} OK, ${ko} KO`);
 if (ko) process.exit(1);

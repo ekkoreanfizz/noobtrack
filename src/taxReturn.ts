@@ -47,8 +47,8 @@ export function declaredYear(years: number[], today = new Date()): number {
 /** Tax profile of a new year: the household stays, the amounts paid during the past year do not. */
 export function profileForNewYear(p?: TaxProfile): TaxProfile | undefined {
   if (!p) return p;
-  const { status, parts, couple, children, soloParent, customParts, income } = p;
-  return { status, parts, couple, children, soloParent, customParts, income };
+  const { status, parts, couple, children, soloParent, customParts, income, withheldRate, withheldMonthly } = p;
+  return { status, parts, couple, children, soloParent, customParts, income, withheldRate, withheldMonthly };
 }
 
 /**
@@ -103,7 +103,7 @@ export function taxReturn(state: AppState, prof: TaxProfile, couple: boolean, ye
   const status = prof.status ?? 'salarie';
   if (status === 'salarie') {
     prefilled.push({ id: 'salaires', box: couple ? '1AJ · 1BJ' : '1AJ', title: 'Salaires', field: 'income', amount: typed(prof.income), toFill: !typed(prof.income), both: couple,
-      help: couple ? '1AJ pour toi, 1BJ pour l’autre : le « net imposable » de chaque fiche de paie de décembre.' : 'Le « net imposable » de ta fiche de paie de décembre.' });
+      help: couple ? '1AJ pour toi, 1BJ pour l’autre : le « net imposable » de chaque fiche de paie de décembre.' : 'Le total « net imposable » de toute l’année, sur ta fiche de paie de décembre (ni un seul mois, ni le net versé).' });
     prefilled.push({ id: 'preleve', box: couple ? '8HV · 8IV' : '8HV', title: 'Impôt déjà prélevé sur ton salaire', field: 'withheld', amount: typed(prof.withheld), toFill: !typed(prof.withheld), both: couple, help: 'Le cumul « impôt prélevé à la source » de la même fiche de paie.' });
   } else todo.unshift({ id: 'activite', title: 'Revenus de ton activité', amount: null, help: status === 'reel_controlee' ? 'Le résultat de ta déclaration professionnelle, à reporter sur le formulaire 2042 C PRO.' : 'Sur le formulaire 2042 C PRO. En micro, écris ton chiffre d’affaires : l’abattement est appliqué par les impôts.' });
   if (divs) prefilled.push({ id: 'dividendes', box: '2DC', title: 'Dividendes de ton compte-titres', amount: null, help: 'Le montant avant impôt est sur le relevé fiscal de ta banque : l’appli ne connaît que le net reçu.' });
