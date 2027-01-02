@@ -80,7 +80,7 @@ export function taxParamsFrom(r: Rates, year = new Date().getFullYear(), base?: 
 }
 
 /**
- * Brackets for this year's income: the ones voted for next year's tax as soon as they are known, as long as the
+ * Brackets for this year's income: the latest known ones (those of the year after stay in use until the next budget), as long as the
  * user's figures are still the official ones of the year before (brackets corrected by hand are left alone).
  */
 export function paramsForIncomeOf(p: TaxParams, incomeYear: number): { params: TaxParams; voted: boolean } {
@@ -88,7 +88,7 @@ export function paramsForIncomeOf(p: TaxParams, incomeYear: number): { params: T
   const official = EMBEDDED.impot.brackets;
   const sorted = [...p.brackets].sort((a, b) => a.limit - b.limit);
   const untouched = sorted.length === official.length && sorted.every((b, i) => b.limit === official[i].limit && b.rate === official[i].rate);
-  if (incomeYear !== v.year - 1 || (p.paramsYear ?? incomeYear) >= v.year || !untouched) return { params: p, voted: false };
+  if (incomeYear < v.year - 1 || (p.paramsYear ?? incomeYear) >= v.year || !untouched) return { params: p, voted: false };
   return {
     voted: true,
     params: {

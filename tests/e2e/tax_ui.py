@@ -18,7 +18,7 @@ with sync_playwright() as p:
     for k,v in {'impôt 3 329 €':'3 329 €','−1 773 € grâce au PER et aux dons':'−1 773 € grâce au PER et aux dons','TMI 30 %':'Tranche la plus haute 30 %','taux moyen 7,4 %':'7,4 %',
                 'tranches':'18 375 € 2 021 € d’impôt','tranche 30':'10 270 € 3 081 € d’impôt','PER plafond estimé 4 710':'plafond 2026 : 4 710 € (estimé) · encore 710 €','économie PER 1 200':'1 200 €',
                 'revue PER ≈ 213 €':'≈ 213 €','revue frais réels 4 500':'4 500 € de déduction','placements : PEA sans date':'Indique sa date d’ouverture (1er versement) dans Investissements','revue livrets':'Les intérêts du Livret A et du LDDS ne paient ni impôt',
-                'revue AV':'abattement annuel de 4 600 €','bandeau verse':'Tu verses 4 800 € · impôt en moins 1 773 €','avant le 31/12':'PER : encore 710 € déductibles en 2026','barème voté':'Barème 2027 voté'}.items():
+                'revue AV':'abattement annuel de 4 600 €','bandeau verse':'Tu verses 4 800 € · impôt en moins 1 773 €','avant le 31/12':'PER : encore 710 € déductibles en 2026','barème 2027':'Barème 2027 en vigueur','PER : plafond expliqué':'4 710 € : le minimum légal, car 10 % de ton revenu après frais font 4 050 €','PER conseillé, limité par le plafond':'Montant conseillé? 710 € par mois Avant le 31 décembre : 710 € de plus en 2026, environ 213 € d’impôt en moins. C’est ton plafond'}.items():
         res[k]=v in t
     pg.screenshot(path=f'{OUT}/fiscalite.png',full_page=True)
     # impôt déjà à 0 € : dit en mots, pas « 0 € » d'économie ; le PER seul peut aussi l'annuler
@@ -36,6 +36,11 @@ with sync_playwright() as p:
     pg.get_by_role('button',name='Mettre le plafond de mon avis d’impôt').click(); pg.get_by_label('Plafond PER de l’avis d’impôt').fill('12500'); pg.wait_for_timeout(300)
     t=norm(pg.inner_text('main'))
     res['plafond avis : 12 500 €, encore 8 500']='plafond de ton avis d’impôt : 12 500 € · encore 8 500 €' in t and pg.locator('main [aria-label*="d’après ton avis d’impôt"]').count()==1
+    pg.get_by_label('Plafond PER de l’avis d’impôt').fill(''); pg.get_by_role('button',name='Ajouter mes plafonds non utilisés').click()
+    pg.get_by_label('Plafond PER non utilisé de 2024').fill('9000'); pg.wait_for_timeout(300); t=norm(pg.inner_text('main'))
+    res['plafonds d’avant ajoutés, arrêt à la tranche du dessous']='plafond 2026 : 13 710 € (estimé)' in t and 'Plus 9 000 € non utilisés les années d’avant.' in t and '6 270 € par mois' in t and 'ne font plus gagner que 11 € environ, au lieu de 30 €' in t
+    res['plafonds d’avant gardés']=st(pg,y)['taxProfile'].get('perUnused')=={'2024':9000}
+    pg.get_by_role('button',name='Mettre le plafond de mon avis d’impôt').click(); pg.get_by_label('Plafond PER de l’avis d’impôt').fill('12500'); pg.wait_for_timeout(300)
     # parts
     pg.get_by_role('radio',name='En couple').click(); pg.wait_for_timeout(200)
     pg.get_by_label('Impôt déjà prélevé cette année').fill('500'); pg.wait_for_timeout(200); res['solde affiché']='500 € déjà prélevés' in norm(pg.inner_text('main'))

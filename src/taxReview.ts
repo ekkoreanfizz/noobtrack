@@ -31,14 +31,24 @@ export interface ReviewInput {
   perPayment: number;
   /** Cap read on the tax notice (unused caps of past years included), if typed. */
   perCapNotice?: number;
+  /** Last year's income, which the cap is worked out on; missing: this year's. */
+  lastIncome?: number;
+  /** Caps left unused in the past years (TaxProfile). */
+  perUnused?: Record<string, number>;
 }
 
+/** Years whose unused PER cap still counts for payments of `year`: three back (longer from the 2026 caps on, to review in 2029). */
+export const unusedYears = (year: number): number[] => [year - 3, year - 2, year - 1];
+
 /** PER cap for the year: the notice's figure if typed, else an estimate from this year's income. */
-export function perCapFor(input: ReviewInput, params: TaxParams, rates: Rates, year: number): { cap: number; estimated: boolean; min: number; max: number } {
+export function perCapFor(input: ReviewInput, params: TaxParams, rates: Rates, year: number): { cap: number; estimated: boolean; min: number; max: number; /** 10 % of the income, before the floor and the ceiling. */ tenth: number; unused: number } {
   const { min, max } = perCaps(rates, year);
-  if (input.perCapNotice && input.perCapNotice > 0) return { cap: input.perCapNotice, estimated: false, min, max };
-  const est = computePer(0, input.income, { ...params, perCapMin: min, perCapMax: max }, input.status, input.parts).cap;
-  return { cap: est, estimated: true, min, max };
+  if (input.perCapNotice && input.perCapNotice > 0) return { cap: input.perCapNotice, estimated: false, min, max, tenth: 0, unused: 0 };
+  const income = input.lastIncome || input.income;
+  const est = computePer(0, income, { ...params, perCapMin: min, perCapMax: max }, input.status, input.parts).cap;
+  const tenth = computeIncomeTax(income, params, input.status, input.parts).netImposableApresAbattement * (params.perCapRate / 100);
+  const unused = unusedYears(year).reduce((s, y) => s + (input.perUnused?.[y] ?? 0), 0);
+  return { cap: est + unused, estimated: true, min, max, tenth, unused };
 }
 
 /**

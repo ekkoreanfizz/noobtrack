@@ -5,6 +5,7 @@ import { claimed, computeDons, computeIncomeTax, firstTaxedIncome } from '@/tax'
 import { yearlyPayFromBudget } from '@/budgetPlan';
 import { appliedRates, paramsForIncomeOf, stateDifferences } from '@/rates';
 import { perCapFor, taxReview } from '@/taxReview';
+import { perAdvice } from '@/perAdvice';
 import { placementTax } from '@/placementTax';
 import { declaredYear, perCollectifPaid } from '@/taxReturn';
 import { DASH_FRAME } from '@/components/dashboard/DashCard';
@@ -12,6 +13,8 @@ import TaxHero from '@/components/tax/TaxHero';
 import Household from '@/components/tax/Household';
 import { readHousehold } from '@/household';
 import Lever, { Gifts } from '@/components/tax/Lever';
+import PerAdvice from '@/components/tax/PerAdvice';
+import PerCap from '@/components/tax/PerCap';
 import PlacementsCard from '@/components/tax/PlacementsCard';
 import ReviewList from '@/components/tax/ReviewList';
 import TaxReturnPage from '@/components/tax/TaxReturnPage';
@@ -41,7 +44,7 @@ export default function TaxSimulator(props: Props) {
   return <TaxReturnPage state={state} year={year} years={years} onYear={setDeclared} prof={prof} save={save} onBack={() => toggle(false)} />;
 }
 
-function Simulator({ state, set, go, onReturn }: Props & { onReturn: () => void }) {
+function Simulator({ state, set, go, stateFor, onReturn }: Props & { onReturn: () => void }) {
   const today = new Date();
   const year = today.getFullYear();
   const rates = useMemo(() => appliedRates(), []);
@@ -56,7 +59,6 @@ function Simulator({ state, set, go, onReturn }: Props & { onReturn: () => void 
   const [dons75, setD75Raw] = useState(str(prof.dons75));
   const [dons66, setD66Raw] = useState(str(prof.dons66));
   const [perNotice, setPerNoticeRaw] = useState(str(prof.perCapNotice));
-  const [showNotice, setShowNotice] = useState(!!prof.perCapNotice);
   const bind = (setRaw: (v: string) => void, key: keyof TaxProfile) => (v: string) => { const c = v.replace(/[^\d.,\s]/g, ''); setRaw(c); save({ [key]: toNum(c) }); };
   const setPerPayment = bind(setPerRaw, 'perPayment');
   const setDons75 = bind(setD75Raw, 'dons75');
@@ -67,14 +69,14 @@ function Simulator({ state, set, go, onReturn }: Props & { onReturn: () => void 
   const ratesOk = stateDifferences(state, rates).length === 0;
 
   // Voluntary payments of the year on a PER collectif (Épargne salariale): same cap as an individual PER.
-  const perCollectif = perCollectifPaid(state, year);
+  const perCollectif = perCollectifPaid(state, year), lastIncome = stateFor?.(year - 1)?.taxProfile?.income;
 
   const r = useMemo(() => {
     const inc = toNum(income) ?? 0;
     const per = (toNum(perPayment) ?? 0) + perCollectif;
     const d75 = toNum(dons75) ?? 0;
     const d66 = toNum(dons66) ?? 0;
-    const input = { income: inc, status, parts, household, perPayment: per, perCapNotice: toNum(perNotice) };
+    const input = { income: inc, status, parts, household, perPayment: per, perCapNotice: toNum(perNotice), lastIncome, perUnused: prof.perUnused };
     const capInfo = perCapFor(input, params, rates, year);
     // Under 61 €, nothing is claimed.
     const taxOf = (i: number, less: number) => { const t = computeIncomeTax(i, params, status, parts, less, household); return { ...t, impotFinal: claimed(t.impotFinal) }; };
@@ -85,8 +87,9 @@ function Simulator({ state, set, go, onReturn }: Props & { onReturn: () => void 
     const save75 = Math.min(dons.reduction75, avecPer.impotFinal);
     const save66 = Math.min(dons.reduction66, Math.max(0, avecPer.impotFinal - save75));
     const final = claimed(avecPer.impotFinal - save75 - save66);
-    return { from: firstTaxedIncome(params, status, parts, household), more: sans.impotFinal ? taxOf(inc + 1000, less).impotFinal - avecPer.impotFinal : taxOf(inc + 1000, 0).impotFinal, inc, per, d75, d66, input, capInfo, sans, avecPer, perSave, dons, save75, save66, final, saved: sans.impotFinal - final, verse: per + d75 + d66 };
-  }, [income, perPayment, perCollectif, dons75, dons66, perNotice, status, parts, household, params, rates, year]);
+    const advice = perAdvice({ income: inc, status, parts, household, paid: per, cap: capInfo.cap }, params);
+    return { advice, from: firstTaxedIncome(params, status, parts, household), more: sans.impotFinal ? taxOf(inc + 1000, less).impotFinal - avecPer.impotFinal : taxOf(inc + 1000, 0).impotFinal, inc, per, d75, d66, input, capInfo, sans, avecPer, perSave, dons, save75, save66, final, saved: sans.impotFinal - final, verse: per + d75 + d66 };
+  }, [income, perPayment, perCollectif, dons75, dons66, perNotice, prof.perUnused, lastIncome, status, parts, household, params, rates, year]);
 
   const placements = useMemo(() => placementTax(state, rates, household.couple, today), [state, rates, household.couple]); // eslint-disable-line react-hooks/exhaustive-deps
   const review = useMemo(() => taxReview(state, r.input, params, rates, today, placements), [state, r.input, params, rates, placements]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -106,9 +109,9 @@ function Simulator({ state, set, go, onReturn }: Props & { onReturn: () => void 
         <h1 className="font-display text-[22px] font-semibold text-ink">Fiscalité</h1>
         <div className="flex flex-wrap items-center gap-2">
         <button onClick={() => go?.('settings')} className="inline-flex items-center gap-2 rounded-full border border-line bg-bg-card px-3 py-1.5 text-[13px] text-ink hover:bg-bg-hover"
-          title={voted ? `Barème ${params.paramsYear} du budget voté le 18 décembre 2026. Le Conseil constitutionnel doit encore rendre sa décision.` : undefined}>
+          title={voted ? (year < (params.paramsYear ?? year) ? `Barème ${params.paramsYear} de la loi de finances du 30 décembre 2026.` : `Dernier barème connu. Celui de tes revenus ${year} sera fixé par le budget ${year + 1}.`) : undefined}>
           <span className={`h-2 w-2 rounded-full ${ratesOk ? 'bg-gain' : 'bg-accent-amber'}`} />
-          {!ratesOk ? 'Des taux sont à mettre à jour' : voted ? `Barème ${params.paramsYear} voté, publication attendue` : `Barème ${params.paramsYear ?? year} · vérifié le ${verifiedAt}`}
+          {!ratesOk ? 'Des taux sont à mettre à jour' : voted ? `Barème ${params.paramsYear} en vigueur` : `Barème ${params.paramsYear ?? year} · vérifié le ${verifiedAt}`}
           <span className="font-medium text-brand">Détails</span>
         </button>
         <button onClick={onReturn} className="btn-primary py-1.5 text-[13px]">Préparer ma déclaration</button>
@@ -150,12 +153,8 @@ function Simulator({ state, set, go, onReturn }: Props & { onReturn: () => void 
             extra={(
               <div className="mt-2">
                 {perCollectif > 0 && <p className="num mb-2 text-xs text-ink-muted">+ {eur0(perCollectif)} versés sur ton PER collectif en {year} (Épargne salariale), comptés dans le total.</p>}
-                {!showNotice ? (
-                  <button onClick={() => setShowNotice(true)} className="text-xs font-medium text-brand hover:underline">Mettre le plafond de mon avis d’impôt</button>
-                ) : (
-                  <label className="block"><span className="mb-1 block text-xs text-ink-muted">Plafond indiqué sur ton avis (rubrique épargne retraite)</span>
-                    <input inputMode="decimal" value={perNotice} onChange={(e) => setPerNotice(e.target.value)} placeholder="ex. 12 500" aria-label="Plafond PER de l’avis d’impôt" className="input-base num w-full text-right" /></label>
-                )}
+                {r.advice && <PerAdvice advice={r.advice} year={year} />}
+                <div className="mt-3"><PerCap year={year} info={r.capInfo} status={status} notice={perNotice} setNotice={setPerNotice} unused={prof.perUnused} setUnused={(perUnused) => save({ perUnused })} /></div>
               </div>
             )} />
           <Gifts save={r.save75 + r.save66} none={noTax ?? (r.inc > 0 && r.avecPer.impotFinal < 0.5 ? 'Ton PER ramène déjà ton impôt à 0 € : rien de plus à économiser.' : undefined)} rows={[
