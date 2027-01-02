@@ -33,7 +33,7 @@ with sync_playwright() as p:
     ck('gardé', state()['loans'][0]['remainingCredit'] == 9200)
     nav('Budget'); ck('compté dans le Budget', 'Crédit auto' in text())
     nav('Épargne'); t = text()
-    ck('réserve de sécurité', 'Tes livrets couvrent 10 mois' in t and '1 155 € par mois' in t)
+    ck('réserve de sécurité', 'paieraient tes dépenses pendant\n' in t and '10 mois' in t and '6 mois × 1 155 €' in t and 'But atteint' in t)
     if SHOT: pg.screenshot(path=f'{SHOT}/epargne.png')
     pg.get_by_role('button', name='Changer mon but').click(); pg.get_by_role('button', name='12 mois').click(); pg.wait_for_timeout(300)
     ck('but changé', 'ton but : 12 mois' in text() and 'encore' in text() and state()['reserveMonths'] == 12)

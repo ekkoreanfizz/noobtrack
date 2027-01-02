@@ -4,7 +4,7 @@ import { realMonth, ymOf } from '@/budgetReal';
 
 /** « Réserve de sécurité »: how many months of expenses the savings accounts would cover. */
 export interface Reserve {
-  months: number; goal: number; /** Expenses of a month: the planned ones, or the real ones when they are higher. */ spend: number; beyond: number;
+  /** On all the savings accounts. */ total: number; months: number; goal: number; /** Expenses of a month: the planned ones, or the real ones when they are higher. */ spend: number; beyond: number;
   /** Planned this month, loans included. */
   fixed: number; courantes: number;
   /** Statement months (AAAA-MM) whose average is `spend`; empty: the planned budget is used. */
@@ -29,7 +29,7 @@ export function reserveOf(state: AppState, month: number, today = new Date()): R
   if (!(spend > 0)) return null;
   const total = state.savingsAccounts.reduce((s, a) => s + a.balance, 0);
   const goal = state.reserveMonths ?? DEFAULT_RESERVE;
-  return { months: total / spend, goal, spend, beyond: total - goal * spend, fixed, courantes, from: useReal ? real.from : [] };
+  return { total, months: total / spend, goal, spend, beyond: total - goal * spend, fixed, courantes, from: useReal ? real.from : [] };
 }
 
 /** « 8 mois », « 1,5 mois »: rounded down, so that a month is never announced before it is covered (a day short is covered: 4,99 is 5). */
