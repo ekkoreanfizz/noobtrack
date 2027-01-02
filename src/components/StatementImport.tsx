@@ -9,9 +9,13 @@ import {
   UNSORTED, opKey, proposeCategory, StatementError,
   type Statement, type TextPiece,
 } from '@/statementImport';
-import { parseStatement } from '@/statementBanks';
+import { parseStatement, UnknownBank } from '@/statementBanks';
+import { readAnyStatement } from '@/statementAny';
+import { looksLikeStatement, makeModel, type Model } from '@/statementMask';
+import UnreadStatement from '@/components/UnreadStatement';
 import { csvFromZip, decodeCsv, parseCsvStatement } from '@/statementCsv';
 import { findKnown, type Known } from '@/statementKnown';
+import { settleOwn } from '@/ownTransfers';
 
 const dateFr = (iso: string) => iso.split('-').reverse().join('/');
 
@@ -32,6 +36,12 @@ async function readPdf(file: File): Promise<TextPiece[]> {
   return pieces;
 }
 
+/** Name kept for a bank: the one already used for the same bank, whatever the accents and capitals. */
+function bankName(typed: string, used: string[]): string {
+  const flat = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  return used.find((u) => flat(u) === flat(typed)) ?? typed.trim();
+}
+
 interface Row { op: Statement['ops'][number]; category: string; proposed: string; dup: Known }
 
 export default function StatementImport({ open, onClose, onSaved, state, set }: {
@@ -47,9 +57,38 @@ export default function StatementImport({ open, onClose, onSaved, state, set }: 
   const [error, setError] = useState<string | null>(null);
   const [st, setSt] = useState<Statement | null>(null);
   const [rows, setRows] = useState<Row[]>([]);
+  /** Statement that could not be read: its masked layout, which can be sent. */
+  const [model, setModel] = useState<Model | null>(null);
+  /** Name typed for a bank the app does not know; null for the known ones. */
+  const [named, setNamed] = useState<string | null>(null);
+  const used = useMemo(() => [...new Set(['Boursobank', 'Caisse d’Epargne', 'Fortuneo', ...(state.realOps ?? []).flatMap((o) => (o.bank ? [o.bank] : []))])], [state.realOps]);
 
-  const reset = () => { setSt(null); setRows([]); setError(null); setBusy(false); if (fileRef.current) fileRef.current.value = ''; };
+  const reset = () => { setSt(null); setRows([]); setModel(null); setNamed(null); setError(null); setBusy(false); if (fileRef.current) fileRef.current.value = ''; };
   const close = () => { reset(); onClose(); };
+
+  /** A PDF: a known bank, or any other one whose balances add up. Null once the masked layout is offered instead. */
+  const readStatement = async (file: File): Promise<Statement | null> => {
+    const pieces = await readPdf(file);
+    if (!pieces.length) throw new StatementError('Ce PDF ne contient que des images, sans texte à lire. Choisis le relevé téléchargé sur le site de ta banque, pas un scan ni une photo.');
+    try { return parseStatement(pieces); } catch (e) {
+      if (!(e instanceof UnknownBank)) throw e;
+      const any = readAnyStatement(pieces);
+      if (any) return any;
+      const m = looksLikeStatement(pieces) ? await makeModel(pieces) : null;
+      if (!m) throw e;
+      setModel(m);
+      return null;
+    }
+  };
+
+  /** The operations already there are looked for in the same bank only: they change with its name. */
+  const nameBank = (typed: string) => {
+    if (!st) return;
+    setNamed(typed);
+    const known = findKnown({ ...st, bank: bankName(typed, used) }, state.realOps ?? []);
+    setRows((rs) => rs.map((r, i) => ({ ...r, dup: known[i] })));
+  };
+  const bank = named === null ? st?.bank ?? '' : bankName(named, used);
 
   const load = async (file?: File) => {
     if (!file) return;
@@ -58,7 +97,9 @@ export default function StatementImport({ open, onClose, onSaved, state, set }: 
     try {
       const csv = /\.csv$/i.test(file.name), zip = /\.zip$/i.test(file.name);
       if (!csv && !zip && !/\.pdf$/i.test(file.name) && file.type !== 'application/pdf') throw new StatementError('Choisis un relevé PDF ou un fichier CSV, tel que téléchargé depuis ta banque.');
-      const parsed = zip ? parseCsvStatement(await csvFromZip(await file.arrayBuffer())) : csv ? parseCsvStatement(decodeCsv(new Uint8Array(await file.arrayBuffer()))) : parseStatement(await readPdf(file));
+      const parsed = zip ? parseCsvStatement(await csvFromZip(await file.arrayBuffer())) : csv ? parseCsvStatement(decodeCsv(new Uint8Array(await file.arrayBuffer()))) : await readStatement(file);
+      if (!parsed) return;
+      if (!parsed.bank) setNamed('');
       const known = findKnown(parsed, state.realOps ?? []);
       setSt(parsed);
       setRows(parsed.ops.map((op, i) => { const proposed = proposeCategory(op, state.merchantRules); return { op, proposed, category: proposed, dup: known[i] }; }));
@@ -73,12 +114,12 @@ export default function StatementImport({ open, onClose, onSaved, state, set }: 
 
   const fresh = rows.filter((r) => !r.dup);
   const save = () => {
-    if (!st || st.balanced === false || !fresh.length) return;
-    const ops: RealOp[] = fresh.map((r) => ({ id: uid(), date: r.op.date, label: r.op.label, raw: r.op.raw, amount: r.op.amount, category: r.category, key: opKey(r.op), bank: st.bank, ...(st.file ? { file: st.file } : {}) }));
+    if (!st || !bank || st.balanced === false || !fresh.length) return;
+    const ops: RealOp[] = fresh.map((r) => ({ id: uid(), date: r.op.date, label: r.op.label, raw: r.op.raw, amount: r.op.amount, category: r.category, key: opKey(r.op), bank, ...(st.file ? { file: st.file } : {}) }));
     // Remember the user's corrections for the next statement.
     const learned: Record<string, string> = {};
     for (const r of fresh) if (r.category !== r.proposed) Object.assign(learned, ruleFor({ ...r.op, category: r.proposed }, r.category));
-    set((p) => ({ ...p, realOps: [...(p.realOps ?? []), ...ops], merchantRules: { ...(p.merchantRules ?? {}), ...learned } }));
+    set((p) => ({ ...p, realOps: settleOwn([...(p.realOps ?? []), ...ops]), merchantRules: { ...(p.merchantRules ?? {}), ...learned } }));
     const count = new Map<string, number>();
     for (const o of ops) count.set(o.date.slice(0, 7), (count.get(o.date.slice(0, 7)) ?? 0) + 1);
     onSaved?.([...count].sort((a, b) => b[1] - a[1])[0][0]);
@@ -91,31 +132,37 @@ export default function StatementImport({ open, onClose, onSaved, state, set }: 
   return (
     <Modal side open={open} onClose={close} title="Importer un relevé" maxWidth="max-w-2xl">
       <div className="flex flex-col gap-4">
-        {!st && (
+        {model && <UnreadStatement model={model} onClose={close} onOther={reset} />}
+        {!st && !model && (
           <>
-            <ul className="list-disc space-y-1 pl-5 text-[13px] text-ink-muted">
-              <li><b className="font-medium text-ink">Chaque mois, le relevé PDF</b> de ton compte courant : BoursoBank ou Caisse d’Epargne. Le solde est vérifié.</li>
-              <li><b className="font-medium text-ink">Entre deux relevés, le fichier CSV</b> des opérations, à télécharger sur le site de ta banque : BoursoBank, Caisse d’Epargne ou Fortuneo. S’il arrive compressé (.zip), choisis-le tel quel.</li>
-            </ul>
-            <p className="text-[13px] text-ink-muted">Une opération présente dans les deux n’est comptée qu’une fois. Le fichier est lu sur ton ordinateur : rien n’est envoyé.</p>
+            <p className="text-[13px] text-ink-muted"><b className="font-medium text-ink">Chaque mois, le relevé PDF de ton compte courant suffit</b> : toutes les banques dont l’appli comprend la mise en page, comme BoursoBank ou la Caisse d’Epargne. Si tu as deux banques, importe les deux relevés, l’un après l’autre : un virement de l’une à l’autre n’est ni une dépense, ni un revenu.</p>
+            <p className="text-[13px] text-ink-muted">Le fichier est lu sur ton ordinateur : rien n’est envoyé.</p>
             <label className={`flex cursor-pointer flex-col items-center gap-2 rounded-xl border border-dashed border-line-strong px-4 py-8 text-center hover:bg-bg-hover ${busy ? 'opacity-60' : ''}`}>
               <FileText className="h-6 w-6 text-ink-muted" />
-              <span className="text-sm font-medium text-ink">{busy ? 'Lecture du relevé…' : 'Choisir le relevé PDF ou le fichier CSV'}</span>
+              <span className="text-sm font-medium text-ink">{busy ? 'Lecture du relevé…' : 'Choisir le relevé PDF'}</span>
               <input ref={fileRef} type="file" accept="application/pdf,.pdf,.csv,.zip" className="sr-only" aria-label="Relevé PDF ou fichier CSV" disabled={busy} onChange={(e) => void load(e.target.files?.[0])} />
             </label>
+            <p className="text-xs text-ink-muted">Pour suivre le mois en cours sans attendre le relevé, l’appli lit aussi le fichier CSV des opérations (BoursoBank, Caisse d’Epargne, Fortuneo). Ce n’est jamais obligatoire.</p>
           </>
         )}
         {error && <p className="flex items-start gap-2 rounded-lg bg-accent-red/10 px-3 py-2 text-sm text-accent-red"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />{error}</p>}
         {st && (
           <>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-sm font-medium text-ink">{st.file ? 'Opérations' : 'Relevé'} {st.from && st.to ? `du ${dateFr(st.from)} au ${dateFr(st.to)}` : ''} · {st.bank === 'Boursobank' ? 'BoursoBank' : st.bank}</span>
+              <span className="text-sm font-medium text-ink">{st.file ? 'Opérations' : 'Relevé'} {st.from && st.to ? `du ${dateFr(st.from)} au ${dateFr(st.to)}` : ''}{bank && ` · ${bank === 'Boursobank' ? 'BoursoBank' : bank}`}</span>
               {st.balanced === null
                 ? <span className="rounded-md bg-bg-hover px-2 py-1 text-[13px] text-ink-muted" title="Ce fichier ne le permet pas. Le relevé PDF du mois, lui, permet de vérifier le solde">Solde non vérifié</span>
                 : st.balanced
                 ? <span className="num flex items-center gap-2 rounded-md bg-gain/10 px-2 py-1 text-[13px] text-gain"><Check className="h-4 w-4" />Solde vérifié : {eur(st.opening)} → {eur(st.closing)}</span>
                 : <span className="num rounded-md bg-accent-red/10 px-2 py-1 text-[13px] text-accent-red">Le relevé ne tombe pas juste ({eur(st.computedClosing)} au lieu de {eur(st.closing)}) : import refusé</span>}
             </div>
+            {named !== null && (
+              <label className="flex items-center gap-3 rounded-xl bg-bg-hover px-4 py-3 text-[13px] text-ink-muted">
+                <span className="min-w-0 flex-1">L’appli ne connaît pas encore cette banque, mais le solde tombe juste. Laquelle est-ce ?</span>
+                <input value={named} maxLength={60} list="banques-connues" onChange={(e) => nameBank(e.target.value)} placeholder="Nom de ta banque" className="input-base !w-60 shrink-0" />
+                <datalist id="banques-connues">{used.map((u) => <option key={u} value={u === 'Boursobank' ? 'BoursoBank' : u} />)}</datalist>
+              </label>
+            )}
             <p className="text-xs text-ink-muted">
               {rows.length} opérations{rows.some((r) => r.dup) ? `, dont ${rows.filter((r) => r.dup).length} déjà importée${rows.filter((r) => r.dup).length > 1 ? 's (ignorées)' : ' (ignorée)'}` : ''}.{st.savings ? ` ${st.savings} ligne${st.savings > 1 ? 's' : ''} de tes comptes d’épargne laissée${st.savings > 1 ? 's' : ''} de côté.` : ''} Catégories proposées d’après le commerçant{st.file ? ' ou ta banque' : ''} : corrige-les, l’appli s’en souviendra.
               Les virements entre tes comptes ne comptent pas comme dépenses.
@@ -144,7 +191,7 @@ export default function StatementImport({ open, onClose, onSaved, state, set }: 
               <span className="text-ink-muted">Sorties {eur(out)} · entrées {eur(inn)}</span>
               <div className="flex gap-2">
                 <button onClick={reset} className="btn-ghost">Autre fichier</button>
-                <button onClick={save} disabled={st.balanced === false || !fresh.length} className="btn-primary disabled:opacity-40">
+                <button onClick={save} disabled={!bank || st.balanced === false || !fresh.length} title={bank ? undefined : 'Écris d’abord le nom de ta banque'} className="btn-primary disabled:opacity-40">
                   {fresh.length ? `Ajouter ${fresh.length} opération${fresh.length > 1 ? 's' : ''}` : 'Rien de nouveau'}
                 </button>
               </div>

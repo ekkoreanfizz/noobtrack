@@ -3,6 +3,7 @@ import { accountMoves, getMonthData, savedInMonth } from '@/budgetPlan';
 import { getFixedCategories, getVariableCategories } from '@/budgetCategories';
 import type { FlowGroup } from '@/components/BudgetFlow';
 import { INCOME, TRANSFER, merchantKey } from '@/statementImport';
+import { ownTransfers } from '@/ownTransfers';
 
 /** What a month was really like: income and expenses of the imported statement, money paid into the accounts linked to the budget. */
 export interface RealMonth {
@@ -12,7 +13,7 @@ export interface RealMonth {
   left: number;
   /** Net of the transfers left out of the statement: neither income nor expense. */
   transfers: number;
-  /** The largest transfer received and left out: maybe a salary. */
+  /** The largest transfer received and left out, unless it comes from the user's other bank: maybe a salary. */
   received: RealOp | null;
   ops: number;
   /** Planned savings lines not linked to an account: what was paid in for them is not known. */
@@ -28,6 +29,7 @@ export function realMonth(state: AppState, year: number, month: number, today = 
   if (!ops.length) return null;
   const sum = (keep: (c: string) => boolean) => ops.reduce((s, o) => (keep(o.category) ? s + o.amount : s), 0);
   const income = sum((c) => c === INCOME);
+  const own = ownTransfers(state.realOps ?? []);
   // Refunds count back.
   const spent = -sum((c) => c !== INCOME && c !== TRANSFER);
   // Two lines can feed the same account: counted once.
@@ -39,7 +41,7 @@ export function realMonth(state: AppState, year: number, month: number, today = 
   // Money taken out of an account the same month was only moved, once what went into the accounts not linked is set aside.
   const { put, out } = accountMoves(state, ym);
   const saved = Math.max(0, linked - Math.max(0, out - Math.max(0, put - linked)));
-  return { ym, income, spent, saved, left: income - spent - saved, transfers: sum((c) => c === TRANSFER), received: ops.filter((o) => o.category === TRANSFER && o.amount > 0).sort((a, b) => b.amount - a.amount)[0] ?? null, ops: ops.length, unlinked: lines.filter((s) => !known(s.target)).map((s) => s.name || 'une ligne sans nom') };
+  return { ym, income, spent, saved, left: income - spent - saved, transfers: sum((c) => c === TRANSFER), received: ops.filter((o) => o.category === TRANSFER && o.amount > 0 && !own.has(o.id)).sort((a, b) => b.amount - a.amount)[0] ?? null, ops: ops.length, unlinked: lines.filter((s) => !known(s.target)).map((s) => s.name || 'une ligne sans nom') };
 }
 
 /** Where the money of a month with a statement really went, for the ring and the flow: a category is fixed when it is only one of the fixed expenses. Refunds that no expense takes in come as money received, so that the drawing falls right. */
@@ -71,10 +73,10 @@ export function lastImported(state: Pick<AppState, 'realOps'>, today = new Date(
 
 /** The largest payee paid by transfer that month and left out of the expenses, as long as the user has not said what it is (a rent?). */
 export function sentToAsk(state: AppState, ym: string): { label: string; amount: number; count: number } | null {
-  const by = new Map<string, { label: string; amount: number; count: number }>();
+  const by = new Map<string, { label: string; amount: number; count: number }>(), own = ownTransfers(state.realOps ?? []);
   for (const o of state.realOps ?? []) {
     const key = merchantKey(o.label);
-    if (!o.date.startsWith(ym) || o.amount >= 0 || o.category !== TRANSFER || state.merchantRules?.[key]) continue;
+    if (!o.date.startsWith(ym) || o.amount >= 0 || o.category !== TRANSFER || own.has(o.id) || state.merchantRules?.[key]) continue;
     const s = by.get(key) ?? { label: o.label, amount: 0, count: 0 };
     by.set(key, { ...s, amount: s.amount - o.amount, count: s.count + 1 });
   }

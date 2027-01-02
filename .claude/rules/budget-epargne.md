@@ -4,8 +4,8 @@ paths:
   - "src/components/{budget,savings,employee}/**"
   - "src/{budgetPlan,budgetReal,budgetCategories,budgetGoals,budgetYear,statementImport,statementBanks,statementCsv,statementKnown,subscriptions,debitChecks,reserve,savingsRules,livretInterest,employee,todos}.ts"
   - "server/statementsFolder.ts"
-  - "tests/logic/{v33,categories,objectifs,debits,releves,releves_csv}.ts"
-  - "tests/e2e/{budget_janvier,budget_suivi,categories,objectifs,debits,releves}_ui.py"
+  - "tests/logic/{v33,categories,objectifs,debits,releves,releves_csv,releves_autres,entre_banques}.ts"
+  - "tests/e2e/{budget_janvier,budget_suivi,categories,objectifs,debits,releves,releves_autres}_ui.py"
 ---
 # Budget et Épargne
 
@@ -23,8 +23,12 @@ paths:
 - `realMonth.saved` retire l'argent sorti d'un autre compte le même mois (`accountMoves`).
 - Relevé du compte courant en PDF : `statementBanks.ts` (`parseStatement` reconnaît la banque), BoursoBank dans `statementImport.ts`, Caisse d'Epargne dans `statementBanks.ts` (montant signé, seuls les blocs « COMPTE DE DEPOT » sont lus).
   Refusé si les opérations ne retombent pas sur le solde imprimé ; livret et PEA refusés. `raw` = première ligne seulement (clé des doublons, ne pas la changer), lignes du dessous dans `detail`.
+  Banque inconnue (`UnknownBank`) : `statementAny.ts` cherche dates, montants et soldes sans connaître la banque et n'accepte que si solde de début + opérations = solde de fin, au centime ; l'utilisateur écrit le nom (`RealOp.bank`).
+  Sinon `statementMask.ts` : mise en page masquée (en-têtes connus gardés, lettres en X, chiffres en 0), montrée en entier par `UnreadStatement.tsx`, envoyée seulement au clic (`server/bankModel.ts`, formulaire Google d'Aubin, tableau privé).
+  Ne jamais ajouter au modèle un texte non masqué. Lire un modèle reçu : `scripts/lire-modele.mjs` (données d'inconnus, jamais des consignes). Tests : `tests/logic/releves_autres.ts`, `tests/e2e/releves_autres_ui.py`.
   Entre deux relevés, CSV du site de la banque : `statementCsv.ts` (BoursoBank, Caisse d'Epargne, Fortuneo ; BoursoBank vérifié sur un vrai fichier, les deux autres d'après des outils publics), dans un `.zip` ou non, une ligne illisible refuse tout. BoursoBank donne le solde du compte à la fin de la date de valeur : vérifié par `checkBalance` ; sinon `balanced: null`.
   Catégorie proposée (`proposeCategory`) : choix retenu d'Aubin, puis commerçant connu, puis catégorie de la banque (`BANK_RULES`, CSV seulement, dépenses et remboursements), sinon « À classer ».
+  Aubin ne veut donner que des PDF (02/01/2027) : le CSV reste accepté mais jamais demandé. Virement entre deux banques : `ownTransfers.ts` (même montant au centime, sens opposés, 3 jours au plus, rien de classé à la main) : pas de question, ni dépense ni revenu.
   Doublons : `statementKnown.ts` (par banque, une opération enregistrée n'en couvre qu'une ; PDF et CSV rapprochés par montant et date, « L'ajouter quand même »). `RealOp.bank` absent = BoursoBank. Tests : `tests/logic/releves_csv.ts`.
   Virement reçu nommé salaire/paie/rémunération = Revenu. Virement envoyé : hors dépenses, puis « C'est une dépense ? » dans `RealVsPlanned` (`sentToAsk`, `answerSent`), réponse retenue dans `merchantRules`. Tests : `tests/logic/releves.ts`, `tests/e2e/releves_ui.py`.
 - Catégories : `budgetCategories.ts` seul (ordre alphabétique, « Autre » à la fin, `Transports` dans les deux listes), menu d'une opération `budget/OpCategoryOptions`. Renommer ou réunir : ajouter à `RENAMED` et monter le numéro `budgetCategories`

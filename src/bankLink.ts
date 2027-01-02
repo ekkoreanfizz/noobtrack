@@ -6,6 +6,7 @@ import { uid } from '@/format';
 import { labelOf } from '@/statementBanks';
 import { opKey, proposeCategory, type StatementOp } from '@/statementImport';
 import { findKnown } from '@/statementKnown';
+import { settleOwn } from '@/ownTransfers';
 
 /**
  * « Lire tes banques automatiquement » (Réglages › Général), off until the user turns it on. Through Enable Banking, with the user's
@@ -186,7 +187,7 @@ export function notSeen(hash: string, all: { op: StatementOp; ref: string }[], s
 export function addOps(s: AppState, bank: string, ops: StatementOp[]): { state: AppState; added: number } {
   const name = statementName(bank), known = findKnown({ bank: name, file: 'lien', ops }, s.realOps ?? []), fresh = ops.filter((_, i) => !known[i]);
   const real: RealOp[] = fresh.map((op) => ({ id: uid(), date: op.date, label: op.label, raw: op.raw, amount: op.amount, category: proposeCategory(op, s.merchantRules), key: opKey(op), bank: name, file: 'lien' }));
-  return { state: real.length ? { ...s, realOps: [...(s.realOps ?? []), ...real] } : s, added: real.length };
+  return { state: real.length ? { ...s, realOps: settleOwn([...(s.realOps ?? []), ...real]) } : s, added: real.length };
 }
 const dayOf = (t: number) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 

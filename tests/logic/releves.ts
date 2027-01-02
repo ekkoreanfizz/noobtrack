@@ -41,7 +41,7 @@ ok('solde qui ne tombe pas juste : refusé', !parseStatement(ce('+2 100,91')).ba
 ok('solde débiteur lu en négatif', parseStatement(ce('-2 100,90', 'DEBITEUR')).closing === -2100.9);
 ok('le livret du même relevé est laissé de côté', parseStatement([...ce(), ...livret]).ops.length === 8 && parseStatement([...ce(), ...livret]).balanced);
 ok('solde de fin absent : refusé', /Soldes/.test(refused(ce().filter((p) => !(p.page === 2 && p.y === 285)))));
-ok('autre banque : message clair', /BoursoBank et Caisse/.test(refused(at(1, 700, [40, 'Banque Inconnue']))));
+ok('autre banque : message clair', /relevé PDF de ton compte courant/.test(refused(at(1, 700, [40, 'Banque Inconnue']))));
 
 /* ── BoursoBank ── */
 function bourso(o: { glued?: boolean; title?: string } = {}): TextPiece[] {
