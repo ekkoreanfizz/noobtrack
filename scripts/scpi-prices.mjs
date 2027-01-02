@@ -122,10 +122,11 @@ const args = process.argv.slice(2), dry = args.includes('--dry'), only = args.fi
 const old = existsSync(FILE) ? JSON.parse(readFileSync(FILE, 'utf8')) : { prices: [] };
 const today = new Date().toISOString().slice(0, 10), out = new Map(old.prices.map((p) => [p.name, p])), todo = LIST.filter((l) => !only.length || only.includes(l[0])), notes = [];
 const count = todo.length; let done = 0;
+const later = (s) => new Promise((ok) => setTimeout(ok, s * 1000)); // a busy site often answers a little later
 const work = async () => {
   for (let l; (l = todo.shift());) {
     try {
-      const r = await read(l).catch(() => read(l)), last = out.get(l[0]);
+      const r = await read(l).catch(() => later(5).then(() => read(l))).catch((e) => /répond 5|fetch failed|timeout/i.test(e.message) ? later(30).then(() => read(l)) : Promise.reject(e)), last = out.get(l[0]);
       if (dry) console.log(`${r.name} : ${r.price} | ${r.context}`);
       // A share cut in ten, a page that changed: a big jump is looked at by someone before it is written.
       if (last && Math.abs(r.price / last.price - 1) > 0.25) { notes.push(`${l[0]} : ${last.price} → ${r.price}, à vérifier (${r.source})`); continue; }
