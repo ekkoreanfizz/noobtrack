@@ -130,7 +130,7 @@ export default function StatementImport({ open, onClose, onSaved, state, set }: 
                       <td className="px-1 py-1">
                         {r.dup === 'alike' ? <button type="button" title="Même montant et même date, ou presque, qu’une opération déjà importée sous un autre nom" onClick={() => setRows((rs) => rs.map((x, j) => (j === i ? { ...x, dup: null } : x)))} className="px-1.5 py-1 text-xs font-medium text-brand hover:underline">L’ajouter quand même</button> : <select aria-label={`Catégorie de ${r.op.label}`} value={r.category} disabled={!!r.dup}
                           onChange={(e) => { const category = e.target.value; setRows((rs) => rs.map((x) => (!x.dup && follows({ ...x.op, category: x.category }, { ...r.op, category: r.category }, category) ? { ...x, category } : x))); }}
-                          className={`w-full max-w-[170px] rounded-md border bg-bg-input px-1.5 py-1 text-xs ${r.category === UNSORTED ? 'border-accent-amber text-ink' : 'border-line text-ink-muted'}`}>
+                          className={`w-full max-w-[176px] rounded-md border bg-bg-input px-1.5 py-1 text-xs ${r.category === UNSORTED ? 'border-accent-amber text-ink' : 'border-line text-ink-muted'}`}>
                           <OpCategoryOptions state={state} amount={r.op.amount} value={r.category} />
                         </select>}
                       </td>
