@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import { PanelLeftClose, PanelLeftOpen, Star } from 'lucide-react';
 import type { TitleGroup } from '@/components/analysis/useTitleGroups';
 import { fr } from '@/format';
@@ -20,10 +19,10 @@ const on0 = 'bg-brand font-medium text-on-brand', off = 'text-ink hover:bg-bg-ho
 
 /**
  * The titles held and followed, one under the other, beside « Mes titres » and every sheet (choice of Aubin, 01/01/2027).
- * On the page, the search and the headings take the place of its tabs; elsewhere (`onView` absent) the headings are only titles.
+ * On the page, the headings take the place of its tabs; elsewhere (`onView` absent) the headings are only titles.
  */
-export default function TitleColumn({ groups, at, pick, view, onView, search, failed }: {
-  groups: TitleGroup[]; at: string | null; pick: (id: string) => void; view: string | null; onView?: (v: 'mine' | 'watch' | 'find') => void; search?: ReactNode; failed?: boolean;
+export default function TitleColumn({ groups, at, pick, view, onView, failed }: {
+  groups: TitleGroup[]; at: string | null; pick: (id: string) => void; view: string | null; onView?: (v: 'mine' | 'watch' | 'find') => void; failed?: boolean;
 }) {
   const [, show] = useTitleColumn();
   const head = (id: 'mine' | 'watch' | 'find', label: string, n?: number, hint?: string) => (
@@ -34,7 +33,7 @@ export default function TitleColumn({ groups, at, pick, view, onView, search, fa
   );
   return (
     <nav aria-label="Liste des titres" className="fixed inset-y-0 left-60 z-[41] flex w-[300px] flex-col gap-4 border-r-[1.5px] border-line bg-bg-card px-3 py-4">
-      <div className="flex items-start gap-1 pl-1"><div className="min-w-0 flex-1">{search ?? <p className="px-2 py-2.5 text-[13px] text-ink-muted">Changer de titre</p>}</div>
+      <div className="flex items-start gap-1 pl-1"><p className="min-w-0 flex-1 px-2 py-2.5 text-[13px] text-ink-muted">{onView ? 'Ta liste' : 'Changer de titre'}</p>
         <button type="button" onClick={() => show(false)} aria-label="Replier la liste" title="Replier la liste" className="grid h-10 w-9 shrink-0 place-items-center rounded-lg text-ink-muted hover:bg-bg-hover hover:text-ink"><PanelLeftClose className="h-[18px] w-[18px]" /></button></div>
       {failed && <p role="alert" className="px-3 text-[13px] text-accent-red">Le cours de ce titre n’a pas pu être lu. Réessaie plus tard.</p>}
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto">

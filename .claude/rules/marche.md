@@ -12,7 +12,7 @@ paths:
 ---
 # Marché, Secteurs, Agenda
 
-- « Marché » = onglets Jour / Semaine / Agenda (`market/MarketHead`, `TabId` `market`, `marketWeek`, `agenda` ; `lastMarketTab` = dernier onglet, seulement depuis le menu ; un lien ouvre l'onglet voulu).
+- « Marché » = onglets Jour / Semaine / Agenda (`market/MarketHead`, `TabId` `market`, `marketWeek`, `agenda` ; le menu ouvre toujours « Jour », demande d'Aubin, 02/01/2027 ; un lien ouvre l'onglet voulu).
   Bandeaux `market/SessionBand` (`BAND_CLASS`) et `WeekBand`. Tests : `page_marche(pg, onglet)` dans `seed.py`, `tests/e2e/leger_ui.py`.
 - Récap du jour : `components/DailyRecap.tsx` + `recap.ts` (variation de la séance, comparaison à l'indice, ambiance par le VIX), mode `page` (« La séance », toutes les lignes, relu au rythme choisi dans Réglages › Général, 30 min de base).
   Serveur `server/market.ts` (`/api/marche` indices, `/api/actus` titres Google Actualités FR + Yahoo ; synthèse sans IA : `newsKind.ts` + `explainLine`). Indices partagés `useIndices.ts`.
@@ -25,8 +25,9 @@ paths:
 - Matières premières `market/Commodities.tsx` + `/api/matieres` (`server/commodities.ts`, contrats Yahoo `=F`, prix tels que Yahoo les cote). Variation du jour : celle de Yahoo (`futuresChange`), pas les barres `=F`, qui sautent d’un contrat à l’autre ; si Yahoo ne la donne pas : « — », jamais un calcul de secours ; semaine : le contrat coté, retrouvé par `server/futuresContract.ts` (sinon « — »).
 - Jour : l’actualité (`tall`, deux lignes) à gauche, « Matières premières » puis « Tes lignes » empilées à droite (une ligne sans raison trouvée = nom et chiffre), « La tendance des indices » repliée en bas. Semaine : « Matières premières » et « Tes lignes » côte à côte. Partout, la largeur choisie dans « Personnaliser » passe avant.
 - « Ta journée » et « À venir et à faire » : `brief.ts` + `dashboard/BriefCard` ; alertes d’abord (pastille orange), puis les dates de la plus proche à la plus lointaine. `marketDays.ts` = jours fermés d'Euronext, relevés pour 2026 et 2027 : ajouter 2028 fin 2027.
-- Actualité du soir, et du matin en semaine (vers 10 h) : `actualite.json` (racine), lu sur GitHub `main` par `/api/actualite` (`server/scores.ts`) : pousser ce seul fichier met l'appli à jour. `market/DayNewsCard.tsx` (Marché du jour).
-  Seulement nos phrases et les liens des sources. Relue toutes les 15 min, page ouverte (`useScores.ts`) ; `heure` facultatif.
+- Actualité du matin (vers 10 h) et du soir (vers 22 h 45), tous les jours : `actualite.json` (racine), lu sur GitHub `main` par `/api/actualite` (`server/scores.ts`) : pousser ce seul fichier met l'appli à jour. `market/DayNewsCard.tsx` (Marché du jour).
+  Seulement nos phrases et les liens des sources. Relue toutes les 15 min, page ouverte (`useScores.ts`) ; `heure` facultatif. `autre` = l'édition d'avant (le matin à côté du soir, ou le soir de la veille), facultative : deux boutons, ouverte sur la plus récente (demande d'Aubin, 02/01/2027).
+  Un matin sans nouveauté a `jour` vide et le dit dans son titre, après vérification. Rien d'écrit aujourd'hui : `newsNote` dit seulement ça, jamais « rien de nouveau ».
 
 ## Secteurs
 - Page `sectors`, `components/Sectors.tsx` + `components/sectors/*` : une période pour toute la page (1S 1M 3M 6M 1A, `SECTOR_PERIODS`), comparée à la même durée juste avant (`sectorMoves.ts` : `sectorGap` → repart /

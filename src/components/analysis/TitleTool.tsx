@@ -5,12 +5,11 @@ import { DASH_FRAME } from '@/components/dashboard/DashCard';
 import { useLocalStorage } from '@/useLocalStorage';
 
 /**
- * The only search of « Mes titres », above its tabs: any share or fund, by its name, ticker or ISIN, opens the full sheet
+ * The search of « Entreprises notées », and nowhere else in « Mes titres » (choice of Aubin, 02/01/2027): any share or fund, by its name, ticker or ISIN, opens the full sheet
  * (chart and figures, company, dividend, competitors), without buying it; « Suivre » adds it to the watchlist.
  */
-export default function TitleTool({ state, onPick, status, onText, narrow }: {
+export default function TitleTool({ state, onPick, status, onText }: {
   state: AppState; onPick: (s: Picked) => void; /** What the reading of its price says. */ status: string | null;
-  /** In the column of titles. */ narrow?: boolean;
   /** What is being typed: the rated list below follows it. */
   onText?: (v: string) => void;
 }) {
@@ -20,12 +19,6 @@ export default function TitleTool({ state, onPick, status, onText, narrow }: {
     setRecent((r) => [s, ...r.filter((x) => x.symbol !== s.symbol)].slice(0, 6));
     onPick(s);
   };
-  if (narrow) return (
-    <section aria-label="Chercher un titre">
-      <TickerSearch narrow recent={recent} held={held} onText={onText} onPick={(s) => pick({ symbol: s.symbol, name: s.name, isin: s.isin, type: s.type })} />
-      {status && <p className="mt-2 text-[13px] text-ink-muted">{status}</p>}
-    </section>
-  );
   return (
     <section className={`${DASH_FRAME} px-6 py-4`} aria-label="Chercher un titre">
       <TickerSearch held={held} onText={onText} onPick={(s) => pick({ symbol: s.symbol, name: s.name, isin: s.isin, type: s.type })} />

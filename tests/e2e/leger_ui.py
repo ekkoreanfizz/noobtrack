@@ -19,8 +19,10 @@ with sync_playwright() as p:
     menu('Marché'); res['marché : Jour la première fois']=onglet()=='Jour'
     for o in ('Semaine','Agenda'):
         page_marche(pg,o); pg.wait_for_timeout(700); res[f'marché : {o}']=onglet()==o and pg.locator('aside [aria-current=page]').inner_text()=='Marché'
-    menu('Budget'); menu('Marché'); res['marché : dernier onglet rouvert']=onglet()=='Agenda'
-    menu('Mes titres'); s=pg.get_by_role('region',name='Chercher un titre'); res['mes titres : recherche en haut']=s.get_by_role('combobox').count()==1 and pg.get_by_role('tab',name='Watchlist').count()==1
+    menu('Budget'); menu('Marché'); res['marché : le menu ouvre toujours sur Jour']=onglet()=='Jour'; page_marche(pg,'Semaine'); menu('Marché'); res['marché : un clic ramène à Jour']=onglet()=='Jour'
+    menu('Mes titres'); s=pg.get_by_role('region',name='Chercher un titre'); res['mes titres : pas de recherche']=s.count()==0 and pg.get_by_role('tab',name='Watchlist').count()==1
+    pg.get_by_role('tab',name='Watchlist').click(); res['watchlist : pas de recherche, mais « Suivre un titre »']=s.count()==0 and pg.get_by_role('button',name='Suivre un titre').count()==1
+    pg.get_by_role('tab',name='Entreprises notées').click(); res['entreprises notées : la recherche']=s.get_by_role('combobox').count()==1
     menu('Investissements'); t=norm(pg.inner_text('main'))
     f=pg.get_by_role('button',name='Frais',exact=True)
     res['repliées, de retour, avec leur résumé']=f.get_attribute('aria-expanded')=='false' and 'Courtage, taxe et gestion' in t

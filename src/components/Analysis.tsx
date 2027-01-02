@@ -30,8 +30,8 @@ type View = 'mine' | 'watch' | 'find';
 const pct = (v: number, d = 1) => `${v >= 0 ? '+' : '−'}${fr(Math.abs(v), d)}\u00a0%`;
 
 /**
- * « Mes titres »: any title's sheet by its name (search on top), what moves today, a verdict per line, and the watchlist of the titles
- * studied before buying.
+ * « Mes titres »: what moves today, a verdict per line, the watchlist of the titles studied before buying, and « Entreprises notées »,
+ * the only place with the search (any title's sheet by its name).
  */
 export default function Analysis({ state, set }: { state: AppState; set: (fn: (p: AppState) => AppState) => void }) {
   const [results, setResults] = useState<DivResults | null>(null);
@@ -81,32 +81,35 @@ export default function Analysis({ state, set }: { state: AppState; set: (fn: (p
 
   const leave = () => { setOpen(null); setWatchOpen(null); };
   const search = async (s: Picked) => { if (await found.pick(s)) leave(); };
-  const show = (v: View) => { leave(); found.close(); setView(v); };
+  const show = (v: View) => { leave(); found.close(); setView(v); setText(''); };
   const pick = (key: string) => {
     if (inSheet) return inSheet.pick(key);
     const followed = key.startsWith('watch|');
-    setView(followed ? 'watch' : 'mine');
+    setView(followed ? 'watch' : 'mine'); setText('');
     if (followed) setWatchOpen(key.slice(6)); else setOpen(key);
   };
-  const tool = <TitleTool narrow={column} state={state} status={found.status} onPick={(s) => void search(s)} onText={setText} />;
 
   const views: { id: View; label: string; count?: number }[] = [{ id: 'mine', label: 'Mes titres', count: lines.length }, { id: 'watch', label: 'Watchlist', count: watch.length }, { id: 'find', label: 'Entreprises notées' }];
 
   return (
     <PageColumn.Provider value={setInSheet}>
-    {column && <TitleColumn groups={groups} at={inSheet?.at ?? null} view={inSheet ? null : view} failed={inSheet?.failed} pick={pick} onView={show} search={tool} />}
+    {column && <TitleColumn groups={groups} at={inSheet?.at ?? null} view={inSheet ? null : view} failed={inSheet?.failed} pick={pick} onView={show} />}
     <div className={column ? 'pl-[300px]' : ''}>
     <div className="mx-auto flex max-w-page flex-col gap-6">
       <div className="flex items-center gap-4">
         <ListButton /><h1 className="font-display text-[22px] font-semibold text-ink">{column ? views.find((v) => v.id === view)?.label : 'Mes titres'}</h1>
       </div>
-      {!column && <>{tool}<PageTabs label="Mes titres" tabs={views} value={view} onChange={setView} /></>}
-      {view === 'find' ? <CompanyFinder text={text} status={found.status} onPick={(c) => found.pick({ symbol: c.symbol, name: c.name, type: 'Action' })} /> : <>
+      {!column && <PageTabs label="Mes titres" tabs={views} value={view} onChange={show} />}
+      {view === 'find' ? <>
+        <TitleTool state={state} status={found.status} onPick={(s) => void search(s)} onText={setText} />
+        <CompanyFinder text={text} status={found.status} onPick={(c) => found.pick({ symbol: c.symbol, name: c.name, type: 'Action' })} />
+      </> : <>
+      {found.status && <p role="status" className="text-[13px] text-ink-muted">{found.status}</p>}
       {(view === 'mine' ? lineTitles : watchTitles).length > 0 && <TodayList key={view} titles={view === 'mine' ? lineTitles : watchTitles} />}
       <AlertsCard state={state} onOpen={(symbol, name) => { const t = titles.find((x) => x.symbol === symbol); if (t) t.open(); else void found.pick({ symbol, name }); }} />
         {view === 'mine' && (!hasLines ? (
           <section className={`${card} text-center`}><p className="text-[15px] font-medium text-ink">Ajoute une première ligne</p>
-            <p className="mt-1 text-[13px] text-ink-muted">Dès que tu as une action ou un ETF dans Investissements, tu verras ici ce qui bouge et le verdict de chaque titre. En attendant, cherche un titre en haut de la page.</p></section>
+            <p className="mt-1 text-[13px] text-ink-muted">Dès que tu as une action ou un ETF dans Investissements, tu verras ici ce qui bouge et le verdict de chaque titre. En attendant, cherche un titre dans « Entreprises notées ».</p></section>
         ) : (
           <>
             <section className={card} aria-label="Tes titres">

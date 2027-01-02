@@ -42,7 +42,7 @@ with sync_playwright() as p:
     ck('alertes : liste', 'Tes alertes de prix · 2' in t and 'sous 60,00' in t and 'au-dessus de 120,00' in t); ck('alertes : notifications coupées', 'Les notifications sont coupées' in t); shot('alertes', c); shot('mes-titres')
     c.get_by_role('button', name='Activer').click(); pg.wait_for_timeout(700); ck('alertes : activées', sent and sent[0]['action'] == 'garder' and len(sent[0]['plan']['alerts']) == 2 and 'coupées' not in c.inner_text())
     c.get_by_role('button', name='Supprimer l’alerte ZZZ.PA', exact=False).click(); pg.wait_for_timeout(300); ck('alertes : supprimée', 'prix · 1' in norm(c.inner_text()))
-    ck('une seule recherche', pg.locator('main').get_by_role('combobox').count() == 1)
+    ck('pas de recherche dans « Mes titres »', pg.locator('main').get_by_role('combobox').count() == 0)
     # Ordre
     menu('Investissements'); ck('séance de la veille', 'Hier' in main())
     pg.locator('main').get_by_role('button', name='PEA', exact=False).first.click(); pg.wait_for_timeout(600)

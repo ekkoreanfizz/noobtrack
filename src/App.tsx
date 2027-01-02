@@ -3,7 +3,6 @@ import { useUiZoom } from '@/uiZoom';
 import UpdateBanner from '@/components/UpdateBanner';
 import { runDueSchedules } from '@/dcaRun';
 import UndoToast from '@/components/UndoToast';
-import { isMarketTab, keepMarketTab, lastMarketTab } from '@/components/market/MarketHead';
 import ErrorBoundary from '@/components/ErrorBoundary';
 import StorageAlert from '@/components/StorageAlert';
 import { useAutoQuotes } from '@/useAutoQuotes';
@@ -233,12 +232,10 @@ function AppInner() {
 
   /** `ratesFirst`: the pages that lead to Réglages are about the official rates, the menu is not. */
   const go = (t: TabId, ratesFirst = false) => {
-    if (isMarketTab(t)) keepMarketTab(t);
     setTab(t);
     setRatesFirst(ratesFirst);
     document.getElementById('main-scroll')?.scrollTo({ top: 0 });
   };
-  const fromMenu = (t: TabId) => go(t === 'market' ? lastMarketTab() : t);
   // Quick actions: open the right page, then let it open its own form.
   const onAction = (a: QuickAction) => {
     if (a === 'refresh') { void refreshAllPrices(state, set); return; }
@@ -260,10 +257,10 @@ function AppInner() {
 
   return (
     <div className="flex h-[calc(100vh/var(--ui-zoom,1))] overflow-hidden bg-bg-base">
-      <Sidebar tab={tab} setTab={fromMenu} hints={hints} />
+      <Sidebar tab={tab} setTab={go} hints={hints} />
 
       <main id="main-scroll" className="flex-1 overflow-y-auto">
-        <MobileNav tab={tab} setTab={fromMenu} onAction={onAction} />
+        <MobileNav tab={tab} setTab={go} onAction={onAction} />
         {multi.demo && (
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-accent-amber/40 bg-warn-bg px-6 py-2 text-sm text-ink">
             <span>Données d’exemple : rien de tout ça n’est à toi.</span>
