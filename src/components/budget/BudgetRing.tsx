@@ -6,7 +6,7 @@ const R = 84, TURN = 2 * Math.PI * R;
 const valueOf = (g: FlowGroup) => g.items.reduce((s, i) => s + Math.max(0, i.value), 0);
 
 /** On the brown band: a ring of where the income goes, and each block with its three biggest lines. */
-export default function BudgetRing({ income, groups }: { income: number; groups: FlowGroup[] }) {
+export default function BudgetRing({ income, groups, center = 'de revenus' }: { income: number; /** Under the amount, in the middle. */ center?: string; groups: FlowGroup[] }) {
   const parts = groups.map((g) => ({ ...g, value: valueOf(g) }));
   const shown = parts.filter((g) => g.value > 0);
   const total = shown.reduce((s, g) => s + g.value, 0);
@@ -31,7 +31,7 @@ export default function BudgetRing({ income, groups }: { income: number; groups:
         </svg>
         <div className="pointer-events-none absolute inset-0 grid place-content-center text-center">
           <b className="text-[21px] font-semibold">{eur0(income > 0 ? income : total)}</b>
-          <span className="text-[12px] text-[#e9dccd]">{income > 0 ? 'de revenus' : 'prévus'}</span>
+          <span className="text-[12px] text-[#e9dccd]">{income > 0 ? center : center === 'de revenus' ? 'prévus' : 'au total'}</span>
         </div>
       </div>
       <div className="min-w-0 flex-1">

@@ -578,6 +578,8 @@ export interface AppState {
   budgetExpenses: BudgetExpense[];
   budgetSavings: BudgetSaving[];
   budgetMonths: Partial<Record<number, BudgetMonthData>>;
+  /** Since 1.9.50 a change in a month also holds for the next ones; lines left behind in a month before that were taken over once (`carryOldBudget`). */
+  budgetCarried?: boolean;
   brokerEnvelopes: BrokerEnvelope[];
   brokerOrders: BrokerOrder[];
   brokerTaxConfig: BrokerTaxConfigMap;

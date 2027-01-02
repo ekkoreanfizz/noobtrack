@@ -1,4 +1,4 @@
-import type { AppState, BudgetExpense, BudgetSaving, IncomeKind, IncomeSource } from '@/types';
+import type { AppState, MultiYearState, BudgetExpense, BudgetSaving, IncomeKind, IncomeSource } from '@/types';
 import { envFxRate } from '@/fx';
 import { employeeOut } from '@/employee';
 
@@ -13,6 +13,69 @@ export function getMonthData(state: AppState, monthIdx: number): BudgetData {
   const md = state.budgetMonths?.[monthIdx];
   if (md) return md;
   return { incomeSources: state.incomeSources, budgetExpenses: state.budgetExpenses, budgetSavings: state.budgetSavings };
+}
+
+type Line = { id: string; name: string; amount: number };
+const LISTS = ['incomeSources', 'budgetExpenses', 'budgetSavings'] as const;
+type Plan = Pick<AppState, 'incomeSources' | 'budgetExpenses' | 'budgetSavings' | 'budgetMonths'>;
+
+/**
+ * The change from `before` to `after`, made to another budget. With `keepOwn`, an amount that was already different there stays.
+ * Only the fields that changed are written: a new category does not bring the amount along.
+ */
+function replay(before: BudgetData, after: BudgetData, to: BudgetData, keepOwn: boolean): BudgetData {
+  const list = <T extends Line>(b: T[], a: T[], t: T[]): T[] => {
+    const was = new Map(b.map((x) => [x.id, x])), kept = new Set(a.map((x) => x.id));
+    let out = t.filter((x) => kept.has(x.id) || !was.has(x.id));
+    for (const line of a) {
+      const old = was.get(line.id);
+      if (old === line) continue;
+      if (!out.some((x) => x.id === line.id)) { out = [...out, line]; continue; }
+      const changed = [...new Set([...Object.keys(line), ...Object.keys(old ?? {})])].filter((k) => !old || old[k as keyof T] !== line[k as keyof T]) as (keyof T)[];
+      out = out.map((x) => {
+        if (x.id !== line.id) return x;
+        const next = { ...x };
+        for (const k of changed) if (!keepOwn || !old || x[k] === old[k]) next[k] = line[k];
+        return next;
+      });
+    }
+    return out;
+  };
+  return {
+    incomeSources: list(before.incomeSources ?? [], after.incomeSources ?? [], to.incomeSources ?? []),
+    budgetExpenses: list(before.budgetExpenses ?? [], after.budgetExpenses ?? [], to.budgetExpenses ?? []),
+    budgetSavings: list(before.budgetSavings ?? [], after.budgetSavings ?? [], to.budgetSavings ?? []),
+  };
+}
+
+/** A change made in `month` (-1: in a year before this one) that holds from then on: the budget type takes it, the months before keep what they had. */
+export function applyFrom<T extends Plan>(state: T, month: number, before: BudgetData, after: BudgetData): T {
+  const type: BudgetData = { incomeSources: state.incomeSources, budgetExpenses: state.budgetExpenses, budgetSavings: state.budgetSavings };
+  const budgetMonths: AppState['budgetMonths'] = {};
+  for (let m = 0; m < 12; m++) {
+    const own = state.budgetMonths?.[m];
+    if (m < month) budgetMonths[m] = own ?? type;
+    else if (own) budgetMonths[m] = m === month ? after : replay(before, after, own, true);
+  }
+  return { ...state, ...replay(before, after, type, false), budgetMonths };
+}
+
+/**
+ * Once, for budgets written before a change held for the next months: the lines typed in a month of last year only
+ * (the last month with its own amounts) join this year's budget type. Nothing already there is changed, except an amount left at zero.
+ */
+export function carryOldBudget(multi: MultiYearState): MultiYearState {
+  const year = multi.currentYear, cur = multi.years[year], last = multi.years[year - 1];
+  if (!cur || cur.budgetCarried) return multi;
+  const from = last && !last.budgetCarried ? Object.keys(last.budgetMonths ?? {}).map(Number).filter((m) => last.budgetMonths[m]).sort((a, b) => b - a)[0] : undefined;
+  const own = from === undefined ? undefined : last.budgetMonths[from];
+  const join = <T extends Line>(to: T[], lines: T[]): T[] => {
+    const same = (a: T, b: T) => a.id === b.id || (!!plainName(a.name) && plainName(a.name) === plainName(b.name));
+    return [...to.map((t) => { const l = t.amount ? undefined : lines.find((x) => same(x, t)); return l?.amount ? { ...t, amount: l.amount } : t; }), ...lines.filter((l) => l.amount > 0 && !to.some((t) => same(t, l)))];
+  };
+  const next: AppState = { ...cur, budgetCarried: true };
+  if (own) for (const k of LISTS) (next[k] as Line[]) = join<Line>(cur[k] ?? [], own[k] ?? []);
+  return { ...multi, years: { ...multi.years, [year]: next } };
 }
 
 /** Savings planned in the budget: whole year, and up to the current month included. */
