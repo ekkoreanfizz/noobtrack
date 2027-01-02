@@ -34,7 +34,7 @@ export interface SubscriptionAlert { id: string; kind: AlertKind; sub: Subscript
 
 const PERIODS: [months: number, slack: number][] = [[1, 7], [2, 9], [3, 10], [6, 12], [12, 15]];
 /** Contracts: their amount may vary a little and two payments are enough to believe a slow pace. */
-const CONTRACTS = new Set(['Abonnements', 'Internet/Tél', 'Assurances', 'Énergie', 'Transport (abonnement)']);
+const CONTRACTS = new Set(['Abonnements', 'Internet et téléphone', 'Assurances', 'Énergie']);
 /** Shops where one goes often: a similar amount two months in a row means nothing. */
 const EVERYDAY = new Set(['Courses', 'Alimentation', 'Restaurants', 'Carburant', 'Shopping', 'Santé']);
 export const TAXES = new Set(['Impôts', 'Cotisations']);

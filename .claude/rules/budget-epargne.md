@@ -2,10 +2,10 @@
 paths:
   - "src/components/{Budget,BudgetFlow,RealVsPlanned,StatementImport,Subscriptions,DebitChecks,Savings,SavingsYears,EmployeeSavings}.tsx"
   - "src/components/{budget,savings,employee}/**"
-  - "src/{budgetPlan,budgetReal,budgetYear,statementImport,statementBanks,statementCsv,statementKnown,subscriptions,debitChecks,reserve,savingsRules,livretInterest,employee,todos}.ts"
+  - "src/{budgetPlan,budgetReal,budgetCategories,budgetGoals,budgetYear,statementImport,statementBanks,statementCsv,statementKnown,subscriptions,debitChecks,reserve,savingsRules,livretInterest,employee,todos}.ts"
   - "server/statementsFolder.ts"
-  - "tests/logic/{v33,debits,releves,releves_csv}.ts"
-  - "tests/e2e/{budget_janvier,debits,releves}_ui.py"
+  - "tests/logic/{v33,categories,objectifs,debits,releves,releves_csv}.ts"
+  - "tests/e2e/{budget_janvier,budget_suivi,categories,objectifs,debits,releves}_ui.py"
 ---
 # Budget et Épargne
 
@@ -13,9 +13,13 @@ paths:
 - `Budget` (+ BudgetFlow, RealVsPlanned, StatementImport, Subscriptions), bandeau `budget/BudgetHero` (+ `budgetYear.ts`). Flèches d'une année à l'autre (`stateFor`, `setYear`), le mois importé s'ouvre après l'import. Test `budget_janvier_ui.py`.
 - Mois sans relevé et budget type : tout tient à l'écran. Cadre brun = mois, reste, trois cases et « Où va ton argent » (`budget/BudgetDrawing` : Anneau par défaut ou Flux, `BudgetRing`, `BudgetFlow`), puis les quatre blocs côte à côte (`PlanRows`),
   une ligne par dépense : catégorie, type ou compte dans le menu « … ». Bloc vide = boutons d'exemples. « Mois par mois » replié en bas.
-- Budget réel : `budgetReal.ts` (`realMonth`, `lastImported` = mois ouvert par défaut, car Aubin importe une fois le mois terminé), `budget/RealHero` (pas de « resté » sans revenu lu ; virement reçu inconnu → « C'est un revenu ? »),
+- Un changement dans un mois vaut pour ce mois et les suivants (`applyFrom` : écrit dans le budget type, les mois d’avant gardent leurs montants, années suivantes comprises), ou « janvier seulement » (`budgetMonths`).
+  `carryOldBudget` (une fois, `budgetCarried`) a repris les lignes restées dans le dernier mois modifié de l’année d’avant. Tests : `v33.ts`, `budget_suivi_ui.py`.
+- Budget réel : `budgetReal.ts` (`realMonth`, `lastImported` = mois ouvert par défaut, car Aubin importe une fois le mois terminé), `budget/RealHero` (choix Comparé, Anneau ou Flux des vraies dépenses, `realGroups` ; pas de « resté » sans revenu lu ; virement reçu inconnu → « C'est un revenu ? »),
   `MonthBars`, `PlanRows`, le reste en `FoldCard`. Tests : `tests/logic/v33.ts`.
 - Dépassement (choix d'Aubin, 30/12/2026) : bout rouge vif au bout de la barre et « +75 € » (`RealHero`, `RealVsPlanned`). Menu : « reste prévu » (mois en cours), différent du mois importé ouvert dans la page. Un crédit n'est jamais un abonnement.
+- Objectifs par catégorie (choix d'Aubin, 02/01/2027) : `budgetGoals.ts`, `budget/SpendRows` (« Tes objectifs » à gauche, « Tes autres dépenses » à droite). L'objectif EST le montant prévu en « Dépenses courantes » (plus la part fixe de la même catégorie), jamais un deuxième chiffre ;
+  orange dès 85 % (mois en cours), « tenu » une fois le mois fini, pas d'objectif sur loyer, crédits, impôts… (`canHaveGoal`). Écrit par `write` : même règle de mois que le reste. Tests : `tests/logic/objectifs.ts`, `tests/e2e/objectifs_ui.py`.
 - `realMonth.saved` retire l'argent sorti d'un autre compte le même mois (`accountMoves`).
 - Relevé du compte courant en PDF : `statementBanks.ts` (`parseStatement` reconnaît la banque), BoursoBank dans `statementImport.ts`, Caisse d'Epargne dans `statementBanks.ts` (montant signé, seuls les blocs « COMPTE DE DEPOT » sont lus).
   Refusé si les opérations ne retombent pas sur le solde imprimé ; livret et PEA refusés. `raw` = première ligne seulement (clé des doublons, ne pas la changer), lignes du dessous dans `detail`.
@@ -23,6 +27,9 @@ paths:
   Catégorie proposée (`proposeCategory`) : choix retenu d'Aubin, puis commerçant connu, puis catégorie de la banque (`BANK_RULES`, CSV seulement, dépenses et remboursements), sinon « À classer ».
   Doublons : `statementKnown.ts` (par banque, une opération enregistrée n'en couvre qu'une ; PDF et CSV rapprochés par montant et date, « L'ajouter quand même »). `RealOp.bank` absent = BoursoBank. Tests : `tests/logic/releves_csv.ts`.
   Virement reçu nommé salaire/paie/rémunération = Revenu. Virement envoyé : hors dépenses, puis « C'est une dépense ? » dans `RealVsPlanned` (`sentToAsk`, `answerSent`), réponse retenue dans `merchantRules`. Tests : `tests/logic/releves.ts`, `tests/e2e/releves_ui.py`.
+- Catégories : `budgetCategories.ts` seul (ordre alphabétique, « Autre » à la fin, `Transports` dans les deux listes), menu d'une opération `budget/OpCategoryOptions`. Renommer ou réunir : ajouter à `RENAMED` et monter le numéro `budgetCategories`
+  (`renameCategories`, une seule fois par année ouverte, budget, mois, opérations et choix retenus).
+  `REFUND` « Remboursement » : argent reçu seulement, déduit des dépenses, jamais un revenu ; les achats chez le même commerçant gardent leur catégorie (`follows`, `ruleFor` : choix retenu sous le nom suivi de « + »). Tests : `tests/logic/categories.ts`, `tests/e2e/categories_ui.py`.
 - Abonnements : `subscriptions.ts` (`reviewSubscriptions` : hausse, nouveau, annuel qui revient, à résilier encore prélevé ; `subscriptionMarks`, `subscriptionSeen`), carte `Subscriptions.tsx` (coût par mois + alerte principale,
   « Voir le détail »), alerte dans « À faire » (`todos.ts`).
 - « Prélèvements à vérifier » : `debitChecks.ts` (`reviewDebits`, relevés des 62 derniers jours : même montant pris 2 ou 3 fois, premier prélèvement d'un nom, montant au moins doublé, gros paiement jamais vu), carte `DebitChecks.tsx`,
@@ -40,5 +47,5 @@ paths:
 - Supprimer un livret ou un compte vidé garde ses mouvements et ses ordres (`closedAccounts.ts`) : un ordre peut donc viser un compte qui n'existe plus. Avec de l'argent dedans, tout part.
 - `owned` (mouvement de livret ou dépôt sur un compte) = argent déjà à lui (vente d'un bien…), mis à la main par le menu « ⋯ » : dans le solde, jamais dans « mis de côté ». Ne pas le mettre sur un virement entre deux comptes suivis : le retrait est déjà déduit. Argent sorti de l'épargne salariale : déduit par `employeeOut`.
 - Dates notées : `isoLocal()`, jamais `toISOString()` (la veille entre minuit et 1 h).
-- Réserve de sécurité : `reserve.ts` + `savings/ReserveCard`.
+- Réserve de sécurité : `reserve.ts` + `savings/ReserveCard`. Dépenses du mois = le plus élevé entre le budget prévu et la moyenne des relevés (3 derniers mois finis).
 - Épargne salariale : fonds `EmployeePlan.funds` (`employee/FundsModal`, `fundsTotal`/`moveIntoFund`).

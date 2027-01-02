@@ -3,7 +3,7 @@ import BudgetRing from '@/components/budget/BudgetRing';
 import { useLocalStorage } from '@/useLocalStorage';
 
 /** Two views of the same drawing, side by side in one small switch. */
-function Switch<T extends string>({ label, options, value, onPick, band }: { label: string; options: [T, string][]; value: T; onPick: (v: T) => void; band?: boolean }) {
+export function Switch<T extends string>({ label, options, value, onPick, band }: { label: string; options: [T, string][]; value: T; onPick: (v: T) => void; band?: boolean }) {
   const look = (on: boolean) => (band
     ? (on ? 'bg-white/20 font-medium text-white' : 'text-[#e9dccd] hover:text-white')
     : on ? 'bg-bg-card font-medium text-ink shadow-sm' : 'text-ink-muted hover:text-ink');

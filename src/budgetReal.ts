@@ -1,5 +1,7 @@
 import type { AppState, RealOp } from '@/types';
 import { accountMoves, getMonthData, savedInMonth } from '@/budgetPlan';
+import { getFixedCategories, getVariableCategories } from '@/budgetCategories';
+import type { FlowGroup } from '@/components/BudgetFlow';
 import { INCOME, TRANSFER, merchantKey } from '@/statementImport';
 
 /** What a month was really like: income and expenses of the imported statement, money paid into the accounts linked to the budget. */
@@ -40,6 +42,25 @@ export function realMonth(state: AppState, year: number, month: number, today = 
   return { ym, income, spent, saved, left: income - spent - saved, transfers: sum((c) => c === TRANSFER), received: ops.filter((o) => o.category === TRANSFER && o.amount > 0).sort((a, b) => b.amount - a.amount)[0] ?? null, ops: ops.length, unlinked: lines.filter((s) => !known(s.target)).map((s) => s.name || 'une ligne sans nom') };
 }
 
+/** Where the money of a month with a statement really went, for the ring and the flow: a category is fixed when it is only one of the fixed expenses. Refunds that no expense takes in come as money received, so that the drawing falls right. */
+export function realGroups(state: AppState, real: RealMonth): { received: number; incomes: { label: string; value: number }[]; groups: FlowGroup[] } {
+  const varied = new Set(getVariableCategories(state.customVariableCategories)), fixedCats = new Set(getFixedCategories(state.customFixedCategories).filter((c) => !varied.has(c))), by = new Map<string, number>();
+  for (const o of state.realOps ?? []) if (o.date.startsWith(real.ym) && o.category !== INCOME && o.category !== TRANSFER) by.set(o.category, (by.get(o.category) ?? 0) - o.amount);
+  const items = (fixed: boolean) => [...by].filter(([c, v]) => v > 0 && fixedCats.has(c) === fixed).map(([label, value]) => ({ label, value }));
+  const one = (label: string, value: number) => (value > 0 ? [{ label, value }] : []);
+  const refunds = [...by.values()].reduce((s, v) => s - Math.min(0, v), 0);
+  return {
+    received: real.income > 0 ? real.income + refunds : 0,
+    incomes: [...(real.income > 0 ? one('Revenus', real.income) : one('Revenus pas repérés', real.spent + real.saved)), ...one('Remboursements', refunds)],
+    groups: [
+      { id: 'fixes', label: 'Dépenses fixes', items: items(true) },
+      { id: 'courantes', label: 'Dépenses courantes', items: items(false) },
+      { id: 'epargne', label: 'Épargne', items: one('Versée sur tes comptes', real.saved) },
+      { id: 'reste', label: 'Reste', items: real.income > 0 ? one('Reste', real.left) : [] },
+    ],
+  };
+}
+
 /** The month the page opens on: the last finished month with a statement (it is imported once the month is over), else the last one with a statement. */
 export function lastImported(state: Pick<AppState, 'realOps'>, today = new Date()): { year: number; month: number } | null {
   const now = ymOf(today.getFullYear(), today.getMonth());
@@ -71,7 +92,10 @@ export function answerSent(state: AppState, label: string, category: string): Ap
 /** « C’est un revenu »: every transfer received from that payee counts as income, and the next statements too. */
 export function countAsIncome(state: AppState, op: RealOp): AppState {
   const key = merchantKey(op.label);
+  // Wins over what was chosen before for the money received from that payee.
+  const rules = { ...(state.merchantRules ?? {}) };
+  delete rules[`${key}+`];
   return { ...state,
     realOps: (state.realOps ?? []).map((o) => (o.amount > 0 && o.category === TRANSFER && merchantKey(o.label) === key ? { ...o, category: INCOME } : o)),
-    merchantRules: { ...(state.merchantRules ?? {}), [key]: INCOME } };
+    merchantRules: { ...rules, [key]: INCOME } };
 }

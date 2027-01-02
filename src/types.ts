@@ -175,7 +175,7 @@ export interface RealOp {
   raw: string;
   /** Signed: negative = money out. */
   amount: number;
-  /** Budget category, or "Revenu", "Virement (exclu)", "À classer". */
+  /** Budget category, or "Remboursement", "Revenu", "Virement (exclu)", "À classer". */
   category: string;
   /** Same date + amount + text: used to skip an operation already imported. */
   key: string;
@@ -578,6 +578,8 @@ export interface AppState {
   budgetExpenses: BudgetExpense[];
   budgetSavings: BudgetSaving[];
   budgetMonths: Partial<Record<number, BudgetMonthData>>;
+  /** Since 1.9.50 a change in a month also holds for the next ones; lines left behind in a month before that were taken over once (`carryOldBudget`). */
+  budgetCarried?: boolean;
   brokerEnvelopes: BrokerEnvelope[];
   brokerOrders: BrokerOrder[];
   brokerTaxConfig: BrokerTaxConfigMap;
@@ -586,7 +588,7 @@ export interface AppState {
   savingsDeposits: SavingsDeposit[];
   dividends?: DividendPayment[];
   realOps?: RealOp[];
-  /** Category chosen by the user for a merchant, reused at the next import. */
+  /** Category chosen by the user for a merchant, reused at the next import; key ending with « + » = money received only. */
   merchantRules?: Record<string, string>;
   /** Payments that come back: « à résilier » or « pas un abonnement », by payee (see subscriptions.ts). */
   subscriptionMarks?: Record<string, import('@/subscriptions').SubscriptionMark>;
@@ -600,6 +602,8 @@ export interface AppState {
   employeeMoves?: EmployeeMove[];
   customFixedCategories: string[];
   customVariableCategories: string[];
+  /** 2 = the category names of budgetCategories.ts; absent = those used up to 1.9.49. */
+  budgetCategories?: 2;
 }
 
 export interface MultiYearState {

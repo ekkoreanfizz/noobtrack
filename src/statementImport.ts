@@ -142,6 +142,8 @@ export function parseBoursoStatement(pieces: TextPiece[]): Statement {
 
 export const TRANSFER = 'Virement (exclu)';
 export const INCOME = 'Revenu';
+/** Money given back (a friend, a shop): taken off the expenses, never an income. */
+export const REFUND = 'Remboursement';
 export const UNSORTED = 'À classer';
 
 const RULES: [RegExp, string][] = [
@@ -153,11 +155,13 @@ const RULES: [RegExp, string][] = [
   [/MCDO|MC DONALD|BURGER KING|\bKFC\b|SUSHI|RESTAU|PIZZA|DOMINO|UBER ?EATS|DELIVEROO|ASIE|TACOS|\bQUICK\b|STARBUCKS|BRASSERIE|BOULANGERIE|PAUL\b|COLUMBUS/, 'Restaurants'],
   [/TOTAL ?ENERGIES (STATION|RELAIS)|ESSO|SHELL|\bAVIA\b|\bBP\b|CARBU/, 'Carburant'],
   [/SNCF|RATP|NAVIGO|TRANSILIEN|\bUBER\b|BLABLACAR|PEAGE|VINCI|SANEF|APRR|PARKING|INDIGO|LIME|BOLT/, 'Transports'],
-  [/\bSFR\b|ORANGE|BOUYGUES|FREE ?(MOBILE|TELECOM)|\bSOSH\b|RED BY SFR/, 'Internet/Tél'],
+  [/\bSFR\b|ORANGE|BOUYGUES|FREE ?(MOBILE|TELECOM)|\bSOSH\b|RED BY SFR/, 'Internet et téléphone'],
   [/NETFLIX|SPOTIFY|DISNEY|CANAL\+?|DEEZER|APPLE\.COM|GOOGLE|PRIME VIDEO|YOUTUBE|CHATGPT|OPENAI/, 'Abonnements'],
   [/\bEDF\b|ENGIE|TOTALENERGIES|EKWATEUR|GAZ/, 'Énergie'],
   [/MAIF|MACIF|\bAXA\b|ALLIANZ|MATMUT|GROUPAMA|GENERALI|MMA\b/, 'Assurances'],
-  [/AMAZON|AMZN|VEEPEE|ZALANDO|FNAC|DARTY|CDISCOUNT|SHEIN|ALIEXPRESS|VINTED|IKEA|LEROY MERLIN|ACTION\b/, 'Shopping'],
+  [/AMAZON|AMZN|VEEPEE|FNAC|DARTY|CDISCOUNT|ALIEXPRESS|VINTED|ACTION\b/, 'Shopping'],
+  [/ZALANDO|SHEIN/, 'Vêtements'],
+  [/IKEA|LEROY MERLIN/, 'Maison'],
   [/DECATHLON|BASIC FIT|FITNESS|NEONESS|ON AIR/, 'Sport'],
   [/GROUPON|STEAM|CINEMA|\bUGC\b|PATHE|FNAC SPECTACLES|TICKETMASTER|RIOT|PLAYSTATION|NINTENDO/, 'Loisirs'],
 ];
@@ -171,7 +175,7 @@ const BANK_RULES: [RegExp, string][] = [
   [/peage|parking|transports? quotidien/, 'Transports'],
   [/hebergement|hotel/, 'Voyages'],
   [/pharmacie|medecin/, 'Santé'],
-  [/telephonie/, 'Internet/Tél'],
+  [/telephonie/, 'Internet et téléphone'],
   [/vetement/, 'Vêtements'],
   [/mobilier|bricolage/, 'Maison'],
   [/electronique/, 'Shopping'],
@@ -188,6 +192,7 @@ export const merchantKey = (label: string) => label.toUpperCase().replace(/[^A-Z
 
 export function proposeCategory(op: StatementOp, learned: Record<string, string> = {}): string {
   const k = merchantKey(op.label);
+  if (op.amount > 0 && learned[`${k}+`]) return learned[`${k}+`];
   // A payee known as an income can also be paid: money going out is never an income.
   if (learned[k] && !(learned[k] === INCOME && op.amount < 0)) return learned[k];
   // Without accents: in « CAFÉ », « CAF » would be read as a word of its own.

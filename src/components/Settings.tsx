@@ -11,7 +11,7 @@ import TaxParamsPanel from '@/components/settings/TaxParamsPanel';
 import AutomationsPanel from '@/components/settings/AutomationsPanel';
 import { takeAsked } from '@/automations';
 import ThemePanel from '@/components/settings/ThemePanel';
-import { BUDGET_FIXED_EXPENSE_CATEGORIES, BUDGET_VARIABLE_EXPENSE_CATEGORIES } from '@/defaults';
+import { FIXED_CATEGORIES, VARIABLE_CATEGORIES, shownCategory } from '@/budgetCategories';
 
 const ENV_KINDS: BrokerEnvelopeKind[] = ['PEA', 'CTO', 'PEA-PME', 'Assurance Vie', 'PER'];
 
@@ -73,10 +73,10 @@ export default function Settings({
           <div>
             <h4 className="text-sm font-medium text-ink mb-3">Dépenses fixes</h4>
             <div className="flex flex-wrap gap-2 mb-3">
-              {BUDGET_FIXED_EXPENSE_CATEGORIES.map((c) => (
-                <span key={c} className="chip bg-bg-hover text-ink-muted border border-line-soft">{c}</span>
+              {FIXED_CATEGORIES.map((c) => (
+                <span key={c} className="chip bg-bg-hover text-ink-muted border border-line-soft">{shownCategory(c)}</span>
               ))}
-              {state.customFixedCategories.map((c) => (
+              {[...state.customFixedCategories].sort((a, b) => a.localeCompare(b, 'fr')).map((c) => (
                 <span key={c} className="chip bg-brand-glow text-brand border border-brand/30 inline-flex items-center gap-2">
                   {c}
                   <button onClick={() => set((p) => ({ ...p, customFixedCategories: p.customFixedCategories.filter((x) => x !== c) }))} className="hover:text-accent-red transition">
@@ -85,15 +85,15 @@ export default function Settings({
                 </span>
               ))}
             </div>
-            <AddCategoryInput onAdd={(name) => set((p) => ({ ...p, customFixedCategories: [...p.customFixedCategories, name] }))} existing={[...BUDGET_FIXED_EXPENSE_CATEGORIES, ...state.customFixedCategories]} />
+            <AddCategoryInput onAdd={(name) => set((p) => ({ ...p, customFixedCategories: [...p.customFixedCategories, name] }))} existing={[...FIXED_CATEGORIES, ...state.customFixedCategories]} />
           </div>
           <div>
             <h4 className="text-sm font-medium text-ink mb-3">Dépenses courantes</h4>
             <div className="flex flex-wrap gap-2 mb-3">
-              {BUDGET_VARIABLE_EXPENSE_CATEGORIES.map((c) => (
-                <span key={c} className="chip bg-bg-hover text-ink-muted border border-line-soft">{c}</span>
+              {VARIABLE_CATEGORIES.map((c) => (
+                <span key={c} className="chip bg-bg-hover text-ink-muted border border-line-soft">{shownCategory(c)}</span>
               ))}
-              {state.customVariableCategories.map((c) => (
+              {[...state.customVariableCategories].sort((a, b) => a.localeCompare(b, 'fr')).map((c) => (
                 <span key={c} className="chip bg-brand-glow text-brand border border-brand/30 inline-flex items-center gap-2">
                   {c}
                   <button onClick={() => set((p) => ({ ...p, customVariableCategories: p.customVariableCategories.filter((x) => x !== c) }))} className="hover:text-accent-red transition">
@@ -102,7 +102,7 @@ export default function Settings({
                 </span>
               ))}
             </div>
-            <AddCategoryInput onAdd={(name) => set((p) => ({ ...p, customVariableCategories: [...p.customVariableCategories, name] }))} existing={[...BUDGET_VARIABLE_EXPENSE_CATEGORIES, ...state.customVariableCategories]} />
+            <AddCategoryInput onAdd={(name) => set((p) => ({ ...p, customVariableCategories: [...p.customVariableCategories, name] }))} existing={[...VARIABLE_CATEGORIES, ...state.customVariableCategories]} />
           </div>
         </div>
         </div>
