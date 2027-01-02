@@ -25,7 +25,8 @@ export interface StatementOp {
 }
 
 export interface Statement {
-  bank: 'Boursobank' | 'Caisse d’Epargne' | 'Fortuneo';
+  /** 'Boursobank', 'Caisse d’Epargne', 'Fortuneo', or the name typed by the user; empty until then (see statementAny.ts). */
+  bank: string;
   /** Operations downloaded as a CSV file; absent for a PDF statement. */
   file?: 'csv';
   /** Lines of savings accounts left aside. */

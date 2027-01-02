@@ -6,6 +6,9 @@
  */
 import { cleanLabel, linesOf, parseBoursoStatement, StatementError, toIso, type Statement, type StatementOp, type TextPiece } from '@/statementImport';
 
+/** The statement comes from none of the known banks. */
+export class UnknownBank extends StatementError {}
+
 const DATE = /^\d{2}\/\d{2}\/\d{4}$/;
 const SIGNED = /^([+\-−]?)(\d+),(\d{2})$/;
 /** The bank prints "01 / 12 / 20 26" in several pieces. */
@@ -93,5 +96,5 @@ export function parseStatement(pieces: TextPiece[]): Statement {
   const all = pieces.map((p) => p.str).join(' ').replace(/\s+/g, ' ');
   if (/MOUVEMENTS EN EUR/.test(all) && /BOURSOBANK|Boursorama/i.test(all)) return parseBoursoStatement(pieces);
   if (/DETAIL DE VOS OPERATIONS/.test(all) && /Caisse d.?Epargne|CEPA ?FRPP/i.test(all)) return parseCaisseEpargne(pieces);
-  throw new StatementError('Ce fichier n’est pas un relevé que l’appli sait lire. Elle lit ceux du compte courant BoursoBank et Caisse d’Epargne, en PDF.');
+  throw new UnknownBank('Ce fichier n’est pas un relevé que l’appli sait lire. Choisis le relevé PDF de ton compte courant, tel que téléchargé depuis ta banque.');
 }
