@@ -72,7 +72,7 @@ export default function InvestHero({ label, total, pnl, pnlPct, invested, mix, b
         )}
         {sum > 0 && (
           <>
-            <div className="mt-6 flex h-2.5 gap-0.5 overflow-hidden rounded-full" role="img" aria-label={parts.map(([, l], i) => `${l} ${pcts[i]}\u00a0%`).join(', ')}>
+            <div className="mt-5 flex h-2.5 gap-0.5 overflow-hidden rounded-full" role="img" aria-label={parts.map(([, l], i) => `${l} ${pcts[i]}\u00a0%`).join(', ')}>
               {parts.map(([k]) => <i key={k} style={{ width: `${(mix[k] / sum) * 100}%`, background: MIX_COLORS[k] }} />)}
             </div>
             <div className="num mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[12.5px] text-[#e9dccd]">
