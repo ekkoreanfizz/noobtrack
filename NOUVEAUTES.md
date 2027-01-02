@@ -1,1 +1,10 @@
-- Graphique d'un titre : un bouton « Plafonds » cache ou montre les zones rouges au-dessus du cours, sur le graphique et dans la liste à droite. Ton choix est gardé pour tous les titres ; le canal et les zones que tu as placées restent affichés
+- Budget : tu peux fixer un objectif par type de dépense, par exemple 300 € de courses par mois. La carte « Tes dépenses » montre où tu en es, et prévient quand tu t'en approches
+- Budget : une dépense, un revenu ou une épargne que tu changes vaut pour le mois affiché et les suivants. Un bouton permet de ne changer que ce mois-là, et les mois d'avant ne bougent pas
+- Budget : l'anneau et les flux montrent aussi les vraies dépenses des mois avec un relevé
+- Budget : les catégories sont rangées par ordre alphabétique, et les doublons sont réunis : « Sorties » passe dans « Loisirs », « Transport (abonnement) » dans « Transports ». Tes opérations déjà classées suivent
+- Budget : nouvelle catégorie « Remboursement » pour l'argent qu'on te rend. Il est déduit de tes dépenses et ne compte pas comme un revenu
+- Budget : un virement d'une de tes banques vers l'autre est reconnu tout seul. Il ne compte ni comme une dépense, ni comme un revenu
+- Budget : l'appli essaie de lire le relevé PDF d'une banque qu'elle ne connaît pas, et ne l'accepte que si le solde tombe juste au centime. Sinon, le bouton « Envoyer » transmet sa mise en page masquée, sans tes noms ni tes montants, pour que la banque soit ajoutée. Pas encore essayé sur un vrai relevé d'une autre banque que BoursoBank et la Caisse d'Epargne
+- Épargne : la réserve de sécurité se calcule sur tes vraies dépenses des trois derniers mois quand elles dépassent ton budget prévu
+- Fiscalité : un montant conseillé par mois pour ton PER, avec l'impôt en moins. Il compte le plafond minimum légal et les plafonds non utilisés des trois années d'avant, à recopier de ton avis d'impôt. Il ne regarde que l'impôt, pas ce que tu peux mettre de côté, et le plafond des indépendants n'est pas calculé
+- Fiscalité : les revenus de 2027 utilisent le barème 2027

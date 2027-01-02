@@ -11,7 +11,7 @@ with sync_playwright() as p:
     # Comme avant la correction : seul le loyer dans le budget type, le reste noté en décembre seulement.
     pg.evaluate("""(y)=>{const k='fin-tracker-v2',m=JSON.parse(localStorage.getItem(k)),s=m.years[y];
       const e=(id,name,category,kind,amount)=>({id,name,category,kind,amount});
-      const rent=e('r','Loyer','Loyer','fixe',750); delete s.budgetCarried; s.realEstateAssets=[]; s.loans=[]; s.budgetExpenses=[rent]; s.incomeSources=[]; s.budgetSavings=[];
+      const rent=e('r','Loyer','Loyer','fixe',750); delete s.budgetCarried; delete s.budgetCategories; s.realEstateAssets=[]; s.loans=[]; s.budgetExpenses=[rent]; s.incomeSources=[]; s.budgetSavings=[];
       s.budgetMonths={11:{incomeSources:[{id:'i',name:'Salaire',amount:2400}],budgetSavings:[{id:'v',name:'Livret A',amount:200}],budgetExpenses:[rent,e('a','Électricité','Énergie','fixe',80),e('b','Téléphone','Internet/Tél','fixe',20),e('c','Courses','Alimentation','courante',400)]}};
       const o=(d,a,c,l)=>({id:d+l,date:d,label:l,raw:l,amount:a,category:c,key:d+l});
       s.realOps=[o(y+'-11-02',2400,'Revenu','SALAIRE'),o(y+'-11-04',-750,'Loyer','LOYER'),o(y+'-11-06',-82,'Énergie','EDF'),o(y+'-11-09',-460,'Alimentation','CARREFOUR'),o(y+'-11-20',-190,'Loisirs','FNAC')];
@@ -31,6 +31,7 @@ with sync_playwright() as p:
         pg.screenshot(path=f'{OUT}/suivi_flux.png')
         nx(); nx(); pg.wait_for_timeout(500)
         res['janvier reprend les lignes de décembre']=f'Janvier {y+1}' in t() and '1 250 €' in t() and pg.get_by_label('Montant Électricité').input_value()=='80'
+        res['lignes reprises sous le nouveau nom de catégorie']='Internet et téléphone' in t() and 'Internet/Tél' not in t()
         res['anneau en janvier']=hero.get_by_role('radio',name='Anneau').count()==1
         pg.screenshot(path=f'{OUT}/suivi_janvier.png')
         pg.get_by_label('Montant Téléphone').fill('30'); pg.get_by_role('button',name='Ajouter une dépense fixe').click(); pg.locator('input[aria-label="Nom"]:focus').fill('Assurance'); pg.get_by_label('Montant Assurance').fill('45')

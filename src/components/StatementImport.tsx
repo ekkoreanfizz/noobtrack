@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Check, FileText, AlertTriangle } from 'lucide-react';
 import type { AppState, RealOp } from '@/types';
 import { eur, uid } from '@/format';
