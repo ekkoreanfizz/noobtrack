@@ -73,7 +73,7 @@ export default function PerformanceTab({ state: all, onImport, onDividends, onOp
             <HeroBox label="Sur tes lignes" value={signed(latent)} tone={toneOf(latent)} title="Ce que valent tes lignes, moins ce que tu les as payées, frais compris">pas encore encaissé</HeroBox>
             {Math.abs(sold) > 0.5 && <HeroBox label="Sur tes ventes" value={signed(sold)} tone={toneOf(sold)} title="Prix de vente, moins les frais, moins ton prix de revient moyen">encaissé</HeroBox>}
             {(dividends > 0.5 || missing > 0) && <HeroBox label="Dividendes" value={signed(dividends)} tone={toneOf(dividends)} title="Tous les dividendes notés dans l’appli">
-              {missing ? <button type="button" onClick={onDividends} className="font-medium text-white hover:underline">{plural(missing, 'dividende')} à ajouter ›</button> : 'reçus'}</HeroBox>}
+              {missing ? <button type="button" onClick={onDividends} className="!whitespace-normal text-left font-medium text-white hover:underline" title={`${plural(missing, 'dividende')} à ajouter`}>{missing} à ajouter ›</button> : 'reçus'}</HeroBox>}
             {shownRate !== null && <HeroBox label={short ? 'Rendement' : 'Rendement par an'} tone={toneOf(shownRate * 10)} value={`${shownRate >= 0 ? '+' : '−'}${fr(Math.abs(shownRate), 1)}\u00a0%`}
               title={`Cours, dividendes et frais, en tenant compte de la date de chaque achat et de chaque vente. Une ligne que tu avais déjà en l’ajoutant compte à partir de ce jour-là.${contracts.length ? ` Sans ${contracts.map((e) => e.name).join(', ')}, qui n’a pas d’achats datés.` : ''}`}>depuis le {longDay(first)}</HeroBox>}
           </BandBoxes>
