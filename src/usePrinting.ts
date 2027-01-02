@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { flushSync } from 'react-dom';
 
-/** True while the page is printed: a chart then takes a fixed width (a responsive one keeps the screen's). */
+/** True while the page is printed (the Bilan then draws its sheets of paper). */
 export function usePrinting(): boolean {
   const [printing, setPrinting] = useState(false);
   useEffect(() => {

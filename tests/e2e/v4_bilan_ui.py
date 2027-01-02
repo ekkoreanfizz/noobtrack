@@ -20,8 +20,20 @@ with sync_playwright() as p:
     pg.get_by_role('tab',name='Année',exact=True).click(); pg.wait_for_timeout(800)
     t=norm(pg.inner_text('main')); res['année : mois par mois']='Patrimoine mois par mois' in t
     pg.locator('main').screenshot(path='out/bilan_annee.png')
-    pg.evaluate("window.dispatchEvent(new Event('beforeprint'))"); pg.emulate_media(media='print'); pg.wait_for_timeout(500)
-    res['impression : menu caché']=not pg.locator('aside').is_visible() and pg.get_by_text('D’où vient l’écart').is_visible()
-    sheets=len(re.findall(rb'/Type\s*/Page\b', pg.pdf(path='out/bilan.pdf', format='A4', print_background=True))); res['le PDF va jusqu’au bout, sur plusieurs feuilles']=sheets>1
+    def sheets(name):
+        raw=pg.pdf(path=f'out/{name}.pdf', prefer_css_page_size=True, print_background=True); pg.evaluate("window.dispatchEvent(new Event('beforeprint'))"); pg.emulate_media(media='print')
+        paper=pg.locator('.paper'); t=norm(paper.inner_text()); rings=paper.locator('svg circle[stroke-dasharray]').count()
+        seen=not pg.locator('aside').is_visible() and not pg.locator('main').is_visible() and paper.is_visible()
+        # Nothing cut: what a sheet holds is never taller than the sheet.
+        fits=pg.evaluate("[...document.querySelectorAll('.paper-sheet')].every(s=>s.firstElementChild.getBoundingClientRect().height<=s.getBoundingClientRect().height+1)")
+        pg.emulate_media(media='screen'); pg.evaluate("window.dispatchEvent(new Event('afterprint'))"); pg.locator('.paper').wait_for(state='detached')
+        return len(re.findall(rb'/Type\s*/Page\b', raw)), t, rings, seen, fits
+    n,t,rings,seen,fits=sheets('bilan_annee')
+    res['PDF de l’année : deux feuilles, rien de coupé']=n==2 and fits; res['PDF : ses feuilles seules, sans la page ni le menu']=seen
+    res['PDF de l’année : camemberts et mois par mois']=rings>=4 and all(x in t for x in ('Où est ton patrimoine','Où est parti ton argent cette année','D’où vient l’écart de l’année','2026, mois par mois'))
+    pg.get_by_role('tab',name='Mois',exact=True).click(); pg.get_by_text('D’où vient l’écart du mois').wait_for()
+    n,t,rings,seen,fits=sheets('bilan_mois'); res['PDF du mois : une feuille, rien de coupé']=n==1 and fits and seen
+    res['PDF du mois : mêmes chiffres que l’écran']='Bilan novembre 2026' in t and '+1 500 €' in t and rings>=4
+    pg.evaluate("window.print=()=>{window.__nom=document.title}"); pg.get_by_role('button',name='Télécharger en PDF').click(); res['fichier proposé au nom du mois']=pg.evaluate('window.__nom')=='Bilan novembre 2026'
     for k,v in res.items(): print('OK ' if v else 'KO ',k)
     print('erreurs',errs); b.close()

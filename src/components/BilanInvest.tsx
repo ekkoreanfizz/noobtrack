@@ -1,10 +1,6 @@
 import Loading from '@/components/Loading';
-import { useMemo } from 'react';
-import type { AppState } from '@/types';
-import { computePositions } from '@/positions';
-import { useYearLines } from '@/useYearLines';
+import type { BilanLines } from '@/useBilanInvest';
 import { dayFr, dayMonth } from '@/chartDates';
-import { realizedGains } from '@/realized';
 import { eur0, fr, isoLocal } from '@/format';
 import { DASH_FRAME } from '@/components/dashboard/DashCard';
 
@@ -13,21 +9,12 @@ const signed = (v: number) => `${v > 0.5 ? '+' : v < -0.5 ? '−' : ''}${eur0(Ma
 const tone = (v: number) => (v > 0 ? 'text-gain' : v < 0 ? 'text-accent-red' : 'text-ink');
 
 /** Bilan: how the investments did over the period, and the lines that moved most (purchases and sales included). */
-export default function BilanInvest({ state, from, to, result, dividends, fees, since }: {
-  state: AppState; from: string; to: string; result: { gain: number; pct: number | null } | null; dividends: number; fees: number;
+export default function BilanInvest({ lines, from, to, result, dividends, fees, since }: {
+  lines: BilanLines; from: string; to: string; result: { gain: number; pct: number | null } | null; dividends: number; fees: number;
   /** First day of the month or year: a sale is dated, it counts even before the day the record starts (`from`). */ since: string;
 }) {
-  const positions = useMemo(() => computePositions(state).filter((p) => p.qty > 0 && p.value > 0), [state]);
-  const moves = useYearLines(state, from, to);
-  // Gain of the sales of the period, line by line, against what was paid.
-  const sales = useMemo(() => {
-    const m = new Map<string, number>(), upTo = (keep: (d: string) => boolean) => realizedGains({ brokerOrders: state.brokerOrders.filter((o) => keep(o.date.slice(0, 10))) }).lines;
-    for (const l of upTo((d) => d <= to)) m.set(l.ticker, (m.get(l.ticker) ?? 0) + l.gain);
-    for (const l of upTo((d) => d < since)) m.set(l.ticker, (m.get(l.ticker) ?? 0) - l.gain);
-    return m;
-  }, [state.brokerOrders, since, to]);
-  const realized = [...sales.values()].reduce((s, v) => s + v, 0);
-  if (!positions.length) return null;
+  const { any, moves, sales, realized } = lines;
+  if (!any) return null;
   const over = to < isoLocal();
   const gain = result?.gain ?? null, pct = result?.pct ?? null;
   // A line that lost is never among the best, nor one that gained among the worst.

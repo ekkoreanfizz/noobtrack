@@ -18,6 +18,9 @@ import YearCards from '@/components/bilan/YearCards';
 import PageTabs from '@/components/PageTabs';
 import { markReportSeen, readAutomations, readyMonth } from '@/automations';
 import { usePrinting } from '@/usePrinting';
+import { useBilanInvest } from '@/useBilanInvest';
+import { yearRows } from '@/yearRows';
+import BilanPaper from '@/components/bilan/BilanPaper';
 import { storyYear } from '@/yearStory';
 
 /** 12 000 → « 12 k » on the axis; a plain space would send the « k » to a second line. */
@@ -39,8 +42,8 @@ function useYearView({ state, year: currentYear, stateFor }: Props, year: number
 
 type Tab = 'month' | 'year';
 
-/** Two cards side by side; a card alone takes the whole line. On paper, one under the other. */
-const PAIR = 'grid grid-cols-1 gap-4 lg:grid-cols-2 print:block print:space-y-4 print:!break-inside-auto [&>*]:min-w-0 [&>:only-child]:col-span-full';
+/** Two cards side by side; a card alone takes the whole line. */
+const PAIR = 'grid grid-cols-1 gap-4 lg:grid-cols-2 [&>*]:min-w-0 [&>:only-child]:col-span-full';
 
 /** The year on a wide window: three cards on a line, when there are three. */
 const TRIO = `${PAIR} min-[1800px]:has-[>:nth-child(3)]:grid-cols-[minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(0,1fr)]`;
@@ -88,18 +91,29 @@ function Period({ mode, tabs, ...props }: Props & { mode: 'month' | 'year'; tabs
   const invested = b.markets === null ? null : b.markets + b.dividends;
   const typing = all.length > 0 && snaps[0].date > all[0].date, startDay = snaps[0] ? dayFr(snaps[0].date) : '';
   // Net worth at the end of a month spent typing the accounts in: known, even without a change to show.
-  const endNet = b.endNet ?? all.filter((s) => s.date <= b.to).at(-1)?.total ?? null;
+  const last = (b.endNet !== null ? snaps : all).filter((s) => s.date <= b.to).sort((x, y) => x.date.localeCompare(y.date)).at(-1), endNet = b.endNet ?? last?.total ?? null;
   const title = mode === 'month' ? `${MONTHS[month][0].toUpperCase()}${MONTHS[month].slice(1)} ${year}` : `Année ${year}`;
   const lastMonth = year === today.getFullYear() ? today.getMonth() : 11;
   const card = DASH_FRAME;
+  const from = b.partialFrom ?? b.from, to = b.to;
+  const result = useMemo(() => {
+    const p0 = at(pf, new Date(new Date(`${from}T12:00:00Z`).getTime() - 864e5).toISOString().slice(0, 10)) ?? null;
+    return pf.length ? investReturn(state, pf, p0 && p0.date < from ? p0.date : from, to) : null;
+  }, [state, pf, from, to]);
+  const lines = useBilanInvest(state, from, to, b.from);
   const period = mode === 'month' ? 'sur le mois' : 'sur l’année';
 
+  // The name offered for the file is the title of the window.
+  const download = () => { const was = document.title; document.title = `Bilan ${title.replace('Année ', '').toLowerCase()}`; window.print(); document.title = was; };
+
   return (
-    <div className="bilan-print mx-auto flex max-w-page flex-col gap-6">
+    <div className="mx-auto flex max-w-page flex-col gap-6">
+      {printing && <BilanPaper b={b} prev={prev} prevName={MONTHS[prevYm.m]} days={snaps} title={title} year={mode === 'year' ? year : null} last={last} invest={lines} result={result}
+        monthly={(m) => computeBilan(view, snaps, year, m, today, pf)} rows={mode === 'year' ? yearRows(view, recorded, pf, year) : undefined} />}
       <div>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="font-display text-[22px] font-semibold text-ink">Bilan</h1>
-          <button onClick={() => window.print()} className="btn-primary no-print py-1.5 text-[13px]" title="Ouvre l’impression : choisis « Enregistrer au format PDF »"><Download size={15} /> Télécharger en PDF</button>
+          <button onClick={download} className="btn-primary no-print py-1.5 text-[13px]" title="Ouvre l’impression : choisis « Enregistrer au format PDF »"><Download size={15} /> Télécharger en PDF</button>
         </div>
         {tabs}
       </div>
@@ -135,12 +149,7 @@ function Period({ mode, tabs, ...props }: Props & { mode: 'month' | 'year'; tabs
       <div className={mode === 'year' ? TRIO : PAIR}>
       {b.posts.length > 0 && <PostsTable posts={b.posts} from={b.partialFrom ? shortDate(b.partialFrom) : `Au 1er ${MONTHS[mode === 'month' ? month : 0]}`} to={shortDate(b.to)} />}
 
-      {(() => {
-        const from = b.partialFrom ?? b.from;
-        const p0 = at(pf, new Date(new Date(`${from}T12:00:00Z`).getTime() - 864e5).toISOString().slice(0, 10)) ?? null;
-        const result = pf.length ? investReturn(state, pf, p0 && p0.date < from ? p0.date : from, b.to) : null;
-        return <BilanInvest state={state} from={from} to={b.to} result={result} since={b.from} dividends={b.dividends} fees={b.fees} />;
-      })()}
+      <BilanInvest lines={lines} from={from} to={b.to} result={result} since={b.from} dividends={b.dividends} fees={b.fees} />
       {mode === 'year' && <YearCards state={view} year={year} part="saving" />}
       </div>
 
@@ -149,16 +158,6 @@ function Period({ mode, tabs, ...props }: Props & { mode: 'month' | 'year'; tabs
         <section className={`${card} px-6 py-4`}>
           <h2 className="pb-1 text-[15px] font-semibold text-ink">Patrimoine mois par mois</h2>
           <div className="mt-2 h-[200px]">
-            {printing ? (
-              <BarChart width={565} height={200} data={b.months.map((m) => ({ ym: m.ym, mois: SHORT[Number(m.ym.slice(5)) - 1], ecart: m.change }))}>
-                <XAxis dataKey="mois" tick={{ fontSize: 11, fill: cc.muted }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fontSize: 11, fill: cc.muted }} axisLine={false} tickLine={false} width={56} tickFormatter={kilo} />
-                <Tooltip cursor={{ fill: 'rgb(var(--line) / 0.4)' }} content={chartTip({ value: (v) => signed(v), name: () => 'Écart du patrimoine', total: (r) => <TipLines sign lines={causes(String(r.ym))} /> })} />
-                <Bar dataKey="ecart" radius={[4, 4, 0, 0]} maxBarSize={36}>
-                  {b.months.map((m) => <Cell key={m.ym} fill={(m.change ?? 0) >= 0 ? 'rgb(var(--gain))' : 'rgb(var(--accent-red))'} />)}
-                </Bar>
-              </BarChart>
-            ) : (
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={b.months.map((m) => ({ ym: m.ym, mois: SHORT[Number(m.ym.slice(5)) - 1], ecart: m.change }))}>
                 <XAxis dataKey="mois" tick={{ fontSize: 11, fill: cc.muted }} axisLine={false} tickLine={false} />
@@ -169,7 +168,6 @@ function Period({ mode, tabs, ...props }: Props & { mode: 'month' | 'year'; tabs
                 </Bar>
               </BarChart>
             </ResponsiveContainer>
-            )}
           </div>
         </section>
       )}
