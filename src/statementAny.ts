@@ -10,6 +10,10 @@ const AMOUNT = /^([+\-−–]?)\s*(\d{1,3}(?:[ .\u00a0\u202f]\d{3})+|\d+),(\d{2}
 const MONTHS = ['JAN', 'FE', 'MAR', 'AV', 'MAI', 'JUIN', 'JUIL', 'AO', 'SEP', 'OCT', 'NOV', 'DEC'];
 const SAVINGS = /LIVRET|\bLDDS?\b|\bP\.?E\.?[AL]\b|\bCEL\b|COMPTE D.{0,2}EPARGNE|PLAN D.{0,2}EPARGNE/;
 const CURRENT = /COMPTE (DE |EN )?(COURANT|CHEQUES?|DEPOTS?|BANCAIRE)|COMPTE DE (CHEQUES?|DEPOTS?)/;
+/** A dated line is a balance only when its text begins with it: « REMBOURSEMENT SOLDE DE TOUT COMPTE » is an operation. */
+const BALANCE = /^(ANCIEN|NOUVEAU|VOTRE|DERNIER|LE) SOLDE\b|^SOLDE\b(?! DE (TOUT COMPTE|TOUTE?|CREDIT|PRET))/;
+/** Operations printed apart from the account: a savings account, or the detail of a card paid once a month. */
+const APART = /\bCARTE\b|DIFFERE/;
 const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').toUpperCase().trim();
 
 interface Day { d: number; m: number; y?: number; length: number }
@@ -31,6 +35,8 @@ function fullDate(s: string): string | undefined {
   return out;
 }
 
+/** Middle between the right edges of "Débit" and "Crédit", and which one is on the right. */
+interface Columns { mid: number; creditRight: boolean }
 interface Cell { x: number; x1: number; s: string }
 interface Row { page: number; x: number; day: Day | null; amounts: { x1: number; cents: number }[]; words: string; text: string; balance: boolean }
 
@@ -46,14 +52,14 @@ function cellsOf(line: TextPiece[], gap: number): Cell[] {
 
 function rowsOf(lines: { page: number; line: TextPiece[] }[], gap: number) {
   const rows: Row[] = [];
-  /** Middle between the right edges of "Débit" and "Crédit", for each page; a page without headings keeps the previous one. */
-  const split = new Map<number, number>();
-  let last: number | undefined;
+  /** The columns of each page; a page without headings keeps the previous ones. */
+  const split = new Map<number, Columns>();
+  let last: Columns | undefined;
   for (const { page, line } of lines) {
     const cells = cellsOf(line, gap);
     const head = (re: RegExp) => cells.find((c) => re.test(plain(c.s)));
     const debit = head(/^DEBITS?\b/), credit = head(/^CREDITS?\b/);
-    if (debit && credit && debit !== credit) last = (debit.x1 + credit.x1) / 2;
+    if (debit && credit && debit !== credit) last = { mid: (debit.x1 + credit.x1) / 2, creditRight: credit.x1 > debit.x1 };
     if (last !== undefined) split.set(page, last);
     const day = cells[0].x < 130 ? dayAt(cells[0].s) : null;
     const amounts: Row['amounts'] = [], words: string[] = [];
@@ -67,7 +73,7 @@ function rowsOf(lines: { page: number; line: TextPiece[] }[], gap: number) {
       if (s) words.push(s);
     });
     const text = cells.map((c) => c.s).join(' ');
-    rows.push({ page, x: cells[0].x, day, amounts, words: words.join(' '), text, balance: /\bSOLDE\b/.test(plain(text)) });
+    rows.push({ page, x: cells[0].x, day, amounts, words: words.join(' '), text, balance: day ? BALANCE.test(plain(words.join(' '))) : /\bSOLDE\b/.test(plain(text)) });
   }
   return { rows, split };
 }
@@ -86,23 +92,32 @@ export function readAnyStatement(pieces: TextPiece[]): Statement | null {
   let savings = false;
   for (const gap of [1.5, 4, 8, 0.3]) {
     const { rows, split } = rowsOf(lines, gap);
+    // Kind of the part each line belongs to, from the last title above it.
+    let apart = false;
+    const aside = rows.map((r) => {
+      const t = r.day || (r.amounts.length && !r.balance) ? '' : plain(r.text);
+      if (CURRENT.test(t)) apart = false; else if (SAVINGS.test(t) || APART.test(t)) apart = true;
+      return apart;
+    });
     const balances = rows.flatMap((r, i) => (r.balance && r.amounts.length ? [i] : []));
     for (const columns of [true, false]) {
       const value = (r: Row): number | null => {
         const a = columns ? r.amounts[0] : r.amounts[r.amounts.length - 1];
-        const mid = split.get(r.page);
-        if (columns && mid === undefined) return null;
+        const cols = split.get(r.page);
+        if (columns && !cols) return null;
         const t = r.balance ? plain(r.text) : '';
         if (/DEBITEUR/.test(t)) return -Math.abs(a.cents);
         if (/CREDITEUR/.test(t)) return Math.abs(a.cents);
-        return columns ? (a.x1 > mid! ? 1 : -1) * Math.abs(a.cents) : a.cents;
+        return columns ? ((a.x1 > cols!.mid) === cols!.creditRight ? 1 : -1) * Math.abs(a.cents) : a.cents;
       };
       // Balances printed in a summary can be far from the columns: then their own sign counts.
       const sides = (r: Row) => [...new Set([value(r), r.amounts[r.amounts.length - 1].cents])].filter((v) => v !== null);
       for (let i = 0; i < balances.length; i++) for (let j = i + 1; j < balances.length; j++) {
         const a = balances[i], b = balances[j];
         for (const [from, to, before] of [[a + 1, b, i ? balances[i - 1] + 1 : 0], [0, rows.length, 0]]) {
-          const title = plain(rows.slice(before, a + 1).filter((r) => !r.day || r.balance).map((r) => r.text).join(' '));
+          // An operation of the account left outside: the two balances found are not those of the whole statement.
+          if (rows.some((r, k) => (k < from || k >= to) && r.day && r.amounts.length && !r.balance && !aside[k])) continue;
+          const title = plain(rows.slice(before, a + 1).filter((r) => r.balance || (!r.day && !r.amounts.length)).map((r) => r.text).join(' '));
           const ops = rows.slice(from, to).flatMap((row, k) => (row.day && row.amounts.length && from + k !== a && from + k !== b ? [{ row, cents: value(row), at: from + k }] : []));
           for (const kept of ops.some((o) => o.row.balance) ? [ops.filter((o) => !o.row.balance), ops] : [ops]) {
             if (!kept.length || (best && kept.length <= best.ops.length) || kept.some((o) => o.cents === null)) continue;

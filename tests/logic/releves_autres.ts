@@ -28,10 +28,18 @@ ok('un centime d’écart : non lu', sum(sheet('1 704,61')) === 'non lu');
 ok('une opération effacée : non lu', sum(sheet().filter((p) => !/45,30/.test(p.str))) === 'non lu');
 const signed: Say = { day: (d) => `${d.replace('.', '/')}/26`, out: (v) => R(540, `- ${v} €`), in: (v) => R(540, `+ ${v} €`) };
 ok('une colonne de montants signés', sum(pg([[[40, 'Solde initial au 31/10/2026'], R(540, '1 000,00 €')], ...ops(signed), [[40, 'Solde final au 30/11/2026'], R(540, '1 704,60 €')]])) === good);
+ok('crédit à gauche, débit à droite', sum(pg([[[40, 'Date'], R(450, 'Crédit'), R(540, 'Débit')], [[140, 'Ancien solde créditeur au 31.10.2026'], R(450, '1 000,00')], ...ops({ out: (v) => R(540, v), in: (v) => R(450, v) }), [[140, 'Nouveau solde créditeur au 30.11.2026'], R(450, '1 704,60')]])) === good);
 ok('dates en lettres', sum(sheet('1 704,60', { day: (d) => `${d.slice(0, 2)} nov.` })) === good);
 const run = ['954,70', '2 954,70', '', '1 704,60'];
 ok('solde après chaque ligne', sum(pg([[[40, 'Date'], R(380, 'Débit'), R(450, 'Crédit'), R(540, 'Solde')], [[140, 'Solde précédent au 31/10/2026'], R(540, '1 000,00')], ...ops({ out: (v) => R(380, v), in: (v) => R(450, v) }).map((r, i): Cell[] => (run[i] ? [...r, R(540, run[i])] : r)), [[140, 'Solde final au 30/11/2026'], R(540, '1 704,60')]])) === good);
 ok('soldes imprimés en haut seulement', sum(pg([[[40, 'Solde initial au 31/10/2026'], R(300, '1 000,00')], [[40, 'Solde final au 30/11/2026'], R(300, '1 704,60')], head, ...ops()])) === good);
+// Une ligne « solde de tout compte » suivie du solde courant ressemble à un solde de début : tout est lu, ou rien.
+const trap = (amount: string) => pg([[[40, 'Date'], R(380, 'Débit'), R(450, 'Crédit'), R(540, 'Solde')], [[140, 'Solde précédent au 31/10/2026'], R(540, '100,00')], [[40, '02/11'], [140, 'CARTE A'], R(380, amount), R(540, '90,00')],
+  [[40, '03/11'], [140, 'REMBOURSEMENT SOLDE DE TOUT COMPTE'], R(450, '50,00'), R(540, '140,00')], [[40, '04/11'], [140, 'CARTE B'], R(380, '20,00'), R(540, '120,00')], [[40, '05/11'], [140, 'CARTE C'], R(380, '20,00'), R(540, '100,00')], [[140, 'Solde final au 30/11/2026'], R(540, '100,00')]]);
+ok('« solde de tout compte » est une opération', readAnyStatement(trap('10,00'))?.ops.length === 4 && readAnyStatement(trap('11,00')) === null);
+const pages = (first: string) => pg([head, [[140, 'Ancien solde au 31.10.2026'], R(540, '100,00')], [[40, '02.11'], [140, 'CARTE A'], R(450, first)], [[140, 'Solde à reporter'], R(540, '90,00')], [[40, '03.11'], [140, 'CARTE B'], R(450, '20,00')], [[140, 'Nouveau solde au 30.11.2026'], R(540, '70,00')]]);
+ok('solde en bas de page : jamais la moitié d’un relevé', readAnyStatement(pages('10,00'))?.ops.length === 2 && readAnyStatement(pages('11,00')) === null);
+ok('livret dans le même relevé : laissé de côté', readAnyStatement([...sheet(), ...pg([[[40, 'LIVRET A N° 1']], [[140, 'Ancien solde au 31.10.2026'], R(540, '5,00')], [[40, '03.11'], [140, 'VIR'], R(540, '5,00')], [[140, 'Nouveau solde au 30.11.2026'], R(540, '10,00')]], 2)])?.ops.length === 3);
 ok('relevé à cheval sur deux années', readAnyStatement(pg([head, [[140, 'Ancien solde au 15.12.2026'], R(540, '100,00')], [[40, '28.12'], [140, 'CARTE A'], R(450, '10,00')], [[40, '03.01'], [140, 'CARTE B'], R(450, '20,00')], [[140, 'Nouveau solde au 15.01.2027'], R(540, '70,00')]]))?.ops.map((x) => x.date).join() === '2026-12-28,2027-01-03');
 ok('aucune année imprimée : non lu', sum(sheet().map((p) => ({ ...p, str: p.str.replace('.2026', '') }))) === 'non lu');
 const livret = sheet().map((p) => ({ ...p, str: p.str.replace('COMPTE COURANT', 'LIVRET A') }));
