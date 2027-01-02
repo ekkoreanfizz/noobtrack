@@ -1,4 +1,5 @@
 /** Scores of large companies (scores.json) and the day's news (actualite.json), checked before being shown. */
+import { isoLocal } from '@/format';
 
 export interface Source { text: string; source: string; url: string }
 /** `read`: the day it was last checked. `next`: what to watch, with its date when known. */
@@ -16,7 +17,9 @@ export type Trend = -1 | 0 | 1;
 export interface IndexTrend { name: string; place: string; short: Trend; mid: Trend; long: Trend }
 export interface NewsItem extends Source { title: string }
 /** `time`: « 9 h 52 », when it was written, if the file says it. */
-export interface DayNews { date: string; time: string | null; title: string; summary: string; day: NewsItem[]; background: NewsItem[]; indices: IndexTrend[] }
+export interface NewsEdition { date: string; time: string | null; title: string; summary: string; day: NewsItem[] }
+/** The last news written, and `other`, the one before it: the morning's beside the evening's. Null in a file that does not say it. No news in `day`: nothing new since the one before, its summary says it. */
+export interface DayNews extends NewsEdition { background: NewsItem[]; indices: IndexTrend[]; other: NewsEdition | null }
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const str = (v: unknown): v is string => typeof v === 'string';
@@ -56,10 +59,34 @@ export function parseScores(json: unknown): Scores | null {
 const news = (v: unknown): NewsItem[] => rows(v).flatMap(([title, text, source, url]) => (str(title) && str(text) && str(source) && web(url) ? [{ title, text, source, url }] : []));
 const trend = (v: unknown): v is Trend => v === -1 || v === 0 || v === 1;
 
+function parseEdition(json: unknown): NewsEdition | null {
+  const j = json as { date?: unknown; heure?: unknown; titre?: unknown; resume?: unknown; jour?: unknown } | null | undefined;
+  if (!j || !str(j.date) || !DATE.test(j.date) || !str(j.titre) || !str(j.resume)) return null;
+  return { date: j.date, time: str(j.heure) && /^\d{1,2} h \d{2}$/.test(j.heure) ? j.heure : null, title: j.titre, summary: j.resume, day: news(j.jour) };
+}
+/** Written before 14 h: the morning's. Without its hour, the evening's (the only one written at first). */
+export const isMorning = (e: NewsEdition) => e.time !== null && parseInt(e.time, 10) < 14;
+/** « Ce matin », « Hier soir », « Vendredi soir »: which news it is, seen from `today`. */
+export function editionName(e: NewsEdition, today: string): string {
+  const days = Math.round((Date.parse(today) - Date.parse(e.date)) / 86400000), part = isMorning(e) ? 'matin' : 'soir';
+  if (days <= 0) return `Ce ${part}`;
+  if (days === 1) return `Hier ${part}`;
+  const day = new Date(`${e.date}T12:00:00`).toLocaleDateString('fr-FR', days < 7 ? { weekday: 'long' } : { day: 'numeric', month: 'long' });
+  return `${day[0].toUpperCase()}${day.slice(1)} ${part}`;
+}
+
+/** What to say when nothing was written today yet: never « rien de nouveau », which only the one who looked can say. */
+export function newsNote(last: NewsEdition, now: Date): string | null {
+  if (last.date >= isoLocal(now)) return null;
+  return now.getHours() < 11 ? 'L’actualité de ce matin est écrite vers 10 h. En attendant, voici la dernière.' : 'Aucune actualité n’a été écrite ce matin. Voici la dernière.';
+}
+
 export function parseDayNews(json: unknown): DayNews | null {
-  const j = json as { v?: number; date?: unknown; heure?: unknown; titre?: unknown; resume?: unknown; jour?: unknown; fond?: unknown; indices?: unknown } | null;
-  if (j?.v !== 1 || !str(j.date) || !DATE.test(j.date) || !str(j.titre) || !str(j.resume)) return null;
-  return { date: j.date, time: str(j.heure) && /^\d{1,2} h \d{2}$/.test(j.heure) ? j.heure : null, title: j.titre, summary: j.resume, day: news(j.jour), background: news(j.fond),
+  const j = json as { v?: number; fond?: unknown; indices?: unknown; autre?: unknown } | null;
+  const last = j?.v === 1 ? parseEdition(j) : null;
+  if (!j || !last) return null;
+  const other = parseEdition(j.autre);
+  return { ...last, other: other && isMorning(other) !== isMorning(last) ? other : null, background: news(j.fond),
     indices: rows(j.indices).flatMap(([name, place, short, mid, long]) => (str(name) && str(place) && trend(short) && trend(mid) && trend(long) ? [{ name, place, short, mid, long }] : [])) };
 }
 

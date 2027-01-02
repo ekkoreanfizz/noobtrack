@@ -3,7 +3,6 @@ import { useState, type ReactNode } from 'react';
 import { useScores } from '@/useScores';
 import { SCORE_HELP, companyPhrases, lostOn, partsOf, shortVerdict, type CompanyScore, type ScoreKey, type Source } from '@/scores';
 import { ScoreBar, ScoreRing } from '@/components/scores/ScoreMarks';
-import Help from '@/components/analysis/Help';
 
 type Part = 'score' | 'move';
 const SHOWN: ScoreKey[] = ['basics', 'growth', 'price', 'short'];
@@ -19,12 +18,16 @@ export function useScore(symbol: string | null): CompanyScore | null {
   return (symbol && data?.list.find((x) => x.symbol === symbol.toUpperCase())) || null;
 }
 
-/** Top of the sheet: the score and one sentence. The price and the chart are said by their own tabs. */
-export function ScoreLine({ score }: { score: CompanyScore }) {
+/** Top of the sheet: the score and one sentence. A click on it, « ? » included, opens « Entreprise », where the score is explained. The price and the chart are said by their own tabs. */
+export function ScoreLine({ score, onWhy }: { score: CompanyScore; onWhy: () => void }) {
   return (
-    <section aria-label="Note de l’entreprise" className="flex min-w-[205px] max-w-[400px] shrink-[100] items-center gap-2">
-      <ScoreRing value={score.global} size={38} label="Note générale" />
-      <p className="font-display text-[15px] font-semibold leading-tight text-ink">{shortVerdict(score.verdict)}<Help text={SCORE_HELP.global} /></p>
+    <section aria-label="Note de l’entreprise" className="flex min-w-[205px] max-w-[400px] shrink-[100]">
+      <button type="button" onClick={onWhy} aria-label={`Pourquoi cette note, ${score.global} sur 100`} title={`Voir pourquoi cette note, dans l’onglet « Entreprise ».\n${SCORE_HELP.global}`}
+        className="group -mx-1 flex items-center gap-2 rounded-xl px-1 py-0.5 text-left hover:bg-bg-hover">
+        <ScoreRing value={score.global} size={38} label="Note générale" />
+        <span className="font-display text-[15px] font-semibold leading-tight text-ink">{shortVerdict(score.verdict)}
+          <span aria-hidden="true" className="ml-1.5 inline-grid h-5 w-5 place-items-center rounded-full border border-line-strong/70 align-[1px] font-sans text-[12px] font-medium leading-none text-ink-muted group-hover:border-brand group-hover:bg-brand group-hover:text-on-brand">?</span></span>
+      </button>
     </section>
   );
 }

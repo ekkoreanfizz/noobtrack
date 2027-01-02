@@ -1,4 +1,4 @@
-import { companyPhrases, findCompanies, parseDayNews, parseScores, shortVerdict, toneOf, type Filter, lostOn, partsOf } from '@/scores';
+import { companyPhrases, editionName, isMorning, newsNote, findCompanies, parseDayNews, parseScores, shortVerdict, toneOf, type Filter, lostOn, partsOf } from '@/scores';
 import { bestOf, columnsOf, peersTitle, rankOf, type PeerRow } from '@/peerFigures';
 import { tradeOf } from '@/trades';
 import { figuresOf } from '../../server/compare';
@@ -28,6 +28,12 @@ ok('couleurs : 67 et 34', [67, 66, 34, 33, null].map(toneOf).join() === 'good,mi
 const n = parseDayNews({ v: 1, date: '2026-12-24', titre: 'T', resume: 'R', jour: [['A', 'b', 'S', 'https://a.fr'], ['A', 'b', 'S', 'http://a.fr']], fond: [], indices: [['CAC 40', 'France', 1, 0, -1], ['X', 'Y', 2, 0, 0]] })!;
 ok('actualité : lien non sûr et tendance inconnue écartés', n.day.length === 1 && n.indices.length === 1 && n.indices[0].long === -1);
 ok('actualité : heure facultative, écartée si elle est mal écrite', n.time === null && parseDayNews({ v: 1, date: '2026-12-28', heure: '9 h 52', titre: 'T', resume: 'R' })!.time === '9 h 52' && parseDayNews({ v: 1, date: '2026-12-28', heure: '<b>', titre: 'T', resume: 'R' })!.time === null);
+const ed = (date: string, heure?: string) => ({ date, heure, titre: 'T', resume: 'R', jour: [['A', 'b', 'S', 'https://a.fr']] });
+const two = parseDayNews({ v: 1, ...ed('2026-12-31', '22 h 49'), autre: ed('2026-12-31', '9 h 53') })!;
+ok('actualité : le matin gardé à côté du soir', two.other?.time === '9 h 53' && isMorning(two.other) && !isMorning(two));
+ok('actualité : pas deux fois le soir ; un matin sans rien de nouveau reste', parseDayNews({ v: 1, ...ed('2026-12-31', '22 h 49'), autre: ed('2026-12-30', '22 h 49') })!.other === null && parseDayNews({ v: 1, ...ed('2026-12-31', '22 h 49'), autre: { ...ed('2026-12-31', '9 h 53'), jour: [] } })!.other?.day.length === 0 && n.other === null);
+ok('actualité : noms des éditions', [['2026-12-31', 'Ce soir'], ['2027-01-01', 'Hier soir'], ['2027-01-02', 'Jeudi soir'], ['2027-01-20', '31 décembre soir']].every(([d, w]) => editionName(two, d) === w) && editionName(two.other!, '2026-12-31') === 'Ce matin');
+ok('actualité : rien d’écrit aujourd’hui → dit, sans dire « rien de nouveau »', newsNote(two, new Date(2026, 11, 31, 23)) === null && newsNote(two, new Date(2027, 0, 2, 9))!.includes('vers 10 h') && newsNote(two, new Date(2027, 0, 2, 12))!.startsWith('Aucune actualité'));
 ok('actualité : fichier inattendu → rien', parseDayNews({ v: 1, date: 'hier', titre: 'T', resume: 'R' }) === null);
 ok('phrase du haut : ni prix ni graphique', shortVerdict('Fondamentaux solides, bonne croissance, prix moyen face à ses gains et cours sous sa moyenne de 10 mois.') === 'Fondamentaux solides, bonne croissance.');
 ok('phrase du haut : société financière et perte', shortVerdict('Fondamentaux fragiles, elle vient de perdre de l\'argent. C\'est une société financière : son cash et sa dette ne se lisent pas comme ceux des autres, donc la note regarde surtout ce qu\'elle gagne.') === 'Fondamentaux fragiles, elle vient de perdre de l\'argent.');

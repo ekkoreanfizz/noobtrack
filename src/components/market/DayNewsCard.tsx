@@ -1,10 +1,10 @@
-import { FIRST } from '@/format';
+import { FIRST, isoLocal } from '@/format';
 import { useState } from 'react';
 import Unfold from '@/components/Unfold';
 import Loading from '@/components/Loading';
 import { DASH_FRAME, DashTitle } from '@/components/dashboard/DashCard';
 import { MARKET_INDICES } from '@/marketIndices';
-import type { NewsItem, Trend } from '@/scores';
+import { editionName, isMorning, newsNote, type NewsItem, type Trend } from '@/scores';
 import { useDayNews } from '@/useScores';
 
 const FRAME = `${DASH_FRAME} px-6 py-4`;
@@ -23,19 +23,30 @@ function Items({ items }: { items: NewsItem[] }) {
   );
 }
 
-/** « L’actualité du jour »: written each evening, and each weekday morning, from sources that are named and linked (actualite.json). */
+/** « L’actualité du jour »: written each morning and each evening, from sources that are named and linked (actualite.json). Opens on the last one; the one before is a click away. */
 export function DayNewsCard() {
   const { data, failed, retry } = useDayNews();
   const [more, setMore] = useState(false);
+  const [before, setBefore] = useState(false);
+  const other = data?.other ?? null, shown = before && other ? other : data;
+  const note = data && newsNote(data, new Date());
+  const both = data && other ? (`${data.date}${isMorning(data) ? 0 : 1}` > `${other.date}${isMorning(other) ? 0 : 1}` ? [other, data] : [data, other]) : [];
   return (
     <section className={FRAME} aria-label="L’actualité du jour">
-      <DashTitle title="L’actualité du jour" right={data && <span className="text-xs text-ink-muted">écrite le {longDay(data.date)}{data.time && ` à ${data.time}`}</span>} />
-      {!data ? (failed
+      <DashTitle title="L’actualité du jour" right={shown && <span className="text-xs text-ink-muted">écrite le {longDay(shown.date)}{shown.time && ` à ${shown.time}`}</span>} />
+      {both.length > 0 && (
+        <div role="group" aria-label="Quelle actualité" className="mt-3 inline-flex gap-1 rounded-full bg-bg-hover p-[3px]">
+          {both.map((e) => <button key={e.date + e.time} type="button" aria-pressed={e === shown} onClick={() => setBefore(e === other)}
+            className={`rounded-full px-3.5 py-1 text-[13px] font-medium ${e === shown ? 'bg-brand text-on-brand' : 'text-ink-muted hover:text-ink'}`}>{editionName(e, isoLocal(new Date()))}</button>)}
+        </div>
+      )}
+      {!data || !shown ? (failed
         ? <p className="mt-3 text-[13px] text-ink-muted">L’actualité n’a pas pu être lue (connexion). <button type="button" onClick={retry} className="font-medium text-brand hover:underline">Réessayer</button></p>
         : <Loading text="Lecture de l’actualité…" className="mt-3" />) : (
         <>
-          <p className="mt-3 text-[13.5px] text-ink"><b className="font-medium">{data.title}.</b> {data.summary}</p>
-          <Items items={data.day} />
+          {note && <p className="mt-3 text-[13px] text-ink-muted">{note}</p>}
+          <p className="mt-3 text-[13.5px] text-ink"><b className="font-medium">{shown.title}.</b> {shown.summary}</p>
+          <Items items={shown.day} />
           {data.background.length > 0 && <button type="button" aria-expanded={more} onClick={() => setMore((v) => !v)} className="mt-3 text-[13px] font-medium text-brand hover:underline">{more ? 'Masquer' : 'Voir'} ce qui pèse en ce moment</button>}
           {more && <Items items={data.background} />}
         </>

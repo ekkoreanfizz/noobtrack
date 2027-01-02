@@ -11,7 +11,7 @@ P=['Fondamentaux solides.','Les ventes montent.','La dette est lourde.']
 T=[['SGO.PA','Saint-Gobain','France','Industrie',61,70,40,72,55,64,0,[1],[2],[],[['Hausse après les ventes.','Journal','https://exemple.fr/a']],['2026-12-25','Des vitres.',[['Un plus.','Journal','https://exemple.fr/a']],[['Un moins.','Journal','https://exemple.fr/a']],['2027-02-18','Ses résultats.']]],['ACME','Acme','États-Unis','Technologie',88,90,80,95,85,70,0,[1],[],[],[]]]
 T+=[[f'T{i}',f'Société {i}','Japon','Finance',50-i,50,50,50,50,50,0,[],[],[],[]] for i in range(40)]
 S=json.load(open(N+'/scores.json')) if N else {'v':1,'date':'2026-12-24','phrases':P,'titres':T}
-A=json.load(open(N+'/actualite.json')) if N else {'v':1,'date':'2026-12-24','titre':'Titre du jour','resume':'Résumé.','jour':[['Première nouvelle','Texte.','Journal','https://exemple.fr/b']],'fond':[['Taux','Texte.','Journal','https://exemple.fr/c']],'indices':[['CAC 40','France',1,1,0],['KOSPI','Corée du Sud',1,0,-1]]}
+A=json.load(open(N+'/actualite.json')) if N else {'v':1,'date':'2026-12-24','heure':'22 h 48','autre':{'date':'2026-12-24','heure':'9 h 53','titre':'Titre du matin','resume':'Résumé.','jour':[['Nouvelle du matin','Texte.','Journal','https://exemple.fr/m']]},'titre':'Titre du jour','resume':'Résumé.','jour':[['Première nouvelle','Texte.','Journal','https://exemple.fr/b']],'fond':[['Taux','Texte.','Journal','https://exemple.fr/c']],'indices':[['CAC 40','France',1,1,0],['KOSPI','Corée du Sud',1,0,-1]]}
 with sync_playwright() as p:
     br=p.chromium.launch(executable_path=CHROME,args=['--no-sandbox'])
     pg=br.new_page(viewport={'width':1440,'height':1000}); pg.on('pageerror',lambda e: errs.append(str(e)[:300])); pg.set_default_timeout(8000)
@@ -33,6 +33,9 @@ with sync_playwright() as p:
     res['source en lien']=a.get_by_role('link').first.get_attribute('href')==A['jour'][0][3]
     a.get_by_role('button',name='Voir ce qui pèse').click(); res['fond déplié']=A['fond'][0][0] in a.inner_text()
     a.get_by_role('button',name='Masquer').click()
+    if 'autre' in A:
+        sw=a.get_by_role('group',name='Quelle actualité').get_by_role('button'); res['actualité : le matin puis le soir, ouverte sur le soir']=sw.count()==2 and 'matin' in sw.first.inner_text() and sw.last.get_attribute('aria-pressed')=='true'
+        shot('actualite-soir'); sw.first.click(); res['actualité du matin affichée']=A['autre']['jour'][0][0] in a.inner_text() and A['autre']['heure'] in a.inner_text() and A['jour'][0][0] not in a.inner_text(); shot('actualite-matin'); sw.last.click()
     card('La tendance des indices').get_by_role('button',name='Voir').click(); pg.wait_for_timeout(400)
     res['tendances des indices']='CAC 40' in card('La tendance des indices').inner_text() and card('La tendance des indices').get_by_role('row').count()==len(A['indices'])+1
     shot('marche'); res['marché : pas de débordement']=not side()
@@ -48,7 +51,7 @@ with sync_playwright() as p:
     n=card('Note de l’entreprise'); res['fiche : la note et une phrase']=n.count()==1 and 'Fondamentaux solides' in n.inner_text() and 'prix' not in n.inner_text()
     tl=pg.get_by_role('tablist',name='La fiche'); res['fiche : un avis par onglet']=all(x in tl.inner_text() for x in ('Cours','Entreprise','Prix')) and (bool(N) or 'Solide' in tl.inner_text())
     e=card('Pour et contre'); res['pour et contre : pas en haut de la fiche']=e.count()==0; shot('fiche')
-    tl.get_by_role('tab',name='Entreprise').click(); pg.wait_for_timeout(500)
+    n.get_by_role('button',name='Pourquoi cette note').click(); pg.wait_for_timeout(500); res['le « ? » ouvre « Entreprise »']=tl.get_by_role('tab',name='Entreprise').get_attribute('aria-selected')=='true'
     res['Entreprise : pour, contre, à surveiller']=all(t in e.inner_text() for t in ('Pour','Contre','À surveiller','Relue le 25 décembre 2026')); shot('entreprise')
     w=card('Pourquoi cette note').inner_text(); res['la note : points par partie, qui font le total']=bool(N) or ('61 sur 100' in w and sum(int(x) for x in re.findall(r'(\d+) sur (?:40|20)\b',w))==61); e.get_by_role('button',name='Comment la note est faite').click(); res['la note : ses parties']='Élan du mois' in e.inner_text() and 'Court terme' not in e.inner_text()
     e.get_by_role('button',name='Pourquoi ça bouge').click(); res['fiche : causes']='Causes probables' in e.inner_text()

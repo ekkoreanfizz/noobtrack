@@ -68,7 +68,7 @@ with sync_playwright() as p:
     pg.keyboard.press('Escape'); pg.wait_for_timeout(500); res['Échap encore : fiche fermée']=dlg.count()==0
     # La liste est aussi à côté d'un titre suivi, et passe des titres suivis à ceux qu'on a.
     pg.evaluate("localStorage.setItem('noobtrack-watchlist',JSON.stringify([{symbol:'AI.PA',name:'Air Exemple',type:'Action',added:'2026-12-01'}]));localStorage.setItem('noobtrack-colonne-titres','1')"); pg.reload(); pg.wait_for_timeout(1200)
-    pg.get_by_role('button',name='Mes titres').first.click(); pg.wait_for_timeout(1000); res['page : la colonne remplace les onglets']=liste.count()==1 and pg.get_by_role('tab',name='Watchlist').count()==0 and liste.get_by_role('combobox').count()==1; liste.get_by_role('button',name='Watchlist').click(); pg.wait_for_timeout(1000)
+    pg.get_by_role('button',name='Mes titres').first.click(); pg.wait_for_timeout(1000); res['page : la colonne remplace les onglets']=liste.count()==1 and pg.get_by_role('tab',name='Watchlist').count()==0 and liste.get_by_role('combobox').count()==0; liste.get_by_role('button',name='Watchlist').click(); pg.wait_for_timeout(1000)
     pg.get_by_role('region',name='Ma watchlist').locator('button[title^="Ouvrir la fiche de"]').first.click(); pg.wait_for_timeout(1200)
     suivi=liste.get_by_role('region',name='Watchlist'); res['titre suivi : liste ouverte, gardée après rechargement']=nom()=='Air Exemple' and suivi.locator('[aria-current]').inner_text().startswith('Air Exemple')
     pg.evaluate("document.querySelector('[role=dialog]').dataset.meme='1'"); titres.nth(1).click(); pg.wait_for_timeout(1200)
