@@ -23,19 +23,6 @@ export function NumberField({ label, hint, help, value, unit, onChange }: { labe
     </label>
   );
 }
-/** Several short numbers on one line, such as the three returns. */
-export function NumberRow({ label, hint, help, unit, fields }: { help?: string; label: string; hint?: ReactNode; unit: string; fields: { key: string; label: string; value: number; onChange: (v: number | undefined) => void }[] }) {
-  return (
-    <div className="flex items-center justify-between gap-4 border-b-[1.5px] border-line-soft py-2 last:border-0">
-      <span className="text-[14px] text-ink">{label}{help && <Help text={help} />}{hint && <span className="block text-[12.5px] text-ink-muted">{hint}</span>}</span>
-      <span className="flex shrink-0 items-center gap-2">{fields.map((f) => <SmallNumber key={f.key} label={f.label} value={f.value} onChange={f.onChange} />)}<span className="text-[12.5px] text-ink-muted">{unit}</span></span>
-    </div>
-  );
-}
-function SmallNumber({ label, value, onChange }: { label: string; value: number; onChange: (v: number | undefined) => void }) {
-  const [text, setText] = useState(str(value));
-  return <input inputMode="decimal" aria-label={label} title={label} value={text} onChange={(e) => { setText(e.target.value); onChange(toNum(e.target.value)); }} className="input-base num w-14 px-2 text-center" />;
-}
 export function Choice<T extends string | number>({ label, options, value, onPick }: { label: string; options: { id: T; label: string }[]; value: T | undefined; onPick: (v: T) => void }) {
   return (
     <div role="group" aria-label={label} className="border-b-[1.5px] border-line-soft py-2 last:border-0">

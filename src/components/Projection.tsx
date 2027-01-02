@@ -106,7 +106,7 @@ export default function Projection({ state, set, title = 'Projection' }: { title
             <input inputMode="numeric" value={saved.age ?? ''} onChange={(e) => setSaved({ ...saved, age: e.target.value.replace(/\D/g, '').slice(0, 2) })} placeholder="—" className="input-base num w-full text-right" /></label>
           <label className="block" title="L’horizon va jusqu’à cet âge"><span className="mb-1 block text-xs text-ink-muted">Jusqu’à quel âge</span>
             <input inputMode="numeric" disabled={age === null} value={saved.target ?? ''} onChange={(e) => setSaved({ ...saved, target: e.target.value.replace(/\D/g, '').slice(0, 3) })} placeholder={age === null ? 'âge d’abord' : '60'} className="input-base num w-full text-right disabled:opacity-50" /></label>
-          <p className="col-span-3 text-xs text-ink-muted">Les rendements et l’inflation sont les mêmes que dans l’onglet Retraite d’Avenir.</p>
+          <p className="col-span-3 text-xs text-ink-muted">Le rendement moyen et l’inflation sont ceux de l’onglet Retraite d’Avenir.</p>
           {(saved.start !== undefined || saved.monthly !== undefined) && (
             <button onClick={() => setSaved({ ...saved, start: undefined, monthly: undefined })} className="col-span-3 text-left text-xs font-medium text-brand hover:underline">Reprendre mes chiffres actuels (comptes et budget)</button>
           )}

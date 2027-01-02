@@ -1,17 +1,32 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
+import Help from '@/components/analysis/Help';
 import type { AppState, RetirementPlan } from '@/types';
-import { ageNow, assumptions, RETIREMENT_DEFAULTS, retirementOf, retirementAccounts, savedParts, SCENARIOS, withRate, type ScenarioKey } from '@/retirement';
+import { ageNow, assumptions, RETIREMENT_DEFAULTS, retirementOf, retirementAccounts, savedParts, withRate } from '@/retirement';
 import { eur0, fr, plural } from '@/format';
 import { BAND_CLASS } from '@/components/market/SessionBand';
 import { DashCard, DashTitle } from '@/components/dashboard/DashCard';
-import { Answer, NumberField, NumberRow, str } from '@/components/future/fields';
+import { Answer, NumberField, str, toNum } from '@/components/future/fields';
 import SavingsCurve from '@/components/future/SavingsCurve';
 
-const pctText = (v: number) => `${str(v)}\u00a0%`;
+const TILE = 'num rounded-xl border-[1.5px] border-white/20 bg-white/[0.07] px-4 py-3';
+/** A rate of the calculation, typed in the band: the figures above and the curve follow at once. */
+function BandRate({ label, help, value, onChange, children }: { label: string; help: string; value: number; onChange: (v: number | undefined) => void; children?: ReactNode }) {
+  const [text, setText] = useState(str(value));
+  return (
+    <div className={TILE}>
+      <div className="text-[13px] text-[#e9dccd]">{label}<Help onBand text={help} /></div>
+      <div className="mt-1 flex items-center gap-2 text-[14px]">
+        <input inputMode="decimal" aria-label={`${label}, en % par an`} value={text} onChange={(e) => { setText(e.target.value); const v = toNum(e.target.value); onChange(v === undefined ? undefined : Math.min(v, 15)); }}
+          className="font-display h-8 w-16 rounded-lg border-[1.5px] border-white/40 bg-white/10 px-2 text-center text-[18px] font-semibold text-white outline-none focus:border-white" />% par an
+      </div>
+      {children}
+    </div>
+  );
+}
 const Toggle = ({ on, onClick }: { on: boolean; onClick: () => void }) => <button type="button" aria-expanded={on} onClick={onClick} className="text-[13px] font-medium text-brand hover:underline">{on ? 'Terminé' : 'Modifier'}</button>;
 const HELP = {
   inflation: 'La hausse des prix. Avec 2\u00a0% par an, ce qui coûte 100\u00a0€ aujourd’hui coûtera 102\u00a0€ dans un an. Elle est déjà retirée des montants de cette page.',
-  rates: 'Ce que tes placements gagnent en moyenne chaque année, avant l’inflation, dans les trois scénarios\u00a0: prudent, moyen et favorable. Ce sont des hypothèses.',
+  rates: 'Ce que tes placements gagnent en moyenne chaque année, avant l’inflation. C’est une hypothèse, à régler toi-même. Tes livrets n’en dépendent pas\u00a0: ils gardent leur taux.',
   draw: 'Le nombre d’années pendant lesquelles tu te verses cette épargne, à partir de ton départ. À la fin, il n’en reste plus.',
 };
 const INFO = <>montant net, à lire sur <a href="https://www.info-retraite.fr/portail-info/services/mon-estimation-retraite" target="_blank" rel="noreferrer" className="font-medium text-brand hover:underline">info-retraite.fr</a></>;
@@ -20,22 +35,23 @@ const INFO = <>montant net, à lire sur <a href="https://www.info-retraite.fr/po
 export default function RetirementTab({ state, set }: { state: AppState; set: (fn: (p: AppState) => AppState) => void }) {
   const today = new Date();
   const p = state.retirement ?? {};
-  const [scenario, setScenario] = useState<ScenarioKey>('mid');
-  const r = retirementOf(state, today, scenario);
+  const r = retirementOf(state, today);
   const [answers, setAnswers] = useState(!r);
   // Nothing answered yet when the tab opens: the questions come before the curve (and nothing moves while typing).
   const [askFirst] = useState(!r);
   // Which accounts are for the retirement is the user's to say: asked first.
+  // Counts the returns to the first rates, so that the fields show them again.
+  const [starts, setStarts] = useState(0);
   const [supposed, setSupposed] = useState(p.counts === undefined);
   const save = (patch: Partial<RetirementPlan>) => set((s) => ({ ...s, retirement: { ...s.retirement, ...patch } }));
   const age = ageNow(p, today.getFullYear());
   const gap = r && r.wanted > 0 ? r.total - r.wanted : null;
   const top = r ? Math.max(r.total, r.wanted, 1) : 1;
   const monthly = p.monthly ?? 0;
-  const { rates, inflation } = assumptions(state), draw = p.drawYears ?? RETIREMENT_DEFAULTS.drawYears;
+  const { rate, inflation } = assumptions(state), draw = p.drawYears ?? RETIREMENT_DEFAULTS.drawYears;
   const parts = savedParts(state), accounts = retirementAccounts(state), counted = accounts.filter((a) => a.on);
   const pick = (id: string, on: boolean) => save({ counts: on ? [...counted.map((a) => a.id), id] : counted.filter((a) => a.id !== id).map((a) => a.id) });
-  const curve = <SavingsCurve parts={parts} monthly={monthly} rates={rates} scenario={scenario} inflation={inflation} leaveIn={r && r.years > 0 ? r.years : undefined} age={r ? r.age : undefined} />;
+  const curve = <SavingsCurve parts={parts} monthly={monthly} rate={rate} inflation={inflation} leaveIn={r && r.years > 0 ? r.years : undefined} age={r ? r.age : undefined} />;
   const livretText = `${fr(parts.livretRate, 1)}\u00a0% par an`;
   return (
     <>
@@ -68,21 +84,17 @@ export default function RetirementTab({ state, set }: { state: AppState; set: (f
             </div>
           </div>
         )}
-        {r && (
-          <div role="radiogroup" aria-label="Scénario" className="grid gap-3 sm:grid-cols-3 lg:col-span-2">
-            {SCENARIOS.map((s) => {
-              const total = retirementOf(state, today, s.key)!.total, on = s.key === scenario, d = total - r.wanted;
-              return (
-                <button key={s.key} type="button" role="radio" aria-checked={on} onClick={() => setScenario(s.key)} title={`Voir le détail si tes placements rapportent ${pctText(rates[s.key])} par an`}
-                  className={`num rounded-xl border-[1.5px] px-4 py-3 text-left transition ${on ? 'border-white bg-white/[0.16]' : 'border-white/20 bg-white/[0.07] hover:bg-white/[0.12]'}`}>
-                  <span className="block text-[13px] text-[#e9dccd]"><b className="font-medium text-white">{s.label}</b> · {pctText(rates[s.key])} par an</span>
-                  <span className="font-display mt-0.5 block text-[25px] font-semibold leading-tight">{eur0(total)}</span>
-                  {r.wanted > 0 && <span className={`mt-0.5 block text-[12.5px] ${d < 0 ? 'text-[#ffd8a8]' : 'text-[#c9f0d6]'}`}>{d < 0 ? 'sous ton but' : 'but atteint'}</span>}
-                </button>
-              );
-            })}
-          </div>
-        )}
+        {/* What the calculation supposes, typed on the spot: one return, not three. */}
+        <div role="group" aria-label="Les taux du calcul" className="band-foot grid auto-cols-fr gap-3 sm:grid-flow-col lg:col-span-2">
+          {!parts.onlyLivrets && <BandRate key={`r${starts}`} label="Tes placements rapportent" help={HELP.rates} value={rate} onChange={(v) => set((x) => ({ ...x, retirement: withRate(x.retirement, { rate: v, rateLow: undefined, rateHigh: undefined }) }))} />}
+          {(parts.livrets > 0 || parts.onlyLivrets) && (
+            <div className={TILE}><div className="text-[13px] text-[#e9dccd]">Tes livrets rapportent</div><div className="font-display mt-1 text-[20px] font-semibold leading-8">{livretText}</div>
+              {parts.livretRate < inflation && <div className="text-[12.5px] text-[#ffd8a8]">moins que l’inflation : ils perdent un peu de valeur</div>}</div>
+          )}
+          <BandRate key={`i${starts}`} label="Inflation" help={HELP.inflation} value={inflation} onChange={(v) => save({ inflation: v })}>
+            {(rate !== RETIREMENT_DEFAULTS.rate || inflation !== RETIREMENT_DEFAULTS.inflation) && <button type="button" onClick={() => { save({ rate: undefined, rateLow: undefined, rateHigh: undefined, inflation: undefined }); setStarts((n) => n + 1); }} className="text-[12.5px] font-medium text-white underline">Revenir aux taux de départ</button>}
+          </BandRate>
+        </div>
       </section>
       <div className={`grid grid-cols-1 gap-4 md:grid-cols-2 [&>*]:min-w-0 ${askFirst ? '' : 'min-[1800px]:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]'}`}>
         {!askFirst && <div className="col-span-full grid min-[1800px]:col-span-1">{curve}</div>}
@@ -127,17 +139,12 @@ export default function RetirementTab({ state, set }: { state: AppState; set: (f
                   </div>
                 </div>
                 <NumberField label="Tu mets pour ta retraite" value={p.monthly} unit="€ / mois" onChange={(v) => save({ monthly: v })} />
-                <NumberRow label="Tes placements rapportent" help={HELP.rates} unit="% / an" fields={SCENARIOS.map((s) => ({ key: s.key === 'mid' ? 'mid' : `${s.key}-${rates.mid}`, label: s.label, value: rates[s.key], onChange: (v) => set((x) => ({ ...x, retirement: withRate(x.retirement, { [s.field]: v === undefined ? undefined : Math.min(v, 15) }) })) }))} />
-                <NumberField label="Inflation" help={HELP.inflation} value={inflation} unit="% / an" onChange={(v) => save({ inflation: v === undefined ? undefined : Math.min(v, 15) })} />
-                <button type="button" onClick={() => { save({ rate: undefined, rateLow: undefined, rateHigh: undefined, inflation: undefined }); setSupposed(false); }} className="mt-2 text-[13px] font-medium text-brand hover:underline">Revenir aux taux de départ</button>
               </>
             ) : (
               <>
                 <Answer label="Déjà de côté" value={eur0(parts.livrets + parts.invested)} />
                 <Answer label="Tes comptes retraite" value={counted.length ? counted.map((a) => a.name).join(', ') : 'aucun compte choisi'} />
                 <Answer label="Tu mets pour ta retraite" value={p.monthly === undefined ? 'à remplir' : `${eur0(monthly)} par mois`} />
-                {parts.livrets > 0 && <Answer label="Tes livrets rapportent" value={livretText} />}
-                <Answer label="Inflation" help={HELP.inflation} value={`${fr(inflation, inflation % 1 ? 1 : 0)}\u00a0% par an`} />
               </>
             )}
           </div>

@@ -13,7 +13,7 @@ export const SCENARIOS = [
   { key: 'high', field: 'rateHigh', label: 'Favorable', color: '#1D9E75' },
 ] as const;
 export type ScenarioKey = (typeof SCENARIOS)[number]['key'];
-/** The assumptions shared by Retraite and Projection: three yearly returns (`rate` is the middle one) and the rise in prices. */
+/** The assumptions shared with Projection and the dividends: three yearly returns (Retraite only uses `rate`, the middle one) and the rise in prices. */
 export function assumptions(state: Pick<AppState, 'retirement'>) {
   const p = state.retirement?.ratesV === 2 ? state.retirement : { ...state.retirement, rate: undefined, rateLow: undefined, rateHigh: undefined }, rate = p.rate ?? RETIREMENT_DEFAULTS.rate;
   return { rate, rates: { low: p.rateLow ?? Math.max(0, rate - 2), mid: rate, high: p.rateHigh ?? rate + 2 }, inflation: p.inflation ?? RETIREMENT_DEFAULTS.inflation };
@@ -53,10 +53,15 @@ export function retirementAccounts(state: AppState) {
   ];
   return all.map(({ made, ...a }) => { const t = wealthTotals(only(state, new Set([a.id]))); return { ...a, value: t.savingsTotal + t.investmentsTotal + t.employeeSavingsTotal, on: picked ? picked.includes(a.id) : made }; }).filter((a) => a.value > 0 || a.on);
 }
-/** What is put aside for the retirement. The savings accounts keep their own rate (the average of theirs, on what earns interest); the rest follows the scenario. */
+/**
+ * What is put aside for the retirement. The savings accounts keep their own rate (the average of theirs, on what earns interest); the rest earns the return typed.
+ * With nothing but savings accounts ticked, the monthly payments go there too (`onlyLivrets`) and earn their rate, not that of the markets.
+ */
 export function savedParts(state: AppState) {
-  const t = wealthTotals(only(state, new Set(retirementAccounts(state).filter((a) => a.on).map((a) => a.id)))), livrets = t.savingsTotal;
-  return { livrets, livretRate: livrets > 0 ? (t.savingsInterest / livrets) * 100 : 0, invested: t.investmentsTotal + t.employeeSavingsTotal };
+  const ids = new Set(retirementAccounts(state).filter((a) => a.on).map((a) => a.id)), kept = only(state, ids), own = kept.savingsAccounts;
+  const t = wealthTotals(kept), livrets = t.savingsTotal;
+  const livretRate = livrets > 0 ? (t.savingsInterest / livrets) * 100 : own.length ? own.reduce((s, a) => s + a.rate, 0) / own.length : 0;
+  return { livrets, livretRate, invested: t.investmentsTotal + t.employeeSavingsTotal, onlyLivrets: own.length > 0 && own.length === ids.size };
 }
 export const plannedMonthly = (state: AppState, month: number) => (getMonthData(state, month).budgetSavings ?? []).reduce((s, x) => s + (x.amount || 0), 0);
 
@@ -74,12 +79,12 @@ export function project(start: number, monthly: number, years: number, ratePct: 
 }
 
 /** Null while the age, the leaving age or the pension is missing: nothing is made up. */
-export function retirementOf(state: AppState, today = new Date(), scenario: ScenarioKey = 'mid'): Retirement | null {
+export function retirementOf(state: AppState, today = new Date()): Retirement | null {
   const p = state.retirement, age = ageNow(p, today.getFullYear());
   if (!p || !age || !p.leaveAge || p.pension === undefined || p.leaveAge < age) return null;
-  const { rates, inflation } = assumptions(state), rate = rates[scenario], drawYears = p.drawYears ?? RETIREMENT_DEFAULTS.drawYears;
-  const { livrets, livretRate, invested } = savedParts(state), monthly = p.monthly ?? 0, years = p.leaveAge - age;
-  const a = project(livrets, 0, years, livretRate, inflation, drawYears), b = project(invested, monthly, years, rate, inflation, drawYears);
+  const { rate, inflation } = assumptions(state), drawYears = p.drawYears ?? RETIREMENT_DEFAULTS.drawYears;
+  const { livrets, livretRate, invested, onlyLivrets } = savedParts(state), monthly = p.monthly ?? 0, years = p.leaveAge - age;
+  const a = project(livrets, onlyLivrets ? monthly : 0, years, livretRate, inflation, drawYears), b = project(invested, onlyLivrets ? 0 : monthly, years, rate, inflation, drawYears);
   const capital = a.capital + b.capital, fromSavings = a.fromSavings + b.fromSavings;
   return { years, age, leaveAge: p.leaveAge, pension: p.pension, wanted: p.wanted ?? 0, livrets, livretRate, invested, monthly, rate, inflation, drawYears, capital, fromSavings, total: p.pension + fromSavings };
 }
