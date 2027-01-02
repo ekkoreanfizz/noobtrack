@@ -13,6 +13,8 @@ export interface RepItem {
   children?: RepItem[];
   /** The lines behind this item (shown on double-click). */
   lines?: { name: string; value: number }[];
+  /** The sub-sectors of a sector, each with the lines behind it. */
+  subs?: { name: string; value: number; lines: { name: string; value: number }[] }[];
   /** Shown above the lines (e.g. "the ETF doesn't detail these countries"). */
   note?: string;
   /** Shorter text shown in the list (the full label stays in the hover bubble and the lines). */

@@ -255,6 +255,18 @@
       border-top-width: 0;
     }
   }
+  /* Sectors with their sub-sectors: the list takes the whole width under the ring, in two columns. */
+  @container (min-width: 480px) {
+    .ring-and-list.ring-over {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .ring-over > .list-pairs {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .ring-over > .list-pairs > li:nth-child(2) {
+      border-top-width: 0;
+    }
+  }
   /* « Tes comptes »: a row is on one line in a wide card; in half a line, its bar goes under the name and the amounts. */
   .account-row {
     @apply grid grid-cols-[minmax(0,1fr)_auto_20px] items-center gap-x-5 gap-y-2.5;

@@ -12,12 +12,13 @@ export function spotIn(box: Element, e: { clientX: number; clientY: number }): B
  * The bubble of a country (map) or a sector (ring): its share and amount on hover, and once pinned by a double-click,
  * the lines invested there. An ETF counts for its share only.
  */
-export default function LinesBubble({ label, value, total, lines, note, spot, pinned, onClose }: {
+export default function LinesBubble({ label, value, total, lines, note, spot, pinned, onClose, onEnter, onLeave }: {
   label: string; value: number; total: number; lines: { name: string; value: number }[]; /** What a grouped slice holds. */ note?: string;
   spot: BubbleSpot; pinned: boolean; onClose: () => void;
+  /** The mouse on the pinned bubble, which then stays open (`usePinClose`). */ onEnter?: () => void; onLeave?: () => void;
 }) {
   return (
-    <div role={pinned ? 'dialog' : undefined} aria-label={pinned ? `Tes lignes : ${label}` : undefined}
+    <div onMouseEnter={onEnter} onMouseLeave={onLeave} role={pinned ? 'dialog' : undefined} aria-label={pinned ? `Tes lignes : ${label}` : undefined}
       className={`num absolute z-10 min-w-[170px] rounded-lg border border-line bg-bg-card px-3 py-2 text-xs leading-relaxed shadow-lg ${pinned ? 'max-w-[360px]' : 'pointer-events-none max-w-[300px]'}`}
       style={{ left: spot.x + 14, top: spot.y + 14, transform: spot.x > spot.width * 0.55 ? 'translateX(calc(-100% - 28px))' : undefined }}>
       <div className="flex items-start justify-between gap-3">
