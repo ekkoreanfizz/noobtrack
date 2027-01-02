@@ -77,6 +77,7 @@ with sync_playwright() as p:
     # Projection 3 scénarios (carte affichée depuis « Personnaliser » depuis 1.9.0)
     show_all_dash(pg)
     pg.get_by_role('button',name='Vue d’ensemble').first.click(); pg.wait_for_timeout(800)
+    res['projection : livrets à leur taux']='tes livrets à 1,7 %' in norm(pg.inner_text('main'))
     pg.get_by_role('radio',name='3 scénarios').click(); pg.wait_for_timeout(300)
     t=norm(pg.inner_text('main'))
     res['scénarios : 3 cartes']='Prudent' in t and 'Moyen' in t and 'Favorable' in t

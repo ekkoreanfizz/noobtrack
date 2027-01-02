@@ -36,8 +36,10 @@ paths:
 
 ## Avenir (`Future`)
 - `retirement.ts`, `estate.ts` (barèmes de service-public.gouv.fr lus en décembre 2026, à revérifier chaque année).
-- Retraite ne compte que les comptes cochés (`retirementAccounts`, `retirement.counts` ; au départ PER, PER collectif, PERCO) et le montant saisi (`retirement.monthly`), jamais l'épargne du Budget. Un livret coché garde son taux.
-- `future/SavingsCurve` : jusqu'au départ, intérêts composés ou 3 scénarios, mêmes chiffres que le bandeau. Mot affiché : « Inflation », avec une aide au survol (`help` des champs).
+- Retraite ne compte que les comptes cochés (`retirementAccounts`, `retirement.counts` ; au départ PER, PER collectif, PERCO) et le montant saisi (`retirement.monthly`), jamais l'épargne du Budget. Un livret coché garde son taux ; si seuls des livrets sont cochés, le montant du mois aussi (`onlyLivrets`).
+- `future/SavingsCurve` : jusqu'au départ, intérêts et intérêts composés, mêmes chiffres que le bandeau. Mot affiché : « Inflation », avec une aide au survol (`help` des champs).
+- Un seul taux à l'écran dans Retraite (`rate`), réglable dans le bandeau avec l'inflation : plus de prudent / moyen / favorable (demande d'Aubin, 02/01/2027). Le changer remet les deux autres à 2 points.
 - Hypothèses communes à Retraite, à la carte Projection (Vue d'ensemble), aux dividendes et au remboursement anticipé : `assumptions` (4, 6 et 8 % au départ ; `rate` = moyen, `rateLow`/`rateHigh` = 2 points d'écart
   tant qu'ils ne sont pas saisis ; taux d'avant décembre 2026 ignorés sans `ratesV: 2`, écrire par `withRate`), `realRate` retire l'inflation.
+  La carte Projection sépare les livrets (à leur taux, versements du budget compris quand ils visent un livret) du reste : `savingsSplit`, `projectSplit`. Un montant saisi à la main suit le taux des placements.
   Tests : `tests/logic/v31.ts`, `tests/e2e/avenir_ui.py`.

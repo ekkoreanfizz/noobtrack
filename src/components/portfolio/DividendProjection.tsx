@@ -38,7 +38,7 @@ export default function DividendProjection({ state }: { state: AppState }) {
   const paying = useMemo(() => (results ? lineDividends(state, results).filter((l) => l.perShare12 > 0) : []), [state, results]);
   const monthly = num(text);
   const start = new Date().getFullYear();
-  // Three yearly returns, the same as in Avenir, in today's euros. What a line earns in a year is its dividend plus the rise of
+  // Three yearly returns around the one of Avenir, in today's euros. What a line earns in a year is its dividend plus the rise of
   // its price: so the price rises by the return less today's dividend yield, and the dividend rises like the price.
   const { rates, inflation } = assumptions(state);
   const value0 = paying.reduce((v, l) => v + l.qty * l.price, 0), today = paying.reduce((v, l) => v + l.qty * l.perShare12, 0);
@@ -142,7 +142,7 @@ export default function DividendProjection({ state }: { state: AppState }) {
             className={`rounded-xl border-[1.5px] px-3 py-2 text-[13px] ${s.reinvest ? 'border-line-strong bg-bg-hover font-medium text-ink' : 'border-line text-ink-muted'}`}
             title="Réinvestir : les dividendes (nets d’impôt hors PEA) rachètent des actions de la même ligne">Réinvestir les dividendes : {s.reinvest ? 'oui' : 'non'}</button>
           <ul className="mt-3 list-disc pl-6 text-[13px] text-ink-muted">
-            <li>Les trois rendements sont ceux de la page Avenir, où tu peux les changer. Ils comptent la hausse du cours et les dividendes.</li>
+            <li>Le rendement moyen est celui de la page Avenir, où tu peux le changer. Le prudent et le favorable l’encadrent. Ils comptent la hausse du cours et les dividendes.</li>
             <li>Tes titres versent {fr(yieldPct, 1)}{'\u00a0'}% par an aujourd’hui : le reste du rendement est la hausse du cours, et le dividende monte comme lui.</li>
             <li>L’ajout du mois est réparti entre ces lignes selon leur poids. Les ETF qui ne versent rien ne comptent pas.</li>
             <li>Montants avant impôt (sauf les dividendes réinvestis hors PEA, nets de flat tax).</li>
