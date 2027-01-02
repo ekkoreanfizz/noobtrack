@@ -3,6 +3,7 @@ import type { AppState } from '@/types';
 import type { TabId } from '@/components/Sidebar';
 import { monthsText, type Reserve } from '@/reserve';
 import { eur0 } from '@/format';
+import { MONTHS } from '@/components/budget/BudgetHero';
 import { DashCard, DashTitle } from '@/components/dashboard/DashCard';
 
 const row = 'num flex justify-between gap-3 border-t-[1.5px] border-line-soft py-2 text-[14px]';
@@ -19,7 +20,11 @@ export default function ReserveCard({ reserve, set, go, wide }: { /** On the who
       </DashCard>
     );
   }
-  const { months, goal, spend, beyond } = reserve;
+  const { months, goal, spend, beyond, fixed, courantes, from } = reserve;
+  const names = from.map((ym) => MONTHS[Number(ym.slice(5)) - 1]), planned = fixed + courantes;
+  const detail = from.length
+    ? `${names.length > 1 ? `Moyenne de ${names.slice(0, -1).join(', ')} et ${names[names.length - 1]}` : `Dépensé en ${names[0]}`}. ${planned > 0 ? `Ton budget prévoit ${eur0(planned)}.` : 'Rien de prévu dans ton budget.'}`
+    : `Fixes ${eur0(fixed)} · courantes ${eur0(courantes)}`;
   const top = Math.max(goal * 2, months * 1.1);
   const at = (m: number) => `${Math.min(100, (m / top) * 100)}%`;
   return (
@@ -44,7 +49,7 @@ export default function ReserveCard({ reserve, set, go, wide }: { /** On the who
       <div className={`relative mt-2 h-4 ${wide ? '' : 'mb-2 '}text-[12.5px] text-ink-muted`}><span className="num absolute -translate-x-1/2 whitespace-nowrap" style={{ left: `clamp(48px, ${at(goal)}, calc(100% - 48px))` }}>ton but : {goal} mois</span></div>
       </div>
       <div className={wide ? 'lg:[&>:first-child]:border-t-0' : ''}>
-      <div className={row} title="Dépenses fixes et courantes prévues ce mois-ci, crédits compris, sans l’épargne"><span className="text-ink">Tes dépenses, d’après le Budget</span><b className="font-medium text-ink">{eur0(spend)} par mois</b></div>
+      <div className={row} title={from.length ? 'L’appli prend le plus élevé des deux : tes vraies dépenses ou ton budget prévu' : 'Dépenses fixes et courantes prévues ce mois-ci, crédits compris, sans l’épargne'}><span className="text-ink">Tes dépenses, d’après {from.length ? 'tes relevés' : 'le Budget'}<span className="block text-[12.5px] text-ink-muted">{detail}</span></span><b className="shrink-0 font-medium text-ink">{eur0(spend)} par mois</b></div>
       {beyond >= 0
         ? <div className={row}><span className="text-ink">Au-delà de ton but</span><b className="font-medium text-gain">{eur0(beyond)} que tu pourrais placer</b></div>
         : <div className={row}><span className="text-ink">Pour atteindre ton but</span><b className="font-medium text-ink">encore {eur0(-beyond)}</b></div>}

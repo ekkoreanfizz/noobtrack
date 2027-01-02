@@ -16,12 +16,12 @@ import { BandDrawing, FlowCard } from '@/components/budget/BudgetDrawing';
 import FoldCard from '@/components/FoldCard';
 import { withGoal } from '@/budgetGoals';
 import { yearTotals } from '@/budgetYear';
-import { countAsIncome, lastImported, realMonth, type RealMonth } from '@/budgetReal';
+import { countAsIncome, lastImported, realGroups, realMonth, type RealMonth } from '@/budgetReal';
 import { QUICK_ACTION_EVENT } from '@/components/Sidebar';
 import type { FlowGroup } from '@/components/BudgetFlow';
 import StatementImport from '@/components/StatementImport';
 import RealVsPlanned from '@/components/RealVsPlanned';
-import { getMonthData, incomeForMonth, incomeKindOf, INCOME_KINDS, RENT_PREFIX, rentIncomes, LOAN_PREFIX, loanExpenses, linkSaving, likelyTarget, sameNameTarget, savedInMonth, type BudgetData } from '@/budgetPlan';
+import { applyFrom, getMonthData, incomeForMonth, incomeKindOf, INCOME_KINDS, RENT_PREFIX, rentIncomes, LOAN_PREFIX, loanExpenses, linkSaving, likelyTarget, sameNameTarget, savedInMonth, type BudgetData } from '@/budgetPlan';
 
 const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -46,10 +46,16 @@ export default function Budget({ state: current, set, year, stateFor, setYear }:
   // A past year keeps its own planned amounts; accounts and statements are always the ones of today.
   const state = useMemo<AppState>(() => (past ? { ...current, budgetMonths: past.budgetMonths, incomeSources: past.incomeSources, budgetExpenses: past.budgetExpenses, budgetSavings: past.budgetSavings } : current), [current, past]);
   const setPlan = (fn: (p: AppState) => AppState) => (past && setYear ? setYear(thisYear, fn) : set(fn));
+  /** The years from the one shown to the current one. */
+  const yearsOn = Array.from({ length: lastYear - thisYear + 1 }, (_, i) => thisYear + i);
+  const setIn = (y: number, fn: (p: AppState) => AppState) => (y === lastYear ? set(fn) : setYear?.(y, fn));
   const canOpen = (y: number) => y === lastYear || !!(setYear && stateFor?.(y));
   const [importing, setImporting] = useState(false);
   const [monthIdx, setMonthIdx] = useState(start?.month ?? (thisYear === now.getFullYear() ? now.getMonth() : 0));
   const [editType, setEditType] = useState(false);
+  /** Month (year × 12 + month) whose changes stay in that month; for the others, they hold for the next months too. */
+  const [alone, setAlone] = useState<number | null>(null);
+  const onlyMonth = alone === thisYear * 12 + monthIdx;
   const hero = useRef<HTMLDivElement>(null);
   useSlideIn(hero, thisYear * 12 + monthIdx);
   /** Month `m` of the year shown; -1 is December of the year before, 12 January of the next one. */
@@ -97,17 +103,18 @@ export default function Budget({ state: current, set, year, stateFor, setYear }:
   const scheduledTotal = paid.reduce((a, p) => a + (p?.scheduled ?? 0), 0);
 
   // ── Writing: either this month (it then gets its own figures) or the budget type ──
-  const write = (fn: (d: BudgetData) => BudgetData) => setPlan((p) => {
-    if (editType) {
+  const write = (fn: (d: BudgetData) => BudgetData) => {
+    if (editType) setPlan((p) => {
       const d = fn({ incomeSources: p.incomeSources, budgetExpenses: p.budgetExpenses, budgetSavings: p.budgetSavings });
       return { ...p, incomeSources: d.incomeSources, budgetExpenses: d.budgetExpenses, budgetSavings: d.budgetSavings };
-    }
-    return { ...p, budgetMonths: { ...(p.budgetMonths ?? {}), [monthIdx]: fn(getMonthData(p, monthIdx)) } };
-  });
+    });
+    else if (onlyMonth) setPlan((p) => ({ ...p, budgetMonths: { ...(p.budgetMonths ?? {}), [monthIdx]: fn(getMonthData(p, monthIdx)) } }));
+    else { const after = fn(data); for (const y of yearsOn) setIn(y, (p) => applyFrom(p, y === thisYear ? monthIdx : -1, data, after)); }
+  };
   // Undo restores only the budget (other pages may have changed meanwhile).
   const snapshot = () => {
-    const { incomeSources, budgetExpenses, budgetSavings, budgetMonths } = state;
-    return () => setPlan((p) => ({ ...p, incomeSources, budgetExpenses, budgetSavings, budgetMonths }));
+    const was = yearsOn.flatMap((y) => { const s = y === lastYear ? current : stateFor?.(y); return s ? [{ y, s }] : []; });
+    return () => { for (const { y, s: { incomeSources, budgetExpenses, budgetSavings, budgetMonths } } of was) setIn(y, (p) => ({ ...p, incomeSources, budgetExpenses, budgetSavings, budgetMonths })); };
   };
   const withUndo = (label: string, fn: () => void) => {
     const restore = snapshot();
@@ -215,7 +222,16 @@ export default function Budget({ state: current, set, year, stateFor, setYear }:
     return { text: `${parts.join(' · ')} · ${eur(left)} à compléter` };
   };
 
-  const ownAmounts = isCustom ? `${monthName} a ses propres montants.` : `Une modification ici ne change que ${MONTHS[monthIdx]} ; le budget type reste le même.`;
+  const scope = (
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] text-ink-muted">
+      <span>{isCustom ? `${monthName} a ses propres montants. ` : ''}Tes changements comptent pour</span>
+      <div role="radiogroup" aria-label="Mois changés" className="flex gap-1 rounded-lg bg-bg-hover p-0.5">
+        {([[false, `${MONTHS[monthIdx]} et les mois suivants`], [true, `${MONTHS[monthIdx]} seulement`]] as const).map(([v, l]) => (
+          <button key={l} type="button" role="radio" aria-checked={onlyMonth === v} onClick={() => setAlone(v ? thisYear * 12 + monthIdx : null)} className={`rounded-md px-2 py-0.5 ${onlyMonth === v ? 'bg-bg-card font-medium text-ink shadow-sm' : 'hover:text-ink'}`}>{l}</button>
+        ))}
+      </div>
+    </div>
+  );
   // Les quatre blocs
   const blocks = (
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
@@ -323,7 +339,7 @@ export default function Budget({ state: current, set, year, stateFor, setYear }:
       )}
 
       <div ref={hero}>
-      {real ? <RealHero real={real} plan={{ month: monthIdx, income: totalIncome, fixed: totalFixed, courantes: totalCourantes, savings: totalSavings, reste, custom: isCustom }} before={before} onIncome={(op) => set((p) => countAsIncome(p, op))}
+      {real ? <RealHero real={real} drawn={realGroups(state, real)} plan={{ month: monthIdx, income: totalIncome, fixed: totalFixed, courantes: totalCourantes, savings: totalSavings, reste, custom: isCustom }} before={before} onIncome={(op) => set((p) => countAsIncome(p, op))}
         year={thisYear} month={monthIdx} onMonth={openMonth} canBack={monthIdx > 0 || canOpen(thisYear - 1)} canNext={monthIdx < 11 || canOpen(thisYear + 1)} /> : (
       <BudgetHero year={thisYear} month={monthIdx} editType={editType} onMonth={openMonth} canBack={monthIdx > 0 || canOpen(thisYear - 1)} canNext={monthIdx < 11 || canOpen(thisYear + 1)}
         totals={{ month: monthIdx, income: totalIncome, fixed: totalFixed, courantes: totalCourantes, savings: totalSavings, reste, custom: isCustom }}
@@ -331,8 +347,7 @@ export default function Budget({ state: current, set, year, stateFor, setYear }:
         paid={paidTotal} scheduled={scheduledTotal} />
       )}
       </div>
-      {!folded && blocks}
-      {!editType && !folded && <p className="-mt-2 text-[12.5px] text-ink-muted">{ownAmounts}</p>}
+      {!folded && <div className="flex flex-col gap-3">{!editType && scope}{blocks}</div>}
 
       {!editType && (
         <section className={`${card} px-6 py-4`}>
@@ -356,7 +371,7 @@ export default function Budget({ state: current, set, year, stateFor, setYear }:
           <>
             <FoldCard half={folded} id="budget-flux" title="Où vont tes revenus" summary={totalIncome > 0 ? `budget prévu : ${eur0(totalIncome)} par mois, ${reste < 0 ? `il manque ${eur0(-reste)}` : `${fr(savingRate, 1)}\u00a0% épargnés`}` : 'aucun revenu prévu'}><FlowCard incomes={flowIncomes} groups={flowGroups} /></FoldCard>
             <FoldCard half={folded} id="budget-prevus" title="Mes montants prévus" summary={`Revenus ${eur0(totalIncome)} · fixes ${eur0(totalFixed)} · courantes ${eur0(totalCourantes)} · épargne ${eur0(totalSavings)}`}>
-              <p className="mb-3 text-[12.5px] text-ink-muted">{ownAmounts}</p>
+              <div className="mb-3">{scope}</div>
               {blocks}
             </FoldCard>
             <FoldCard id="budget-mois" title="Mois par mois" summary={[...(real!.income > 0 ? [real!] : []), ...before].map((r) => `${MONTHS[Number(r.ym.slice(5)) - 1]} ${eur0(r.left)}`).join(' · ') || 'réel et prévu, sur l’année'}>

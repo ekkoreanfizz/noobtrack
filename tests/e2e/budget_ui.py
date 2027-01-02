@@ -34,7 +34,7 @@ with sync_playwright() as p:
     h=pg.evaluate("document.getElementById('main-scroll').scrollHeight"); pg.set_viewport_size({'width':1440,'height':h+20}); pg.wait_for_timeout(300)
     pg.screenshot(path=f'{OUT}/budget.png'); pg.set_viewport_size({'width':1440,'height':900})
     # modifier ce mois seulement
-    pg.get_by_label('Montant Courses').fill('500'); pg.wait_for_timeout(200)
+    pg.get_by_role('radio',name='décembre seulement').click(); pg.get_by_label('Montant Courses').fill('500'); pg.wait_for_timeout(200)
     s=st(pg,y); m=str(11)
     res['modif → décembre a ses montants']=m in (s.get('budgetMonths') or {}) and next(e for e in s['budgetExpenses'] if e['name']=='Courses')['amount']==450
     res['texte « a ses propres montants »']='Décembre a ses propres montants' in norm(pg.inner_text('main'))

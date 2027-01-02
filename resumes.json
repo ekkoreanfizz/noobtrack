@@ -706,5 +706,230 @@
     "index": "STOXX Europe 600 Insurance"
    }
   ]
+ },
+ {
+  "id": "1DMzUxvsH7k",
+  "date": "2027-01-02",
+  "channel": "Tradosaure",
+  "title": "ETF : 2027 débute mal",
+  "short": "Un seul de ses indices est dans la zone où il renforce : le Nasdaq 100. Le MSCI World reste tout près de ses records.",
+  "points": [
+   {
+    "theme": "ETF",
+    "time": "1:31",
+    "at": 91,
+    "name": "Sa méthode",
+    "text": "Il investit à intervalles réguliers, et garde une partie de l’argent pour renforcer dans ses zones."
+   },
+   {
+    "theme": "ETF",
+    "time": "5:45",
+    "at": 345,
+    "name": "ETF satellites",
+    "text": "Il achète au début d’une hausse et vend quand la tendance faiblit."
+   },
+   {
+    "theme": "ETF",
+    "time": "10:28",
+    "at": 628,
+    "name": "Ses limites",
+    "text": "Sa méthode réussit environ une fois sur deux : il compte sur des gains plus gros que les pertes."
+   },
+   {
+    "theme": "ETF",
+    "time": "10:43",
+    "at": 643,
+    "name": "Combien d’ETF",
+    "text": "Entre 6 et 12 satellites en plus du cœur de portefeuille, 8 lui semblent déjà bien."
+   }
+  ],
+  "titles": [
+   {
+    "time": "0:41",
+    "at": 41,
+    "label": "Amundi MSCI World Swap (CW8)",
+    "symbol": "CW8.PA",
+    "text": "Tout près de ses records. Sa zone pour renforcer est bien plus bas : 583 à 622 €.",
+    "index": "MSCI World"
+   },
+   {
+    "time": "1:19",
+    "at": 79,
+    "label": "iShares MSCI ACWI",
+    "symbol": "IUSQ.DE",
+    "text": "Pas dans sa zone, qui va de 89 à 96 € environ.",
+    "index": "MSCI ACWI"
+   },
+   {
+    "time": "1:45",
+    "at": 105,
+    "label": "Xtrackers MSCI World Quality",
+    "symbol": "XDEQ.DE",
+    "text": "Pas dans la zone où il renforce.",
+    "index": "MSCI World Quality"
+   },
+   {
+    "time": "1:59",
+    "at": 119,
+    "label": "iShares MSCI World Momentum",
+    "symbol": "IS3R.DE",
+    "text": "Il est passé dans sa zone, 78 à 92 €, puis il en est ressorti.",
+    "index": "MSCI World Momentum"
+   },
+   {
+    "time": "2:28",
+    "at": 148,
+    "label": "S&P 500",
+    "symbol": "^GSPC",
+    "text": "Pas dans sa zone, 6 316 à 7 168 points, mais elle est proche.",
+    "index": "S&P 500"
+   },
+   {
+    "time": "3:12",
+    "at": 192,
+    "label": "Nasdaq 100",
+    "symbol": "^NDX",
+    "text": "Dans sa zone pour renforcer, 22 800 à 27 300 points, tout en haut de celle-ci.",
+    "index": "Nasdaq 100"
+   },
+   {
+    "time": "4:01",
+    "at": 241,
+    "label": "STOXX Europe 600",
+    "symbol": "^STOXX",
+    "text": "Pas dans sa zone, 622 à 645 points.",
+    "index": "STOXX Europe 600"
+   },
+   {
+    "time": "4:23",
+    "at": 263,
+    "label": "Euro Stoxx 50",
+    "symbol": "^STOXX50E",
+    "text": "Sorti de sa zone, 5 376 à 6 086 points.",
+    "index": "Euro Stoxx 50"
+   },
+   {
+    "time": "4:38",
+    "at": 278,
+    "label": "iShares Core MSCI EMU",
+    "symbol": "CEMU.AS",
+    "text": "Pas dans sa zone, 204 à 229 €.",
+    "index": "MSCI EMU"
+   },
+   {
+    "time": "6:23",
+    "at": 383,
+    "label": "Amundi PEA Eau",
+    "symbol": "AWAT.PA",
+    "text": "Toujours en hausse."
+   },
+   {
+    "time": "6:36",
+    "at": 396,
+    "label": "STOXX Europe 600 Conso. de base",
+    "symbol": "FOO.PA",
+    "text": "Reparti à la hausse.",
+    "index": "STOXX Europe 600 Consumer Staples"
+   },
+   {
+    "time": "6:48",
+    "at": 408,
+    "label": "Amundi PEA Inde",
+    "symbol": "PINR.PA",
+    "text": "Il le suit depuis plusieurs semaines et en est content.",
+    "index": "MSCI India"
+   },
+   {
+    "time": "7:45",
+    "at": 465,
+    "label": "Santé mondiale",
+    "symbol": "HLTW.PA",
+    "text": "Environ 19 % de hausse depuis son dernier signal d’achat.",
+    "index": "MSCI World Health Care"
+   },
+   {
+    "time": "8:10",
+    "at": 490,
+    "label": "iShares MSCI World Small Cap",
+    "symbol": "IUSN.DE",
+    "text": "Reparti à la hausse, mais sa méthode y a donné deux fausses sorties.",
+    "index": "MSCI World Small Cap"
+   },
+   {
+    "time": "9:11",
+    "at": 551,
+    "label": "iShares Digital Security",
+    "symbol": "L0CK.DE",
+    "text": "Environ 53 % de hausse depuis son signal de juillet 2026."
+   },
+   {
+    "time": "9:29",
+    "at": 569,
+    "label": "Immobilier mondial",
+    "symbol": "EPRA.PA",
+    "text": "L’immobilier repart à la hausse.",
+    "index": "FTSE EPRA/NAREIT Global"
+   },
+   {
+    "time": "9:43",
+    "at": 583,
+    "label": "MSCI EMU High Dividend",
+    "symbol": "CD8.PA",
+    "text": "Environ 31 % de hausse depuis son dernier signal, après un faux départ.",
+    "index": "MSCI EMU High Dividend"
+   },
+   {
+    "time": "10:04",
+    "at": 604,
+    "label": "iShares Ageing Population",
+    "symbol": "2B77.DE",
+    "text": "Environ 16 % de hausse depuis son dernier signal."
+   },
+   {
+    "time": "10:52",
+    "at": 652,
+    "label": "VanEck Video Gaming and eSports",
+    "symbol": "ESP0.DE",
+    "text": "Reparti à la hausse, environ 12 % depuis son signal."
+   },
+   {
+    "time": "11:06",
+    "at": 666,
+    "label": "Amundi Global Sport and eSport",
+    "symbol": "MILL.PA",
+    "text": "Environ 11 % de hausse depuis son signal, il y a quelques mois."
+   },
+   {
+    "time": "11:34",
+    "at": 694,
+    "label": "SPDR MSCI Europe Small Cap Value",
+    "symbol": "ZPRX.DE",
+    "text": "Les petites entreprises européennes repartent à la hausse.",
+    "index": "MSCI Europe Small Cap Value Weighted"
+   },
+   {
+    "time": "12:00",
+    "at": 720,
+    "label": "Santé européenne",
+    "symbol": "HLT.PA",
+    "text": "Repart à la hausse.",
+    "index": "STOXX Europe 600 Healthcare"
+   },
+   {
+    "time": "12:10",
+    "at": 730,
+    "label": "Assurance européenne",
+    "symbol": "INS.PA",
+    "text": "Très dynamique : environ 20 % depuis son dernier signal. Sur quatre signaux, deux ont échoué.",
+    "index": "STOXX Europe 600 Insurance"
+   },
+   {
+    "time": "12:58",
+    "at": 778,
+    "label": "iShares Nasdaq US Biotechnology",
+    "symbol": "2B70.DE",
+    "text": "Environ 60 % de hausse depuis son signal d’achat."
+   }
+  ]
  }
 ]

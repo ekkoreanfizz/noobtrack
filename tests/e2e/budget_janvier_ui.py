@@ -26,7 +26,8 @@ with sync_playwright() as p:
         pg.get_by_role('button',name='Mes montants prévus',exact=True).click(); pg.wait_for_timeout(500)
         pg.get_by_label('Montant Électricité').fill('95'); pg.wait_for_timeout(400)
         st=json.loads(pg.evaluate("localStorage.getItem('fin-tracker-v2')"))
-        res['modif rangée dans la bonne année']=any(e['amount']==95 for e in st['years'][str(y)]['budgetMonths']['11']['budgetExpenses']) and not st['years'][str(y+1)].get('budgetMonths')
+        has=lambda l: any(e['amount']==95 for e in l)
+        res['modif de décembre : reprise en janvier, pas en novembre']=has(st['years'][str(y)]['budgetExpenses']) and has(st['years'][str(y+1)]['budgetExpenses']) and not has(st['years'][str(y)]['budgetMonths']['10']['budgetExpenses']) and not st['years'][str(y+1)].get('budgetMonths')
         res['relevé rangé dans l’année en cours']=len(st['years'][str(y+1)]['realOps'])==3
         pg.get_by_role('button',name='Mois suivant').click(); pg.wait_for_timeout(300); res['mois suivant : janvier']=f'Janvier {y+1}' in t()
         pg.get_by_role('button',name='Mois précédent').click(); pg.wait_for_timeout(300); res['mois précédent : décembre']=f'Décembre {y}' in t()

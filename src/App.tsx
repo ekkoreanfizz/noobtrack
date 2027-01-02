@@ -13,6 +13,7 @@ import { lazy, Suspense, useState, useEffect, useRef, useCallback } from 'react'
 import type { AppState, MultiYearState } from '@/types';
 import { defaultMultiYearState, defaultYearState, demoMultiYearState } from '@/defaults';
 import { profileForNewYear } from '@/taxReturn';
+import { carryOldBudget } from '@/budgetPlan';
 import { useLocalStorage } from '@/useLocalStorage';
 import { ThemeProvider, useTheme } from '@/theme';
 import { recordDailySnapshots } from '@/localSnapshots';
@@ -142,6 +143,10 @@ function AppInner() {
       return { ...prev, currentYear: now, years: { ...prev.years, [now]: { ...last, savingsMatrix: defaultYearState(now).savingsMatrix, budgetMonths: {}, taxProfile: profileForNewYear(last.taxProfile) } } };
     });
   }, [multi.currentYear, setMulti]);
+
+  // Lines typed in one month only, before changes held for the next months: taken over once.
+  const carried = !!multi.years[multi.currentYear]?.budgetCarried;
+  useEffect(() => { if (!welcome && !carried) setMulti(carryOldBudget); }, [welcome, carried, setMulti]);
 
   const year = multi.currentYear;
   const state: AppState = multi.years[year] ?? defaultYearState(year);
