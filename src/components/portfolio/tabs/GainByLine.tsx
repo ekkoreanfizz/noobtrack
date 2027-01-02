@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { ComputedPosition } from '@/positions';
-import { DashCard, DashTitle } from '@/components/dashboard/DashCard';
+import { DashTitle } from '@/components/dashboard/DashCard';
 import { eur0, fr } from '@/format';
 
 const MAX = 4;
@@ -32,9 +32,9 @@ export default function GainByLine({ lines, onOpen }: { lines: ComputedPosition[
     </div>
   );
   return (
-    <DashCard label="Ce qui fait ton gain">
+    <section aria-label="Ce qui fait ton gain">
       <DashTitle title="Ce qui fait ton gain" right={up.length > MAX || down.length > MAX ? <button type="button" onClick={() => setAll(!all)} className="text-[13px] font-medium text-brand hover:underline">{all ? 'Réduire' : `Tout voir (${up.length + down.length}) ›`}</button> : undefined} />
       <div className="mt-3 grid gap-x-12 gap-y-4 md:grid-cols-2">{column('En gain', up, true)}{column('En perte', down, false)}</div>
-    </DashCard>
+    </section>
   );
 }

@@ -32,3 +32,17 @@ export function feeSummary(p: BrokerFeeProfile): string {
   const n = (v: number) => String(+v.toFixed(2)).replace('.', ',');
   return `${n(t.fixedFee)} € jusqu’à ${Math.round(t.upTo).toLocaleString('fr-FR')} €, puis ${n(t.pctAfter)} %${t.minFee ? ` (min ${n(t.minFee)} €)` : ''}`;
 }
+
+/**
+ * BoursoBank: no brokerage on the purchase of the Amundi ETF, 100 € at least, since 5 October 2026 (the sale is paid).
+ * Price list applicable on that day, pages « Courtage ETF » and « Montant d'ordre minimum à l'achat ». Almost all the Amundi ETF are in
+ * the offer, not the leveraged ones: the order panel lets the user say otherwise, as for the offers of before (other issuers, other minimums).
+ */
+export const FREE_ETF = { from: '2026-10-05', min: 100 };
+export const hasFreeEtf = (p: BrokerFeeProfile | null | undefined) => !!p?.etfTiers?.length && p.etfTiers.every((t) => !t.fixedFee && !t.pctAfter);
+
+/** True when this purchase is known to be free of brokerage. */
+export function freeEtfPurchase(p: BrokerFeeProfile | null | undefined, o: { etf: boolean; name: string; date: string; amount: number }): boolean {
+  return hasFreeEtf(p) && p!.id.startsWith('boursobank_') && o.etf && /\bamundi\b/i.test(o.name) && !/levier|leverag|\b[23]x\b|\(-?[23]x\)|inverse|\bshort\b/i.test(o.name)
+    && o.date.slice(0, 10) >= FREE_ETF.from && o.amount >= FREE_ETF.min;
+}

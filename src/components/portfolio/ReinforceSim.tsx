@@ -2,12 +2,12 @@ import { useEffect, useState } from 'react';
 import type { AppState, BrokerEnvelope, Holding } from '@/types';
 import type { ComputedPosition } from '@/positions';
 import { Modal, DecimalInput, toDot } from '@/components/ui';
-import { brokerFee } from '@/fees';
+import { brokerFee, freeEtfPurchase } from '@/fees';
 import { isFund } from '@/exposure';
 import { isTtfSubject, TTF_RATE } from '@/data/ttf2026';
 import { fetchDividendHistory, lineDividends } from '@/dividendStats';
 import { keyOf } from '@/recap';
-import { eur, fr } from '@/format';
+import { eur, fr, isoLocal } from '@/format';
 
 /** What buying `amount` € more of a line would change: shares, fees, PRU, weight, cash, yearly dividend. */
 export function simulate(p: ComputedPosition, env: BrokerEnvelope, h: Holding | undefined, state: AppState, amount: number, stocks: number) {
@@ -15,7 +15,7 @@ export function simulate(p: ComputedPosition, env: BrokerEnvelope, h: Holding | 
   const profile = env.brokerId ? state.brokerFeeProfiles[env.brokerId] : null;
   const cost = (n: number) => {
     const gross = n * p.price;
-    const fee = brokerFee(profile, gross, { etf: isFund(h), envKind: env.kind });
+    const fee = brokerFee(profile, gross, { etf: freeEtfPurchase(profile, { etf: isFund(h), name: h?.name ?? p.name, date: isoLocal(), amount: gross }), envKind: env.kind });
     const ttf = env.kind !== 'Assurance Vie' && env.kind !== 'PER' && isTtfSubject(p.isin ?? h?.isin) ? (gross * (profile?.ttfRate ?? TTF_RATE)) / 100 : 0;
     return { gross, fee, ttf, total: gross + fee + ttf };
   };

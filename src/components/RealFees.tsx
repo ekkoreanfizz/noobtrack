@@ -37,17 +37,17 @@ export default function RealFees({ envs, state, positions, cashEur, year }: {
   const { sort, toggle, apply } = useSort('frais-reels', { name: 'text', paid: 'number', yearly: 'number' }, null);
   const all = realFees(envs, state, positions, cashEur, year);
   const rows = apply(all, (r, k) => k === 'name' ? r.e.name : k === 'paid' ? r.paid : r.yearly);
-  const total = rows.reduce((s, r) => s + r.paid + r.yearly, 0);
+  const paid = rows.reduce((s, r) => s + r.paid, 0), yearly = rows.reduce((s, r) => s + r.yearly, 0);
   return (
     <div>
       <div className="flex items-baseline justify-between gap-2">
         <h2 className="text-[15px] font-semibold text-ink">Frais réels {year}</h2>
-        <span className="num font-medium text-ink">{eur(total)}</span>
+        <span className="num text-[13px] text-ink-muted"><b className="font-medium text-ink">{eur(paid)}</b> payés{yearly > 0.005 && <> · <b className="font-medium text-ink">≈ {eur(yearly)}</b> par an</>}</span>
       </div>
       <GlideBox order={rows.map((r) => r.e.id).join()}>
       <table className="num mt-2 w-full text-[13px]">
-        <thead className="text-ink-muted"><tr><SortTh k="name" label="Compte" sort={sort} onSort={toggle} className="py-1 text-left font-normal" /><SortTh k="paid" label="Courtage + TTF" sort={sort} onSort={toggle} right className="pl-2 text-right font-normal" />
-          <SortTh k="yearly" label="Frais annuels" sort={sort} onSort={toggle} right className="pl-2 text-right font-normal" /></tr></thead>
+        <thead className="text-ink-muted"><tr><SortTh k="name" label="Compte" sort={sort} onSort={toggle} className="py-1 text-left font-normal" /><SortTh k="paid" label={`Payés en ${year}`} sort={sort} onSort={toggle} right className="pl-2 text-right font-normal" />
+          <SortTh k="yearly" label="Par an" sort={sort} onSort={toggle} right className="pl-2 text-right font-normal" /></tr></thead>
         <tbody>
           {rows.map((r) => (
             <tr key={r.e.id} data-glide={r.e.id} className="border-t border-line align-top">
@@ -59,7 +59,7 @@ export default function RealFees({ envs, state, positions, cashEur, year }: {
         </tbody>
       </table>
       </GlideBox>
-      <p className="mt-2 text-xs text-ink-muted">Frais annuels des assurances vie et PER estimés sur l’encours actuel, au taux des unités de compte. Non comptés : les frais internes des ETF et des fonds (déjà déduits de leur cours).</p>
+      <p className="mt-2 text-xs text-ink-muted">« Payés » : courtage et taxe (TTF) de tes ordres. « Par an » : droits de garde, abonnement et, pour une assurance vie ou un PER, gestion estimée sur une année entière avec le montant d’aujourd’hui. Non comptés : les frais internes des ETF et des fonds (déjà déduits de leur cours).</p>
     </div>
   );
 }

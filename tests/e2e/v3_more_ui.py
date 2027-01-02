@@ -35,7 +35,7 @@ with sync_playwright() as p:
     pg.get_by_role('button',name='Frais',exact=True).click(); pg.wait_for_timeout(300)  # 1.9.23 : carte repliée
     t=norm(pg.inner_text('main'))
     res['carte dividendes']='Dividendes reçus' in t and 'Veolia 12,50 €' in t
-    res['frais réels']=f'Frais réels {y}' in t and 'Courtage + TTF' in t
+    res['frais réels']=f'Frais réels {y}' in t and 'Payés en' in t
     sec=pg.locator('section',has_text='Dividendes reçus').first; sec.screenshot(path=f'{OUT}/dividendes.png')
     pg.locator('section',has_text='Frais réels').first.screenshot(path=f'{OUT}/frais.png')
     for k,v in res.items(): print('OK ' if v else 'KO ', k)

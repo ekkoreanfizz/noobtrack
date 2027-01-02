@@ -34,8 +34,8 @@ with sync_playwright() as p:
     res['double-clic France : lignes dans la bulle']=pg.get_by_role('button',name='Fermer').count()>0 and 'CAC 40' in t
     pg.locator('section:has(h2:text-matches("^Pays"))').screenshot(path='out/map_pin.png')
     res['camembert secteurs']=pg.locator('.recharts-pie').count()>=1
-    pg.get_by_role('tab',name='Performance').click(); pg.wait_for_timeout(1500); pg.screenshot(path='/tmp/t/perf.png',full_page=True); t=norm(pg.inner_text('main'))
-    res['courbe d’évolution affichée']='Évolution' in t and 'Toi' in t
+    pg.get_by_role('button', name='Performance détaillée').click(); pg.wait_for_timeout(1500); pg.screenshot(path='/tmp/t/perf.png',full_page=True); t=norm(pg.inner_text('main'))
+    res['courbe d’évolution affichée']='Toi face à un indice' in t
     pg.get_by_label('Comparer à').select_option(label='CAC 40'); pg.wait_for_timeout(1200)
     t=norm(pg.inner_text('main'))
     res['comparaison CAC 40']=pg.get_by_label('Comparer à').evaluate('e=>e.selectedOptions[0].textContent')=='CAC 40'

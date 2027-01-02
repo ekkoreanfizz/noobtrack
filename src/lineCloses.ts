@@ -2,8 +2,8 @@ import type { BrokerOrder } from '@/types';
 import type { DailyCloses } from '@/dailyPerformance';
 import { readKept, writeKept, type KeptSeries } from '@/keptCloses';
 
-/** Tickers of the lines bought or sold (cash moves left out), in capitals. */
-export const tickersOf = (orders: BrokerOrder[]) => [...new Set(orders.filter((o) => o.ticker !== 'DEPOT' && o.ticker !== 'DCA').map((o) => o.ticker.toUpperCase()))];
+/** Tickers of the lines bought or sold (cash moves left out, and the insurer's funds without an ISIN, never listed), in capitals. */
+export const tickersOf = (orders: BrokerOrder[]) => [...new Set(orders.filter((o) => o.ticker !== 'DEPOT' && o.ticker !== 'DCA' && !/^UC-/i.test(o.ticker)).map((o) => o.ticker.toUpperCase()))];
 
 /** Years of history to ask for: back to the first order (5 years at least, Yahoo's daily closes over 10 at most). */
 export function closesRange(orders: BrokerOrder[], today = new Date()): '5y' | '10y' {

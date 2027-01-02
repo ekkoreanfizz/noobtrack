@@ -11,6 +11,8 @@ import { isoLocal, uid } from '@/format';
  */
 export const isOpen = (e: BrokerEnvelope) => !e.closed;
 
+export const renameAccount = (s: AppState, id: string, name: string): AppState => ({ ...s, brokerEnvelopes: s.brokerEnvelopes.map((e) => (e.id === id && name.trim() ? { ...e, name: name.trim() } : e)) });
+
 /** The bank account, which the app doesn't follow: money sent there leaves the net worth shown. */
 export const CURRENT_ACCOUNT = 'courant';
 /** `to`: « savings:id », « broker:id » or CURRENT_ACCOUNT; amounts in euros. */

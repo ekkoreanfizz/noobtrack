@@ -26,7 +26,7 @@ with sync_playwright() as p:
     pg.route('**/api/benchmark-history', hist)
     seed(pg); invest(pg)
     band = pg.locator('.page-band'); curve = band.locator('.recharts-area')
-    curve.first.wait_for(); pg.get_by_role('tab', name='Performance').click(); perf = pg.get_by_label('Évolution de tes titres'); perf.locator('.recharts-line').first.wait_for()
+    curve.first.wait_for(); pg.get_by_role('button', name='Performance détaillée').click(); perf = pg.get_by_role('region', name='Performance détaillée'); perf.locator('.recharts-line').first.wait_for()
     ok('chaque titre lu une seule fois pour toutes les cartes', len([t for a in asked for t in a]) == len({t for a in asked for t in a}), str(asked))
     pg.wait_for_timeout(1500)
     # Le lendemain : Yahoo tarde à répondre
@@ -34,11 +34,11 @@ with sync_playwright() as p:
     asked.clear(); mode['hold'] = True; pg.reload(); invest(pg); s = timed(pg, curve); ok('bande : courbe tout de suite', s < SOON, f'{s:.1f} s')
     ok('bande : jour des cours écrit', band.get_by_text('mise à jour en cours').count() == 1)
     os.makedirs(OUT, exist_ok=True); pg.screenshot(path=f'{OUT}/cours_gardes.png')
-    pg.get_by_role('tab', name='Performance').click(); s = timed(pg, perf.locator('.recharts-line')); ok('Performance : courbe tout de suite', s < SOON, f'{s:.1f} s')
+    s = timed(pg, perf.locator('.recharts-line')); ok('Performance : courbe tout de suite', s < SOON, f'{s:.1f} s')
     pg.get_by_role('tab', name='Mon risque').click(); s = timed(pg, pg.get_by_label('Jusqu’où tes placements sont descendus').locator('.recharts-surface')); ok('Mon risque : courbe tout de suite', s < SOON, f'{s:.1f} s')
     ok('Yahoo n’a encore rien répondu', len(held) > 0); mode['hold'] = False
     for r in held: answer(r)
-    pg.get_by_role('tab', name='Performance').click(); perf.locator('.recharts-line').first.wait_for(); pg.get_by_text('mise à jour en cours').first.wait_for(state='detached', timeout=15000); ok('mis à jour ensuite, sans rien faire', True)
+    pg.get_by_role('tab', name='Mes comptes').click(); perf.locator('.recharts-line').first.wait_for(); pg.get_by_text('mise à jour en cours').first.wait_for(state='detached', timeout=15000); ok('mis à jour ensuite, sans rien faire', True)
     ok('relu une seule fois', len(asked) and len([t for a in asked for t in a]) == len({t for a in asked for t in a}), str(asked))
     pg.wait_for_timeout(1500)
     # Même jour, relu il y a moins d'un quart d'heure

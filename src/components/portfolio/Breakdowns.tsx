@@ -28,10 +28,11 @@ import { DividendsCard } from '@/components/Dividends';
 import RealFees, { realFees } from '@/components/RealFees';
 import ContractEvolution from '@/components/ContractEvolution';
 import PerformanceCurve from '@/components/PerformanceCurve';
+import PerformanceDetail from '@/components/portfolio/PerformanceDetail';
 
 const card = DASH_FRAME;
-export const BREAKDOWN_LABELS: Record<string, string> = { comptes: 'Tes comptes', projection: 'Projection des dividendes', secteurs: 'Secteurs', composition: 'Composition', pays: 'Pays', realise: 'Plus-values réalisées', recoupement: 'ETF qui se recoupent', dividendes: 'Dividendes reçus', frais: 'Frais', evolution: 'Évolution du contrat', courbe: 'Évolution détaillée' };
-/** Over all the accounts, shown in the tabs Performance, Mon risque and Dividendes instead. */
+export const BREAKDOWN_LABELS: Record<string, string> = { comptes: 'Tes comptes', projection: 'Projection des dividendes', secteurs: 'Secteurs', composition: 'Composition', pays: 'Pays', realise: 'Plus-values réalisées', recoupement: 'ETF qui se recoupent', dividendes: 'Dividendes reçus', performance: 'Performance détaillée', frais: 'Frais', evolution: 'Évolution du contrat', courbe: 'Évolution détaillée' };
+/** Over all the accounts, shown in the tabs Dividendes and Mon risque, or in « Performance détaillée ». */
 export const IN_TABS = ['projection', 'dividendes', 'courbe', 'recoupement'];
 /** Cards hidden by default since 1.9.0 (the band and « À savoir » say the essentials); « Personnaliser » brings them back. */
 export const BREAKDOWN_EXTRAS = ['realise', 'recoupement', 'dividendes', 'courbe'];
@@ -39,11 +40,12 @@ export const BREAKDOWN_EXTRAS = ['realise', 'recoupement', 'dividendes', 'courbe
 export const BREAKDOWN_BACK = ['composition', 'couts', 'frais'];
 
 /** Below the lines: sectors, composition, countries, dividends, fees, and the performance (or the statements' evolution). */
-export default function Breakdowns({ state, set, view, viewEnv, positions, scopePositions, scopeCash, holdingOf, envOf, onAddDividend, onImportStatement, accounts, sectorsHidden }: {
+export default function Breakdowns({ state, set, view, viewEnv, positions, scopePositions, scopeCash, holdingOf, envOf, onAddDividend, onImportStatement, onOpenLine, onDividends, accounts, sectorsHidden }: {
   state: AppState; set: (fn: (p: AppState) => AppState) => void; view: string; viewEnv: BrokerEnvelope | null | undefined;
   positions: ComputedPosition[]; scopePositions: ComputedPosition[]; scopeCash: number;
   holdingOf: (p: ComputedPosition) => Holding | undefined; envOf: (id: string) => BrokerEnvelope | undefined;
   onAddDividend: () => void; onImportStatement: (envelopeId: string) => void;
+  onOpenLine: (p: ComputedPosition) => void; onDividends: () => void;
   /** Over all the accounts: the card « Tes comptes », above the sectors. */
   accounts?: ReactNode;
   sectorsHidden: boolean;
@@ -76,7 +78,8 @@ export default function Breakdowns({ state, set, view, viewEnv, positions, scope
   ].filter((i) => i.value > 0.005);
   const year = new Date().getFullYear(), feeEnvs = view === 'all' ? state.brokerEnvelopes : state.brokerEnvelopes.filter((e) => e.id === view);
   const costs = fundCosts(scopePositions, state.holdings), fees = realFees(feeEnvs, state, positions, cashEur, year);
-  const feesText = [`Courtage, taxe et gestion ${year} : ${eur(fees.reduce((s, r) => s + r.paid + r.yearly, 0))}`, ...(costs.avg !== null ? [`dans tes ETF : environ ${eur0(costs.yearly)} par an`] : [])].join(' · ');
+  const perYear = fees.reduce((s, r) => s + r.yearly, 0);
+  const feesText = [`${eur(fees.reduce((s, r) => s + r.paid, 0))} payés en ${year}`, ...(perYear > 0.005 ? [`gestion : environ ${eur0(perYear)} par an`] : []), ...(costs.avg !== null ? [`dans tes ETF : environ ${eur0(costs.yearly)} par an`] : [])].join(' · ');
   if (!scopePositions.length) return accounts ? <div className="custom-grid"><div data-width="full" className="contents">{accounts}</div></div> : null;
   // One choice for the sectors and the countries, in the sectors' card. Its amounts say what they are worked out on: not written again in the titles.
   const picker = both && <LineKindPicker kind={kind} onChange={setKind} amounts={amounts} />;
@@ -124,13 +127,18 @@ export default function Breakdowns({ state, set, view, viewEnv, positions, scope
           </FoldCard>
             ) }]),
             // Shares and cash only: the band's bar already says it, and there « Actions » leaves the ETF out.
-            ...([...byClass.keys()].every((c) => c === 'Actions') ? [] : [{ id: 'composition', label: 'Composition', width: 'half' as const, node: (
+            ...([...byClass.keys()].every((c) => c === 'Actions') ? [] : [{ id: 'composition', label: 'Composition', width: 'half' as const, small: true, node: (
           <FoldCard id="composition" title="Composition" summary={repComposition.map((i) => `${i.label} ${fr((i.value / (scopeStocks + scopeCash)) * 100, 1)}\u00a0%`).join(' · ')}>
             <p className="num text-[13px] text-ink-muted">Sur {eur0(scopeStocks + scopeCash)} · ce que contiennent les lignes (un ETF d’actions compte en actions)</p>
             <div className="mt-3 max-w-[620px]"><Donut items={repComposition} ring={ringFor(repSectors.filter((i) => i.value > 0.005).length)} /></div>
           </FoldCard>
             ) }]),
-            { id: 'frais', label: 'Frais', width: 'half' as const, node: (
+            ...(view === 'all' ? [{ id: 'performance', label: 'Performance détaillée', width: 'half' as const, small: true, node: (
+          <FoldCard id="performance" title="Performance détaillée" summary="Ce que chaque titre rapporte, et toi face à un indice">
+            <PerformanceDetail state={state} onDividends={onDividends} onOpenLine={onOpenLine} />
+          </FoldCard>
+            ) }] : []),
+            { id: 'frais', label: 'Frais', width: 'half' as const, small: true, node: (
           <FoldCard id="frais" title="Frais" summary={feesText}>
             <div className="grid items-start gap-x-8 gap-y-6 [grid-template-columns:repeat(auto-fit,minmax(min(400px,100%),1fr))]">
               <RealFees envs={feeEnvs} state={state} positions={positions} cashEur={cashEur} year={year} />

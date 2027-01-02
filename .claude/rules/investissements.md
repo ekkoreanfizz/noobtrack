@@ -4,7 +4,7 @@ paths:
   - "src/components/portfolio/**"
   - "src/components/analysis/Dividend*.tsx"
   - "src/{positions,allocation,chartDates,exposure,exposureLines,continents,fundFetch,fundNames,indexFunds,industries,quotes,insurerQuotes,contractApply,contractStatement,contracts,wealth}.ts"
-  - "src/{dailyPerformance,netWorthPeriod,returnRate,portfolioRisk,realized,fees,splits,lineCloses,dividendStats,dividendProjection,dividendsAuto}.ts"
+  - "src/{contractPerf,dailyPerformance,netWorthPeriod,returnRate,portfolioRisk,realized,fees,splits,lineCloses,dividendStats,dividendProjection,dividendsAuto}.ts"
   - "src/{useDaily,useAutoQuotes,useIndustries,keptCloses,useWarmCloses}.ts"
   - "src/services/priceService.ts"
   - "server/{yahooAsk,stockQuotes,priceHistory,dividends,justetf,indexFunds,industries,crises,benchmarkHistory}.ts"
@@ -15,9 +15,13 @@ paths:
 - Page en onglets (`portfolio/tabs/*` : `InvestTabs`, `ScopePills` = un compte ou tous) : AccountView, OrderPanel + useOrderForm, History, Breakdowns, DcaSection, useLineEdits, NewAccountForm.
   `EnvelopesCard` → `AccountView` (« ‹ Tous les comptes »), `UpcomingDividends` (onglet Dividendes seulement : ne pas répéter dans un compte ce que montre un onglet), `DividendProjection` (vue globale), `RealizedCard`.
   Ne pas répéter un chiffre déjà à l'écran (demande d'Aubin, 28/12/2026) : cadre brun d'un compte sans courtier ni nombre de lignes, pas de « Plus grosse ligne », total des titres écrit une fois (pastilles), projection des dividendes repliée, « Déjà reçus » sur une ligne tant qu'il n'y a qu'une année, ETF qui se recoupent = une ligne de « Ce qui pèse le plus » (`OverlapLine`).
-- Performance, Mon risque et Dividendes s'ouvrent sur un cadre de couleur `tabs/TabBand.tsx` (un grand chiffre, puis des `HeroBox` ou un graphique), plus bas que `page-band`. Listes de noms de fonds : un nombre et un « ? » (`Help`, `onBand` sur le cadre), jamais un pavé. Recoupement : ETF d'actions seulement (`assetClass`) ; baisse du dollar : sans les fonds « Hedged » (`isHedged`). Crises : le montant porte sur les lignes comptées (`base`).
-  Cadre brun : pas de pourcentage de performance depuis le premier ordre à côté de la plus-value (deux chiffres différents) ; la performance et le rendement sont expliqués dans l'onglet Performance.
-  Cartes de `Breakdowns` masquables une par une (`BREAKDOWN_LABELS`) ; Composition (seulement s'il y a autre chose que des actions et des liquidités) et Frais (`RealFees` + `FundCosts`) en `FoldCard` (`BREAKDOWN_BACK`). Test : `show_all_invest(pg)` (`seed.py`) affiche les cartes masquées au départ.
+- Onglets : Mes comptes, Dividendes, Mon risque (Aubin, 02/01/2027 : l'onglet Performance faisait doublon). Son contenu utile est dans la carte repliée « Performance détaillée » (`PerformanceDetail`), sous les comptes, à côté de Frais.
+- Mon risque et Dividendes s'ouvrent sur un cadre de couleur `tabs/TabBand.tsx` (un grand chiffre, puis des `HeroBox` ou un graphique), plus bas que `page-band`. Listes de noms de fonds : un nombre et un « ? » (`Help`, `onBand` sur le cadre), jamais un pavé. Recoupement : ETF d'actions seulement (`assetClass`) ; baisse du dollar : sans les fonds « Hedged » (`isHedged`). Crises : le montant porte sur les lignes comptées (`base`).
+  Cadre brun : pas de pourcentage de performance depuis le premier ordre à côté de la plus-value (deux chiffres différents) ; la performance et le rendement sont expliqués dans « Performance détaillée ».
+  Cartes de `Breakdowns` masquables une par une (`BREAKDOWN_LABELS`) ; Composition (seulement s'il y a autre chose que des actions et des liquidités) et Frais (`RealFees` + `FundCosts`) en `FoldCard` (`BREAKDOWN_BACK`), `small` : une demi-ligne même seules, toute la ligne une fois ouvertes (Aubin : les frais en « petit carré »). Frais : « payés » cette année et « par an » (gestion) jamais additionnés.
+- Courtage des ETF chez BoursoBank : `freeEtfPurchase` (Amundi, dès 100 €, depuis le 05/10/2026, brochure des tarifs), case « ETF sans frais de courtage » dans l'ordre. Ne jamais modifier les anciens ordres tout seul.
+- Renommer un compte : double-clic sur son nom (`EnvelopesCard`, titre d'`AccountView`). « Nouvel ordre » ne demande le compte que depuis l'action rapide du menu (`askAccount`).
+- Test : `show_all_invest(pg)` (`seed.py`) affiche les cartes masquées au départ.
 - Récap d'une vente (`SaleRecap.tsx`, calcul `saleRecap.ts`) : s'ouvre à l'enregistrement de la vente et au clic sur un nom de `RealizedCard`. Il compte les dividendes, `RealizedCard` non ; durée et ETF Monde absents pour une ligne « déjà détenue ».
 - « Fermer ce compte » (`closeAccount.ts`, fenêtre `CloseAccount`, liste `ClosedAccounts` sous « Tes comptes ») : ventes, retrait et versements notés d'un coup, le compte garde ses opérations et reçoit `closed` (de quoi « Rouvrir »).
   Tout choix ou rappel de compte passe par `isOpen`, les calculs gardent les comptes fermés. Impôt estimé = `placementTax`. Tests : `tests/logic/v42.ts`, `tests/e2e/fermer_ui.py`.
@@ -49,6 +53,7 @@ paths:
 - `server/yahooAsk.ts` (`askYahoo`) : toute lecture d'un graphique de Yahoo passe par lui. Mesuré chez Aubin : un titre seul 0,1 s, mais demandés ensemble un ou deux restent bloqués 4 à 10 s ; donc 4 à la fois et relance après 1,2 s. Test `tests/logic/v49.ts`.
 
 ## Gain et performance
+- PER ou assurance vie lu sur relevé : `contractPerf.ts` (`curveOrders`, `curveOf`) = parts du relevé × cours des fonds cotés, recalé à chaque relevé ; rien avant le premier. Aucun fonds coté : pas de courbe, et c'est dit. Tests : `tests/logic/contrat-courbe.ts`, `tests/e2e/comptes_ui.py`.
 - `trackingStart(rows, pf)` (`netWorthPeriod.ts`) : la courbe et le gain partent après les jours de saisie (dernier saut > 10 % du 1er mois) ; ne prend pas une chute des marchés pour une saisie. Gain du mois hors versements : `gainThisMonth`.
 - `settled(rows, pf)` : les jours lus par la Vue d'ensemble et le Bilan. Un bien, un objet, un crédit ou une épargne salariale saisi, corrigé ou effacé le 1er mois est compté depuis le premier jour (jours enregistrés jamais modifiés), les autres sauts coupent la courbe comme `trackingStart`.
 - Courbe d'un montant (patrimoine, Épargne, « Évolution détaillée ») : toujours `AmountCurve.tsx` + `curveScale.ts` : échelle en euros, un point par relevé jusqu'à 31, plus haut et plus bas nommés (sauf Vue d'ensemble, `noExtremes`), jamais de ligne arrondie.
@@ -58,12 +63,12 @@ paths:
   un compte ou une ligne supprimé sans vente n'est jamais une baisse des marchés ; comptes vidés = un jour enregistré à 0 ;
   écarte un saut invraisemblable dû à une saisie (ligne ajoutée avec sa plus-value déjà acquise).
 - `dailyPerformance` : base du jour = valeur de la veille + achats du jour, sans retirer les ventes (une vente, ou un aller-retour dans la journée, ne change pas le pourcentage). Courbe en € = quantités réellement détenues (`invested`).
-  Une durée plus longue que l'historique compte le premier jour, dans la bande comme dans l'onglet Performance. Test `tests/logic/v36.ts`.
+  Une durée plus longue que l'historique compte le premier jour, dans la bande comme dans « Performance détaillée ». Test `tests/logic/v36.ts`.
 - `returnRate.ts` : rendement annuel ; `dividendsOf` = dividendes dans les courbes, au jour de détachement s'il est connu (`dailyPerformance({ dividends })`). `perGain` (`todos.ts`).
   Comparaison à des ETF en euros qui réinvestissent (`BENCHMARKS` de `YearlyPerformance.tsx`, `old` = ancien indice enregistré). Tests : `tests/logic/v31.ts`.
 - Courbes : `timeAxis` + `t: dayMs(date)` (jours à leur vraie distance), durée `1w`, graduations `niceTicks`, dates `src/chartDates.ts` (`axisDate` jour/mois si ≤ 92 j, `monthTicks`, `periodWords` « depuis le … ») ;
   `PeriodButtons` + `openPeriod` : les mêmes cinq durées sur Vue d'ensemble, Épargne et Investissements, celles que l'historique ne couvre pas encore sont grisées.
-- Bande d'Investissements (tous les comptes ou un seul) : pas de MSCI World, la comparaison est dans l'onglet Performance. Depuis le premier achat, la courbe part de 0 la veille (le premier jour compte l'écart entre prix payé et clôture).
+- Bande d'Investissements (tous les comptes ou un seul) : pas de MSCI World, la comparaison est dans « Performance détaillée ». Depuis le premier achat, la courbe part de 0 la veille (le premier jour compte l'écart entre prix payé et clôture).
 - Épargne : un point par mois (`monthlyCurve`) sur 1 an et Tout, chaque mouvement à son jour sur les durées plus courtes.
 
 ## Dividendes

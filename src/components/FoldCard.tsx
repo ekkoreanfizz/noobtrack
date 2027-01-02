@@ -18,7 +18,7 @@ export default function FoldCard({ id, title, summary, half, children }: {
   const flip = () => { if (on && box.current) unfold(box.current, false, save); else { clicked.current = true; save(); } };
   useLayoutEffect(() => { if (on && clicked.current && box.current) unfold(box.current, true); clicked.current = false; }, [on]);
   return (
-    <section className={`${DASH_FRAME} ${half && !on ? '' : 'col-span-full'}`} aria-label={title}>
+    <section className={`${DASH_FRAME} ${half && !on ? '' : 'col-span-full'}`} data-open={on} aria-label={title}>
       {/* The title is the button; it covers the whole line. */}
       <div className="relative flex flex-wrap items-baseline gap-x-6 gap-y-1 rounded-2xl px-6 py-4 hover:bg-bg-hover/50">
         <h2 className="shrink-0 text-[15px] font-semibold text-ink"><button type="button" aria-expanded={on} aria-controls={on ? body : undefined} onClick={flip} className="text-left after:absolute after:inset-0 after:rounded-2xl">{title}</button></h2>

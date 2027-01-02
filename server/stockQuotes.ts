@@ -155,6 +155,18 @@ async function fetchQuote(task: LookupTask): Promise<QuoteResult> {
 // Funds that Yahoo's search only knows by a wrong listing: their main one, checked on Yahoo.
 const KNOWN_LISTING: Record<string, string> = { IE00BHZPJ908: "EDMU.DE" };
 
+const SYMBOLS = new Map<string, string>();
+/** Yahoo's symbol of a fund known by its ISIN, the one its price is read on (an insurer's support has no other ticker). */
+export async function symbolOfIsin(isin: string): Promise<string> {
+  const known = SYMBOLS.get(isin);
+  if (known) return known;
+  const q = await fetchQuoteByIsin(isin);
+  // « no data » is an answer (a fund that is not listed); anything else will be asked again.
+  if (!q.resolvedSymbol) throw new Error(q.error === "no symbol found for ISIN" ? `no data for ${isin}` : q.error ?? `no data for ${isin}`);
+  SYMBOLS.set(isin, q.resolvedSymbol);
+  return q.resolvedSymbol;
+}
+
 // Look up a symbol by ISIN using Yahoo Finance search, then fetch the chart quote.
 // The same ISIN can be listed on multiple exchanges in different currencies;
 // we fetch quotes for all candidates and prefer the EUR-denominated one.
