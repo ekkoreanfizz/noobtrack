@@ -1,11 +1,14 @@
 import type { AppState, TaxProfile } from '@/types';
 import { yearsSince } from '@/envelopeTax';
 import { realizedGains } from '@/realized';
+import { paramsForIncomeOf } from '@/rates';
+import { perMonthly } from '@/perAdvice';
+import { realCosts } from '@/workCosts';
 
 /** Box numbers of the 2026 return (income of 2025), read on impots.gouv.fr: to check again when the 2027 form is out (April 2027). */
 export const BOXES_CHECKED_FOR = 2026;
 
-export type ReturnField = 'income' | 'withheld' | 'perPayment' | 'dons75' | 'dons66';
+export type ReturnField = 'income' | 'withheld' | 'perPayment' | 'dons75' | 'dons66' | 'homeHelp' | 'childcare' | 'union';
 export interface ReturnLine {
   id: string;
   /** Box of the return; none when it depends on the case. */
@@ -47,8 +50,12 @@ export function declaredYear(years: number[], today = new Date()): number {
 /** Tax profile of a new year: the household stays, the amounts paid during the past year do not. */
 export function profileForNewYear(p?: TaxProfile): TaxProfile | undefined {
   if (!p) return p;
-  const { status, parts, couple, children, soloParent, customParts, income } = p;
-  return { status, parts, couple, children, soloParent, customParts, income };
+  const { status, parts, couple, children, soloParent, customParts, income, withheldRate, withheldMonthly, realCosts: costs } = p, monthly = perMonthly(p);
+  return { status, parts, couple, children, soloParent, customParts, income, withheldRate, withheldMonthly,
+    // Payments made every month go on.
+    perMonthly: monthly, perPayment: monthly && monthly * 12,
+    // The way to work stays too; the amounts of the past year do not.
+    realCosts: costs && { km: costs.km, days: costs.days, cv: costs.cv, electric: costs.electric, salary: costs.salary } };
 }
 
 /**
@@ -73,6 +80,20 @@ export function taxReturn(state: AppState, prof: TaxProfile, couple: boolean, ye
   else addable.push({ field: 'dons75', label: 'Don d’aide aux personnes' });
   if (prof.dons66 !== undefined) todo.push({ id: 'dons66', box: '7UF', title: 'Autres dons', field: 'dons66', amount: typed(prof.dons66), toFill: !typed(prof.dons66), help: 'Associations et fondations d’intérêt général. Garde les reçus.' });
   else addable.push({ field: 'dons66', label: 'Autre don' });
+
+  // Tax credits: the whole amount paid, the tax office applies the caps itself.
+  const real = realCosts(prof, couple, paramsForIncomeOf(state.taxParams, year).params);
+  const credit = (field: 'homeHelp' | 'childcare' | 'union', box: string, title: string, add: string, help: string) => {
+    if (prof[field] !== undefined) todo.push({ id: field, box, title, field, amount: typed(prof[field]), toFill: !typed(prof[field]), both: couple && field === 'union', help });
+    else addable.push({ field, label: add });
+  };
+  credit('homeHelp', '7DB', 'Aide à domicile', 'Aide à domicile', 'Le total payé moins les aides reçues. Souvent déjà rempli (Cesu, Pajemploi) : compare. Coche 7DQ si c’est la première année où tu emploies quelqu’un directement.');
+  credit('childcare', '7GA', 'Garde des enfants de moins de 6 ans', 'Garde d’enfant', 'Hors de chez toi, sans les repas ni les aides reçues. Une case par enfant : 7GA, 7GB, 7GC… Partage le montant si tu en as plusieurs.');
+  if (!real.better || couple) credit('union', couple ? '7AC · 7AE' : '7AC', 'Cotisation syndicale', 'Cotisation syndicale', `Le montant de ton reçu.${couple ? ' 7AC pour le déclarant 1, 7AE pour le déclarant 2. Pas pour celui qui déclare ses frais réels.' : ''}`);
+
+  // Work expenses, when they beat the automatic 10 %
+  const back = Math.round(prof.realCosts?.paidBack ?? 0);
+  if (real.better) todo.push({ id: 'frais', box: '1AK', title: 'Frais réels', amount: Math.round(real.gross), help: `À la place des 10\u00a0% automatiques.${couple ? ' Case 1BK si tu es le déclarant 2.' : ''}${back > 0 ? ` Ajoute ${back.toLocaleString('fr-FR')}\u00a0€ remboursés par ton employeur à ton salaire, case ${couple ? '1AJ ou 1BJ' : '1AJ'}.` : ''} Joins le détail du calcul et garde les justificatifs.` });
 
   // Ordinary accounts: sales and dividends
   const ctos = new Set(envs.filter((e) => e.kind === 'CTO').map((e) => e.id));
@@ -103,7 +124,7 @@ export function taxReturn(state: AppState, prof: TaxProfile, couple: boolean, ye
   const status = prof.status ?? 'salarie';
   if (status === 'salarie') {
     prefilled.push({ id: 'salaires', box: couple ? '1AJ · 1BJ' : '1AJ', title: 'Salaires', field: 'income', amount: typed(prof.income), toFill: !typed(prof.income), both: couple,
-      help: couple ? '1AJ pour toi, 1BJ pour l’autre : le « net imposable » de chaque fiche de paie de décembre.' : 'Le « net imposable » de ta fiche de paie de décembre.' });
+      help: couple ? '1AJ pour toi, 1BJ pour l’autre : le « net imposable » de chaque fiche de paie de décembre.' : 'Le total « net imposable » de toute l’année, sur ta fiche de paie de décembre (ni un seul mois, ni le net versé).' });
     prefilled.push({ id: 'preleve', box: couple ? '8HV · 8IV' : '8HV', title: 'Impôt déjà prélevé sur ton salaire', field: 'withheld', amount: typed(prof.withheld), toFill: !typed(prof.withheld), both: couple, help: 'Le cumul « impôt prélevé à la source » de la même fiche de paie.' });
   } else todo.unshift({ id: 'activite', title: 'Revenus de ton activité', amount: null, help: status === 'reel_controlee' ? 'Le résultat de ta déclaration professionnelle, à reporter sur le formulaire 2042 C PRO.' : 'Sur le formulaire 2042 C PRO. En micro, écris ton chiffre d’affaires : l’abattement est appliqué par les impôts.' });
   if (divs) prefilled.push({ id: 'dividendes', box: '2DC', title: 'Dividendes de ton compte-titres', amount: null, help: 'Le montant avant impôt est sur le relevé fiscal de ta banque : l’appli ne connaît que le net reçu.' });

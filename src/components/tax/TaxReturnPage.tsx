@@ -72,7 +72,7 @@ export default function TaxReturnPage({ state, year, years, onYear, prof, save, 
         <p className="mt-2 text-[14px] text-ink"><b className="font-medium">Tu ne trouves pas une case ?</b> En ligne, les cases des ventes n’apparaissent qu’après avoir coché « Plus-values et gains divers » au début. Un formulaire 2074 peut alors t’être proposé.</p>
       </section>
 
-      <p className="text-xs text-ink-muted">Numéros de cases de la déclaration {BOXES_CHECKED_FOR}, lus sur impots.gouv.fr.{year + 1 > BOXES_CHECKED_FOR ? ` Le formulaire ${year + 1} peut en changer : vérifie que l’intitulé de la case est le même.` : ''} L’appli ne connaît que ce que tu y as noté : emploi à domicile, garde d’enfants, pension… sont à ajouter toi-même.</p>
+      <p className="text-xs text-ink-muted">Numéros de cases de la déclaration {BOXES_CHECKED_FOR}, lus sur impots.gouv.fr.{year + 1 > BOXES_CHECKED_FOR ? ` Le formulaire ${year + 1} peut en changer : vérifie que l’intitulé de la case est le même.` : ''} L’appli ne connaît que ce que tu y as noté : une pension versée ou des travaux, par exemple, sont à ajouter toi-même.</p>
     </div>
   );
 }

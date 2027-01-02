@@ -4,6 +4,7 @@ import { eur0, fr } from '@/format';
 import { householdParts } from '@/tax';
 import { readHousehold } from '@/household';
 import { DASH_FRAME } from '@/components/dashboard/DashCard';
+import type { rightRate } from '@/withheld';
 import Help from '@/components/tax/Help';
 
 const STATUSES: { value: ProfessionalStatus; label: string; help: string }[] = [
@@ -15,26 +16,35 @@ const STATUSES: { value: ProfessionalStatus; label: string; help: string }[] = [
 const seg = (on: boolean) => `whitespace-nowrap rounded-md px-1 py-1.5 text-center text-[13px] ${on ? 'bg-bg-card font-medium text-ink shadow-sm' : 'text-ink-muted hover:text-ink'}`;
 const num = (v: string) => Math.max(0, Number(v.replace(/\s/g, '').replace(',', '.')) || 0);
 
+/** Under this, a year's income looks like a single pay slip. */
+const ONE_MONTH = 6000;
+
 /** « Ton foyer »: what is asked to work out the tax. */
-export default function Household({ prof, save, income, setIncome, withheld, setWithheld, payFromBudget, half }: {
+export default function Household({ prof, save, income, setIncome, right, payFromBudget, half }: {
   prof: TaxProfile; save: (patch: Partial<TaxProfile>) => void; income: string; setIncome: (v: string) => void;
-  withheld: string; setWithheld: (v: string) => void; payFromBudget: number;
+  /** The rate that would take just the year's tax. */
+  right: ReturnType<typeof rightRate>; payFromBudget: number;
   /** Beside another card (always, on a wide window): the choices go one under the other, their words need the room. */
   half?: boolean;
 }) {
   const h = readHousehold(prof);
   const status = prof.status ?? 'salarie';
   const [custom, setCustom] = useState(h.custom);
+  // Two people often have two rates: their amounts add up, their rates do not.
+  const [byMonth, setByMonth] = useState(prof.withheldMonthly !== undefined || (h.couple && prof.withheldRate === undefined));
+  const [taken, setTaken] = useState(String(prof.withheldMonthly ?? prof.withheldRate ?? '').replace('.', ','));
+  const saveTaken = (v: string, month: boolean) => {
+    const c = v.replace(/[^\d.,\s]/g, ''), n = c.trim() === '' ? undefined : month ? num(c) : Math.min(100, num(c));
+    setTaken(c); save({ withheldMonthly: month ? n : undefined, withheldRate: month ? undefined : n });
+  };
+  const [perMonth, setPerMonth] = useState(false);
+  const [monthText, setMonthText] = useState('');
+  // Typed by the month, kept by the year.
+  const typeMonth = (v: string) => { const c = v.replace(/[^\d.,\s]/g, ''); setMonthText(c); setIncome(c.trim() === '' ? '' : String(Math.round(num(c) * 12))); };
   const set = (patch: Partial<TaxProfile>) => {
     const next = { couple: h.couple, children: h.children, soloParent: h.solo, ...patch };
     save({ ...next, parts: prof.customParts ?? householdParts(next.couple, next.children, next.soloParent && !next.couple) });
   };
-  const money = (label: string, value: string, onChange: (v: string) => void, placeholder: string) => (
-    <div className="relative">
-      <input inputMode="decimal" value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} aria-label={label} className="input-base num w-full pr-8 text-right text-base font-medium" />
-      <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-ink-muted">€</span>
-    </div>
-  );
   const cap = 'mb-2 block text-[12.5px] text-ink-muted';
   return (
     <section className={`${DASH_FRAME} p-6 ${half ? '' : 'col-span-full min-[1800px]:col-span-1'}`}>
@@ -43,18 +53,42 @@ export default function Household({ prof, save, income, setIncome, withheld, set
         <span className="num text-[13px] text-ink-muted">{fr(h.parts, h.parts % 1 ? (h.parts * 2) % 1 ? 2 : 1 : 0)} part{h.parts >= 2 ? 's' : ''} fiscale{h.parts >= 2 ? 's' : ''}</span>
       </div>
       <div className="mt-3 grid items-start gap-x-6 gap-y-4 md:grid-cols-2">
-        <div>
-          <span className={cap}>Revenu net imposable de l’année<Help text="Le cumul « net imposable » de ta fiche de paie de décembre. En couple, additionne les deux." /></span>
-          {money('Revenu net imposable de l’année', income, setIncome, 'Voir ta fiche de paie')}
+        <div className={half ? 'col-span-full' : 'min-[1800px]:col-span-full'}>
+          <span className={cap}>Ton salaire net imposable<Help text="La ligne « net imposable » de ta fiche de paie, un peu plus haute que le net versé. Le plus juste : le total de l’année, sur la fiche de décembre, primes comprises. En couple, additionne les deux." /></span>
+          <div className="flex gap-2">
+            <input inputMode="decimal" value={perMonth ? monthText : income} onChange={(e) => (perMonth ? typeMonth(e.target.value) : setIncome(e.target.value))} placeholder={perMonth ? 'ex. 2 500' : 'ex. 30 000'} aria-label="Revenu net imposable de l’année" className="input-base num w-full min-w-0 flex-1 text-right text-base font-medium" />
+            <div role="radiogroup" aria-label="Revenu par an ou par mois" className="flex shrink-0 gap-1 rounded-lg bg-bg-hover p-1">
+              <button role="radio" aria-label="Revenu par an" title="Le total de l’année" aria-checked={!perMonth} onClick={() => setPerMonth(false)} className={`${seg(!perMonth)} px-2`}>€/an</button>
+              <button role="radio" aria-label="Revenu par mois" title="Une fiche de paie, comptée 12 fois" aria-checked={perMonth} onClick={() => { setPerMonth(true); setMonthText(num(income) ? String(Math.round(num(income) / 12)) : ''); }} className={`${seg(perMonth)} px-2`}>€/mois</button>
+            </div>
+          </div>
+          {perMonth && num(income) > 0 && <span className="num mt-1 block text-xs text-ink-muted">Soit {eur0(num(income))} sur 12 mois. Avec une prime ou un 13ᵉ mois, mets plutôt le total de l’année.</span>}
+          {!perMonth && num(income) > 0 && num(income) < ONE_MONTH && (
+            <span className="num mt-1 block text-xs text-ink">{eur0(num(income))} pour toute l’année ?{' '}
+              <button type="button" onClick={() => { setPerMonth(true); typeMonth(income); }} className="font-medium text-brand hover:underline">Non, c’est par mois</button></span>
+          )}
           {!income && payFromBudget > 0 && (
             <span className="num mt-1 block text-xs text-ink-muted">D’après ton budget : {eur0(payFromBudget)} nets versés par an, en général un peu moins que le net imposable.{' '}
               <button type="button" onClick={() => setIncome(String(Math.round(payFromBudget)))} className="font-medium text-brand hover:underline" title="Une première estimation, en attendant ta fiche de paie">Utiliser ce montant</button></span>
           )}
         </div>
-        <div>
-          <span className={cap}>Impôt déjà prélevé cette année<Help text="Le cumul « impôt sur le revenu prélevé à la source » de ta fiche de paie de décembre. Il sert à savoir s’il te restera un solde à payer." /></span>
-          {money('Impôt déjà prélevé cette année', withheld, setWithheld, 'Facultatif')}
-        </div>
+        {status === 'salarie' && (
+          <div className={half ? 'col-span-full' : 'min-[1800px]:col-span-full'}>
+            <span className={cap}>Impôt pris sur ta fiche de paie<Help text="N’importe quelle fiche de paie de l’année, ligne « impôt sur le revenu prélevé à la source » : le taux, ou le montant du mois. En couple, additionne les deux montants." /></span>
+            <div className="flex gap-2">
+              <div className="min-w-0 flex-1">
+                <input id="tax-taken" inputMode="decimal" value={taken} onChange={(e) => saveTaken(e.target.value, byMonth)} placeholder={byMonth ? 'ex. 150' : 'ex. 5,6'} aria-label="Impôt pris sur ta fiche de paie" className="input-base num w-full text-right text-base font-medium" />
+              </div>
+              <div role="radiogroup" aria-label="Taux ou montant" className="flex shrink-0 gap-1 rounded-lg bg-bg-hover p-1">
+                <button role="radio" aria-label="Taux" title="Le taux, en %" aria-checked={!byMonth} onClick={() => { setByMonth(false); if (byMonth) saveTaken('', false); }} className={`${seg(!byMonth)} px-2.5`}>%</button>
+                <button role="radio" aria-label="Par mois" title="Le montant pris sur une fiche de paie" aria-checked={byMonth} onClick={() => { setByMonth(true); if (!byMonth) saveTaken('', true); }} className={`${seg(byMonth)} px-2`}>€/mois</button>
+              </div>
+            </div>
+            {right && <span className="num mt-1 block text-xs text-ink-muted">{right.off
+              ? `Le taux juste serait d’environ ${fr(right.rate, 1)}\u00a0%. Si ton revenu a changé, tu peux le corriger sur impots.gouv.fr, « Gérer mon prélèvement à la source ».`
+              : `D’après ce calcul, le taux juste est d’environ ${fr(right.rate, 1)}\u00a0%.`}</span>}
+          </div>
+        )}
         <div className={`grid grid-cols-[1fr_1.3fr] gap-3 ${half ? 'col-span-full' : 'min-[1800px]:col-span-full'}`}>
           <div>
             <span className={cap}>Tu déclares</span>

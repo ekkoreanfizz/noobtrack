@@ -25,6 +25,8 @@ eq('couple, 2 parts', ask(90000, 99999, { parts: 2, household: { couple: true } 
 const cap = (income: number, more = {}) => Math.round(perCapFor({ income, status: 'salarie', parts: 1, perPayment: 0, ...more }, P, embeddedRates, 2027).cap);
 eq('minimum, 10 %, maximum', [cap(45000), cap(60000), cap(600000)], [4806, 5400, 38448]);
 eq('revenu de l’année d’avant', cap(45000, { lastIncome: 60000 }), 5400);
+const from = (lastIncome?: number) => { const c = perCapFor({ income: 40000, status: 'salarie', parts: 1, perPayment: 0, lastIncome }, P, embeddedRates, 2027); return [c.basisYear, c.doubtful]; };
+eq('revenu d’un seul mois noté pour l’an dernier : signalé', [from(3000), from(38000), from()], [[2026, true], [2026, false], [2027, false]]);
 eq('2024 à 2026 comptent, 2023 est perdu', cap(45000, { perUnused: { 2023: 9000, 2024: 1000, 2025: 2000, 2026: 3000 } }), 10806);
 eq('chiffre de l’avis : années d’avant déjà dedans', cap(45000, { perCapNotice: 12500, perUnused: { 2025: 2000 } }), 12500);
 

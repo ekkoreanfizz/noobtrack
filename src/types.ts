@@ -367,6 +367,9 @@ export interface IncomeSource {
   payMonth?: number;
 }
 
+/** What going to work costs, over the year: one way in km, days travelled, fiscal horsepower, other costs, what the employer pays back; `salary` = one's own, in a couple. */
+export interface RealCosts { km?: number; days?: number; cv?: number; electric?: boolean; other?: number; paidBack?: number; salary?: number }
+
 /** Household tax inputs, kept so that Fiscalité and the tax review reuse them. */
 export interface TaxProfile {
   /** Annual net taxable income (revenu net imposable). */
@@ -380,11 +383,24 @@ export interface TaxProfile {
   soloParent?: boolean;
   /** Shares typed by hand (shared custody, disability…): replaces the computed ones. */
   customParts?: number;
-  /** Income tax already withheld over the year (pay slip). */
+  /** Income tax withheld over the whole year, read on December's pay slip (« Préparer ma déclaration »). */
   withheld?: number;
+  /** Withholding read on any pay slip: its rate in %, or what is taken each month (one or the other). */
+  withheldRate?: number;
+  withheldMonthly?: number;
+  /** Work expenses, compared with the automatic 10 %. */
+  realCosts?: RealCosts;
+  /** Paid on a PER over the whole year. */
   perPayment?: number;
+  /** Typed by the month: what is paid each month; counts as long as 12 times it makes `perPayment`. */
+  perMonthly?: number;
   dons75?: number;
   dons66?: number;
+  /** Paid over the year: work at home, childcare outside the home (and how many children are under 6), union dues. */
+  homeHelp?: number;
+  childcare?: number;
+  under6?: number;
+  union?: number;
   /** PER cap read on the tax notice (unused caps of past years included). */
   perCapNotice?: number;
   /** Caps left unused in the past years, by year (without the notice's figure, which counts them already). */
