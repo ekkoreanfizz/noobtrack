@@ -31,6 +31,8 @@ export interface Bilan {
   /** Each post at the start and at the end (posts at 0 on both days left out). */
   posts: { key: PostKey; label: string; start: number; end: number }[];
   topSpend: [string, number][];
+  /** Every category of the expenses, the biggest first; a category more refunded than spent is negative. They add up to `spent`. */
+  spend: [string, number][];
   /** Year view: net worth change month by month (null when not recorded). */
   months?: { ym: string; change: number | null }[];
 }
@@ -137,7 +139,7 @@ export function computeBilan(state: AppState, snaps: NetWorthSnapshot[], year: n
     else { for (const e of planned) add(e.category, e.amount || 0); budgetSaved += (md.budgetSavings ?? []).reduce((s, x) => s + (x.amount || 0), 0); }
   }
   const spentFromStatements = statementMonths > 0;
-  const topSpend = [...byCat].filter(([, v]) => v > 0.5).sort((x, y) => y[1] - x[1]).slice(0, 3);
+  const spend = [...byCat].filter(([, v]) => Math.abs(v) > 0.005).sort((x, y) => y[1] - x[1]), topSpend = spend.filter(([, v]) => v > 0.5).slice(0, 3);
 
   // Money put aside since the start of the period, as on the Épargne page; its share of the income: over the months the app knows only.
   const firstDay = snaps.reduce<string | null>((m, s) => (m === null || s.date < m ? s.date : m), null);
@@ -155,7 +157,7 @@ export function computeBilan(state: AppState, snaps: NetWorthSnapshot[], year: n
   const savedSince = total(put(savedStart)), savingRate = savedIncome > 0 ? savedSince / savedIncome : null;
   const posts = has ? POSTS.map(({ key, label }) => ({ key, label, start: postOf(a!, key), end: postOf(b!, key) })).filter((x) => Math.abs(x.start) > 0.5 || Math.abs(x.end) > 0.5) : [];
 
-  const out: Bilan = { from, to, startNet: a?.total ?? null, endNet: b?.total ?? null, change, partialFrom, parts, deposits: deposits + savingsIn, markets, dividends, fees, loanPrincipal, saved, savedSince, savedLoans: p.loans, left: income - spent - budgetSaved, budgetSaved, income, spent, spentPlanned, spentFromStatements, savingRate, topSpend, savedFrom: savedStart === from ? null : savedStart, statementMonths, budgetMonths: months.length, posts };
+  const out: Bilan = { from, to, startNet: a?.total ?? null, endNet: b?.total ?? null, change, partialFrom, parts, deposits: deposits + savingsIn, markets, dividends, fees, loanPrincipal, saved, savedSince, savedLoans: p.loans, left: income - spent - budgetSaved, budgetSaved, income, spent, spentPlanned, spentFromStatements, savingRate, topSpend, spend, savedFrom: savedStart === from ? null : savedStart, statementMonths, budgetMonths: months.length, posts };
   if (month === null) {
     out.months = Array.from({ length: 12 }, (_, m) => {
       const ym = `${year}-${String(m + 1).padStart(2, '0')}`;
