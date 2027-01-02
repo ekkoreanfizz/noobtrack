@@ -1,25 +1,28 @@
 import { Search } from 'lucide-react';
 import { useState } from 'react';
 import type { AppState, BudgetExpense, RealOp } from '@/types';
-import { eur, eur0 } from '@/format';
+import { eur, isoLocal } from '@/format';
 import { RowMenu } from '@/components/ui';
 import { INCOME, TRANSFER, UNSORTED, merchantKey } from '@/statementImport';
 import TipLines, { byLabel } from '@/components/TipLines';
 import { answerSent, sentToAsk } from '@/budgetReal';
 import { spotIn, type BubbleSpot } from '@/components/LinesBubble';
+import SpendRows from '@/components/budget/SpendRows';
+import { catName, usualSpent } from '@/budgetGoals';
 import { opCategories } from '@/components/StatementImport';
 
 const dateFr = (iso: string) => iso.split('-').reverse().join('/');
-const norm = (c: string) => c.replace(/^Autre (Fixe|Variable)$/, 'Autre');
 
 /** Planned vs real for one month: real = imported operations, by category (refunds count back). */
-export default function RealVsPlanned({ state, set, ym, planned, onImport }: {
+export default function RealVsPlanned({ state, set, ym, planned, onImport, onGoal }: {
   state: AppState;
   set: (fn: (p: AppState) => AppState) => void;
   /** Month shown, AAAA-MM. */
   ym: string;
   planned: BudgetExpense[];
   onImport: () => void;
+  /** New monthly goal of a category; 0 removes it. */
+  onGoal: (category: string, amount: number) => void;
 }) {
   const [showOps, setShowOps] = useState(false);
   const [tip, setTip] = useState<(BubbleSpot & { c: string }) | null>(null);
@@ -39,12 +42,11 @@ export default function RealVsPlanned({ state, set, ym, planned, onImport }: {
   const real = new Map<string, number>();
   for (const o of ops) if (o.category !== INCOME && o.category !== TRANSFER) real.set(o.category, (real.get(o.category) ?? 0) - o.amount);
   const plan = new Map<string, number>();
-  for (const e of planned) if (e.amount > 0) plan.set(norm(e.category), (plan.get(norm(e.category)) ?? 0) + e.amount);
+  for (const e of planned) if (e.amount > 0) plan.set(catName(e.category), (plan.get(catName(e.category)) ?? 0) + e.amount);
   const rows = [...new Set([...plan.keys(), ...real.keys()])]
-    .map((c) => ({ c, p: plan.get(c) ?? 0, r: real.get(c) ?? 0 }))
+    .map((c) => ({ c, p: plan.get(c) ?? 0, r: real.get(c) ?? 0, goal: planned.some((e) => e.kind === 'courante' && e.amount > 0 && catName(e.category) === c) }))
     .filter((x) => x.p > 0.005 || Math.abs(x.r) > 0.005)
     .sort((a, b) => (a.c === UNSORTED ? 1 : b.c === UNSORTED ? -1 : b.r - a.r));
-  const maxReal = Math.max(1, ...rows.map((x) => x.r));
   const name = new Date(`${ym}-15T12:00:00`).toLocaleDateString('fr-FR', { month: 'long' });
 
   const setCat = (o: RealOp, category: string) => set((p) => ({
@@ -75,27 +77,8 @@ export default function RealVsPlanned({ state, set, ym, planned, onImport }: {
             </div>
           )}
           <div className="relative" onMouseLeave={() => setTip(null)}>
-          <div className={`mt-3 space-y-0.5 ${rows.length > 5 ? 'lg:columns-2 lg:gap-12 [&>*]:break-inside-avoid' : ''}`}>
-            {rows.map((x) => {
-              // A few cents over is not a budget overrun.
-              const over = x.p > 0 && x.r > x.p + 1;
-              // Planned: share of the budget used. Not planned: size next to the biggest spending.
-              const pct = x.p > 0 ? Math.min(100, Math.max(0, (x.r / x.p) * 100)) : Math.max(0, (x.r / maxReal) * 100);
-              return (
-                <div key={x.c} onMouseMove={(e) => setTip({ c: x.c, ...spotIn(e.currentTarget.parentElement!.parentElement!, e) })} className="num grid grid-cols-[minmax(0,130px)_minmax(0,1fr)_minmax(0,260px)] items-center gap-3 border-t border-line py-1.5 text-[13px]">
-                  <span className={`truncate ${x.c === UNSORTED ? 'text-accent-amber' : 'text-ink'}`}>{x.c}</span>
-                  <span className="h-2 overflow-hidden rounded bg-line-soft">
-                    {over ? (
-                      <span className="flex h-full gap-[3px]" title={`${eur0(x.r - x.p)} de plus que prévu`}>
-                        <i className="rounded-l bg-accent-red/35" style={{ width: `${(x.p / x.r) * 100}%` }} /><i className="flex-1 rounded-r bg-accent-red" />
-                      </span>
-                    ) : <span className={`block h-full rounded ${x.p > 0 ? 'bg-gain' : 'bg-cash'}`} style={{ width: `${pct}%` }} />}
-                  </span>
-                  <span className="text-right text-ink">{over && <b className="mr-3 font-medium text-accent-red">+{eur0(x.r - x.p)}</b>}{eur(x.r)}{x.p > 0 ? <span className="text-ink-muted"> / {eur(x.p)}</span> : <span className="text-ink-muted"> · non prévu</span>}</span>
-                </div>
-              );
-            })}
-          </div>
+          <SpendRows lines={rows} running={ym >= isoLocal().slice(0, 7)} usual={(c) => usualSpent(state, c, ym)} onGoal={onGoal}
+            onHover={(c, e) => setTip({ c, ...spotIn(e.currentTarget.parentElement!.parentElement!.parentElement!, e) })} />
           {tip && ops.some((o) => o.category === tip.c) && (
             <div className="tip-late num pointer-events-none absolute z-10 min-w-[190px] rounded-lg border border-line bg-bg-card px-3 py-2 text-xs leading-relaxed shadow-lg"
               style={{ left: tip.x + 14, top: tip.y + 14, transform: tip.x > tip.width * 0.7 ? 'translateX(calc(-100% - 28px))' : undefined }}>

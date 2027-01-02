@@ -14,6 +14,7 @@ import { CategorySelect, Row, Section, selectCls } from '@/components/budget/Pla
 import Toast from '@/components/Toast';
 import { BandDrawing, FlowCard } from '@/components/budget/BudgetDrawing';
 import FoldCard from '@/components/FoldCard';
+import { withGoal } from '@/budgetGoals';
 import { yearTotals } from '@/budgetYear';
 import { countAsIncome, lastImported, realMonth, type RealMonth } from '@/budgetReal';
 import { QUICK_ACTION_EVENT } from '@/components/Sidebar';
@@ -123,6 +124,10 @@ export default function Budget({ state: current, set, year, stateFor, setYear }:
   });
 
   useEffect(() => { if (adding) { setAdding(false); addExpense('courante'); } }, [adding]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /** A goal holds every month: budget type, and the months from this one on that have their own amounts. */
+  const setGoal = (c: string, v: number) => setPlan((p) => ({ ...p, budgetExpenses: withGoal(p.budgetExpenses, c, v),
+    budgetMonths: Object.fromEntries(Object.entries(p.budgetMonths ?? {}).map(([k, d]) => [k, d && Number(k) >= monthIdx ? { ...d, budgetExpenses: withGoal(d.budgetExpenses, c, v) } : d])) }));
 
   const num = (raw: string) => (raw === '' ? 0 : Math.max(0, Number(raw.replace(',', '.')) || 0));
   const addIncome = (name = '') => { const id = uid(); setFocusId(id); write((d) => ({ ...d, incomeSources: [...d.incomeSources, { id, name, amount: 0 }] })); };
@@ -331,7 +336,8 @@ export default function Budget({ state: current, set, year, stateFor, setYear }:
 
       {!editType && (
         <section className={`${card} px-6 py-4`}>
-          <RealVsPlanned state={state} set={set} ym={`${thisYear}-${String(monthIdx + 1).padStart(2, '0')}`} planned={[...fixed, ...courantes]} onImport={() => setImporting(true)} />
+          <RealVsPlanned state={state} set={set} ym={`${thisYear}-${String(monthIdx + 1).padStart(2, '0')}`} planned={[...fixed, ...courantes]} onImport={() => setImporting(true)}
+            onGoal={(c, v) => withUndo(v > 0 ? `Objectif ${c} : ${eur0(v)} par mois` : `Objectif ${c} retiré`, () => setGoal(c, v))} />
         </section>
       )}
       {/* Folded cards go two by two; an opened one takes the whole line and the next ones fill the hole. */}
