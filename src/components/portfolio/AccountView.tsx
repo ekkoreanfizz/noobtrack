@@ -260,7 +260,7 @@ export default function AccountView(props: AccountProps) {
             ) : null}
           </div>
         )}
-        {envPositions.length > 0 && <p className="mt-2 text-[12px] text-ink-muted">{envPositions.every((p) => holdingOf(p)?.type === 'SCPI') ? 'Clique sur une SCPI pour mettre à jour la valeur de sa part.' : 'Clique sur une ligne pour ouvrir sa fiche : graphique, dividendes, Acheter / Vendre.'}</p>}
+        {envPositions.length > 0 && <p className="mt-2 text-[12px] text-ink-muted">{envPositions.every((p) => holdingOf(p)?.type === 'SCPI') ? 'Clique sur une SCPI pour voir ou changer la valeur de sa part.' : 'Clique sur une ligne pour ouvrir sa fiche : graphique, dividendes, Acheter / Vendre.'}</p>}
       </DashCard>
 
       <AccountFacts state={state} env={viewEnv} positions={envPositions} onHistory={onShowHistory} onDividend={() => setDividendFor({ envelopeId: viewEnv.id, ticker: '', name: '' })} />

@@ -1,0 +1,27 @@
+# Reads again, every Monday, what a share of each SCPI is worth when sold, on the sites of the management companies
+# (scripts/scpi-prices.mjs), and writes scpi.json on main: the app reads it there, without a new version.
+name: Prix des SCPI
+
+on:
+  schedule:
+    - cron: '20 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  prix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils
+      - run: node scripts/scpi-prices.mjs | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash
+      - run: |
+          git diff --quiet scpi.json && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Prix des SCPI du $(date -u +%F)" scpi.json
+          git pull --rebase origin main && git push origin HEAD:main

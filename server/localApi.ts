@@ -26,7 +26,7 @@ import { handleSectorValues } from './sectorValues';
 import { handleSectorBreadth } from './sectorBreadth';
 import { handleAgenda } from './agenda';
 import { handleCrises } from './crises';
-import { handleDayNews, handleScores } from './scores';
+import { handleDayNews, handleScores, handleScpi } from './scores';
 
 /**
  * Local API served by Vite itself (dev and preview), replacing the former
@@ -59,6 +59,7 @@ import { handleDayNews, handleScores } from './scores';
  *   POST /api/secteurs-largeur   { from, last } (actions du S&P 500 en hausse, en tout et par secteur : State Street, Yahoo)
  *   POST /api/agenda             { tickers } (dates de résultats, Yahoo ; taux et économie : agenda.json sur GitHub)
  *   POST /api/crises             { symbols } (baisse pendant les crises de 2008, 2020 et 2022, Yahoo)
+ *   POST /api/scpi               prix de retrait des SCPI (scpi.json sur GitHub, relu chaque semaine)
  *   POST /api/scores             notes des grandes entreprises (scores.json sur GitHub, refait chaque soir)
  *   POST /api/actualite          actualité du jour et tendance des indices (actualite.json sur GitHub)
  */
@@ -93,6 +94,7 @@ export const ROUTES: Record<string, (body: unknown) => Promise<{ status: number;
   '/api/agenda': handleAgenda,
   '/api/crises': handleCrises,
   '/api/scores': handleScores,
+  '/api/scpi': handleScpi,
   '/api/actualite': handleDayNews,
 };
 

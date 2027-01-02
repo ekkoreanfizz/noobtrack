@@ -9,6 +9,7 @@ def ans(r,o): r.fulfill(status=200,content_type='application/json',body=json.dum
 def search(r):
     q=json.loads(r.request.post_data)['q']
     ans(r,{'results':[{'symbol':'0P00008W4B.F','name':'Pacteo Actions France','exchange':'Frankfurt','type':'Fonds'}] if q=='QS0009083344' else []})
+def scpi(r): ans(r,{'prices':[{'name':'Iroko Zen','price':204.5,'read':'2026-12-21','source':'https://www.iroko.eu/'},{'name':'Immorente','price':310,'read':'2026-12-21','source':'https://www.sofidy.com/'}]})
 def quotes(r):
     b=json.loads(r.request.post_data or '{}'); t=(b.get('tickers') or [])+(b.get('isins') or []); asked.extend(t)
     ans(r,{'quotes':[{'ticker':x,'price':40 if x.startswith('0P') else 100,'currency':'EUR','name':None,'marketTime':'2026-12-22T20:00:00.000Z'} for x in t]})
@@ -17,6 +18,7 @@ with sync_playwright() as p:
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
     pg=b.new_page(viewport={'width':1440,'height':900}); pg.on('pageerror',lambda e: errs.append(str(e)[:300]))
     if not LIVE: pg.route('**/api/search',search); pg.route('**/api/stock-quotes',quotes)
+    pg.route('**/api/scpi',scpi)
     y=seed(pg)
     full=json.loads(pg.evaluate("localStorage.getItem('fin-tracker-v2')")); s=full['years'][y]
     s['brokerEnvelopes'].append({'id':'av1','name':'Linxea Spirit 2','kind':'Assurance Vie','cash':5000,'contract':{'presetId':'linxea-spirit-2','mode':'libre','fees':{'entryPct':0,'mgmtUcPct':.5,'mgmtEuroPct':2,'pilotPct':0,'tradePct':.06}}})
@@ -34,12 +36,14 @@ with sync_playwright() as p:
     box.fill('Ma SCPI Inconnue'); own=d.get_by_role('button',name='Ajouter la SCPI « Ma SCPI Inconnue »'); own.wait_for(timeout=8000); res['absente de la liste : ajout à la main']=True
     pg.screenshot(path=f'{OUT}/scpi_inconnue.png')
     box.fill('iroko zen'); d.get_by_role('option').filter(has_text='Iroko Zen').first.click()
-    d.get_by_label('Quantité').fill('10'); d.get_by_label('Prix payé par part').fill('204'); d.get_by_label('Valeur d’une part aujourd’hui').fill('205'); pg.wait_for_timeout(900)
+    d.get_by_label('Quantité').fill('10'); d.get_by_label('Prix payé par part').fill('204'); pg.wait_for_timeout(500); pg.screenshot(path=f'{OUT}/scpi_rempli.png'); res['prix officiel déjà rempli']=d.get_by_label('Valeur d’une part aujourd’hui').input_value().replace(',','.')=='204.5' and 'lu le 21/12/2026' in norm(d.inner_text())
+    d.get_by_label('Valeur d’une part aujourd’hui').fill('205'); pg.wait_for_timeout(900)
     t=norm(d.inner_text()); res['frais 0 €, pas de TTF à vérifier']='Taxe d’achat pas calculée' not in t and 'TTF' not in t and '2 040,00 €' in t
     pg.screenshot(path=f'{OUT}/scpi_ordre.png')
     d.get_by_role('button',name='Enregistrer l’achat').click(); d.wait_for(state='detached')
     h=next(x for x in state(pg)['holdings'] if x['name']=='Iroko Zen')
     res['ligne SCPI : valeur du jour gardée, immobilier']=(h['type'],h['price'],h['manualPrice'],h['exposure']['sectors'])==('SCPI',205,205,{'Immobilier':100})
+    res['valeur tapée : gardée telle quelle']=h.get('ownUnit') is True
     t=norm(pg.inner_text('main')); res['2 050 € dans le compte']='2 050' in t
     pg.reload(); pg.wait_for_timeout(2500)
     h=next(x for x in state(pg)['holdings'] if x['name']=='Iroko Zen'); res['relue au démarrage : valeur gardée, jamais demandée en Bourse']=h['price']==205 and not any('SCPI' in a for a in asked)
@@ -55,6 +59,15 @@ with sync_playwright() as p:
     pg.get_by_role('menuitem',name='Modifier').first.click(); d=pg.get_by_role('dialog'); f=d.get_by_label('Valeur d’une part (€)'); f.wait_for(); f.fill('207,5'); pg.wait_for_timeout(500)
     pg.screenshot(path=f'{OUT}/scpi_valeur.png'); d.get_by_role('button',name='Enregistrer').click(); d.wait_for(state='detached')
     h=next(x for x in state(pg)['holdings'] if x['name']=='Iroko Zen'); res['valeur de la part mise à jour']=h['price']==207.5==h['manualPrice']
+    # Le prix officiel repris, puis relu au démarrage quand il change
+    more=pg.get_by_role('button',name='Plus d’actions').last; more.click(); pg.get_by_role('menuitem',name='Modifier').first.click(); d=pg.get_by_role('dialog'); d.get_by_role('button',name='Le reprendre').click(); pg.wait_for_timeout(500); pg.screenshot(path=f'{OUT}/scpi_officiel.png')
+    d.get_by_role('button',name='Enregistrer').click(); d.wait_for(state='detached'); h=next(x for x in state(pg)['holdings'] if x['name']=='Iroko Zen'); res['prix officiel repris']=h['price']==204.5 and not h.get('ownUnit')
+    pg.get_by_text('prix de retrait',exact=True).wait_for(); pg.wait_for_timeout(500); pg.screenshot(path=f'{OUT}/scpi_ligne.png'); res['« prix de retrait » sous la valeur']=True
+    full=json.loads(pg.evaluate("localStorage.getItem('fin-tracker-v2')"))
+    for x in full['years'][y]['holdings']:
+        if x['name']=='Iroko Zen': x['price']=x['manualPrice']=201
+    pg.evaluate("(v)=>localStorage.setItem('fin-tracker-v2',v)", json.dumps(full)); pg.reload(); pg.wait_for_timeout(2500)
+    h=next(x for x in state(pg)['holdings'] if x['name']=='Iroko Zen'); res['nouveau prix officiel : ligne mise à jour toute seule']=h['price']==204.5==h['manualPrice']
     # ── Épargne salariale : fonds par ISIN
     pg.get_by_role('button',name='Épargne salariale').first.click(); pg.get_by_text('Tes fonds ne sont pas détaillés').click()
     d=pg.get_by_role('dialog'); d.get_by_label('Chercher un fonds').fill('QS0009083344'); d.get_by_role('option').first.wait_for(timeout=9000); pg.screenshot(path=f'{OUT}/es_recherche.png'); d.get_by_role('option').first.click()

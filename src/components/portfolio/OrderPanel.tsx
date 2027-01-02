@@ -8,6 +8,8 @@ import ExposureEditor from '@/components/ExposureEditor';
 import TickerSearch from '@/components/TickerSearch';
 import { TTF_RATE, TTF_YEAR, isTtfSubject } from '@/data/ttf2026';
 import { SCPI_EXPOSURE } from '@/scpi';
+import { officialPrice } from '@/scpiPrices';
+import { OfficialNote } from '@/components/portfolio/OfficialNote';
 import { contractPreset } from '@/contracts';
 import { countryFromIsin, countryFromTicker, draftOf, isFund, presetById, presetFor, sectorFromYahoo } from '@/exposure';
 import { envFxRate, fxDateFr, usdFmt } from '@/fx';
@@ -31,7 +33,7 @@ export interface PanelProps {
 export default function OrderPanel(props: PanelProps) {
   const { order, state, set, positions, scopePositions, envOf, showAddOrderInEnv, setShowAddOrderInEnv, priceFetch, showManualTicker, setShowManualTicker,
     dividendFor, setDividendFor, contractImport, setContractImport } = props;
-  const { orderDraft, setOrderDraft, editExposure, setEditExposure, orderForm, setOrderForm, orderError, setOrderError, fx, computeAutoFees, computeAutoTtf, orderEnv, orderUsd, orderFx, toEur, submitOrder, taxUnknown } = order;
+  const { orderDraft, setOrderDraft, editExposure, setEditExposure, orderForm, setOrderForm, orderError, setOrderError, fx, computeAutoFees, computeAutoTtf, orderEnv, orderUsd, orderFx, toEur, submitOrder, taxUnknown, scpiPrices } = order;
   return (
     <>
       {/* Panneau « Nouvel ordre » (à droite) */}
@@ -115,6 +117,7 @@ export default function OrderPanel(props: PanelProps) {
                         if (!s.name) setShowManualTicker(true); // an SCPI added by its ISIN: its name is typed
                         if (h) setOrderDraft(draftOf(h));
                         else if (s.type === 'SCPI') { setOrderDraft({ type: 'SCPI', sector: '', country: '', exposure: SCPI_EXPOSURE }); setEditExposure(false); }
+                        if (s.type === 'SCPI' || h?.type === 'SCPI') { const p = h?.ownUnit ? undefined : officialPrice({ name: s.name, ticker: s.symbol, isin: s.isin }, scpiPrices); setOrderForm((f) => ({ ...f, unitNow: p ? String(p.price) : '' })); }
                         else if (s.type) {
                           // A share gets its sector from Yahoo and its country from the ISIN, when known.
                           const type = s.type === 'Action' ? 'Action' : s.type === 'ETF' ? 'ETF' : 'Fonds';
@@ -175,7 +178,7 @@ export default function OrderPanel(props: PanelProps) {
                 {orderDraft.type === 'SCPI' && orderForm.ticker && orderForm.side === 'buy' && (
                   <label className="block"><span className="mb-2 block text-[12.5px] text-ink-muted">Valeur d’une part aujourd’hui (€)</span>
                     <DecimalInput inputMode="decimal" step="0.01" min="0" value={orderForm.unitNow} onChange={(e) => setOrderForm({ ...orderForm, unitNow: e.target.value })} placeholder={existing?.manualPrice ? fr(existing.manualPrice, 2) : 'comme le prix payé'} className="input-base w-full" />
-                    <span className="mt-1 block text-xs text-ink-muted">Une SCPI n’a pas de cours en Bourse : recopie la valeur affichée dans ton contrat. Tu la changes ensuite avec « Modifier la position ».</span></label>
+                    <OfficialNote official={officialPrice(orderForm, scpiPrices)} value={Number(orderForm.unitNow) || 0} onTake={(v) => setOrderForm({ ...orderForm, unitNow: v })} /></label>
                 )}
 
                 {orderUsd && (

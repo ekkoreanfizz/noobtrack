@@ -273,6 +273,8 @@ export interface Holding {
   pru: number;
   price: number;
   manualPrice?: number | null;
+  /** SCPI: the value of a share was typed by hand, the official price does not replace it. */
+  ownUnit?: boolean;
   /** 1.6.3: PRU typed by the user for an insurer's support (the statement has none): the line's real gain. */
   pruSaisi?: number | null;
   /** Share of the profit paid out as dividend (%), typed by hand from a broker's page. */

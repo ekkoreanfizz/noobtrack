@@ -8,6 +8,8 @@ import { countryFromIsin, countryFromTicker, draftOf, draftToHolding, sectorFrom
 import { eur0 } from '@/format';
 import { usdFmt } from '@/fx';
 import { offerUndo } from '@/undo';
+import { officialPrice, useScpiPrices } from '@/scpiPrices';
+import { OfficialNote } from '@/components/portfolio/OfficialNote';
 
 interface LineEditsCtx { state: AppState; set: (fn: (p: AppState) => AppState) => void }
 /**
@@ -17,6 +19,7 @@ interface LineEditsCtx { state: AppState; set: (fn: (p: AppState) => AppState) =
 export function useLineEdits({ state, set }: LineEditsCtx) {
   const [editingOrder, setEditingOrder] = useState<BrokerOrder | null>(null);
   const [editOrderForm, setEditOrderForm] = useState({ ticker: '', name: '', isin: '' });
+  const scpiPrices = useScpiPrices();
   const [editOrderError, setEditOrderError] = useState<string | null>(null);
   const [editingPosition, setEditingPosition] = useState<ComputedPosition | null>(null);
   const [editPosForm, setEditPosForm] = useState({ ticker: '', name: '', isin: '', unit: '', draft: { type: 'Action', sector: '', country: '' } as ExposureDraft });
@@ -52,7 +55,7 @@ export function useLineEdits({ state, set }: LineEditsCtx) {
     const oldTicker = editingPosition.ticker;
     const envId = editingPosition.envelopeId;
     const newIsin = editPosForm.isin.trim().toUpperCase() || undefined;
-    const unit = Number(editPosForm.unit) || 0;
+    const unit = Number(editPosForm.unit) || 0, official = officialPrice({ name: newName, ticker: newTicker, isin: newIsin }, scpiPrices);
     set((p) => {
       const newOrders = p.brokerOrders.map((o) =>
         o.envelopeId === envId && o.ticker === oldTicker ? { ...o, ticker: newTicker, name: newName, isin: newIsin } : o,
@@ -66,7 +69,7 @@ export function useLineEdits({ state, set }: LineEditsCtx) {
             ...draftToHolding(editPosForm.draft),
             isin: newIsin,
             manualPrice: null,
-            ...(editPosForm.draft.type === 'SCPI' ? { manualPrice: unit || h.price, price: unit || h.price } : {}),
+            ...(editPosForm.draft.type === 'SCPI' ? { manualPrice: unit || h.price, price: unit || h.price, ownUnit: unit === official?.price ? undefined : unit && unit !== h.price ? true : h.ownUnit } : {}),
           };
         }
         return h;
@@ -153,7 +156,7 @@ export function useLineEdits({ state, set }: LineEditsCtx) {
               <label className="block mb-3">
                 <span className="label-cap block mb-2">Valeur d’une part (€)</span>
                 <DecimalInput value={editPosForm.unit} onChange={(e) => setEditPosForm({ ...editPosForm, unit: e.target.value })} placeholder="0,00" className="input-base w-full" />
-                <span className="mt-1 block text-xs text-ink-muted">Celle affichée dans ton contrat : une SCPI n’a pas de cours en Bourse.</span>
+                <OfficialNote official={officialPrice(editPosForm, scpiPrices)} value={Number(editPosForm.unit) || 0} onTake={(unit) => setEditPosForm({ ...editPosForm, unit })} />
               </label>
             )}
             <div className="mb-3">

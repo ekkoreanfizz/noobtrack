@@ -1,8 +1,9 @@
 /**
  * POST /api/scores → scores.json | { error }        the scores of about 1 260 large companies
  * POST /api/actualite → actualite.json | { error }  the day's news and the trend of the indices
- * Both are at the root of the project, written again each evening (the news on weekday mornings too) and read on GitHub, so that they show up without
- * updating the app. Two fixed addresses: nothing about the user is sent.
+ * POST /api/scpi → scpi.json | { error }            what a share of an SCPI is worth when sold, read each week (scripts/scpi-prices.mjs)
+ * They are at the root of the project, written again each evening (the news on weekday mornings too) and read on GitHub, so that they show up without
+ * updating the app. Fixed addresses: nothing about the user is sent.
  */
 const BASE = 'https://raw.githubusercontent.com/ekkoreanfizz/noobtrack/main/';
 
@@ -17,4 +18,5 @@ async function read(file: string): Promise<{ status: number; json: unknown }> {
 }
 
 export const handleScores = () => read('scores.json');
+export const handleScpi = () => read('scpi.json');
 export const handleDayNews = () => read('actualite.json');
