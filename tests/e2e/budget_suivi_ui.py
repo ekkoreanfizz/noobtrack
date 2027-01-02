@@ -46,7 +46,7 @@ with sync_playwright() as p:
         pg.get_by_role('button',name='Annuler').click(); pg.wait_for_timeout(300)
         res['supprimer puis annuler, sur les deux années']=gone and any(e['id']=='a' for e in st()[str(y+1)]['budgetExpenses']) and pg.get_by_label('Montant Électricité').count()==1
         go('Épargne'); card=pg.get_by_text('Ta réserve de sécurité').first; card.scroll_into_view_if_needed(); pg.wait_for_timeout(500)
-        m=norm(pg.inner_text('main')); res['réserve : vraies dépenses de novembre']='6 mois × 1 482 €' in m and 'dépensé en novembre, d’après tes relevés' in m and '8 892 €' in m and 'But atteint, avec 2 718 € de plus' in m
+        m=norm(pg.inner_text('main')); res['réserve : vraies dépenses de novembre']='6 mois × 1 482 €' in m and 'dépensé en novembre, d’après tes relevés' in m and '8 892 €' in m and 'Réserve atteinte, avec 2 718 € de plus' in m
         pg.get_by_role('region',name='Ta réserve de sécurité').or_(pg.locator('[data-glide=reserve]')).first.screenshot(path=f'{OUT}/suivi_reserve.png')
     except Exception as e: errs.append('exception '+str(e)[:400])
     res['aucune erreur de page']=not errs

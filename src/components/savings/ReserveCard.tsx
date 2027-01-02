@@ -29,7 +29,7 @@ export default function ReserveCard({ reserve, set, go, wide }: { /** On the who
   const at = (m: number) => `${Math.min(100, (m / top) * 100)}%`;
   return (
     <DashCard label="Ta réserve de sécurité">
-      <DashTitle title="Ta réserve de sécurité" right={<button type="button" aria-expanded={edit} onClick={() => setEdit((v) => !v)} className="text-[13px] font-medium text-brand hover:underline">{edit ? 'Fermer' : 'Changer mon but'}</button>} />
+      <DashTitle title="Ta réserve de sécurité" right={<button type="button" aria-expanded={edit} onClick={() => setEdit((v) => !v)} className="text-[13px] font-medium text-brand hover:underline">{edit ? 'Fermer' : 'Changer ma réserve'}</button>} />
       {edit && (
         <div role="group" aria-label="Nombre de mois de dépenses à garder de côté" className="mt-3 flex flex-wrap items-center gap-2 text-[13px]">
           <span className="mr-1 text-ink-muted">Je veux pouvoir tenir</span>
@@ -47,13 +47,13 @@ export default function ReserveCard({ reserve, set, go, wide }: { /** On the who
         <div className={`h-full rounded-full transition-[width] duration-500 ${beyond >= 0 ? 'bg-accent-teal' : 'bg-accent-amber'}`} style={{ width: at(months) }} />
         <i aria-hidden="true" className="absolute -bottom-1 -top-1 w-0.5 bg-ink" style={{ left: at(goal) }} />
       </div>
-      <div className={`relative mt-2 h-4 ${wide ? '' : 'mb-2 '}text-[12.5px] text-ink-muted`}><span className="num absolute -translate-x-1/2 whitespace-nowrap" style={{ left: `clamp(48px, ${at(goal)}, calc(100% - 48px))` }}>ton but : {goal} mois</span></div>
-      <p className={`num mt-2 text-[14px] font-medium ${wide ? '' : 'mb-3 '}${beyond >= 0 ? 'text-gain' : 'text-accent-amber'}`}>{beyond >= 0 ? `But atteint, avec ${eur0(beyond)} de plus` : `Il manque ${eur0(-beyond)} pour atteindre ton but`}</p>
+      <div className={`relative mt-2 h-4 ${wide ? '' : 'mb-2 '}text-[12.5px] text-ink-muted`}><span className="num absolute -translate-x-1/2 whitespace-nowrap" style={{ left: `clamp(48px, ${at(goal)}, calc(100% - 48px))` }}>ta réserve : {goal} mois</span></div>
+      <p className={`num mt-2 text-[14px] font-medium ${wide ? '' : 'mb-3 '}${beyond >= 0 ? 'text-gain' : 'text-accent-amber'}`}>{beyond >= 0 ? `Réserve atteinte, avec ${eur0(beyond)} de plus` : `Il manque ${eur0(-beyond)} pour atteindre ta réserve`}</p>
       </div>
       <div className={wide ? 'lg:[&>:first-child]:border-t-0' : ''}>
       <div className={row}><span className="text-ink">Sur tes livrets</span><b className="shrink-0 font-medium text-ink">{eur0(total)}</b></div>
       <div className={row} title={from.length ? `L’appli prend le plus élevé des deux : tes vraies dépenses, ou ton budget prévu (${eur0(fixed + courantes)})` : 'Crédits compris, sans l’épargne'}><span className="text-ink">Tes dépenses d’un mois<span className="block text-[12.5px] text-ink-muted">{detail}</span></span><b className="shrink-0 font-medium text-ink">{eur0(spend)}</b></div>
-      <div className={row}><span className="text-ink">Ton but<span className="block text-[12.5px] text-ink-muted">{goal} mois × {eur0(spend)}</span></span><b className="shrink-0 font-medium text-ink">{eur0(goal * spend)}</b></div>
+      <div className={row}><span className="text-ink">Ta réserve<span className="block text-[12.5px] text-ink-muted">{goal} mois × {eur0(spend)}</span></span><b className="shrink-0 font-medium text-ink">{eur0(goal * spend)}</b></div>
       </div>
       </div>
     </DashCard>

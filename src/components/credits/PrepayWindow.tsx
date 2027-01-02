@@ -69,7 +69,7 @@ export default function PrepayWindow({ loan, state, month }: { loan: LoanView; s
           <div className="num rounded-2xl bg-bg-hover px-4 py-3">{p.breakEven === null ? <><b className="font-medium">Rembourser ne te fait rien gagner.</b> Les intérêts économisés ne couvrent pas les frais.</>
             : <><b className="font-medium">Le point d’équilibre{'\u00a0'}: {pct(p.breakEven)} par an.</b> Placer ne devient plus intéressant que si ton placement rapporte davantage, après impôts.</>}</div>
           {left !== null && (left < 0 ? <p className="num rounded-2xl bg-warn-bg px-4 py-3">C’est plus que ce que tu as sur tes livrets ({eur0(saved)}).</p>
-            : <p className={`num px-4 ${left < reserve!.goal ? 'rounded-2xl bg-warn-bg py-3' : ''}`}>Garde ta réserve : si l’argent vient de tes livrets, il te resterait <b className="font-medium">{monthsText(left)}</b> de dépenses de côté{left < reserve!.goal ? `, moins que ton but de ${reserve!.goal} mois` : ''}.</p>)}
+            : <p className={`num px-4 ${left < reserve!.goal ? 'rounded-2xl bg-warn-bg py-3' : ''}`}>Garde ta réserve : si l’argent vient de tes livrets, il te resterait <b className="font-medium">{monthsText(left)}</b> de dépenses de côté{left < reserve!.goal ? `, moins que ta réserve de ${reserve!.goal} mois` : ''}.</p>)}
           {small && <p className="num px-4 text-[13px] text-ink-muted">Ton contrat peut refuser un remboursement de {eur0(loan.terms.loanInitialCapital * 0.1)} ou moins (10{'\u00a0'}% du prêt), sauf si tu soldes le crédit.</p>}
         </>
       )}
