@@ -3,6 +3,7 @@ import { useSlideIn } from '@/useGlide';
 import DebitChecks, { debitChecksText } from '@/components/DebitChecks';
 import Subscriptions, { subscriptionsText } from '@/components/Subscriptions';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { FileUp } from 'lucide-react';
 import type { AppState, BudgetExpense, BudgetSaving, ExpenseKind, IncomeSource } from '@/types';
 import { eur, eur0, fr, uid } from '@/format';
 import { categoryOfName, getFixedCategories, getVariableCategories, shownCategory } from '@/budgetCategories';
@@ -14,7 +15,6 @@ import { CategorySelect, Row, Section, selectCls } from '@/components/budget/Pla
 import Toast from '@/components/Toast';
 import { BandDrawing, FlowCard } from '@/components/budget/BudgetDrawing';
 import FoldCard from '@/components/FoldCard';
-import { withGoal } from '@/budgetGoals';
 import { yearTotals } from '@/budgetYear';
 import { countAsIncome, lastImported, realGroups, realMonth, type RealMonth } from '@/budgetReal';
 import { QUICK_ACTION_EVENT } from '@/components/Sidebar';
@@ -29,8 +29,8 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 type Undo = { label: string; restore: () => void } | null;
 
 /**
- * Budget v2: one month at a time. A month follows the "budget type" until it is
- * edited; the budget type is edited on purpose, from its own mode.
+ * One month at a time. A change holds for the month shown and the next ones (written in the usual amounts
+ * of the year), or for that month only (`budgetMonths`).
  */
 export default function Budget({ state: current, set, year, stateFor, setYear }: {
   state: AppState; set: (fn: (p: AppState) => AppState) => void; year?: number;
@@ -52,7 +52,6 @@ export default function Budget({ state: current, set, year, stateFor, setYear }:
   const canOpen = (y: number) => y === lastYear || !!(setYear && stateFor?.(y));
   const [importing, setImporting] = useState(false);
   const [monthIdx, setMonthIdx] = useState(start?.month ?? (thisYear === now.getFullYear() ? now.getMonth() : 0));
-  const [editType, setEditType] = useState(false);
   /** Month (year × 12 + month) whose changes stay in that month; for the others, they hold for the next months too. */
   const [alone, setAlone] = useState<number | null>(null);
   const onlyMonth = alone === thisYear * 12 + monthIdx;
@@ -72,12 +71,10 @@ export default function Budget({ state: current, set, year, stateFor, setYear }:
   const undoTimer = useRef<number>();
 
   const isCustom = !!state.budgetMonths?.[monthIdx];
-  const data: BudgetData = editType
-    ? { incomeSources: state.incomeSources, budgetExpenses: state.budgetExpenses, budgetSavings: state.budgetSavings }
-    : getMonthData(state, monthIdx);
+  const data: BudgetData = getMonthData(state, monthIdx);
 
   // Property loans (monthly payment + insurance) come from Immobilier: shown here, edited there.
-  const loans = useMemo<BudgetExpense[]>(() => loanExpenses(state, editType ? undefined : `${thisYear}-${String(monthIdx + 1).padStart(2, '0')}`), [state, editType, thisYear, monthIdx]);
+  const loans = useMemo<BudgetExpense[]>(() => loanExpenses(state, `${thisYear}-${String(monthIdx + 1).padStart(2, '0')}`), [state, thisYear, monthIdx]);
 
   const rents = useMemo(() => rentIncomes(state), [state]);
   const ownIncomes = data.incomeSources ?? [];
@@ -97,18 +94,13 @@ export default function Budget({ state: current, set, year, stateFor, setYear }:
   const manualLoanLike = (data.budgetExpenses ?? []).some((e) => e.kind === 'fixe' && (e.category === 'Crédits' || /cr[ée]dit|pr[êe]t|emprunt/i.test(e.name)));
 
   // Savings actually paid in (or scheduled) this month, per line linked to an account.
-  const monthState = editType ? null : { year: thisYear, month: monthIdx };
-  const paid = savings.map((s) => (monthState ? savedInMonth(state, s.target, monthState.year, monthState.month, now) : null));
+  const paid = savings.map((s) => savedInMonth(state, s.target, thisYear, monthIdx, now));
   const paidTotal = paid.reduce((a, p) => a + (p?.paid ?? 0), 0);
   const scheduledTotal = paid.reduce((a, p) => a + (p?.scheduled ?? 0), 0);
 
-  // ── Writing: either this month (it then gets its own figures) or the budget type ──
+  // ── Writing: this month and the next ones, or this month only ──
   const write = (fn: (d: BudgetData) => BudgetData) => {
-    if (editType) setPlan((p) => {
-      const d = fn({ incomeSources: p.incomeSources, budgetExpenses: p.budgetExpenses, budgetSavings: p.budgetSavings });
-      return { ...p, incomeSources: d.incomeSources, budgetExpenses: d.budgetExpenses, budgetSavings: d.budgetSavings };
-    });
-    else if (onlyMonth) setPlan((p) => ({ ...p, budgetMonths: { ...(p.budgetMonths ?? {}), [monthIdx]: fn(getMonthData(p, monthIdx)) } }));
+    if (onlyMonth) setPlan((p) => ({ ...p, budgetMonths: { ...(p.budgetMonths ?? {}), [monthIdx]: fn(getMonthData(p, monthIdx)) } }));
     else { const after = fn(data); for (const y of yearsOn) setIn(y, (p) => applyFrom(p, y === thisYear ? monthIdx : -1, data, after)); }
   };
   // Undo restores only the budget (other pages may have changed meanwhile).
@@ -132,9 +124,6 @@ export default function Budget({ state: current, set, year, stateFor, setYear }:
 
   useEffect(() => { if (adding) { setAdding(false); addExpense('courante'); } }, [adding]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const setGoal = (c: string, v: number) => withUndo(`Objectif ${c}${v > 0 ? ` : ${eur0(v)}` : ' retiré'}, ${onlyMonth ? `${MONTHS[monthIdx]} seulement` : `dès ${MONTHS[monthIdx]}`}`,
-    () => write((d) => ({ ...d, budgetExpenses: withGoal(d.budgetExpenses, c, v) })));
-
   const num = (raw: string) => (raw === '' ? 0 : Math.max(0, Number(raw.replace(',', '.')) || 0));
   const addIncome = (name = '') => { const id = uid(); setFocusId(id); write((d) => ({ ...d, incomeSources: [...d.incomeSources, { id, name, amount: 0 }] })); };
   const setIncome = (id: string, patch: Partial<IncomeSource>) => write((d) => ({ ...d, incomeSources: d.incomeSources.map((i) => (i.id === id ? { ...i, ...patch } : i)) }));
@@ -147,7 +136,7 @@ export default function Budget({ state: current, set, year, stateFor, setYear }:
     budgetExpenses: kind === 'expense' ? d.budgetExpenses.filter((x) => x.id !== id) : d.budgetExpenses,
     budgetSavings: kind === 'saving' ? d.budgetSavings.filter((x) => x.id !== id) : d.budgetSavings,
   })));
-  const resetMonth = () => withUndo(`${cap(MONTHS[monthIdx])} suit de nouveau le budget type`, () => setPlan((p) => {
+  const resetMonth = () => withUndo(`${cap(MONTHS[monthIdx])} reprend les montants habituels`, () => setPlan((p) => {
     const months = { ...(p.budgetMonths ?? {}) };
     delete months[monthIdx];
     return { ...p, budgetMonths: months };
@@ -171,7 +160,7 @@ export default function Budget({ state: current, set, year, stateFor, setYear }:
   const card = DASH_FRAME;
   const year12 = useMemo(() => yearTotals(state, thisYear), [state, thisYear]);
   // With a statement, the month shows what really happened; the planned amounts fold up below.
-  const real = useMemo(() => (editType ? null : realMonth(state, thisYear, monthIdx)), [state, thisYear, monthIdx, editType]);
+  const real = useMemo(() => realMonth(state, thisYear, monthIdx), [state, thisYear, monthIdx]);
   const before = useMemo(() => {
     const out: RealMonth[] = [];
     for (let m = monthIdx - 1; m >= 0 && out.length < 2; m--) { const r = realMonth(state, thisYear, m); if (r && r.income > 0) out.push(r); }
@@ -197,20 +186,19 @@ export default function Budget({ state: current, set, year, stateFor, setYear }:
   const incomeNote = (i: IncomeSource): string | undefined => {
     if (i.frequency !== 'yearly') return undefined;
     if (i.payMonth === undefined) return `Lissé : ${eur(i.amount / 12)} par mois`;
-    return i.payMonth === monthIdx && !editType ? `Versé ce mois-ci (une fois par an)` : `Versé en ${MONTHS[i.payMonth]}`;
+    return i.payMonth === monthIdx ? `Versé ce mois-ci (une fois par an)` : `Versé en ${MONTHS[i.payMonth]}`;
   };
 
   const noteFor = (s: BudgetSaving, i: number): { text: React.ReactNode; warn?: boolean } => {
     const label = targetLabel(s.target), pi = paid[i];
     // Not linked (or to an account that no longer exists): what is paid in is not followed. « Compte… » chosen by hand is left alone.
-    if (!label || (!editType && !pi)) {
+    if (!label || !pi) {
       if (s.target === '') return { text: 'Sans compte : le versé n’est pas suivi' };
       const guess = likelyTarget(s.name, targets);
       return guess
         ? { text: <>Pas reliée à ton {guess.label}. <button type="button" onClick={() => setPlan((p) => linkSaving(p, s.id, guess.id, guess.label))} className="font-medium text-brand hover:underline">Relier</button></>, warn: true }
         : { text: 'Reliée à aucun compte', warn: targets.length > 0 };
     }
-    if (editType || !pi) return { text: `Vers ${label}` };
     const left = Math.max(0, s.amount - pi.paid - pi.scheduled);
     const parts: string[] = [];
     if (pi.paid > 0) parts.push(`${eur(pi.paid)} versés`);
@@ -223,12 +211,25 @@ export default function Budget({ state: current, set, year, stateFor, setYear }:
 
   const scope = (
     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] text-ink-muted">
-      <span>{isCustom ? `${monthName} a ses propres montants. ` : ''}Tes changements comptent pour</span>
+      <span>Tes changements comptent pour</span>
       <div role="radiogroup" aria-label="Mois changés" className="flex gap-1 rounded-lg bg-bg-hover p-0.5">
         {([[false, `${MONTHS[monthIdx]} et les mois suivants`], [true, `${MONTHS[monthIdx]} seulement`]] as const).map(([v, l]) => (
           <button key={l} type="button" role="radio" aria-checked={onlyMonth === v} onClick={() => setAlone(v ? thisYear * 12 + monthIdx : null)} className={`rounded-md px-2 py-0.5 ${onlyMonth === v ? 'bg-bg-card font-medium text-ink shadow-sm' : 'hover:text-ink'}`}>{l}</button>
         ))}
       </div>
+      {isCustom && <span>{monthName} a ses propres montants. <button type="button" onClick={resetMonth} title="Remplace les montants de ce mois par ceux des autres mois" className="font-medium text-brand hover:underline">Reprendre les montants habituels</button></span>}
+    </div>
+  );
+  // The month under way, filled with the lines of the month before: one click says they are still right.
+  const ym = `${thisYear}-${String(monthIdx + 1).padStart(2, '0')}`;
+  const last = monthIdx > 0 ? state : stateFor?.(thisYear - 1), lastData = last && getMonthData(last, (monthIdx + 11) % 12);
+  const lastIds = new Set([...(lastData?.incomeSources ?? []), ...(lastData?.budgetExpenses ?? [])].filter((x) => x.amount > 0).map((x) => x.id));
+  const carried = thisYear === now.getFullYear() && monthIdx === now.getMonth() && current.budgetChecked !== ym && [...ownIncomes, ...(data.budgetExpenses ?? [])].some((x) => lastIds.has(x.id));
+  const lastName = MONTHS[(monthIdx + 11) % 12];
+  const carriedOver = (
+    <div role="group" aria-label="Mois repris" className={`${card} flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3 text-[13px]`}>
+      <span className="text-ink"><b className="font-medium">Tes montants {/^[aeiou]/.test(lastName) ? 'd’' : 'de '}{lastName} sont repris.</b> Toujours bons en {MONTHS[monthIdx]} ? Sinon, corrige seulement ce qui a changé.</span>
+      <button type="button" onClick={() => set((p) => ({ ...p, budgetChecked: ym }))} className="btn-primary !px-3 !py-1 text-[12.5px]">Oui, tout est bon</button>
     </div>
   );
   // Les quatre blocs
@@ -317,51 +318,35 @@ export default function Budget({ state: current, set, year, stateFor, setYear }:
 
   return (
     <div className="mx-auto flex max-w-page flex-col gap-6">
-      {editType ? (
-        <div>
-          <h1 className="font-display text-[22px] font-semibold text-ink">Ton budget type</h1>
-          <p className="mt-2 text-[13px] text-ink-muted">
-            Sert à tous les mois que tu n’as pas modifiés.{' '}
-            <button onClick={() => setEditType(false)} className="font-medium text-brand hover:underline">Retour à {MONTHS[monthIdx]}</button>
-          </p>
-        </div>
-      ) : (
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h1 className="font-display text-[22px] font-semibold text-ink">Budget</h1>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {isCustom && <button onClick={resetMonth} className="rounded-full border-[1.5px] border-line-strong/60 bg-bg-card px-4 py-1.5 text-[13px] font-medium text-ink hover:bg-bg-hover" title={`${monthName} reprend les montants du budget type`}>Revenir au budget type</button>}
-            <button onClick={() => setEditType(true)} className="rounded-full bg-brand px-4 py-1.5 text-[13px] font-medium text-on-brand hover:opacity-90" title="Le budget type sert à tous les mois qui n’ont pas leurs propres montants">Modifier le budget type</button>
-          </div>
-        </div>
-      )}
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="font-display text-[22px] font-semibold text-ink">Budget</h1>
+        <button type="button" onClick={() => setImporting(true)} title="Le relevé PDF de ton compte courant : tes vraies dépenses se rangent toutes seules" className="inline-flex items-center gap-2 rounded-full bg-brand px-4 py-1.5 text-[13px] font-medium text-on-brand hover:opacity-90"><FileUp className="h-4 w-4" />Importer le relevé du mois</button>
+      </div>
 
       <div ref={hero}>
       {real ? <RealHero real={real} drawn={realGroups(state, real)} plan={{ month: monthIdx, income: totalIncome, fixed: totalFixed, courantes: totalCourantes, savings: totalSavings, reste, custom: isCustom }} before={before} onIncome={(op) => set((p) => countAsIncome(p, op))}
         year={thisYear} month={monthIdx} onMonth={openMonth} canBack={monthIdx > 0 || canOpen(thisYear - 1)} canNext={monthIdx < 11 || canOpen(thisYear + 1)} /> : (
-      <BudgetHero year={thisYear} month={monthIdx} editType={editType} onMonth={openMonth} canBack={monthIdx > 0 || canOpen(thisYear - 1)} canNext={monthIdx < 11 || canOpen(thisYear + 1)}
+      <BudgetHero year={thisYear} month={monthIdx} onMonth={openMonth} canBack={monthIdx > 0 || canOpen(thisYear - 1)} canNext={monthIdx < 11 || canOpen(thisYear + 1)}
         totals={{ month: monthIdx, income: totalIncome, fixed: totalFixed, courantes: totalCourantes, savings: totalSavings, reste, custom: isCustom }}
-        flow={<BandDrawing income={totalIncome} incomes={flowIncomes} groups={flowGroups} short={reste < 0} />}
+        flow={<BandDrawing title="Où va ton argent" income={totalIncome} incomes={flowIncomes} groups={flowGroups} short={reste < 0} />}
         paid={paidTotal} scheduled={scheduledTotal} />
       )}
       </div>
-      {!folded && <div className="flex flex-col gap-3">{!editType && scope}{blocks}</div>}
+      {!folded && <div className="flex flex-col gap-3">{carried && carriedOver}{scope}{blocks}</div>}
 
-      {!editType && (
+      {real && (
         <section className={`${card} px-6 py-4`}>
-          <RealVsPlanned state={state} set={set} ym={`${thisYear}-${String(monthIdx + 1).padStart(2, '0')}`} planned={[...fixed, ...courantes]} onImport={() => setImporting(true)}
-            onGoal={setGoal} />
+          <RealVsPlanned state={state} set={set} ym={real.ym} planned={[...fixed, ...courantes]} />
         </section>
       )}
       {/* Folded cards go two by two; an opened one takes the whole line and the next ones fill the hole. */}
       <div className="grid grid-flow-row-dense grid-cols-1 gap-4 lg:grid-cols-2 [&>section]:min-w-0">
-        {!editType && (state.realOps ?? []).length > 0 && (
+        {(state.realOps ?? []).length > 0 && (
           <FoldCard half={folded} id="budget-a-verifier" title="Prélèvements à vérifier" summary={debitChecksText(state)}><DebitChecks state={state} set={set} /></FoldCard>
         )}
         {folded ? (
           <FoldCard half={folded} id="budget-abonnements" title="Abonnements" summary={subscriptionsText(state)}><Subscriptions state={state} set={set} inFold /></FoldCard>
-        ) : !editType && (state.realOps ?? []).length > 0 && (
+        ) : (state.realOps ?? []).length > 0 && (
           <section className={`${card} col-span-full px-6 py-4`}>
             <Subscriptions state={state} set={set} />
           </section>
@@ -378,7 +363,7 @@ export default function Budget({ state: current, set, year, stateFor, setYear }:
               <MonthBars months={months} onMonth={openMonth} height={210} />
             </FoldCard>
           </>
-        ) : !editType && (
+        ) : (
           <FoldCard id="budget-mois" title="Mois par mois" summary="reste libre prévu, sur l’année"><MonthBars months={months} onMonth={openMonth} height={210} /></FoldCard>
         )}
       </div>

@@ -17,7 +17,7 @@ with sync_playwright() as p:
         opts=refund.locator('optgroup').first.locator('option').all_inner_texts(); key=lambda s:s.lower().replace('é','e').replace('ê','e').replace('ô','o')
         res['ordre alphabétique, Autre à la fin']=opts[-1]=='Autre' and [key(o) for o in opts[:-1]]==sorted(key(o) for o in opts[:-1]) and len(opts)>20
         res['Remboursement pour l’argent reçu seulement']=refund.locator('option[value="Remboursement"]').count()==1 and pg.get_by_label('Catégorie de BAR FICTIF').locator('option[value="Remboursement"]').count()==0
-        hero=lambda: norm(pg.get_by_role('region',name='Budget du mois').inner_text()); before=hero()
+        hero=lambda: norm(pg.get_by_role('heading',name='Tes dépenses').locator('..').inner_text()); before=hero()
         refund.select_option('Remboursement'); pg.get_by_text('30,00 € reçus').wait_for()
         s=data(); shop=[o['category'] for o in s['realOps'] if o['label']=='BOUTIQUE FICTIVE']
         res['l’achat garde sa catégorie']=shop==['Shopping','Remboursement'] and s['merchantRules'].get('BOUTIQUE FICTIVE+')=='Remboursement'

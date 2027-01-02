@@ -21,8 +21,8 @@ export function MonthNav({ year, month, onMonth, canBack, canNext }: { year: num
 }
 
 /** Band of the Budget page: what is left of the month, how the income is split, and the free money month by month. */
-export default function BudgetHero({ year, month, totals, editType, paid, scheduled, onMonth, canBack, canNext, flow }: {
-  year: number; month: number; totals: MonthTotals; editType: boolean; /** Where the money goes, on the right. */ flow: ReactNode;
+export default function BudgetHero({ year, month, totals, paid, scheduled, onMonth, canBack, canNext, flow }: {
+  year: number; month: number; totals: MonthTotals; /** Where the money goes, on the right. */ flow: ReactNode;
   /** Savings already paid in and scheduled this month (accounts linked to the lines). */
   paid: number; scheduled: number; onMonth: (m: number) => void; canBack: boolean; canNext: boolean;
 }) {
@@ -33,25 +33,20 @@ export default function BudgetHero({ year, month, totals, editType, paid, schedu
   return (
     <section aria-label="Budget du mois" className={BAND}>
       <div className="flex min-w-0 flex-col">
-        {editType ? (
-          <div className="text-[13px] text-[#e9dccd]">Un mois ordinaire</div>
-        ) : (
-          <MonthNav year={year} month={month} onMonth={onMonth} canBack={canBack} canNext={canNext} />
-        )}
+        <MonthNav year={year} month={month} onMonth={onMonth} canBack={canBack} canNext={canNext} />
         <div className="mt-3 text-[13px] text-[#e9dccd]">{reste >= 0 ? 'Reste libre prévu ce mois' : 'Il manque, d’après tes montants prévus'}</div>
         <div className={`font-display num mt-0.5 text-[40px] font-semibold leading-tight tracking-tight sm:text-[50px] ${reste < 0 ? 'text-[#ffc4b8]' : ''}`}>{reste < 0 ? '−' : ''}{eur0(Math.abs(reste))}</div>
         <div className="num mt-2 flex flex-wrap gap-2 text-[12.5px]">
           {reste < 0 && savings > 0 && <span className="rounded-full bg-white/15 px-2 py-0.5 font-medium text-[#ffc4b8]" title={`Tes revenus moins tes dépenses ne couvrent pas les ${eur0(savings)} d’épargne prévus`}>épargne prévue : pas tenable</span>}
           {income > 0 && reste >= 0 && <span className="rounded-full bg-white/15 px-2 py-0.5 font-medium text-[#c9f0d6]" title="Épargne prévue divisée par les revenus du mois">taux d’épargne {fr(rate, 1)}{'\u00a0'}%</span>}
-          {!editType && <span className="rounded-full bg-white/10 px-2 py-0.5 text-[#f1e6da]" title="Un mois suit le budget type tant que tu ne modifies pas ses montants">{totals.custom ? 'montants propres à ce mois' : 'suit le budget type'}</span>}
         </div>
         <div className="num amount-boxes band-foot mt-4 gap-2">
           <div className={box} title="Net versé du mois, loyers de l’Immobilier compris"><div className="text-xs text-[#e9dccd]">Revenus</div><div className="mt-0.5 text-[17px] font-medium">{eur0(income)}</div><div className="text-[11.5px] text-[#e9dccd]">ce mois</div></div>
           <div className={box} title={`${eur0(fixed)} de dépenses fixes et ${eur0(courantes)} de dépenses courantes`}><div className="text-xs text-[#e9dccd]">Dépenses</div><div className="mt-0.5 text-[17px] font-medium">{eur0(spent)}</div><div className="text-[11.5px] text-[#e9dccd]">{eur0(fixed)} fixes</div></div>
-          <div className={box} title={editType ? 'Épargne prévue chaque mois' : `Prévu : ${eur0(savings)}. Versé : ${eur0(paid)}${scheduled > 0 ? `, programmé : ${eur0(scheduled)}` : ''}`}>
+          <div className={box} title={`Prévu : ${eur0(savings)}. Versé : ${eur0(paid)}${scheduled > 0 ? `, programmé : ${eur0(scheduled)}` : ''}`}>
             <div className="text-xs text-[#e9dccd]">Épargne</div>
-            <div className="mt-0.5 text-[17px] font-medium">{eur0(editType ? savings : paid + scheduled)}</div>
-            {!editType && <div className="text-[11.5px] text-[#e9dccd]">sur {eur0(savings)}</div>}
+            <div className="mt-0.5 text-[17px] font-medium">{eur0(paid + scheduled)}</div>
+            <div className="text-[11.5px] text-[#e9dccd]">sur {eur0(savings)}</div>
           </div>
         </div>
       </div>

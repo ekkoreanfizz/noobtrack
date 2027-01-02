@@ -2,24 +2,23 @@
 paths:
   - "src/components/{Budget,BudgetFlow,RealVsPlanned,StatementImport,Subscriptions,DebitChecks,Savings,SavingsYears,EmployeeSavings}.tsx"
   - "src/components/{budget,savings,employee}/**"
-  - "src/{budgetPlan,budgetReal,budgetCategories,budgetGoals,budgetYear,statementImport,statementBanks,statementCsv,statementKnown,subscriptions,debitChecks,reserve,savingsRules,livretInterest,employee,todos}.ts"
+  - "src/{budgetPlan,budgetReal,budgetCategories,budgetYear,statementImport,statementBanks,statementCsv,statementKnown,subscriptions,debitChecks,reserve,savingsRules,livretInterest,employee,todos}.ts"
   - "server/statementsFolder.ts"
-  - "tests/logic/{v33,categories,objectifs,debits,releves,releves_csv,releves_autres,entre_banques}.ts"
-  - "tests/e2e/{budget_janvier,budget_suivi,categories,objectifs,debits,releves,releves_autres}_ui.py"
+  - "tests/logic/{v33,categories,debits,releves,releves_csv,releves_autres,entre_banques}.ts"
+  - "tests/e2e/{budget_janvier,budget_suivi,categories,debits,releves,releves_autres}_ui.py"
 ---
 # Budget et Épargne
 
 ## Budget
 - `Budget` (+ BudgetFlow, RealVsPlanned, StatementImport, Subscriptions), bandeau `budget/BudgetHero` (+ `budgetYear.ts`). Flèches d'une année à l'autre (`stateFor`, `setYear`), le mois importé s'ouvre après l'import. Test `budget_janvier_ui.py`.
-- Mois sans relevé et budget type : tout tient à l'écran. Cadre brun = mois, reste, trois cases et « Où va ton argent » (`budget/BudgetDrawing` : Anneau par défaut ou Flux, `BudgetRing`, `BudgetFlow`), puis les quatre blocs côte à côte (`PlanRows`),
+- Haut de page : « Importer le relevé du mois ». Mois sans relevé : tout tient à l'écran. Cadre brun = mois, reste, trois cases et « Où va ton argent » (`budget/BudgetDrawing`, le même avec un relevé : Anneau par défaut ou Flux, `BudgetRing`, `BudgetFlow` ; cases à cocher Fixes, Courantes, Épargne, Reste pour l'anneau, un bloc seul se découpe par catégorie), puis les quatre blocs côte à côte (`PlanRows`),
   une ligne par dépense : catégorie, type ou compte dans le menu « … ». Bloc vide = boutons d'exemples. « Mois par mois » replié en bas.
-- Un changement dans un mois vaut pour ce mois et les suivants (`applyFrom` : écrit dans le budget type, les mois d’avant gardent leurs montants, années suivantes comprises), ou « janvier seulement » (`budgetMonths`).
+- Un changement dans un mois vaut pour ce mois et les suivants (`applyFrom` : écrit dans les montants habituels de l’année, jamais appelés « budget type » à l’écran, les mois d’avant gardent leurs montants, années suivantes comprises), ou « janvier seulement » (`budgetMonths`). Mois en cours repris du précédent : « Oui, tout est bon » (`budgetChecked`).
   `carryOldBudget` (une fois, `budgetCarried`) a repris les lignes restées dans le dernier mois modifié de l’année d’avant. Tests : `v33.ts`, `budget_suivi_ui.py`.
-- Budget réel : `budgetReal.ts` (`realMonth`, `lastImported` = mois ouvert par défaut, car Aubin importe une fois le mois terminé), `budget/RealHero` (choix Comparé, Anneau ou Flux des vraies dépenses, `realGroups` ; pas de « resté » sans revenu lu ; virement reçu inconnu → « C'est un revenu ? »),
+- Budget réel : `budgetReal.ts` (`realMonth`, `lastImported` = mois ouvert par défaut, car Aubin importe une fois le mois terminé), `budget/RealHero` (Anneau ou Flux des vraies dépenses, `realGroups` ; pas de « resté » sans revenu lu ; virement reçu inconnu → « C'est un revenu ? »),
   `MonthBars`, `PlanRows`, le reste en `FoldCard`. Tests : `tests/logic/v33.ts`.
-- Dépassement (choix d'Aubin, 30/12/2026) : bout rouge vif au bout de la barre et « +75 € » (`RealHero`, `RealVsPlanned`). Menu : « reste prévu » (mois en cours), différent du mois importé ouvert dans la page. Un crédit n'est jamais un abonnement.
-- Objectifs par catégorie (choix d'Aubin, 02/01/2027) : `budgetGoals.ts`, `budget/SpendRows` (« Tes objectifs » à gauche, « Tes autres dépenses » à droite). L'objectif EST le montant prévu en « Dépenses courantes » (plus la part fixe de la même catégorie), jamais un deuxième chiffre ;
-  orange dès 85 % (mois en cours), « tenu » une fois le mois fini, pas d'objectif sur loyer, crédits, impôts… (`canHaveGoal`). Écrit par `write` : même règle de mois que le reste. Tests : `tests/logic/objectifs.ts`, `tests/e2e/objectifs_ui.py`.
+- Dépassement (choix d'Aubin, 30/12/2026) : bout rouge vif au bout de la barre et « +75 € » (`SpendRows`). Menu : « reste prévu » (mois en cours), différent du mois importé ouvert dans la page. Un crédit n'est jamais un abonnement.
+- Retiré à la demande d'Aubin (02/01/2027), ne pas reproposer : objectifs par catégorie, vue « Comparé », page « Modifier le budget type ». `budget/SpendRows` : dépenses par catégorie sur deux colonnes, avec « sur 300 € prévus ». Test : `budget_simple_ui.py`.
 - `realMonth.saved` retire l'argent sorti d'un autre compte le même mois (`accountMoves`).
 - Relevé du compte courant en PDF : `statementBanks.ts` (`parseStatement` reconnaît la banque), BoursoBank dans `statementImport.ts`, Caisse d'Epargne dans `statementBanks.ts` (montant signé, seuls les blocs « COMPTE DE DEPOT » sont lus).
   Refusé si les opérations ne retombent pas sur le solde imprimé ; livret et PEA refusés. `raw` = première ligne seulement (clé des doublons, ne pas la changer), lignes du dessous dans `detail`.

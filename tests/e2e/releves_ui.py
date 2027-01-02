@@ -15,17 +15,18 @@ with sync_playwright() as p:
     h+=at(51,360,f'SOLDE CREDITEUR AU 01/12/{y}')+at(552,360,'+ 2 214,80',1)+at(28,900,"Caisse d'Epargne et de Prévoyance Fictive")
     q=ctx.new_page(); q.set_content(f'<body style="margin:0">{h}</body>'); q.pdf(path='/tmp/releve_ce_fictif.pdf',width='794px',height='1123px'); q.close()
     try:
-        pg.get_by_role('button',name='Budget').first.click(); pg.get_by_role('button',name='Importer un relevé').first.click()
+        pg.get_by_role('button',name='Budget').first.click(); pg.get_by_role('button',name='Importer le relevé du mois').first.click()
         pg.get_by_label('Relevé PDF').set_input_files('/tmp/releve_ce_fictif.pdf'); add=pg.get_by_role('button',name='Ajouter 4 opérations'); add.wait_for()
         t=norm(pg.get_by_role('dialog').inner_text()); res['Caisse d’Epargne reconnue, solde vérifié']='Caisse d’Epargne' in t and 'Solde vérifié : 1 000,00 € → 2 214,80 €' in t
         if len(sys.argv)>1: pg.screenshot(path=sys.argv[1]+'/import-ce.png')
         add.click(); ask=pg.get_by_role('group',name='Virement envoyé à classer'); ask.wait_for()
         hero=lambda: norm(pg.get_by_role('region',name='Budget du mois').inner_text())
-        res['salaire compté, loyer pas encore']='2 000 €' in hero() and '135 €' in hero(); res['le virement envoyé est demandé']='AGENCE FICTIVE, 650,00 €' in norm(ask.inner_text())
+        spent=lambda: norm(pg.get_by_role('heading',name='Tes dépenses').locator('..').inner_text())
+        res['salaire compté, loyer pas encore']='2 000 €' in hero() and '135,20 €' in spent(); res['le virement envoyé est demandé']='AGENCE FICTIVE, 650,00 €' in norm(ask.inner_text())
         ask.scroll_into_view_if_needed(); pg.get_by_role('dialog').wait_for(state='detached')
         if len(sys.argv)>1: pg.screenshot(path=sys.argv[1]+'/question-virement.png')
-        ask.get_by_label('Oui, c’est une dépense').select_option('Loyer'); ask.wait_for(state='detached'); res['loyer compté dans les dépenses']='785 €' in hero()
-        pg.get_by_role('button',name='Importer un relevé').first.click(); pg.get_by_label('Relevé PDF').set_input_files('/tmp/releve_ce_fictif.pdf'); pg.get_by_role('button',name='Rien de nouveau').wait_for()
+        ask.get_by_label('Oui, c’est une dépense').select_option('Loyer'); ask.wait_for(state='detached'); res['loyer compté dans les dépenses']='785,20 €' in spent()
+        pg.get_by_role('button',name='Importer le relevé du mois').first.click(); pg.get_by_label('Relevé PDF').set_input_files('/tmp/releve_ce_fictif.pdf'); pg.get_by_role('button',name='Rien de nouveau').wait_for()
         res['deuxième import : rien de nouveau']=len(json.loads(pg.evaluate("localStorage.getItem('fin-tracker-v2')"))['years'][str(y)]['realOps'])==4
         # Le fichier de la semaine : une opération déjà dans le relevé (écrite autrement) et une nouvelle.
         open('/tmp/ops_fictif.csv','w',encoding='latin-1').write('Date de comptabilisation;Libelle simplifie;Libelle operation;Informations complementaires;Debit;Credit;Date operation\r\n'

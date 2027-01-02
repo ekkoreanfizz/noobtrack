@@ -582,6 +582,8 @@ export interface AppState {
   budgetMonths: Partial<Record<number, BudgetMonthData>>;
   /** Since 1.9.50 a change in a month also holds for the next ones; lines left behind in a month before that were taken over once (`carryOldBudget`). */
   budgetCarried?: boolean;
+  /** Last month (AAAA-MM) whose amounts, carried over from the month before, were said to be right. */
+  budgetChecked?: string;
   brokerEnvelopes: BrokerEnvelope[];
   brokerOrders: BrokerOrder[];
   brokerTaxConfig: BrokerTaxConfigMap;

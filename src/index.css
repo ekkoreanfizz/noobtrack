@@ -157,6 +157,13 @@
     white-space: nowrap;
   }
 
+  /* Ring of the Budget: no room beside it (small window, large zoom), its list goes below and nothing is cut. */
+  .ring-lines { @apply truncate; }
+  @container (max-width: 420px) {
+    .ring-row { flex-direction: column; align-items: stretch; gap: 12px; }
+    .ring-row > :first-child { align-self: center; }
+    .ring-lines { white-space: normal; overflow: visible; }
+  }
   /* A page whose cards take the whole line or half of it (« Personnaliser »). Each card is a container: what is inside follows the card's width, not the window's. */
   .custom-grid {
     @apply grid grid-cols-1 gap-x-4 gap-y-6 lg:grid-cols-2;
