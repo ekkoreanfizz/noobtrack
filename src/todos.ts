@@ -8,6 +8,7 @@ import { appliedRates, paramsForIncomeOf } from '@/rates';
 import { perCollectifPaid } from '@/taxReturn';
 import { perCapFor } from '@/taxReview';
 import { claimed, computeIncomeTax } from '@/tax';
+import { withRealCosts } from '@/workCosts';
 import { readHousehold } from '@/household';
 import { alertTitle, reviewSubscriptions } from '@/subscriptions';
 import { checkTitle, reviewDebits } from '@/debitChecks';
@@ -47,8 +48,8 @@ function nextRun(day: number, today: Date): Date {
 export function perGain(state: Pick<AppState, 'taxProfile' | 'taxParams' | 'employeeMoves' | 'employeePlans'>, year: number): { pay: number; save: number } | null {
   const prof = state.taxProfile ?? {}, income = prof.income ?? 0;
   if (income <= 0) return null;
-  const { params } = paramsForIncomeOf(state.taxParams, year), { parts, household } = readHousehold(prof), status = prof.status ?? 'salarie', paid = (prof.perPayment ?? 0) + perCollectifPaid(state, year);
-  const { cap } = perCapFor({ income, status, parts, household, perPayment: paid, perCapNotice: prof.perCapNotice, perUnused: prof.perUnused }, params, appliedRates(), year), pay = Math.min(1000, Math.max(0, cap - paid));
+  const { params: standard } = paramsForIncomeOf(state.taxParams, year), { parts, household } = readHousehold(prof), params = withRealCosts(standard, prof, household.couple), status = prof.status ?? 'salarie', paid = (prof.perPayment ?? 0) + perCollectifPaid(state, year);
+  const { cap } = perCapFor({ income, status, parts, household, perPayment: paid, perCapNotice: prof.perCapNotice, perUnused: prof.perUnused }, standard, appliedRates(), year), pay = Math.min(1000, Math.max(0, cap - paid));
   const tax = (x: number) => claimed(computeIncomeTax(income, params, status, parts, x, household).impotFinal);
   return { pay, save: pay > 0 ? Math.max(0, tax(paid) - tax(paid + pay)) : 0 };
 }

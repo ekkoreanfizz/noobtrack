@@ -10,6 +10,7 @@ paths:
   - "tests/logic/v25.ts"
   - "tests/e2e/avenir_ui.py"
   - "src/perAdvice.ts"
+  - "src/{workCosts,withheld}.ts"
 ---
 # Fiscalité, Bilan, Avenir
 
@@ -18,7 +19,9 @@ paths:
   `tests/logic/v25.ts`. `household.ts` (`readHousehold`). `tax/Household`, `tax/Lever` (PER ; `Gifts` = les deux dons, un seul total), `tax/ReviewList` (`short` = texte dans un « ? »), bandeau `tax/TaxHero` : une seule barre (choix d'Aubin, 31/12/2026), les tranches du revenu, ou sans impôt le revenu à partir duquel il commence (`firstTaxedIncome`) ; `claimed` = sous 61 €, rien n'est réclamé (CGI, art. 1657, 1 bis). Sans impôt, `NothingToSave` remplace PER et dons et signale le LEP (`LEP_INCOME`, à relire chaque année).
 - Prélèvement à la source (`withheld.ts`) : toujours sur l'année entière (taux ou montant du mois d'une fiche de paie ; le cumul `withheld`, saisi dans la déclaration, ne compte qu'en décembre ou pour une année passée). Taux juste = impôt avant dons ÷ net imposable.
 - `paramsForIncomeOf` (`rates.ts`) : barème 2027 (`impotVote` de `taux.json`, loi n° 2026-1330 du 30 décembre 2026) tant que le barème de l'appli est celui d'avant ; sert aussi aux revenus 2027, dernier barème connu (à retirer quand `impot.year` passe à 2027).
+- PER saisi par an ou par mois : `perPayment` = total de l'année, `perMonthly` = montant du mois (`perMonthly()` ne le rend que si 12 fois ce montant fait `perPayment`) ; le conseil dit alors à combien baisser ou monter, et ce qui dépasse le plafond.
 - PER : `perAdvice.ts` (`tax/PerAdvice`) = montant conseillé par mois : tout ce qui est taxé à 30 % ou plus, dans la limite du plafond, réparti sur les mois restants ; à 11 %, aucun montant. Plafond (`perCapFor`, `tax/PerCap`) : 10 % du revenu de l'année d'avant (sinon de l'année), entre minimum et maximum légaux, plus `taxProfile.perUnused` (3 années d'avant) ; le chiffre de l'avis remplace tout. Plafond des indépendants pas calculé (dit à l'écran). Report des plafonds de 2026 : 3 ou 5 ans selon les pages officielles, à trancher avant 2030. Tests : `tests/logic/per_conseil.ts`.
+- Frais réels (`workCosts.ts`, `tax/WorkCosts`) : barème kilométrique à relire chaque printemps, 40 km au plus, remboursements de l'employeur retirés avant de comparer aux 10 % ; comptés d'office seulement s'ils sont meilleurs (`withRealCosts`). Tests : `tests/logic/frais_reels.ts`.
 - `placementTax.ts` + `tax/PlacementsCard` (impôt par compte si tout était retiré, ventes du CTO). `taxReview` : `yearEnd` = carte « Avant le 31 décembre » (pertes du CTO ; le PER n'y est pas, il est déjà dans sa carte). Plafond PER : revenu de l'an dernier sous le quart de celui de l'année = signalé (`doubtful`, souvent un seul mois saisi).
 - « Préparer ma déclaration » (`tax/TaxReturnPage` + `tax/ReturnLines`, calcul `taxReturn.ts`) : cases à remplir / préremplies à vérifier / rien à déclarer. Coches `taxProfile.declared` (montant au moment de la coche : s'il change,
   la ligne est à refaire). Jusqu'à fin juin la page s'ouvre sur les revenus de l'année d'avant (`declaredYear`, écrits dans cette année-là par `setYear`).

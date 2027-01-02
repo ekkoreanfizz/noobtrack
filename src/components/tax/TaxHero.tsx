@@ -12,8 +12,8 @@ const Fact = ({ label, value, hint }: { label: string; value: string; hint: stri
 );
 
 /** Band of the Fiscalité page: the tax and what it means, then the income in one bar: its brackets, or how far it is from the first euro of tax. */
-export default function TaxHero({ year, income, final, without, saved, tmi, withheld, onAddRate, brackets, parts, bracketParts, decote, kids, kidsCapped, abattement, from, more }: {
-  year: number; income: number; final: number; without: number; saved: number; tmi: number;
+export default function TaxHero({ year, income, final, without, saved, by, tmi, withheld, onAddRate, brackets, parts, bracketParts, decote, kids, kidsCapped, abattement, from, more }: {
+  year: number; income: number; final: number; without: number; saved: number; /** What takes it off: « au PER », « aux dons »… */ by: string[]; tmi: number;
   /** Taken from the pay over the whole year, if known; else a way to say it (employees). */
   withheld: ReturnType<typeof yearWithheld>; onAddRate?: () => void;
   /** Brackets before the PER, per part (from the tax computation). */
@@ -38,7 +38,7 @@ export default function TaxHero({ year, income, final, without, saved, tmi, with
             <p className="num mt-2 text-[17px] font-medium leading-snug">{final < 0.5 ? 'Tu n’as pas d’impôt à payer.' : `Soit ${eur0(final / 12)} par mois.`}</p>
             <p className="num mt-1 text-[13px] text-[#e9dccd]">Sur {eur0(income)} de revenu net imposable, {fr(parts, parts % 1 ? 1 : 0)} part{parts > 1 ? 's' : ''}.</p>
             <div className="num mt-3 flex flex-wrap gap-2 text-[12.5px]">
-              {saved > 0.5 && <span className="rounded-full bg-white/15 px-2 py-0.5 font-medium text-[#c9f0d6]" title={`${eur0(without)} sans PER ni dons`}>−{eur0(saved)} grâce au PER et aux dons</span>}
+              {saved > 0.5 && <span className="rounded-full bg-white/15 px-2 py-0.5 font-medium text-[#c9f0d6]" title={`${eur0(without)} sans rien de tout cela`}>−{eur0(saved)} grâce {by.length > 1 ? `${by.slice(0, -1).join(', ')} et ${by[by.length - 1]}` : by[0]}</span>}
               {kids > 0.5 && <span className="rounded-full bg-white/10 px-2 py-0.5 text-[#f1e6da]" title={kidsCapped ? 'L’avantage des parts des enfants a atteint le maximum prévu par la loi' : 'Déjà compté dans l’impôt affiché'}>enfants −{eur0(kids)}{kidsCapped ? ' (maximum)' : ''}</span>}
             </div>
             {withheld ? (
@@ -79,7 +79,7 @@ export default function TaxHero({ year, income, final, without, saved, tmi, with
             </>
           ) : (
             <>
-              <div className="text-[13px] text-[#e9dccd]">Ton revenu, part par part · après abattement{abattement}{saved > 0.5 ? ', avant PER' : ''}</div>
+              <div className="text-[13px] text-[#e9dccd]">Ton revenu, part par part · après abattement{abattement}{saved > 0.5 ? ', avant tes déductions' : ''}</div>
               <div className="num my-auto flex gap-1">
                 {rows.map((b) => (
                   <div key={b.rate} className="min-w-0" style={{ flex: `${b.taxable} 1 0`, minWidth: 'min(120px, 18%)' }} title={b.to ? `De ${eur0(b.from * bracketParts)} à ${eur0(b.to * bracketParts)}` : `Au-delà de ${eur0(b.from * bracketParts)}`}>

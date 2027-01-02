@@ -5,7 +5,7 @@ import { claimed, computeDons, computeIncomeTax, firstTaxedIncome } from '@/tax'
 import { yearlyPayFromBudget } from '@/budgetPlan';
 import { appliedRates, paramsForIncomeOf, stateDifferences } from '@/rates';
 import { perCapFor, taxReview } from '@/taxReview';
-import { perAdvice } from '@/perAdvice';
+import { perAdvice, perMonthly } from '@/perAdvice';
 import { placementTax } from '@/placementTax';
 import { declaredYear, perCollectifPaid } from '@/taxReturn';
 import { DASH_FRAME } from '@/components/dashboard/DashCard';
@@ -14,6 +14,8 @@ import Household from '@/components/tax/Household';
 import { readHousehold } from '@/household';
 import { rightRate, yearWithheld } from '@/withheld';
 import Lever, { Gifts } from '@/components/tax/Lever';
+import WorkCosts from '@/components/tax/WorkCosts';
+import { realCosts, withRealCosts } from '@/workCosts';
 import PerAdvice from '@/components/tax/PerAdvice';
 import PerCap from '@/components/tax/PerCap';
 import PlacementsCard from '@/components/tax/PlacementsCard';
@@ -78,22 +80,27 @@ function Simulator({ state, set, go, stateFor, onReturn }: Props & { onReturn: (
     const d66 = toNum(dons66) ?? 0;
     const input = { income: inc, status, parts, household, perPayment: per, perCapNotice: toNum(perNotice), lastIncome, perUnused: prof.perUnused };
     const capInfo = perCapFor(input, params, rates, year);
+    // Real work expenses, when they are better than the automatic 10 %, from here on.
+    const own = withRealCosts(params, prof, household.couple), real = realCosts(prof, household.couple, params);
     // Under 61 €, nothing is claimed.
-    const taxOf = (i: number, less: number) => { const t = computeIncomeTax(i, params, status, parts, less, household); return { ...t, impotFinal: claimed(t.impotFinal) }; };
-    const less = Math.min(per, capInfo.cap), sans = taxOf(inc, 0), avecPer = taxOf(inc, less);
-    const perSave = Math.max(0, sans.impotFinal - avecPer.impotFinal);
+    const taxOf = (i: number, less: number, p = own) => { const t = computeIncomeTax(i, p, status, parts, less, household); return { ...t, impotFinal: claimed(t.impotFinal) }; };
+    const less = Math.min(per, capInfo.cap), sans = taxOf(inc, 0, params), noPer = taxOf(inc, 0), avecPer = taxOf(inc, less);
+    const perSave = Math.max(0, noPer.impotFinal - avecPer.impotFinal), realSave = Math.max(0, sans.impotFinal - noPer.impotFinal);
     const dons = computeDons(d75, d66, avecPer.netImposableApresAbattement, params);
     // Reductions for gifts cannot exceed the tax left after the PER deduction.
     const save75 = Math.min(dons.reduction75, avecPer.impotFinal);
     const save66 = Math.min(dons.reduction66, Math.max(0, avecPer.impotFinal - save75));
     const final = claimed(avecPer.impotFinal - save75 - save66);
-    const advice = perAdvice({ income: inc, status, parts, household, paid: per, cap: capInfo.cap }, params);
-    return { advice, from: firstTaxedIncome(params, status, parts, household), more: sans.impotFinal ? taxOf(inc + 1000, less).impotFinal - avecPer.impotFinal : taxOf(inc + 1000, 0).impotFinal, inc, per, d75, d66, input, capInfo, sans, avecPer, perSave, dons, save75, save66, final, saved: sans.impotFinal - final, verse: per + d75 + d66 };
-  }, [income, perPayment, perCollectif, dons75, dons66, perNotice, prof.perUnused, lastIncome, status, parts, household, params, rates, year]);
+    // Paid every month: only the past months are paid for sure, the advice is the pace from now on.
+    const monthly = perMonthly(prof), past = monthly ? monthly * new Date().getMonth() + perCollectif : per;
+    const advice = perAdvice({ income: inc, status, parts, household, paid: past, cap: capInfo.cap }, own);
+    const over = Math.max(0, per - capInfo.cap), extra = advice?.kind === 'amount' ? Math.max(0, avecPer.impotFinal - taxOf(inc, advice.total).impotFinal) : 0;
+    return { monthly, over, extra, real, realSave, advice, from: firstTaxedIncome(params, status, parts, household), more: sans.impotFinal ? taxOf(inc + 1000, less).impotFinal - avecPer.impotFinal : taxOf(inc + 1000, 0).impotFinal, inc, per, d75, d66, input, capInfo, sans, avecPer, perSave, dons, save75, save66, final, saved: sans.impotFinal - final, verse: per + d75 + d66 };
+  }, [income, perPayment, perCollectif, dons75, dons66, perNotice, prof, lastIncome, status, parts, household, params, rates, year]);
 
   const withheld = yearWithheld(prof, year, today);
   const placements = useMemo(() => placementTax(state, rates, household.couple, today), [state, rates, household.couple]); // eslint-disable-line react-hooks/exhaustive-deps
-  const review = useMemo(() => taxReview(state, r.input, params, rates, today, placements), [state, r.input, params, rates, placements]); // eslint-disable-line react-hooks/exhaustive-deps
+  const review = useMemo(() => taxReview(state, rates, today, placements), [state, rates, placements]); // eslint-disable-line react-hooks/exhaustive-deps
   const urgent = review.filter((i) => i.yearEnd), other = review.filter((i) => !i.yearEnd);
   const daysLeft = Math.ceil((new Date(year, 11, 31, 23, 59).getTime() - today.getTime()) / 864e5);
   const verifiedAt = new Date(rates.verifiedAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }).replace(...FIRST);
@@ -119,7 +126,7 @@ function Simulator({ state, set, go, stateFor, onReturn }: Props & { onReturn: (
         </div>
       </div>
 
-      <TaxHero from={r.from} more={r.more} year={year} income={r.inc} final={r.final} without={r.sans.impotFinal} saved={r.saved} tmi={r.avecPer.tmi} withheld={withheld} onAddRate={status === 'salarie' ? () => { const f = document.getElementById('tax-taken'); f?.scrollIntoView({ block: 'center', behavior: 'smooth' }); f?.focus({ preventScroll: true }); } : undefined}
+      <TaxHero from={r.from} more={r.more} year={year} income={r.inc} final={r.final} without={r.sans.impotFinal} saved={r.saved} by={[r.realSave > 0.5 && 'aux frais réels', r.perSave > 0.5 && 'au PER', r.save75 + r.save66 > 0.5 && 'aux dons'].filter((x): x is string => !!x)} tmi={r.avecPer.tmi} withheld={withheld} onAddRate={status === 'salarie' ? () => { const f = document.getElementById('tax-taken'); f?.scrollIntoView({ block: 'center', behavior: 'smooth' }); f?.focus({ preventScroll: true }); } : undefined}
         brackets={r.sans.brackets} parts={r.sans.parts} bracketParts={r.sans.bracketParts} decote={r.sans.decote} kids={r.sans.qfAdvantage} kidsCapped={r.sans.qfCapped} abattement={status === 'salarie' ? ' de 10\u00a0%' : ''} />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 min-[1800px]:grid-cols-[minmax(0,1fr)_minmax(0,1.9fr)] [&>*]:min-w-0">
@@ -148,20 +155,23 @@ function Simulator({ state, set, go, stateFor, onReturn }: Props & { onReturn: (
             desc={(toNum(income) ?? 0) > 0 ? `Déduit de ton revenu${noTax ? '' : `, taxé à ${pct(r.avecPer.tmi, 0)}`}. Argent bloqué jusqu’à la retraite, sauf exceptions.` : 'Indique ton revenu pour connaître l’économie.'}
             value={perPayment} onChange={setPerPayment} cap={r.capInfo.cap} fill={r.capInfo.cap ? r.per / r.capInfo.cap : 0}
             capText={r.capInfo.estimated
-              ? `plafond ${year} : ${eur0(r.capInfo.cap)} (estimé) · ${r.per < r.capInfo.cap ? `encore ${eur0(r.capInfo.cap - r.per)}` : 'atteint'}`
-              : `plafond de ton avis d’impôt : ${eur0(r.capInfo.cap)} · ${r.per < r.capInfo.cap ? `encore ${eur0(r.capInfo.cap - r.per)}` : 'atteint'}`}
-            save={r.perSave} none={noTax}
+              ? `plafond ${year} : ${eur0(r.capInfo.cap)} (estimé) · ${r.per < r.capInfo.cap ? `encore ${eur0(r.capInfo.cap - r.per)}` : (r.over >= 1 ? `dépassé de ${eur0(r.over)}` : 'atteint')}`
+              : `plafond de ton avis d’impôt : ${eur0(r.capInfo.cap)} · ${r.per < r.capInfo.cap ? `encore ${eur0(r.capInfo.cap - r.per)}` : (r.over >= 1 ? `dépassé de ${eur0(r.over)}` : 'atteint')}`}
+            save={r.perSave} none={noTax} monthly={r.monthly} onMonthly={(v) => { setPerRaw(v ? str(Math.round(v * 12)) : ''); save({ perMonthly: v, perPayment: v && v * 12 }); }}
             extra={(
               <div className="mt-2">
                 {perCollectif > 0 && <p className="num mb-2 text-xs text-ink-muted">+ {eur0(perCollectif)} versés sur ton PER collectif en {year} (Épargne salariale), comptés dans le total.</p>}
-                {r.advice && <PerAdvice advice={r.advice} year={year} />}
+                {r.advice && <PerAdvice advice={r.advice} year={year} monthly={r.monthly} over={r.over} extra={r.extra} />}
                 <div className="mt-3"><PerCap year={year} info={r.capInfo} status={status} notice={perNotice} setNotice={setPerNotice} unused={prof.perUnused} setUnused={(perUnused) => save({ perUnused })} expires={rates.per.expiring.find((x) => x.expireLe.startsWith(String(year)))} onFix={onReturn} /></div>
               </div>
             )} />
+          <div className="flex flex-col gap-4">
           <Gifts save={r.save75 + r.save66} none={noTax ?? (r.inc > 0 && r.avecPer.impotFinal < 0.5 ? 'Ton PER ramène déjà ton impôt à 0 € : rien de plus à économiser.' : undefined)} rows={[
             { label: 'Aide aux personnes', name: 'Dons aide aux personnes', help: `Restos du Cœur, Secours populaire… ${params.dons75Rate} % du don en réduction d’impôt, puis ${params.dons66Rate} % au-delà du plafond.`, value: dons75, onChange: setDons75, cap: `${params.dons75Rate} % en moins sur l’impôt, jusqu’à ${eur0(params.dons75Cap)}` },
             { label: 'Autres associations', name: 'Autres dons', help: `Associations et fondations d’intérêt général, dans la limite de ${params.dons66CapRate} % du revenu imposable.`, value: dons66, onChange: setDons66, cap: `${params.dons66Rate} % en moins sur l’impôt${r.inc > 0 ? `, jusqu’à ${eur0(r.dons.plafond66)}` : ''}` },
           ]} />
+            {status === 'salarie' && !noTax && r.inc > 0 && <WorkCosts value={prof.realCosts} onChange={(v) => save({ realCosts: v })} r={r.real} couple={household.couple} save={r.realSave} />}
+          </div>
         </div>
         </>}
         <p className="mt-4 text-xs text-ink-muted">Estimation simplifiée : un seul type de revenu, sans crédits d’impôt (emploi à domicile, garde d’enfants…) ni loyers. Pour ta déclaration, le simulateur officiel d’impots.gouv.fr fait foi.</p>

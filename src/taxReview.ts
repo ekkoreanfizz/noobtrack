@@ -1,6 +1,6 @@
 import { isOpen } from '@/closeAccount';
 import type { AppState, ProfessionalStatus, TaxParams } from '@/types';
-import { claimed, computeIncomeTax, computePer, type Household } from '@/tax';
+import { computeIncomeTax, computePer, type Household } from '@/tax';
 import type { PlacementTax } from '@/placementTax';
 import type { Rates } from '@/rates';
 import { perCaps } from '@/rates';
@@ -55,12 +55,11 @@ export function perCapFor(input: ReviewInput, params: TaxParams, rates: Rates, y
  * Leads drawn from the user's data. Each one says what is known, what to check,
  * and its limits: they are leads, not advice.
  */
-export function taxReview(state: AppState, input: ReviewInput, params: TaxParams, rates: Rates, today = new Date(), placements?: PlacementTax): ReviewItem[] {
+export function taxReview(state: AppState, rates: Rates, today = new Date(), placements?: PlacementTax): ReviewItem[] {
   const out: ReviewItem[] = [];
   const year = today.getFullYear();
   const ps = rates.prelevementsSociaux;
   const total = rates.prelevementsSociaux.pfuImpot + ps.general;
-  const base = computeIncomeTax(input.income, params, input.status, input.parts, 0, input.household);
 
   // Compte-titres : une vente à perte fait baisser les gains taxés de la même année.
   const net = placements?.sales?.net ?? 0;
@@ -71,15 +70,6 @@ export function taxReview(state: AppState, input: ReviewInput, params: TaxParams
       text: `Tes ventes de ${year} ont rapporté ${eur0(net)}, taxés l’an prochain. Des lignes en baisse totalisent ${eur0(-placements.latentLoss)} de perte : une perte vendue cette année se déduit de ces gains.`,
       caveat: 'La vente compte le jour où elle est réglée, en général 2 jours de bourse après l’ordre : n’attends pas le 31. À ne faire que si tu ne crois plus à la ligne. Une perte non utilisée se reporte sur les gains des 10 années suivantes.',
       gain: `≈ ${eur0(usable * (total / 100))}`, gainNote: 'd’impôt en moins au plus',
-    });
-  }
-
-  // Frais réels (salariés)
-  if (input.income > 0 && input.status === 'salarie' && claimed(base.impotFinal) > 0) {
-    out.push({
-      id: 'frais', kind: 'todo', title: 'Frais réels ou abattement de 10 %', tag: 'à vérifier',
-      text: `L’abattement automatique de 10 % te donne ${eur0(base.abattement)} de déduction. Si tes frais professionnels réels (trajets, repas, télétravail…) dépassent ce montant, les déclarer réduit ton impôt.`,
-      caveat: 'Il faut garder les justificatifs.', gain: pct(base.tmi), gainNote: `des frais au-delà de ${eur0(base.abattement)}`,
     });
   }
 

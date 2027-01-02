@@ -4,6 +4,9 @@ import type { ProfessionalStatus, TaxParams } from '@/types';
 /** From this bracket on, what the PER saves is worth the money being locked away; under it (11 %), no amount is advised. */
 const WORTH_RATE = 30;
 
+/** What is paid each month, when it was typed that way and the year's total was not changed since. */
+export const perMonthly = (p: { perPayment?: number; perMonthly?: number }): number | undefined => (p.perMonthly && Math.abs(p.perMonthly * 12 - (p.perPayment ?? 0)) < 0.5 ? p.perMonthly : undefined);
+
 export interface PerAdviceInput { income: number; status: ProfessionalStatus; parts: number; household?: Household; /** Paid since January 1st. */ paid: number; cap: number }
 export type PerAdvice =
   /** `total`: advised for the whole year; `left`: still to pay, `perMonth` over `months` (this one included); `save`: tax taken off by `left`. */

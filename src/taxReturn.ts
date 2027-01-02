@@ -1,6 +1,9 @@
 import type { AppState, TaxProfile } from '@/types';
 import { yearsSince } from '@/envelopeTax';
 import { realizedGains } from '@/realized';
+import { paramsForIncomeOf } from '@/rates';
+import { perMonthly } from '@/perAdvice';
+import { realCosts } from '@/workCosts';
 
 /** Box numbers of the 2026 return (income of 2025), read on impots.gouv.fr: to check again when the 2027 form is out (April 2027). */
 export const BOXES_CHECKED_FOR = 2026;
@@ -47,8 +50,12 @@ export function declaredYear(years: number[], today = new Date()): number {
 /** Tax profile of a new year: the household stays, the amounts paid during the past year do not. */
 export function profileForNewYear(p?: TaxProfile): TaxProfile | undefined {
   if (!p) return p;
-  const { status, parts, couple, children, soloParent, customParts, income, withheldRate, withheldMonthly } = p;
-  return { status, parts, couple, children, soloParent, customParts, income, withheldRate, withheldMonthly };
+  const { status, parts, couple, children, soloParent, customParts, income, withheldRate, withheldMonthly, realCosts: costs } = p, monthly = perMonthly(p);
+  return { status, parts, couple, children, soloParent, customParts, income, withheldRate, withheldMonthly,
+    // Payments made every month go on.
+    perMonthly: monthly, perPayment: monthly && monthly * 12,
+    // The way to work stays too; the amounts of the past year do not.
+    realCosts: costs && { km: costs.km, days: costs.days, cv: costs.cv, electric: costs.electric, salary: costs.salary } };
 }
 
 /**
@@ -73,6 +80,10 @@ export function taxReturn(state: AppState, prof: TaxProfile, couple: boolean, ye
   else addable.push({ field: 'dons75', label: 'Don d’aide aux personnes' });
   if (prof.dons66 !== undefined) todo.push({ id: 'dons66', box: '7UF', title: 'Autres dons', field: 'dons66', amount: typed(prof.dons66), toFill: !typed(prof.dons66), help: 'Associations et fondations d’intérêt général. Garde les reçus.' });
   else addable.push({ field: 'dons66', label: 'Autre don' });
+
+  // Work expenses, when they beat the automatic 10 %
+  const real = realCosts(prof, couple, paramsForIncomeOf(state.taxParams, year).params), back = Math.round(prof.realCosts?.paidBack ?? 0);
+  if (real.better) todo.push({ id: 'frais', box: '1AK', title: 'Frais réels', amount: Math.round(real.gross), help: `À la place des 10\u00a0% automatiques.${couple ? ' Case 1BK si tu es le déclarant 2.' : ''}${back > 0 ? ` Ajoute ${back.toLocaleString('fr-FR')}\u00a0€ remboursés par ton employeur à ton salaire, case ${couple ? '1AJ ou 1BJ' : '1AJ'}.` : ''} Joins le détail du calcul et garde les justificatifs.` });
 
   // Ordinary accounts: sales and dividends
   const ctos = new Set(envs.filter((e) => e.kind === 'CTO').map((e) => e.id));
