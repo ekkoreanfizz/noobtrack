@@ -12,7 +12,8 @@ const Fact = ({ label, value, hint }: { label: string; value: string; hint: stri
 );
 
 /** Band of the Fiscalité page: the tax and what it means, then the income in one bar: its brackets, or how far it is from the first euro of tax. */
-export default function TaxHero({ year, income, final, without, saved, by, tmi, withheld, onAddRate, brackets, parts, bracketParts, decote, kids, kidsCapped, abattement, from, more }: {
+export default function TaxHero({ back, year, income, final, without, saved, by, tmi, withheld, onAddRate, brackets, parts, bracketParts, decote, kids, kidsCapped, abattement, from, more }: {
+  /** Credits beyond the tax, paid out. */ back: number;
   year: number; income: number; final: number; without: number; saved: number; /** What takes it off: « au PER », « aux dons »… */ by: string[]; tmi: number;
   /** Taken from the pay over the whole year, if known; else a way to say it (employees). */
   withheld: ReturnType<typeof yearWithheld>; onAddRate?: () => void;
@@ -25,7 +26,7 @@ export default function TaxHero({ year, income, final, without, saved, by, tmi, 
   /** Tax added by 1 000 € more income. */
   more: number;
 }) {
-  const avg = income > 0 ? (final / income) * 100 : 0, nothing = without < 0.5, rest = final - (withheld?.amount ?? 0);
+  const avg = income > 0 ? (final / income) * 100 : 0, nothing = without < 0.5, rest = final - back - (withheld?.amount ?? 0);
   const rows = brackets.map((b) => ({ ...b, taxable: b.taxable * bracketParts, tax: b.tax * bracketParts })).filter((b) => b.taxable > 0.5);
   const scale = Math.max(from * 1.25, income);
   return (
@@ -35,7 +36,7 @@ export default function TaxHero({ year, income, final, without, saved, by, tmi, 
         {income > 0 ? (
           <>
             <div className="font-display num mt-1 text-[40px] font-semibold leading-tight tracking-tight sm:text-[50px]">{eur0(final)}</div>
-            <p className="num mt-2 text-[17px] font-medium leading-snug">{final < 0.5 ? 'Tu n’as pas d’impôt à payer.' : `Soit ${eur0(final / 12)} par mois.`}</p>
+            <p className="num mt-2 text-[17px] font-medium leading-snug">{back > 0.5 && !withheld ? `Pas d’impôt à payer, et ${eur0(back)} rendus par les impôts.` : final < 0.5 ? 'Tu n’as pas d’impôt à payer.' : `Soit ${eur0(final / 12)} par mois.`}</p>
             <p className="num mt-1 text-[13px] text-[#e9dccd]">Sur {eur0(income)} de revenu net imposable, {fr(parts, parts % 1 ? 1 : 0)} part{parts > 1 ? 's' : ''}.</p>
             <div className="num mt-3 flex flex-wrap gap-2 text-[12.5px]">
               {saved > 0.5 && <span className="rounded-full bg-white/15 px-2 py-0.5 font-medium text-[#c9f0d6]" title={`${eur0(without)} sans rien de tout cela`}>−{eur0(saved)} grâce {by.length > 1 ? `${by.slice(0, -1).join(', ')} et ${by[by.length - 1]}` : by[0]}</span>}

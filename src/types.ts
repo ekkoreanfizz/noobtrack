@@ -396,6 +396,11 @@ export interface TaxProfile {
   perMonthly?: number;
   dons75?: number;
   dons66?: number;
+  /** Paid over the year: work at home, childcare outside the home (and how many children are under 6), union dues. */
+  homeHelp?: number;
+  childcare?: number;
+  under6?: number;
+  union?: number;
   /** PER cap read on the tax notice (unused caps of past years included). */
   perCapNotice?: number;
   /** Caps left unused in the past years, by year (without the notice's figure, which counts them already). */

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import type { AppState, TaxProfile } from '@/types';
 import { FIRST, eur0, fr } from '@/format';
 import { claimed, computeDons, computeIncomeTax, firstTaxedIncome } from '@/tax';
@@ -16,6 +16,8 @@ import { rightRate, yearWithheld } from '@/withheld';
 import Lever, { Gifts } from '@/components/tax/Lever';
 import WorkCosts from '@/components/tax/WorkCosts';
 import { realCosts, withRealCosts } from '@/workCosts';
+import Credits from '@/components/tax/Credits';
+import { taxCredits } from '@/taxCredits';
 import PerAdvice from '@/components/tax/PerAdvice';
 import PerCap from '@/components/tax/PerCap';
 import PlacementsCard from '@/components/tax/PlacementsCard';
@@ -67,7 +69,7 @@ function Simulator({ state, set, go, stateFor, onReturn }: Props & { onReturn: (
   const setDons66 = bind(setD66Raw, 'dons66');
   const setPerNotice = bind(setPerNoticeRaw, 'perCapNotice');
   const status = prof.status ?? 'salarie';
-  const { parts, household } = useMemo(() => readHousehold(prof), [prof]);
+  const { parts, household, children } = useMemo(() => readHousehold(prof), [prof]);
   const ratesOk = stateDifferences(state, rates).length === 0;
 
   // Voluntary payments of the year on a PER collectif (Épargne salariale): same cap as an individual PER.
@@ -91,12 +93,14 @@ function Simulator({ state, set, go, stateFor, onReturn }: Props & { onReturn: (
     const save75 = Math.min(dons.reduction75, avecPer.impotFinal);
     const save66 = Math.min(dons.reduction66, Math.max(0, avecPer.impotFinal - save75));
     const final = claimed(avecPer.impotFinal - save75 - save66);
+    // Given back even beyond the tax: `back` = what is paid out.
+    const credits = taxCredits(prof, children, household.couple, real.better), after = final - credits.total;
     // Paid every month: only the past months are paid for sure, the advice is the pace from now on.
     const monthly = perMonthly(prof), past = monthly ? monthly * new Date().getMonth() + perCollectif : per;
     const advice = perAdvice({ income: inc, status, parts, household, paid: past, cap: capInfo.cap }, own);
     const over = Math.max(0, per - capInfo.cap), extra = advice?.kind === 'amount' ? Math.max(0, avecPer.impotFinal - taxOf(inc, advice.total).impotFinal) : 0;
-    return { monthly, over, extra, real, realSave, advice, from: firstTaxedIncome(params, status, parts, household), more: sans.impotFinal ? taxOf(inc + 1000, less).impotFinal - avecPer.impotFinal : taxOf(inc + 1000, 0).impotFinal, inc, per, d75, d66, input, capInfo, sans, avecPer, perSave, dons, save75, save66, final, saved: sans.impotFinal - final, verse: per + d75 + d66 };
-  }, [income, perPayment, perCollectif, dons75, dons66, perNotice, prof, lastIncome, status, parts, household, params, rates, year]);
+    return { credits, back: Math.max(0, -after), monthly, over, extra, real, realSave, advice, from: firstTaxedIncome(params, status, parts, household), more: sans.impotFinal ? taxOf(inc + 1000, less).impotFinal - avecPer.impotFinal : taxOf(inc + 1000, 0).impotFinal, inc, per, d75, d66, input, capInfo, sans, avecPer, perSave, dons, save75, save66, final: Math.max(0, after), lowered: perSave + save75 + save66, saved: sans.impotFinal - Math.max(0, after), verse: per + d75 + d66 };
+  }, [income, perPayment, perCollectif, dons75, dons66, perNotice, prof, lastIncome, status, parts, household, children, params, rates, year]);
 
   const withheld = yearWithheld(prof, year, today);
   const placements = useMemo(() => placementTax(state, rates, household.couple, today), [state, rates, household.couple]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -110,6 +114,7 @@ function Simulator({ state, set, go, stateFor, onReturn }: Props & { onReturn: (
   // Its ceiling is known for one share only, on the notice's reference income, close to the income after the allowance.
   const lep = parts === 1 && r.sans.netImposableApresAbattement <= LEP_INCOME && !state.savingsAccounts.some((a) => a.presetKey === 'lep') ? { lep: rates.livrets.lep, livretA: rates.livrets.livretA } : null;
   const card = `${DASH_FRAME} p-6`;
+  const credits = r.inc > 0 && <Credits prof={prof} save={save} r={r.credits} kids={children} couple={household.couple} employee={status === 'salarie'} />;
 
   return (
     <div className="mx-auto flex max-w-page flex-col gap-6">
@@ -126,7 +131,7 @@ function Simulator({ state, set, go, stateFor, onReturn }: Props & { onReturn: (
         </div>
       </div>
 
-      <TaxHero from={r.from} more={r.more} year={year} income={r.inc} final={r.final} without={r.sans.impotFinal} saved={r.saved} by={[r.realSave > 0.5 && 'aux frais réels', r.perSave > 0.5 && 'au PER', r.save75 + r.save66 > 0.5 && 'aux dons'].filter((x): x is string => !!x)} tmi={r.avecPer.tmi} withheld={withheld} onAddRate={status === 'salarie' ? () => { const f = document.getElementById('tax-taken'); f?.scrollIntoView({ block: 'center', behavior: 'smooth' }); f?.focus({ preventScroll: true }); } : undefined}
+      <TaxHero back={r.back} from={r.from} more={r.more} year={year} income={r.inc} final={r.final} without={r.sans.impotFinal} saved={r.saved} by={[r.realSave > 0.5 && 'aux frais réels', r.perSave > 0.5 && 'au PER', r.save75 + r.save66 > 0.5 && 'aux dons', r.credits.total > 0.5 && 'aux crédits d’impôt'].filter((x): x is string => !!x)} tmi={r.avecPer.tmi} withheld={withheld} onAddRate={status === 'salarie' ? () => { const f = document.getElementById('tax-taken'); f?.scrollIntoView({ block: 'center', behavior: 'smooth' }); f?.focus({ preventScroll: true }); } : undefined}
         brackets={r.sans.brackets} parts={r.sans.parts} bracketParts={r.sans.bracketParts} decote={r.sans.decote} kids={r.sans.qfAdvantage} kidsCapped={r.sans.qfCapped} abattement={status === 'salarie' ? ' de 10\u00a0%' : ''} />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 min-[1800px]:grid-cols-[minmax(0,1fr)_minmax(0,1.9fr)] [&>*]:min-w-0">
@@ -147,9 +152,9 @@ function Simulator({ state, set, go, stateFor, onReturn }: Props & { onReturn: (
       <section className={`${card} col-span-full min-[1800px]:order-1 min-[1800px]:col-span-1`}>
         <div className="flex flex-wrap items-baseline justify-between gap-2 pb-1">
           <h2 className="text-[15px] font-semibold text-ink">{noTax && !anyway ? 'Ce qui te sert, sans impôt à payer' : 'Simuler une baisse d’impôt'}</h2>
-          {r.verse > 0 && !noTax && <span className="num text-[13px] text-ink-muted">Tu verses {eur0(r.verse)} · impôt en moins {eur0(r.saved)}</span>}
+          {r.verse > 0 && !noTax && <span className="num text-[13px] text-ink-muted">Tu verses {eur0(r.verse)} · impôt en moins {eur0(r.lowered)}</span>}
         </div>
-        {noTax && !anyway ? <NothingToSave from={r.from} cap={r.capInfo.cap} onTry={() => setAnyway(true)} lep={lep} /> : <>
+        {noTax && !anyway ? <NothingToSave from={r.from} cap={r.capInfo.cap} onTry={() => setAnyway(true)} lep={lep}>{credits}</NothingToSave> : <>
         <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
           <Lever title="PER" help="Plan d’épargne retraite : les versements se déduisent du revenu imposable."
             desc={(toNum(income) ?? 0) > 0 ? `Déduit de ton revenu${noTax ? '' : `, taxé à ${pct(r.avecPer.tmi, 0)}`}. Argent bloqué jusqu’à la retraite, sauf exceptions.` : 'Indique ton revenu pour connaître l’économie.'}
@@ -172,9 +177,10 @@ function Simulator({ state, set, go, stateFor, onReturn }: Props & { onReturn: (
           ]} />
             {status === 'salarie' && !noTax && r.inc > 0 && <WorkCosts value={prof.realCosts} onChange={(v) => save({ realCosts: v })} r={r.real} couple={household.couple} save={r.realSave} />}
           </div>
+          {credits}
         </div>
         </>}
-        <p className="mt-4 text-xs text-ink-muted">Estimation simplifiée : un seul type de revenu, sans crédits d’impôt (emploi à domicile, garde d’enfants…) ni loyers. Pour ta déclaration, le simulateur officiel d’impots.gouv.fr fait foi.</p>
+        <p className="mt-4 text-xs text-ink-muted">Estimation simplifiée : un seul type de revenu, sans pension versée ni loyers. Pour ta déclaration, le simulateur officiel d’impots.gouv.fr fait foi.</p>
       </section>
 
       {placements.rows.length > 0 && <div className={`col-span-full grid min-[1800px]:order-3 ${urgent.length ? 'min-[1800px]:col-span-1' : ''}`}><PlacementsCard data={placements} year={year} /></div>}
@@ -195,7 +201,7 @@ function Simulator({ state, set, go, stateFor, onReturn }: Props & { onReturn: (
 const LEP_INCOME = 23028;
 
 /** Without any tax to pay: what is useful instead of a PER or gifts. */
-function NothingToSave({ from, cap, onTry, lep }: { from: number; cap: number; onTry: () => void; lep: { lep: { rate: number; ceiling: number }; livretA: { rate: number } } | null }) {
+function NothingToSave({ from, cap, onTry, lep, children }: { children?: ReactNode; from: number; cap: number; onTry: () => void; lep: { lep: { rate: number; ceiling: number }; livretA: { rate: number } } | null }) {
   const row = (title: string, text: string, side: string) => (
     <div className="flex items-start justify-between gap-6 border-t border-line py-3">
       <div className="min-w-0"><div className="font-medium text-ink">{title}</div><div className="num mt-0.5 text-[13px] text-ink-muted">{text}</div></div>
@@ -207,6 +213,7 @@ function NothingToSave({ from, cap, onTry, lep }: { from: number; cap: number; o
       {lep && row('Le LEP, le livret pour les revenus modestes', `Ouvert si le revenu fiscal de référence de ton avis d’impôt ne dépasse pas ${eur0(LEP_INCOME)} (une part, en 2026). Jusqu’à ${eur0(lep.lep.ceiling)}, sans impôt.`, `${fr(lep.lep.rate, 1)}\u00a0% au lieu de ${fr(lep.livretA.rate, 1)}\u00a0% sur le Livret A`)}
       {row('PER et dons : rien à gagner cette année', `Ils font baisser l’impôt, et le tien est déjà à 0 €. Ils deviennent utiles au-delà d’environ ${eur0(from)}. Le plafond PER que tu n’utilises pas (${eur0(cap)}) se garde pour les années suivantes.`, '0 € d’économie')}
       <button type="button" onClick={onTry} className="mt-1 text-[13px] font-medium text-brand hover:underline">Essayer quand même un montant</button>
+      {children && <div className="mt-4">{children}</div>}
     </div>
   );
 }

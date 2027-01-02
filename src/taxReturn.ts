@@ -8,7 +8,7 @@ import { realCosts } from '@/workCosts';
 /** Box numbers of the 2026 return (income of 2025), read on impots.gouv.fr: to check again when the 2027 form is out (April 2027). */
 export const BOXES_CHECKED_FOR = 2026;
 
-export type ReturnField = 'income' | 'withheld' | 'perPayment' | 'dons75' | 'dons66';
+export type ReturnField = 'income' | 'withheld' | 'perPayment' | 'dons75' | 'dons66' | 'homeHelp' | 'childcare' | 'union';
 export interface ReturnLine {
   id: string;
   /** Box of the return; none when it depends on the case. */
@@ -81,8 +81,18 @@ export function taxReturn(state: AppState, prof: TaxProfile, couple: boolean, ye
   if (prof.dons66 !== undefined) todo.push({ id: 'dons66', box: '7UF', title: 'Autres dons', field: 'dons66', amount: typed(prof.dons66), toFill: !typed(prof.dons66), help: 'Associations et fondations d’intérêt général. Garde les reçus.' });
   else addable.push({ field: 'dons66', label: 'Autre don' });
 
+  // Tax credits: the whole amount paid, the tax office applies the caps itself.
+  const real = realCosts(prof, couple, paramsForIncomeOf(state.taxParams, year).params);
+  const credit = (field: 'homeHelp' | 'childcare' | 'union', box: string, title: string, add: string, help: string) => {
+    if (prof[field] !== undefined) todo.push({ id: field, box, title, field, amount: typed(prof[field]), toFill: !typed(prof[field]), both: couple && field === 'union', help });
+    else addable.push({ field, label: add });
+  };
+  credit('homeHelp', '7DB', 'Aide à domicile', 'Aide à domicile', 'Le total payé moins les aides reçues. Souvent déjà rempli (Cesu, Pajemploi) : compare. Coche 7DQ si c’est la première année où tu emploies quelqu’un directement.');
+  credit('childcare', '7GA', 'Garde des enfants de moins de 6 ans', 'Garde d’enfant', 'Hors de chez toi, sans les repas ni les aides reçues. Une case par enfant : 7GA, 7GB, 7GC… Partage le montant si tu en as plusieurs.');
+  if (!real.better || couple) credit('union', couple ? '7AC · 7AE' : '7AC', 'Cotisation syndicale', 'Cotisation syndicale', `Le montant de ton reçu.${couple ? ' 7AC pour le déclarant 1, 7AE pour le déclarant 2. Pas pour celui qui déclare ses frais réels.' : ''}`);
+
   // Work expenses, when they beat the automatic 10 %
-  const real = realCosts(prof, couple, paramsForIncomeOf(state.taxParams, year).params), back = Math.round(prof.realCosts?.paidBack ?? 0);
+  const back = Math.round(prof.realCosts?.paidBack ?? 0);
   if (real.better) todo.push({ id: 'frais', box: '1AK', title: 'Frais réels', amount: Math.round(real.gross), help: `À la place des 10\u00a0% automatiques.${couple ? ' Case 1BK si tu es le déclarant 2.' : ''}${back > 0 ? ` Ajoute ${back.toLocaleString('fr-FR')}\u00a0€ remboursés par ton employeur à ton salaire, case ${couple ? '1AJ ou 1BJ' : '1AJ'}.` : ''} Joins le détail du calcul et garde les justificatifs.` });
 
   // Ordinary accounts: sales and dividends

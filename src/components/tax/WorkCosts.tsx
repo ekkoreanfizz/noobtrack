@@ -30,7 +30,7 @@ export default function WorkCosts({ value, onChange, r, couple, save }: {
         {field('days', 'Jours par an', 'ex. 210', 'Les jours où tu vas vraiment au travail en voiture : sans les congés ni le télétravail. Un aller-retour par jour.')}
         <label className="block min-w-0"><span className="mb-1 block text-[12.5px] text-ink-muted">Ta voiture<Help text="Les chevaux fiscaux, case P.6 de la carte grise. Le barème officiel comprend l’essence, l’entretien, l’assurance et le loyer d’un leasing." /></span>
           <select value={value?.cv ?? ''} onChange={(e) => onChange({ ...value, cv: Number(e.target.value) || undefined })} aria-label="Chevaux fiscaux" className="input-base num w-full">
-            <option value="">Chevaux</option>{[3, 4, 5, 6, 7].map((n) => <option key={n} value={n}>{n === 3 ? '3 CV ou moins' : n === 7 ? '7 CV ou plus' : `${n} CV`}</option>)}
+            <option value="">CV ?</option>{[3, 4, 5, 6, 7].map((n) => <option key={n} value={n}>{n === 3 ? '3 CV ou moins' : n === 7 ? '7 CV ou plus' : `${n} CV`}</option>)}
           </select></label>
       </div>
       <label className="mt-2 flex cursor-pointer items-center gap-2 text-[12.5px] text-ink-muted"><input type="checkbox" checked={!!value?.electric} onChange={(e) => onChange({ ...value, electric: e.target.checked || undefined })} className="h-4 w-4 accent-brand" /> Voiture 100{'\u00a0'}% électrique</label>

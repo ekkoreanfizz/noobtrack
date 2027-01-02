@@ -47,6 +47,12 @@ with sync_playwright() as p:
     pg.get_by_label('Remboursé, € par an').fill('1000'); pg.wait_for_timeout(200); t=norm(pg.inner_text('main'))
     res['remboursés par l’employeur : garder les 10 %']='Garde les 10 %. Tes frais font 4 322 €' in t and '−1 773 € grâce au PER et aux dons' in t
     pg.get_by_label('Km, aller simple',exact=True).fill(''); pg.get_by_label('Remboursé, € par an').fill(''); pg.wait_for_timeout(200)
+    # crédits d'impôt : la moitié de l'aide à domicile, la garde demande un enfant, 66 % de la cotisation (1 % du salaire au plus)
+    pg.get_by_label('Montant payé : Aide à domicile').fill('1200'); pg.get_by_label('Montant payé : Cotisation syndicale').fill('100'); pg.wait_for_timeout(200); t=norm(pg.inner_text('main'))
+    res['aide à domicile et syndicat']='Rendu par les impôts 666 €' in t and 'au PER, aux dons et aux crédits d’impôt' in t and '−2 439 €' in t and 'Indique d’abord tes enfants' in t
+    inc.fill('19000'); pg.wait_for_timeout(200); t=norm(pg.inner_text('main'))
+    res['rendu même sans impôt']='Pas d’impôt à payer, et 666 € rendus par les impôts.' in t; inc.fill('45000')
+    pg.get_by_label('Montant payé : Aide à domicile').fill(''); pg.get_by_label('Montant payé : Cotisation syndicale').fill(''); pg.wait_for_timeout(200)
     # avis d'impôt
     pg.get_by_role('button',name='Mettre le plafond de mon avis d’impôt').click(); pg.get_by_label('Plafond PER de l’avis d’impôt').fill('12500'); pg.wait_for_timeout(300)
     t=norm(pg.inner_text('main'))

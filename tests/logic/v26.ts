@@ -15,7 +15,7 @@ const find = (r: ReturnType<typeof run>, id: string) => [...r.todo, ...r.prefill
 
 const empty = run({});
 eq('rien noté : rien à remplir', empty.todo.length, 0);
-eq('rien noté : tout peut être ajouté', empty.addable.map((a) => a.field), ['perPayment', 'dons75', 'dons66']);
+eq('rien noté : tout peut être ajouté', empty.addable.map((a) => a.field), ['perPayment', 'dons75', 'dons66', 'homeHelp', 'childcare', 'union']);
 eq('livret vide absent, Livret A sans impôt', empty.nothing.map((n) => n.name), ['PEA', 'CTO', 'Livret A']);
 eq('salaire à saisir', find(empty, 'salaires')?.toFill, true);
 
