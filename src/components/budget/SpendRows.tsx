@@ -1,22 +1,26 @@
 import { useState } from 'react';
 import { Check } from 'lucide-react';
 import { eur, eur0 } from '@/format';
-import { UNSORTED } from '@/statementImport';
+import { REFUND, UNSORTED } from '@/statementImport';
+import { canHaveGoal } from '@/budgetGoals';
 
-export type SpendLine = { c: string; /** Planned. */ p: number; /** Spent. */ r: number; /** Its planned amount is a goal the user can move (not a rent or a loan). */ goal: boolean };
+export type SpendLine = { c: string; /** Planned. */ p: number; /** Spent. */ r: number; /** Its planned amount is a goal the user can move (not a rent or a loan). */ goal: boolean; /** Part of it already planned in the fixed expenses. */ fixed: number };
 
 const GRID = 'num grid grid-cols-[minmax(0,130px)_minmax(0,1fr)_auto] items-center gap-3 border-t border-line py-2 text-[13px]';
 
-function GoalForm({ c, p, usual, onSave, onClose }: { c: string; p: number; usual: { amount: number; months: number } | null; onSave: (v: number) => void; onClose: () => void }) {
+function GoalForm({ c, p, fixed, usual, onSave, onClose }: { c: string; p: number; fixed: number; usual: { amount: number; months: number } | null; onSave: (v: number) => void; onClose: () => void }) {
   const near = usual ? Math.round(usual.amount / 10) * 10 : 0;
   const [v, setV] = useState(p ? String(p).replace('.', ',') : near ? String(near) : '');
+  const goal = Number(v.replace(',', '.')) || 0, ok = goal > fixed;
   return (
-    <form onSubmit={(e) => { e.preventDefault(); onSave(Number(v.replace(',', '.')) || 0); onClose(); }} onKeyDown={(e) => { if (e.key === 'Escape') onClose(); }}
+    <form onSubmit={(e) => { e.preventDefault(); if (!ok) return; if (goal !== p) onSave(goal); onClose(); }} onKeyDown={(e) => { if (e.key === 'Escape') onClose(); }}
       className="num flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-line bg-bg-hover px-3 py-2 text-[13px]">
       <label className="flex items-center gap-2 text-ink">{c}, pas plus de
         <input autoFocus onFocus={(e) => e.target.select()} inputMode="decimal" value={v} onChange={(e) => setV(e.target.value.replace(/[^\d.,]/g, ''))} aria-label={`Objectif ${c}`} className="w-[80px] rounded-md border border-line bg-bg-input px-2 py-1 text-right text-ink focus:border-brand focus:outline-none" />€ par mois</label>
-      <button className="btn-primary !px-3 !py-1 text-[12.5px]">Valider</button>
+      <button disabled={!ok} className="btn-primary disabled:opacity-50 !px-3 !py-1 text-[12.5px]">Valider</button>
       {p > 0 && <button type="button" onClick={() => { onSave(0); onClose(); }} className="text-[12.5px] font-medium text-ink-muted hover:underline">Retirer</button>}
+      <button type="button" onClick={onClose} className="text-[12.5px] font-medium text-ink-muted hover:underline">Fermer</button>
+      {fixed > 0 && <span className="w-full text-xs text-ink-muted">Dont {eur0(fixed)} déjà dans tes dépenses fixes : l’objectif doit être plus haut.</span>}
       {usual && usual.amount >= 1 && <span className="w-full text-xs text-ink-muted">Tu dépenses {eur0(usual.amount)} par mois en moyenne ({usual.months > 1 ? `${usual.months} derniers mois importés` : 'dernier mois importé'}).</span>}
     </form>
   );
@@ -31,7 +35,7 @@ export default function SpendRows({ lines, running, usual, onGoal, onHover }: {
   const [edit, setEdit] = useState<string | null>(null);
   const goals = lines.filter((x) => x.goal), rest = lines.filter((x) => !x.goal), most = Math.max(1, ...rest.map((x) => x.r));
   const over = (x: SpendLine) => x.p > 0 && x.r > x.p + 1, kept = goals.filter((x) => !over(x)).length;
-  const form = (x: SpendLine) => <div key={x.c} className="border-t border-line py-2"><GoalForm c={x.c} p={x.goal ? x.p : 0} usual={usual(x.c)} onSave={(v) => onGoal(x.c, v)} onClose={() => setEdit(null)} /></div>;
+  const form = (x: SpendLine) => <div key={x.c} className="border-t border-line py-2"><GoalForm c={x.c} p={x.goal ? x.p : 0} fixed={x.fixed} usual={usual(x.c)} onSave={(v) => onGoal(x.c, v)} onClose={() => setEdit(null)} /></div>;
   const bar = (x: SpendLine, share: number, color: string) => (
     <span className="h-2 overflow-hidden rounded bg-line-soft">
       {over(x) ? <span className="flex h-full gap-[3px]"><i className="rounded-l bg-accent-red/35" style={{ width: `${(x.p / x.r) * 100}%` }} /><i className="flex-1 rounded-r bg-accent-red" /></span>
@@ -62,8 +66,8 @@ export default function SpendRows({ lines, running, usual, onGoal, onHover }: {
             <span className={`truncate ${x.c === UNSORTED ? 'text-accent-amber' : 'text-ink'}`}>{x.c}</span>
             {bar(x, x.p > 0 ? (x.r / x.p) * 100 : (x.r / most) * 100, 'bg-cash')}
             <span className="flex items-baseline justify-end gap-3 text-ink">
-              <span className="min-w-[72px] text-right">{over(x) && <b className="mr-3 font-medium text-accent-red">+{eur0(x.r - x.p)}</b>}{eur(x.r)}</span>
-              <span className="w-[112px] text-right">{x.p > 0 ? <span className="text-ink-muted">sur {eur0(x.p)} prévus</span> : x.c !== UNSORTED && <button type="button" onClick={() => setEdit(x.c)} className="font-medium text-brand hover:underline">Fixer un objectif</button>}</span>
+              <span className="min-w-[72px] text-right">{over(x) && <b className="mr-3 font-medium text-accent-red">+{eur0(x.r - x.p)}</b>}{x.c === REFUND ? <span className="text-gain" title="Déduit de tes dépenses du mois">{eur(-x.r)} reçus</span> : eur(x.r)}</span>
+              <span className="w-[112px] text-right">{x.p > 0 ? <span className="text-ink-muted">sur {eur0(x.p)} prévus</span> : canHaveGoal(x.c) ? <button type="button" onClick={() => setEdit(x.c)} className="font-medium text-brand hover:underline">Fixer un objectif</button> : <span className="text-ink-muted">{x.c === REFUND || x.c === UNSORTED ? '' : 'non prévu'}</span>}</span>
             </span>
           </div>
         ))}

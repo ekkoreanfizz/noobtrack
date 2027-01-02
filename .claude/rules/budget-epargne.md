@@ -2,7 +2,7 @@
 paths:
   - "src/components/{Budget,BudgetFlow,RealVsPlanned,StatementImport,Subscriptions,DebitChecks,Savings,SavingsYears,EmployeeSavings}.tsx"
   - "src/components/{budget,savings,employee}/**"
-  - "src/{budgetPlan,budgetReal,budgetCategories,budgetYear,statementImport,statementBanks,statementCsv,statementKnown,subscriptions,debitChecks,reserve,savingsRules,livretInterest,employee,todos}.ts"
+  - "src/{budgetPlan,budgetReal,budgetCategories,budgetGoals,budgetYear,statementImport,statementBanks,statementCsv,statementKnown,subscriptions,debitChecks,reserve,savingsRules,livretInterest,employee,todos}.ts"
   - "server/statementsFolder.ts"
   - "tests/logic/{v33,categories,objectifs,debits,releves,releves_csv}.ts"
   - "tests/e2e/{budget_janvier,budget_suivi,categories,objectifs,debits,releves}_ui.py"
@@ -18,6 +18,8 @@ paths:
 - Budget réel : `budgetReal.ts` (`realMonth`, `lastImported` = mois ouvert par défaut, car Aubin importe une fois le mois terminé), `budget/RealHero` (choix Comparé, Anneau ou Flux des vraies dépenses, `realGroups` ; pas de « resté » sans revenu lu ; virement reçu inconnu → « C'est un revenu ? »),
   `MonthBars`, `PlanRows`, le reste en `FoldCard`. Tests : `tests/logic/v33.ts`.
 - Dépassement (choix d'Aubin, 30/12/2026) : bout rouge vif au bout de la barre et « +75 € » (`RealHero`, `RealVsPlanned`). Menu : « reste prévu » (mois en cours), différent du mois importé ouvert dans la page. Un crédit n'est jamais un abonnement.
+- Objectifs par catégorie (choix d'Aubin, 02/01/2027) : `budgetGoals.ts`, `budget/SpendRows` (« Tes objectifs » à gauche, « Tes autres dépenses » à droite). L'objectif EST le montant prévu en « Dépenses courantes » (plus la part fixe de la même catégorie), jamais un deuxième chiffre ;
+  orange dès 85 % (mois en cours), « tenu » une fois le mois fini, pas d'objectif sur loyer, crédits, impôts… (`canHaveGoal`). Écrit par `write` : même règle de mois que le reste. Tests : `tests/logic/objectifs.ts`, `tests/e2e/objectifs_ui.py`.
 - `realMonth.saved` retire l'argent sorti d'un autre compte le même mois (`accountMoves`).
 - Relevé du compte courant en PDF : `statementBanks.ts` (`parseStatement` reconnaît la banque), BoursoBank dans `statementImport.ts`, Caisse d'Epargne dans `statementBanks.ts` (montant signé, seuls les blocs « COMPTE DE DEPOT » sont lus).
   Refusé si les opérations ne retombent pas sur le solde imprimé ; livret et PEA refusés. `raw` = première ligne seulement (clé des doublons, ne pas la changer), lignes du dessous dans `detail`.

@@ -44,7 +44,7 @@ export default function RealVsPlanned({ state, set, ym, planned, onImport, onGoa
   const plan = new Map<string, number>();
   for (const e of planned) if (e.amount > 0) plan.set(shownCategory(e.category), (plan.get(shownCategory(e.category)) ?? 0) + e.amount);
   const rows = [...new Set([...plan.keys(), ...real.keys()])]
-    .map((c) => ({ c, p: plan.get(c) ?? 0, r: real.get(c) ?? 0, goal: planned.some((e) => e.kind === 'courante' && e.amount > 0 && shownCategory(e.category) === c) }))
+    .map((c) => ({ c, p: plan.get(c) ?? 0, r: real.get(c) ?? 0, goal: planned.some((e) => e.kind === 'courante' && e.amount > 0 && shownCategory(e.category) === c), fixed: planned.reduce((s, e) => (e.kind === 'fixe' && shownCategory(e.category) === c ? s + e.amount : s), 0) }))
     .filter((x) => x.p > 0.005 || Math.abs(x.r) > 0.005)
     .sort((a, b) => (a.c === UNSORTED ? 1 : b.c === UNSORTED ? -1 : b.r - a.r));
   const name = new Date(`${ym}-15T12:00:00`).toLocaleDateString('fr-FR', { month: 'long' });
