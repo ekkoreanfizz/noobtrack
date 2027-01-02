@@ -40,6 +40,7 @@ paths:
 - `fetchPricesBatch` : le vrai serveur répond avec le symbole, même pour une ligne connue par son ISIN (PER/AV). `noQuoteToday` : lignes sans cours du jour.
 - Contrats lus par relevé (OCR tesseract.js, `contractStatement.ts`, `contractApply.ts`, fichiers OCR copiés par `scripts/copy-ocr.mjs`) : ETF à ISIN cotés automatiquement (`insurerQuotes.ts` : `isAutoQuoted`, `isManual`,
   garde-fou `plausible` ±25 %), PRU saisi `Holding.pruSaisi` (`portfolio/PruPrompt.tsx`, `setStatementPru`).
+- SCPI : aucune chez Yahoo. Noms dans `src/scpi.ts` (un ISIN seulement s'il vient d'une liste officielle, jamais deviné), ajout à la main si elle manque. Valeur de la part saisie (`manualPrice`), jamais demandée en Bourse ; un clic sur la ligne ouvre « Modifier la position ». Part à elle dans les barres (`mixKind`), absente de « Mes titres ». Ne pas copier les pages de Linxea (conditions, art. 9.3). Tests : `tests/logic/scpi.ts`, `scpi_es_ui.py`.
 - Fonds d'un PER/AV : cotations `.IL` jamais prises (Yahoo les laisse figées des semaines), `KNOWN_LISTING` (`server/stockQuotes.ts`), repère `statementPrice` (relevé) même si la ligne a été modifiée (`manualPrice` effacé),
   `believableDay` (ETF : plus de 20 % dans la journée = faux).
 

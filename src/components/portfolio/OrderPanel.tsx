@@ -7,6 +7,7 @@ import { DividendForm, type DividendTarget } from '@/components/Dividends';
 import ExposureEditor from '@/components/ExposureEditor';
 import TickerSearch from '@/components/TickerSearch';
 import { TTF_RATE, TTF_YEAR, isTtfSubject } from '@/data/ttf2026';
+import { SCPI_EXPOSURE } from '@/scpi';
 import { contractPreset } from '@/contracts';
 import { countryFromIsin, countryFromTicker, draftOf, isFund, presetById, presetFor, sectorFromYahoo } from '@/exposure';
 import { envFxRate, fxDateFr, usdFmt } from '@/fx';
@@ -102,16 +103,18 @@ export default function OrderPanel(props: PanelProps) {
                         <div className="truncate font-medium text-ink">{orderForm.name || orderForm.ticker}</div>
                         <div className="truncate text-xs text-ink-muted">{[orderForm.ticker, orderForm.isin].filter(Boolean).join(' · ')}</div>
                       </div>
-                      <button onClick={() => setOrderForm({ ...orderForm, ticker: '', name: '', isin: '', price: '', currency: 'EUR', fxRate: '' })} className="shrink-0 text-[13px] font-medium text-brand hover:underline">Changer</button>
+                      <button onClick={() => setOrderForm({ ...orderForm, ticker: '', name: '', isin: '', price: '', currency: 'EUR', fxRate: '', unitNow: '' })} className="shrink-0 text-[13px] font-medium text-brand hover:underline">Changer</button>
                     </div>
                   ) : (
                     <TickerSearch
-                      autoFocus
+                      autoFocus scpi
                       held={state.holdings.filter((h) => h.envelopeId === orderEnv.id).map((h) => ({ ticker: h.ticker, name: h.name, isin: h.isin, type: h.type }))}
                       onPick={(s) => {
                         const h = state.holdings.find((x) => x.ticker === s.symbol && x.envelopeId === orderEnv.id);
                         setOrderForm((f) => ({ ...f, ticker: s.symbol, name: s.name, isin: s.isin ?? h?.isin ?? f.isin }));
+                        if (!s.name) setShowManualTicker(true); // an SCPI added by its ISIN: its name is typed
                         if (h) setOrderDraft(draftOf(h));
+                        else if (s.type === 'SCPI') { setOrderDraft({ type: 'SCPI', sector: '', country: '', exposure: SCPI_EXPOSURE }); setEditExposure(false); }
                         else if (s.type) {
                           // A share gets its sector from Yahoo and its country from the ISIN, when known.
                           const type = s.type === 'Action' ? 'Action' : s.type === 'ETF' ? 'ETF' : 'Fonds';
@@ -165,9 +168,15 @@ export default function OrderPanel(props: PanelProps) {
                 <div className="grid grid-cols-2 gap-3">
                   <label className="block"><span className="mb-2 block text-[12.5px] text-ink-muted">Quantité{orderForm.side === 'sell' && held ? ` (max ${qty(held.qty)})` : ''}</span>
                     <DecimalInput inputMode="decimal" min="0" value={orderForm.qty} onChange={(e) => setOrderForm({ ...orderForm, qty: e.target.value })} placeholder="0" className="input-base w-full" /></label>
-                  <label className="block"><span className="mb-2 block text-[12.5px] text-ink-muted">{initial ? `PRU de ta banque (${orderUsd ? '$' : '€'})` : `Cours d’exécution (${orderUsd ? '$' : '€'})`}</span>
+                  <label className="block"><span className="mb-2 block text-[12.5px] text-ink-muted">{initial ? `PRU de ta banque (${orderUsd ? '$' : '€'})` : orderDraft.type === 'SCPI' ? 'Prix payé par part (€)' : `Cours d’exécution (${orderUsd ? '$' : '€'})`}</span>
                     <DecimalInput inputMode="decimal" step="0.01" min="0" value={orderForm.price} onChange={(e) => setOrderForm({ ...orderForm, price: e.target.value })} placeholder="0,00" className="input-base w-full" /></label>
                 </div>
+
+                {orderDraft.type === 'SCPI' && orderForm.ticker && orderForm.side === 'buy' && (
+                  <label className="block"><span className="mb-2 block text-[12.5px] text-ink-muted">Valeur d’une part aujourd’hui (€)</span>
+                    <DecimalInput inputMode="decimal" step="0.01" min="0" value={orderForm.unitNow} onChange={(e) => setOrderForm({ ...orderForm, unitNow: e.target.value })} placeholder={existing?.manualPrice ? fr(existing.manualPrice, 2) : 'comme le prix payé'} className="input-base w-full" />
+                    <span className="mt-1 block text-xs text-ink-muted">Une SCPI n’a pas de cours en Bourse : recopie la valeur affichée dans ton contrat. Tu la changes ensuite avec « Modifier la position ».</span></label>
+                )}
 
                 {orderUsd && (
                   <label className="block"><span className="mb-2 block text-[12.5px] text-ink-muted">Taux appliqué : 1 € =</span>
@@ -197,7 +206,7 @@ export default function OrderPanel(props: PanelProps) {
                     <span className="text-ink-muted">Frais {orderEnv.contract ? (contractPreset(orderEnv.contract.presetId)?.name ?? 'du contrat') : (profile?.name ?? '')} <button onClick={() => setOrderForm({ ...orderForm, autoFees: !orderForm.autoFees, fees: orderForm.autoFees ? (fees * k).toFixed(2) : orderForm.fees })} className="font-medium text-brand hover:underline">{orderForm.autoFees ? 'modifier' : 'auto'}</button></span>
                     {orderForm.autoFees ? <span className="text-ink">{m(fees)}</span> : <DecimalInput step="0.01" value={orderForm.fees} onChange={(e) => setOrderForm({ ...orderForm, fees: e.target.value })} aria-label="Frais" className="input-base w-24 py-1 text-right" />}
                   </div>
-                  {orderForm.side === 'buy' && (
+                  {orderForm.side === 'buy' && orderDraft.type !== 'SCPI' && (
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-ink-muted">TTF {fr(TTF_RATE, 1)}&nbsp;% · {!orderForm.isin.trim() ? 'ISIN inconnu' : isTtfSubject(orderForm.isin) ? `soumis en ${TTF_YEAR}` : `non soumis en ${TTF_YEAR}`}{' '}
                         <button onClick={() => setOrderForm({ ...orderForm, autoTtf: !orderForm.autoTtf, ttf: orderForm.autoTtf ? (ttf * k).toFixed(2) : orderForm.ttf })} className="font-medium text-brand hover:underline">{orderForm.autoTtf ? 'modifier' : 'auto'}</button></span>

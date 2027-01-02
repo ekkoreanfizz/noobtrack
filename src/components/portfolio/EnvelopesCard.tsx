@@ -3,15 +3,15 @@ import type { ReactNode } from 'react';
 import type { BrokerEnvelope, Holding } from '@/types';
 import type { ComputedPosition } from '@/positions';
 import { DashCard, DashTitle } from '@/components/dashboard/DashCard';
-import { lineKind } from '@/exposureLines';
+import { mixKind } from '@/exposureLines';
 import { sessionWord } from '@/brief';
 import { dayGain, noQuoteText, noQuoteToday } from '@/dayGain';
 import type { DayQuote } from '@/recap';
 import { eur0, fr, wholePercents } from '@/format';
 
 /** ETF, shares, cash on the light cards (the band uses lighter shades of the same). */
-export const SUPPORT_COLORS = { etf: '#24566f', stock: '#76804c', cash: '#d9ccb8' };
-const KINDS = [{ key: 'stock', label: 'Actions', ink: '#fff' }, { key: 'etf', label: 'ETF', ink: '#fff' }, { key: 'cash', label: 'Liquidités', ink: '#4a3b2c' }] as const;
+export const SUPPORT_COLORS = { etf: '#24566f', stock: '#76804c', scpi: '#a8603c', cash: '#d9ccb8' };
+const KINDS = [{ key: 'stock', label: 'Actions', ink: '#fff' }, { key: 'etf', label: 'ETF', ink: '#fff' }, { key: 'scpi', label: 'SCPI', ink: '#fff' }, { key: 'cash', label: 'Liquidités', ink: '#4a3b2c' }] as const;
 const signed = (v: number) => `${v >= 0 ? '+' : '−'}${eur0(Math.abs(v))}`;
 const chipBox = (v: number) => `num inline-block whitespace-nowrap rounded-full px-2 py-px text-[12.5px] font-medium ${v >= 0 ? 'bg-gain/10 text-gain' : 'bg-accent-red/10 text-accent-red'}`;
 /** « +630 € (+8,7 %) » */
@@ -24,7 +24,7 @@ const Change = ({ label, title, children }: { label: string; title: string; chil
 );
 
 /**
- * « Tes comptes » (all accounts): one framed row per account, with one bar (shares, ETF, cash), its value, the day's change and the gain since the purchases.
+ * « Tes comptes » (all accounts): one framed row per account, with one bar (shares, ETF, SCPI, cash), its value, the day's change and the gain since the purchases.
  * No total row: the band above already gives it. A click on the row opens the account and its lines.
  */
 export default function EnvelopesCard({ envs, positionsOf, holdingOf, cashEur, daily, onOpen, onAdd, children }: {
@@ -38,11 +38,11 @@ export default function EnvelopesCard({ envs, positionsOf, holdingOf, cashEur, d
 }) {
   const rows = envs.map((e) => {
     const ps = positionsOf(e.id).filter((p) => p.qty > 0);
-    const mix = { etf: 0, stock: 0, cash: cashEur(e) };
-    for (const p of ps) mix[lineKind(holdingOf(p))] += p.value;
+    const mix = { etf: 0, stock: 0, scpi: 0, cash: cashEur(e) };
+    for (const p of ps) mix[mixKind(holdingOf(p))] += p.value;
     const pnl = ps.reduce((s, p) => s + p.pnl, 0);
     const cost = ps.reduce((s, p) => s + p.cost, 0);
-    return { e, ps, mix, pnl, cost, total: mix.etf + mix.stock + mix.cash };
+    return { e, ps, mix, pnl, cost, total: mix.etf + mix.stock + mix.scpi + mix.cash };
   }).sort((a, b) => b.total - a.total);
   // The names are written in the bars where they fit: the colours are explained once, beside the title, for the narrow pieces.
   const word = sessionWord(daily);

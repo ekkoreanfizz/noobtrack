@@ -24,6 +24,7 @@ export const MOVE_LABELS: Record<EmployeeMoveKind, string> = {
   interessement: 'Intéressement',
   participation: 'Participation',
   retrait: 'Retrait',
+  frais: 'Frais de tenue de compte',
   releve: 'Solde mis à jour d’après le relevé',
 };
 

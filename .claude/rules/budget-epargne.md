@@ -53,3 +53,5 @@ paths:
 - Dates notées : `isoLocal()`, jamais `toISOString()` (la veille entre minuit et 1 h).
 - Réserve de sécurité : `reserve.ts` + `savings/ReserveCard`. Dépenses du mois = le plus élevé entre le budget prévu et la moyenne des relevés (3 derniers mois finis).
 - Épargne salariale : fonds `EmployeePlan.funds` (`employee/FundsModal`, `fundsTotal`/`moveIntoFund`).
+- Fonds d'épargne salariale cherchés par ISIN ou nom (`TickerSearch fundsOnly`) : Yahoo en connaît la plupart, pas tous, avec la valeur de la veille ou de l'avant-veille ; sinon saisie à la main. Par nom, il en cache avec ses réglages français : `server/search.ts` refait la recherche sans eux. Avec des fonds, le solde du plan = leur total (champ bloqué).
+- Frais de tenue de compte : `EmployeePlan.yearlyFee` (montant proposé) et mouvement `frais`, retiré du solde et des parts ; `EmployeeMove.fundId` rend les parts si on supprime le mouvement. Rien n'est prélevé tout seul. Test : `scpi_es_ui.py` (`LIVE=1` : vrai Yahoo).

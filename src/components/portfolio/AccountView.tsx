@@ -20,7 +20,7 @@ import { exposureOf, isFund, presetById, presetFor, UNKNOWN } from '@/exposure';
 import { contractPreset, contractSummary, feesOf, isContractKind, OTHER_CONTRACT, presetsFor, type ContractFees } from '@/contracts';
 import { peaStatus, taxedAtSale, yearsSince } from '@/envelopeTax';
 import { fromStatements } from '@/contractApply';
-import { lineKind, type LineKind } from '@/exposureLines';
+import { mixKind, type LineKind } from '@/exposureLines';
 import { dividendsOf } from '@/returnRate';
 import { DashCard, DashTitle } from '@/components/dashboard/DashCard';
 import InvestHero, { HeroBox } from '@/components/portfolio/InvestHero';
@@ -75,6 +75,7 @@ export default function AccountView(props: AccountProps) {
   };
   const flagOf = (p: ComputedPosition): string | null => {
     const h = holdingOf(p);
+    if (h?.type === 'SCPI') return null; // real estate; its value is what has to be kept up to date
     const e = exposureOf(h);
     if ((e.sectors[UNKNOWN] ?? 0) >= 50 || (e.countries[UNKNOWN] ?? 0) >= 50) return isFund(h) ? 'composition ?' : 'secteur ?';
     const preset = h && isFund(h) ? (presetById(h.exposure?.presetId) ?? (h.exposure ? undefined : presetFor(h))) : undefined;
@@ -107,8 +108,8 @@ export default function AccountView(props: AccountProps) {
     setIsRenamingEnv(false);
   };
   const flagged = envPositions.filter((p) => flagOf(p));
-  const mix = { etf: 0, stock: 0, cash: cashEur(viewEnv) };
-  for (const p of envPositions) mix[lineKind(holdingOf(p))] += p.value;
+  const mix = { etf: 0, stock: 0, scpi: 0, cash: cashEur(viewEnv) };
+  for (const p of envPositions) mix[mixKind(holdingOf(p))] += p.value;
   const today = dayGain(envPositions, daily);
   const noQuote = noQuoteToday(envPositions, daily);
   const heroOrders = fromStatements(state, viewEnv.id) ? [] : state.brokerOrders.filter((o) => o.envelopeId === viewEnv.id);
@@ -259,7 +260,7 @@ export default function AccountView(props: AccountProps) {
             ) : null}
           </div>
         )}
-        {envPositions.length > 0 && <p className="mt-2 text-[12px] text-ink-muted">Clique sur une ligne pour ouvrir sa fiche : graphique, dividendes, Acheter / Vendre.</p>}
+        {envPositions.length > 0 && <p className="mt-2 text-[12px] text-ink-muted">{envPositions.every((p) => holdingOf(p)?.type === 'SCPI') ? 'Clique sur une SCPI pour mettre à jour la valeur de sa part.' : 'Clique sur une ligne pour ouvrir sa fiche : graphique, dividendes, Acheter / Vendre.'}</p>}
       </DashCard>
 
       <AccountFacts state={state} env={viewEnv} positions={envPositions} onHistory={onShowHistory} onDividend={() => setDividendFor({ envelopeId: viewEnv.id, ticker: '', name: '' })} />

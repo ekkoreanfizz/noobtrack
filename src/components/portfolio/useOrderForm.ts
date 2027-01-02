@@ -9,6 +9,7 @@ import { offerUndo } from '@/undo';
 import { envFxRate, usdFmt, useFx } from '@/fx';
 import { eur, eur0, fr, isoLocal, qty as qtyFmt, uid } from '@/format';
 import { fetchNativeBatch, fetchPriceByTicker, type PriceQuote } from '@/services/priceService';
+import { SCPI_EXPOSURE } from '@/scpi';
 import { orderCashDelta, type ComputedPosition } from '@/positions';
 
 interface OrderCtx {
@@ -60,6 +61,8 @@ export function useOrderForm({ state, set, selectedEnv, positions, setPriceFetch
     currency: 'EUR' as 'EUR' | 'USD',
     /** Dollars for 1 euro, typed by hand; empty = the ECB rate. */
     fxRate: '',
+    /** SCPI: value of one unit today (no quote on the exchange), empty = the price paid. */
+    unitNow: '',
   });
   // The dollar rate is fetched only when a dollar line exists or the order panel is open on a non-PEA account.
   const fx = useFx(state.brokerEnvelopes.some((e) => e.currency === 'USD') || state.holdings.some((h) => h.currency === 'USD'));
@@ -102,6 +105,8 @@ export function useOrderForm({ state, set, selectedEnv, positions, setPriceFetch
   useEffect(() => {
     const ticker = orderForm.ticker.trim().toUpperCase();
     if (!ticker) return;
+    // An SCPI is not quoted: its price is typed.
+    if (orderDraft.type === 'SCPI') { setPriceFetch({ loading: false, status: null, ok: true }); return; }
     let cancelled = false;
     const t = setTimeout(async () => {
       try {
@@ -200,7 +205,10 @@ export function useOrderForm({ state, set, selectedEnv, positions, setPriceFetch
     const cashMove = orderCashDelta(order);
     const usdFields = orderUsd ? { currency: 'USD' as const, priceCcy: typedPrice } : {};
     // A line in dollars is valued at today's ECB rate (the order keeps its own rate).
-    const priceNow = orderUsd && fx?.usd ? typedPrice / fx.usd : price;
+    const scpi = orderDraft.type === 'SCPI', typedNow = Number(orderForm.unitNow) || 0;
+    const draft = scpi && !orderDraft.exposure ? { ...orderDraft, exposure: SCPI_EXPOSURE } : orderDraft;
+    const unitNow = (h?: Holding) => typedNow || h?.manualPrice || h?.price || price;
+    const priceNow = scpi ? unitNow() : orderUsd && fx?.usd ? typedPrice / fx.usd : price;
 
     set((p) => {
       const newEnvelopes = p.brokerEnvelopes.map((e) => {
@@ -214,7 +222,7 @@ export function useOrderForm({ state, set, selectedEnv, positions, setPriceFetch
       const newHoldings = [...p.holdings];
       if (existingHoldingIdx >= 0) {
         const existing = newHoldings[existingHoldingIdx];
-        newHoldings[existingHoldingIdx] = { ...existing, price: priceNow, ...usdFields, isin: order.isin || existing.isin };
+        newHoldings[existingHoldingIdx] = { ...existing, price: scpi ? unitNow(existing) : priceNow, ...(scpi ? { manualPrice: unitNow(existing) } : {}), ...usdFields, isin: order.isin || existing.isin };
       } else {
         const envCount = newHoldings.filter((h) => h.envelopeId === orderForm.envelopeId).length;
         newHoldings.push({
@@ -224,7 +232,8 @@ export function useOrderForm({ state, set, selectedEnv, positions, setPriceFetch
           isin: order.isin,
           sectors: [],
           regions: [],
-          ...draftToHolding(orderDraft),
+          ...draftToHolding(draft),
+          ...(scpi ? { manualPrice: priceNow } : {}),
           qty: orderForm.side === 'buy' ? qty : 0,
           pru: price,
           price: priceNow,
@@ -269,10 +278,12 @@ export function useOrderForm({ state, set, selectedEnv, positions, setPriceFetch
       initial: false,
       currency: 'EUR',
       fxRate: '',
+      unitNow: '',
     });
     setShowAddOrderInEnv(false);
     if (order.side === 'sell') onSold(order.id);
 
+    if (scpi) return;
     // Auto-fetch live price based on the ticker only (ISIN is metadata)
     try {
       if (order.currency === 'USD') {

@@ -43,6 +43,8 @@ export interface EmployeePlan {
   available?: number;
   /** Date of the statement (YYYY-MM-DD). */
   balanceDate?: string;
+  /** Account-keeping fees in € per year, typed from the statement (the company pays them while one works there). */
+  yearlyFee?: number;
   /** Funds the plan is invested in (FCPE…), copied by hand from the statement. When there are some, the balance is their total. */
   funds?: EmployeeFund[];
 }
@@ -51,21 +53,25 @@ export interface EmployeePlan {
 export interface EmployeeFund {
   id: string;
   name: string;
-  /** Code on the statement (ISIN or the manager's code), shown only. */
+  /** Code on the statement: ISIN or the manager's code. */
   code?: string;
+  /** Yahoo's symbol when the fund was found there: its unit value can be read again. */
+  symbol?: string;
   units: number;
   unitValue: number;
 }
 
-export type EmployeeMoveKind = 'versement' | 'abondement' | 'interessement' | 'participation' | 'retrait' | 'releve';
+export type EmployeeMoveKind = 'versement' | 'abondement' | 'interessement' | 'participation' | 'retrait' | 'frais' | 'releve';
 
 export interface EmployeeMove {
   id: string;
   date: string;
   planId: string;
   kind: EmployeeMoveKind;
-  /** Signed amount (a withdrawal is negative); for 'releve', the new balance. */
+  /** Signed amount (a withdrawal or a fee is negative); for 'releve', the new balance. */
   amount: number;
+  /** Fund it went into or came out of. */
+  fundId?: string;
 }
 
 export type BrokerEnvelopeKind = 'PEA' | 'CTO' | 'PEA-PME' | 'Assurance Vie' | 'PER';

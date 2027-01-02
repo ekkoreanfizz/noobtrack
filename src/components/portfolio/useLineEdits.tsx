@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { AppState, BrokerOrder } from '@/types';
 import type { ComputedPosition } from '@/positions';
 import { orderCashDelta } from '@/positions';
-import { Modal } from '@/components/ui';
+import { DecimalInput, Modal } from '@/components/ui';
 import ExposureEditor, { type ExposureDraft } from '@/components/ExposureEditor';
 import { countryFromIsin, countryFromTicker, draftOf, draftToHolding, sectorFromYahoo } from '@/exposure';
 import { eur0 } from '@/format';
@@ -19,14 +19,14 @@ export function useLineEdits({ state, set }: LineEditsCtx) {
   const [editOrderForm, setEditOrderForm] = useState({ ticker: '', name: '', isin: '' });
   const [editOrderError, setEditOrderError] = useState<string | null>(null);
   const [editingPosition, setEditingPosition] = useState<ComputedPosition | null>(null);
-  const [editPosForm, setEditPosForm] = useState({ ticker: '', name: '', isin: '', draft: { type: 'Action', sector: '', country: '' } as ExposureDraft });
+  const [editPosForm, setEditPosForm] = useState({ ticker: '', name: '', isin: '', unit: '', draft: { type: 'Action', sector: '', country: '' } as ExposureDraft });
   const [editPosError, setEditPosError] = useState<string | null>(null);
   const [positionToDelete, setPositionToDelete] = useState<ComputedPosition | null>(null);
   const openEditPosition = (pos: ComputedPosition) => {
     const holding = state.holdings.find((h) => h.ticker === pos.ticker && h.envelopeId === pos.envelopeId);
     setEditingPosition(pos);
     const draft = draftOf(holding);
-    setEditPosForm({ ticker: pos.ticker, name: pos.name, isin: pos.isin ?? '', draft });
+    setEditPosForm({ ticker: pos.ticker, name: pos.name, isin: pos.isin ?? '', unit: holding?.type === 'SCPI' && holding.price > 0 ? String(holding.price) : '', draft });
     setEditPosError(null);
     // A share without sector or country: look them up now (sector from Yahoo, country from ISIN or listing).
     if (draft.type === 'Action' && (!draft.sector || !draft.country)) {
@@ -52,6 +52,7 @@ export function useLineEdits({ state, set }: LineEditsCtx) {
     const oldTicker = editingPosition.ticker;
     const envId = editingPosition.envelopeId;
     const newIsin = editPosForm.isin.trim().toUpperCase() || undefined;
+    const unit = Number(editPosForm.unit) || 0;
     set((p) => {
       const newOrders = p.brokerOrders.map((o) =>
         o.envelopeId === envId && o.ticker === oldTicker ? { ...o, ticker: newTicker, name: newName, isin: newIsin } : o,
@@ -65,6 +66,7 @@ export function useLineEdits({ state, set }: LineEditsCtx) {
             ...draftToHolding(editPosForm.draft),
             isin: newIsin,
             manualPrice: null,
+            ...(editPosForm.draft.type === 'SCPI' ? { manualPrice: unit || h.price, price: unit || h.price } : {}),
           };
         }
         return h;
@@ -147,6 +149,13 @@ export function useLineEdits({ state, set }: LineEditsCtx) {
               <input type="text" value={editPosForm.isin} onChange={(e) => setEditPosForm({ ...editPosForm, isin: e.target.value.toUpperCase() })}
                 placeholder="FR0000120074" maxLength={12} className="input-base w-full" />
             </label>
+            {editPosForm.draft.type === 'SCPI' && (
+              <label className="block mb-3">
+                <span className="label-cap block mb-2">Valeur d’une part (€)</span>
+                <DecimalInput value={editPosForm.unit} onChange={(e) => setEditPosForm({ ...editPosForm, unit: e.target.value })} placeholder="0,00" className="input-base w-full" />
+                <span className="mt-1 block text-xs text-ink-muted">Celle affichée dans ton contrat : une SCPI n’a pas de cours en Bourse.</span>
+              </label>
+            )}
             <div className="mb-3">
               <ExposureEditor value={editPosForm.draft} onChange={(draft) => setEditPosForm({ ...editPosForm, draft })} isin={editPosForm.isin} name={editPosForm.name} />
             </div>

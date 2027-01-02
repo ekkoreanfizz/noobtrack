@@ -107,6 +107,7 @@ export function computeTodos(state: AppState, opts: { ratesToReview: number; /**
   const toCheck: string[] = [];
   for (const p of positions) {
     const h = state.holdings.find((x) => x.ticker === p.ticker && x.envelopeId === p.envelopeId);
+    if (h?.type === 'SCPI') continue;
     const e = exposureOf(h);
     if ((e.sectors[UNKNOWN] ?? 0) >= 50 || (e.countries[UNKNOWN] ?? 0) >= 50) incomplete.push(p.name);
     const preset = h && isFund(h) ? (presetById(h.exposure?.presetId) ?? (h.exposure ? undefined : presetFor(h))) : undefined;
