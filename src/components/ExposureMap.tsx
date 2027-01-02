@@ -1,3 +1,4 @@
+import { usePinClose } from '@/usePinClose';
 import LinesBubble, { spotIn, type BubbleSpot } from '@/components/LinesBubble';
 import { useMemo, useState } from 'react';
 import { geoNaturalEarth1, geoPath } from 'd3-geo';
@@ -64,6 +65,7 @@ export default function ExposureMap({ positions, holdings, hover, onHover, conti
   const dark = useTheme().theme === 'dark';
   // Double-click pins the country's bubble, with the lines that invest there.
   const [pin, setPin] = useState<({ c: string } & BubbleSpot) | null>(null);
+  const { keep, soon } = usePinClose(() => setPin(null));
   const [zoom, setZoom] = useState<Zoom>('monde');
   const [tip, setTip] = useState<({ c: string } & BubbleSpot) | null>(null);
   const { byCountry, total } = useMemo(() => {
@@ -101,12 +103,13 @@ export default function ExposureMap({ positions, holdings, hover, onHover, conti
   const enter = (name: string, e: React.MouseEvent) => {
     setTip({ c: name, ...spotIn(boxOf(e), e) });
     onHover?.(name);
+    if (pin?.c === name) keep();
   };
-  const leave = () => { setTip(null); onHover?.(null); };
+  const leave = () => { setTip(null); onHover?.(null); soon(); };
   const events = (name: string | undefined, v: number) => (name && v > 0 ? {
     onMouseMove: (e: React.MouseEvent) => enter(name, e), onMouseLeave: leave,
     onDoubleClick: (e: React.MouseEvent) => {
-      setPin(pin?.c === name ? null : { c: name, ...spotIn(boxOf(e), e) });
+      keep(); setPin(pin?.c === name ? null : { c: name, ...spotIn(boxOf(e), e) });
     },
   } : {});
   const bubble = pin ?? tip;
@@ -147,7 +150,7 @@ export default function ExposureMap({ positions, holdings, hover, onHover, conti
           })}
         </svg>
         {bubble && byCountry.get(bubble.c) && (
-          <LinesBubble label={bubble.c} value={byCountry.get(bubble.c)!.value} total={total} spot={bubble} pinned={!!pin} onClose={() => setPin(null)}
+          <LinesBubble label={bubble.c} value={byCountry.get(bubble.c)!.value} total={total} spot={bubble} pinned={!!pin} onClose={() => setPin(null)} onEnter={keep} onLeave={soon}
             lines={[...byCountry.get(bubble.c)!.lines].map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value)} />
         )}
       </div>

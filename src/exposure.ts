@@ -65,6 +65,8 @@ export interface IndexPreset extends Exposure {
   isins: string[];
   /** Something about the figures the user should check (shows « à vérifier » on the line). */
   caveat?: string;
+  /** Broad index whose companies are close (`server/indexCompanies.ts`): gives the sub-sectors, estimated from the fund's own sectors. */
+  like?: string;
   /** Information on where the figures come from and their limits (nothing to check). */
   note?: string;
 }
@@ -88,7 +90,7 @@ export const INDEX_PRESETS: IndexPreset[] = [
     countries: { France: 98.72, 'Pays-Bas': 1.28 },
   },
   {
-    id: 'msci-em-esg', label: 'MSCI EM (ESG Broad CTB Select)', isins: ['FR0013412020'],
+    id: 'msci-em-esg', like: 'em', label: 'MSCI EM (ESG Broad CTB Select)', isins: ['FR0013412020'],
     source: 'Reporting Amundi PEA Emergent ESG Transition', asOf: '2026-07-31',
     sectors: { Technologie: 37.83, Finance: 21.62, 'Conso. cyclique': 9.24, Communication: 6.84, Industrie: 6.35, Matériaux: 5.54, 'Conso. de base': 3.63, Énergie: 3.29, Santé: 2.55, 'Services publics': 1.66, Immobilier: 1.45 },
     countries: { Taïwan: 26.25, Chine: 22.81, 'Corée du Sud': 17.69, Inde: 12.32, Brésil: 4.2, 'Afrique du Sud': 3.45, 'Arabie saoudite': 2.5, Mexique: 1.89, Malaisie: 1.31, 'Émirats arabes unis': 1.27, Pologne: 1.23, Thaïlande: 1.0, Grèce: 0.6, 'Autres pays émergents': 3.47 },
@@ -101,7 +103,7 @@ export const INDEX_PRESETS: IndexPreset[] = [
     countries: { 'États-Unis': 61.48, 'Royaume-Uni': 8.82, Japon: 4.79, Suisse: 4.21, Brésil: 3.34, Chine: 3.25, France: 2.59, Suède: 2.44, Allemagne: 2.31, Canada: 2.21, Australie: 1.95, Italie: 0.9, Taïwan: 0.73, Malaisie: 0.6, 'Autres pays': 0.39 },
   },
   {
-    id: 'stoxx600', label: 'STOXX Europe 600', isins: ['LU0908500753', 'LU0908500837'],
+    id: 'stoxx600', like: 'europe', label: 'STOXX Europe 600', isins: ['LU0908500753', 'LU0908500837'],
     source: 'Reporting Amundi Core Stoxx Europe 600 UCITS ETF', asOf: '2026-11-30',
     sectors: { Finance: 25.24, Industrie: 18.04, Santé: 13.86, 'Conso. de base': 8.75, Technologie: 7.57, 'Conso. cyclique': 6.58, Énergie: 5.67, Matériaux: 5.42, 'Services publics': 5.04, Communication: 2.77, Immobilier: 1.05 },
     countries: { 'Royaume-Uni': 23.45, France: 14.86, Suisse: 14.74, Allemagne: 12.95, 'Pays-Bas': 7.06, Espagne: 5.88, Italie: 5.35, Suède: 4.87, Danemark: 2.77, Belgique: 1.97, Finlande: 1.8, Norvège: 1.25, Pologne: 0.97, Irlande: 0.71, Autriche: 0.58, 'Autres pays': 0.79 },
@@ -124,28 +126,28 @@ export const INDEX_PRESETS: IndexPreset[] = [
   // (10 largest; the rest, with cash, counted in the zone without detail).
   // The pages show 10 sectors: what they leave out is "Autres secteurs".
   {
-    id: 'ishares-usa-ctb', label: 'MSCI USA ESG Enhanced CTB (iShares)', isins: ['IE00BHZPJ908', 'IE000U7L59A3'],
+    id: 'ishares-usa-ctb', like: 'usa', label: 'MSCI USA ESG Enhanced CTB (iShares)', isins: ['IE00BHZPJ908', 'IE000U7L59A3'],
     source: 'Page du fonds iShares MSCI USA CTB Enhanced ESG UCITS ETF (BlackRock)', asOf: '2026-12-08',
     note: 'Page du fonds : 10 secteurs affichés (97,8 %), le reste n’est pas détaillé. Pays : indice des seules actions américaines.',
     sectors: { Technologie: 34.43, Finance: 12.41, Santé: 10.82, Communication: 9.67, 'Conso. cyclique': 9.63, Industrie: 8.68, 'Conso. de base': 4.63, Énergie: 2.95, 'Services publics': 2.31, Immobilier: 2.24, 'Autres secteurs': 2.23 },
     countries: { 'États-Unis': 100 },
   },
   {
-    id: 'ishares-europe-ctb', label: 'MSCI Europe ESG Enhanced CTB (iShares)', isins: ['IE00BHZPJ783'],
+    id: 'ishares-europe-ctb', like: 'europe', label: 'MSCI Europe ESG Enhanced CTB (iShares)', isins: ['IE00BHZPJ783'],
     source: 'Page du fonds iShares MSCI Europe CTB Enhanced ESG UCITS ETF (BlackRock)', asOf: '2026-12-08',
     note: 'Page du fonds : 10 secteurs affichés (98,2 %) et 10 pays (onglet « Geography »), le reste (5,7 % avec les liquidités) compté en Europe sans détail.',
     sectors: { Finance: 25.77, Industrie: 18.32, Santé: 15.08, 'Conso. de base': 8.36, Technologie: 7.72, 'Conso. cyclique': 5.79, 'Services publics': 5.57, Matériaux: 4.97, Énergie: 3.54, Communication: 3.11, 'Autres secteurs': 1.77 },
     countries: { 'Royaume-Uni': 21.32, Suisse: 15.42, France: 14.95, Allemagne: 12.53, 'Pays-Bas': 8.69, Espagne: 6.1, Italie: 5.51, Suède: 5.35, Danemark: 2.38, Belgique: 2.04, [EUROPE_UNDETAILED]: 5.71 },
   },
   {
-    id: 'ishares-em-ctb', label: 'MSCI EM ESG Enhanced CTB (iShares)', isins: ['IE00BHZPJ239'],
+    id: 'ishares-em-ctb', like: 'em', label: 'MSCI EM ESG Enhanced CTB (iShares)', isins: ['IE00BHZPJ239'],
     source: 'Page du fonds iShares MSCI EM CTB Enhanced ESG UCITS ETF (BlackRock)', asOf: '2026-12-08',
     note: 'Page du fonds : 10 secteurs affichés (97,8 %) et 10 pays (onglet « Geography »), le reste (6,7 % avec les liquidités) compté en pays émergents sans détail.',
     sectors: { Technologie: 38.72, Finance: 21.64, 'Conso. cyclique': 7.71, Industrie: 6.55, Communication: 6.22, Matériaux: 5.42, Énergie: 3.44, Santé: 3.31, 'Conso. de base': 2.84, 'Services publics': 1.97, 'Autres secteurs': 2.18 },
     countries: { Taïwan: 25.97, Chine: 20.26, 'Corée du Sud': 18.87, Inde: 14.28, Brésil: 3.71, 'Afrique du Sud': 3.14, 'Arabie saoudite': 2.45, Mexique: 1.77, 'Émirats arabes unis': 1.69, Pologne: 1.21, 'Autres pays émergents': 6.65 },
   },
   {
-    id: 'ishares-japan-ctb', label: 'MSCI Japan ESG Enhanced CTB (iShares)', isins: ['IE00BHZPJ452', 'IE0002SCQ8X0'],
+    id: 'ishares-japan-ctb', like: 'japan', label: 'MSCI Japan ESG Enhanced CTB (iShares)', isins: ['IE00BHZPJ452', 'IE0002SCQ8X0'],
     source: 'Page du fonds iShares MSCI Japan CTB Enhanced ESG UCITS ETF (BlackRock)', asOf: '2026-12-08',
     note: 'Page du fonds : 9 secteurs affichés plus 0,69 % de liquidités. Pays : indice des seules actions japonaises.',
     sectors: { Finance: 24.04, Industrie: 20.02, Technologie: 18.16, 'Conso. cyclique': 13.65, Santé: 9.87, Communication: 5.39, Immobilier: 4.24, Matériaux: 1.97, 'Conso. de base': 1.56, 'Autres secteurs': 1.1 },

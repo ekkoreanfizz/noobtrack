@@ -12,6 +12,10 @@ import { fromStatements } from '@/contractApply';
 import Donut, { ringFor } from '@/components/Donut';
 import { subSectorItems } from '@/industries';
 import { useIndustries } from '@/useIndustries';
+import { activityIndex, sectorDetail } from '@/fundActivities';
+import { useIndexActivities } from '@/useIndexActivities';
+import Help from '@/components/analysis/Help';
+import { fundNames } from '@/fundName';
 import { useLocalStorage } from '@/useLocalStorage';
 import { countryItems, exposurePositions, LINE_KIND_LABEL, lineKind, outside, sectorItems } from '@/exposureLines';
 import LineKindPicker, { useLineKind } from '@/components/portfolio/LineKindPicker';
@@ -63,7 +67,9 @@ export default function Breakdowns({ state, set, view, viewEnv, positions, scope
   const [sub, setSub] = useLocalStorage<{ on: boolean }>('noobtrack-sous-secteurs', { on: false });
   const { industries } = useIndustries(scopePositions.filter((p) => lineKind(holdingOf(p)) === 'stock').map((p) => p.ticker), sub.on);
   const expo = exposurePositions(kind === 'all' ? scopePositions : scopePositions.filter((p) => lineKind(holdingOf(p)) === kind), state.holdings);
-  const canSub = kind !== 'etf' && amounts.stock > 0;
+  const canSub = amounts.etf + amounts.stock > 0, withFunds = canSub && sub.on && kind !== 'stock' && amounts.etf > 0;
+  // The funds' sub-sectors come from their indices; the shares alone keep their own list, with the names of the companies.
+  const { indices, reading, missing } = useIndexActivities(expo.kept.flatMap((p) => activityIndex(holdingOf(p))?.id ?? []), withFunds);
   const of = kind === 'all' ? '' : ` · ${LINE_KIND_LABEL[kind]}`;
   const repSectors = sectorItems(expo.kept, state.holdings);
   const repCountries = countryItems(expo.kept, state.holdings);
@@ -84,7 +90,14 @@ export default function Breakdowns({ state, set, view, viewEnv, positions, scope
   const subPicker = canSub && <span role="radiogroup" aria-label="Détail des secteurs" className="flex shrink-0 rounded-full bg-bg-hover p-[3px]">
     {[false, true].map((on) => <button key={String(on)} type="button" role="radio" aria-checked={sub.on === on} onClick={() => setSub({ on })} className={`rounded-full px-3 py-1 text-[12.5px] ${sub.on === on ? 'bg-brand font-medium text-on-brand' : 'text-ink-muted hover:text-ink'}`}>{on ? 'Sous-secteurs' : 'Secteurs'}</button>)}
   </span>;
-  const ring = <SectorRing key={String(sub.on)} items={canSub && sub.on ? subSectorItems(expo.kept, state.holdings, industries) : repSectors} total={expo.total} sub={canSub && sub.on} />;
+  const detail = withFunds ? sectorDetail(expo.kept, state.holdings, industries, indices) : null;
+  const ring = <>
+    <SectorRing key={`${sub.on}${!!detail}`} items={detail?.items ?? (canSub && sub.on ? subSectorItems(expo.kept, state.holdings, industries) : repSectors)} total={expo.total} sub={canSub && sub.on} detail={!!detail} />
+    {detail && (reading || missing || detail.asOf) && <p className="mt-2 text-[12px] text-ink-muted">
+      {reading ? 'Lecture des sous-secteurs de tes ETF…' : missing ? 'Les sous-secteurs de certains ETF n’ont pas pu être lus : nouvel essai à la prochaine ouverture de l’appli.' : <>Listes d’entreprises de State Street au {detail.asOf!.split('-').reverse().join('/')}{detail.estimated.length > 0 && <> · {detail.estimated.length === 1 ? '1 fonds estimé' : `${detail.estimated.length} fonds estimés`}
+        <Help text={`Ces fonds suivent une variante d’un grand indice (ESG par exemple) et leur liste n’est pas lue ici. Leurs secteurs sont les leurs, mais chaque secteur est découpé comme dans l’indice normal : les sous-secteurs peuvent s’écarter un peu de la réalité.\n\n${[...fundNames(detail.estimated).values()].join('\n')}`} /></>}</>}
+    </p>}
+  </>;
   const map = (
     <div className="map-and-list">
       <ExposureMap positions={expo.kept} holdings={state.holdings} hover={countryHover} onHover={setCountryHover} />
