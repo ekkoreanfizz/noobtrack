@@ -4,7 +4,7 @@ paths:
   - "src/components/{budget,savings,employee}/**"
   - "src/{budgetPlan,budgetReal,budgetYear,statementImport,statementBanks,statementCsv,statementKnown,subscriptions,debitChecks,reserve,savingsRules,livretInterest,employee,todos}.ts"
   - "server/statementsFolder.ts"
-  - "tests/logic/{v33,debits,releves,releves_csv}.ts"
+  - "tests/logic/{v33,debits,releves,releves_csv,entre_banques}.ts"
   - "tests/e2e/{budget_janvier,debits,releves}_ui.py"
 ---
 # Budget et Épargne
@@ -21,6 +21,7 @@ paths:
   Refusé si les opérations ne retombent pas sur le solde imprimé ; livret et PEA refusés. `raw` = première ligne seulement (clé des doublons, ne pas la changer), lignes du dessous dans `detail`.
   Entre deux relevés, CSV du site de la banque : `statementCsv.ts` (BoursoBank, Caisse d'Epargne, Fortuneo ; BoursoBank vérifié sur un vrai fichier, les deux autres d'après des outils publics), dans un `.zip` ou non, une ligne illisible refuse tout. BoursoBank donne le solde du compte à la fin de la date de valeur : vérifié par `checkBalance` ; sinon `balanced: null`.
   Catégorie proposée (`proposeCategory`) : choix retenu d'Aubin, puis commerçant connu, puis catégorie de la banque (`BANK_RULES`, CSV seulement, dépenses et remboursements), sinon « À classer ».
+  Aubin ne veut donner que des PDF (02/01/2027) : le CSV reste accepté mais jamais demandé. Virement entre deux banques : `ownTransfers.ts` (même montant au centime, sens opposés, 3 jours au plus, rien de classé à la main) : pas de question, ni dépense ni revenu.
   Doublons : `statementKnown.ts` (par banque, une opération enregistrée n'en couvre qu'une ; PDF et CSV rapprochés par montant et date, « L'ajouter quand même »). `RealOp.bank` absent = BoursoBank. Tests : `tests/logic/releves_csv.ts`.
   Virement reçu nommé salaire/paie/rémunération = Revenu. Virement envoyé : hors dépenses, puis « C'est une dépense ? » dans `RealVsPlanned` (`sentToAsk`, `answerSent`), réponse retenue dans `merchantRules`. Tests : `tests/logic/releves.ts`, `tests/e2e/releves_ui.py`.
 - Abonnements : `subscriptions.ts` (`reviewSubscriptions` : hausse, nouveau, annuel qui revient, à résilier encore prélevé ; `subscriptionMarks`, `subscriptionSeen`), carte `Subscriptions.tsx` (coût par mois + alerte principale,

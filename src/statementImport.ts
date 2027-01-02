@@ -62,6 +62,7 @@ export function cleanLabel(raw: string): { label: string; kind: StatementOp['kin
   if (/^CARTE /.test(s)) { kind = 'carte'; s = s.replace(/^CARTE \d{2}\/\d{2}(\/\d{2})? /, ''); }
   else if (/^AVOIR /.test(s)) { kind = 'avoir'; s = s.replace(/^AVOIR \d{2}\/\d{2}(\/\d{2})? /, ''); }
   else if (/^VIR /.test(s)) { kind = 'virement'; s = s.replace(/^VIR (INST |SEPA |PERMANENT )?/, ''); }
+  else if (/^VIREMENT /i.test(s)) kind = 'virement';
   else if (/^PRLV /.test(s)) { kind = 'prelevement'; s = s.replace(/^PRLV (SEPA )?/, ''); }
   s = s.replace(/\s*\d*\s*CB\*\d+$/, '').replace(/(\s\d+)+$/, '').trim();
   return { label: s || raw.trim(), kind };

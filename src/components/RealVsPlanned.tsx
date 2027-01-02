@@ -1,11 +1,12 @@
 import { Search } from 'lucide-react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { AppState, BudgetExpense, RealOp } from '@/types';
 import { eur, eur0 } from '@/format';
 import { RowMenu } from '@/components/ui';
 import { INCOME, TRANSFER, UNSORTED, merchantKey } from '@/statementImport';
 import TipLines, { byLabel } from '@/components/TipLines';
 import { answerSent, sentToAsk } from '@/budgetReal';
+import { ownTransfers } from '@/ownTransfers';
 import { spotIn, type BubbleSpot } from '@/components/LinesBubble';
 import { opCategories } from '@/components/StatementImport';
 
@@ -35,6 +36,7 @@ export default function RealVsPlanned({ state, set, ym, planned, onImport }: {
   })();
   const cats = opCategories(state);
   const ask = sentToAsk(state, ym);
+  const own = useMemo(() => ownTransfers(state.realOps ?? []), [state.realOps]);
 
   const real = new Map<string, number>();
   for (const o of ops) if (o.category !== INCOME && o.category !== TRANSFER) real.set(o.category, (real.get(o.category) ?? 0) - o.amount);
@@ -117,7 +119,7 @@ export default function RealVsPlanned({ state, set, ym, planned, onImport }: {
               {shown.map((o) => (
                 <li key={o.id} className="flex items-center gap-2 py-1.5">
                   <span className={`${q.trim() ? 'w-[78px]' : 'w-[44px]'} shrink-0 text-ink-muted`}>{q.trim() ? dateFr(o.date) : dateFr(o.date).slice(0, 5)}</span>
-                  <span className="min-w-0 flex-1 truncate text-ink" title={o.raw}>{o.label}</span>
+                  <span className="min-w-0 flex-1 truncate text-ink" title={o.raw}>{o.label}{own.has(o.id) && <span className="ml-1.5 text-xs text-ink-muted" title="Parti d’une de tes banques et arrivé dans l’autre : ni dépense, ni revenu">· entre tes comptes</span>}</span>
                   <select aria-label={`Catégorie de ${o.label}`} value={o.category} onChange={(e) => setCat(o, e.target.value)}
                     className={`max-w-[150px] rounded-md border bg-bg-input px-1.5 py-1 text-xs ${o.category === UNSORTED ? 'border-accent-amber text-ink' : 'border-line text-ink-muted'}`}>
                     {[...new Set([...cats, o.category])].map((c) => <option key={c} value={c}>{c}</option>)}

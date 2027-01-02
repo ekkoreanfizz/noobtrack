@@ -11,6 +11,7 @@ import {
 import { parseStatement } from '@/statementBanks';
 import { csvFromZip, decodeCsv, parseCsvStatement } from '@/statementCsv';
 import { findKnown, type Known } from '@/statementKnown';
+import { settleOwn } from '@/ownTransfers';
 
 const dateFr = (iso: string) => iso.split('-').reverse().join('/');
 
@@ -85,7 +86,7 @@ export default function StatementImport({ open, onClose, onSaved, state, set }: 
     // Remember the user's corrections for the next statement.
     const learned: Record<string, string> = {};
     for (const r of fresh) if (r.category !== r.proposed) learned[merchantKey(r.op.label)] = r.category;
-    set((p) => ({ ...p, realOps: [...(p.realOps ?? []), ...ops], merchantRules: { ...(p.merchantRules ?? {}), ...learned } }));
+    set((p) => ({ ...p, realOps: settleOwn([...(p.realOps ?? []), ...ops]), merchantRules: { ...(p.merchantRules ?? {}), ...learned } }));
     const count = new Map<string, number>();
     for (const o of ops) count.set(o.date.slice(0, 7), (count.get(o.date.slice(0, 7)) ?? 0) + 1);
     onSaved?.([...count].sort((a, b) => b[1] - a[1])[0][0]);
@@ -100,16 +101,14 @@ export default function StatementImport({ open, onClose, onSaved, state, set }: 
       <div className="flex flex-col gap-4">
         {!st && (
           <>
-            <ul className="list-disc space-y-1 pl-5 text-[13px] text-ink-muted">
-              <li><b className="font-medium text-ink">Chaque mois, le relevé PDF</b> de ton compte courant : BoursoBank ou Caisse d’Epargne. Le solde est vérifié.</li>
-              <li><b className="font-medium text-ink">Entre deux relevés, le fichier CSV</b> des opérations, à télécharger sur le site de ta banque : BoursoBank, Caisse d’Epargne ou Fortuneo. S’il arrive compressé (.zip), choisis-le tel quel.</li>
-            </ul>
-            <p className="text-[13px] text-ink-muted">Une opération présente dans les deux n’est comptée qu’une fois. Le fichier est lu sur ton ordinateur : rien n’est envoyé.</p>
+            <p className="text-[13px] text-ink-muted"><b className="font-medium text-ink">Chaque mois, le relevé PDF de ton compte courant suffit</b> : BoursoBank ou Caisse d’Epargne. Si tu as deux banques, importe les deux relevés, l’un après l’autre : un virement de l’une à l’autre n’est ni une dépense, ni un revenu.</p>
+            <p className="text-[13px] text-ink-muted">Le fichier est lu sur ton ordinateur : rien n’est envoyé.</p>
             <label className={`flex cursor-pointer flex-col items-center gap-2 rounded-xl border border-dashed border-line-strong px-4 py-8 text-center hover:bg-bg-hover ${busy ? 'opacity-60' : ''}`}>
               <FileText className="h-6 w-6 text-ink-muted" />
-              <span className="text-sm font-medium text-ink">{busy ? 'Lecture du relevé…' : 'Choisir le relevé PDF ou le fichier CSV'}</span>
+              <span className="text-sm font-medium text-ink">{busy ? 'Lecture du relevé…' : 'Choisir le relevé PDF'}</span>
               <input ref={fileRef} type="file" accept="application/pdf,.pdf,.csv,.zip" className="sr-only" aria-label="Relevé PDF ou fichier CSV" disabled={busy} onChange={(e) => void load(e.target.files?.[0])} />
             </label>
+            <p className="text-xs text-ink-muted">Pour suivre le mois en cours sans attendre le relevé, l’appli lit aussi le fichier CSV des opérations (BoursoBank, Caisse d’Epargne, Fortuneo). Ce n’est jamais obligatoire.</p>
           </>
         )}
         {error && <p className="flex items-start gap-2 rounded-lg bg-accent-red/10 px-3 py-2 text-sm text-accent-red"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />{error}</p>}
