@@ -12,14 +12,16 @@ permissions:
 
 jobs:
   prix:
-    runs-on: ubuntu-latest
+    # Not « latest »: a newer pdftotext puts the words of a PDF in another order, and the six SCPI of Sofidy are not found.
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils
       - run: node scripts/scpi-prices.mjs | tee -a "$GITHUB_STEP_SUMMARY"
         shell: bash
-      - run: |
+      - if: github.ref == 'refs/heads/main'
+        run: |
           git diff --quiet scpi.json && exit 0
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
