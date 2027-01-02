@@ -121,6 +121,7 @@ async function read([name, page, where, kind, buy]) {
 const args = process.argv.slice(2), dry = args.includes('--dry'), only = args.filter((a) => a !== '--dry');
 const old = existsSync(FILE) ? JSON.parse(readFileSync(FILE, 'utf8')) : { prices: [] };
 const today = new Date().toISOString().slice(0, 10), out = new Map(old.prices.map((p) => [p.name, p])), todo = LIST.filter((l) => !only.length || only.includes(l[0])), notes = [];
+const count = todo.length; let done = 0;
 const work = async () => {
   for (let l; (l = todo.shift());) {
     try {
@@ -128,12 +129,12 @@ const work = async () => {
       if (dry) console.log(`${r.name} : ${r.price} | ${r.context}`);
       // A share cut in ten, a page that changed: a big jump is looked at by someone before it is written.
       if (last && Math.abs(r.price / last.price - 1) > 0.25) { notes.push(`${l[0]} : ${last.price} → ${r.price}, à vérifier (${r.source})`); continue; }
-      out.set(l[0], { name: l[0], price: r.price, read: today, since: last && last.price === r.price ? last.since : today, source: r.source });
+      out.set(l[0], { name: l[0], price: r.price, read: today, since: last && last.price === r.price ? last.since : today, source: r.source }); done++;
     } catch (e) { notes.push(`${l[0]} : ${e.message} (${l[1]})`); }
   }
 };
 await Promise.all(Array.from({ length: 6 }, work));
 const prices = [...out.values()].sort((a, b) => a.name.localeCompare(b.name, 'fr'));
-console.log(`${prices.filter((p) => p.read === today).length} prix lus sur ${LIST.length}`); notes.forEach((n) => console.log('À VOIR', n));
+console.log(`${done} prix relus sur ${count}`); notes.forEach((n) => console.log('À VOIR', n));
 if (!dry) writeFileSync(FILE, `{"prices":[\n${prices.map((p) => JSON.stringify(p)).join(',\n')}\n]}\n`);
-if (!prices.some((p) => p.read === today)) process.exit(1);
+if (!done) process.exit(1);
