@@ -5,7 +5,8 @@ import { chartTip } from '@/components/ChartTip';
 import { useEffect, useMemo, useState } from 'react';
 import { Area, CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { BrokerEnvelope, BrokerOrder, DividendPayment, Holding } from '@/types';
-import { dailyPerformance, periodStart, rebase, type DailyCloses } from '@/dailyPerformance';
+import { curveOf } from '@/contractPerf';
+import { periodStart, rebase, type DailyCloses } from '@/dailyPerformance';
 import { closesRange, tickersOf, watchLineCloses, type ClosesInfo } from '@/lineCloses';
 import YearlyPerformance, { BENCHMARKS } from '@/components/YearlyPerformance';
 import { dividendsOf } from '@/returnRate';
@@ -62,10 +63,7 @@ export default function PerformanceCurve({ orders, holdings, title, envelopes, d
     return watchLineCloses(tickers, bench.symbol.toUpperCase(), range, { got: (c, i) => { setCloses(c); setInfo(i); }, failed: (e) => { setError(said(e)); setCloses(null); } });
   }, [key, again]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const daily = useMemo(() => closes && dailyPerformance({
-    orders: orders.map((o) => ({ ...o, ticker: o.ticker.toUpperCase() })), closes,
-    dividends: dividendsOf(orders, envelopes, dividends, true),
-  }), [closes, orders, envelopes, dividends]);
+  const daily = useMemo(() => closes && curveOf(orders, closes, envelopes, dividendsOf(orders, envelopes, dividends, true)), [closes, orders, envelopes, dividends]);
 
   // A period longer than the history would draw the same curve as « Tout »: it is not offered.
   const firstDay = daily?.perf[0]?.date;

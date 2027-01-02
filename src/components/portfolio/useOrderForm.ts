@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import type { AppState, BrokerEnvelope, BrokerOrder, Holding, OrderSide } from '@/types';
 import type { ExposureDraft } from '@/components/ExposureEditor';
 import { TTF_RATE, isTtfSubject } from '@/data/ttf2026';
-import { brokerFee } from '@/fees';
+import { brokerFee, freeEtfPurchase, hasFreeEtf } from '@/fees';
 import { contractTradeFee, isContractKind } from '@/contracts';
 import { countryFromIsin, draftToHolding, isFund } from '@/exposure';
 import { offerUndo } from '@/undo';
@@ -52,7 +52,8 @@ export function useOrderForm({ state, set, selectedEnv, positions, setPriceFetch
     regions: [] as string[],
     sectorInput: '',
     regionInput: '',
-    isBoursoEtf: false,
+    /** « ETF sans frais de courtage »: null = known from the name, the date and the amount. */
+    etfFree: null as boolean | null,
     brokerId: '' as string,
     /** "Ligne déjà détenue": quantity and PRU from the bank, no fees, no cash moved. */
     initial: false,
@@ -66,10 +67,18 @@ export function useOrderForm({ state, set, selectedEnv, positions, setPriceFetch
 
   // Fees from the account's broker profile (PEA: legal cap of 0.5 % for online orders).
   // Assurance vie / PER: the contract's % on ETF and share trades, nothing on funds.
-  const computeAutoFees = (qty: number, price: number, brokerId?: string, isBoursoEtf = false, envKind?: BrokerEnvelope['kind'], env?: BrokerEnvelope, type?: Holding['type']) =>
+  const computeAutoFees = (qty: number, price: number, brokerId?: string, etfFree = false, envKind?: BrokerEnvelope['kind'], env?: BrokerEnvelope, type?: Holding['type']) =>
     env && isContractKind(env.kind) && env.contract
       ? contractTradeFee(env, qty * price, type)
-      : brokerFee(brokerId ? state.brokerFeeProfiles[brokerId] : null, qty * price, { etf: isBoursoEtf, envKind });
+      : brokerFee(brokerId ? state.brokerFeeProfiles[brokerId] : null, qty * price, { etf: etfFree, envKind });
+
+  /** The purchase is an ETF at a broker that has free ones: `on` = counted without brokerage. Null for any other order. */
+  const etfOffer = (qty: number, price: number, env: BrokerEnvelope | null | undefined, brokerId?: string) => {
+    const p = brokerId ? state.brokerFeeProfiles[brokerId] : null, t = orderForm.ticker.trim().toUpperCase();
+    const type = state.holdings.find((h) => h.ticker === t && h.envelopeId === env?.id)?.type ?? orderDraft.type;
+    if (!env || env.contract || orderForm.side !== 'buy' || orderForm.initial || !t || !isFund({ type }) || !hasFreeEtf(p)) return null;
+    return { on: orderForm.etfFree ?? freeEtfPurchase(p, { etf: true, name: orderForm.name, date: orderForm.date, amount: qty * price }) };
+  };
 
   // TTF: only purchases of the French companies on the year's official list (> 1 Md€),
   // never ETFs, foreign shares or sales. The ISIN decides; without it, no TTF.
@@ -161,7 +170,7 @@ export function useOrderForm({ state, set, selectedEnv, positions, setPriceFetch
     // Typed fees are in the account's currency; orders keep them in euros.
     const k = orderUsd ? orderFx : 1;
     const initial = orderForm.initial && orderForm.side === 'buy';
-    const fees = initial ? 0 : orderForm.autoFees ? computeAutoFees(qty, price, orderBrokerId, orderForm.isBoursoEtf, env?.kind, env, state.holdings.find((h) => h.ticker === orderForm.ticker.trim().toUpperCase() && h.envelopeId === env?.id)?.type ?? orderDraft.type) : (Number(orderForm.fees) || 0) / k;
+    const fees = initial ? 0 : orderForm.autoFees ? computeAutoFees(qty, price, orderBrokerId, !!etfOffer(qty, price, env, orderBrokerId)?.on, env?.kind, env, state.holdings.find((h) => h.ticker === orderForm.ticker.trim().toUpperCase() && h.envelopeId === env?.id)?.type ?? orderDraft.type) : (Number(orderForm.fees) || 0) / k;
     const ttf = initial ? 0 : orderForm.autoTtf ? computeAutoTtf(qty, price, orderBrokerId, orderForm.side, orderForm.isin) : (Number(orderForm.ttf) || 0) / k;
 
     if (!orderForm.ticker.trim() && !orderForm.isin.trim()) { setOrderError('Veuillez saisir un ticker ou un code ISIN.'); return; }
@@ -264,7 +273,7 @@ export function useOrderForm({ state, set, selectedEnv, positions, setPriceFetch
       regions: [],
       sectorInput: '',
       regionInput: '',
-      isBoursoEtf: false,
+      etfFree: null,
       brokerId: '',
       initial: false,
       currency: 'EUR',
@@ -303,5 +312,5 @@ export function useOrderForm({ state, set, selectedEnv, positions, setPriceFetch
     }
   };
 
-  return { orderDraft, setOrderDraft, editExposure, setEditExposure, orderForm, setOrderForm, orderError, setOrderError, fx, computeAutoFees, computeAutoTtf, orderEnv, orderUsd, orderFx, toEur, submitOrder, taxUnknown };
+  return { orderDraft, setOrderDraft, editExposure, setEditExposure, orderForm, setOrderForm, orderError, setOrderError, fx, computeAutoFees, computeAutoTtf, etfOffer, orderEnv, orderUsd, orderFx, toEur, submitOrder, taxUnknown };
 }

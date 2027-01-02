@@ -4,10 +4,11 @@ import PeriodButtons from '@/components/PeriodButtons';
 import { dayMonth, dayMs, msDay, timeAxis, type CurvePeriod } from '@/chartDates';
 import { useState, type ReactNode } from 'react';
 import { Area, CartesianGrid, ComposedChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import type { BrokerOrder } from '@/types';
+import type { BrokerEnvelope, BrokerOrder } from '@/types';
 import { chartTip } from '@/components/ChartTip';
 import { wholePercents, eur0, fr, niceTicks } from '@/format';
 import type { Flow } from '@/returnRate';
+import { tickersOf } from '@/lineCloses';
 import { useHeroPerf } from '@/components/portfolio/useHeroPerf';
 
 const WORDS: Record<CurvePeriod, string> = { '1w': 'sur 7 jours', '1m': 'sur 1 mois', '6m': 'sur 6 mois', '1y': 'sur 1 an', all: '' };
@@ -34,14 +35,14 @@ export function HeroBox({ label, value, tone, children, title }: { label: string
  * Investissements' band (all accounts or one): the value, the unrealized gain, ETF / shares / cash in one bar,
  * two boxes, and the performance curve.
  */
-export default function InvestHero({ label, total, pnl, pnlPct, invested, mix, boxes, orders, dividends, curveLabel, leftOut = [] }: {
+export default function InvestHero({ label, total, pnl, pnlPct, invested, mix, boxes, orders, dividends, envelopes, curveLabel, leftOut = [] }: {
   label: string; total: number; pnl: number; pnlPct: number; invested: number; mix: Mix; boxes: ReactNode;
-  orders: BrokerOrder[]; /** In euros. */ dividends: Flow[]; curveLabel: string;
+  orders: BrokerOrder[]; /** In euros. */ dividends: Flow[]; envelopes: BrokerEnvelope[]; curveLabel: string;
   /** Names of the accounts that the curve does not follow. */
   leftOut?: string[];
 }) {
   const [asked, setPeriod] = useState<CurvePeriod>('1y');
-  const { perf, info } = useHeroPerf(orders, asked, dividends);
+  const { perf, info } = useHeroPerf(orders, asked, envelopes, dividends);
   const sum = mix.etf + mix.stock + mix.cash;
   const parts = ([['stock', 'Actions'], ['etf', 'ETF'], ['cash', 'Liquidités']] as const).filter(([k]) => mix[k] > 0.5);
   const pcts = wholePercents(parts.map(([k]) => mix[k]));
@@ -64,8 +65,8 @@ export default function InvestHero({ label, total, pnl, pnlPct, invested, mix, b
         <div className="text-[13px] text-[#e9dccd]">{label}</div>
         <div className="font-display num mt-1 text-[40px] font-semibold leading-tight tracking-tight sm:text-[50px]"><Amount value={total} /></div>
         {invested > 0 && (
-          <div className="num mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px]" title="Ce que tes lignes gagnent (ou perdent) par rapport à leur prix d’achat, frais compris. Pas encore encaissé.">
-            <span className={`rounded-full bg-white/15 px-2 py-0.5 font-medium ${pnl >= 0 ? 'text-[#c9f0d6]' : 'text-[#ffc9c2]'}`}>{pnl >= 0 ? '▲' : '▼'} {signed(pnl)} · {pct(pnlPct)}</span>
+          <div className="num mt-2 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[13px]" title="Ce que tes lignes gagnent (ou perdent) par rapport à leur prix d’achat, frais compris. Pas encore encaissé.">
+            <span className={`rounded-full bg-white/15 px-3 py-1 text-[16px] font-semibold ${pnl >= 0 ? 'text-[#c9f0d6]' : 'text-[#ffc9c2]'}`}>{pnl >= 0 ? '▲' : '▼'} {signed(pnl)} · {pct(pnlPct)}</span>
             <span className="text-[#e9dccd]">de plus-value sur {eur0(invested)} investis</span>
           </div>
         )}
@@ -86,13 +87,13 @@ export default function InvestHero({ label, total, pnl, pnlPct, invested, mix, b
       <div className="flex min-w-0 flex-col">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="num text-[13px] text-[#e9dccd]" title={`Ta performance, versements retirés (un achat n’est pas un gain) et dividendes notés compris.${gapNote}`}>
-            <div>{curveLabel} {words}{/* From the first order, only the gain on the left gives a percentage: two different ones side by side were confusing. */}{perf && !sinceFirst && <> · <b className="font-medium text-white">{pct(perf.toi)}</b></>}{leftOut.length > 0 && perf && <span title="Un compte lu sur relevé n’a pas d’ordres datés : sa performance jour par jour ne peut pas être calculée."> (hors {leftOut.join(' et ')})</span>}</div>
+            <div>{curveLabel} {words}{/* From the first order, only the gain on the left gives a percentage: two different ones side by side were confusing. */}{perf && !sinceFirst && <> <b className={`font-display ml-1.5 text-[22px] font-semibold leading-none ${perf.toi >= 0 ? 'text-[#c9f0d6]' : 'text-[#ffc9c2]'}`}>{pct(perf.toi)}</b></>}{leftOut.length > 0 && perf && <span title="Aucun de ses fonds n’est coté en Bourse : sa valeur ne change qu’à chaque relevé."> (hors {leftOut.join(' et ')})</span>}</div>
           </div>
           <PeriodButtons value={perf?.period ?? asked} onChange={setPeriod} first={perf?.first ?? ''} last={perf?.last ?? ''} />
         </div>
         {perf && info?.old && <OldCloses info={info} className="mt-1 text-[12px] text-[#e9dccd]" />}
         {perf ? (
-            <div className="mt-2 min-h-[200px] flex-1">
+            <div className="mt-2 min-h-[230px] flex-1">
               <ResponsiveContainer width="100%" height="100%">
                 <ComposedChart data={rows} margin={{ top: 8, right: 18, left: 0, bottom: 0 }}>
                   <defs><linearGradient id="investFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#fff" stopOpacity={0.25} /><stop offset="100%" stopColor="#fff" stopOpacity={0} /></linearGradient></defs>
@@ -106,7 +107,7 @@ export default function InvestHero({ label, total, pnl, pnlPct, invested, mix, b
               </ResponsiveContainer>
             </div>
         ) : (
-          <p className="mt-6 max-w-md text-[13px] text-[#e9dccd]">{orders.some((o) => o.ticker !== 'DEPOT' && o.ticker !== 'DCA') ? info?.failed ? 'Les cours n’ont pas pu être lus. Vérifie ta connexion internet, puis reviens sur cette page.' : info ? 'La courbe apparaîtra après 2 jours de cotation.' : 'Lecture des cours…' : 'La courbe apparaîtra avec ton premier achat : ouvre un compte, puis « Nouvel ordre ».'}</p>
+          <p className="mt-6 max-w-md text-[13px] text-[#e9dccd]">{orders.some((o) => o.ticker !== 'DEPOT' && o.ticker !== 'DCA') ? !tickersOf(orders).length ? 'Les fonds de ce contrat ne sont pas cotés en Bourse : sa valeur ne change qu’à chaque relevé importé, voir « Évolution du contrat » plus bas.' : info?.failed ? 'Les cours n’ont pas pu être lus. Vérifie ta connexion internet, puis reviens sur cette page.' : info ? 'La courbe apparaîtra après 2 jours de cotation.' : 'Lecture des cours…' : 'La courbe apparaîtra avec ton premier achat : ouvre un compte, puis « Nouvel ordre ».'}</p>
         )}
       </div>
     </section>

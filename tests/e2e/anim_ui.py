@@ -11,12 +11,12 @@ with sync_playwright() as p:
     ghost_after=lambda js: pg.evaluate("async(js)=>{(0,eval)(js);await new Promise(r=>setTimeout(r,60));return document.querySelectorAll('body > [aria-hidden=true][inert]').length}",js)
     try:
         seed(pg); pg.reload(); pg.wait_for_timeout(1500)
-        nav('Investissements'); pg.get_by_role('tab',name='Performance',exact=True).wait_for(); pg.wait_for_timeout(700)
+        nav('Investissements'); pg.get_by_role('tab',name='Dividendes',exact=True).wait_for(); pg.wait_for_timeout(700)
         # la marque glisse d'un onglet à l'autre
         n=pg.evaluate("""async()=>{const t=document.querySelector('[role=tablist][aria-label=Investissements]');t.querySelectorAll('[role=tab]')[1].click();await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
           const g=document.querySelector('[role=tablist][aria-label=Investissements]'),m=g.querySelector(':scope > i');return m?m.getBoundingClientRect().left-g.querySelector('[aria-selected=true]').getBoundingClientRect().left:null}""")
         res['onglet : la marque part de l’ancien']=n is not None and n<-20
-        pg.wait_for_timeout(500); res['onglet : rien ne reste']=pg.locator('[role=tablist] > i').count()==0 and pg.get_by_role('tab',name='Performance',exact=True).get_attribute('aria-selected')=='true'
+        pg.wait_for_timeout(500); res['onglet : rien ne reste']=pg.locator('[role=tablist] > i').count()==0 and pg.get_by_role('tab',name='Dividendes',exact=True).get_attribute('aria-selected')=='true'
         pg.get_by_role('tab',name='Mes comptes').click(); pg.wait_for_timeout(600)
         # fenêtre de droite, fermée en douceur
         pg.locator('button[title="Ouvrir PEA et ses lignes"]').click(); pg.wait_for_timeout(500)  # un ordre se note dans un compte

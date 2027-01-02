@@ -30,7 +30,7 @@ with sync_playwright() as p:
         ok(f'{name} : un seul clic relit toutes les cartes ({n})', again.count() == 0, str(again.count()))
     tab = lambda page, name: (go(pg, page), pg.get_by_role('tab', name=name).click())
     check('Dividendes', lambda: tab('Investissements', 'Dividendes'), lambda: main.locator('.recharts-bar'))
-    check('Performance', lambda: tab('Investissements', 'Performance'), lambda: main.locator('.recharts-line'))
+    check('Performance', lambda: (go(pg, 'Investissements'), pg.get_by_role('tab', name='Mes comptes').click(), pg.get_by_role('button', name='Performance détaillée').click()), lambda: main.locator('.recharts-line'))
     pg.reload(); check('Mon risque', lambda: tab('Investissements', 'Mon risque'), lambda: main.get_by_text('Ce qui pèse le plus'))
     pg.reload(); check('Secteurs', lambda: go(pg, 'Secteurs'), lambda: main.locator('section'))
     pg.reload(); check('Marché, Semaine', lambda: tab('Marché', 'Semaine'), lambda: main.get_by_label('Tes lignes depuis lundi').locator('li'))

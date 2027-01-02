@@ -19,7 +19,7 @@ import { allowsUsd, cashEur, envFxRate, usdFmt, type FxRate } from '@/fx';
 import { exposureOf, isFund, presetById, presetFor, UNKNOWN } from '@/exposure';
 import { contractPreset, contractSummary, feesOf, isContractKind, OTHER_CONTRACT, presetsFor, type ContractFees } from '@/contracts';
 import { peaStatus, taxedAtSale, yearsSince } from '@/envelopeTax';
-import { fromStatements } from '@/contractApply';
+import { curveOrders } from '@/contractPerf';
 import { lineKind, type LineKind } from '@/exposureLines';
 import { dividendsOf } from '@/returnRate';
 import { DashCard, DashTitle } from '@/components/dashboard/DashCard';
@@ -106,12 +106,13 @@ export default function AccountView(props: AccountProps) {
     if (trimmed && trimmed !== viewEnv.name) set((p) => ({ ...p, brokerEnvelopes: p.brokerEnvelopes.map((en) => (en.id === viewEnv.id ? { ...en, name: trimmed } : en)) }));
     setIsRenamingEnv(false);
   };
+  const rename = () => { setEnvNameDraft(viewEnv.name); setIsRenamingEnv(true); };
   const flagged = envPositions.filter((p) => flagOf(p));
   const mix = { etf: 0, stock: 0, cash: cashEur(viewEnv) };
   for (const p of envPositions) mix[lineKind(holdingOf(p))] += p.value;
   const today = dayGain(envPositions, daily);
   const noQuote = noQuoteToday(envPositions, daily);
-  const heroOrders = fromStatements(state, viewEnv.id) ? [] : state.brokerOrders.filter((o) => o.envelopeId === viewEnv.id);
+  const heroOrders = curveOrders(state).filter((o) => o.envelopeId === viewEnv.id);
   const fiscal = fiscalPill(viewEnv, taxCfg ? taxCfg.flatTax + taxCfg.socialContrib : null);
   const link = 'font-medium text-brand hover:underline';
   return (
@@ -123,7 +124,7 @@ export default function AccountView(props: AccountProps) {
             {isRenamingEnv ? (
               <input autoFocus value={envNameDraft} onChange={(e) => setEnvNameDraft(e.target.value)} onBlur={saveEnvName}
                 onKeyDown={(e) => { if (e.key === 'Enter') saveEnvName(); if (e.key === 'Escape') setIsRenamingEnv(false); }} className="input-base py-1 text-lg" />
-            ) : <h1 className="font-display text-[22px] font-semibold text-ink">{viewEnv.name}</h1>}
+            ) : <h1 onDoubleClick={rename} title="Double-clique pour renommer" className="font-display cursor-text text-[22px] font-semibold text-ink">{viewEnv.name}</h1>}
             {fiscal && <button onClick={() => setShowFees(true)} title={pea ?? fiscal.text} className={`rounded-full border px-2 py-0.5 text-[12px] font-medium ${fiscal.good ? 'border-gain/30 bg-gain/10 text-gain' : 'border-line bg-bg-hover text-ink-muted'}`}>{fiscal.text}</button>}
           </div>
         </div>
@@ -213,7 +214,7 @@ export default function AccountView(props: AccountProps) {
             <button onClick={onShowDca} className={link}>Versements programmés</button>
             <button onClick={onShowHistory} className={link}>Historique des opérations</button>
             {isContractKind(viewEnv.kind) && <button onClick={() => setContractImport(viewEnv.id)} className={link}>Importer un relevé</button>}
-            <button onClick={() => { setEnvNameDraft(viewEnv.name); setIsRenamingEnv(true); }} className={link}>Renommer</button>
+            <button onClick={rename} className={link}>Renommer</button>
             <button onClick={() => setClosing(true)} title="Vend les lignes, sort l’argent et le met où tu veux. Les ventes et les gains restent" className={link}>Fermer ce compte</button>
             <button onClick={() => setEnvToDelete(viewEnv)} className="font-medium text-accent-red hover:underline">Supprimer le compte</button>
           </div>
@@ -222,7 +223,7 @@ export default function AccountView(props: AccountProps) {
 
       <InvestHero label={viewEnv.kind === viewEnv.name ? 'Valeur du compte' : `Valeur du compte (${viewEnv.kind})`}
         total={stocks + cashEur(viewEnv)} pnl={pnl} pnlPct={cost ? (pnl / cost) * 100 : 0} invested={cost} mix={mix}
-        orders={heroOrders} dividends={dividendsOf(heroOrders, [viewEnv], state.dividends, true)} curveLabel={`Performance du ${viewEnv.name}`}
+        envelopes={state.brokerEnvelopes} orders={heroOrders} dividends={dividendsOf(heroOrders, [viewEnv], state.dividends, true)} curveLabel={`Performance du ${viewEnv.name}`}
         boxes={<>
           <HeroBox label="Liquidités" value={money(viewEnv.cash, viewEnv.id, 0)} title="Argent posé sur le compte, pas encore investi">
             {cashPrompt?.envelopeId === viewEnv.id ? <CashForm mode={cashPrompt.mode} currency={viewEnv.currency === 'USD' ? '$' : '€'} onSave={(d) => quickCashAdjust(viewEnv.id, d)} onClose={closeCash} /> : <>

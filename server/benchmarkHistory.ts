@@ -1,6 +1,6 @@
 
 
-import { toYahooSymbol } from "./stockQuotes";
+import { symbolOfIsin, toYahooSymbol } from "./stockQuotes";
 import { askYahoo } from "./yahooAsk";
 import { closesInEur, currencyOf, type DayClose } from "./currency";
 
@@ -31,6 +31,7 @@ const RANGE_MAP: Record<string, string> = {
 
 // The lines of the portfolio, then the index they are compared to.
 const MAX_SERIES = 60;
+const ISIN = /^[A-Z]{2}[A-Z0-9]{9}\d$/;
 const SYMBOL_RE = /^[A-Za-z0-9^.=:_-]{1,20}$/;
 
 function isValidSymbol(s: string): boolean {
@@ -81,7 +82,7 @@ export async function handleBenchmarkHistory(input: unknown): Promise<{ status: 
     // askYahoo keeps the number of readings at once low.
     const fetchResults = await Promise.all(fetches.slice(0, MAX_SERIES).map(async (f) => {
       try {
-        const series = await fetchBenchmark(f.symbol, yahooRange, interval);
+        const series = await fetchBenchmark(ISIN.test(f.key) ? await symbolOfIsin(f.key) : f.symbol, yahooRange, interval);
         return { key: f.key, data: inEur.has(f.key) ? await euros(series) : series.points, error: null as string | null };
       } catch (e) {
         return { key: f.key, data: null, error: e instanceof Error ? e.message : String(e) };

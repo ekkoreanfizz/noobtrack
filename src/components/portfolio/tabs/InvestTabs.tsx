@@ -5,19 +5,18 @@ import type { ComputedPosition } from '@/positions';
 import { isContractKind } from '@/contracts';
 import type { DividendTarget } from '@/components/Dividends';
 import ScopePills, { onlyAccounts } from '@/components/portfolio/tabs/ScopePills';
-import PerformanceTab from '@/components/portfolio/tabs/PerformanceTab';
 import RiskTab from '@/components/portfolio/tabs/RiskTab';
 import DividendsTab from '@/components/portfolio/tabs/DividendsTab';
 
-export type InvestTab = 'comptes' | 'performance' | 'risque' | 'dividendes';
+export type InvestTab = 'comptes' | 'dividendes' | 'risque';
 export const INVEST_TABS: { id: InvestTab; label: string }[] = [
-  { id: 'comptes', label: 'Mes comptes' }, { id: 'performance', label: 'Performance' }, { id: 'risque', label: 'Mon risque' }, { id: 'dividendes', label: 'Dividendes' },
+  { id: 'comptes', label: 'Mes comptes' }, { id: 'dividendes', label: 'Dividendes' }, { id: 'risque', label: 'Mon risque' },
 ];
 
 /** The tabs of Investissements that cut across the accounts, for all of them or one. */
-export default function InvestTabs({ tab, state, set, onOpenLine, onAddDividend, onImport, onTab }: {
+export default function InvestTabs({ tab, state, set, onOpenLine, onAddDividend }: {
   tab: Exclude<InvestTab, 'comptes'>; state: AppState; set: (fn: (p: AppState) => AppState) => void;
-  onOpenLine: (p: ComputedPosition) => void; onAddDividend: (t: DividendTarget) => void; onImport: (envelopeId: string) => void; onTab: (t: InvestTab) => void;
+  onOpenLine: (p: ComputedPosition) => void; onAddDividend: (t: DividendTarget) => void;
 }) {
   const [asked, setAsked] = useState('all');
   // Assurance vie and PER reinvest their dividends themselves: nothing to show for them there.
@@ -28,7 +27,6 @@ export default function InvestTabs({ tab, state, set, onOpenLine, onAddDividend,
   return (
     <>
       <ScopePills envs={envs.filter(isOpen)} value={scope} onChange={setAsked} />
-      {tab === 'performance' && <PerformanceTab key={scope} state={scoped} onImport={onImport} onDividends={() => onTab('dividendes')} onOpenLine={onOpenLine} />}
       {tab === 'risque' && <RiskTab key={scope} state={scoped} onOpenLine={onOpenLine} />}
       {tab === 'dividendes' && <DividendsTab key={scope} state={scoped} set={set} onOpenLine={onOpenLine} onAdd={onAddDividend} />}
     </>

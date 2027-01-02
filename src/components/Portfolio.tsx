@@ -4,7 +4,7 @@ import LineSheet from '@/components/portfolio/LineSheet';
 import SplitNotice from '@/components/portfolio/SplitNotice';
 import MissingQuotes from '@/components/MissingQuotes';
 import { offerUndo } from '@/undo';
-import { isOpen } from '@/closeAccount';
+import { isOpen, renameAccount } from '@/closeAccount';
 import ClosedAccounts from '@/components/portfolio/ClosedAccounts';
 import { accountEmptied, deleteAccount } from '@/closedAccounts';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -21,7 +21,7 @@ import InvestHero, { HeroBox } from '@/components/portfolio/InvestHero';
 import { DASH_FRAME } from '@/components/dashboard/DashCard';
 import { lineKind } from '@/exposureLines';
 import { dividendsOf } from '@/returnRate';
-import { fromStatements } from '@/contractApply';
+import { curveOrders, hasCurve } from '@/contractPerf';
 import InPlace from '@/components/InPlace';
 import History from '@/components/portfolio/History';
 import Breakdowns from '@/components/portfolio/Breakdowns';
@@ -74,6 +74,8 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
   const [refreshing, setRefreshing] = useState(false);
   const [refreshStatus, setRefreshStatus] = useState<{ ok: number; fail: number; missing: string[]; at: number } | null>(null);
   const [showAddOrderInEnv, setShowAddOrderInEnv] = useState(false);
+  // An order opened from an account goes there; only the menu's « Un achat ou une vente » has to ask.
+  const [askAccount, setAskAccount] = useState(false);
   const [priceFetch, setPriceFetch] = useState<{ loading: boolean; status: string | null; ok: boolean }>({ loading: false, status: null, ok: false });
   const [envToDelete, setEnvToDelete] = useState<BrokerEnvelope | null>(null);
   const [showCashPrompt, setShowCashPrompt] = useState<{ envelopeId: string; mode: 'deposit' | 'withdraw' } | null>(null);
@@ -179,7 +181,8 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
       const env = state.brokerEnvelopes.find(isOpen);
       if (!env) { setShowAddEnv(true); return; }
       setSelectedEnvId(env.id);
-      setOrderForm((f) => ({ ...f, envelopeId: env.id, side: 'buy', ticker: '', name: '', isin: '', qty: '', price: '', fees: '', ttf: '' }));
+      setOrderForm((f) => ({ ...f, envelopeId: env.id, side: 'buy', ticker: '', name: '', isin: '', qty: '', price: '', fees: '', ttf: '', etfFree: null }));
+      setAskAccount(state.brokerEnvelopes.filter(isOpen).length > 1);
       setOrderDraft({ type: 'Action', sector: '', country: '' });
       setOrderError(null);
       setShowAddOrderInEnv(true);
@@ -233,11 +236,12 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
   /** Opens the order panel, empty or pre-filled from a line (Acheter / Vendre). */
   const openOrder = (envId: string, side: OrderSide = 'buy', from?: ComputedPosition) => {
     const h = from ? holdingOf(from) : undefined;
-    setOrderForm({ ...orderForm, envelopeId: envId, side, ticker: from?.ticker ?? '', name: from?.name ?? '', isin: from?.isin ?? h?.isin ?? '', qty: '', price: from ? String(from.currency === 'USD' && from.priceCcy ? from.priceCcy : from.price) : '', fees: '', autoFees: true, autoTtf: true, ttf: '', sectors: [], regions: [], sectorInput: '', regionInput: '', isBoursoEtf: false, brokerId: '', initial: false, currency: from?.currency === 'USD' ? 'USD' : 'EUR', fxRate: '' });
+    setOrderForm({ ...orderForm, envelopeId: envId, side, ticker: from?.ticker ?? '', name: from?.name ?? '', isin: from?.isin ?? h?.isin ?? '', qty: '', price: from ? String(from.currency === 'USD' && from.priceCcy ? from.priceCcy : from.price) : '', fees: '', autoFees: true, autoTtf: true, ttf: '', sectors: [], regions: [], sectorInput: '', regionInput: '', etfFree: null, brokerId: '', initial: false, currency: from?.currency === 'USD' ? 'USD' : 'EUR', fxRate: '' });
     setOrderDraft(h ? draftOf(h) : { type: 'Action', sector: '', country: '' });
     setOrderError(null);
     setPriceFetch({ loading: false, status: null, ok: false });
     setShowManualTicker(false);
+    setAskAccount(false);
     setShowAddOrderInEnv(true);
   };
 
@@ -248,9 +252,9 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
   for (const p of held) mixAll[lineKind(holdingOf(p))] += p.value;
   const todayAll = dayGain(held, daily);
   const noQuote = noQuoteToday(held, daily);
-  const heroOrders = state.brokerOrders.filter((o) => !fromStatements(state, o.envelopeId));
-  // Accounts read from statements have no dated orders: their lines are not in the curve.
-  const leftOut = state.brokerEnvelopes.filter((e) => fromStatements(state, e.id) && envPositionsOf(e.id).length > 0).map((e) => e.name);
+  // An account read from statements comes in at its first statement; one without any listed fund has no curve.
+  const heroOrders = useMemo(() => curveOrders(state), [state]);
+  const leftOut = state.brokerEnvelopes.filter((e) => isOpen(e) && envPositionsOf(e.id).length > 0 && !hasCurve(state, e)).map((e) => e.name);
   const fxOf = (id: string) => { const e = state.brokerEnvelopes.find((x) => x.id === id); return e?.currency === 'USD' && e.fxRate ? e.fxRate : 1; };
   const divYear = (state.dividends ?? []).filter((d) => d.date.startsWith(String(new Date().getFullYear()))).reduce((s, d) => s + d.amount / fxOf(d.envelopeId), 0);
 
@@ -279,7 +283,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
           {shownTab === 'comptes' && <SplitNotice state={state} set={set} />}
           {shownTab === 'comptes' && state.brokerEnvelopes.length > 0 && (
             <InvestHero label={`Investissements · ${plural(state.brokerEnvelopes.filter(isOpen).length, 'compte')}`} total={totals.totalValue} pnl={totals.pnl} pnlPct={totals.pnlPct} invested={totals.stocksCost}
-              mix={mixAll} orders={heroOrders} dividends={dividendsOf(heroOrders, state.brokerEnvelopes, state.dividends, true)} curveLabel="Performance" leftOut={leftOut}
+              mix={mixAll} orders={heroOrders} dividends={dividendsOf(heroOrders, state.brokerEnvelopes, state.dividends, true)} envelopes={state.brokerEnvelopes} curveLabel="Performance" leftOut={leftOut}
               boxes={<>
                 <HeroBox label={sessionWord(daily)} value={todayAll ? `${todayAll.eur >= 0 ? '+' : '−'}${eur0(Math.abs(todayAll.eur))}` : '—'} tone={todayAll ? (todayAll.eur >= 0 ? 'up' : 'down') : undefined}
                   title={`Variation depuis la clôture de la veille, sur les lignes qui ont un cours du jour.${noQuoteText(noQuote)}`}>{todayAll ? `${todayAll.pct >= 0 ? '+' : '−'}${fr(Math.abs(todayAll.pct), 2)}\u00a0% ${noQuote.length ? `· ${plural(noQuote.length, 'ligne')} sans cours du jour` : 'sur tes lignes'}` : 'cours pas encore lus'}</HeroBox>
@@ -310,15 +314,15 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
         </section>
       )}
 
-      {shownTab !== 'comptes' && <InvestTabs tab={shownTab} state={state} set={set} onTab={setTab} onOpenLine={setSheetOf} onAddDividend={setDividendFor} onImport={setContractImport} />}
+      {shownTab !== 'comptes' && <InvestTabs tab={shownTab} state={state} set={set} onOpenLine={setSheetOf} onAddDividend={setDividendFor} />}
       {sheetOf && <LineSheet state={state} set={set} position={sheetOf} accountName={envOf(sheetOf.envelopeId)?.name ?? ''} onClose={() => setSheetOf(null)}
         onOrder={(side) => { const p = sheetOf; setSheetOf(null); openOrder(p.envelopeId, side, p); }} />}
 
       {/* Pays, secteurs (et, masquées par défaut, les autres cartes : composition, dividendes, frais…) */}
-      {shownTab === 'comptes' && <><Breakdowns state={state} set={set} view={view} viewEnv={viewEnv} positions={positions} scopePositions={scopePositions} scopeCash={scopeCash} holdingOf={holdingOf} envOf={envOf}
+      {shownTab === 'comptes' && <><Breakdowns state={state} set={set} onOpenLine={setSheetOf} onDividends={() => setTab('dividendes')} view={view} viewEnv={viewEnv} positions={positions} scopePositions={scopePositions} scopeCash={scopeCash} holdingOf={holdingOf} envOf={envOf}
         onAddDividend={() => setDividendFor({ envelopeId: '', ticker: '', name: '' })} onImportStatement={(id) => setContractImport(id)} sectorsHidden={custom.layout.hidden.includes('secteurs')}
         accounts={view === 'all' && state.brokerEnvelopes.length > 0 ? <EnvelopesCard envs={state.brokerEnvelopes.filter(isOpen)} positionsOf={envPositionsOf} holdingOf={holdingOf} cashEur={cashEur} daily={daily}
-          onOpen={setSelectedEnvId} onAdd={() => setShowAddEnv(true)}><ClosedAccounts state={state} set={set} /></EnvelopesCard> : undefined} />
+          onOpen={setSelectedEnvId} onRename={(id, name) => set((p) => renameAccount(p, id, name))} onAdd={() => setShowAddEnv(true)}><ClosedAccounts state={state} set={set} /></EnvelopesCard> : undefined} />
       <CustomBar labels={view === 'all' ? OVERVIEW_LABELS : LABELS} /></>}
 
       <Modal side open={panel === 'versements'} onClose={() => setPanel(null)} title={view === 'all' ? 'Versements programmés' : `Versements programmés · ${viewEnv?.name ?? ''}`} maxWidth="max-w-3xl">
@@ -363,7 +367,7 @@ export default function Portfolio({ state, set }: { state: AppState; set: (fn: (
 
       {/* Delete DCA confirmation */}
       {/* Panneau « Nouvel ordre » (à droite) */}
-      <OrderPanel order={order} state={state} set={set} positions={positions} scopePositions={scopePositions} envOf={envOf}
+      <OrderPanel askAccount={askAccount} order={order} state={state} set={set} positions={positions} scopePositions={scopePositions} envOf={envOf}
         showAddOrderInEnv={showAddOrderInEnv} setShowAddOrderInEnv={setShowAddOrderInEnv} priceFetch={priceFetch} showManualTicker={showManualTicker} setShowManualTicker={setShowManualTicker}
         dividendFor={dividendFor} setDividendFor={setDividendFor} contractImport={contractImport} setContractImport={setContractImport} />
       {soldId && <SaleRecap state={state} saleId={soldId} onClose={() => setSoldId(null)} />}

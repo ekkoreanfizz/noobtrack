@@ -9,6 +9,7 @@ import TickerSearch from '@/components/TickerSearch';
 import { TTF_RATE, TTF_YEAR, isTtfSubject } from '@/data/ttf2026';
 import { contractPreset } from '@/contracts';
 import { countryFromIsin, countryFromTicker, draftOf, isFund, presetById, presetFor, sectorFromYahoo } from '@/exposure';
+import { FREE_ETF } from '@/fees';
 import { envFxRate, fxDateFr, usdFmt } from '@/fx';
 import { eur, eur0, fr, plural, qty } from '@/format';
 import { taxedAtSale } from '@/envelopeTax';
@@ -16,6 +17,8 @@ import type { useOrderForm } from '@/components/portfolio/useOrderForm';
 
 type Setter<T> = (v: T) => void;
 export interface PanelProps {
+  /** True when the panel was not opened from an account. */
+  askAccount: boolean;
   order: ReturnType<typeof useOrderForm>;
   state: AppState; set: (fn: (p: AppState) => AppState) => void;
   positions: ComputedPosition[]; scopePositions: ComputedPosition[];
@@ -28,9 +31,9 @@ export interface PanelProps {
 }
 /** The "Nouvel ordre" side panel (and the windows it opens): a buy or a sale. */
 export default function OrderPanel(props: PanelProps) {
-  const { order, state, set, positions, scopePositions, envOf, showAddOrderInEnv, setShowAddOrderInEnv, priceFetch, showManualTicker, setShowManualTicker,
+  const { askAccount, order, state, set, positions, scopePositions, envOf, showAddOrderInEnv, setShowAddOrderInEnv, priceFetch, showManualTicker, setShowManualTicker,
     dividendFor, setDividendFor, contractImport, setContractImport } = props;
-  const { orderDraft, setOrderDraft, editExposure, setEditExposure, orderForm, setOrderForm, orderError, setOrderError, fx, computeAutoFees, computeAutoTtf, orderEnv, orderUsd, orderFx, toEur, submitOrder, taxUnknown } = order;
+  const { orderDraft, setOrderDraft, editExposure, setEditExposure, orderForm, setOrderForm, orderError, setOrderError, fx, computeAutoFees, computeAutoTtf, etfOffer, orderEnv, orderUsd, orderFx, toEur, submitOrder, taxUnknown } = order;
   return (
     <>
       {/* Panneau « Nouvel ordre » (à droite) */}
@@ -43,7 +46,8 @@ export default function OrderPanel(props: PanelProps) {
         const m = (vEur: number) => (orderUsd ? usdFmt(vEur * k) : eur(vEur));
         const brokerId = orderForm.brokerId || orderEnv.brokerId;
         const initial = orderForm.initial && orderForm.side === 'buy';
-        const fees = initial ? 0 : orderForm.autoFees ? computeAutoFees(q, price, brokerId, orderForm.isBoursoEtf, orderEnv.kind, orderEnv, state.holdings.find((h) => h.ticker === orderForm.ticker.trim().toUpperCase() && h.envelopeId === orderEnv.id)?.type ?? orderDraft.type) : (Number(orderForm.fees) || 0) / k;
+        const offer = etfOffer(q, price, orderEnv, brokerId);
+        const fees = initial ? 0 : orderForm.autoFees ? computeAutoFees(q, price, brokerId, !!offer?.on, orderEnv.kind, orderEnv, state.holdings.find((h) => h.ticker === orderForm.ticker.trim().toUpperCase() && h.envelopeId === orderEnv.id)?.type ?? orderDraft.type) : (Number(orderForm.fees) || 0) / k;
         const ttf = !initial && orderForm.side === 'buy' ? (orderForm.autoTtf ? computeAutoTtf(q, price, brokerId, orderForm.side, orderForm.isin) : (Number(orderForm.ttf) || 0) / k) : 0;
         const gross = q * price;
         const total = orderForm.side === 'buy' ? gross + fees + ttf : gross - fees;
@@ -60,7 +64,7 @@ export default function OrderPanel(props: PanelProps) {
         const profile = brokerId ? state.brokerFeeProfiles[brokerId] : undefined;
         const close = () => { setShowAddOrderInEnv(false); setOrderError(null); };
         return (
-          <Modal side open label="Nouvel ordre" onClose={close} title={initial ? 'Ligne déjà détenue' : held ? (orderForm.side === 'buy' ? 'Acheter' : 'Vendre') : 'Nouvel ordre'} maxWidth="max-w-[480px]">
+          <Modal side open label="Nouvel ordre" onClose={close} title={`${initial ? 'Ligne déjà détenue' : held ? (orderForm.side === 'buy' ? 'Acheter' : 'Vendre') : 'Nouvel ordre'}${askAccount ? '' : ` · ${orderEnv.name}`}`} maxWidth="max-w-[480px]">
               <div className="flex flex-col gap-4">
                 <div role="radiogroup" aria-label="Type de saisie" className="grid grid-cols-2 gap-1 rounded-xl border border-line p-1 text-sm">
                   {([false, true] as const).map((v) => (
@@ -76,8 +80,8 @@ export default function OrderPanel(props: PanelProps) {
                   ))}
                 </div>}
 
-                <div className="grid grid-cols-[minmax(0,1fr)_150px] gap-3">
-                  <label className="block"><span className="mb-2 block text-[12.5px] text-ink-muted">Compte</span>
+                <div className={`grid gap-3 ${askAccount ? 'grid-cols-[minmax(0,1fr)_150px]' : ''}`}>
+                  {askAccount && <label className="block"><span className="mb-2 block text-[12.5px] text-ink-muted">Compte</span>
                     <select value={orderEnv.id} onChange={(e) => {
                       const next = state.brokerEnvelopes.find((x) => x.id === e.target.value);
                       // Moving between a euro and a dollar account: the typed price follows the account's currency.
@@ -89,7 +93,7 @@ export default function OrderPanel(props: PanelProps) {
                       setOrderForm({ ...orderForm, envelopeId: e.target.value, price: conv, fxRate: '' });
                     }} className="input-base w-full">
                       {state.brokerEnvelopes.filter(isOpen).map((e) => <option key={e.id} value={e.id}>{e.name} · {e.currency === 'USD' ? usdFmt(e.cash, 0) : eur0(e.cash)} disponibles</option>)}
-                    </select></label>
+                    </select></label>}
                   <label className="block"><span className="mb-2 block text-[12.5px] text-ink-muted">Date</span>
                     <input type="date" value={orderForm.date} onChange={(e) => setOrderForm({ ...orderForm, date: e.target.value })} className="input-base w-full" /></label>
                 </div>
@@ -197,6 +201,10 @@ export default function OrderPanel(props: PanelProps) {
                     <span className="text-ink-muted">Frais {orderEnv.contract ? (contractPreset(orderEnv.contract.presetId)?.name ?? 'du contrat') : (profile?.name ?? '')} <button onClick={() => setOrderForm({ ...orderForm, autoFees: !orderForm.autoFees, fees: orderForm.autoFees ? (fees * k).toFixed(2) : orderForm.fees })} className="font-medium text-brand hover:underline">{orderForm.autoFees ? 'modifier' : 'auto'}</button></span>
                     {orderForm.autoFees ? <span className="text-ink">{m(fees)}</span> : <DecimalInput step="0.01" value={orderForm.fees} onChange={(e) => setOrderForm({ ...orderForm, fees: e.target.value })} aria-label="Frais" className="input-base w-24 py-1 text-right" />}
                   </div>
+                  {offer && orderForm.autoFees && (
+                    <label className="-mt-1 flex items-center gap-2 text-ink-muted" title={`Les ETF de la liste Boursomarkets n’ont pas de courtage à l’achat : ceux d’Amundi depuis le 5 octobre 2026, dès ${FREE_ETF.min} €. La vente reste payante. En cas de doute, regarde ton avis d’opéré.`}>
+                      <input type="checkbox" checked={offer.on} onChange={(e) => setOrderForm({ ...orderForm, etfFree: e.target.checked })} className="h-4 w-4 accent-brand" />ETF sans frais de courtage</label>
+                  )}
                   {orderForm.side === 'buy' && (
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-ink-muted">TTF {fr(TTF_RATE, 1)}&nbsp;% · {!orderForm.isin.trim() ? 'ISIN inconnu' : isTtfSubject(orderForm.isin) ? `soumis en ${TTF_YEAR}` : `non soumis en ${TTF_YEAR}`}{' '}
