@@ -29,7 +29,7 @@ globalThis.fetch=async(u,o={})=>{u=String(u);if(!u.startsWith('https://api.enabl
  if(p.pathname==='/auth'){fs.writeFileSync(D+'/demande.json',JSON.stringify(b));return say({url:'https://tilisy.enablebanking.com/welcome?x=1'});}
  if(p.pathname==='/sessions')return b.code==='bon'?say({session_id:c.randomUUID(),access:{valid_until:JSON.parse(fs.readFileSync(D+'/demande.json')).access.valid_until},accounts:[{uid:'11111111-1111-4111-8111-111111111111',identification_hash:'courant',cash_account_type:'CACC',currency:'EUR',account_id:{iban:'FR7600000000000000000001234'}},{uid:'22222222-2222-4222-8222-222222222222',identification_hash:'livret',cash_account_type:'SVGS',currency:'EUR',account_id:{}}]}):say({error:'WRONG_AUTHORIZATION_CODE'},422);
  if(p.pathname.endsWith('/transactions')){if(mode==='fini')return say({error:'EXPIRED_SESSION'},401);
-  const one=[op(3,'12.50','CARTE 01/01/27 BOULANGERIE TEST CB*1234'),op(2,'31.40','CARTE 02/01/27 CARREFOUR TEST CB*1234')],two=[op(1,'1500.00','VIR SALAIRE EXEMPLE SA','BOOK','CRDT'),op(0,'5.00','CARTE EN ATTENTE','PDNG')];
+  const one=[op(3,'12.50','CARTE 01/01/27 BOULANGERIE TEST CB*1234'),op(2,'31.40','CARTE 02/01/27 CARREFOUR TEST CB*1234')],two=[op(3,'1500.00','VIR SALAIRE EXEMPLE SA','BOOK','CRDT'),op(0,'5.00','CARTE EN ATTENTE','PDNG')];
   return p.searchParams.get('continuation_key')?say({transactions:mode==='plus'?[...two,op(0,'8.00','CARTE 03/01/27 CINEMA TEST CB*1234')]:two}):say({transactions:one,continuation_key:'suite'});}
  if(m==='DELETE')return say({message:'OK'});
  return say({error:'WRONG_REQUEST_PARAMETERS'},400)};""" % (json.dumps(DIR), json.dumps(APP)))
