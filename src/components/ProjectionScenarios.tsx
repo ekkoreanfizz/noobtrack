@@ -3,18 +3,18 @@ import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YA
 import { eur0, fr } from '@/format';
 import { useChartColors } from '@/theme';
 import { chartTip } from '@/components/ChartTip';
-import { realRate, SCENARIOS, type ScenarioKey } from '@/retirement';
-import { project } from '@/components/Projection';
+import { SCENARIOS, type ScenarioKey } from '@/retirement';
+import { projectSplit, type Split } from '@/components/Projection';
 
 const plain = (v: number) => String(+v.toFixed(2)).replace('.', ',');
 
-/** Three rates side by side: the same start and payments, a careful, a middle and a favourable return. */
-export default function ProjectionScenarios({ start, monthly, years, rates, setRate, age, inflation }: {
-  start: number; monthly: number; years: number; rates: Record<ScenarioKey, number>; setRate: (k: ScenarioKey, v: string) => void; age: number | null; inflation: number;
+/** Three rates side by side: the same start and payments (the savings accounts keep their rate), a careful, a middle and a favourable return. */
+export default function ProjectionScenarios({ parts, years, rates, setRate, age, inflation }: {
+  parts: Split; years: number; rates: Record<ScenarioKey, number>; setRate: (k: ScenarioKey, v: string) => void; age: number | null; inflation: number;
 }) {
   const colors = useChartColors();
   const [typed, setTyped] = useState<Partial<Record<ScenarioKey, string>>>({});
-  const runs = useMemo(() => SCENARIOS.map((s) => project(start, monthly, realRate(rates[s.key], inflation), years)), [start, monthly, rates, years, inflation]);
+  const runs = useMemo(() => SCENARIOS.map((s) => projectSplit(parts, rates[s.key], inflation, years)), [parts, rates, years, inflation]);
   const label = (y: number) => (age !== null ? `${age + y} ans` : y === 0 ? 'Auj.' : `${y} an${y > 1 ? 's' : ''}`);
   const rows = runs[0].map((d, i) => ({ an: label(d.year), verse: Math.round(d.paid), low: Math.round(runs[0][i].value), mid: Math.round(runs[1][i].value), high: Math.round(runs[2][i].value) }));
   const paid = runs[0][runs[0].length - 1].paid;

@@ -10,10 +10,10 @@ import { closedFor, easter, nextClosed } from '@/marketDays';
 import { briefRows, buildBrief, versus } from '@/brief';
 import { dividendsOf, rateOfReturn } from '@/returnRate';
 import { dailyPerformance } from '@/dailyPerformance';
-import { assumptions, project, realRate, retirementAccounts, retirementOf, savedParts, withRate } from '@/retirement';
+import { assumptions, project, realRate, retirementAccounts, retirementOf, savedParts, savingsSplit, withRate } from '@/retirement';
 import { lengthText, prepayOf } from '@/prepay';
 import { loansOf as loansIn } from '@/loans';
-import { project as projection } from '@/components/Projection';
+import { project as projection, projectSplit } from '@/components/Projection';
 import { estateOf, insuredTax, scaleTax, HEIRS } from '@/estate';
 import { cleanPlan, messagesOf } from '../../server/evening';
 import { frNumber, zoneDay } from '../../server/zoneDay';
@@ -86,6 +86,9 @@ const livretOnly = { ...picks, retirement: { ...picks.retirement, leaveAge: 42, 
 eq('retraite : livrets seuls, le montant du mois garde leur taux', Math.round(retirementOf(livretOnly, today)!.capital), Math.round(project(12000, 200, 10, 1.7, 2, 25).capital));
 eq('retraite : livrets seuls, le taux des placements ne change rien', retirementOf({ ...livretOnly, retirement: { ...livretOnly.retirement, rate: 12, ratesV: 2 } }, today)!.capital, retirementOf(livretOnly, today)!.capital);
 eq('retraite : livret encore vide, son taux quand même', savedParts({ ...livretOnly, savingsAccounts: [{ ...base.savingsAccounts[0], balance: 0 }] }).livretRate, 1.7);
+const split = savingsSplit({ ...picks, budgetSavings: [{ id: 'a', name: 'Livret', amount: 50, target: 'savings:s' }, { id: 'b', name: 'PEA', amount: 150, target: 'broker:e' }, { id: 'c', name: 'Autre', amount: 20 }] }, 11);
+eq('projection : livrets et placements séparés, versements selon leur compte', [split.livrets, split.livretMonthly, split.invested, split.monthly], [12000, 50, 8000, 170]);
+eq('projection : chaque part à son taux', Math.round(projectSplit(split, 6, 2, 10)[10].value), Math.round(project(12000, 50, 10, 1.7, 2, 25).capital + project(8000, 170, 10, 6, 2, 25).capital));
 eq('retraite : rien sans la pension', retirementOf({ ...base, retirement: { age: 32, ageYear: 2026, leaveAge: 64 } }, today), null);
 eq('retraite : l’âge suit les années', retirementOf({ ...base, retirement: { age: 32, ageYear: 2025, leaveAge: 64, pension: 0 } }, today)?.years, 31);
 // Rembourser en avance : chiffres refaits à part (script Python) pour 150 000 € à 3,6 %, 950 € par mois.

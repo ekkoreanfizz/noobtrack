@@ -33,8 +33,9 @@ export interface Retirement {
 }
 
 export const ageNow = (p: RetirementPlan | undefined, year: number) => (p?.age ? p.age + (year - (p.ageYear ?? year)) : undefined);
-/** What is already put aside: savings accounts, investments and employee savings (not the home, nor the objects). */
-export function savedSoFar(state: AppState) { const t = wealthTotals(state); return t.savingsTotal + t.investmentsTotal + t.employeeSavingsTotal; }
+/** What the savings accounts earn together: the average of theirs, on what earns interest (of their rates while they are empty). */
+const livretRateOf = (own: AppState['savingsAccounts'], t: { savingsTotal: number; savingsInterest: number }) =>
+  (t.savingsTotal > 0 ? (t.savingsInterest / t.savingsTotal) * 100 : own.length ? own.reduce((s, a) => s + a.rate, 0) / own.length : 0);
 /** Only these accounts are left: what they hold is then worked out as everywhere else. */
 function only(state: AppState, ids: Set<string>): AppState {
   const kept = <T extends { envelopeId?: string }>(list: T[] | undefined) => (list ?? []).filter((x) => ids.has(`broker:${x.envelopeId}`));
@@ -60,8 +61,14 @@ export function retirementAccounts(state: AppState) {
 export function savedParts(state: AppState) {
   const ids = new Set(retirementAccounts(state).filter((a) => a.on).map((a) => a.id)), kept = only(state, ids), own = kept.savingsAccounts;
   const t = wealthTotals(kept), livrets = t.savingsTotal;
-  const livretRate = livrets > 0 ? (t.savingsInterest / livrets) * 100 : own.length ? own.reduce((s, a) => s + a.rate, 0) / own.length : 0;
-  return { livrets, livretRate, invested: t.investmentsTotal + t.employeeSavingsTotal, onlyLivrets: own.length > 0 && own.length === ids.size };
+  return { livrets, livretRate: livretRateOf(own, t), invested: t.investmentsTotal + t.employeeSavingsTotal, onlyLivrets: own.length > 0 && own.length === ids.size };
+}
+/** All the savings in two parts, for the card Projection: what sits on savings accounts, and what the budget sends there, keeps their rate. */
+export function savingsSplit(state: AppState, month: number) {
+  const t = wealthTotals(state), ids = new Set(state.savingsAccounts.map((a) => `savings:${a.id}`)), all = plannedMonthly(state, month), invested = t.investmentsTotal + t.employeeSavingsTotal;
+  // Nothing but savings accounts: what has no account named goes there too.
+  const toLivrets = (getMonthData(state, month).budgetSavings ?? []).reduce((s, x) => s + ((x.target ? ids.has(x.target) : invested === 0 && ids.size > 0) ? x.amount || 0 : 0), 0);
+  return { livrets: t.savingsTotal, livretRate: livretRateOf(state.savingsAccounts, t), livretMonthly: toLivrets, invested, monthly: all - toLivrets };
 }
 export const plannedMonthly = (state: AppState, month: number) => (getMonthData(state, month).budgetSavings ?? []).reduce((s, x) => s + (x.amount || 0), 0);
 
