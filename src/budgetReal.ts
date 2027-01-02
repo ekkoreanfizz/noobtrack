@@ -71,7 +71,10 @@ export function answerSent(state: AppState, label: string, category: string): Ap
 /** « C’est un revenu »: every transfer received from that payee counts as income, and the next statements too. */
 export function countAsIncome(state: AppState, op: RealOp): AppState {
   const key = merchantKey(op.label);
+  // Wins over what was chosen before for the money received from that payee.
+  const rules = { ...(state.merchantRules ?? {}) };
+  delete rules[`${key}+`];
   return { ...state,
     realOps: (state.realOps ?? []).map((o) => (o.amount > 0 && o.category === TRANSFER && merchantKey(o.label) === key ? { ...o, category: INCOME } : o)),
-    merchantRules: { ...(state.merchantRules ?? {}), [key]: INCOME } };
+    merchantRules: { ...rules, [key]: INCOME } };
 }

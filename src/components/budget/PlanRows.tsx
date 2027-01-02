@@ -2,6 +2,7 @@ import GlideBox from '@/components/GlideBox';
 import { Children, isValidElement, useEffect, useState } from 'react';
 import { Lock } from 'lucide-react';
 import { eur } from '@/format';
+import { shownCategory } from '@/budgetCategories';
 import { RowMenu } from '@/components/ui';
 import { DASH_FRAME } from '@/components/dashboard/DashCard';
 
@@ -48,7 +49,7 @@ export function CategorySelect({ value, options, onChange, onCreate }: { value: 
   }
   return (
     <select aria-label="Catégorie" value={value} onChange={(e) => (e.target.value === NEW_CATEGORY ? setDraft('') : onChange(e.target.value))} className={selectCls}>
-      {list.map((c) => <option key={c} value={c}>{c.replace(/^Autre (Fixe|Variable)$/, 'Autre')}</option>)}
+      {list.map((c) => <option key={c} value={c}>{shownCategory(c)}</option>)}
       <option value={NEW_CATEGORY}>+ Nouvelle catégorie…</option>
     </select>
   );

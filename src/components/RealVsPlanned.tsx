@@ -3,13 +3,14 @@ import { useState } from 'react';
 import type { AppState, BudgetExpense, RealOp } from '@/types';
 import { eur, isoLocal } from '@/format';
 import { RowMenu } from '@/components/ui';
-import { INCOME, TRANSFER, UNSORTED, merchantKey } from '@/statementImport';
+import { INCOME, TRANSFER, UNSORTED } from '@/statementImport';
 import TipLines, { byLabel } from '@/components/TipLines';
 import { answerSent, sentToAsk } from '@/budgetReal';
 import { spotIn, type BubbleSpot } from '@/components/LinesBubble';
 import SpendRows from '@/components/budget/SpendRows';
-import { catName, usualSpent } from '@/budgetGoals';
-import { opCategories } from '@/components/StatementImport';
+import { usualSpent } from '@/budgetGoals';
+import { follows, ruleFor, shownCategory, spendCategories } from '@/budgetCategories';
+import OpCategoryOptions from '@/components/budget/OpCategoryOptions';
 
 const dateFr = (iso: string) => iso.split('-').reverse().join('/');
 
@@ -36,23 +37,22 @@ export default function RealVsPlanned({ state, set, ym, planned, onImport, onGoa
     return (state.realOps ?? []).filter((o) => `${o.label} ${o.raw} ${o.category} ${dateFr(o.date)}`.toLowerCase().includes(t)
       || (/^\d+(\.\d+)?$/.test(n) && Math.abs(o.amount).toFixed(2).includes(n))).sort((a, b) => b.date.localeCompare(a.date));
   })();
-  const cats = opCategories(state);
   const ask = sentToAsk(state, ym);
 
   const real = new Map<string, number>();
   for (const o of ops) if (o.category !== INCOME && o.category !== TRANSFER) real.set(o.category, (real.get(o.category) ?? 0) - o.amount);
   const plan = new Map<string, number>();
-  for (const e of planned) if (e.amount > 0) plan.set(catName(e.category), (plan.get(catName(e.category)) ?? 0) + e.amount);
+  for (const e of planned) if (e.amount > 0) plan.set(shownCategory(e.category), (plan.get(shownCategory(e.category)) ?? 0) + e.amount);
   const rows = [...new Set([...plan.keys(), ...real.keys()])]
-    .map((c) => ({ c, p: plan.get(c) ?? 0, r: real.get(c) ?? 0, goal: planned.some((e) => e.kind === 'courante' && e.amount > 0 && catName(e.category) === c) }))
+    .map((c) => ({ c, p: plan.get(c) ?? 0, r: real.get(c) ?? 0, goal: planned.some((e) => e.kind === 'courante' && e.amount > 0 && shownCategory(e.category) === c) }))
     .filter((x) => x.p > 0.005 || Math.abs(x.r) > 0.005)
     .sort((a, b) => (a.c === UNSORTED ? 1 : b.c === UNSORTED ? -1 : b.r - a.r));
   const name = new Date(`${ym}-15T12:00:00`).toLocaleDateString('fr-FR', { month: 'long' });
 
   const setCat = (o: RealOp, category: string) => set((p) => ({
     ...p,
-    realOps: (p.realOps ?? []).map((x) => (merchantKey(x.label) === merchantKey(o.label) && x.date.startsWith(ym) ? { ...x, category } : x)),
-    merchantRules: { ...(p.merchantRules ?? {}), [merchantKey(o.label)]: category },
+    realOps: (p.realOps ?? []).map((x) => (x.date.startsWith(ym) && follows(x, o, category) ? { ...x, category } : x)),
+    merchantRules: { ...(p.merchantRules ?? {}), ...ruleFor(o, category) },
   }));
   const remove = (o: RealOp) => set((p) => ({ ...p, realOps: (p.realOps ?? []).filter((x) => x.id !== o.id) }));
 
@@ -71,7 +71,7 @@ export default function RealVsPlanned({ state, set, ym, planned, onImport, onGoa
               <span className="num min-w-0 flex-1 text-ink">{ask.count > 1 ? `${ask.count} virements envoyés` : 'Virement envoyé'} à <b className="font-medium">{ask.label}</b>, {eur(ask.amount)} : c’est une dépense, comme un loyer ?</span>
               <select aria-label="Oui, c’est une dépense" value="" onChange={(e) => { const c = e.target.value; set((p) => answerSent(p, ask.label, c)); }} className="rounded-md border border-line bg-bg-input px-2 py-1 text-[12.5px] text-ink">
                 <option value="" disabled>Oui, la ranger dans…</option>
-                {cats.filter((c) => ![INCOME, TRANSFER, UNSORTED].includes(c)).map((c) => <option key={c} value={c}>{c}</option>)}
+                {spendCategories(state).map((c) => <option key={c} value={c}>{c}</option>)}
               </select>
               <button type="button" onClick={() => set((p) => answerSent(p, ask.label, TRANSFER))} title="Ce virement restera en dehors des dépenses, sur les prochains relevés aussi" className="btn-ghost !px-3 !py-1 text-[12.5px]">Non, ne pas le compter</button>
             </div>
@@ -102,8 +102,8 @@ export default function RealVsPlanned({ state, set, ym, planned, onImport, onGoa
                   <span className={`${q.trim() ? 'w-[78px]' : 'w-[44px]'} shrink-0 text-ink-muted`}>{q.trim() ? dateFr(o.date) : dateFr(o.date).slice(0, 5)}</span>
                   <span className="min-w-0 flex-1 truncate text-ink" title={o.raw}>{o.label}</span>
                   <select aria-label={`Catégorie de ${o.label}`} value={o.category} onChange={(e) => setCat(o, e.target.value)}
-                    className={`max-w-[150px] rounded-md border bg-bg-input px-1.5 py-1 text-xs ${o.category === UNSORTED ? 'border-accent-amber text-ink' : 'border-line text-ink-muted'}`}>
-                    {[...new Set([...cats, o.category])].map((c) => <option key={c} value={c}>{c}</option>)}
+                    className={`max-w-[176px] rounded-md border bg-bg-input px-1.5 py-1 text-xs ${o.category === UNSORTED ? 'border-accent-amber text-ink' : 'border-line text-ink-muted'}`}>
+                    <OpCategoryOptions state={state} amount={o.amount} value={o.category} />
                   </select>
                   <span className={`w-[84px] shrink-0 text-right ${o.amount > 0 ? 'text-gain' : 'text-ink'}`}>{o.amount > 0 ? '+' : '−'}{eur(Math.abs(o.amount))}</span>
                   <RowMenu label={`Plus d’actions pour ${o.label}`} items={[{ label: 'Supprimer', danger: true, onClick: () => remove(o) }]} />

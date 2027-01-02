@@ -1,8 +1,6 @@
 import type { AppState, BudgetExpense } from '@/types';
+import { shownCategory } from '@/budgetCategories';
 import { uid } from '@/format';
-
-/** « Autre Fixe » and « Autre Variable » are both shown as « Autre ». */
-export const catName = (c: string) => c.replace(/^Autre (Fixe|Variable)$/, 'Autre');
 
 /** Average spent per month in a category over the (up to) three imported months before `ym`; null without any. */
 export function usualSpent(state: Pick<AppState, 'realOps'>, category: string, ym: string): { amount: number; months: number } | null {
@@ -15,7 +13,7 @@ export function usualSpent(state: Pick<AppState, 'realOps'>, category: string, y
 
 /** The goal of a category is the sum of its planned « dépenses courantes »: one amount, never two. Changing it moves the first line; 0 removes them. */
 export function withGoal(list: BudgetExpense[], category: string, amount: number): BudgetExpense[] {
-  const mine = list.filter((e) => e.kind === 'courante' && catName(e.category) === category);
+  const mine = list.filter((e) => e.kind === 'courante' && shownCategory(e.category) === category);
   if (amount <= 0) return list.filter((e) => !mine.includes(e));
   if (!mine.length) return [...list, { id: uid(), name: category, kind: 'courante', category, amount }];
   const others = mine.slice(1).reduce((s, e) => s + e.amount, 0);
