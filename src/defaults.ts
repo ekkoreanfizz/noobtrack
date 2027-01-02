@@ -15,49 +15,6 @@ export const TX_CATEGORIES = [
 
 export const MONTHS = SAVINGS_MONTHS;
 
-export const BUDGET_FIXED_EXPENSE_CATEGORIES = [
-  'Loyer', 'Crédits', 'Charges de copropriété', 'Énergie', 'Eau', 'Assurances', 'Mutuelle',
-  'Internet/Tél', 'Abonnements', 'Transport (abonnement)', 'Impôts', 'Cotisations', 'Garde / école', 'Pension versée', 'Autre Fixe',
-] as const;
-
-export const BUDGET_VARIABLE_EXPENSE_CATEGORIES = [
-  'Courses', 'Restaurants', 'Sorties', 'Transports', 'Carburant', 'Loisirs', 'Sport', 'Voyages',
-  'Shopping', 'Vêtements', 'Santé', 'Beauté / soins', 'Maison', 'Enfants', 'Animaux', 'Cadeaux', 'Dons', 'Autre Variable',
-] as const;
-
-export const BUDGET_EXPENSE_CATEGORIES = [
-  ...BUDGET_FIXED_EXPENSE_CATEGORIES,
-  ...BUDGET_VARIABLE_EXPENSE_CATEGORIES,
-] as const;
-
-export function getFixedCategories(custom: string[] = []): string[] {
-  return [...BUDGET_FIXED_EXPENSE_CATEGORIES, ...custom];
-}
-
-export function getVariableCategories(custom: string[] = []): string[] {
-  return [...BUDGET_VARIABLE_EXPENSE_CATEGORIES, ...custom];
-}
-
-export const BUDGET_CATEGORY_COLORS: Record<string, string> = {
-  // Fixed — bordeaux / dark red
-  Loyer: '#7f1d1d',
-  Énergie: '#991b1b',
-  Eau: '#b91c1c',
-  Assurances: '#7f1d1d',
-  'Internet/Tél': '#991b1b',
-  Impôts: '#7f1d1d',
-  Crédits: '#991b1b',
-  'Autre Fixe': '#b91c1c',
-  // Variable — coral / orange
-  Courses: '#fb7185',
-  Transports: '#f97316',
-  Restaurants: '#fb7185',
-  Loisirs: '#f97316',
-  Shopping: '#fb7185',
-  Santé: '#fda4af',
-  'Autre Variable': '#fb7185',
-};
-
 export const BUDGET_FIXED_COLOR = '#7f1d1d';
 export const BUDGET_VARIABLE_COLOR = '#fb7185';
 export const BUDGET_INCOME_COLOR = '#3dd68c';
@@ -234,6 +191,7 @@ export const defaultYearState = (year: number): AppState => ({
   taxParams: defaultTaxParams(),
   customFixedCategories: [],
   customVariableCategories: [],
+  budgetCategories: 2,
 });
 
 const seedYear = (year: number): AppState => ({
@@ -300,11 +258,11 @@ const seedYear = (year: number): AppState => ({
   budgetExpenses: [
     { id: uid(), name: 'Électricité', category: 'Énergie', kind: 'fixe', amount: 65 },
     { id: uid(), name: 'Eau', category: 'Eau', kind: 'fixe', amount: 30 },
-    { id: uid(), name: 'Forfait mobile', category: 'Internet/Tél', kind: 'fixe', amount: 12 },
-    { id: uid(), name: 'Netflix', category: 'Internet/Tél', kind: 'fixe', amount: 13.49 },
+    { id: uid(), name: 'Forfait mobile', category: 'Internet et téléphone', kind: 'fixe', amount: 12 },
+    { id: uid(), name: 'Netflix', category: 'Abonnements', kind: 'fixe', amount: 13.49 },
     { id: uid(), name: 'Assurance habitation', category: 'Assurances', kind: 'fixe', amount: 32 },
     { id: uid(), name: 'Courses', category: 'Courses', kind: 'courante', amount: 320 },
-    { id: uid(), name: 'Essence', category: 'Transports', kind: 'courante', amount: 130 },
+    { id: uid(), name: 'Essence', category: 'Carburant', kind: 'courante', amount: 130 },
     { id: uid(), name: 'Restaurants', category: 'Restaurants', kind: 'courante', amount: 80 },
   ],
   budgetSavings: [
@@ -322,6 +280,7 @@ const seedYear = (year: number): AppState => ({
   taxParams: defaultTaxParams(),
   customFixedCategories: [],
   customVariableCategories: [],
+  budgetCategories: 2,
 });
 
 /**

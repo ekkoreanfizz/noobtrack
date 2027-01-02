@@ -5,7 +5,7 @@ import Subscriptions, { subscriptionsText } from '@/components/Subscriptions';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { AppState, BudgetExpense, BudgetSaving, ExpenseKind, IncomeSource } from '@/types';
 import { eur, eur0, fr, uid } from '@/format';
-import { getFixedCategories, getVariableCategories } from '@/defaults';
+import { categoryOfName, getFixedCategories, getVariableCategories, shownCategory } from '@/budgetCategories';
 import { DASH_FRAME } from '@/components/dashboard/DashCard';
 import BudgetHero from '@/components/budget/BudgetHero';
 import RealHero from '@/components/budget/RealHero';
@@ -127,7 +127,7 @@ export default function Budget({ state: current, set, year, stateFor, setYear }:
   const num = (raw: string) => (raw === '' ? 0 : Math.max(0, Number(raw.replace(',', '.')) || 0));
   const addIncome = (name = '') => { const id = uid(); setFocusId(id); write((d) => ({ ...d, incomeSources: [...d.incomeSources, { id, name, amount: 0 }] })); };
   const setIncome = (id: string, patch: Partial<IncomeSource>) => write((d) => ({ ...d, incomeSources: d.incomeSources.map((i) => (i.id === id ? { ...i, ...patch } : i)) }));
-  const addExpense = (kind: ExpenseKind, name = '', category = kind === 'fixe' ? 'Autre Fixe' : 'Autre Variable') => { const id = uid(); setFocusId(id); write((d) => ({ ...d, budgetExpenses: [...d.budgetExpenses, { id, name, kind, category, amount: 0 }] })); };
+  const addExpense = (kind: ExpenseKind, name = '', category = categoryOfName(name, kind)) => { const id = uid(); setFocusId(id); write((d) => ({ ...d, budgetExpenses: [...d.budgetExpenses, { id, name, kind, category, amount: 0 }] })); };
   const setExpense = (id: string, patch: Partial<BudgetExpense>) => write((d) => ({ ...d, budgetExpenses: d.budgetExpenses.map((e) => (e.id === id ? { ...e, ...patch } : e)) }));
   const addSaving = (name = '') => { const id = uid(); setFocusId(id); write((d) => ({ ...d, budgetSavings: [...d.budgetSavings, { id, name, amount: 0 }] })); };
   const setSaving = (id: string, patch: Partial<BudgetSaving>) => write((d) => ({ ...d, budgetSavings: d.budgetSavings.map((s) => (s.id === id ? { ...s, ...patch } : s)) }));
@@ -172,7 +172,7 @@ export default function Budget({ state: current, set, year, stateFor, setYear }:
   // Flow diagram: incomes of the month, then each block, then (detailed view) each category.
   const byCategory = (list: BudgetExpense[]) => {
     const m = new Map<string, number>();
-    for (const e of list) if (e.amount > 0) { const c = e.category.replace(/^Autre (Fixe|Variable)$/, 'Autre'); m.set(c, (m.get(c) ?? 0) + e.amount); }
+    for (const e of list) if (e.amount > 0) { const c = shownCategory(e.category); m.set(c, (m.get(c) ?? 0) + e.amount); }
     return [...m].map(([label, value]) => ({ label, value }));
   };
   const flowIncomes = incomes.map((i) => ({ label: i.name || 'Revenu', value: incomeForMonth(i, monthIdx) }));

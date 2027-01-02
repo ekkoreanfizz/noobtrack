@@ -1,11 +1,12 @@
-import { useMemo, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Check, FileText, AlertTriangle } from 'lucide-react';
 import type { AppState, RealOp } from '@/types';
 import { eur, uid } from '@/format';
 import { Modal } from '@/components/ui';
-import { getFixedCategories, getVariableCategories } from '@/defaults';
+import { follows, ruleFor } from '@/budgetCategories';
+import OpCategoryOptions from '@/components/budget/OpCategoryOptions';
 import {
-  INCOME, TRANSFER, UNSORTED, merchantKey, opKey, proposeCategory, StatementError,
+  UNSORTED, opKey, proposeCategory, StatementError,
   type Statement, type TextPiece,
 } from '@/statementImport';
 import { parseStatement } from '@/statementBanks';
@@ -13,13 +14,6 @@ import { csvFromZip, decodeCsv, parseCsvStatement } from '@/statementCsv';
 import { findKnown, type Known } from '@/statementKnown';
 
 const dateFr = (iso: string) => iso.split('-').reverse().join('/');
-
-/** Every category an operation can go to: the budget's, then income, transfer, to sort. */
-export function opCategories(state: AppState): string[] {
-  const list = [...getVariableCategories(state.customVariableCategories), ...getFixedCategories(state.customFixedCategories)]
-    .map((c) => c.replace(/^Autre (Fixe|Variable)$/, 'Autre'));
-  return [...new Set(list), INCOME, TRANSFER, UNSORTED];
-}
 
 /** Text pieces of a PDF with their position (pdf.js, loaded only when a statement is imported). */
 async function readPdf(file: File): Promise<TextPiece[]> {
@@ -53,7 +47,6 @@ export default function StatementImport({ open, onClose, onSaved, state, set }: 
   const [error, setError] = useState<string | null>(null);
   const [st, setSt] = useState<Statement | null>(null);
   const [rows, setRows] = useState<Row[]>([]);
-  const cats = useMemo(() => opCategories(state), [state]);
 
   const reset = () => { setSt(null); setRows([]); setError(null); setBusy(false); if (fileRef.current) fileRef.current.value = ''; };
   const close = () => { reset(); onClose(); };
@@ -84,7 +77,7 @@ export default function StatementImport({ open, onClose, onSaved, state, set }: 
     const ops: RealOp[] = fresh.map((r) => ({ id: uid(), date: r.op.date, label: r.op.label, raw: r.op.raw, amount: r.op.amount, category: r.category, key: opKey(r.op), bank: st.bank, ...(st.file ? { file: st.file } : {}) }));
     // Remember the user's corrections for the next statement.
     const learned: Record<string, string> = {};
-    for (const r of fresh) if (r.category !== r.proposed) learned[merchantKey(r.op.label)] = r.category;
+    for (const r of fresh) if (r.category !== r.proposed) Object.assign(learned, ruleFor({ ...r.op, category: r.proposed }, r.category));
     set((p) => ({ ...p, realOps: [...(p.realOps ?? []), ...ops], merchantRules: { ...(p.merchantRules ?? {}), ...learned } }));
     const count = new Map<string, number>();
     for (const o of ops) count.set(o.date.slice(0, 7), (count.get(o.date.slice(0, 7)) ?? 0) + 1);
@@ -136,9 +129,9 @@ export default function StatementImport({ open, onClose, onSaved, state, set }: 
                       <td className="max-w-[220px] truncate px-1 py-1.5 text-ink" title={r.op.raw}>{r.op.label}{r.dup && <span className="ml-1 text-xs text-ink-muted">· déjà importée</span>}</td>
                       <td className="px-1 py-1">
                         {r.dup === 'alike' ? <button type="button" title="Même montant et même date, ou presque, qu’une opération déjà importée sous un autre nom" onClick={() => setRows((rs) => rs.map((x, j) => (j === i ? { ...x, dup: null } : x)))} className="px-1.5 py-1 text-xs font-medium text-brand hover:underline">L’ajouter quand même</button> : <select aria-label={`Catégorie de ${r.op.label}`} value={r.category} disabled={!!r.dup}
-                          onChange={(e) => { const category = e.target.value; setRows((rs) => rs.map((x) => (merchantKey(x.op.label) === merchantKey(r.op.label) && !x.dup ? { ...x, category } : x))); }}
+                          onChange={(e) => { const category = e.target.value; setRows((rs) => rs.map((x) => (!x.dup && follows({ ...x.op, category: x.category }, { ...r.op, category: r.category }, category) ? { ...x, category } : x))); }}
                           className={`w-full max-w-[170px] rounded-md border bg-bg-input px-1.5 py-1 text-xs ${r.category === UNSORTED ? 'border-accent-amber text-ink' : 'border-line text-ink-muted'}`}>
-                          {[...new Set([...cats, r.category])].map((c) => <option key={c} value={c}>{c}</option>)}
+                          <OpCategoryOptions state={state} amount={r.op.amount} value={r.category} />
                         </select>}
                       </td>
                       <td className={`whitespace-nowrap px-2 py-1.5 text-right ${r.op.amount > 0 ? 'text-gain' : 'text-ink'}`}>{r.op.amount > 0 ? '+' : '−'}{eur(Math.abs(r.op.amount))}</td>

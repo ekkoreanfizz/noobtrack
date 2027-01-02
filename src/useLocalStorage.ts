@@ -4,6 +4,7 @@ import { upgradeLegacyExposure } from '@/exposure';
 import { useEffect, useRef, useState } from 'react';
 import type { AppState, BrokerEnvelope, BrokerOrder, BudgetExpense, EmployeePlanKind, Holding, MultiYearState } from '@/types';
 import { defaultYearState } from '@/defaults';
+import { renameCategories } from '@/budgetCategories';
 import type { DcaSchedule } from '@/types';
 
 function migrateHolding(h: Partial<Holding>): Holding {
@@ -64,7 +65,7 @@ function migrateAppState(raw: unknown): AppState {
   if (!Array.isArray(obj.incomeSources)) obj.incomeSources = defaults.incomeSources;
   if (!Array.isArray(obj.budgetExpenses)) obj.budgetExpenses = defaults.budgetExpenses;
   else {
-    const fixedCats = new Set(['Loyer', 'Énergie', 'Eau', 'Assurances', 'Internet/Tél', 'Impôts', 'Crédits', 'Autre Fixe']);
+    const fixedCats = new Set(['Loyer', 'Énergie', 'Eau', 'Assurances', 'Internet/Tél', 'Internet et téléphone', 'Impôts', 'Crédits', 'Autre Fixe']);
     obj.budgetExpenses = obj.budgetExpenses.map((e) => {
       if (e.kind === 'fixe' || e.kind === 'courante') return e;
       // Legacy entries had no kind: infer it from the category.
@@ -181,7 +182,7 @@ function migrateAppState(raw: unknown): AppState {
   if (Array.isArray(obj.brokerOrders)) obj.brokerOrders = obj.brokerOrders.map((o) => ({ ...o, id: ensureUuid(o.id) }));
   if (Array.isArray(obj.dcaSchedules)) obj.dcaSchedules = obj.dcaSchedules.map((d: DcaSchedule) => ({ ...d, id: ensureUuid(d.id) }));
 
-  return obj as AppState;
+  return renameCategories(obj as AppState);
 }
 
 function migrateToMultiYear(raw: unknown): MultiYearState {

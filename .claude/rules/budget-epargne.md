@@ -2,10 +2,10 @@
 paths:
   - "src/components/{Budget,BudgetFlow,RealVsPlanned,StatementImport,Subscriptions,DebitChecks,Savings,SavingsYears,EmployeeSavings}.tsx"
   - "src/components/{budget,savings,employee}/**"
-  - "src/{budgetPlan,budgetReal,budgetYear,statementImport,statementBanks,statementCsv,statementKnown,subscriptions,debitChecks,reserve,savingsRules,livretInterest,employee,todos}.ts"
+  - "src/{budgetPlan,budgetReal,budgetCategories,budgetYear,statementImport,statementBanks,statementCsv,statementKnown,subscriptions,debitChecks,reserve,savingsRules,livretInterest,employee,todos}.ts"
   - "server/statementsFolder.ts"
-  - "tests/logic/{v33,debits,releves,releves_csv}.ts"
-  - "tests/e2e/{budget_janvier,debits,releves}_ui.py"
+  - "tests/logic/{v33,categories,debits,releves,releves_csv}.ts"
+  - "tests/e2e/{budget_janvier,categories,debits,releves}_ui.py"
 ---
 # Budget et Épargne
 
@@ -23,6 +23,9 @@ paths:
   Catégorie proposée (`proposeCategory`) : choix retenu d'Aubin, puis commerçant connu, puis catégorie de la banque (`BANK_RULES`, CSV seulement, dépenses et remboursements), sinon « À classer ».
   Doublons : `statementKnown.ts` (par banque, une opération enregistrée n'en couvre qu'une ; PDF et CSV rapprochés par montant et date, « L'ajouter quand même »). `RealOp.bank` absent = BoursoBank. Tests : `tests/logic/releves_csv.ts`.
   Virement reçu nommé salaire/paie/rémunération = Revenu. Virement envoyé : hors dépenses, puis « C'est une dépense ? » dans `RealVsPlanned` (`sentToAsk`, `answerSent`), réponse retenue dans `merchantRules`. Tests : `tests/logic/releves.ts`, `tests/e2e/releves_ui.py`.
+- Catégories : `budgetCategories.ts` seul (ordre alphabétique, « Autre » à la fin, `Transports` dans les deux listes), menu d'une opération `budget/OpCategoryOptions`. Renommer ou réunir : ajouter à `RENAMED` et monter le numéro `budgetCategories`
+  (`renameCategories`, une seule fois par année ouverte, budget, mois, opérations et choix retenus).
+  `REFUND` « Remboursement » : argent reçu seulement, déduit des dépenses, jamais un revenu ; les achats chez le même commerçant gardent leur catégorie (`follows`, `ruleFor` : choix retenu sous le nom suivi de « + »). Tests : `tests/logic/categories.ts`, `tests/e2e/categories_ui.py`.
 - Abonnements : `subscriptions.ts` (`reviewSubscriptions` : hausse, nouveau, annuel qui revient, à résilier encore prélevé ; `subscriptionMarks`, `subscriptionSeen`), carte `Subscriptions.tsx` (coût par mois + alerte principale,
   « Voir le détail »), alerte dans « À faire » (`todos.ts`).
 - « Prélèvements à vérifier » : `debitChecks.ts` (`reviewDebits`, relevés des 62 derniers jours : même montant pris 2 ou 3 fois, premier prélèvement d'un nom, montant au moins doublé, gros paiement jamais vu), carte `DebitChecks.tsx`,
